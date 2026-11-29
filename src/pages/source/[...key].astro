@@ -1,0 +1,41 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import type { SourceKey } from '../../lib/source';
+
+export function getStaticPaths() {
+  const manifests = import.meta.glob<{ sdk: string; version: string; sources: string[] }>(
+    '/sdk/*/*/manifest.json', { eager: true, import: 'default' },
+  );
+  return Object.values(manifests).flatMap(({ sdk, version, sources }) =>
+    sources.map(path => ({
+      params: { key: [sdk, version, path].join('/') },
+      props: { sdk, version, path },
+    })),
+  );
+}
+
+const { sdk, version, path }: SourceKey = Astro.props;
+---
+<StarlightPage frontmatter={{ title: path }}>
+  <p>{sdk} · {version}</p>
+  <details data-sdk={sdk} data-version={version} data-path={path}>
+    <summary>View original source</summary>
+    <pre tabindex="0"><code>Loading…</code></pre>
+  </details>
+</StarlightPage>
+<script>
+  import { loadSource } from '../../lib/source';
+  for (const details of document.querySelectorAll<HTMLDetailsElement>('details[data-sdk]')) {
+    details.addEventListener('toggle', async () => {
+      if (!details.open) return;
+      const { sdk, version, path } = details.dataset;
+      const code = details.querySelector('code');
+      if (!sdk || !version || !path || !code) return;
+      try {
+        code.textContent = await loadSource({ sdk, version, path });
+      } catch {
+        code.textContent = 'Unable to load this source file.';
+      }
+    });
+  }
+</script>
