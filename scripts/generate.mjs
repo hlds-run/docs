@@ -39,11 +39,12 @@ for (const record of records) {
   if (routes.has(relative.toLowerCase())) throw new Error('Duplicate route: ' + relative);
   routes.add(relative.toLowerCase());
   const source = manifest.repository + '/blob/' + manifest.revision + '/' + location.path + '#L' + location.line;
+  const viewer = '../'.repeat(relative.split('/').length + 1) + ['source', sdk, version, location.path].join('/') + '/#L' + location.line;
   const content = [
     '---', 'title: ' + JSON.stringify(name),
     'slug: ' + JSON.stringify('reference/' + relative.slice(0, -3)), '---', marker, '',
     editorial?.description ?? documentation, '', '## Declaration', '', sdk === 'metamod' ? '```cpp' : '```text', signature, '```', '',
-    (sdk === 'amxx' ? 'AMX Mod X ' : 'Metamod ') + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + source + ')',
+    (sdk === 'amxx' ? 'AMX Mod X ' : 'Metamod ') + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + viewer + ') · [Upstream declaration](' + source + ')',
   ];
   if (params.length) content.push('', '## Parameters', '', ...params.map(p => '- `' + p.name + '`' + (p.description ? ' — ' + p.description : '')));
   if (returns) content.push('', '## Return value', '', returns);

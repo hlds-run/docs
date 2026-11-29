@@ -12,7 +12,7 @@ Metamod calls this optional entry point before query and attach. A plugin can us
 C_DLLEXPORT void Meta_Init(void);
 ```
 
-Metamod 1.21.1-am · function · [metamod/meta_api.h line 129](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L129)
+Metamod 1.21.1-am · function · [metamod/meta_api.h line 129](../../../../../../source/metamod/1.21.1-am/metamod/meta_api.h/#L129) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L129)
 
 ## Example
 

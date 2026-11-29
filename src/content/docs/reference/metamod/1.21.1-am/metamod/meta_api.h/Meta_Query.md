@@ -14,7 +14,7 @@ C_DLLEXPORT int Meta_Query(const char *interfaceVersion,
 		mutil_funcs_t *pMetaUtilFuncs);
 ```
 
-Metamod 1.21.1-am · function · [metamod/meta_api.h line 134](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L134)
+Metamod 1.21.1-am · function · [metamod/meta_api.h line 134](../../../../../../source/metamod/1.21.1-am/metamod/meta_api.h/#L134) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L134)
 
 ## Parameters
 
