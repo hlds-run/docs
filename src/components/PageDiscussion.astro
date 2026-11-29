@@ -1,17 +1,19 @@
 ---
 interface Props { term: string }
 const { term } = Astro.props;
+const discussions = 'https://github.com/hlds-run/docs/discussions/categories/general';
 ---
-<section aria-labelledby="discussion-title" data-pagefind-ignore>
-  <h2 id="discussion-title">Discussion</h2>
-  <p><a href="https://github.com/hlds-run/docs/discussions/categories/general">Open GitHub Discussions</a></p>
+<section aria-label="Discussion" data-pagefind-ignore>
   <p id="discussion-status" role="status"></p>
+  <p id="discussion-fallback" hidden><a href={discussions}>Open GitHub Discussions</a></p>
+  <noscript><p><a href={discussions}>Open GitHub Discussions</a></p></noscript>
   <div id="discussion" class="giscus"></div>
 </section>
 
 <script is:inline define:vars={{ term }}>
   const container = document.querySelector('#discussion');
   const status = document.querySelector('#discussion-status');
+  const fallback = document.querySelector('#discussion-fallback');
   const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
   function loadComments() {
@@ -36,7 +38,8 @@ const { term } = Astro.props;
       lang: 'en',
     });
     const unavailable = () => {
-      status.textContent = 'Comments are unavailable. You can open GitHub Discussions above.';
+      status.textContent = 'Comments are unavailable.';
+      fallback.hidden = false;
     };
     const timeout = window.setTimeout(unavailable, 12000);
     client.addEventListener('error', () => {
@@ -56,6 +59,7 @@ const { term } = Astro.props;
         unavailable();
       } else {
         status.textContent = '';
+        fallback.hidden = true;
       }
     });
     new MutationObserver(updateTheme).observe(document.documentElement, {
@@ -81,16 +85,10 @@ const { term } = Astro.props;
     border-top: 1px solid var(--sl-color-hairline);
     padding-top: 1.5rem;
   }
-  h2 {
-    font-size: var(--sl-text-h2);
-  }
   a {
     color: var(--sl-color-text-accent);
   }
   a:hover {
     color: var(--sl-color-white);
-  }
-  p + .giscus {
-    margin-top: 0.75rem;
   }
 </style>

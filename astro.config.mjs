@@ -28,6 +28,7 @@ export default defineConfig({
 				plugins: [pluginLineNumbers()],
 				shiki: { langs: [pawn] },
 				styleOverrides: {
+					borderRadius: 'calc(0.5rem - 1px)',
 					codeFontFamily: 'var(--__sl-font-mono)',
 					codeFontSize: '0.875rem',
 					codeLineHeight: '1.5',
