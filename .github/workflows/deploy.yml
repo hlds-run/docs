@@ -22,6 +22,9 @@ jobs:
         uses: actions/checkout@v7
       - name: Install, build, and upload the site
         uses: withastro/action@v6
+        with:
+          # Cached Markdown can refer to styles from an earlier renderer configuration.
+          cache-dir: node_modules/.astro/assets
 
   deploy:
     needs: build
