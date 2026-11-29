@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { readMetadata, exampleText } from './editorial.mjs';
 import { extractMetamod } from './metamod.mjs';
 import { extract } from './amxx.mjs';
+import { symbolKinds } from './symbol-kinds.mjs';
 
 const root = 'src/content/docs/reference';
 const inventory = 'scripts/generated-pages.json';
@@ -40,11 +41,18 @@ for (const record of records) {
   routes.add(relative.toLowerCase());
   const source = manifest.repository + '/blob/' + manifest.revision + '/' + location.path + '#L' + location.line;
   const viewer = '../'.repeat(relative.split('/').length + 1) + ['source', sdk, version, location.path].join('/') + '/#L' + location.line;
+  const { letter, label } = symbolKinds[kind];
   const content = [
     '---', 'title: ' + JSON.stringify(name),
-    'slug: ' + JSON.stringify('reference/' + relative.slice(0, -3)), '---', marker, '',
+    'slug: ' + JSON.stringify('reference/' + relative.slice(0, -3)),
+    'sidebar:', '  badge:', `    text: ${JSON.stringify(letter)}`, `    class: symbol-kind symbol-kind--${kind}`,
+    '  attrs:', `    data-symbol-kind: ${kind}`, `    title: ${label}`, `    aria-label: ${JSON.stringify(`${name} (${label})`)}`,
+    'head:', '  - tag: meta', '    attrs:', '      data-pagefind-meta: "title[content]"',
+    `      content: ${JSON.stringify(`${name} · ${label}`)}`,
+    '---', marker, '',
     '[API Reference](' + '../'.repeat(relative.split('/').length) + ') / [' + sdk + ' ' + version + '](' + '../'.repeat(location.path.split('/').length + 1) + ') / ' + name, '',
     editorial?.description ?? documentation, '', '## Declaration', '', sdk === 'metamod' ? '```cpp' : '```pawn', signature, '```', '',
+    `<span data-pagefind-filter="kind[data-kind]" data-kind="${label}" hidden></span>`, '',
     (sdk === 'amxx' ? 'AMX Mod X ' : 'Metamod ') + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + viewer + ') · [Upstream declaration](' + source + ')',
   ];
   if (params.length) content.push('', '## Parameters', '', ...params.map(p => '- `' + p.name + '`' + (p.description ? ' — ' + p.description : '')));

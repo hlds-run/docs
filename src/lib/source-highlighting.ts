@@ -1,9 +1,12 @@
 import { HighlightStyle, StreamLanguage, foldService, syntaxHighlighting } from '@codemirror/language';
 import { StateField } from '@codemirror/state';
-import { tags } from '@lezer/highlight';
+import { Tag, tags } from '@lezer/highlight';
 
 const docTag = /^\s*(?:\/\*\*\s*|\*+\s*)?(@[a-z][\w-]*)/i;
 const pawnString = /"(?:\^[^\r\n]|[^"^\r\n])*"?|'(?:\^[^\r\n]|[^'^\r\n])*'?/;
+const pawnFormat = /%[-0]*\d*(?:\.\d*)?[abcdfilnNsuxXL]/;
+const formatSpecifier = Tag.define(tags.string);
+const deprecatedTag = Tag.define(tags.annotation);
 const pawnStructure = new RegExp([
   /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/.source,
   pawnString.source,
@@ -11,8 +14,19 @@ const pawnStructure = new RegExp([
 ].join('|'), 'g');
 
 const pawn = StreamLanguage.define({
-  startState: (): { comment: 'doc' | 'block' | null } => ({ comment: null }),
+  startState: (): { comment: 'doc' | 'block' | null; stringEnd: number } => ({ comment: null, stringEnd: 0 }),
+  tokenTable: { formatSpecifier, deprecatedTag },
   token(stream, state) {
+    if (state.stringEnd) {
+      const escaped = stream.match(/%%|\^[^\r\n]/);
+      const placeholder = !escaped && stream.match(pawnFormat);
+      if (!escaped && !placeholder) {
+        const next = stream.string.slice(stream.pos + 1, state.stringEnd).search(/[%^]/);
+        stream.pos = next < 0 ? state.stringEnd : stream.pos + 1 + next;
+      }
+      if (stream.pos >= state.stringEnd) state.stringEnd = 0;
+      return placeholder ? 'formatSpecifier' : 'string';
+    }
     if (!state.comment && stream.match('/*')) {
       state.comment = stream.peek() === '*' && !stream.match('*/', false) ? 'doc' : 'block';
       return 'blockComment';
@@ -27,7 +41,7 @@ const pawn = StreamLanguage.define({
         }
         if (stream.pos === start) {
           stream.match(tag[1]);
-          return 'annotation';
+          return tag[1].toLowerCase() === '@deprecated' ? 'deprecatedTag' : 'annotation';
         }
       }
       if (stream.skipTo('*/')) {
@@ -43,8 +57,16 @@ const pawn = StreamLanguage.define({
       stream.skipToEnd();
       return 'lineComment';
     }
+    if (stream.match(/#pragma[ \t]+deprecated\b/)) return 'deprecatedTag';
     if (stream.match(/#[a-z_]\w*/i)) return 'meta';
-    if (stream.match(pawnString)) return 'string';
+    if (stream.match(pawnString)) {
+      const text = stream.current();
+      if (text.startsWith('"') && text.includes('%')) {
+        state.stringEnd = stream.pos;
+        stream.pos = stream.start + 1;
+      }
+      return 'string';
+    }
     if (stream.match(/(?:0x[\da-f]+|0b[01]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)/i)) return 'number';
     if (stream.match(/[a-z_@][\w@]*/i)) {
       const word = stream.current();
@@ -93,6 +115,8 @@ const colors = HighlightStyle.define([
   { tag: [tags.string, tags.character], color: 'light-dark(#075837, #9ae6bd)' },
   { tag: [tags.number, tags.bool, tags.typeName], color: 'light-dark(#075498, #8bc9ff)' },
   { tag: [tags.annotation, tags.function(tags.variableName)], color: 'light-dark(#6436a3, #d6afff)' },
+  { tag: formatSpecifier, color: 'light-dark(#8c4103, #ffd089)', fontWeight: '600' },
+  { tag: deprecatedTag, color: 'light-dark(#9a1a28, #ffc0c4)', backgroundColor: 'light-dark(#fce3e6, #53272e)', fontWeight: '700' },
 ]);
 
 export async function codeHighlighting(language: 'pawn' | 'cpp') {
