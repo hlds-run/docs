@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
+  "ignorePresets": ["group:monorepos", "group:recommended"],
   "timezone": "Europe/Moscow",
   "schedule": ["every 3 months on the first day of the month"],
   "groupName": "all dependencies",
