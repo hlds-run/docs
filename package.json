@@ -15,8 +15,12 @@
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
     "@astrojs/vue": "^7.1.6",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
     "@takumi-rs/core": "^2.22.1",
     "astro": "^7.3.6",
     "entities": "^9.0.0",

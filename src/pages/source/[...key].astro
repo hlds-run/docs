@@ -17,7 +17,13 @@ export function getStaticPaths() {
 
 const { sdk, version, path }: SourceKey = Astro.props;
 ---
-<StarlightPage frontmatter={{ title: path }}>
+<StarlightPage frontmatter={{ title: path, tableOfContents: false }}>
   <p>{sdk} · {version}</p>
   <SourceViewer client:visible {sdk} {version} {path} />
 </StarlightPage>
+
+<style>
+  :global(.main-pane:has(.source-viewer)) {
+    --sl-content-width: 80rem;
+  }
+</style>
