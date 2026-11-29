@@ -22,6 +22,7 @@ export default defineConfig({
 				Footer: './src/components/Footer.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
 				Search: './src/components/Search.astro',
+				Sidebar: './src/components/Sidebar.astro',
 			},
 			plugins: [sourceSearch()],
 			routeMiddleware: './src/reference-sidebar.ts',

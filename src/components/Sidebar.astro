@@ -1,0 +1,118 @@
+---
+import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
+---
+
+<DefaultSidebar />
+<div id="sidebar-symbol-preview" role="tooltip" popover="manual">
+  <div class="preview-heading"><strong data-name></strong><span data-kind></span></div>
+  <p data-summary></p>
+  <code data-location></code>
+</div>
+
+<script>
+  import { symbolKinds } from '../../scripts/symbol-kinds.mjs';
+
+  const sidebar = document.getElementById('starlight__sidebar');
+  const preview = document.getElementById('sidebar-symbol-preview');
+  if (sidebar && preview && typeof preview.showPopover === 'function') {
+    const name = preview.querySelector<HTMLElement>('[data-name]')!;
+    const kind = preview.querySelector<HTMLElement>('[data-kind]')!;
+    const summary = preview.querySelector<HTMLElement>('[data-summary]')!;
+    const source = preview.querySelector<HTMLElement>('[data-location]')!;
+    let trigger: HTMLAnchorElement | undefined;
+    let timer: number;
+
+    const hide = () => {
+      window.clearTimeout(timer);
+      trigger?.removeAttribute('aria-describedby');
+      trigger = undefined;
+      preview.hidePopover();
+    };
+    const show = (link: HTMLAnchorElement) => {
+      hide();
+      const key = link.dataset.symbolKind as keyof typeof symbolKinds;
+      const type = symbolKinds[key];
+      if (!type) return;
+      trigger = link;
+      link.removeAttribute('title');
+      name.textContent = link.firstElementChild?.textContent ?? '';
+      kind.textContent = type.label;
+      kind.className = 'symbol-kind symbol-kind--' + key;
+      summary.textContent = link.dataset.symbolSummary || 'No upstream summary.';
+      source.textContent = link.dataset.symbolLocation ?? '';
+      preview.showPopover();
+      link.setAttribute('aria-describedby', preview.id);
+      const anchor = link.getBoundingClientRect();
+      const { width, height } = preview.getBoundingClientRect();
+      const beside = anchor.right + width + 14 <= window.innerWidth;
+      preview.style.left = Math.max(8, Math.min(beside ? anchor.right + 6 : anchor.left, window.innerWidth - width - 8)) + 'px';
+      preview.style.top = Math.max(8, Math.min(beside ? anchor.top : anchor.bottom + 6, window.innerHeight - height - 8)) + 'px';
+    };
+    const symbolLink = (node: EventTarget | null) =>
+      node instanceof Element ? node.closest<HTMLAnchorElement>('a[data-symbol-kind]') : null;
+    const hideAfterPause = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(hide, 200);
+    };
+    sidebar.addEventListener('pointerover', event => {
+      const link = symbolLink(event.target);
+      if (!link || event.pointerType === 'touch' || link === symbolLink(event.relatedTarget)) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => show(link), 300);
+    });
+    sidebar.addEventListener('pointerout', event => {
+      const link = symbolLink(event.target);
+      if (link && link !== symbolLink(event.relatedTarget)) hideAfterPause();
+    });
+    preview.addEventListener('pointerenter', () => window.clearTimeout(timer));
+    preview.addEventListener('pointerleave', hideAfterPause);
+    sidebar.addEventListener('focusin', event => {
+      const link = symbolLink(event.target);
+      if (link?.matches(':focus-visible')) show(link);
+    });
+    sidebar.addEventListener('focusout', hide);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') hide();
+    });
+    window.addEventListener('scroll', hide, { capture: true, passive: true });
+    window.addEventListener('resize', hide);
+  }
+</script>
+
+<style>
+  #sidebar-symbol-preview {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    inline-size: min(20rem, calc(100vw - 1rem));
+    padding: 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    box-shadow: var(--sl-shadow-md);
+    font-size: var(--sl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .preview-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--sl-color-white);
+  }
+  [data-kind] {
+    padding: 0.15rem 0.35rem;
+  }
+  [data-summary] {
+    margin-block: 0.375rem;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+  }
+  [data-location] {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+  }
+</style>
