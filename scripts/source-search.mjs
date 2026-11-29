@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { escapeText } from 'entities';
 import * as pagefind from 'pagefind';
 import { sourceLineKinds, symbolKinds } from './symbol-kinds.mjs';
+import { extract as extractAmxx } from './amxx.mjs';
 
 const sourceSearchDirectory = 'pagefind-source';
 
@@ -50,6 +51,7 @@ function sourceSearchIndex() {
 
         try {
           const { index } = checked(await pagefind.createIndex({ includeCharacters: '_' }));
+          const amxxDeclarations = Object.groupBy(extractAmxx(), record => record.version + '/' + record.location.path);
           let count = 0;
           for (const relative of manifests) {
             const manifest = new URL(relative, sdkRoot);
@@ -57,6 +59,11 @@ function sourceSearchIndex() {
             for (const path of sources) {
               const source = await readFile(new URL(path, manifest), 'utf8');
               const kinds = sourceLineKinds(source, sdk);
+              if (sdk === 'amxx') {
+                for (const record of amxxDeclarations[version + '/' + path] ?? []) {
+                  kinds[record.location.line - 1] = record.kind;
+                }
+              }
               const title = `${basename(path)} · ${sdk} ${version}`;
               const route = ['source', sdk, version, ...path.split('/')].map(encodeURIComponent).join('/');
               const lines = [];

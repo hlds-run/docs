@@ -25,7 +25,7 @@ The following JSON illustrates the first schema version using the [AMX Mod X 1.9
 }
 ```
 
-All keys are required. The signature reproduces the declaration, including internal whitespace and excluding function bodies. Pawn's declaration keyword determines the kind (`native`, `stock`, or `forward`). Each extractor documents its supported kinds. Documentation holds the upstream summary. Parameter names follow declaration order. Absent descriptions, summaries, return documentation and deprecation notices use null. An empty parameter list uses an empty array.
+The keys shown above are required. AMX Mod X records may carry `notes` with upstream note, error, and extra text and `noReturn` when upstream explicitly declares no return value. The signature reproduces the declaration, including internal whitespace and excluding function bodies. Pawn's declaration keyword determines the kind (`native`, `stock`, or `forward`). Other pinned Pawn declarations use `macro`, `constant`, or `enum`. A `public` function keeps its own kind. Each extractor documents its supported kinds. Documentation holds the upstream summary. Parameter names follow declaration order. Absent descriptions, summaries, return documentation and deprecation notices use null. An empty parameter list uses an empty array.
 
 ## Identity and routing
 

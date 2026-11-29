@@ -5,5 +5,11 @@
   "repository": "https://github.com/alliedmodders/amxmodx",
   "revision": "b88b763a63bc7165f48e326c226eb05f9db0e54a",
   "license": "GPL-3.0-or-later with upstream exceptions in public/licenses/LICENSE.txt",
-  "sources": ["plugins/include/amxmodx.inc", "plugins/include/amxmisc.inc"]
+  "sources": [
+    "plugins/include/amxconst.inc",
+    "plugins/include/amxmisc.inc",
+    "plugins/include/amxmodx.inc",
+    "plugins/include/amxmodx_version.inc",
+    "plugins/include/cellarray.inc"
+  ]
 }
