@@ -1,13 +1,41 @@
-import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
+import { HighlightStyle, StreamLanguage, foldService, syntaxHighlighting } from '@codemirror/language';
+import { StateField } from '@codemirror/state';
 import { tags } from '@lezer/highlight';
 
+const docTag = /^\s*(?:\/\*\*\s*|\*+\s*)?(@[a-z][\w-]*)/i;
+const pawnString = /"(?:\^[^\r\n]|[^"^\r\n])*"?|'(?:\^[^\r\n]|[^'^\r\n])*'?/;
+const pawnStructure = new RegExp([
+  /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/.source,
+  pawnString.source,
+  '[{}]',
+].join('|'), 'g');
+
 const pawn = StreamLanguage.define({
-  startState: () => ({ inComment: false }),
+  startState: (): { comment: 'doc' | 'block' | null } => ({ comment: null }),
   token(stream, state) {
-    if (state.inComment || stream.match('/*')) {
-      state.inComment = !stream.skipTo('*/');
-      if (state.inComment) stream.skipToEnd();
-      else stream.match('*/');
+    if (!state.comment && stream.match('/*')) {
+      state.comment = stream.peek() === '*' && !stream.match('*/', false) ? 'doc' : 'block';
+      return 'blockComment';
+    }
+    if (state.comment) {
+      const tag = state.comment === 'doc' ? docTag.exec(stream.string) : null;
+      if (tag) {
+        const start = tag[0].length - tag[1].length;
+        if (stream.pos < start) {
+          stream.pos = start;
+          return 'blockComment';
+        }
+        if (stream.pos === start) {
+          stream.match(tag[1]);
+          return 'annotation';
+        }
+      }
+      if (stream.skipTo('*/')) {
+        stream.match('*/');
+        state.comment = null;
+      } else {
+        stream.skipToEnd();
+      }
       return 'blockComment';
     }
     if (stream.eatSpace()) return null;
@@ -16,7 +44,7 @@ const pawn = StreamLanguage.define({
       return 'lineComment';
     }
     if (stream.match(/#[a-z_]\w*/i)) return 'meta';
-    if (stream.match(/"(?:\^.|[^"^])*(?:"|$)|'(?:\^.|[^'^])*(?:'|$)/)) return 'string';
+    if (stream.match(pawnString)) return 'string';
     if (stream.match(/(?:0x[\da-f]+|0b[01]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)/i)) return 'number';
     if (stream.match(/[a-z_@][\w@]*/i)) {
       const word = stream.current();
@@ -31,15 +59,48 @@ const pawn = StreamLanguage.define({
   },
 });
 
+const pawnFoldRanges = StateField.define({
+  create({ doc }) {
+    const ranges = new Map<number, { from: number; to: number }>();
+    const braces: number[] = [];
+    function addFold(from: number, to: number) {
+      const line = doc.lineAt(from - 1);
+      if (to <= line.to || (ranges.get(line.from)?.to ?? -1) >= to) return;
+      ranges.set(line.from, { from, to });
+    }
+    for (const match of doc.toString().matchAll(pawnStructure)) {
+      const [token] = match;
+      const start = match.index;
+      if (token === '{') {
+        braces.push(start);
+      } else if (token === '}') {
+        const opener = braces.pop();
+        if (opener !== undefined) addFold(opener + 1, start);
+      } else if (token.startsWith('/*') && token.endsWith('*/')) {
+        const openingLength = token.startsWith('/**') ? 3 : 2;
+        addFold(start + openingLength, start + token.length - 2);
+      }
+    }
+    return ranges;
+  },
+  // The source and snippet views are read-only.
+  update: ranges => ranges,
+});
+
 const colors = HighlightStyle.define([
   { tag: tags.comment, color: 'light-dark(#59636e, #a0a8b3)' },
   { tag: [tags.keyword, tags.operatorKeyword, tags.meta, tags.processingInstruction], color: 'light-dark(#a3122c, #ff8b87)' },
   { tag: [tags.string, tags.character], color: 'light-dark(#075837, #9ae6bd)' },
   { tag: [tags.number, tags.bool, tags.typeName], color: 'light-dark(#075498, #8bc9ff)' },
-  { tag: tags.function(tags.variableName), color: 'light-dark(#6436a3, #d6afff)' },
+  { tag: [tags.annotation, tags.function(tags.variableName)], color: 'light-dark(#6436a3, #d6afff)' },
 ]);
 
-export async function sourceHighlighting(path: string) {
-  const language = path.endsWith('.inc') ? pawn : (await import('@codemirror/lang-cpp')).cpp();
-  return [language, syntaxHighlighting(colors)];
+export async function codeHighlighting(language: 'pawn' | 'cpp') {
+  if (language === 'cpp') {
+    const { cpp } = await import('@codemirror/lang-cpp');
+    return [cpp(), syntaxHighlighting(colors)];
+  }
+  return [pawn, syntaxHighlighting(colors), pawnFoldRanges, foldService.of((state, lineStart) => {
+    return state.field(pawnFoldRanges).get(lineStart) ?? null;
+  })];
 }

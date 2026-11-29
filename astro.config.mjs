@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import socialCards from './scripts/social-cards.mjs';
+import sourceSearch from './scripts/source-search.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
 import starlight from '@astrojs/starlight';
@@ -16,7 +17,11 @@ export default defineConfig({
 			logo: { src: './src/assets/hlds-mark.png' },
 			favicon: '/favicon.png',
 			customCss: ['./src/styles/brand.css'],
-			components: { Footer: './src/components/Footer.astro' },
+			components: {
+				Footer: './src/components/Footer.astro',
+				MarkdownContent: './src/components/MarkdownContent.astro',
+			},
+			plugins: [sourceSearch()],
 			expressiveCode: { shiki: { langs: [pawn] } },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: [

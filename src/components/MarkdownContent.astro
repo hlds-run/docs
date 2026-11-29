@@ -1,0 +1,85 @@
+---
+import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+---
+<DefaultMarkdownContent><slot /></DefaultMarkdownContent>
+
+<script>
+  import type { EditorView } from '@codemirror/view';
+
+  const examples = document.querySelectorAll<HTMLPreElement>(
+    '.expressive-code pre:is([data-language="pawn"], [data-language="cpp"], [data-language="c"], [data-language="c++"])',
+  );
+
+  for (const pre of examples) {
+    const block = pre.closest<HTMLElement>('.expressive-code');
+    if (!block) continue;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'interactive-code not-content';
+    const button = document.createElement('button');
+    button.className = 'interactive-code-toggle';
+    button.type = 'button';
+    button.textContent = 'Open in CodeMirror';
+    const host = document.createElement('div');
+    host.className = 'interactive-code-editor';
+    host.hidden = true;
+    block.before(wrapper);
+    wrapper.append(button, block, host);
+
+    let view: EditorView | undefined;
+    button.addEventListener('click', async () => {
+      if (view) {
+        view.destroy();
+        view = undefined;
+        host.hidden = true;
+        block.hidden = false;
+        button.textContent = 'Open in CodeMirror';
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        const { codeHighlighting, createCodeViewer } = await import('../lib/code-viewer');
+        const language = pre.dataset.language === 'pawn' ? 'pawn' : 'cpp';
+        const highlighting = await codeHighlighting(language);
+        const text = block.querySelector<HTMLElement>('button[data-code]')?.dataset.code
+          ?? [...pre.querySelectorAll('.ec-line .code')].map(line => line.textContent).join('\n');
+        host.hidden = false;
+        view = createCodeViewer(host, text, 'Code example', highlighting);
+        block.hidden = true;
+        button.textContent = 'Show static code';
+        view.focus();
+      } catch {
+        host.hidden = true;
+        button.textContent = 'Retry CodeMirror';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  :global(.interactive-code-toggle) {
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--sl-text-sm);
+  }
+  :global(.interactive-code-toggle:hover) {
+    border-color: var(--sl-color-text-accent);
+  }
+  @media print {
+    :global(.interactive-code-toggle), :global(.interactive-code-editor) {
+      display: none;
+    }
+    :global(.interactive-code > .expressive-code) {
+      display: block;
+    }
+  }
+</style>
