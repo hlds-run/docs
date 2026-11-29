@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "ignorePresets": ["group:monorepos", "group:recommended"],
+  "timezone": "Europe/Moscow",
+  "description": "Run dependency updates automatically once a year: the cron `* * 1 1 *` means January 1st in the Europe/Moscow timezone (minutes are not supported, so the first field is `*`). Use the Dependency Dashboard checkboxes to run an update at any time without waiting for the schedule.",
+  "schedule": ["* * 1 1 *"],
+  "rangeStrategy": "bump",
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 3,
+  "rebaseWhen": "conflicted",
+  "minimumReleaseAge": "7 days",
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* * 1 1 *"]
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "groupName": "npm dependencies"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    }
+  ]
+}
