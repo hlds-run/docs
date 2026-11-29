@@ -12,7 +12,7 @@ const pages = new Map();
 const routes = new Set();
 
 function outputPath(relative) {
-  if (!/^(?:amxx|metamod)\/[\w.-]+\/(?:[\w-]+\/)+[\w-]+\.(?:inc|h)\/[\w-]+\.md$/.test(relative))
+  if (!/^(?:amxx|metamod)\/[0-9][\w.-]*\/(?:index|(?:[\w-]+\/)+[\w-]+\.(?:inc|h)\/[\w-]+)\.md$/.test(relative))
     throw new Error('Invalid generated path: ' + relative);
   const path = join(root, relative);
   for (let part = path; part !== '.'; part = dirname(part)) {
@@ -43,6 +43,7 @@ for (const record of records) {
   const content = [
     '---', 'title: ' + JSON.stringify(name),
     'slug: ' + JSON.stringify('reference/' + relative.slice(0, -3)), '---', marker, '',
+    '[API Reference](' + '../'.repeat(relative.split('/').length) + ') / [' + sdk + ' ' + version + '](' + '../'.repeat(location.path.split('/').length + 1) + ') / ' + name, '',
     editorial?.description ?? documentation, '', '## Declaration', '', sdk === 'metamod' ? '```cpp' : '```pawn', signature, '```', '',
     (sdk === 'amxx' ? 'AMX Mod X ' : 'Metamod ') + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + viewer + ') · [Upstream declaration](' + source + ')',
   ];
@@ -51,6 +52,17 @@ for (const record of records) {
   if (editorial?.example) content.push('', '## Example', '', sdk === 'metamod' ? '```cpp' : '```pawn', exampleText(editorial.example), '```');
   content.push('', '[API reference overview](' + '../'.repeat(relative.split('/').length) + ')', '');
   pages.set(relative, content.join('\n'));
+}
+
+for (const [release, symbols] of Object.entries(Object.groupBy(records, r => r.sdk + '/' + r.version))) {
+  const title = (symbols[0].sdk === 'amxx' ? 'AMX Mod X ' : 'Metamod ') + symbols[0].version;
+  const lines = ['---', 'title: ' + title, 'slug: reference/' + release, '---', marker, ''];
+  for (const [module, entries] of Object.entries(Object.groupBy(symbols, r => r.location.path))) {
+    lines.push('## ' + module, '');
+    for (const entry of entries) lines.push('- [' + entry.name + '](./' + module + '/' + entry.name + '/) · ' + entry.kind);
+    lines.push('');
+  }
+  pages.set(release + '/index.md', lines.join('\n'));
 }
 
 for (const relative of new Set([...previous, ...pages.keys()])) {
