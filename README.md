@@ -1,49 +1,44 @@
-# Starlight Starter Kit: Basics
+# HLDS.run Docs
 
-[![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
+[![Deploy to GitHub Pages](https://github.com/hlds-run/docs/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/hlds-run/docs/actions/workflows/deploy.yml)
+[![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+> [!NOTE]
+> HLDS.run Docs is under active development. Follow the [project roadmap](https://github.com/hlds-run/docs/issues/3) for the current status, milestones, and implementation tasks.
+
+HLDS.run Docs is an open-source documentation project for GoldSrc and Half-Life dedicated server development. It brings versioned API references and practical guides together for plugin authors, extension developers, and server maintainers. The goal is to make it easy to find a declaration, verify it against the SDK version you use, and see how it works in a real example.
+
+## What's available
+
+The [GitHub Pages site](https://hlds-run.github.io/docs/) currently serves the Astro and Starlight starter pages. The first release will focus on a small set of verified AMX Mod X API pages with Pawn examples. Metamod reference pages and a read-only source viewer are planned next. ReHLDS, ReGameDLL, and ReAPI are later roadmap items.
+
+## How the docs will be built
+
+The static site will use Astro and Starlight. A build-time generator will derive signatures and source locations from pinned SDK revisions. Contributors will maintain guides, examples, and editorial metadata separately so regeneration can safely replace generated pages.
+
+```mermaid
+flowchart LR
+    SDK["Pinned upstream SDK sources"] --> Generate["Build-time API generator"]
+    Metadata["Manual metadata and examples"] --> Generate
+    Generate --> Reference["Generated API reference"]
+    Reference --> Site["Static Astro + Starlight site"]
+    Guides["Handwritten guides"] --> Site
 ```
-npm create astro@latest -- --template starlight
+
+See the [roadmap's architecture section](https://github.com/hlds-run/docs/issues/3#technology-and-architectural-principles) for the full design and planned tooling.
+
+## Get started
+
+From the repository root, install dependencies and start the local site:
+
+```sh
+npm ci
+npm run dev
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Run `npm run build` to check the production build.
 
-## 🚀 Project Structure
-
-Inside of your Astro + Starlight project, you'll see the following folders and files:
-
-```
-.
-├── public/
-├── src/
-│   ├── assets/
-│   ├── content/
-│   │   └── docs/
-│   └── content.config.ts
-├── astro.config.mjs
-├── package.json
-└── tsconfig.json
-```
-
-Starlight looks for `.md` or `.mdx` files in the `src/content/docs/` directory. Each file is exposed as a route based on its file name.
-
-Images can be added to `src/assets/` and embedded in Markdown with a relative link.
-
-Static assets, like favicons, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Check out [Starlight’s docs](https://starlight.astro.build/), read [the Astro documentation](https://docs.astro.build), or jump into the [Astro Discord server](https://astro.build/chat).
+- [Project roadmap](https://github.com/hlds-run/docs/issues/3) — check progress and pick a task.
+- [Contributing guide](CONTRIBUTING.md) — development commands and contribution conventions.
+- [Agent instructions](AGENTS.md) — repository workflow and Astro documentation links.
