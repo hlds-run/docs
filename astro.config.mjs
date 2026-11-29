@@ -4,6 +4,7 @@ import socialCards from './scripts/social-cards.mjs';
 import sourceSearch from './scripts/source-search.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
+import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import starlight from '@astrojs/starlight';
 
 // https://astro.build/config
@@ -20,9 +21,20 @@ export default defineConfig({
 			components: {
 				Footer: './src/components/Footer.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
+				Search: './src/components/Search.astro',
 			},
 			plugins: [sourceSearch()],
-			expressiveCode: { shiki: { langs: [pawn] } },
+			expressiveCode: {
+				plugins: [pluginLineNumbers()],
+				shiki: { langs: [pawn] },
+				styleOverrides: {
+					codeFontFamily: 'var(--__sl-font-mono)',
+					codeFontSize: '0.875rem',
+					codeLineHeight: '1.5',
+					codePaddingBlock: '0.5rem',
+					codePaddingInline: '0.75rem',
+				},
+			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: [
 				{ label: 'Guides', items: [{ slug: 'guides' }, { autogenerate: { directory: 'guides' } }] },

@@ -1,5 +1,5 @@
 import type { Range } from '@codemirror/state';
-import { Decoration, EditorView } from '@codemirror/view';
+import { Decoration, EditorView, lineNumbers } from '@codemirror/view';
 import { codeHighlighting, createCodeViewer } from './code-viewer';
 
 function shikiDecorations(lines: string[], elements: HTMLElement[]) {
@@ -29,13 +29,15 @@ export async function mountMarkdownCode(pre: HTMLPreElement) {
   if (!elements.length) return;
   const lines = elements.map(({ textContent }) => textContent === '\n' ? '' : textContent ?? '');
   const language = pre.dataset.language ?? 'text';
+  const firstLine = Number(pre.querySelector('.ln')?.textContent) || 1;
   const editorLanguage = language === 'pawn' ? 'pawn' : (['c', 'cpp', 'c++'].includes(language) ? 'cpp' : undefined);
   const extensions = editorLanguage ? await codeHighlighting(editorLanguage) : [shikiDecorations(lines, elements)];
   const host = document.createElement('div');
   host.className = 'markdown-code-editor not-content';
   pre.after(host);
   try {
-    createCodeViewer(host, lines.join('\n'), language === 'text' ? 'Code block' : `${language} code block`, extensions);
+    createCodeViewer(host, lines.join('\n'), language === 'text' ? 'Code block' : `${language} code block`,
+      extensions, lineNumbers({ formatNumber: line => String(firstLine + line - 1) }));
     pre.classList.add('markdown-code-static');
     pre.hidden = true;
   } catch (error) {

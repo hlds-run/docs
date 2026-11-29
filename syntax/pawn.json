@@ -8,11 +8,20 @@
       "begin": "/\\*\\*(?!/)",
       "end": "\\*/",
       "patterns": [
+        { "match": "(?:^\\s*\\*?\\s*|\\G\\s*)(@deprecated)\\b", "captures": { "1": { "name": "invalid.deprecated.pawn" } } },
         { "match": "(?:^\\s*\\*?\\s*|\\G\\s*)(@[A-Za-z][\\w-]*)", "captures": { "1": { "name": "storage.type.class.jsdoc" } } }
       ]
     },
     { "name": "comment.block", "begin": "/\\*", "end": "\\*/" },
-    { "name": "string.quoted.double", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape", "match": "\\^." }] },
+    {
+      "name": "string.quoted.double",
+      "begin": "\"", "end": "\"",
+      "patterns": [
+        { "name": "constant.character.escape.pawn", "match": "\\^.|%%" },
+        { "name": "constant.other.placeholder.pawn", "match": "%[-0]*\\d*(?:\\.\\d*)?[abcdfilnNsuxXL]" }
+      ]
+    },
+    { "name": "invalid.deprecated.pawn", "match": "^\\s*#pragma[ \\t]+deprecated\\b" },
     { "name": "keyword.control.directive", "match": "^\\s*#\\w+" },
     { "name": "storage.modifier", "match": "\\b(native|public|stock|forward|const|new)\\b" },
     { "name": "keyword.control", "match": "\\b(return|if|else|for|while|switch|case)\\b" },

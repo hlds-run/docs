@@ -30,6 +30,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@expressive-code/plugin-line-numbers": "^0.44.4",
     "pagefind": "^1.6.0"
   }
 }

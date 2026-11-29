@@ -12,12 +12,23 @@ import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownConten
 </script>
 
 <style>
+  :global(.expressive-code pre .gutter .ln) {
+    min-width: var(--lnWidth, 1ch);
+    padding-inline: 0.5rem calc(0.5rem + 1ch + 3px);
+  }
+  :global(.expressive-code pre:has(.ec-line:nth-child(10)) .gutter .ln) {
+    min-width: var(--lnWidth, 2ch);
+  }
   :global(.expressive-code pre.markdown-code-static[hidden]) {
     display: none;
   }
   :global(.markdown-code-editor .cm-editor) {
     background: var(--ec-codeBg);
     color: var(--ec-codeFg);
+  }
+  :global(.markdown-code-editor .cm-foldGutter) {
+    inline-size: calc(1ch + 2px);
+    text-align: center;
   }
   :global(.is-terminal .markdown-code-editor .cm-editor),
   :global(.has-title .markdown-code-editor .cm-editor) {
