@@ -24,6 +24,7 @@ export default defineConfig({
 				Search: './src/components/Search.astro',
 			},
 			plugins: [sourceSearch()],
+			routeMiddleware: './src/reference-sidebar.ts',
 			expressiveCode: {
 				plugins: [pluginLineNumbers()],
 				shiki: { langs: [pawn] },

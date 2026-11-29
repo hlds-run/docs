@@ -13,7 +13,7 @@ shasum -a 256 -c SHA256SUMS
 
 Commit the manifest, checksums, notices and sources together. Existing snapshots retain their original release and bytes.
 
-Run `node scripts/amxx.mjs` at the repository root to emit the ordered JSON manifest on stdout. Run `node --test scripts/amxx.test.mjs` to check extraction. The MVP adapter reads reviewed source ranges in the pinned includes. It accepts documented native, forward and stock declarations with simple parameters. Review the surrounding preprocessor context before adding ranges. A selected range that cannot be parsed fails the command with its original path and line.
+Run `node scripts/amxx.mjs` at the repository root to emit the ordered JSON manifest on stdout. Run `node --test scripts/amxx.test.mjs` to check extraction. The AMX Mod X adapter reads all five includes in the manifest. It extracts functions, macros, const declarations, and named enumerations and their members. It preserves upstream documentation and reports unsupported declarations with their file and line. The version include uses the bytes committed at the pinned revision. The parser does not evaluate macro expressions or implicit enum values.
 
 Both `npm run build` and `npm run dev` regenerate the tracked reference Markdown. Commit changed pages and the generated ownership inventory with changes to the extractor. An existing file at a new destination stops generation for review.
 
