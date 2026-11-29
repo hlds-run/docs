@@ -1,0 +1,39 @@
+name: API content correction
+description: Identify a discrepancy with an upstream declaration.
+labels: [documentation]
+body:
+  - type: textarea
+    id: sdk
+    attributes:
+      label: "SDK"
+      description: "Which upstream SDK defines the symbol?"
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: "Version"
+      description: "Which SDK version or revision?"
+    validations:
+      required: true
+  - type: textarea
+    id: symbol
+    attributes:
+      label: "Symbol"
+      description: "Give the exact symbol name."
+    validations:
+      required: true
+  - type: textarea
+    id: upstream_file
+    attributes:
+      label: "Upstream file"
+      description: "Give the original path and line."
+    validations:
+      required: true
+  - type: textarea
+    id: correction_evidence
+    attributes:
+      label: "Correction evidence"
+      description: "Link the pinned declaration and explain the correction."
+    validations:
+      required: true

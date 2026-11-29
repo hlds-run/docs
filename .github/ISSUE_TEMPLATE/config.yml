@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Project roadmap
+    url: https://github.com/hlds-run/docs/issues/3
+    about: Check planned work and dependencies before proposing a feature.
