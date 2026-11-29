@@ -22,15 +22,36 @@ export default function socialCards() {
         const match = html.match(/<meta property="og:title" content="([^"]+)"/);
         if (!match) continue;
         const title = decodeHTML(match[1]);
-        const section = path.startsWith('reference/') ? 'API Reference' : path.startsWith('guides/') ? 'Guides' : 'GoldSrc documentation';
-        const tree = { type: 'container', style: {
-          width: '100%', height: '100%', backgroundColor: '#103737', color: '#e8fffa',
-          padding: 64, flexDirection: 'column', justifyContent: 'space-between',
-        }, children: [
-          { type: 'text', text: 'HLDS.run Docs', style: { fontSize: 40, color: '#9ce8db' } },
-          { type: 'text', text: title, style: { fontSize: 68, fontWeight: 700 } },
-          { type: 'text', text: section, style: { fontSize: 32 } },
-        ] };
+        const section = path.startsWith('reference/') ? 'API Reference'
+          : path.startsWith('guides/') ? 'Guides'
+          : 'GoldSrc documentation';
+        const brand = 'HLDS.run Docs';
+        const caption = title.toLowerCase() === section.toLowerCase() ? 'GoldSrc documentation' : section;
+        const tree = {
+          type: 'container',
+          style: {
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: title === brand ? 'center' : 'space-between',
+            gap: 24,
+            width: '100%',
+            height: '100%',
+            padding: 64,
+            backgroundColor: '#103737',
+            color: '#e8fffa',
+          },
+          children: [
+            ...(title === brand ? [] : [
+              { type: 'text', text: brand, style: { fontSize: 32, color: '#9ce8db' } },
+            ]),
+            {
+              type: 'text',
+              text: title,
+              style: { fontSize: 68, fontWeight: 700, overflowWrap: 'anywhere', lineClamp: 3 },
+            },
+            { type: 'text', text: caption, style: { fontSize: 30, color: '#9ce8db' } },
+          ],
+        };
         const options = { width: 1200, height: 630 };
         const name = createHash('sha256').update(JSON.stringify([tree, options])).digest('hex') + '.png';
         const cached = join(cache, name);
