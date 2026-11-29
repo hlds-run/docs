@@ -20,7 +20,7 @@ export default defineConfig({
 			expressiveCode: { shiki: { langs: [pawn] } },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: [
-				{ label: 'Guides', items: [{ slug: 'guides' }] },
+				{ label: 'Guides', items: [{ slug: 'guides' }, { autogenerate: { directory: 'guides' } }] },
 				{ label: 'API Reference', items: [{ slug: 'reference' }, { autogenerate: { directory: 'reference' } }] },
 			],
 		}),

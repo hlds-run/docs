@@ -1,0 +1,39 @@
+---
+title: Your first Metamod plugin
+description: Build the Metamod stub plugin and add an exported initialization function.
+---
+
+Use a test server with Metamod installed. Start from the [stub plugin at the pinned Metamod 1.21.1-am revision](https://github.com/alliedmodders/metamod-hl1/tree/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/stub_plugin). It includes the engine entry point and plugin lifecycle functions required by the loader. The build uses the [Half-Life SDK 2.3p3 headers](https://github.com/alliedmodders/hlsdk).
+
+## Read the entry points
+
+In the stub's `meta_api.cpp`, [`Meta_Query`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Query/) supplies the plugin information and receives Metamod's utility callbacks. Keep the stub's attach and detach functions in place.
+
+Add this optional export after the includes and file-level declarations in `meta_api.cpp`. It runs before the query and attach callbacks, so it must not rely on the utility table passed to `Meta_Query`.
+
+```cpp
+#include <meta_api.h>
+
+C_DLLEXPORT void Meta_Init(void)
+{
+    // Perform any early initialization required by this plugin here.
+}
+```
+
+See [`Meta_Init`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Init/) for the pinned declaration and original source. The fragment adds an entry point to the existing stub.
+
+## Build and load on Linux
+
+Use a Linux C++ toolchain targeting the same architecture as the server. For a 32-bit GoldSrc server on x86-64 Linux, install multilib support and build from the Metamod checkout root:
+
+```sh
+make -C stub_plugin SDKTOP=/absolute/path/to/hlsdk ARCH=i386 OPT=opt
+```
+
+Copy the built `stub_mm.so` into the test server mod's `addons/metamod/dlls` directory. Add this entry to `addons/metamod/plugins.ini`:
+
+```text
+linux addons/metamod/dlls/stub_mm.so
+```
+
+Restart the test server and check `meta list` for the stub. If it fails to load, check the server log and confirm the binary architecture and path. Browse the [Metamod 1.21.1-am reference](../../reference/metamod/1.21.1-am/) for the exact headers and versions used here.
