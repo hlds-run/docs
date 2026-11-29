@@ -42,8 +42,9 @@ import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownConten
         const { codeHighlighting, createCodeViewer } = await import('../lib/code-viewer');
         const language = pre.dataset.language === 'pawn' ? 'pawn' : 'cpp';
         const highlighting = await codeHighlighting(language);
-        const text = block.querySelector<HTMLElement>('button[data-code]')?.dataset.code
-          ?? [...pre.querySelectorAll('.ec-line .code')].map(line => line.textContent).join('\n');
+        const text = [...pre.querySelectorAll('.ec-line .code')]
+          .map(line => line.textContent === '\n' ? '' : line.textContent)
+          .join('\n');
         host.hidden = false;
         view = createCodeViewer(host, text, 'Code example', highlighting);
         block.hidden = true;
