@@ -1,0 +1,25 @@
+name: Feature request
+description: Propose a focused improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problem"
+      description: "Who encounters this problem and when?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_change
+    attributes:
+      label: "Proposed change"
+      description: "Describe the desired outcome."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "Acceptance criteria"
+      description: "How can a contributor verify the change?"
+    validations:
+      required: true

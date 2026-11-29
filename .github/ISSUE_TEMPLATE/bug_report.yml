@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a reproducible site or tooling problem.
+labels: [bug]
+body:
+  - type: textarea
+    id: page_url_or_command
+    attributes:
+      label: "Page URL or command"
+      description: "Where did the problem occur?"
+    validations:
+      required: true
+  - type: textarea
+    id: steps_to_reproduce
+    attributes:
+      label: "Steps to reproduce"
+      description: "Include the browser or tool version."
+    validations:
+      required: true
+  - type: textarea
+    id: expected_behavior
+    attributes:
+      label: "Expected behavior"
+      description: "What should happen?"
+    validations:
+      required: true
+  - type: textarea
+    id: actual_behavior
+    attributes:
+      label: "Actual behavior"
+      description: "Include relevant error messages."
+    validations:
+      required: true
