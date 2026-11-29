@@ -13,8 +13,9 @@ export function readMetadata(text, ids) {
       if (!['description', 'example'].includes(key) || typeof value !== 'string' || !value.trim())
         throw new Error('Invalid editorial field ' + key + ' for ' + id);
     }
-    if (fields.example && !/^[\w-]+\.sma$/.test(fields.example))
-      throw new Error('Expected a Pawn sample filename for ' + id);
+    const filename = id.startsWith('reference/metamod/') ? /^[\w-]+\.cpp$/ : /^[\w-]+\.sma$/;
+    if (fields.example && !filename.test(fields.example))
+      throw new Error('Expected an SDK sample filename for ' + id);
   }
   return metadata;
 }

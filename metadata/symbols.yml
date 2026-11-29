@@ -1,3 +1,6 @@
 reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/client_print:
   description: Send formatted text to one client or broadcast it to all connected clients. Use the command caller's index for a private reply and 0 for a broadcast.
   example: announce_ready.sma
+reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Init:
+  description: Metamod calls this optional entry point before query and attach. A plugin can use it for work that must precede those callbacks.
+  example: meta_init.cpp

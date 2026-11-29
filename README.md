@@ -11,7 +11,7 @@ HLDS.run Docs is an open-source documentation project for GoldSrc and Half-Life 
 
 ## What's available
 
-The [GitHub Pages site](https://hlds-run.github.io/docs/) includes verified AMX Mod X 1.9.0.5303 declarations and a Pawn example. Metamod reference pages and a read-only source viewer are planned next. ReHLDS, ReGameDLL, and ReAPI are later roadmap items.
+The [GitHub Pages site](https://hlds-run.github.io/docs/) includes verified AMX Mod X 1.9.0.5303 declarations and a Pawn example. The reference also covers two Metamod 1.21.1-am entry points. A read-only source viewer is planned. ReHLDS, ReGameDLL, and ReAPI are later roadmap items.
 
 ## How the docs are built
 

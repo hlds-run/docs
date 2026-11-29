@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readMetadata, exampleText } from './editorial.mjs';
+import { extractMetamod } from './metamod.mjs';
 import { extract } from './amxx.mjs';
 
 const root = 'src/content/docs/reference';
@@ -11,7 +12,7 @@ const pages = new Map();
 const routes = new Set();
 
 function outputPath(relative) {
-  if (!/^amxx\/[\d.]+\/(?:[\w-]+\/)+[\w-]+\.inc\/[\w-]+\.md$/.test(relative))
+  if (!/^(?:amxx|metamod)\/[\w.-]+\/(?:[\w-]+\/)+[\w-]+\.(?:inc|h)\/[\w-]+\.md$/.test(relative))
     throw new Error('Invalid generated path: ' + relative);
   const path = join(root, relative);
   for (let part = path; part !== '.'; part = dirname(part)) {
@@ -21,7 +22,7 @@ function outputPath(relative) {
   return path;
 }
 
-const records = extract();
+const records = [...extract(), ...extractMetamod()];
 function symbolId({ sdk, version, location, name }) {
   return ['reference', sdk, version, location.path, name].join('/');
 }
@@ -32,7 +33,7 @@ for (const record of records) {
   const { sdk, version, location, name, kind, signature, documentation, params, returns } = record;
   const manifest = JSON.parse(readFileSync(join('sdk', sdk, version, 'manifest.json')));
   if (!manifest.sources.includes(location.path) || !Number.isInteger(location.line) || location.line < 1 ||
-      !signature || !['stock', 'native', 'forward'].includes(kind))
+      !signature || !['stock', 'native', 'forward', 'function'].includes(kind))
     throw new Error('Invalid source record: ' + name);
   const relative = [sdk, version, location.path, name + '.md'].join('/');
   if (routes.has(relative.toLowerCase())) throw new Error('Duplicate route: ' + relative);
@@ -41,12 +42,12 @@ for (const record of records) {
   const content = [
     '---', 'title: ' + JSON.stringify(name),
     'slug: ' + JSON.stringify('reference/' + relative.slice(0, -3)), '---', marker, '',
-    editorial?.description ?? documentation, '', '## Declaration', '', '```text', signature, '```', '',
-    'AMX Mod X ' + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + source + ')',
+    editorial?.description ?? documentation, '', '## Declaration', '', sdk === 'metamod' ? '```cpp' : '```text', signature, '```', '',
+    (sdk === 'amxx' ? 'AMX Mod X ' : 'Metamod ') + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + source + ')',
   ];
   if (params.length) content.push('', '## Parameters', '', ...params.map(p => '- `' + p.name + '`' + (p.description ? ' — ' + p.description : '')));
   if (returns) content.push('', '## Return value', '', returns);
-  if (editorial?.example) content.push('', '## Example', '', '```text', exampleText(editorial.example), '```');
+  if (editorial?.example) content.push('', '## Example', '', sdk === 'metamod' ? '```cpp' : '```text', exampleText(editorial.example), '```');
   content.push('', '[API reference overview](' + '../'.repeat(relative.split('/').length) + ')', '');
   pages.set(relative, content.join('\n'));
 }
