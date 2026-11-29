@@ -48,4 +48,17 @@ No return value.
 
 - Example retrieving all alive CTs: get_players_ex(players, num, GetPlayers_ExcludeDead | GetPlayers_MatchTeam, "CT")
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public count_alive()
+{
+    new players[MAX_PLAYERS], count;
+    get_players_ex(players, count, GetPlayers_ExcludeDead);
+    return count;
+}
+```
+
 [API reference overview](../../../../../../)

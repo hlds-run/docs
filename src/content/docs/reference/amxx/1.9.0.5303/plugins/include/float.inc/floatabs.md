@@ -41,4 +41,16 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/float.inc line 206](../../../
 
 The absolute value
 
+## Example
+
+```pawn
+#include <amxmodx>
+#include <float>
+
+public positive_value(Float:value)
+{
+    return floatabs(value);
+}
+```
+
 [API reference overview](../../../../../../)

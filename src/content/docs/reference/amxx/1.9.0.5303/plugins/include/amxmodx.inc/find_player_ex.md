@@ -46,4 +46,15 @@ Client index, or 0 if no client was found
 
 - If matching by userid, do not also specify FindPlayer_MatchName, FindPlayer_MatchNameSubstring or FindPlayer_MatchAuthId, or the function may not return a correct result.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public find_named_player(const name[])
+{
+    return find_player_ex(FindPlayer_MatchName, name);
+}
+```
+
 [API reference overview](../../../../../../)

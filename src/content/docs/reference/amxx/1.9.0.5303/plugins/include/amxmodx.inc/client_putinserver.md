@@ -45,4 +45,15 @@ No return value.
 
 - It is not defined whether the client already has a SteamID when this forward is called. client_authorized may occur either before or after this.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public client_putinserver(id)
+{
+    client_print(id, print_chat, "Welcome to the server.");
+}
+```
+
 [API reference overview](../../../../../../)

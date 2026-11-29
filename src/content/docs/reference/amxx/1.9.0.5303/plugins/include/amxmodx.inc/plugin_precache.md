@@ -42,4 +42,15 @@ No return value.
 - Adding files to the precaching tables will trigger the client to download them to its local filesystem.
 - There is a hard upper limit of entries in the precaching tables for every game, this limit is 512 in most cases. The entries will be filled and indexed incrementally. Going over this limit will crash the server.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public plugin_precache()
+{
+    precache_sound("misc/round_start.wav");
+}
+```
+
 [API reference overview](../../../../../../)

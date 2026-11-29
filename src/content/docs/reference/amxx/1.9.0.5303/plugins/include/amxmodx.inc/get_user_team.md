@@ -43,4 +43,17 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 1192](../../
 
 Team index on success, -1 if client index is invalid or the client is not connected
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public show_team(id)
+{
+    new team[16];
+    get_user_team(id, team, charsmax(team));
+    client_print(id, print_chat, "%s", team);
+}
+```
+
 [API reference overview](../../../../../../)

@@ -43,4 +43,15 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 249](../../.
 
 Plugin id of the calling plugin
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public plugin_init()
+{
+    register_plugin("Example", "1.0", "Author");
+}
+```
+
 [API reference overview](../../../../../../)

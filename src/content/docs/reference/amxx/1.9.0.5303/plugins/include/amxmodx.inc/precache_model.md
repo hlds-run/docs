@@ -49,4 +49,15 @@ Unique cache id of the model
 
 - If called outside of the plugin_precache() forward, an error is thrown.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public plugin_precache()
+{
+    precache_model("models/player/custom/custom.mdl");
+}
+```
+
 [API reference overview](../../../../../../)

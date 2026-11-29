@@ -52,4 +52,16 @@ Number of printed characters
 
 - If a single client is specified and the index is not within the range of 1 to MaxClients, an error will be thrown.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public announce_round()
+{
+    set_hudmessage(0, 200, 120, -1.0, 0.2);
+    show_hudmessage(0, "Round started");
+}
+```
+
 [API reference overview](../../../../../../)

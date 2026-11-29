@@ -89,7 +89,10 @@ const records = [...extract(), ...extractMetamod()];
 function symbolId({ sdk, version, location, name }) {
   return ['reference', sdk, version, location.path, name].join('/');
 }
-const metadata = readMetadata(readFileSync('metadata/symbols.yml', 'utf8'), new Set(records.map(symbolId)));
+const metadata = readMetadata(
+  [readFileSync('metadata/symbols.yml', 'utf8'), readFileSync('metadata/more-examples.yml', 'utf8')].join('\n'),
+  new Set(records.map(symbolId)),
+);
 const summaries = record => metadata[symbolId(record)]?.description ?? record.documentation;
 const legacyIncludes = new Set(['amxconst.inc', 'amxmisc.inc', 'amxmodx.inc', 'amxmodx_version.inc', 'cellarray.inc']);
 
