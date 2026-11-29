@@ -19,14 +19,48 @@
   justify-content: space-between;
   gap: 0.375rem;
 }
-.sidebar-content .symbol-kind {
+.sidebar-content a[data-symbol-kind] > span:first-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.symbol-kind {
+  display: inline-block;
   flex: none;
   min-inline-size: 1.4rem;
   text-align: center;
   font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  line-height: 1.4;
+  border-radius: 0.25rem;
   color: var(--symbol-color, var(--sl-color-white));
   background: var(--symbol-bg, var(--sl-color-gray-6));
   border-color: transparent;
+}
+.symbol-kind--function {
+  --symbol-color: light-dark(#185361, #9ee5f5);
+  --symbol-bg: light-dark(#d4f1f6, #173a43);
+}
+.symbol-kind--public {
+  --symbol-color: light-dark(#6c3150, #ffbddd);
+  --symbol-bg: light-dark(#f7deeb, #4d263b);
+}
+.symbol-kind--constant {
+  --symbol-color: light-dark(#704500, #fcd496);
+  --symbol-bg: light-dark(#ffebc5, #493618);
+}
+.symbol-kind--enum {
+  --symbol-color: light-dark(#4b5400, #d8e88c);
+  --symbol-bg: light-dark(#eef1c6, #3b411c);
+}
+.symbol-kind--macro {
+  --symbol-color: light-dark(#8a2a13, #ffc6ae);
+  --symbol-bg: light-dark(#fce1d6, #4d3025);
+}
+.symbol-kind--operator {
+  --symbol-color: light-dark(#433b85, #d0ceff);
+  --symbol-bg: light-dark(#e7e5fd, #34305d);
 }
 .symbol-kind--native {
   --symbol-color: light-dark(#144782, #bddeff);
