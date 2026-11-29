@@ -1,0 +1,14 @@
+# SDK snapshots
+
+Each release directory contains verbatim upstream source at its original paths. Copyright and license notices apply to the vendored files. The site build reads local files.
+
+For an update, resolve the new upstream release tag to its full commit SHA. Review the source notices and license terms at that commit. Create a new version directory and update its manifest. From a clean checkout of the recorded repository, export each listed source and license file with `git show "<revision>:<path>"`, redirecting its bytes to the matching path in the snapshot. Check each file against that checkout before recording hashes.
+
+For AMX Mod X run the following inside the new version directory:
+
+```sh
+shasum -a 256 plugins/include/*.inc public/licenses/*.txt > SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+```
+
+Commit the manifest, checksums, notices and sources together. Existing snapshots retain their original release and bytes.

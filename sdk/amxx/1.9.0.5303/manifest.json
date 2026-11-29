@@ -1,0 +1,9 @@
+{
+  "sdk": "amxx",
+  "version": "1.9.0.5303",
+  "semanticVersion": "1.9.0+5303",
+  "repository": "https://github.com/alliedmodders/amxmodx",
+  "revision": "b88b763a63bc7165f48e326c226eb05f9db0e54a",
+  "license": "GPL-3.0-or-later with upstream exceptions in public/licenses/LICENSE.txt",
+  "sources": ["plugins/include/amxmodx.inc", "plugins/include/amxmisc.inc"]
+}
