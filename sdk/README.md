@@ -12,3 +12,5 @@ shasum -a 256 -c SHA256SUMS
 ```
 
 Commit the manifest, checksums, notices and sources together. Existing snapshots retain their original release and bytes.
+
+Run `node scripts/amxx.mjs` at the repository root to emit the ordered JSON manifest on stdout. Run `node --test scripts/amxx.test.mjs` to check extraction. The MVP adapter reads reviewed source ranges in the pinned includes. It accepts documented native, forward and stock declarations with simple parameters. Review the surrounding preprocessor context before adding ranges. A selected range that cannot be parsed fails the command with its original path and line.
