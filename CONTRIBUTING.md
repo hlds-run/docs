@@ -65,3 +65,12 @@ Do not add content written in other languages.
 | `npm run dev`     | Starts the local dev server at `localhost:4321`  |
 | `npm run build`   | Builds the production site to `./dist/`          |
 | `npm run preview` | Previews the build locally before deploying      |
+
+Use Node.js 24 to run the same production build as the pull request check:
+
+```sh
+npm ci
+npm run build
+```
+
+The validation job reports a failed dependency installation or build as a failed check.
