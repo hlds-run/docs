@@ -77,11 +77,11 @@ The validation job reports a failed dependency installation or build as a failed
 
 ## Page discussions
 
-Each documentation page has its own discussion. The widget loads as readers
-approach the discussion section. It uses the General category in this
+Guides, API reference pages, and source pages each have their own discussion.
+The widget loads as readers approach the discussion section. It uses the General category in this
 repository's GitHub Discussions, with strict matching against the topic.
 
-The default topic is `docs/<page-slug>` (`docs/index` for the home page), which
+The default topic is `docs/<page-slug>`, which
 keeps discussions attached across deployments and domain changes. When moving a
 page, preserve its topic with `discussion: docs/<previous-slug>` in frontmatter.
 The existing Guides overview uses `docs/guides`.

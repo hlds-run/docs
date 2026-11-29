@@ -2,9 +2,9 @@
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
 import PageDiscussion from './PageDiscussion.astro';
 const { id, entry } = Astro.locals.starlightRoute;
-const term = entry.data.discussion ?? `docs/${id || 'index'}`;
+const term = entry.data.discussion ?? `docs/${id}`;
 ---
-{entry.id !== '404' && <PageDiscussion {term} />}
+{id && id !== 'index' && entry.id !== '404' && <PageDiscussion {term} />}
 <DefaultFooter />
 <nav aria-label="Community">
   <a href="https://hlds.run/">HLDS.run community</a>
