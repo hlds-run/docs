@@ -42,4 +42,20 @@ New Map handle, which must be freed via TrieDestroy()
 - Keys in a hash map are unique so there is no more than one entry in the map for any given key.
 - Insertion, deletion, and lookup in a hash map are all considered to be fast operations, amortized to O(1), or constant time.
 
+## Example
+
+```pawn
+#include <amxmodx>
+#include <celltrie>
+
+public plugin_init()
+{
+    new Trie:counts = TrieCreate();
+    TrieSetCell(counts, "visits", 1);
+    new visits;
+    TrieGetCell(counts, "visits", visits);
+    TrieDestroy(counts);
+}
+```
+
 [API reference overview](../../../../../../)

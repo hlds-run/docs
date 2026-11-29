@@ -49,4 +49,16 @@ No return value.
 - Please consider using get_players_ex() instead which allows you to use named constants for flags instead of letters.
 - Example retrieving all alive CTs: get_players(players, num "ae", "CT")
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public plugin_init()
+{
+    new players[MAX_PLAYERS], count;
+    get_players(players, count, "a");
+}
+```
+
 [API reference overview](../../../../../../)

@@ -51,4 +51,19 @@ New array handle, which must be freed via ArrayDestroy()
 
 - If an invalid cellsize is provided an error will be thrown.
 
+## Example
+
+```pawn
+#include <amxmodx>
+#include <cellarray>
+
+public plugin_init()
+{
+    new Array:items = ArrayCreate();
+    ArrayPushCell(items, 42);
+    new first = ArrayGetCell(items, 0);
+    ArrayDestroy(items);
+}
+```
+
 [API reference overview](../../../../../../)

@@ -49,4 +49,15 @@ No return value.
 - This will be called in some additional cases that client_disconnect doesn't cover, most notably when a client aborts the connection process. It is guaranteed to pair with the client_connect() forward.
 - When this fires the player entity is still valid (e.g. is_user_connected(id) will return true), but no networked commands will reach the client.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public client_disconnected(id, bool:drop, message[], maxlen)
+{
+    server_print("Client %d left.", id);
+}
+```
+
 [API reference overview](../../../../../../)

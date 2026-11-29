@@ -49,4 +49,18 @@ AMX Mod X 1.9.0.5303 · stock · [plugins/include/amxmisc.inc line 48](../../../
 
 - This should be used inside of a command forward as it uses read_argc() to check the parameter count.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public cmd_slay(id, level, cid)
+{
+    if (!cmd_access(id, level, cid, 2))
+        return PLUGIN_HANDLED;
+
+    return PLUGIN_HANDLED;
+}
+```
+
 [API reference overview](../../../../../../)

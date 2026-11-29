@@ -51,4 +51,15 @@ Bitflag sum of client's admin flags
 
 - If the index is not within the range of 0 to MaxClients, an error will be thrown.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public can_kick(id)
+{
+    return (get_user_flags(id) & ADMIN_KICK) != 0;
+}
+```
+
 [API reference overview](../../../../../../)

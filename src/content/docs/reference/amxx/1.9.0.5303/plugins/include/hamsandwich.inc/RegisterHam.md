@@ -45,4 +45,22 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/hamsandwich.inc line 47](../.
 
 Returns a handle to the forward.  Use EnableHamForward/DisableHamForward to toggle the forward on or off.
 
+## Example
+
+```pawn
+#include <amxmodx>
+#include <hamsandwich>
+
+public plugin_init()
+{
+    RegisterHam(Ham_Spawn, "player", "on_player_spawn", 1);
+}
+
+public on_player_spawn(id)
+{
+    if (is_user_alive(id))
+        client_print(id, print_chat, "You spawned.");
+}
+```
+
 [API reference overview](../../../../../../)

@@ -32,4 +32,16 @@ head:
 
 AMX Mod X 1.9.0.5303 · macro · [plugins/include/string_const.inc line 19](../../../../../../../source/amxx/1.9.0.5303/plugins/include/string_const.inc/#L19) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/b88b763a63bc7165f48e326c226eb05f9db0e54a/plugins/include/string_const.inc#L19)
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public get_player_name(id)
+{
+    new name[MAX_NAME_LENGTH];
+    get_user_name(id, name, charsmax(name));
+}
+```
+
 [API reference overview](../../../../../../)

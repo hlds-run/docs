@@ -43,4 +43,17 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 1275](../../
 
 Number of cells written to buffer
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public greet_player(id)
+{
+    new name[MAX_NAME_LENGTH];
+    get_user_name(id, name, charsmax(name));
+    client_print(id, print_chat, "Hello, %s!", name);
+}
+```
+
 [API reference overview](../../../../../../)

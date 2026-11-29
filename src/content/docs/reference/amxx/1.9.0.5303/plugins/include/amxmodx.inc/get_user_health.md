@@ -45,4 +45,15 @@ Amount of health points the client has. Also returns 0 if the client is not conn
 
 - While this is mod-independent, the mod may track health points differently, so it can only be retrieved using another native or other methods.
 
+## Example
+
+```pawn
+#include <amxmodx>
+
+public check_health(id)
+{
+    return get_user_health(id);
+}
+```
+
 [API reference overview](../../../../../../)
