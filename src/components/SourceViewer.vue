@@ -3,11 +3,26 @@ import { onMounted, onBeforeUnmount, ref } from 'vue';
 import { foldedRanges, unfoldEffect } from '@codemirror/language';
 import { openSearchPanel } from '@codemirror/search';
 import { EditorSelection, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, EditorView } from '@codemirror/view';
+import { Decoration, EditorView, GutterMarker, gutter } from '@codemirror/view';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 import { loadSource } from '../lib/source';
 
 type SourceRange = { first: number; last: number };
+
+class LineLink extends GutterMarker {
+  constructor(readonly number: number) { super(); }
+
+  eq(other: LineLink) { return this.number === other.number; }
+
+  toDOM(view: EditorView) {
+    const link = view.dom.ownerDocument.createElement('a');
+    link.href = `${window.location.pathname}#L${this.number}`;
+    link.textContent = String(this.number);
+    link.title = `Copy link to line ${this.number}`;
+    link.tabIndex = -1;
+    return link;
+  }
+}
 
 const setLinkedRange = StateEffect.define<SourceRange | null>();
 const linkedLineMark = Decoration.line({ class: 'cm-linked-line' });
@@ -32,10 +47,29 @@ const linkedLines = StateField.define({
 const props = defineProps<{ sdk: string; version: string; path: string; initialLine?: number }>();
 const host = ref<HTMLElement>();
 const status = ref('Loading source…');
-const ready = ref(false);
 const linkStatus = ref('');
 let view: EditorView | undefined;
 let linkedRange: SourceRange | null = null;
+let anchorLine: number | undefined;
+let choosingRange = false;
+
+const sourceLineNumbers = gutter({
+  class: 'cm-lineNumbers cm-source-lineNumbers',
+  initialSpacer: editor => new LineLink(editor.state.doc.lines),
+  lineMarker: (editor, line) => new LineLink(editor.state.doc.lineAt(line.from).number),
+  domEventHandlers: {
+    click(editor, line, event) {
+      if (!(event instanceof MouseEvent) || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey) return false;
+      if (!(event.target instanceof HTMLAnchorElement)) return false;
+      const number = editor.state.doc.lineAt(line.from).number;
+      const start = event.shiftKey || choosingRange ? anchorLine ?? number : number;
+      anchorLine = start;
+      choosingRange = !event.shiftKey && !choosingRange;
+      void copyRange({ first: Math.min(start, number), last: Math.max(start, number) });
+      return true;
+    },
+  },
+});
 
 onMounted(async () => {
   try {
@@ -46,57 +80,91 @@ onMounted(async () => {
       status.value = 'This source file is empty.';
       return;
     }
-    view = createCodeViewer(host.value, text, props.path, [highlighting, linkedLines]);
-    ready.value = true;
+    view = createCodeViewer(host.value, text, props.path, [
+      highlighting,
+      linkedLines,
+      EditorView.domEventHandlers({
+        keydown(event, editor) {
+          if (event.code !== 'KeyL' || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return false;
+          return copySelectedLines(editor);
+        },
+      }),
+      EditorView.contentAttributes.of({
+        'aria-keyshortcuts': 'Alt+Shift+L',
+        'aria-description': 'Use Alt+Shift+L to copy a link to the current or selected lines.',
+      }),
+    ], sourceLineNumbers);
     followRange();
     window.addEventListener('hashchange', followRange);
+    window.addEventListener('keydown', findInFile);
   } catch {
     status.value = 'Unable to load this source file.';
   }
 });
-function followRange(event?: HashChangeEvent) {
+function followRange() {
   if (!view) return;
   const hash = window.location.hash;
   const match = /^#L([1-9]\d*)(?:-L([1-9]\d*))?$/.exec(hash);
   const first = hash.startsWith('#L') ? Number(match?.[1]) : hash ? undefined : props.initialLine;
   const last = match?.[2] ? Number(match[2]) : first;
   const { doc } = view.state;
+  choosingRange = false;
   if (first === undefined || last === undefined ||
       !Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last > doc.lines) {
     status.value = first === undefined ? '' : 'This line or range is outside the available source.';
+    anchorLine = undefined;
     linkedRange = null;
     view.dispatch({ effects: setLinkedRange.of(null) });
     return;
   }
+  anchorLine = first;
+  showRange({ first, last }, true);
+}
+
+function showRange(range: SourceRange, scroll: boolean) {
+  if (!view) return;
   status.value = '';
-  linkedRange = { first, last };
+  linkedRange = range;
+  const { first, last } = range;
+  const { doc, selection } = view.state;
   const from = doc.line(first).from;
   const to = doc.line(last).to;
   const effects: StateEffect<unknown>[] = [setLinkedRange.of(linkedRange)];
   foldedRanges(view.state).between(from, to, (start, end) => {
     effects.push(unfoldEffect.of({ from: start, to: end }));
   });
-  effects.push(EditorView.scrollIntoView(EditorSelection.range(to, from), { y: 'center' }));
+  if (scroll) effects.push(EditorView.scrollIntoView(EditorSelection.range(to, from), { y: 'center' }));
   view.dispatch({
-    selection: event && !view.state.selection.main.empty ? undefined : { anchor: from },
+    selection: selection.main.empty ? { anchor: from } : undefined,
     effects,
   });
 }
 
-function findInFile() {
-  if (view) openSearchPanel(view);
+function findInFile(event: KeyboardEvent) {
+  if (!view || event.defaultPrevented || event.altKey || event.shiftKey ||
+      !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f') return;
+  if (document.querySelector('dialog[open]')) return;
+  if (openSearchPanel(view)) event.preventDefault();
 }
 
-async function copyLineLink() {
-  if (!view) return;
-  const { doc, selection } = view.state;
+function copySelectedLines(editor: EditorView) {
+  const { doc, selection } = editor.state;
   const { from, to, empty } = selection.main;
   const first = doc.lineAt(from).number;
   const last = empty ? first : doc.lineAt(to - 1).number;
   const range = empty && linkedRange?.first === first ? linkedRange : { first, last };
+  anchorLine = range.first;
+  choosingRange = false;
+  void copyRange(range);
+  return true;
+}
+
+async function copyRange(range: SourceRange) {
   const url = new URL(window.location.href);
   url.hash = range.first === range.last ? `L${range.first}` : `L${range.first}-L${range.last}`;
-  window.location.hash = url.hash;
+  if (window.location.hash !== url.hash) history.pushState(history.state, '', url.hash);
+  url.search = '';
+  showRange(range, false);
   try {
     await navigator.clipboard.writeText(url.href);
     linkStatus.value = 'Link copied.';
@@ -107,6 +175,7 @@ async function copyLineLink() {
 
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', followRange);
+  window.removeEventListener('keydown', findInFile);
   view?.destroy();
 });
 </script>
@@ -114,37 +183,26 @@ onBeforeUnmount(() => {
 <template>
   <div class="source-viewer not-content">
     <p v-if="status" role="status">{{ status }}</p>
-    <div v-if="ready" class="source-actions">
-      <button type="button" @click="findInFile">Find in file</button>
-      <button type="button" title="Copy a link to the current line or selection" @click="copyLineLink">Copy line link</button>
-      <span role="status">{{ linkStatus }}</span>
-    </div>
+    <span class="source-link-status" role="status">{{ linkStatus }}</span>
     <div ref="host"></div>
   </div>
 </template>
 
 <style scoped>
-.source-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block: 0.75rem 0.5rem;
+.source-viewer :deep(.cm-source-lineNumbers a) {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
-.source-actions button {
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.375rem;
-  padding: 0.25rem 0.625rem;
-  background: var(--sl-color-bg-nav);
-  color: var(--sl-color-text);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--sl-text-sm);
+.source-viewer :deep(.cm-source-lineNumbers a:hover) {
+  color: var(--sl-color-text-accent);
+  text-decoration: underline;
 }
-.source-actions button:hover {
-  border-color: var(--sl-color-text-accent);
-}
-.source-actions span {
-  font-size: var(--sl-text-sm);
+.source-link-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 </style>
