@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { readMetadata, exampleText } from './editorial.mjs';
 import { extract } from './amxx.mjs';
 
 const root = 'src/content/docs/reference';
@@ -20,7 +21,14 @@ function outputPath(relative) {
   return path;
 }
 
-for (const record of extract()) {
+const records = extract();
+function symbolId({ sdk, version, location, name }) {
+  return ['reference', sdk, version, location.path, name].join('/');
+}
+const metadata = readMetadata(readFileSync('metadata/symbols.yml', 'utf8'), new Set(records.map(symbolId)));
+
+for (const record of records) {
+  const editorial = metadata[symbolId(record)];
   const { sdk, version, location, name, kind, signature, documentation, params, returns } = record;
   const manifest = JSON.parse(readFileSync(join('sdk', sdk, version, 'manifest.json')));
   if (!manifest.sources.includes(location.path) || !Number.isInteger(location.line) || location.line < 1 ||
@@ -33,11 +41,12 @@ for (const record of extract()) {
   const content = [
     '---', 'title: ' + JSON.stringify(name),
     'slug: ' + JSON.stringify('reference/' + relative.slice(0, -3)), '---', marker, '',
-    documentation, '', '## Declaration', '', '```text', signature, '```', '',
+    editorial?.description ?? documentation, '', '## Declaration', '', '```text', signature, '```', '',
     'AMX Mod X ' + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + source + ')',
   ];
   if (params.length) content.push('', '## Parameters', '', ...params.map(p => '- `' + p.name + '`' + (p.description ? ' — ' + p.description : '')));
   if (returns) content.push('', '## Return value', '', returns);
+  if (editorial?.example) content.push('', '## Example', '', '```text', exampleText(editorial.example), '```');
   content.push('', '[API reference overview](' + '../'.repeat(relative.split('/').length) + ')', '');
   pages.set(relative, content.join('\n'));
 }
