@@ -1,5 +1,6 @@
 ---
 title: Guides
+discussion: docs/guides
 description: Choose an SDK for your GoldSrc server project.
 ---
 
