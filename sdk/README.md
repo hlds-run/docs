@@ -18,3 +18,5 @@ Run `node scripts/amxx.mjs` at the repository root to emit the ordered JSON mani
 Both `npm run build` and `npm run dev` regenerate the tracked reference Markdown. Commit changed pages and the generated ownership inventory with changes to the extractor. An existing file at a new destination stops generation for review.
 
 Edit `metadata/symbols.yml` to enrich a symbol. Keys are full reference IDs without a trailing slash. Each entry accepts optional nonempty strings `description` (replaces the displayed upstream summary) and `example` (a Pawn filename in `examples/`). Omitted fields retain their upstream values. Correct a declaration by fixing the parser or adding a verified snapshot. Build twice to check that the generated diff is stable.
+
+The Metamod snapshot records the AlliedModders variant. Verify its version against `VVERSION` in `metamod/vers_meta.h`. Apply the same update procedure and generate its checksum list with `shasum -a 256 GPL.txt metamod/*.h > SHA256SUMS`.
