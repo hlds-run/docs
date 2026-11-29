@@ -12,6 +12,10 @@ export default defineConfig({
 		vue(),
 		starlight({
 			title: 'HLDS.run Docs',
+			logo: { src: './src/assets/hlds-mark.png' },
+			favicon: '/favicon.png',
+			customCss: ['./src/styles/brand.css'],
+			components: { Footer: './src/components/Footer.astro' },
 			expressiveCode: { shiki: { langs: [pawn] } },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: [
