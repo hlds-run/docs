@@ -4,10 +4,9 @@
   "ignorePresets": ["group:monorepos", "group:recommended"],
   "timezone": "Europe/Moscow",
   "schedule": ["every 3 months on the first day of the month"],
-  "groupName": "all dependencies",
   "rangeStrategy": "bump",
   "labels": ["dependencies"],
-  "prConcurrentLimit": 1,
+  "prConcurrentLimit": 3,
   "prHourlyLimit": 1,
   "rebaseWhen": "conflicted",
   "minimumReleaseAge": "7 days",
@@ -17,5 +16,15 @@
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["every 3 months on the first day of the month"]
-  }
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "groupName": "npm dependencies"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    }
+  ]
 }
