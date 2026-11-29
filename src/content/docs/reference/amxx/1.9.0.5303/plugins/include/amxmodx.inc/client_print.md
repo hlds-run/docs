@@ -8,7 +8,7 @@ Send formatted text to one client or broadcast it to all connected clients. Use 
 
 ## Declaration
 
-```text
+```pawn
 native client_print(index, type, const message[], any:...);
 ```
 
@@ -27,7 +27,7 @@ Number of printed characters
 
 ## Example
 
-```text
+```pawn
 #include <amxmodx>
 
 public plugin_init()

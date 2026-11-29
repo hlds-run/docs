@@ -43,12 +43,12 @@ for (const record of records) {
   const content = [
     '---', 'title: ' + JSON.stringify(name),
     'slug: ' + JSON.stringify('reference/' + relative.slice(0, -3)), '---', marker, '',
-    editorial?.description ?? documentation, '', '## Declaration', '', sdk === 'metamod' ? '```cpp' : '```text', signature, '```', '',
+    editorial?.description ?? documentation, '', '## Declaration', '', sdk === 'metamod' ? '```cpp' : '```pawn', signature, '```', '',
     (sdk === 'amxx' ? 'AMX Mod X ' : 'Metamod ') + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + viewer + ') · [Upstream declaration](' + source + ')',
   ];
   if (params.length) content.push('', '## Parameters', '', ...params.map(p => '- `' + p.name + '`' + (p.description ? ' — ' + p.description : '')));
   if (returns) content.push('', '## Return value', '', returns);
-  if (editorial?.example) content.push('', '## Example', '', sdk === 'metamod' ? '```cpp' : '```text', exampleText(editorial.example), '```');
+  if (editorial?.example) content.push('', '## Example', '', sdk === 'metamod' ? '```cpp' : '```pawn', exampleText(editorial.example), '```');
   content.push('', '[API reference overview](' + '../'.repeat(relative.split('/').length) + ')', '');
   pages.set(relative, content.join('\n'));
 }

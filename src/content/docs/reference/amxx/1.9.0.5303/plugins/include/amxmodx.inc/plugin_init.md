@@ -8,7 +8,7 @@ Called just after server activation.
 
 ## Declaration
 
-```text
+```pawn
 forward plugin_init();
 ```
 

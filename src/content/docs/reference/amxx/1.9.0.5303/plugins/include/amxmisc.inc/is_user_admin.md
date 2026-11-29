@@ -8,7 +8,7 @@ Returns if the client has any admin flags set
 
 ## Declaration
 
-```text
+```pawn
 stock is_user_admin(id)
 ```
 
