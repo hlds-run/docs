@@ -10,7 +10,9 @@
   "prHourlyLimit": 1,
   "rebaseWhen": "conflicted",
   "minimumReleaseAge": "7 days",
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["every 3 months on the first day of the month"]
