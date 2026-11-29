@@ -12,7 +12,7 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: [
 				{ label: 'Guides', items: [{ slug: 'guides' }] },
-				{ label: 'API Reference', items: [{ slug: 'reference' }] },
+				{ label: 'API Reference', items: [{ slug: 'reference' }, { label: 'AMX Mod X 1.9.0.5303', items: [{ autogenerate: { directory: 'reference/amxx/1.9.0.5303' } }] }] },
 			],
 		}),
 	],

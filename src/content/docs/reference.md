@@ -3,6 +3,8 @@ title: API reference
 description: Scope and versioning of the GoldSrc SDK reference.
 ---
 
-The first reference release will cover selected AMX Mod X declarations. Metamod headers are the next planned source. Each published declaration will identify its SDK version, original file and line.
+## AMX Mod X 1.9.0.5303
 
-Versioned entries will live under `reference/amxx/<version>/` and `reference/metamod/<version>/`. Follow the [implementation roadmap](https://github.com/hlds-run/docs/issues/3) for coverage.
+Use [plugin_init](./amxx/1.9.0.5303/plugins/include/amxmodx.inc/plugin_init/) to initialize a Pawn plugin. The [client_print example](./amxx/1.9.0.5303/plugins/include/amxmodx.inc/client_print/#example) registers a chat command and sends a private reply. To check whether a client has admin flags, see [is_user_admin](./amxx/1.9.0.5303/plugins/include/amxmisc.inc/is_user_admin/).
+
+Every declaration links to its original include file and line in the pinned SDK revision.
