@@ -6,13 +6,13 @@ import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view
 
 export { codeHighlighting } from './source-highlighting';
 
-export function createCodeViewer(parent: HTMLElement, doc: string, label: string, extensions: Extension[]) {
+export function createCodeViewer(parent: HTMLElement, doc: string, label: string, extensions: Extension[], lineGutter = lineNumbers()) {
   return new EditorView({
     parent,
     state: EditorState.create({
       doc,
       extensions: [
-        extensions, lineNumbers(), foldGutter(), search({ top: true }),
+        extensions, lineGutter, foldGutter(), search({ top: true }),
         EditorState.readOnly.of(true), EditorView.editable.of(false),
         drawSelection(), keymap.of([...searchKeymap, ...foldKeymap, ...standardKeymap]),
         EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label, 'aria-readonly': 'true' }),
