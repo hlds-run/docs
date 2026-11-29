@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:370"
     aria-label: "ArraySwap (Native)"
+    data-symbol-location: "cellarray.inc:370"
+    data-symbol-summary: "Swaps the position of two items."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:897"
     aria-label: "server_print (Native)"
+    data-symbol-location: "amxmodx.inc:897"
+    data-symbol-summary: "Sends a message to the console of the server."
 head:
   - tag: meta
     attrs:

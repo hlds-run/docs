@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2008"
     aria-label: "get_srvcmdsnum (Native)"
+    data-symbol-location: "amxmodx.inc:2008"
+    data-symbol-summary: "Returns number of registered server commands."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2048"
     aria-label: "get_concmd_plid (Native)"
+    data-symbol-location: "amxmodx.inc:2048"
+    data-symbol-summary: "Returns the parent plugin id of a console command."
 head:
   - tag: meta
     attrs:

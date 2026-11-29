@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3419"
     aria-label: "AutoExecConfig (Native)"
+    data-symbol-location: "amxmodx.inc:3419"
+    data-symbol-summary: "Specifies that the given config file should be executed after plugin load."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1737"
     aria-label: "get_systime (Native)"
+    data-symbol-location: "amxmodx.inc:1737"
+    data-symbol-summary: "Returns the system time as a unix timestamp (number of seconds since unix epoch)."
 head:
   - tag: meta
     attrs:

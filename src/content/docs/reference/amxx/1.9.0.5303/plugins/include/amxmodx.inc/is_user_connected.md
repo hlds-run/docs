@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:950"
     aria-label: "is_user_connected (Native)"
+    data-symbol-location: "amxmodx.inc:950"
+    data-symbol-summary: "Returns if the client is connected."
 head:
   - tag: meta
     attrs:

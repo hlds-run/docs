@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:808"
     aria-label: "reset_menu (Stock)"
+    data-symbol-location: "amxmisc.inc:808"
+    data-symbol-summary: "Resets the client's menu."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1710"
     aria-label: "get_time (Native)"
+    data-symbol-location: "amxmodx.inc:1710"
+    data-symbol-summary: "Retrieves the current time using the specified format string."
 head:
   - tag: meta
     attrs:

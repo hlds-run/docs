@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2387"
     aria-label: "unpause (Native)"
+    data-symbol-location: "amxmodx.inc:2387"
+    data-symbol-summary: "Unpauses a plugin so it will resume execution if it was previously paused."
 head:
   - tag: meta
     attrs:

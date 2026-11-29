@@ -5,7 +5,15 @@ const snapshot = new URL('../sdk/amxx/1.9.0.5303/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', snapshot)));
 const commentsAndStrings = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*|"(?:\^[^\r\n]|[^"^\r\n])*"|'(?:\^[^\r\n]|[^'^\r\n])*'/g;
 const directives = /^[ \t]*#(?:[^\r\n\\]|\\.)*(?:\\\r?\n(?:[^\r\n\\]|\\.)*)*/gm;
-const declarationTokens = /^[ \t]*(?:native|forward|stock|public|new|static|const|enum)\b|[(){}]/gm;
+const declarationTokens = /^[ \t]*(?:native|forward|stock|public|new|static|const|enum)\b|[(){}[\]]/gm;
+const tag = '(?:[A-Za-z_]\\w*|\\{\\s*[A-Za-z_]\\w*(?:\\s*,\\s*[A-Za-z_]\\w*)*\\s*\\})';
+const functionHead = new RegExp(
+  '^(native|forward|stock|public)\\s+(?:' + tag + ':\\s*)?(?:\\[[^\\]\\r\\n]+\\]\\s*)?' +
+  '(operator[-+*/%!=<>]+|[A-Za-z_]\\w*)\\s*\\(',
+);
+const parameterName = new RegExp(
+  '^(?:(?:const\\s+)|(?:&\\s*))*(?:' + tag + ':\\s*)?([A-Za-z_]\\w*|\\.\\.\\.)(?:\\s*\\[[^\\]]*\\])*$',
+);
 
 function blank(text) {
   return text.replace(/[^\r\n]/g, ' ');
@@ -70,13 +78,23 @@ export function parseSource(source, path, firstLine = 1) {
     return gap.replace(pragmaPattern, '').trim() ? [] : docsFields(previous.text);
   }
 
+  function blockHeading(offset) {
+    const previous = comments.findLast(comment => comment.end <= offset);
+    if (!previous?.text.startsWith('/*') || source.slice(previous.end, offset).trim()) return null;
+    const lineStart = source.lastIndexOf('\n', previous.start - 1) + 1;
+    if (source.slice(lineStart, previous.start).trim()) return null;
+    const heading = docsFields(previous.text.replace(/^\/\*(?!\*)/, '/**'));
+    const summary = heading.find(field => field.tag === 'summary')?.text;
+    return summary || heading.find(field => field.tag === 'section')?.text || null;
+  }
+
   function trailingDocumentation(end) {
     const next = comments.find(comment => comment.start >= end);
     if (!next || !/^[ \t]*,?[ \t]*$/.test(source.slice(end, next.start))) return null;
     return next.text.replace(/^\/\/|^\/\*+|\*\/$/g, '').trim() || null;
   }
 
-  function record(kind, name, start, end, parameterNames = [], inheritedDocs = []) {
+  function record(kind, name, start, end, parameterNames = [], inheritedDocs = [], group) {
     const fields = precedingDocumentation(start);
     const field = tag => fields.find(entry => entry.tag === tag)?.text || null;
     const inherited = inheritedDocs.find(entry => entry.tag === 'summary')?.text || null;
@@ -85,27 +103,33 @@ export function parseSource(source, path, firstLine = 1) {
       (pragma || fields.some(entry => entry.tag === 'deprecated') ? 'Deprecated upstream.' : null);
     const notes = fields.filter(entry => ['note', 'error', 'extra'].includes(entry.tag) && entry.text);
     const noReturn = fields.some(entry => entry.tag === 'noreturn');
-    records.push({
+    const entry = {
       schemaVersion: 1, sdk: manifest.sdk, version: manifest.version, kind, name,
       signature: source.slice(start, end).trimEnd(),
       location: { path, line: lineAt(start) },
-      documentation: (kind === 'macro' || kind === 'constant' ? trailingDocumentation(end) : null) ?? field('summary') ?? inherited,
+      documentation: (kind === 'macro' || kind === 'constant' ? trailingDocumentation(end) : null) ??
+        field('summary') ?? inherited ?? (kind !== 'macro' ? blockHeading(start) : null),
       params: parameterNames.map(name => ({ name, description: field('param ' + name) })),
       returns: field('return'),
       deprecation,
       ...(notes.length ? { notes } : {}),
       ...(noReturn ? { noReturn } : {}),
-    });
+      ...(group ? { group } : {}),
+    };
+    records.push(entry);
+    return entry;
   }
 
   function parseFunction(start) {
-    const header = /^(native|forward|stock|public)\s+(?:[A-Za-z_]\w*:\s*)?([A-Za-z_]\w*)\s*\(/.exec(structural.slice(start));
+    const header = functionHead.exec(structural.slice(start));
     if (!header) return false;
     const [, kind, name] = header;
     const open = start + header[0].length - 1;
     const close = balancedEnd(structural, open, '(', ')');
-    const terminator = close < 0 ? null : /^\s*([;{])/.exec(structural.slice(close + 1));
-    if (!terminator || (['native', 'forward'].includes(kind) ? terminator[1] !== ';' : terminator[1] !== '{')) {
+    const tail = close < 0 ? '' : structural.slice(close + 1);
+    const prototype = kind === 'native' || kind === 'forward';
+    const terminator = prototype ? /^\s*(?:=\s*[A-Za-z_]\w*\s*)?;/.exec(tail) : /^\s*(?:\{|return\b)/.exec(tail);
+    if (!terminator) {
       reject(start, 'unsupported declaration or terminator');
       return true;
     }
@@ -115,14 +139,17 @@ export function parseSource(source, path, firstLine = 1) {
       if (!parameter && open + 1 === from && to === close) continue;
       const [[nameStart, nameEnd]] = splitDeclarations(code, from, to, '=');
       const declarator = code.slice(nameStart, nameEnd).trim();
-      const name = /^(?:(?:const\s+)|(?:&\s*))*(?:[A-Za-z_]\w*:\s*)?([A-Za-z_]\w*|\.\.\.)(?:\s*\[[^\]]*\])*$/.exec(declarator)?.[1];
+      const name = parameterName.exec(declarator)?.[1];
       if (!name || /^[ \t]*#/m.test(code.slice(from, to))) {
         reject(start, 'unsupported parameter: ' + source.slice(from, to).trim());
         return true;
       }
       params.push(name);
     }
-    record(kind, name, start, terminator[1] === ';' ? close + 1 + terminator[0].length : close + 1, params);
+    const group = name.startsWith('operator') && !/^\w+$/.test(name)
+      ? { id: 'operators', title: 'Float operators', kind: 'operator' }
+      : undefined;
+    record(kind, name, start, prototype ? close + 1 + terminator[0].length : close + 1, params, [], group);
     return true;
   }
 
@@ -134,8 +161,16 @@ export function parseSource(source, path, firstLine = 1) {
       return;
     }
     const suffix = /^[ \t]*;/.exec(structural.slice(end + 1))?.[0].length ?? 0;
-    if (header[1]) record('enum', header[1], start, end + 1 + suffix);
     const groupDocumentation = precedingDocumentation(start);
+    const group = {
+      id: header[1] ?? 'enum-L' + lineAt(start),
+      title: header[1] ?? blockHeading(start) ?? 'Enumeration at line ' + lineAt(start),
+      documentation: blockHeading(start),
+      kind: 'enum',
+      line: lineAt(start),
+      endLine: lineAt(end),
+    };
+    if (header[1]) record('enum', header[1], start, end + 1 + suffix, [], [], group);
     for (const [from, to] of splitDeclarations(structural, start + header[0].length, end, ',')) {
       const part = structural.slice(from, to);
       const leading = part.search(/\S/);
@@ -145,35 +180,60 @@ export function parseSource(source, path, firstLine = 1) {
         reject(from + leading, 'unsupported enum member');
         continue;
       }
-      record('constant', name, from + leading, from + part.trimEnd().length, [], groupDocumentation);
+      record('constant', name, from + leading, from + part.trimEnd().length, [], groupDocumentation, group);
     }
   }
 
+  const macroBlocks = [];
+  let previousMacroEnd = 0;
   for (const directive of code.matchAll(directives)) {
     const name = /^[ \t]*#[ \t]*define\s+([A-Za-z_]\w*)\b/.exec(directive[0])?.[1];
     if (name && !/^_\w+_included$/.test(name)) {
       const start = directive.index + directive[0].indexOf('#');
-      record('macro', name, start, directive.index + directive[0].trimEnd().length);
+      const end = directive.index + directive[0].trimEnd().length;
+      const entry = record('macro', name, start, end);
+      const gap = source.slice(previousMacroEnd, start);
+      const lineTail = gap.indexOf('\n');
+      const continues = lineTail >= 0 && /^[ \t]*$/.test(gap.slice(lineTail + 1));
+      if (!continues || !macroBlocks.length) macroBlocks.push({ heading: blockHeading(start), entries: [] });
+      macroBlocks.at(-1).entries.push(entry);
+      previousMacroEnd = end;
     }
+  }
+  for (const { heading, entries } of macroBlocks) {
+    if (entries.length < 2) continue;
+    let prefix = '';
+    for (const part of entries[0].name.split('_').slice(0, -1)) {
+      const candidate = prefix + part + '_';
+      if (!entries.every(entry => entry.name.startsWith(candidate))) break;
+      prefix = candidate;
+    }
+    if (!heading && !prefix) continue;
+    const line = entries[0].location.line;
+    const title = heading?.split(/\.\s/)[0] || prefix.slice(0, -1) + ' macros';
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+    const group = { id: 'macros-' + (slug || 'group') + '-L' + line, title, documentation: heading, kind: 'macro', line,
+      endLine: entries.at(-1).location.line + entries.at(-1).signature.split('\n').length - 1 };
+    for (const entry of entries) entry.group = group;
   }
 
   let depth = 0;
   for (const token of structural.matchAll(declarationTokens)) {
     const word = token[0].trim();
-    if (word === '{' || word === '(') depth++;
-    else if (word === '}' || word === ')') depth--;
+    if (['{', '(', '['].includes(word)) depth++;
+    else if (['}', ')', ']'].includes(word)) depth--;
     else if (depth === 0) {
       const start = token.index + token[0].length - word.length;
       if (word === 'enum') parseEnum(start);
       else if (!parseFunction(start)) {
-        const constant = /^(?:(?:public|stock|new|static)\s+)*const\s+(?:[A-Za-z_]\w*:\s*)?([A-Za-z_]\w*)\b/.exec(structural.slice(start));
-        if (!constant) {
+        const definition = /^(?:(?:public|stock|new|static)\s+)*(?:(const)\s+)?(?:[A-Za-z_]\w*:\s*)?([A-Za-z_]\w*)\s*(?=[=;\[])/.exec(structural.slice(start));
+        if (!definition) {
           reject(start, 'unsupported declaration');
           continue;
         }
         const [[, end]] = splitDeclarations(structural, start, structural.length, ';');
-        if (end === structural.length) reject(start, 'missing constant terminator');
-        else record('constant', constant[1], start, end + 1);
+        if (end === structural.length) reject(start, 'missing declaration terminator');
+        else record(definition[1] || word === 'const' ? 'constant' : 'variable', definition[2], start, end + 1);
       }
     }
   }

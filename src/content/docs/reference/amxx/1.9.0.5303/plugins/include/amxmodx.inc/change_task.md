@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1805"
     aria-label: "change_task (Native)"
+    data-symbol-location: "amxmodx.inc:1805"
+    data-symbol-summary: "Modifies the time interval of all tasks with the specified id."
 head:
   - tag: meta
     attrs:

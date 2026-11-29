@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1264"
     aria-label: "get_weaponname (Native)"
+    data-symbol-location: "amxmodx.inc:1264"
+    data-symbol-summary: "Retrieves the full name of a weapon."
 head:
   - tag: meta
     attrs:

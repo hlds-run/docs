@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2954"
     aria-label: "dbg_trace_info (Native)"
+    data-symbol-location: "amxmodx.inc:2954"
+    data-symbol-summary: "Retrieves the call stack info for a trace."
 head:
   - tag: meta
     attrs:

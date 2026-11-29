@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3185"
     aria-label: "set_fail_state (Native)"
+    data-symbol-location: "amxmodx.inc:3185"
+    data-symbol-summary: "Sets the calling plugin to a failed state."
 head:
   - tag: meta
     attrs:

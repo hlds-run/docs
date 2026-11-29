@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:2672"
     aria-label: "plugin_natives (Forward)"
+    data-symbol-location: "amxmodx.inc:2672"
+    data-symbol-summary: "Called before plugin_init(), allows the plugin to register natives."
 head:
   - tag: meta
     attrs:

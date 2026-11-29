@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:993"
     aria-label: "is_jit_enabled (Native)"
+    data-symbol-location: "amxmodx.inc:993"
+    data-symbol-summary: "Returns if the AMXX installation has the JIT enabled."
 head:
   - tag: meta
     attrs:

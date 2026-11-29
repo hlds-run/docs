@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:238"
     aria-label: "client_putinserver (Forward)"
+    data-symbol-location: "amxmodx.inc:238"
+    data-symbol-summary: "Called when a client is entering the game."
 head:
   - tag: meta
     attrs:

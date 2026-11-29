@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:924"
     aria-label: "is_user_hltv (Native)"
+    data-symbol-location: "amxmodx.inc:924"
+    data-symbol-summary: "Returns if the client is a HLTV proxy."
 head:
   - tag: meta
     attrs:

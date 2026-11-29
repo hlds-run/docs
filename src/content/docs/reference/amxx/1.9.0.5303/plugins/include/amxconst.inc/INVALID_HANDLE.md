@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:422"
     aria-label: "INVALID_HANDLE (Macro)"
+    data-symbol-location: "amxconst.inc:422"
+    data-symbol-summary: "Generic invalid handle value"
 head:
   - tag: meta
     attrs:

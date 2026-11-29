@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1565"
     aria-label: "remove_quotes (Native)"
+    data-symbol-location: "amxmodx.inc:1565"
+    data-symbol-summary: "Removes double-quotes from the beginning and end of a string."
 head:
   - tag: meta
     attrs:

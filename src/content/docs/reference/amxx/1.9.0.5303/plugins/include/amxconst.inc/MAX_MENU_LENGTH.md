@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:95"
     aria-label: "MAX_MENU_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:95"
+    data-symbol-summary: "The maximum buffer size that can be displayed in a menu."
 head:
   - tag: meta
     attrs:

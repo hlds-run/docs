@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3256"
     aria-label: "CreateOneForward (Native)"
+    data-symbol-location: "amxmodx.inc:3256"
+    data-symbol-summary: "Creates a private forward that will be called in a single plugin."
 head:
   - tag: meta
     attrs:

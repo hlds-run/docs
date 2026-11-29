@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:40"
     aria-label: "MAX_PLAYERS (Macro)"
+    data-symbol-location: "amxconst.inc:40"
+    data-symbol-summary: "Maximum number of players AMX Mod X supports"
 head:
   - tag: meta
     attrs:

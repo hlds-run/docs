@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:391"
     aria-label: "show_activity_key (Stock)"
+    data-symbol-location: "amxmisc.inc:391"
+    data-symbol-summary: "Standard method to show activity to one single client with normal language keys. These keys need to be in the format of standard AMXX keys: eg: ADMIN_KICK_1 = ADMIN: kick %s ADMIN_KICK_2 = ADMIN %s: kick %s This depends on the amx_show_activity cvar.  See documentation for more details."
 head:
   - tag: meta
     attrs:

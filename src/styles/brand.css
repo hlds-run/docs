@@ -40,3 +40,16 @@
   --symbol-color: light-dark(#5b388a, #e3c5ff);
   --symbol-bg: light-dark(#eee2fb, #3f2b59);
 }
+
+.sl-markdown-content .api-table code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.api-table tr[id] {
+  scroll-margin-block-start: calc(var(--sl-nav-height) + 1rem);
+}
+
+.api-table tr:target {
+  background: var(--sl-color-accent-low);
+}

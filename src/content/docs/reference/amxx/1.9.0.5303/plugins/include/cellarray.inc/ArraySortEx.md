@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:525"
     aria-label: "ArraySortEx (Native)"
+    data-symbol-location: "cellarray.inc:525"
+    data-symbol-summary: "A faster version of ArraySort, the sorting algorithm then uses the custom comparison function to sort the data."
 head:
   - tag: meta
     attrs:

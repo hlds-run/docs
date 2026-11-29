@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3342"
     aria-label: "admins_num (Native)"
+    data-symbol-location: "amxmodx.inc:3342"
+    data-symbol-summary: "Returns the number of admins in the dynamic admin storage."
 head:
   - tag: meta
     attrs:

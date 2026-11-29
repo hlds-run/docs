@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:979"
     aria-label: "is_dedicated_server (Native)"
+    data-symbol-location: "amxmodx.inc:979"
+    data-symbol-summary: "Returns if the server is a dedicated server."
 head:
   - tag: meta
     attrs:

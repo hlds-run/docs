@@ -7,8 +7,9 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:179"
     aria-label: "client_disconnect (Forward)"
+    data-symbol-location: "amxmodx.inc:179"
 head:
   - tag: meta
     attrs:

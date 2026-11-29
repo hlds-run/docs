@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:391"
     aria-label: "INVALID_PLUGIN_ID (Macro)"
+    data-symbol-location: "amxconst.inc:391"
+    data-symbol-summary: "Invalid plugin id"
 head:
   - tag: meta
     attrs:

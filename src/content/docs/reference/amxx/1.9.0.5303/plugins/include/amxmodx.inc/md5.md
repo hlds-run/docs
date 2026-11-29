@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2571"
     aria-label: "md5 (Native)"
+    data-symbol-location: "amxmodx.inc:2571"
+    data-symbol-summary: "Calculates the MD5 keysum of a string."
 head:
   - tag: meta
     attrs:

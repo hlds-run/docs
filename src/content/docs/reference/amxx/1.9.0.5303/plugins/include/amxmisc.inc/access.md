@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:104"
     aria-label: "access (Stock)"
+    data-symbol-location: "amxmisc.inc:104"
+    data-symbol-summary: "Returns if the client has the specified admin flags."
 head:
   - tag: meta
     attrs:

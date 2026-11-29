@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:123"
     aria-label: "plugin_precache (Forward)"
+    data-symbol-location: "amxmodx.inc:123"
+    data-symbol-summary: "This forward allows plugins to add models, sounds and generic files to the precache tables using the precache_* set of functions."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1133"
     aria-label: "user_has_weapon (Native)"
+    data-symbol-location: "amxmodx.inc:1133"
+    data-symbol-summary: "Returns if the client has the specified weapon in their inventory."
 head:
   - tag: meta
     attrs:

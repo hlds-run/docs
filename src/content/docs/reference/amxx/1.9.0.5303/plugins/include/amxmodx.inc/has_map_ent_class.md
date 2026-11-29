@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3376"
     aria-label: "has_map_ent_class (Native)"
+    data-symbol-location: "amxmodx.inc:3376"
+    data-symbol-summary: "Returns if a map contains at least one entity with the provided class name."
 head:
   - tag: meta
     attrs:

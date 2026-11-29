@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1871"
     aria-label: "remove_user_flags (Native)"
+    data-symbol-location: "amxmodx.inc:1871"
+    data-symbol-summary: "Removes the specified admin flags from a client."
 head:
   - tag: meta
     attrs:

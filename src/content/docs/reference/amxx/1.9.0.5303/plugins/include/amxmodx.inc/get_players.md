@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1412"
     aria-label: "get_players (Native)"
+    data-symbol-location: "amxmodx.inc:1412"
+    data-symbol-summary: "Stores a filtered list of client indexes to an array."
 head:
   - tag: meta
     attrs:

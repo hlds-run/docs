@@ -7,8 +7,9 @@ sidebar:
     class: symbol-kind symbol-kind--function
   attrs:
     data-symbol-kind: function
-    title: Function
+    title: "Function · meta_api.h:134"
     aria-label: "Meta_Query (Function)"
+    data-symbol-location: "meta_api.h:134"
 head:
   - tag: meta
     attrs:

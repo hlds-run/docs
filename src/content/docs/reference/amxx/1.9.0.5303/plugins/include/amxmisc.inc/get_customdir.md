@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:636"
     aria-label: "get_customdir (Stock)"
+    data-symbol-location: "amxmisc.inc:636"
+    data-symbol-summary: "Alias to get_configsdir provided for backwards compatibility. Originally intended to retrieve the AMXX custom directory."
 head:
   - tag: meta
     attrs:

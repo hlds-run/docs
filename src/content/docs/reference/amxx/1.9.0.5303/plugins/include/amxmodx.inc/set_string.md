@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2774"
     aria-label: "set_string (Native)"
+    data-symbol-location: "amxmodx.inc:2774"
+    data-symbol-summary: "Copies a string to the plugin calling the native."
 head:
   - tag: meta
     attrs:

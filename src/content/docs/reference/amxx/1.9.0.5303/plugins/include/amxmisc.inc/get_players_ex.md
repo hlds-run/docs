@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:866"
     aria-label: "get_players_ex (Stock)"
+    data-symbol-location: "amxmisc.inc:866"
+    data-symbol-summary: "Stores a filtered list of client indexes to an array."
 head:
   - tag: meta
     attrs:

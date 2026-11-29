@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2966"
     aria-label: "dbg_fmt_error (Native)"
+    data-symbol-location: "amxmodx.inc:2966"
+    data-symbol-summary: "Retrieves the formatted error string from a trace."
 head:
   - tag: meta
     attrs:

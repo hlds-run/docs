@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1289"
     aria-label: "get_user_authid (Native)"
+    data-symbol-location: "amxmodx.inc:1289"
+    data-symbol-summary: "Retrieves the SteamID of a client."
 head:
   - tag: meta
     attrs:

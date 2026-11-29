@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1021"
     aria-label: "get_user_attacker (Native)"
+    data-symbol-location: "amxmodx.inc:1021"
+    data-symbol-summary: "Returns the last known attacker of a client."
 head:
   - tag: meta
     attrs:

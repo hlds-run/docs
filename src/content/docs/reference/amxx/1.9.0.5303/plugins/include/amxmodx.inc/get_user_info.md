@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:355"
     aria-label: "get_user_info (Native)"
+    data-symbol-location: "amxmodx.inc:355"
+    data-symbol-summary: "Gets info from the client."
 head:
   - tag: meta
     attrs:

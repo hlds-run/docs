@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:80"
     aria-label: "MAX_RESOURCE_PATH_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:80"
+    data-symbol-summary: "The maximum buffer size required to store a resource path."
 head:
   - tag: meta
     attrs:

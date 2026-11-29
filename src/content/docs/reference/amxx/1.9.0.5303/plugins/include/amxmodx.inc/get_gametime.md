@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1671"
     aria-label: "get_gametime (Native)"
+    data-symbol-location: "amxmodx.inc:1671"
+    data-symbol-summary: "Returns the game time based on the game tick."
 head:
   - tag: meta
     attrs:

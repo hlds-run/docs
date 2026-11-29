@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:30"
     aria-label: "MAX_STRING_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:30"
+    data-symbol-summary: "Internal AMXX buffer size for string retrieval."
 head:
   - tag: meta
     attrs:

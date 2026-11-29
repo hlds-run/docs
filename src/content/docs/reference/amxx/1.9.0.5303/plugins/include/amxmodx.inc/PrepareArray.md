@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3269"
     aria-label: "PrepareArray (Native)"
+    data-symbol-location: "amxmodx.inc:3269"
+    data-symbol-summary: "Prepares an array for use in a forward. Pass the result ExecuteForward() instead of the array itself."
 head:
   - tag: meta
     attrs:

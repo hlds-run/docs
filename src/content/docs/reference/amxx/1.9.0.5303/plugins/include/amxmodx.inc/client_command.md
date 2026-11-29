@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:225"
     aria-label: "client_command (Forward)"
+    data-symbol-location: "amxmodx.inc:225"
+    data-symbol-summary: "Called when a client attempts to execute a command."
 head:
   - tag: meta
     attrs:

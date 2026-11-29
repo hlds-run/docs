@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:906"
     aria-label: "is_map_valid (Native)"
+    data-symbol-location: "amxmodx.inc:906"
+    data-symbol-summary: "Returns if the given mapname is deemed valid by the engine."
 head:
   - tag: meta
     attrs:

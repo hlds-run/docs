@@ -8,235 +8,245 @@ slug: reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc
 
 ## Natives
 
-- [abort](./abort/)
-- [admins_flush](./admins_flush/)
-- [admins_lookup](./admins_lookup/)
-- [admins_num](./admins_num/)
-- [admins_push](./admins_push/)
-- [amxclient_cmd](./amxclient_cmd/)
-- [arrayset](./arrayset/)
-- [AutoExecConfig](./AutoExecConfig/)
-- [callfunc_begin](./callfunc_begin/)
-- [callfunc_begin_i](./callfunc_begin_i/)
-- [callfunc_end](./callfunc_end/)
-- [callfunc_push_array](./callfunc_push_array/)
-- [callfunc_push_float](./callfunc_push_float/)
-- [callfunc_push_floatrf](./callfunc_push_floatrf/)
-- [callfunc_push_int](./callfunc_push_int/)
-- [callfunc_push_intrf](./callfunc_push_intrf/)
-- [callfunc_push_str](./callfunc_push_str/)
-- [change_task](./change_task/)
-- [ClearSyncHud](./ClearSyncHud/)
-- [client_cmd](./client_cmd/)
-- [client_print](./client_print/)
-- [client_print_color](./client_print_color/)
-- [console_cmd](./console_cmd/)
-- [console_print](./console_print/)
-- [CreateHudSyncObj](./CreateHudSyncObj/)
-- [CreateMultiForward](./CreateMultiForward/)
-- [CreateOneForward](./CreateOneForward/)
-- [dbg_fmt_error](./dbg_fmt_error/)
-- [dbg_trace_begin](./dbg_trace_begin/)
-- [dbg_trace_info](./dbg_trace_info/)
-- [dbg_trace_next](./dbg_trace_next/)
-- [DestroyForward](./DestroyForward/)
-- [disable_event](./disable_event/)
-- [disable_logevent](./disable_logevent/)
-- [elog_message](./elog_message/)
-- [emit_sound](./emit_sound/)
-- [enable_event](./enable_event/)
-- [enable_logevent](./enable_logevent/)
-- [engclient_cmd](./engclient_cmd/)
-- [engclient_print](./engclient_print/)
-- [engine_changelevel](./engine_changelevel/)
-- [ExecuteForward](./ExecuteForward/)
-- [find_player](./find_player/)
-- [find_player_ex](./find_player_ex/)
-- [find_plugin_byfile](./find_plugin_byfile/)
-- [force_unmodified](./force_unmodified/)
-- [format_time](./format_time/)
-- [get_addr_val](./get_addr_val/)
-- [get_amxx_verstring](./get_amxx_verstring/)
-- [get_array](./get_array/)
-- [get_array_f](./get_array_f/)
-- [get_clcmd](./get_clcmd/)
-- [get_clcmdsnum](./get_clcmdsnum/)
-- [get_concmd](./get_concmd/)
-- [get_concmd_plid](./get_concmd_plid/)
-- [get_concmdsnum](./get_concmdsnum/)
-- [get_flags](./get_flags/)
-- [get_float_byref](./get_float_byref/)
-- [get_func_id](./get_func_id/)
-- [get_gametime](./get_gametime/)
-- [get_localinfo](./get_localinfo/)
-- [get_mapname](./get_mapname/)
-- [get_maxplayers](./get_maxplayers/)
-- [get_modname](./get_modname/)
-- [get_module](./get_module/)
-- [get_modulesnum](./get_modulesnum/)
-- [get_param](./get_param/)
-- [get_param_byref](./get_param_byref/)
-- [get_param_f](./get_param_f/)
-- [get_players](./get_players/)
-- [get_playersnum](./get_playersnum/)
-- [get_plugin](./get_plugin/)
-- [get_pluginsnum](./get_pluginsnum/)
-- [get_srvcmd](./get_srvcmd/)
-- [get_srvcmdsnum](./get_srvcmdsnum/)
-- [get_string](./get_string/)
-- [get_systime](./get_systime/)
-- [get_time](./get_time/)
-- [get_timeleft](./get_timeleft/)
-- [get_user_aiming](./get_user_aiming/)
-- [get_user_ammo](./get_user_ammo/)
-- [get_user_armor](./get_user_armor/)
-- [get_user_attacker](./get_user_attacker/)
-- [get_user_authid](./get_user_authid/)
-- [get_user_deaths](./get_user_deaths/)
-- [get_user_flags](./get_user_flags/)
-- [get_user_frags](./get_user_frags/)
-- [get_user_health](./get_user_health/)
-- [get_user_index](./get_user_index/)
-- [get_user_info](./get_user_info/)
-- [get_user_ip](./get_user_ip/)
-- [get_user_menu](./get_user_menu/)
-- [get_user_msgid](./get_user_msgid/)
-- [get_user_msgname](./get_user_msgname/)
-- [get_user_name](./get_user_name/)
-- [get_user_origin](./get_user_origin/)
-- [get_user_ping](./get_user_ping/)
-- [get_user_team](./get_user_team/)
-- [get_user_time](./get_user_time/)
-- [get_user_userid](./get_user_userid/)
-- [get_user_weapon](./get_user_weapon/)
-- [get_user_weapons](./get_user_weapons/)
-- [get_var_addr](./get_var_addr/)
-- [get_weaponid](./get_weaponid/)
-- [get_weaponname](./get_weaponname/)
-- [get_xvar_float](./get_xvar_float/)
-- [get_xvar_id](./get_xvar_id/)
-- [get_xvar_num](./get_xvar_num/)
-- [has_map_ent_class](./has_map_ent_class/)
-- [hash_file](./hash_file/)
-- [hash_string](./hash_string/)
-- [int3](./int3/)
-- [is_amd64_server](./is_amd64_server/) · Deprecated
-- [is_dedicated_server](./is_dedicated_server/)
-- [is_jit_enabled](./is_jit_enabled/)
-- [is_linux_server](./is_linux_server/)
-- [is_map_valid](./is_map_valid/)
-- [is_module_loaded](./is_module_loaded/)
-- [is_plugin_loaded](./is_plugin_loaded/)
-- [is_user_alive](./is_user_alive/)
-- [is_user_authorized](./is_user_authorized/)
-- [is_user_bot](./is_user_bot/)
-- [is_user_connected](./is_user_connected/)
-- [is_user_connecting](./is_user_connecting/)
-- [is_user_hltv](./is_user_hltv/)
-- [LibraryExists](./LibraryExists/)
-- [log_amx](./log_amx/)
-- [log_error](./log_error/)
-- [log_message](./log_message/)
-- [log_to_file](./log_to_file/)
-- [md5](./md5/) · Deprecated
-- [md5_file](./md5_file/) · Deprecated
-- [module_exists](./module_exists/)
-- [next_hudchannel](./next_hudchannel/)
-- [num_to_word](./num_to_word/)
-- [param_convert](./param_convert/) · Deprecated
-- [parse_loguser](./parse_loguser/)
-- [parse_time](./parse_time/)
-- [pause](./pause/)
-- [plugin_flags](./plugin_flags/)
-- [precache_event](./precache_event/)
-- [precache_generic](./precache_generic/)
-- [precache_model](./precache_model/)
-- [precache_sound](./precache_sound/)
-- [PrepareArray](./PrepareArray/)
-- [random_float](./random_float/)
-- [random_num](./random_num/)
-- [read_argc](./read_argc/)
-- [read_args](./read_args/)
-- [read_argv](./read_argv/)
-- [read_argv_float](./read_argv_float/)
-- [read_argv_int](./read_argv_int/)
-- [read_data](./read_data/)
-- [read_datanum](./read_datanum/)
-- [read_datatype](./read_datatype/)
-- [read_flags](./read_flags/)
-- [read_logargc](./read_logargc/)
-- [read_logargv](./read_logargv/)
-- [read_logdata](./read_logdata/)
-- [register_clcmd](./register_clcmd/)
-- [register_concmd](./register_concmd/)
-- [register_event](./register_event/)
-- [register_event_ex](./register_event_ex/)
-- [register_library](./register_library/)
-- [register_logevent](./register_logevent/)
-- [register_menucmd](./register_menucmd/)
-- [register_menuid](./register_menuid/)
-- [register_native](./register_native/)
-- [register_plugin](./register_plugin/)
-- [register_srvcmd](./register_srvcmd/)
-- [remove_quotes](./remove_quotes/)
-- [remove_task](./remove_task/)
-- [remove_user_flags](./remove_user_flags/)
-- [RequestFrame](./RequestFrame/)
-- [require_module](./require_module/) · Deprecated
-- [server_cmd](./server_cmd/)
-- [server_exec](./server_exec/)
-- [server_print](./server_print/)
-- [set_addr_val](./set_addr_val/)
-- [set_array](./set_array/)
-- [set_array_f](./set_array_f/)
-- [set_dhudmessage](./set_dhudmessage/)
-- [set_error_filter](./set_error_filter/)
-- [set_fail_state](./set_fail_state/)
-- [set_float_byref](./set_float_byref/)
-- [set_hudmessage](./set_hudmessage/)
-- [set_localinfo](./set_localinfo/)
-- [set_module_filter](./set_module_filter/)
-- [set_native_filter](./set_native_filter/)
-- [set_param_byref](./set_param_byref/)
-- [set_string](./set_string/)
-- [set_task](./set_task/)
-- [set_user_flags](./set_user_flags/)
-- [set_user_info](./set_user_info/)
-- [set_xvar_float](./set_xvar_float/)
-- [set_xvar_num](./set_xvar_num/)
-- [show_dhudmessage](./show_dhudmessage/)
-- [show_hudmessage](./show_hudmessage/)
-- [show_menu](./show_menu/)
-- [show_motd](./show_motd/)
-- [ShowSyncHudMsg](./ShowSyncHudMsg/)
-- [task_exists](./task_exists/)
-- [unpause](./unpause/)
-- [user_has_weapon](./user_has_weapon/)
-- [user_kill](./user_kill/)
-- [user_slap](./user_slap/)
-- [xvar_exists](./xvar_exists/)
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./abort/"><code>abort</code></a></td><td>Aborts execution of the current callback by throwing an error.</td></tr>
+<tr><td><a href="./admins_flush/"><code>admins_flush</code></a></td><td>Clears the list of dynamically stored admins.</td></tr>
+<tr><td><a href="./admins_lookup/"><code>admins_lookup</code></a></td><td>Retrieves information about a dynamically stored admin.</td></tr>
+<tr><td><a href="./admins_num/"><code>admins_num</code></a></td><td>Returns the number of admins in the dynamic admin storage.</td></tr>
+<tr><td><a href="./admins_push/"><code>admins_push</code></a></td><td>Adds an admin to the dynamic admin storage for lookup at a later time.</td></tr>
+<tr><td><a href="./amxclient_cmd/"><code>amxclient_cmd</code></a></td><td>Execute a command from the client without actually sending it to the client's DLL. This triggers plugin command hooks.</td></tr>
+<tr><td><a href="./arrayset/"><code>arrayset</code></a></td><td>Sets all elements of array to a specified value.</td></tr>
+<tr><td><a href="./AutoExecConfig/"><code>AutoExecConfig</code></a></td><td>Specifies that the given config file should be executed after plugin load.</td></tr>
+<tr><td><a href="./callfunc_begin/"><code>callfunc_begin</code></a></td><td>Initiates a function call to this or another plugin by function name.</td></tr>
+<tr><td><a href="./callfunc_begin_i/"><code>callfunc_begin_i</code></a></td><td>Initiates a function call to this or another plugin by function id.</td></tr>
+<tr><td><a href="./callfunc_end/"><code>callfunc_end</code></a></td><td>Completes the call to a function.</td></tr>
+<tr><td><a href="./callfunc_push_array/"><code>callfunc_push_array</code></a></td><td>Pushes an array onto the current call.</td></tr>
+<tr><td><a href="./callfunc_push_float/"><code>callfunc_push_float</code></a></td><td>Pushes a float value onto the current call.</td></tr>
+<tr><td><a href="./callfunc_push_floatrf/"><code>callfunc_push_floatrf</code></a></td><td>Pushes a float value reference onto the current call.</td></tr>
+<tr><td><a href="./callfunc_push_int/"><code>callfunc_push_int</code></a></td><td>Pushes an int value onto the current call.</td></tr>
+<tr><td><a href="./callfunc_push_intrf/"><code>callfunc_push_intrf</code></a></td><td>Pushes an int value reference onto the current call.</td></tr>
+<tr><td><a href="./callfunc_push_str/"><code>callfunc_push_str</code></a></td><td>Pushes a string onto the current call.</td></tr>
+<tr><td><a href="./change_task/"><code>change_task</code></a></td><td>Modifies the time interval of all tasks with the specified id.</td></tr>
+<tr><td><a href="./ClearSyncHud/"><code>ClearSyncHud</code></a></td><td>Clears the display on a HUD sync object.</td></tr>
+<tr><td><a href="./client_cmd/"><code>client_cmd</code></a></td><td>Executes a command on the client.</td></tr>
+<tr><td><a href="./client_print/"><code>client_print</code></a></td><td>Send formatted text to one client or broadcast it to all connected clients. Use the command caller's index for a private reply and 0 for a broadcast.</td></tr>
+<tr><td><a href="./client_print_color/"><code>client_print_color</code></a></td><td>Sends colored chat messages to clients.</td></tr>
+<tr><td><a href="./console_cmd/"><code>console_cmd</code></a></td><td>Executes a command from the specified client or the server console.</td></tr>
+<tr><td><a href="./console_print/"><code>console_print</code></a></td><td>Sends a message to the console of a client or the server.</td></tr>
+<tr><td><a href="./CreateHudSyncObj/"><code>CreateHudSyncObj</code></a></td><td>Creates a HUD synchronization object.</td></tr>
+<tr><td><a href="./CreateMultiForward/"><code>CreateMultiForward</code></a></td><td>Creates a global forward that will be called in all plugins.</td></tr>
+<tr><td><a href="./CreateOneForward/"><code>CreateOneForward</code></a></td><td>Creates a private forward that will be called in a single plugin.</td></tr>
+<tr><td><a href="./dbg_fmt_error/"><code>dbg_fmt_error</code></a></td><td>Retrieves the formatted error string from a trace.</td></tr>
+<tr><td><a href="./dbg_trace_begin/"><code>dbg_trace_begin</code></a></td><td>Returns a trace handle for the item at the top of the traced call stack.</td></tr>
+<tr><td><a href="./dbg_trace_info/"><code>dbg_trace_info</code></a></td><td>Retrieves the call stack info for a trace.</td></tr>
+<tr><td><a href="./dbg_trace_next/"><code>dbg_trace_next</code></a></td><td>Returns the next item in a traced call stack.</td></tr>
+<tr><td><a href="./DestroyForward/"><code>DestroyForward</code></a></td><td>Destroys and deallocates a forward.</td></tr>
+<tr><td><a href="./disable_event/"><code>disable_event</code></a></td><td>Disables a function hook of a game event which has been previously registered with register_event_ex().</td></tr>
+<tr><td><a href="./disable_logevent/"><code>disable_logevent</code></a></td><td>Disables a function hook of a game log event which has been previously registered with register_logevent().</td></tr>
+<tr><td><a href="./elog_message/"><code>elog_message</code></a></td><td>Logs a message hookable by plugins to the current server log file.</td></tr>
+<tr><td><a href="./emit_sound/"><code>emit_sound</code></a></td><td>Emits a sound from an entity from the engine.</td></tr>
+<tr><td><a href="./enable_event/"><code>enable_event</code></a></td><td>Enables a function hook of a game event which has been previously registered with register_event_ex().</td></tr>
+<tr><td><a href="./enable_logevent/"><code>enable_logevent</code></a></td><td>Enables a function hook of a game log event which has been previously registered with register_logevent().</td></tr>
+<tr><td><a href="./engclient_cmd/"><code>engclient_cmd</code></a></td><td>Execute a command from the client without actually sending it to the client's DLL.</td></tr>
+<tr><td><a href="./engclient_print/"><code>engclient_print</code></a></td><td>Sends a message to the client via the engine.</td></tr>
+<tr><td><a href="./engine_changelevel/"><code>engine_changelevel</code></a></td><td>Changes the map.</td></tr>
+<tr><td><a href="./ExecuteForward/"><code>ExecuteForward</code></a></td><td>Executes a forward.</td></tr>
+<tr><td><a href="./find_player/"><code>find_player</code></a></td><td>Find a player given a filter.</td></tr>
+<tr><td><a href="./find_player_ex/"><code>find_player_ex</code></a></td><td>Find a player given a filter.</td></tr>
+<tr><td><a href="./find_plugin_byfile/"><code>find_plugin_byfile</code></a></td><td>Returns plugin id by filename.</td></tr>
+<tr><td><a href="./force_unmodified/"><code>force_unmodified</code></a></td><td>Forces the clients and server to be running with the same version of a specified file.</td></tr>
+<tr><td><a href="./format_time/"><code>format_time</code></a></td><td>Retrieves the provided time using the specified format string.</td></tr>
+<tr><td><a href="./get_addr_val/"><code>get_addr_val</code></a></td><td>Returns the value of an address.</td></tr>
+<tr><td><a href="./get_amxx_verstring/"><code>get_amxx_verstring</code></a></td><td>Retrieves the version string of the AMXX installation.</td></tr>
+<tr><td><a href="./get_array/"><code>get_array</code></a></td><td>Retrieves an array from the plugin calling the native.</td></tr>
+<tr><td><a href="./get_array_f/"><code>get_array_f</code></a></td><td>Retrieves a float array from the plugin calling the native.</td></tr>
+<tr><td><a href="./get_clcmd/"><code>get_clcmd</code></a></td><td>Retrieves information about a client command.</td></tr>
+<tr><td><a href="./get_clcmdsnum/"><code>get_clcmdsnum</code></a></td><td>Returns number of registered client commands.</td></tr>
+<tr><td><a href="./get_concmd/"><code>get_concmd</code></a></td><td>Retrieves information about a console command.</td></tr>
+<tr><td><a href="./get_concmd_plid/"><code>get_concmd_plid</code></a></td><td>Returns the parent plugin id of a console command.</td></tr>
+<tr><td><a href="./get_concmdsnum/"><code>get_concmdsnum</code></a></td><td>Returns number of registered console commands.</td></tr>
+<tr><td><a href="./get_flags/"><code>get_flags</code></a></td><td>Converts a bitflag value to a flag string.</td></tr>
+<tr><td><a href="./get_float_byref/"><code>get_float_byref</code></a></td><td>Returns the float value of a by-reference parameter from the plugin calling the native.</td></tr>
+<tr><td><a href="./get_func_id/"><code>get_func_id</code></a></td><td>Retrieves a functions id for use with callfunc_begin_i()</td></tr>
+<tr><td><a href="./get_gametime/"><code>get_gametime</code></a></td><td>Returns the game time based on the game tick.</td></tr>
+<tr><td><a href="./get_localinfo/"><code>get_localinfo</code></a></td><td>Gets info from the server.</td></tr>
+<tr><td><a href="./get_mapname/"><code>get_mapname</code></a></td><td>Retrieves the name of the currently played map.</td></tr>
+<tr><td><a href="./get_maxplayers/"><code>get_maxplayers</code></a></td><td>Returns the maxplayers setting of the current server, that is how many clients it supports.</td></tr>
+<tr><td><a href="./get_modname/"><code>get_modname</code></a></td><td>Retrieves the name of the currently played mod.</td></tr>
+<tr><td><a href="./get_module/"><code>get_module</code></a></td><td>Retrieves info about a module by module index.</td></tr>
+<tr><td><a href="./get_modulesnum/"><code>get_modulesnum</code></a></td><td>Returns the number of currently registered modules.</td></tr>
+<tr><td><a href="./get_param/"><code>get_param</code></a></td><td>Returns the integer value of a parameter from the plugin calling the native.</td></tr>
+<tr><td><a href="./get_param_byref/"><code>get_param_byref</code></a></td><td>Returns the integer value of a by-reference parameter from the plugin calling the native.</td></tr>
+<tr><td><a href="./get_param_f/"><code>get_param_f</code></a></td><td>Returns the float value of a parameter from the plugin calling the native.</td></tr>
+<tr><td><a href="./get_players/"><code>get_players</code></a></td><td>Stores a filtered list of client indexes to an array.</td></tr>
+<tr><td><a href="./get_playersnum/"><code>get_playersnum</code></a></td><td>Returns the number of clients on the server.</td></tr>
+<tr><td><a href="./get_plugin/"><code>get_plugin</code></a></td><td>Retrieves info about a plugin by plugin index.</td></tr>
+<tr><td><a href="./get_pluginsnum/"><code>get_pluginsnum</code></a></td><td>Returns the number of loaded AMXX plugins.</td></tr>
+<tr><td><a href="./get_srvcmd/"><code>get_srvcmd</code></a></td><td>Retrieves information about a server command.</td></tr>
+<tr><td><a href="./get_srvcmdsnum/"><code>get_srvcmdsnum</code></a></td><td>Returns number of registered server commands.</td></tr>
+<tr><td><a href="./get_string/"><code>get_string</code></a></td><td>Retrieves a string from the plugin calling the native.</td></tr>
+<tr><td><a href="./get_systime/"><code>get_systime</code></a></td><td>Returns the system time as a unix timestamp (number of seconds since unix epoch).</td></tr>
+<tr><td><a href="./get_time/"><code>get_time</code></a></td><td>Retrieves the current time using the specified format string.</td></tr>
+<tr><td><a href="./get_timeleft/"><code>get_timeleft</code></a></td><td>Returns time remaining on map.</td></tr>
+<tr><td><a href="./get_user_aiming/"><code>get_user_aiming</code></a></td><td>Traces the client's current aim vector to see if it hits something.</td></tr>
+<tr><td><a href="./get_user_ammo/"><code>get_user_ammo</code></a></td><td>Retrieves ammo in the clip and backpack of the specified weapon.</td></tr>
+<tr><td><a href="./get_user_armor/"><code>get_user_armor</code></a></td><td>Returns the client's armor value.</td></tr>
+<tr><td><a href="./get_user_attacker/"><code>get_user_attacker</code></a></td><td>Returns the last known attacker of a client.</td></tr>
+<tr><td><a href="./get_user_authid/"><code>get_user_authid</code></a></td><td>Retrieves the SteamID of a client.</td></tr>
+<tr><td><a href="./get_user_deaths/"><code>get_user_deaths</code></a></td><td>Returns the client's death count.</td></tr>
+<tr><td><a href="./get_user_flags/"><code>get_user_flags</code></a></td><td>Returns the client's admin flags as a bitflag sum.</td></tr>
+<tr><td><a href="./get_user_frags/"><code>get_user_frags</code></a></td><td>Returns the client's frags.</td></tr>
+<tr><td><a href="./get_user_health/"><code>get_user_health</code></a></td><td>Returns the client's health points.</td></tr>
+<tr><td><a href="./get_user_index/"><code>get_user_index</code></a></td><td>Retrieves a client's index by name.</td></tr>
+<tr><td><a href="./get_user_info/"><code>get_user_info</code></a></td><td>Gets info from the client.</td></tr>
+<tr><td><a href="./get_user_ip/"><code>get_user_ip</code></a></td><td>Retrieves the IP of a client or the server.</td></tr>
+<tr><td><a href="./get_user_menu/"><code>get_user_menu</code></a></td><td>Returns if the client is watching a menu.</td></tr>
+<tr><td><a href="./get_user_msgid/"><code>get_user_msgid</code></a></td><td>Returns unique id of a client message.</td></tr>
+<tr><td><a href="./get_user_msgname/"><code>get_user_msgname</code></a></td><td>Retrieves the client message name from a message id.</td></tr>
+<tr><td><a href="./get_user_name/"><code>get_user_name</code></a></td><td>Retrieves the name of a client or the server.</td></tr>
+<tr><td><a href="./get_user_origin/"><code>get_user_origin</code></a></td><td>Retrieves an origin related to the client.</td></tr>
+<tr><td><a href="./get_user_ping/"><code>get_user_ping</code></a></td><td>Retrieves the ping and loss of a client.</td></tr>
+<tr><td><a href="./get_user_team/"><code>get_user_team</code></a></td><td>Returns the team id of the client, and optionally retrieves the name of the team.</td></tr>
+<tr><td><a href="./get_user_time/"><code>get_user_time</code></a></td><td>Returns client's playing time in seconds.</td></tr>
+<tr><td><a href="./get_user_userid/"><code>get_user_userid</code></a></td><td>Returns the userid of a client.</td></tr>
+<tr><td><a href="./get_user_weapon/"><code>get_user_weapon</code></a></td><td>Returns weapon index of the currently carried weapon. Also allows retrieval of ammo in the clip and backpack.</td></tr>
+<tr><td><a href="./get_user_weapons/"><code>get_user_weapons</code></a></td><td>Retrieves all weapons in the client inventory, stores them in an array, and returns the inventory as a bitflag sum.</td></tr>
+<tr><td><a href="./get_var_addr/"><code>get_var_addr</code></a></td><td>Returns the reference address of the variable passed in.</td></tr>
+<tr><td><a href="./get_weaponid/"><code>get_weaponid</code></a></td><td>Returns the weapon id associated with a weapon name.</td></tr>
+<tr><td><a href="./get_weaponname/"><code>get_weaponname</code></a></td><td>Retrieves the full name of a weapon.</td></tr>
+<tr><td><a href="./get_xvar_float/"><code>get_xvar_float</code></a></td><td>Returns the float value of a public variable.</td></tr>
+<tr><td><a href="./get_xvar_id/"><code>get_xvar_id</code></a></td><td>Returns a unique id for a public variable.</td></tr>
+<tr><td><a href="./get_xvar_num/"><code>get_xvar_num</code></a></td><td>Returns the integer value of a public variable.</td></tr>
+<tr><td><a href="./has_map_ent_class/"><code>has_map_ent_class</code></a></td><td>Returns if a map contains at least one entity with the provided class name.</td></tr>
+<tr><td><a href="./hash_file/"><code>hash_file</code></a></td><td>Generate a hash value using the contents of a given file</td></tr>
+<tr><td><a href="./hash_string/"><code>hash_string</code></a></td><td>Generate a hash value (message digest)</td></tr>
+<tr><td><a href="./int3/"><code>int3</code></a></td><td>Triggers the software interrupt 3, used for breaking into an attached debugger.</td></tr>
+<tr><td><a href="./is_amd64_server/"><code>is_amd64_server</code></a></td><td><strong>Deprecated.</strong> Returns if the server is 64 bit.</td></tr>
+<tr><td><a href="./is_dedicated_server/"><code>is_dedicated_server</code></a></td><td>Returns if the server is a dedicated server.</td></tr>
+<tr><td><a href="./is_jit_enabled/"><code>is_jit_enabled</code></a></td><td>Returns if the AMXX installation has the JIT enabled.</td></tr>
+<tr><td><a href="./is_linux_server/"><code>is_linux_server</code></a></td><td>Returns if the server is running on Linux.</td></tr>
+<tr><td><a href="./is_map_valid/"><code>is_map_valid</code></a></td><td>Returns if the given mapname is deemed valid by the engine.</td></tr>
+<tr><td><a href="./is_module_loaded/"><code>is_module_loaded</code></a></td><td>Returns if a module is loaded.</td></tr>
+<tr><td><a href="./is_plugin_loaded/"><code>is_plugin_loaded</code></a></td><td>Returns if a plugin is loaded by registered name or filename.</td></tr>
+<tr><td><a href="./is_user_alive/"><code>is_user_alive</code></a></td><td>Returns if the client is alive.</td></tr>
+<tr><td><a href="./is_user_authorized/"><code>is_user_authorized</code></a></td><td>Returns if the client is authorized.</td></tr>
+<tr><td><a href="./is_user_bot/"><code>is_user_bot</code></a></td><td>Returns if the client is a bot.</td></tr>
+<tr><td><a href="./is_user_connected/"><code>is_user_connected</code></a></td><td>Returns if the client is connected.</td></tr>
+<tr><td><a href="./is_user_connecting/"><code>is_user_connecting</code></a></td><td>Returns if the client is connecting.</td></tr>
+<tr><td><a href="./is_user_hltv/"><code>is_user_hltv</code></a></td><td>Returns if the client is a HLTV proxy.</td></tr>
+<tr><td><a href="./LibraryExists/"><code>LibraryExists</code></a></td><td>Returns if a specific library or class is loaded.</td></tr>
+<tr><td><a href="./log_amx/"><code>log_amx</code></a></td><td>Logs a message to the current AMXX log file.</td></tr>
+<tr><td><a href="./log_error/"><code>log_error</code></a></td><td>Logs an error in the native and breaks into the AMXX debugger.</td></tr>
+<tr><td><a href="./log_message/"><code>log_message</code></a></td><td>Logs a message to the current server log file.</td></tr>
+<tr><td><a href="./log_to_file/"><code>log_to_file</code></a></td><td>Logs a message to the specified file</td></tr>
+<tr><td><a href="./md5/"><code>md5</code></a></td><td><strong>Deprecated.</strong> Calculates the MD5 keysum of a string.</td></tr>
+<tr><td><a href="./md5_file/"><code>md5_file</code></a></td><td><strong>Deprecated.</strong> Calculates the MD5 keysum of a file.</td></tr>
+<tr><td><a href="./module_exists/"><code>module_exists</code></a></td><td>Returns if a specific module is loaded.</td></tr>
+<tr><td><a href="./next_hudchannel/"><code>next_hudchannel</code></a></td><td>Returns the next valid hudchannel for the client.</td></tr>
+<tr><td><a href="./num_to_word/"><code>num_to_word</code></a></td><td>Converts an integer to a text string.</td></tr>
+<tr><td><a href="./param_convert/"><code>param_convert</code></a></td><td><strong>Deprecated.</strong> Converts a parameter to work as a by-reference parameter.</td></tr>
+<tr><td><a href="./parse_loguser/"><code>parse_loguser</code></a></td><td>Parse log data about client.</td></tr>
+<tr><td><a href="./parse_time/"><code>parse_time</code></a></td><td>Converts time strings to unix time stamp.</td></tr>
+<tr><td><a href="./pause/"><code>pause</code></a></td><td>Pauses a plugin so it will not be executed until it is unpaused.</td></tr>
+<tr><td><a href="./plugin_flags/"><code>plugin_flags</code></a></td><td>Returns the internal flags set on the plugin's state.</td></tr>
+<tr><td><a href="./precache_event/"><code>precache_event</code></a></td><td>Precaches an event file.</td></tr>
+<tr><td><a href="./precache_generic/"><code>precache_generic</code></a></td><td>Precaches a generic file.</td></tr>
+<tr><td><a href="./precache_model/"><code>precache_model</code></a></td><td>Precaches a model file.</td></tr>
+<tr><td><a href="./precache_sound/"><code>precache_sound</code></a></td><td>Precaches a sound file.</td></tr>
+<tr><td><a href="./PrepareArray/"><code>PrepareArray</code></a></td><td>Prepares an array for use in a forward. Pass the result ExecuteForward() instead of the array itself.</td></tr>
+<tr><td><a href="./random_float/"><code>random_float</code></a></td><td>Returns a random floating point value generated by the engine.</td></tr>
+<tr><td><a href="./random_num/"><code>random_num</code></a></td><td>Returns a random integer value generated by the engine.</td></tr>
+<tr><td><a href="./read_argc/"><code>read_argc</code></a></td><td>Returns number of client command arguments.</td></tr>
+<tr><td><a href="./read_args/"><code>read_args</code></a></td><td>Retrieves full client command string.</td></tr>
+<tr><td><a href="./read_argv/"><code>read_argv</code></a></td><td>Retrieves argument of client command as string.</td></tr>
+<tr><td><a href="./read_argv_float/"><code>read_argv_float</code></a></td><td>Retrieves argument of client command as float value.</td></tr>
+<tr><td><a href="./read_argv_int/"><code>read_argv_int</code></a></td><td>Retrieves argument of client command as integer value.</td></tr>
+<tr><td><a href="./read_data/"><code>read_data</code></a></td><td>Retrieves values from a client message.</td></tr>
+<tr><td><a href="./read_datanum/"><code>read_datanum</code></a></td><td>Returns the number of values in the client message.</td></tr>
+<tr><td><a href="./read_datatype/"><code>read_datatype</code></a></td><td>Returns the message id of the client message.</td></tr>
+<tr><td><a href="./read_flags/"><code>read_flags</code></a></td><td>Converts a flag string to a bitflag value.</td></tr>
+<tr><td><a href="./read_logargc/"><code>read_logargc</code></a></td><td>Returns number of log message arguments.</td></tr>
+<tr><td><a href="./read_logargv/"><code>read_logargv</code></a></td><td>Retrieves argument of log message.</td></tr>
+<tr><td><a href="./read_logdata/"><code>read_logdata</code></a></td><td>Retrieves current log message.</td></tr>
+<tr><td><a href="./register_clcmd/"><code>register_clcmd</code></a></td><td>Registers a callback to be called when the client executes a command from the console.</td></tr>
+<tr><td><a href="./register_concmd/"><code>register_concmd</code></a></td><td>Registers a callback to be called when the client or server executes a command from the console.</td></tr>
+<tr><td><a href="./register_event/"><code>register_event</code></a></td><td>Registers a function to be called on a given game event.</td></tr>
+<tr><td><a href="./register_event_ex/"><code>register_event_ex</code></a></td><td>Registers a function to be called on a given game event.</td></tr>
+<tr><td><a href="./register_library/"><code>register_library</code></a></td><td>Registers the plugin as a library.</td></tr>
+<tr><td><a href="./register_logevent/"><code>register_logevent</code></a></td><td>Registers a function to be called on a given log event.</td></tr>
+<tr><td><a href="./register_menucmd/"><code>register_menucmd</code></a></td><td>Registers a callback function to a menu id and keys.</td></tr>
+<tr><td><a href="./register_menuid/"><code>register_menuid</code></a></td><td>Returns unique menu id of a menu.</td></tr>
+<tr><td><a href="./register_native/"><code>register_native</code></a></td><td>Registers a native.</td></tr>
+<tr><td><a href="./register_plugin/"><code>register_plugin</code></a></td><td>Sets informations about the calling plugin.</td></tr>
+<tr><td><a href="./register_srvcmd/"><code>register_srvcmd</code></a></td><td>Registers a callback to be called when the server executes a command from the console.</td></tr>
+<tr><td><a href="./remove_quotes/"><code>remove_quotes</code></a></td><td>Removes double-quotes from the beginning and end of a string.</td></tr>
+<tr><td><a href="./remove_task/"><code>remove_task</code></a></td><td>Removes all tasks with the specified id.</td></tr>
+<tr><td><a href="./remove_user_flags/"><code>remove_user_flags</code></a></td><td>Removes the specified admin flags from a client.</td></tr>
+<tr><td><a href="./RequestFrame/"><code>RequestFrame</code></a></td><td>Creates a single use hook for the next frame.</td></tr>
+<tr><td><a href="./require_module/"><code>require_module</code></a></td><td><strong>Deprecated.</strong> Adds a module dependency.</td></tr>
+<tr><td><a href="./server_cmd/"><code>server_cmd</code></a></td><td>Queues a command to be executed from the server console.</td></tr>
+<tr><td><a href="./server_exec/"><code>server_exec</code></a></td><td>Forces the server to execute the command queue immediately.</td></tr>
+<tr><td><a href="./server_print/"><code>server_print</code></a></td><td>Sends a message to the console of the server.</td></tr>
+<tr><td><a href="./set_addr_val/"><code>set_addr_val</code></a></td><td>Sets the value of an address.</td></tr>
+<tr><td><a href="./set_array/"><code>set_array</code></a></td><td>Copies an array to the plugin calling the native.</td></tr>
+<tr><td><a href="./set_array_f/"><code>set_array_f</code></a></td><td>Copies a float array to the plugin calling the native.</td></tr>
+<tr><td><a href="./set_dhudmessage/"><code>set_dhudmessage</code></a></td><td>Sets display parameters for director hudmessages.</td></tr>
+<tr><td><a href="./set_error_filter/"><code>set_error_filter</code></a></td><td>Allows to trap error messages that occur in a plugin.</td></tr>
+<tr><td><a href="./set_fail_state/"><code>set_fail_state</code></a></td><td>Sets the calling plugin to a failed state.</td></tr>
+<tr><td><a href="./set_float_byref/"><code>set_float_byref</code></a></td><td>Sets the float value of a by-reference parameter to the plugin calling the native.</td></tr>
+<tr><td><a href="./set_hudmessage/"><code>set_hudmessage</code></a></td><td>Sets display parameters for hudmessages.</td></tr>
+<tr><td><a href="./set_localinfo/"><code>set_localinfo</code></a></td><td>Sets info on the server.</td></tr>
+<tr><td><a href="./set_module_filter/"><code>set_module_filter</code></a></td><td>Sets a module/library filter, letting the plugin intercept and handle an automatic module requirement.</td></tr>
+<tr><td><a href="./set_native_filter/"><code>set_native_filter</code></a></td><td>Sets a native filter, letting the plugin intercept and handle an automatic native requirement.</td></tr>
+<tr><td><a href="./set_param_byref/"><code>set_param_byref</code></a></td><td>Sets the integer value of a by-reference parameter to the plugin calling the native.</td></tr>
+<tr><td><a href="./set_string/"><code>set_string</code></a></td><td>Copies a string to the plugin calling the native.</td></tr>
+<tr><td><a href="./set_task/"><code>set_task</code></a></td><td>Calls a function after a specified time has elapsed.</td></tr>
+<tr><td><a href="./set_user_flags/"><code>set_user_flags</code></a></td><td>Sets the specified admin flags to a client.</td></tr>
+<tr><td><a href="./set_user_info/"><code>set_user_info</code></a></td><td>Sets info on the client.</td></tr>
+<tr><td><a href="./set_xvar_float/"><code>set_xvar_float</code></a></td><td>Sets the float value of a public variable.</td></tr>
+<tr><td><a href="./set_xvar_num/"><code>set_xvar_num</code></a></td><td>Sets the integer value of a public variable.</td></tr>
+<tr><td><a href="./show_dhudmessage/"><code>show_dhudmessage</code></a></td><td>Displays a director message on the client HUD.</td></tr>
+<tr><td><a href="./show_hudmessage/"><code>show_hudmessage</code></a></td><td>Displays a message on the client HUD.</td></tr>
+<tr><td><a href="./show_menu/"><code>show_menu</code></a></td><td>Displays a menu to the client.</td></tr>
+<tr><td><a href="./show_motd/"><code>show_motd</code></a></td><td>Shows text or a file in MOTD window.</td></tr>
+<tr><td><a href="./ShowSyncHudMsg/"><code>ShowSyncHudMsg</code></a></td><td>Displays a synchronized HUD message.</td></tr>
+<tr><td><a href="./task_exists/"><code>task_exists</code></a></td><td>Returns if a task with the specified id exists.</td></tr>
+<tr><td><a href="./unpause/"><code>unpause</code></a></td><td>Unpauses a plugin so it will resume execution if it was previously paused.</td></tr>
+<tr><td><a href="./user_has_weapon/"><code>user_has_weapon</code></a></td><td>Returns if the client has the specified weapon in their inventory.</td></tr>
+<tr><td><a href="./user_kill/"><code>user_kill</code></a></td><td>Kills a client.</td></tr>
+<tr><td><a href="./user_slap/"><code>user_slap</code></a></td><td>Slaps the client with specified power. Killing the client if applicable.</td></tr>
+<tr><td><a href="./xvar_exists/"><code>xvar_exists</code></a></td><td>Returns if a public variable exists in any loaded plugin.</td></tr>
+</tbody>
+</table>
 
 ## Forwards
 
-- [client_authorized](./client_authorized/)
-- [client_command](./client_command/)
-- [client_connect](./client_connect/)
-- [client_connectex](./client_connectex/)
-- [client_disconnect](./client_disconnect/) · Deprecated
-- [client_disconnected](./client_disconnected/)
-- [client_infochanged](./client_infochanged/)
-- [client_putinserver](./client_putinserver/)
-- [client_remove](./client_remove/)
-- [inconsistent_file](./inconsistent_file/)
-- [OnAutoConfigsBuffered](./OnAutoConfigsBuffered/)
-- [OnConfigsExecuted](./OnConfigsExecuted/)
-- [plugin_cfg](./plugin_cfg/)
-- [plugin_end](./plugin_end/)
-- [plugin_init](./plugin_init/)
-- [plugin_log](./plugin_log/)
-- [plugin_modules](./plugin_modules/) · Deprecated
-- [plugin_natives](./plugin_natives/)
-- [plugin_pause](./plugin_pause/)
-- [plugin_precache](./plugin_precache/)
-- [plugin_unpause](./plugin_unpause/)
-- [server_changelevel](./server_changelevel/)
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./client_authorized/"><code>client_authorized</code></a></td><td>Called when the client gets a valid SteamID.</td></tr>
+<tr><td><a href="./client_command/"><code>client_command</code></a></td><td>Called when a client attempts to execute a command.</td></tr>
+<tr><td><a href="./client_connect/"><code>client_connect</code></a></td><td>Called when a client is connecting.</td></tr>
+<tr><td><a href="./client_connectex/"><code>client_connectex</code></a></td><td>Called when a client is connecting.</td></tr>
+<tr><td><a href="./client_disconnect/"><code>client_disconnect</code></a></td><td><strong>Deprecated.</strong> —</td></tr>
+<tr><td><a href="./client_disconnected/"><code>client_disconnected</code></a></td><td>Called when a client is disconnected from the server.</td></tr>
+<tr><td><a href="./client_infochanged/"><code>client_infochanged</code></a></td><td>Called when a clients info has changed.</td></tr>
+<tr><td><a href="./client_putinserver/"><code>client_putinserver</code></a></td><td>Called when a client is entering the game.</td></tr>
+<tr><td><a href="./client_remove/"><code>client_remove</code></a></td><td>Called when a client entity has been removed from the server.</td></tr>
+<tr><td><a href="./inconsistent_file/"><code>inconsistent_file</code></a></td><td>Called when an inconsistent file is encountered by the engine.</td></tr>
+<tr><td><a href="./OnAutoConfigsBuffered/"><code>OnAutoConfigsBuffered</code></a></td><td>Called when the map has loaded, right after plugin_cfg() but any time before OnConfigsExecuted.  It's called after amxx.cfg and  all AutoExecConfig() exec commands have been added to the server command buffer.</td></tr>
+<tr><td><a href="./OnConfigsExecuted/"><code>OnConfigsExecuted</code></a></td><td>Called when the map has loaded, and all configs are done executing. This includes servercfgfile (server.cfg), amxx.cfg, plugin's config, and per-map config.</td></tr>
+<tr><td><a href="./plugin_cfg/"><code>plugin_cfg</code></a></td><td>Called when all plugins went through plugin_init()</td></tr>
+<tr><td><a href="./plugin_end/"><code>plugin_end</code></a></td><td>Called just before server deactivation and subsequent unloading of the plugin.</td></tr>
+<tr><td><a href="./plugin_init/"><code>plugin_init</code></a></td><td>Called just after server activation.</td></tr>
+<tr><td><a href="./plugin_log/"><code>plugin_log</code></a></td><td>Called when a message is about to be logged.</td></tr>
+<tr><td><a href="./plugin_modules/"><code>plugin_modules</code></a></td><td><strong>Deprecated.</strong> Allows plugins to declare module dependencies using require_module()</td></tr>
+<tr><td><a href="./plugin_natives/"><code>plugin_natives</code></a></td><td>Called before plugin_init(), allows the plugin to register natives.</td></tr>
+<tr><td><a href="./plugin_pause/"><code>plugin_pause</code></a></td><td>Called just before the plugin is paused from execution.</td></tr>
+<tr><td><a href="./plugin_precache/"><code>plugin_precache</code></a></td><td>This forward allows plugins to add models, sounds and generic files to the precache tables using the precache_* set of functions.</td></tr>
+<tr><td><a href="./plugin_unpause/"><code>plugin_unpause</code></a></td><td>Called just after the plugin is unpaused.</td></tr>
+<tr><td><a href="./server_changelevel/"><code>server_changelevel</code></a></td><td>Called when the mod tries to change the map.</td></tr>
+</tbody>
+</table>

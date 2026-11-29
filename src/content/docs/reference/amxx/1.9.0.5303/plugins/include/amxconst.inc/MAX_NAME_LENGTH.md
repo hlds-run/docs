@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:60"
     aria-label: "MAX_NAME_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:60"
+    data-symbol-summary: "The maximum buffer size required to store a client's name."
 head:
   - tag: meta
     attrs:

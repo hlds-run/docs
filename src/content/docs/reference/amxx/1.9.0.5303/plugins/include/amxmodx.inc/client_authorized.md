@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:173"
     aria-label: "client_authorized (Forward)"
+    data-symbol-location: "amxmodx.inc:173"
+    data-symbol-summary: "Called when the client gets a valid SteamID."
 head:
   - tag: meta
     attrs:

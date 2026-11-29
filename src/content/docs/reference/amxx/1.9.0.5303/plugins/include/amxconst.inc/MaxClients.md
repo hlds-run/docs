@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--constant
   attrs:
     data-symbol-kind: constant
-    title: Constant
+    title: "Constant · amxconst.inc:45"
     aria-label: "MaxClients (Constant)"
+    data-symbol-location: "amxconst.inc:45"
+    data-symbol-summary: "Maximum number of players the server supports"
 head:
   - tag: meta
     attrs:

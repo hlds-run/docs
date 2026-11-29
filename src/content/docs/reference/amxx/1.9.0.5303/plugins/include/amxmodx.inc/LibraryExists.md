@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3076"
     aria-label: "LibraryExists (Native)"
+    data-symbol-location: "amxmodx.inc:3076"
+    data-symbol-summary: "Returns if a specific library or class is loaded."
 head:
   - tag: meta
     attrs:

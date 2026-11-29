@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:813"
     aria-label: "read_data (Native)"
+    data-symbol-location: "amxmodx.inc:813"
+    data-symbol-summary: "Retrieves values from a client message."
 head:
   - tag: meta
     attrs:

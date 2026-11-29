@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:394"
     aria-label: "ArrayFindString (Native)"
+    data-symbol-location: "cellarray.inc:394"
+    data-symbol-summary: "Searches through the array and returns the index of the first occurence of the specified string."
 head:
   - tag: meta
     attrs:

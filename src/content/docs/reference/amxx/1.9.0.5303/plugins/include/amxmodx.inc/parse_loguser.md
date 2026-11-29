@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:887"
     aria-label: "parse_loguser (Native)"
+    data-symbol-location: "amxmodx.inc:887"
+    data-symbol-summary: "Parse log data about client."
 head:
   - tag: meta
     attrs:

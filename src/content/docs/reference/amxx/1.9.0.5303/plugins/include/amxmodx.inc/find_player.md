@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1523"
     aria-label: "find_player (Native)"
+    data-symbol-location: "amxmodx.inc:1523"
+    data-symbol-summary: "Find a player given a filter."
 head:
   - tag: meta
     attrs:

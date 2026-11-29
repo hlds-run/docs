@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2087"
     aria-label: "register_menucmd (Native)"
+    data-symbol-location: "amxmodx.inc:2087"
+    data-symbol-summary: "Registers a callback function to a menu id and keys."
 head:
   - tag: meta
     attrs:

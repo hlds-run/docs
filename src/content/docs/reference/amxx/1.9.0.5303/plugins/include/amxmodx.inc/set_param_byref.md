@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2833"
     aria-label: "set_param_byref (Native)"
+    data-symbol-location: "amxmodx.inc:2833"
+    data-symbol-summary: "Sets the integer value of a by-reference parameter to the plugin calling the native."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:48"
     aria-label: "cmd_access (Stock)"
+    data-symbol-location: "amxmisc.inc:48"
+    data-symbol-summary: "Returns if the user can execute the current command by checking the necessary admin flags and parameter count. Displays a denied access message to the user if missing privileges or a usage example if too few parameters are provided."
 head:
   - tag: meta
     attrs:

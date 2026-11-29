@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2699"
     aria-label: "register_native (Native)"
+    data-symbol-location: "amxmodx.inc:2699"
+    data-symbol-summary: "Registers a native."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2135"
     aria-label: "emit_sound (Native)"
+    data-symbol-location: "amxmodx.inc:2135"
+    data-symbol-summary: "Emits a sound from an entity from the engine."
 head:
   - tag: meta
     attrs:

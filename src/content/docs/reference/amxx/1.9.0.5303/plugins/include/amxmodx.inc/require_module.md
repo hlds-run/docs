@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2642"
     aria-label: "require_module (Native)"
+    data-symbol-location: "amxmodx.inc:2642"
+    data-symbol-summary: "Adds a module dependency."
 head:
   - tag: meta
     attrs:

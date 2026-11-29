@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2205"
     aria-label: "xvar_exists (Native)"
+    data-symbol-location: "amxmodx.inc:2205"
+    data-symbol-summary: "Returns if a public variable exists in any loaded plugin."
 head:
   - tag: meta
     attrs:

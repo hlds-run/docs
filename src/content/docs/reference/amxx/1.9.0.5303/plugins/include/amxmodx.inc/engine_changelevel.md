@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:328"
     aria-label: "engine_changelevel (Native)"
+    data-symbol-location: "amxmodx.inc:328"
+    data-symbol-summary: "Changes the map."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2785"
     aria-label: "get_param (Native)"
+    data-symbol-location: "amxmodx.inc:2785"
+    data-symbol-summary: "Returns the integer value of a parameter from the plugin calling the native."
 head:
   - tag: meta
     attrs:

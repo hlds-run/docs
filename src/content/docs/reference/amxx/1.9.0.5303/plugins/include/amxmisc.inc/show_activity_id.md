@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:307"
     aria-label: "show_activity_id (Stock)"
+    data-symbol-location: "amxmisc.inc:307"
+    data-symbol-summary: "Standard method to show admin activity to a single client. This depends on the amx_show_activity cvar. See documentation for more details."
 head:
   - tag: meta
     attrs:

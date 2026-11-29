@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1835"
     aria-label: "set_user_flags (Native)"
+    data-symbol-location: "amxmodx.inc:1835"
+    data-symbol-summary: "Sets the specified admin flags to a client."
 head:
   - tag: meta
     attrs:

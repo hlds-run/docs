@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:313"
     aria-label: "ArrayInsertStringAfter (Native)"
+    data-symbol-location: "cellarray.inc:313"
+    data-symbol-summary: "Creates a new item behind the specified item and copies the provided string into it. All items beyond it get shifted up by one."
 head:
   - tag: meta
     attrs:

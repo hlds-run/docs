@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:585"
     aria-label: "register_event_ex (Native)"
+    data-symbol-location: "amxmodx.inc:585"
+    data-symbol-summary: "Registers a function to be called on a given game event."
 head:
   - tag: meta
     attrs:

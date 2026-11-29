@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1495"
     aria-label: "get_flags (Native)"
+    data-symbol-location: "amxmodx.inc:1495"
+    data-symbol-summary: "Converts a bitflag value to a flag string."
 head:
   - tag: meta
     attrs:

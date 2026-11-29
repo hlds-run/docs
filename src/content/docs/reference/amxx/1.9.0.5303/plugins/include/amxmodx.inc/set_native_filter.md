@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2999"
     aria-label: "set_native_filter (Native)"
+    data-symbol-location: "amxmodx.inc:2999"
+    data-symbol-summary: "Sets a native filter, letting the plugin intercept and handle an automatic native requirement."
 head:
   - tag: meta
     attrs:

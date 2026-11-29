@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3090"
     aria-label: "next_hudchannel (Native)"
+    data-symbol-location: "amxmodx.inc:3090"
+    data-symbol-summary: "Returns the next valid hudchannel for the client."
 head:
   - tag: meta
     attrs:

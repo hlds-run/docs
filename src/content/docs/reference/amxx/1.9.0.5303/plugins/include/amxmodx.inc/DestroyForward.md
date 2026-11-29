@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3296"
     aria-label: "DestroyForward (Native)"
+    data-symbol-location: "amxmodx.inc:3296"
+    data-symbol-summary: "Destroys and deallocates a forward."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:296"
     aria-label: "ArrayInsertCellAfter (Native)"
+    data-symbol-location: "cellarray.inc:296"
+    data-symbol-summary: "Creates a new item behind the specified item and sets the item's single cell value. All items beyond it get shifted up by one."
 head:
   - tag: meta
     attrs:

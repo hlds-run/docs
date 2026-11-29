@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3048"
     aria-label: "abort (Native)"
+    data-symbol-location: "amxmodx.inc:3048"
+    data-symbol-summary: "Aborts execution of the current callback by throwing an error."
 head:
   - tag: meta
     attrs:

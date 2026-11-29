@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2219"
     aria-label: "get_xvar_num (Native)"
+    data-symbol-location: "amxmodx.inc:2219"
+    data-symbol-summary: "Returns the integer value of a public variable."
 head:
   - tag: meta
     attrs:

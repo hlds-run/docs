@@ -1,12 +1,14 @@
 export const symbolKinds = {
-  native: { letter: 'N', label: 'Native' },
-  stock: { letter: 'S', label: 'Stock' },
-  forward: { letter: 'F', label: 'Forward' },
-  function: { letter: 'F', label: 'Function' },
-  public: { letter: 'P', label: 'Public' },
-  constant: { letter: 'C', label: 'Constant' },
-  enum: { letter: 'E', label: 'Enum' },
-  macro: { letter: 'M', label: 'Macro' },
+  native: { letter: 'N', label: 'Native', heading: 'Natives' },
+  stock: { letter: 'S', label: 'Stock', heading: 'Stocks' },
+  forward: { letter: 'F', label: 'Forward', heading: 'Forwards' },
+  function: { letter: 'F', label: 'Function', heading: 'Functions' },
+  public: { letter: 'P', label: 'Public', heading: 'Public functions' },
+  constant: { letter: 'C', label: 'Constant', heading: 'Constants' },
+  enum: { letter: 'E', label: 'Enum', heading: 'Enums' },
+  macro: { letter: 'M', label: 'Macro', heading: 'Macros' },
+  operator: { letter: 'O', label: 'Operator', heading: 'Operators' },
+  variable: { letter: 'V', label: 'Variable', heading: 'Variables' },
 };
 
 // Index line labels without treating examples in comments or strings as declarations.

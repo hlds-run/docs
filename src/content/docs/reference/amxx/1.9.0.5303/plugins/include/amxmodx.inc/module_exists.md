@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3061"
     aria-label: "module_exists (Native)"
+    data-symbol-location: "amxmodx.inc:3061"
+    data-symbol-summary: "Returns if a specific module is loaded."
 head:
   - tag: meta
     attrs:

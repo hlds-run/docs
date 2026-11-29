@@ -1,0 +1,23 @@
+---
+import redirects from '../../../scripts/reference-redirects.json';
+
+export function getStaticPaths() {
+  return Object.entries(redirects).map(([previous, target]) => ({
+    params: { previous: previous.slice('reference/'.length) },
+    props: { target },
+  }));
+}
+
+const target = import.meta.env.BASE_URL.replace(/\/$/, '') + '/' + Astro.props.target;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(target, Astro.site)} />
+    <meta http-equiv="refresh" content={'0;url=' + target} />
+    <title>Declaration moved</title>
+  </head>
+  <body><a href={target}>Open the declaration</a></body>
+</html>

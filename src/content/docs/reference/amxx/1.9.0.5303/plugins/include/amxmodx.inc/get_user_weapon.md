@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1147"
     aria-label: "get_user_weapon (Native)"
+    data-symbol-location: "amxmodx.inc:1147"
+    data-symbol-summary: "Returns weapon index of the currently carried weapon. Also allows retrieval of ammo in the clip and backpack."
 head:
   - tag: meta
     attrs:

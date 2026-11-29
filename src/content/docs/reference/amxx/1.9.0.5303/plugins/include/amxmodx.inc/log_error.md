@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2730"
     aria-label: "log_error (Native)"
+    data-symbol-location: "amxmodx.inc:2730"
+    data-symbol-summary: "Logs an error in the native and breaks into the AMXX debugger."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--constant
   attrs:
     data-symbol-kind: constant
-    title: Constant
+    title: "Constant · amxconst.inc:55"
     aria-label: "NULL_VECTOR (Constant)"
+    data-symbol-location: "amxconst.inc:55"
+    data-symbol-summary: "Pass this into certain functions to act as a C++ NULL"
 head:
   - tag: meta
     attrs:

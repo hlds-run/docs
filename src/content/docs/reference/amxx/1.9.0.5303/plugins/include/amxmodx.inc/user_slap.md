@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1317"
     aria-label: "user_slap (Native)"
+    data-symbol-location: "amxmodx.inc:1317"
+    data-symbol-summary: "Slaps the client with specified power. Killing the client if applicable."
 head:
   - tag: meta
     attrs:

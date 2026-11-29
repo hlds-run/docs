@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:495"
     aria-label: "console_cmd (Native)"
+    data-symbol-location: "amxmodx.inc:495"
+    data-symbol-summary: "Executes a command from the specified client or the server console."
 head:
   - tag: meta
     attrs:
