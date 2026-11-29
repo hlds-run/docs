@@ -1,5 +1,7 @@
 [
   "amxx/1.9.0.5303/plugins/include/amxmisc.inc/is_user_admin.md",
   "amxx/1.9.0.5303/plugins/include/amxmodx.inc/client_print.md",
-  "amxx/1.9.0.5303/plugins/include/amxmodx.inc/plugin_init.md"
+  "amxx/1.9.0.5303/plugins/include/amxmodx.inc/plugin_init.md",
+  "metamod/1.21.1-am/metamod/meta_api.h/Meta_Init.md",
+  "metamod/1.21.1-am/metamod/meta_api.h/Meta_Query.md"
 ]
