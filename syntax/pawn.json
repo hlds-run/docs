@@ -1,0 +1,15 @@
+{
+  "name": "pawn",
+  "scopeName": "source.pawn",
+  "patterns": [
+    { "name": "comment.line.double-slash", "match": "//.*$" },
+    { "name": "comment.block", "begin": "/\\*", "end": "\\*/" },
+    { "name": "string.quoted.double", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape", "match": "\\^." }] },
+    { "name": "keyword.control.directive", "match": "^\\s*#\\w+" },
+    { "name": "storage.modifier", "match": "\\b(native|public|stock|forward|const|new)\\b" },
+    { "name": "keyword.control", "match": "\\b(return|if|else|for|while|switch|case)\\b" },
+    { "name": "entity.name.function", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()" },
+    { "name": "constant.numeric", "match": "\\b[0-9]+\\b" }
+  ],
+  "repository": {}
+}

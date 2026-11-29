@@ -22,3 +22,5 @@ Edit `metadata/symbols.yml` to enrich a symbol. Keys are full reference IDs with
 The Metamod snapshot records the AlliedModders variant. Verify its version against `VVERSION` in `metamod/vers_meta.h`. Apply the same update procedure and generate its checksum list with `shasum -a 256 GPL.txt metamod/*.h > SHA256SUMS`.
 
 The Metamod extractor reads reviewed ranges containing C-linkage exports prefixed by `C_DLLEXPORT`. It supports void and integer returns and named simple or pointer parameters. Macro-generated names, callbacks and nested declarators in a selection fail with the header path and line. Run both adapter suites with `node --test scripts/*.test.mjs`.
+
+Use `pawn` for AMXX examples and `cpp` or `c` for native examples in Markdown. Shiki builds static highlighted HTML. The project Pawn grammar covers common declaration keywords, calls, comments, numbers and strings with caret escapes. Unrecognized tokens retain their original text and the theme's standard foreground.

@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import vue from '@astrojs/vue';
+import pawn from './syntax/pawn.json' with { type: 'json' };
 import starlight from '@astrojs/starlight';
 
 // https://astro.build/config
@@ -11,6 +12,7 @@ export default defineConfig({
 		vue(),
 		starlight({
 			title: 'HLDS.run Docs',
+			expressiveCode: { shiki: { langs: [pawn] } },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: [
 				{ label: 'Guides', items: [{ slug: 'guides' }] },
