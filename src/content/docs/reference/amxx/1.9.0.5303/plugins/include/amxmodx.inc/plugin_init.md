@@ -12,6 +12,6 @@ Called just after server activation.
 forward plugin_init();
 ```
 
-AMX Mod X 1.9.0.5303 · forward · [plugins/include/amxmodx.inc line 44](https://github.com/alliedmodders/amxmodx/blob/b88b763a63bc7165f48e326c226eb05f9db0e54a/plugins/include/amxmodx.inc#L44)
+AMX Mod X 1.9.0.5303 · forward · [plugins/include/amxmodx.inc line 44](../../../../../../../source/amxx/1.9.0.5303/plugins/include/amxmodx.inc/#L44) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/b88b763a63bc7165f48e326c226eb05f9db0e54a/plugins/include/amxmodx.inc#L44)
 
 [API reference overview](../../../../../../)

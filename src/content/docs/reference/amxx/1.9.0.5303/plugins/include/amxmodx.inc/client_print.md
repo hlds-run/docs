@@ -12,7 +12,7 @@ Send formatted text to one client or broadcast it to all connected clients. Use 
 native client_print(index, type, const message[], any:...);
 ```
 
-AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 411](https://github.com/alliedmodders/amxmodx/blob/b88b763a63bc7165f48e326c226eb05f9db0e54a/plugins/include/amxmodx.inc#L411)
+AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 411](../../../../../../../source/amxx/1.9.0.5303/plugins/include/amxmodx.inc/#L411) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/b88b763a63bc7165f48e326c226eb05f9db0e54a/plugins/include/amxmodx.inc#L411)
 
 ## Parameters
 

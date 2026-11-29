@@ -12,7 +12,7 @@ Returns if the client has any admin flags set
 stock is_user_admin(id)
 ```
 
-AMX Mod X 1.9.0.5303 · stock · [plugins/include/amxmisc.inc line 26](https://github.com/alliedmodders/amxmodx/blob/b88b763a63bc7165f48e326c226eb05f9db0e54a/plugins/include/amxmisc.inc#L26)
+AMX Mod X 1.9.0.5303 · stock · [plugins/include/amxmisc.inc line 26](../../../../../../../source/amxx/1.9.0.5303/plugins/include/amxmisc.inc/#L26) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/b88b763a63bc7165f48e326c226eb05f9db0e54a/plugins/include/amxmisc.inc#L26)
 
 ## Parameters
 
