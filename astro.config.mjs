@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import vue from '@astrojs/vue';
 import starlight from '@astrojs/starlight';
 
 // https://astro.build/config
@@ -7,6 +8,7 @@ export default defineConfig({
 	site: 'https://hlds-run.github.io',
 	base: '/docs',
 	integrations: [
+		vue(),
 		starlight({
 			title: 'HLDS.run Docs',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],

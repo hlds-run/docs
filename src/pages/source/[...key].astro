@@ -1,5 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import SourceViewer from '../../components/SourceViewer.vue';
 import type { SourceKey } from '../../lib/source';
 
 export function getStaticPaths() {
@@ -18,24 +19,5 @@ const { sdk, version, path }: SourceKey = Astro.props;
 ---
 <StarlightPage frontmatter={{ title: path }}>
   <p>{sdk} · {version}</p>
-  <details data-sdk={sdk} data-version={version} data-path={path}>
-    <summary>View original source</summary>
-    <pre tabindex="0"><code>Loading…</code></pre>
-  </details>
+  <SourceViewer client:visible {sdk} {version} {path} />
 </StarlightPage>
-<script>
-  import { loadSource } from '../../lib/source';
-  for (const details of document.querySelectorAll<HTMLDetailsElement>('details[data-sdk]')) {
-    details.addEventListener('toggle', async () => {
-      if (!details.open) return;
-      const { sdk, version, path } = details.dataset;
-      const code = details.querySelector('code');
-      if (!sdk || !version || !path || !code) return;
-      try {
-        code.textContent = await loadSource({ sdk, version, path });
-      } catch {
-        code.textContent = 'Unable to load this source file.';
-      }
-    });
-  }
-</script>
