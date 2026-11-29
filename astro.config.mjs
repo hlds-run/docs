@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import socialCards from './scripts/social-cards.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
 import starlight from '@astrojs/starlight';
@@ -8,7 +9,7 @@ import starlight from '@astrojs/starlight';
 export default defineConfig({
 	site: 'https://hlds-run.github.io',
 	base: '/docs',
-	integrations: [
+	integrations: [socialCards(),
 		vue(),
 		starlight({
 			title: 'HLDS.run Docs',
