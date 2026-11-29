@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:148"
     aria-label: "cmd_target (Stock)"
+    data-symbol-location: "amxmisc.inc:148"
+    data-symbol-summary: "Processes a generic target pattern and tries to match it to a client based on filtering flags. If no unique target is found an appropriate message is displayed to the admin."
 head:
   - tag: meta
     attrs:

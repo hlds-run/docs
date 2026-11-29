@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1069"
     aria-label: "get_user_armor (Native)"
+    data-symbol-location: "amxmodx.inc:1069"
+    data-symbol-summary: "Returns the client's armor value."
 head:
   - tag: meta
     attrs:

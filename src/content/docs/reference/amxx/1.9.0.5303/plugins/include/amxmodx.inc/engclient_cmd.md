@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1605"
     aria-label: "engclient_cmd (Native)"
+    data-symbol-location: "amxmodx.inc:1605"
+    data-symbol-summary: "Execute a command from the client without actually sending it to the client's DLL."
 head:
   - tag: meta
     attrs:

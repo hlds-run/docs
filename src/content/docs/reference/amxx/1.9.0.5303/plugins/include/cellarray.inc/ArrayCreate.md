@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:70"
     aria-label: "ArrayCreate (Native)"
+    data-symbol-location: "cellarray.inc:70"
+    data-symbol-summary: "Creates a handle to a dynamically sized array."
 head:
   - tag: meta
     attrs:

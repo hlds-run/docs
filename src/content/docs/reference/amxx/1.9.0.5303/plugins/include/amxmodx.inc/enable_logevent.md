@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:642"
     aria-label: "enable_logevent (Native)"
+    data-symbol-location: "amxmodx.inc:642"
+    data-symbol-summary: "Enables a function hook of a game log event which has been previously registered with register_logevent()."
 head:
   - tag: meta
     attrs:

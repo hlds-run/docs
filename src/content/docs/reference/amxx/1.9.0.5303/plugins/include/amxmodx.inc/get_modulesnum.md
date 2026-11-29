@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2300"
     aria-label: "get_modulesnum (Native)"
+    data-symbol-location: "amxmodx.inc:2300"
+    data-symbol-summary: "Returns the number of currently registered modules."
 head:
   - tag: meta
     attrs:

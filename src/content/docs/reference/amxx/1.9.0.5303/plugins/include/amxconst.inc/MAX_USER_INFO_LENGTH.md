@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:90"
     aria-label: "MAX_USER_INFO_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:90"
+    data-symbol-summary: "The maximum size accepted by the user info buffer."
 head:
   - tag: meta
     attrs:

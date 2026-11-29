@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1695"
     aria-label: "get_modname (Native)"
+    data-symbol-location: "amxmodx.inc:1695"
+    data-symbol-summary: "Retrieves the name of the currently played mod."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1794"
     aria-label: "remove_task (Native)"
+    data-symbol-location: "amxmodx.inc:1794"
+    data-symbol-summary: "Removes all tasks with the specified id."
 head:
   - tag: meta
     attrs:

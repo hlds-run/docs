@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3197"
     aria-label: "get_var_addr (Native)"
+    data-symbol-location: "amxmodx.inc:3197"
+    data-symbol-summary: "Returns the reference address of the variable passed in."
 head:
   - tag: meta
     attrs:

@@ -17,15 +17,18 @@ test('selection supports multiline signatures and rejects preprocessor syntax', 
   assert.throws(() => parseSelection(fixture.replace('value', '#if FLAG'), 'sample.inc', 1), /sample.inc:4: unsupported parameter/);
 });
 
-test('indexes public declarations from all five pinned includes', () => {
+test('indexes declarations from all pinned includes', () => {
   const diagnostics = [];
   const records = extract({ report: message => diagnostics.push(message) });
   const byFile = Object.groupBy(records, record => record.location.path.split('/').at(-1));
   assert.deepEqual(diagnostics, []);
-  assert.deepEqual(Object.fromEntries(Object.entries(byFile).map(([file, records]) => [file, records.length])), {
-    'amxmodx.inc': 229, 'amxmisc.inc': 29, 'amxconst.inc': 272,
-    'amxmodx_version.inc': 3, 'cellarray.inc': 31,
-  });
+  assert.equal(Object.keys(byFile).length, 66);
+  assert.equal(records.length, 5122);
+  assert.equal(byFile['amxmodx.inc'].length, 229);
+  assert.equal(byFile['amxmisc.inc'].length, 29);
+  assert.equal(byFile['amxconst.inc'].length, 272);
+  assert.equal(byFile['amxmodx_version.inc'].length, 3);
+  assert.equal(byFile['cellarray.inc'].length, 31);
   const find = name => records.find(record => record.name === name);
   assert.equal(find('ArrayCreate').signature, 'native Array:ArrayCreate(cellsize = 1, reserved = 32);');
   assert.equal(find('print_chat').kind, 'constant');
@@ -35,4 +38,13 @@ test('indexes public declarations from all five pinned includes', () => {
   assert.match(find('client_disconnect').deprecation, /Use client_disconnected/);
   assert.equal(find('set_hudmessage').params.at(-1).name, 'color2');
   assert.equal(find('get_players_ex').params[0].name, 'players');
+  assert.equal(find('floatatan').params[1].name, 'radix');
+  assert.equal(find('fmt').signature, 'native [MAX_FMT_LENGTH]fmt(const format[], any:...);');
+  assert.equal(find('EF_StaticDecal').location.line, 204);
+  assert.match(find('xs__TaskParam').signature, /^stock xs__TaskParam\[/);
+  assert.equal(find('xs__TaskParam').kind, 'variable');
+  assert.equal(find('ADMIN_KICK').group.title, 'Admin level constants');
+  assert.equal(find('FLAG_KICK').group.title, 'Admin authentication behavior flags');
+  assert.equal(find('print_chat').group.line, 267);
+  assert.equal(records.filter(record => record.group?.id === 'operators').length, 33);
 });

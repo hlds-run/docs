@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1055"
     aria-label: "get_user_frags (Native)"
+    data-symbol-location: "amxmodx.inc:1055"
+    data-symbol-summary: "Returns the client's frags."
 head:
   - tag: meta
     attrs:

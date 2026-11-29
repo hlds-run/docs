@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2595"
     aria-label: "hash_string (Native)"
+    data-symbol-location: "amxmodx.inc:2595"
+    data-symbol-summary: "Generate a hash value (message digest)"
 head:
   - tag: meta
     attrs:

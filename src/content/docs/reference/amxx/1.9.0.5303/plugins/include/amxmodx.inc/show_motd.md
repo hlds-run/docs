@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:389"
     aria-label: "show_motd (Native)"
+    data-symbol-location: "amxmodx.inc:389"
+    data-symbol-summary: "Shows text or a file in MOTD window."
 head:
   - tag: meta
     attrs:

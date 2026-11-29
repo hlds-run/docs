@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3367"
     aria-label: "admins_flush (Native)"
+    data-symbol-location: "amxmodx.inc:3367"
+    data-symbol-summary: "Clears the list of dynamically stored admins."
 head:
   - tag: meta
     attrs:

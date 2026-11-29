@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:508"
     aria-label: "colored_menus (Stock)"
+    data-symbol-location: "amxmisc.inc:508"
+    data-symbol-summary: "Returns if the mod running on the server supports colored menus."
 head:
   - tag: meta
     attrs:

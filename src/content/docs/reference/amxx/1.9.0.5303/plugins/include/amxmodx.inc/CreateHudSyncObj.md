@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3110"
     aria-label: "CreateHudSyncObj (Native)"
+    data-symbol-location: "amxmodx.inc:3110"
+    data-symbol-summary: "Creates a HUD synchronization object."
 head:
   - tag: meta
     attrs:

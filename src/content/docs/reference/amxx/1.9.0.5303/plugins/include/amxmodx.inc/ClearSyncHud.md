@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3155"
     aria-label: "ClearSyncHud (Native)"
+    data-symbol-location: "amxmodx.inc:3155"
+    data-symbol-summary: "Clears the display on a HUD sync object."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:100"
     aria-label: "M_PI (Macro)"
+    data-symbol-location: "amxconst.inc:100"
+    data-symbol-summary: "π"
 head:
   - tag: meta
     attrs:

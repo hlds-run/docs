@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1425"
     aria-label: "read_argv (Native)"
+    data-symbol-location: "amxmodx.inc:1425"
+    data-symbol-summary: "Retrieves argument of client command as string."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:541"
     aria-label: "cstrike_running (Stock)"
+    data-symbol-location: "amxmisc.inc:541"
+    data-symbol-summary: "Returns if the mod running on the server is a version of Counter-Strike."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · cellarray.inc:41"
     aria-label: "ByteCountToCells (Stock)"
+    data-symbol-location: "cellarray.inc:41"
+    data-symbol-summary: "Returns the number of cells required to fit a string of the specified size (including the null terminator)."
 head:
   - tag: meta
     attrs:

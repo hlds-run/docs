@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:915"
     aria-label: "is_user_bot (Native)"
+    data-symbol-location: "amxmodx.inc:915"
+    data-symbol-summary: "Returns if the client is a bot."
 head:
   - tag: meta
     attrs:

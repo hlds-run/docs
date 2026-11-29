@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:382"
     aria-label: "ArrayDeleteItem (Native)"
+    data-symbol-location: "cellarray.inc:382"
+    data-symbol-summary: "Deletes an item from the array. All items beyond it get shifted down by one."
 head:
   - tag: meta
     attrs:

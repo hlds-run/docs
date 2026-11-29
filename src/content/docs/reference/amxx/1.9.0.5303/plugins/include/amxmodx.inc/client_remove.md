@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:211"
     aria-label: "client_remove (Forward)"
+    data-symbol-location: "amxmodx.inc:211"
+    data-symbol-summary: "Called when a client entity has been removed from the server."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2171"
     aria-label: "get_user_msgid (Native)"
+    data-symbol-location: "amxmodx.inc:2171"
+    data-symbol-summary: "Returns unique id of a client message."
 head:
   - tag: meta
     attrs:

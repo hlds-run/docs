@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:439"
     aria-label: "ArrayDestroy (Native)"
+    data-symbol-location: "cellarray.inc:439"
+    data-symbol-summary: "Destroys the array and frees its memory."
 head:
   - tag: meta
     attrs:

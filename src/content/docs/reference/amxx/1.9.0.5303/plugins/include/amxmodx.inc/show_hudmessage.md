@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:708"
     aria-label: "show_hudmessage (Native)"
+    data-symbol-location: "amxmodx.inc:708"
+    data-symbol-summary: "Displays a message on the client HUD."
 head:
   - tag: meta
     attrs:

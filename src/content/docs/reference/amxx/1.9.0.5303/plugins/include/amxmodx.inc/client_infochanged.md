@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:132"
     aria-label: "client_infochanged (Forward)"
+    data-symbol-location: "amxmodx.inc:132"
+    data-symbol-summary: "Called when a clients info has changed."
 head:
   - tag: meta
     attrs:

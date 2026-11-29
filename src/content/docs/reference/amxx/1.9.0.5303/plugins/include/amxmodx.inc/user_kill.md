@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1328"
     aria-label: "user_kill (Native)"
+    data-symbol-location: "amxmodx.inc:1328"
+    data-symbol-summary: "Kills a client."
 head:
   - tag: meta
     attrs:

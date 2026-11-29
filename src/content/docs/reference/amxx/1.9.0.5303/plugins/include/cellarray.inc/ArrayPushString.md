@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:268"
     aria-label: "ArrayPushString (Native)"
+    data-symbol-location: "cellarray.inc:268"
+    data-symbol-summary: "Creates a new item at the end of the array and copies the provided string into it."
 head:
   - tag: meta
     attrs:

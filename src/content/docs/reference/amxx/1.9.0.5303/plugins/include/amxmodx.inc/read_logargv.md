@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:865"
     aria-label: "read_logargv (Native)"
+    data-symbol-location: "amxmodx.inc:865"
+    data-symbol-summary: "Retrieves argument of log message."
 head:
   - tag: meta
     attrs:

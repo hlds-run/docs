@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3285"
     aria-label: "ExecuteForward (Native)"
+    data-symbol-location: "amxmodx.inc:3285"
+    data-symbol-summary: "Executes a forward."
 head:
   - tag: meta
     attrs:

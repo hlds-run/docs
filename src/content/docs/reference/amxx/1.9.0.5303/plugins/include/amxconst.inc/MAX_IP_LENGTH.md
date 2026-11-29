@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:65"
     aria-label: "MAX_IP_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:65"
+    data-symbol-summary: "The maximum buffer size required to store a client's IP address without a port."
 head:
   - tag: meta
     attrs:

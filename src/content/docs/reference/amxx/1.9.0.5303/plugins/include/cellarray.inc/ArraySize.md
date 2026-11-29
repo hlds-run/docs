@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:102"
     aria-label: "ArraySize (Native)"
+    data-symbol-location: "cellarray.inc:102"
+    data-symbol-summary: "Returns the number of elements in the array."
 head:
   - tag: meta
     attrs:

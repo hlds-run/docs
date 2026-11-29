@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2427"
     aria-label: "callfunc_begin_i (Native)"
+    data-symbol-location: "amxmodx.inc:2427"
+    data-symbol-summary: "Initiates a function call to this or another plugin by function id."
 head:
   - tag: meta
     attrs:

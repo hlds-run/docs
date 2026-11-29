@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:836"
     aria-label: "set_task_ex (Stock)"
+    data-symbol-location: "amxmisc.inc:836"
+    data-symbol-summary: "Calls a function after a specified time has elapsed."
 head:
   - tag: meta
     attrs:

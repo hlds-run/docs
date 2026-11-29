@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1039"
     aria-label: "get_user_aiming (Native)"
+    data-symbol-location: "amxmodx.inc:1039"
+    data-symbol-summary: "Traces the client's current aim vector to see if it hits something."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2748"
     aria-label: "param_convert (Native)"
+    data-symbol-location: "amxmodx.inc:2748"
+    data-symbol-summary: "Converts a parameter to work as a by-reference parameter."
 head:
   - tag: meta
     attrs:

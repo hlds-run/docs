@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1253"
     aria-label: "get_user_weapons (Native)"
+    data-symbol-location: "amxmodx.inc:1253"
+    data-symbol-summary: "Retrieves all weapons in the client inventory, stores them in an array, and returns the inventory as a bitflag sum."
 head:
   - tag: meta
     attrs:

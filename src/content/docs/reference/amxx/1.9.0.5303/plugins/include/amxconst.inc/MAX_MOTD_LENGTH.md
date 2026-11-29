@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:85"
     aria-label: "MAX_MOTD_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:85"
+    data-symbol-summary: "The maximum buffer size that can be displayed in a MOTD."
 head:
   - tag: meta
     attrs:

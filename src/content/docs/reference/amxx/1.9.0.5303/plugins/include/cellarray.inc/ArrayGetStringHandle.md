@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:426"
     aria-label: "ArrayGetStringHandle (Native)"
+    data-symbol-location: "cellarray.inc:426"
+    data-symbol-summary: "Creates a special handle that can be passed to a string format routine for printing as a string (with the %a format option)."
 head:
   - tag: meta
     attrs:

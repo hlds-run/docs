@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2031"
     aria-label: "get_concmd (Native)"
+    data-symbol-location: "amxmodx.inc:2031"
+    data-symbol-summary: "Retrieves information about a console command."
 head:
   - tag: meta
     attrs:

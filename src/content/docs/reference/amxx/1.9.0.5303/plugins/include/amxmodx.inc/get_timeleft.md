@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1660"
     aria-label: "get_timeleft (Native)"
+    data-symbol-location: "amxmodx.inc:1660"
+    data-symbol-summary: "Returns time remaining on map."
 head:
   - tag: meta
     attrs:

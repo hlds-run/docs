@@ -8,281 +8,73 @@ slug: reference/amxx/1.9.0.5303/plugins/include/amxconst.inc
 
 ## Constants
 
-- [AdminProp_Access](./AdminProp_Access/)
-- [AdminProp_Auth](./AdminProp_Auth/)
-- [AdminProp_Flags](./AdminProp_Flags/)
-- [AdminProp_Password](./AdminProp_Password/)
-- [engprint_center](./engprint_center/)
-- [engprint_chat](./engprint_chat/)
-- [engprint_console](./engprint_console/)
-- [FindPlayer_CaseInsensitive](./FindPlayer_CaseInsensitive/)
-- [FindPlayer_ExcludeAlive](./FindPlayer_ExcludeAlive/)
-- [FindPlayer_ExcludeBots](./FindPlayer_ExcludeBots/)
-- [FindPlayer_ExcludeDead](./FindPlayer_ExcludeDead/)
-- [FindPlayer_ExcludeHuman](./FindPlayer_ExcludeHuman/)
-- [FindPlayer_IncludeConnecting](./FindPlayer_IncludeConnecting/)
-- [FindPlayer_LastMatched](./FindPlayer_LastMatched/)
-- [FindPlayer_MatchAuthId](./FindPlayer_MatchAuthId/)
-- [FindPlayer_MatchIP](./FindPlayer_MatchIP/)
-- [FindPlayer_MatchName](./FindPlayer_MatchName/)
-- [FindPlayer_MatchNameSubstring](./FindPlayer_MatchNameSubstring/)
-- [FindPlayer_MatchTeam](./FindPlayer_MatchTeam/)
-- [FindPlayer_MatchUserId](./FindPlayer_MatchUserId/)
-- [FindPlayer_None](./FindPlayer_None/)
-- [force_exactfile](./force_exactfile/)
-- [force_model_samebounds](./force_model_samebounds/)
-- [force_model_specifybounds](./force_model_specifybounds/)
-- [GetPlayers_CaseInsensitive](./GetPlayers_CaseInsensitive/)
-- [GetPlayers_ExcludeAlive](./GetPlayers_ExcludeAlive/)
-- [GetPlayers_ExcludeBots](./GetPlayers_ExcludeBots/)
-- [GetPlayers_ExcludeDead](./GetPlayers_ExcludeDead/)
-- [GetPlayers_ExcludeHLTV](./GetPlayers_ExcludeHLTV/)
-- [GetPlayers_ExcludeHuman](./GetPlayers_ExcludeHuman/)
-- [GetPlayers_IncludeConnecting](./GetPlayers_IncludeConnecting/)
-- [GetPlayers_MatchNameSubstring](./GetPlayers_MatchNameSubstring/)
-- [GetPlayers_MatchTeam](./GetPlayers_MatchTeam/)
-- [GetPlayers_None](./GetPlayers_None/)
-- [Hash_Crc32](./Hash_Crc32/)
-- [Hash_Keccak_224](./Hash_Keccak_224/)
-- [Hash_Keccak_256](./Hash_Keccak_256/)
-- [Hash_Keccak_384](./Hash_Keccak_384/)
-- [Hash_Keccak_512](./Hash_Keccak_512/)
-- [Hash_Md5](./Hash_Md5/)
-- [Hash_Sha1](./Hash_Sha1/)
-- [Hash_Sha256](./Hash_Sha256/)
-- [Hash_Sha3_224](./Hash_Sha3_224/)
-- [Hash_Sha3_256](./Hash_Sha3_256/)
-- [Hash_Sha3_384](./Hash_Sha3_384/)
-- [Hash_Sha3_512](./Hash_Sha3_512/)
-- [kRenderFxClampMinScale](./kRenderFxClampMinScale/)
-- [kRenderFxDeadPlayer](./kRenderFxDeadPlayer/)
-- [kRenderFxDistort](./kRenderFxDistort/)
-- [kRenderFxExplode](./kRenderFxExplode/)
-- [kRenderFxFadeFast](./kRenderFxFadeFast/)
-- [kRenderFxFadeSlow](./kRenderFxFadeSlow/)
-- [kRenderFxFlickerFast](./kRenderFxFlickerFast/)
-- [kRenderFxFlickerSlow](./kRenderFxFlickerSlow/)
-- [kRenderFxGlowShell](./kRenderFxGlowShell/)
-- [kRenderFxHologram](./kRenderFxHologram/)
-- [kRenderFxLightMultiplier](./kRenderFxLightMultiplier/)
-- [kRenderFxNoDissipation](./kRenderFxNoDissipation/)
-- [kRenderFxNone](./kRenderFxNone/)
-- [kRenderFxPulseFast](./kRenderFxPulseFast/)
-- [kRenderFxPulseFastWide](./kRenderFxPulseFastWide/)
-- [kRenderFxPulseSlow](./kRenderFxPulseSlow/)
-- [kRenderFxPulseSlowWide](./kRenderFxPulseSlowWide/)
-- [kRenderFxSolidFast](./kRenderFxSolidFast/)
-- [kRenderFxSolidSlow](./kRenderFxSolidSlow/)
-- [kRenderFxStrobeFast](./kRenderFxStrobeFast/)
-- [kRenderFxStrobeFaster](./kRenderFxStrobeFaster/)
-- [kRenderFxStrobeSlow](./kRenderFxStrobeSlow/)
-- [kRenderGlow](./kRenderGlow/)
-- [kRenderNormal](./kRenderNormal/)
-- [kRenderTransAdd](./kRenderTransAdd/)
-- [kRenderTransAlpha](./kRenderTransAlpha/)
-- [kRenderTransColor](./kRenderTransColor/)
-- [kRenderTransTexture](./kRenderTransTexture/)
-- [LibType_Class](./LibType_Class/)
-- [LibType_Library](./LibType_Library/)
-- [MaxClients](./MaxClients/)
-- [module_badload](./module_badload/)
-- [module_loaded](./module_loaded/)
-- [module_noattach](./module_noattach/)
-- [module_noinfo](./module_noinfo/)
-- [module_none](./module_none/)
-- [module_noquery](./module_noquery/)
-- [module_old](./module_old/)
-- [module_query](./module_query/)
-- [NULL_STRING](./NULL_STRING/)
-- [NULL_VECTOR](./NULL_VECTOR/)
-- [Origin_AimEndClient](./Origin_AimEndClient/)
-- [Origin_AimEndEyes](./Origin_AimEndEyes/)
-- [Origin_Client](./Origin_Client/)
-- [Origin_CS_LastBullet](./Origin_CS_LastBullet/)
-- [Origin_Eyes](./Origin_Eyes/)
-- [print_center](./print_center/)
-- [print_chat](./print_chat/)
-- [print_console](./print_console/)
-- [print_notify](./print_notify/)
-- [print_radio](./print_radio/)
-- [print_team_blue](./print_team_blue/)
-- [print_team_default](./print_team_default/)
-- [print_team_grey](./print_team_grey/)
-- [print_team_red](./print_team_red/)
-- [RegisterEvent_Global](./RegisterEvent_Global/)
-- [RegisterEvent_None](./RegisterEvent_None/)
-- [RegisterEvent_OnceForMultiple](./RegisterEvent_OnceForMultiple/)
-- [RegisterEvent_OnlyAlive](./RegisterEvent_OnlyAlive/)
-- [RegisterEvent_OnlyBots](./RegisterEvent_OnlyBots/)
-- [RegisterEvent_OnlyDead](./RegisterEvent_OnlyDead/)
-- [RegisterEvent_OnlyHuman](./RegisterEvent_OnlyHuman/)
-- [RegisterEvent_Single](./RegisterEvent_Single/)
-- [SetTask_AfterMapStart](./SetTask_AfterMapStart/)
-- [SetTask_BeforeMapChange](./SetTask_BeforeMapChange/)
-- [SetTask_Once](./SetTask_Once/)
-- [SetTask_Repeat](./SetTask_Repeat/)
-- [SetTask_RepeatTimes](./SetTask_RepeatTimes/)
-- [STATSX_DAMAGE](./STATSX_DAMAGE/)
-- [STATSX_DEATHS](./STATSX_DEATHS/)
-- [STATSX_HEADSHOTS](./STATSX_HEADSHOTS/)
-- [STATSX_HITS](./STATSX_HITS/)
-- [STATSX_KILLS](./STATSX_KILLS/)
-- [STATSX_MAX_STATS](./STATSX_MAX_STATS/)
-- [STATSX_RANK](./STATSX_RANK/)
-- [STATSX_SHOTS](./STATSX_SHOTS/)
-- [STATSX_TEAMKILLS](./STATSX_TEAMKILLS/)
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./MaxClients/"><code>MaxClients</code></a></td><td>Maximum number of players the server supports</td></tr>
+<tr><td><a href="./NULL_STRING/"><code>NULL_STRING</code></a></td><td>Pass this into certain functions to act as a C++ NULL</td></tr>
+<tr><td><a href="./NULL_VECTOR/"><code>NULL_VECTOR</code></a></td><td>Pass this into certain functions to act as a C++ NULL</td></tr>
+</tbody>
+</table>
 
 ## Enums
 
-- [AdminProp](./AdminProp/)
-- [FindPlayerFlags](./FindPlayerFlags/)
-- [GetPlayersFlags](./GetPlayersFlags/)
-- [HashType](./HashType/)
-- [LibType](./LibType/)
-- [RegisterEventFlags](./RegisterEventFlags/)
-- [SetTaskFlags](./SetTaskFlags/)
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./AdminProp/">AdminProp</a></td><td>AdminProp constants</td></tr>
+<tr><td><a href="./enum-L279/">Color types for client_print_color()</a></td><td>Color types for client_print_color()</td></tr>
+<tr><td><a href="./enum-L559/">Constants for client statistics</a></td><td>Constants for client statistics</td></tr>
+<tr><td><a href="./enum-L575/">Constants for get_user_origin()</a></td><td>Constants for get_user_origin()</td></tr>
+<tr><td><a href="./enum-L267/">Destination types for client_print()</a></td><td>Destination types for client_print()</td></tr>
+<tr><td><a href="./enum-L290/">Destination types for engclient_print()</a></td><td>Destination types for engclient_print()</td></tr>
+<tr><td><a href="./FindPlayerFlags/">FindPlayerFlags</a></td><td>FindPlayerFlags constants for find_player_ex()</td></tr>
+<tr><td><a href="./GetPlayersFlags/">GetPlayersFlags</a></td><td>GetPlayerFlags constants for get_players_ex()</td></tr>
+<tr><td><a href="./HashType/">HashType</a></td><td>HashType constants To be used on hash_file() and hash_string()</td></tr>
+<tr><td><a href="./LibType/">LibType</a></td><td>LibType constants</td></tr>
+<tr><td><a href="./RegisterEventFlags/">RegisterEventFlags</a></td><td>RegisterEventFlags constants for register_event_ex()</td></tr>
+<tr><td><a href="./enum-L321/">Rendering fx (i.e. for set_user_rendering())</a></td><td>Rendering fx (i.e. for set_user_rendering())</td></tr>
+<tr><td><a href="./enum-L308/">Rendering modes (i.e. for set_user_rendering())</a></td><td>Rendering modes (i.e. for set_user_rendering())</td></tr>
+<tr><td><a href="./SetTaskFlags/">SetTaskFlags</a></td><td>SetTaskFlags constants for set_task_ex()</td></tr>
+<tr><td><a href="./enum-L364/">Status for get_module()</a></td><td>Status for get_module()</td></tr>
+<tr><td><a href="./enum-L354/">Type for force_unmodified()</a></td><td>Type for force_unmodified()</td></tr>
+</tbody>
+</table>
 
 ## Macros
 
-- [ADMIN_ADMIN](./ADMIN_ADMIN/)
-- [ADMIN_ALL](./ADMIN_ALL/)
-- [ADMIN_BAN](./ADMIN_BAN/)
-- [ADMIN_BAN_TEMP](./ADMIN_BAN_TEMP/)
-- [ADMIN_CFG](./ADMIN_CFG/)
-- [ADMIN_CHAT](./ADMIN_CHAT/)
-- [ADMIN_CVAR](./ADMIN_CVAR/)
-- [ADMIN_IMMUNITY](./ADMIN_IMMUNITY/)
-- [ADMIN_KICK](./ADMIN_KICK/)
-- [ADMIN_LEVEL_A](./ADMIN_LEVEL_A/)
-- [ADMIN_LEVEL_B](./ADMIN_LEVEL_B/)
-- [ADMIN_LEVEL_C](./ADMIN_LEVEL_C/)
-- [ADMIN_LEVEL_D](./ADMIN_LEVEL_D/)
-- [ADMIN_LEVEL_E](./ADMIN_LEVEL_E/)
-- [ADMIN_LEVEL_F](./ADMIN_LEVEL_F/)
-- [ADMIN_LEVEL_G](./ADMIN_LEVEL_G/)
-- [ADMIN_LEVEL_H](./ADMIN_LEVEL_H/)
-- [ADMIN_MAP](./ADMIN_MAP/)
-- [ADMIN_MENU](./ADMIN_MENU/)
-- [ADMIN_PASSWORD](./ADMIN_PASSWORD/)
-- [ADMIN_RCON](./ADMIN_RCON/)
-- [ADMIN_RESERVATION](./ADMIN_RESERVATION/)
-- [ADMIN_SLAY](./ADMIN_SLAY/)
-- [ADMIN_USER](./ADMIN_USER/)
-- [ADMIN_VOTE](./ADMIN_VOTE/)
-- [AMX_ERR_BOUNDS](./AMX_ERR_BOUNDS/)
-- [AMX_ERR_DIVIDE](./AMX_ERR_DIVIDE/)
-- [AMX_ERR_GENERAL](./AMX_ERR_GENERAL/)
-- [AMX_ERR_HEAPLOW](./AMX_ERR_HEAPLOW/)
-- [AMX_ERR_MEMACCESS](./AMX_ERR_MEMACCESS/)
-- [AMX_ERR_NATIVE](./AMX_ERR_NATIVE/)
-- [AMX_ERR_NONE](./AMX_ERR_NONE/)
-- [AMX_ERR_NOTFOUND](./AMX_ERR_NOTFOUND/)
-- [AMX_ERR_PARAMS](./AMX_ERR_PARAMS/)
-- [AMX_ERR_STACKERR](./AMX_ERR_STACKERR/)
-- [AMX_ERR_STACKLOW](./AMX_ERR_STACKLOW/)
-- [AMX_FLAG_BROWSE](./AMX_FLAG_BROWSE/)
-- [AMX_FLAG_BYTEOPC](./AMX_FLAG_BYTEOPC/)
-- [AMX_FLAG_COMPACT](./AMX_FLAG_COMPACT/)
-- [AMX_FLAG_DEBUG](./AMX_FLAG_DEBUG/)
-- [AMX_FLAG_JITC](./AMX_FLAG_JITC/)
-- [AMX_FLAG_NOCHECKS](./AMX_FLAG_NOCHECKS/)
-- [AMX_FLAG_NTVREG](./AMX_FLAG_NTVREG/)
-- [AMX_FLAG_RELOC](./AMX_FLAG_RELOC/)
-- [ATTN_IDLE](./ATTN_IDLE/)
-- [ATTN_NONE](./ATTN_NONE/)
-- [ATTN_NORM](./ATTN_NORM/)
-- [ATTN_STATIC](./ATTN_STATIC/)
-- [CHAN_AUTO](./CHAN_AUTO/)
-- [CHAN_BODY](./CHAN_BODY/)
-- [CHAN_ITEM](./CHAN_ITEM/)
-- [CHAN_NETWORKVOICE_BASE](./CHAN_NETWORKVOICE_BASE/)
-- [CHAN_NETWORKVOICE_END](./CHAN_NETWORKVOICE_END/)
-- [CHAN_STATIC](./CHAN_STATIC/)
-- [CHAN_STREAM](./CHAN_STREAM/)
-- [CHAN_VOICE](./CHAN_VOICE/)
-- [CHAN_WEAPON](./CHAN_WEAPON/)
-- [ET_CONTINUE](./ET_CONTINUE/)
-- [ET_IGNORE](./ET_IGNORE/)
-- [ET_STOP](./ET_STOP/)
-- [ET_STOP2](./ET_STOP2/)
-- [FLAG_AUTHID](./FLAG_AUTHID/)
-- [FLAG_CASE_SENSITIVE](./FLAG_CASE_SENSITIVE/)
-- [FLAG_IP](./FLAG_IP/)
-- [FLAG_KICK](./FLAG_KICK/)
-- [FLAG_NOPASS](./FLAG_NOPASS/)
-- [FLAG_TAG](./FLAG_TAG/)
-- [FP_ARRAY](./FP_ARRAY/)
-- [FP_CELL](./FP_CELL/)
-- [FP_FLOAT](./FP_FLOAT/)
-- [FP_STRING](./FP_STRING/)
-- [FP_VAL_BYREF](./FP_VAL_BYREF/)
-- [HIT_CHEST](./HIT_CHEST/)
-- [HIT_GENERIC](./HIT_GENERIC/)
-- [HIT_HEAD](./HIT_HEAD/)
-- [HIT_LEFTARM](./HIT_LEFTARM/)
-- [HIT_LEFTLEG](./HIT_LEFTLEG/)
-- [HIT_RIGHTARM](./HIT_RIGHTARM/)
-- [HIT_RIGHTLEG](./HIT_RIGHTLEG/)
-- [HIT_SHIELD](./HIT_SHIELD/)
-- [HIT_STOMACH](./HIT_STOMACH/)
-- [HIW_AK47](./HIW_AK47/)
-- [HIW_AKS74U](./HIW_AKS74U/)
-- [HIW_BERETTA](./HIW_BERETTA/)
-- [HIW_FLASHBANG](./HIW_FLASHBANG/)
-- [HIW_GLOCK](./HIW_GLOCK/)
-- [HIW_M11](./HIW_M11/)
-- [HIW_M11SD](./HIW_M11SD/)
-- [HIW_M16A2](./HIW_M16A2/)
-- [HIW_M4A1](./HIW_M4A1/)
-- [HIW_MP5A4](./HIW_MP5A4/)
-- [HIW_MP5SD5](./HIW_MP5SD5/)
-- [HIW_NATOGREN](./HIW_NATOGREN/)
-- [HIW_PSG1](./HIW_PSG1/)
-- [HIW_REMINGTON](./HIW_REMINGTON/)
-- [HIW_SPAS12](./HIW_SPAS12/)
-- [HIW_TANGOGREN](./HIW_TANGOGREN/)
-- [HIW_ZASTAVA](./HIW_ZASTAVA/)
-- [INVALID_HANDLE](./INVALID_HANDLE/)
-- [INVALID_PLUGIN_ID](./INVALID_PLUGIN_ID/)
-- [ITEM_DISABLED](./ITEM_DISABLED/)
-- [ITEM_ENABLED](./ITEM_ENABLED/)
-- [ITEM_IGNORE](./ITEM_IGNORE/)
-- [LANG_PLAYER](./LANG_PLAYER/)
-- [LANG_SERVER](./LANG_SERVER/)
-- [M_PI](./M_PI/)
-- [MAX_AUTHID_LENGTH](./MAX_AUTHID_LENGTH/)
-- [MAX_BODYHITS](./MAX_BODYHITS/)
-- [MAX_IP_LENGTH](./MAX_IP_LENGTH/)
-- [MAX_IP_WITH_PORT_LENGTH](./MAX_IP_WITH_PORT_LENGTH/)
-- [MAX_MENU_LENGTH](./MAX_MENU_LENGTH/)
-- [MAX_MOTD_LENGTH](./MAX_MOTD_LENGTH/)
-- [MAX_NAME_LENGTH](./MAX_NAME_LENGTH/)
-- [MAX_PLAYERS](./MAX_PLAYERS/)
-- [MAX_RESOURCE_PATH_LENGTH](./MAX_RESOURCE_PATH_LENGTH/)
-- [MAX_STRING_LENGTH](./MAX_STRING_LENGTH/)
-- [MAX_USER_INFO_LENGTH](./MAX_USER_INFO_LENGTH/)
-- [MENU_BACK](./MENU_BACK/)
-- [MENU_EXIT](./MENU_EXIT/)
-- [MENU_KEY_0](./MENU_KEY_0/)
-- [MENU_KEY_1](./MENU_KEY_1/)
-- [MENU_KEY_2](./MENU_KEY_2/)
-- [MENU_KEY_3](./MENU_KEY_3/)
-- [MENU_KEY_4](./MENU_KEY_4/)
-- [MENU_KEY_5](./MENU_KEY_5/)
-- [MENU_KEY_6](./MENU_KEY_6/)
-- [MENU_KEY_7](./MENU_KEY_7/)
-- [MENU_KEY_8](./MENU_KEY_8/)
-- [MENU_KEY_9](./MENU_KEY_9/)
-- [MENU_MORE](./MENU_MORE/)
-- [MENU_TIMEOUT](./MENU_TIMEOUT/)
-- [PITCH_HIGH](./PITCH_HIGH/)
-- [PITCH_LOW](./PITCH_LOW/)
-- [PITCH_NORM](./PITCH_NORM/)
-- [PLUGIN_CONTINUE](./PLUGIN_CONTINUE/)
-- [PLUGIN_HANDLED](./PLUGIN_HANDLED/)
-- [PLUGIN_HANDLED_MAIN](./PLUGIN_HANDLED_MAIN/)
-- [SND_CHANGE_PITCH](./SND_CHANGE_PITCH/)
-- [SND_CHANGE_VOL](./SND_CHANGE_VOL/)
-- [SND_SPAWNING](./SND_SPAWNING/)
-- [SND_STOP](./SND_STOP/)
-- [VOL_NORM](./VOL_NORM/)
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./macros-admin-authentication-behavior-flags-L138/">Admin authentication behavior flags</a></td><td>Admin authentication behavior flags</td></tr>
+<tr><td><a href="./macros-admin-level-constants-L109/">Admin level constants</a></td><td>Admin level constants</td></tr>
+<tr><td><a href="./macros-amx-error-codes-L407/">AMX error codes</a></td><td>AMX error codes</td></tr>
+<tr><td><a href="./macros-amx-flag-constants-L379/">AMX flag constants</a></td><td>AMX flag constants</td></tr>
+<tr><td><a href="./macros-attenuation-values-L211/">Attenuation values</a></td><td>Attenuation values</td></tr>
+<tr><td><a href="./macros-channels-L198/">Channels</a></td><td>Channels</td></tr>
+<tr><td><a href="./macros-hi-weapon-constants-L159/">HI weapon constants</a></td><td>HI weapon constants</td></tr>
+<tr><td><a href="./INVALID_HANDLE/"><code>INVALID_HANDLE</code></a></td><td>Generic invalid handle value</td></tr>
+<tr><td><a href="./INVALID_PLUGIN_ID/"><code>INVALID_PLUGIN_ID</code></a></td><td>Invalid plugin id</td></tr>
+<tr><td><a href="./macros-language-constants-L257/">Language constants</a></td><td>Language constants</td></tr>
+<tr><td><a href="./M_PI/"><code>M_PI</code></a></td><td>π</td></tr>
+<tr><td><a href="./MAX_AUTHID_LENGTH/"><code>MAX_AUTHID_LENGTH</code></a></td><td>The maximum buffer size required to store a client's AuthID.</td></tr>
+<tr><td><a href="./MAX_IP_LENGTH/"><code>MAX_IP_LENGTH</code></a></td><td>The maximum buffer size required to store a client's IP address without a port.</td></tr>
+<tr><td><a href="./MAX_IP_WITH_PORT_LENGTH/"><code>MAX_IP_WITH_PORT_LENGTH</code></a></td><td>The maximum buffer size required to store a client's IP address with a port.</td></tr>
+<tr><td><a href="./MAX_MENU_LENGTH/"><code>MAX_MENU_LENGTH</code></a></td><td>The maximum buffer size that can be displayed in a menu.</td></tr>
+<tr><td><a href="./MAX_MOTD_LENGTH/"><code>MAX_MOTD_LENGTH</code></a></td><td>The maximum buffer size that can be displayed in a MOTD.</td></tr>
+<tr><td><a href="./MAX_NAME_LENGTH/"><code>MAX_NAME_LENGTH</code></a></td><td>The maximum buffer size required to store a client's name.</td></tr>
+<tr><td><a href="./MAX_PLAYERS/"><code>MAX_PLAYERS</code></a></td><td>Maximum number of players AMX Mod X supports</td></tr>
+<tr><td><a href="./MAX_RESOURCE_PATH_LENGTH/"><code>MAX_RESOURCE_PATH_LENGTH</code></a></td><td>The maximum buffer size required to store a resource path.</td></tr>
+<tr><td><a href="./MAX_STRING_LENGTH/"><code>MAX_STRING_LENGTH</code></a></td><td>Internal AMXX buffer size for string retrieval.</td></tr>
+<tr><td><a href="./MAX_USER_INFO_LENGTH/"><code>MAX_USER_INFO_LENGTH</code></a></td><td>The maximum size accepted by the user info buffer.</td></tr>
+<tr><td><a href="./macros-menu-and-menu-item-status-codes-L396/">Menu and menu item status codes</a></td><td>Menu and menu item status codes</td></tr>
+<tr><td><a href="./macros-menu-keys-L243/">Menu keys</a></td><td>Menu keys</td></tr>
+<tr><td><a href="./macros-parameter-types-for-plugin-forwards-L439/">Parameter types for plugin forwards</a></td><td>Parameter types for plugin forwards</td></tr>
+<tr><td><a href="./macros-parts-of-body-for-hits-L180/">Parts of body for hits</a></td><td>Parts of body for hits</td></tr>
+<tr><td><a href="./macros-pitch-values-L219/">Pitch values</a></td><td>Pitch values</td></tr>
+<tr><td><a href="./macros-return-codes-L152/">Return codes</a></td><td>Return codes</td></tr>
+<tr><td><a href="./macros-sound-behavior-constants-L231/">Sound behavior constants</a></td><td>Sound behavior constants</td></tr>
+<tr><td><a href="./macros-stop-types-for-plugin-forwards-L431/">Stop types for plugin forwards</a></td><td>Stop types for plugin forwards</td></tr>
+<tr><td><a href="./VOL_NORM/"><code>VOL_NORM</code></a></td><td>Volume values</td></tr>
+</tbody>
+</table>

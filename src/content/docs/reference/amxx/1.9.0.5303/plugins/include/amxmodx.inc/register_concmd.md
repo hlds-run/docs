@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1923"
     aria-label: "register_concmd (Native)"
+    data-symbol-location: "amxmodx.inc:1923"
+    data-symbol-summary: "Registers a callback to be called when the client or server executes a command from the console."
 head:
   - tag: meta
     attrs:

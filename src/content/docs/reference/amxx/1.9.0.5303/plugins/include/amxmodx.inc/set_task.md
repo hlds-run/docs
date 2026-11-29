@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1784"
     aria-label: "set_task (Native)"
+    data-symbol-location: "amxmodx.inc:1784"
+    data-symbol-summary: "Calls a function after a specified time has elapsed."
 head:
   - tag: meta
     attrs:

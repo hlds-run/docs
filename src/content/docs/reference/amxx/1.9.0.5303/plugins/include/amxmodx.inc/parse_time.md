@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1757"
     aria-label: "parse_time (Native)"
+    data-symbol-location: "amxmodx.inc:1757"
+    data-symbol-summary: "Converts time strings to unix time stamp."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:2631"
     aria-label: "plugin_modules (Forward)"
+    data-symbol-location: "amxmodx.inc:2631"
+    data-symbol-summary: "Allows plugins to declare module dependencies using require_module()"
 head:
   - tag: meta
     attrs:

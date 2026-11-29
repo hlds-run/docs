@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1627"
     aria-label: "amxclient_cmd (Native)"
+    data-symbol-location: "amxmodx.inc:1627"
+    data-symbol-summary: "Execute a command from the client without actually sending it to the client's DLL. This triggers plugin command hooks."
 head:
   - tag: meta
     attrs:

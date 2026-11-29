@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:3390"
     aria-label: "OnConfigsExecuted (Forward)"
+    data-symbol-location: "amxmodx.inc:3390"
+    data-symbol-summary: "Called when the map has loaded, and all configs are done executing. This includes servercfgfile (server.cfg), amxx.cfg, plugin's config, and per-map config."
 head:
   - tag: meta
     attrs:

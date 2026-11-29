@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2872"
     aria-label: "get_array_f (Native)"
+    data-symbol-location: "amxmodx.inc:2872"
+    data-symbol-summary: "Retrieves a float array from the plugin calling the native."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3224"
     aria-label: "set_addr_val (Native)"
+    data-symbol-location: "amxmodx.inc:3224"
+    data-symbol-summary: "Sets the value of an address."
 head:
   - tag: meta
     attrs:

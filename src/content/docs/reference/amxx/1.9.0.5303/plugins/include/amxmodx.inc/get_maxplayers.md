@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1682"
     aria-label: "get_maxplayers (Native)"
+    data-symbol-location: "amxmodx.inc:1682"
+    data-symbol-summary: "Returns the maxplayers setting of the current server, that is how many clients it supports."
 head:
   - tag: meta
     attrs:

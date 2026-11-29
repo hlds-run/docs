@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:3401"
     aria-label: "OnAutoConfigsBuffered (Forward)"
+    data-symbol-location: "amxmodx.inc:3401"
+    data-symbol-summary: "Called when the map has loaded, right after plugin_cfg() but any time before OnConfigsExecuted.  It's called after amxx.cfg and  all AutoExecConfig() exec commands have been added to the server command buffer."
 head:
   - tag: meta
     attrs:

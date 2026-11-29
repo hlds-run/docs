@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:76"
     aria-label: "server_changelevel (Forward)"
+    data-symbol-location: "amxmodx.inc:76"
+    data-symbol-summary: "Called when the mod tries to change the map."
 head:
   - tag: meta
     attrs:

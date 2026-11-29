@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3307"
     aria-label: "arrayset (Native)"
+    data-symbol-location: "amxmodx.inc:3307"
+    data-symbol-summary: "Sets all elements of array to a specified value."
 head:
   - tag: meta
     attrs:

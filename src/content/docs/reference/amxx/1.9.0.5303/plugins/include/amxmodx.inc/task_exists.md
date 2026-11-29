@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1815"
     aria-label: "task_exists (Native)"
+    data-symbol-location: "amxmodx.inc:1815"
+    data-symbol-summary: "Returns if a task with the specified id exists."
 head:
   - tag: meta
     attrs:

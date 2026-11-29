@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2450"
     aria-label: "callfunc_push_int (Native)"
+    data-symbol-location: "amxmodx.inc:2450"
+    data-symbol-summary: "Pushes an int value onto the current call."
 head:
   - tag: meta
     attrs:

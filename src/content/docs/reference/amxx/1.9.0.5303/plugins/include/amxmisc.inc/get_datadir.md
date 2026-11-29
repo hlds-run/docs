@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:598"
     aria-label: "get_datadir (Stock)"
+    data-symbol-location: "amxmisc.inc:598"
+    data-symbol-summary: "Retrieves the path to the AMXX data directory."
 head:
   - tag: meta
     attrs:

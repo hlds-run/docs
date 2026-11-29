@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2654"
     aria-label: "is_amd64_server (Native)"
+    data-symbol-location: "amxmodx.inc:2654"
+    data-symbol-summary: "Returns if the server is 64 bit."
 head:
   - tag: meta
     attrs:

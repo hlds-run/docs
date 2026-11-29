@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1353"
     aria-label: "log_message (Native)"
+    data-symbol-location: "amxmodx.inc:1353"
+    data-symbol-summary: "Logs a message to the current server log file."
 head:
   - tag: meta
     attrs:

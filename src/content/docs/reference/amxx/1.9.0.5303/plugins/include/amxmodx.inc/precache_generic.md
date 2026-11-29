@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:294"
     aria-label: "precache_generic (Native)"
+    data-symbol-location: "amxmodx.inc:294"
+    data-symbol-summary: "Precaches a generic file."
 head:
   - tag: meta
     attrs:

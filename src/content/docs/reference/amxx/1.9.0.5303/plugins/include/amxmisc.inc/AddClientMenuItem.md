@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:671"
     aria-label: "AddClientMenuItem (Stock)"
+    data-symbol-location: "amxmisc.inc:671"
+    data-symbol-summary: "Adds a menu item/command to the client menu (amx_menu) handled by the \"Menus Front-End\" plugin, if it is loaded. Items should be accessible by non-admins."
 head:
   - tag: meta
     attrs:

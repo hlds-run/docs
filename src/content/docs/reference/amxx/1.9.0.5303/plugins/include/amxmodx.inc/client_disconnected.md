@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:197"
     aria-label: "client_disconnected (Forward)"
+    data-symbol-location: "amxmodx.inc:197"
+    data-symbol-summary: "Called when a client is disconnected from the server."
 head:
   - tag: meta
     attrs:

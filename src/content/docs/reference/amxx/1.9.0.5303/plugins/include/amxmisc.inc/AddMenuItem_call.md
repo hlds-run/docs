@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:689"
     aria-label: "AddMenuItem_call (Stock)"
+    data-symbol-location: "amxmisc.inc:689"
+    data-symbol-summary: "Helper function used by AddMenuItem() and AddClientMenuItem()"
 head:
   - tag: meta
     attrs:

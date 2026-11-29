@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1975"
     aria-label: "get_clcmdsnum (Native)"
+    data-symbol-location: "amxmodx.inc:1975"
+    data-symbol-summary: "Returns number of registered client commands."
 head:
   - tag: meta
     attrs:

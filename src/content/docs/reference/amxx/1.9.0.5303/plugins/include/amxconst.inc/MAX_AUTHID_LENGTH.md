@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--macro
   attrs:
     data-symbol-kind: macro
-    title: Macro
+    title: "Macro · amxconst.inc:75"
     aria-label: "MAX_AUTHID_LENGTH (Macro)"
+    data-symbol-location: "amxconst.inc:75"
+    data-symbol-summary: "The maximum buffer size required to store a client's AuthID."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:556"
     aria-label: "is_running (Stock)"
+    data-symbol-location: "amxmisc.inc:556"
+    data-symbol-summary: "Returns if the server is running a specific mod."
 head:
   - tag: meta
     attrs:

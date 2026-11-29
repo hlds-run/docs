@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1098"
     aria-label: "get_user_health (Native)"
+    data-symbol-location: "amxmodx.inc:1098"
+    data-symbol-summary: "Returns the client's health points."
 head:
   - tag: meta
     attrs:

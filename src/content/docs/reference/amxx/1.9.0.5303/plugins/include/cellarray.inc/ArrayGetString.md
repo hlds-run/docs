@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:164"
     aria-label: "ArrayGetString (Native)"
+    data-symbol-location: "cellarray.inc:164"
+    data-symbol-summary: "Returieves string data from an array."
 head:
   - tag: meta
     attrs:

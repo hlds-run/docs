@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2922"
     aria-label: "set_error_filter (Native)"
+    data-symbol-location: "amxmodx.inc:2922"
+    data-symbol-summary: "Allows to trap error messages that occur in a plugin."
 head:
   - tag: meta
     attrs:

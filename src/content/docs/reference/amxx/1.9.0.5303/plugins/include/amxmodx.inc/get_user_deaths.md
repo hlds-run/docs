@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1083"
     aria-label: "get_user_deaths (Native)"
+    data-symbol-location: "amxmodx.inc:1083"
+    data-symbol-summary: "Returns the client's death count."
 head:
   - tag: meta
     attrs:

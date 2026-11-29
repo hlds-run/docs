@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:632"
     aria-label: "register_logevent (Native)"
+    data-symbol-location: "amxmodx.inc:632"
+    data-symbol-summary: "Registers a function to be called on a given log event."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:3168"
     aria-label: "int3 (Native)"
+    data-symbol-location: "amxmodx.inc:3168"
+    data-symbol-summary: "Triggers the software interrupt 3, used for breaking into an attached debugger."
 head:
   - tag: meta
     attrs:

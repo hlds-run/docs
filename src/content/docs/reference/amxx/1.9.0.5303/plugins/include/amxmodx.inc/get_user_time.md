@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1204"
     aria-label: "get_user_time (Native)"
+    data-symbol-location: "amxmodx.inc:1204"
+    data-symbol-summary: "Returns client's playing time in seconds."
 head:
   - tag: meta
     attrs:

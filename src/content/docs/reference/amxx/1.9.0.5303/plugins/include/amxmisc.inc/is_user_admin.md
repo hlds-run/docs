@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:26"
     aria-label: "is_user_admin (Stock)"
+    data-symbol-location: "amxmisc.inc:26"
+    data-symbol-summary: "Returns if the client has any admin flags set"
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--function
   attrs:
     data-symbol-kind: function
-    title: Function
+    title: "Function · meta_api.h:129"
     aria-label: "Meta_Init (Function)"
+    data-symbol-location: "meta_api.h:129"
+    data-symbol-summary: "Metamod calls this optional entry point before query and attach. A plugin can use it for work that must precede those callbacks."
 head:
   - tag: meta
     attrs:

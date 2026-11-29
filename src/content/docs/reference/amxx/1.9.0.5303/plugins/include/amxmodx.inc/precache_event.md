@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:313"
     aria-label: "precache_event (Native)"
+    data-symbol-location: "amxmodx.inc:313"
+    data-symbol-summary: "Precaches an event file."
 head:
   - tag: meta
     attrs:

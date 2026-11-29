@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:58"
     aria-label: "plugin_unpause (Forward)"
+    data-symbol-location: "amxmodx.inc:58"
+    data-symbol-summary: "Called just after the plugin is unpaused."
 head:
   - tag: meta
     attrs:

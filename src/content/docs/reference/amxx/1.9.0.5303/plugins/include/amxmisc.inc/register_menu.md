@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:618"
     aria-label: "register_menu (Stock)"
+    data-symbol-location: "amxmisc.inc:618"
+    data-symbol-summary: "Provides a shorthand to register a working menu."
 head:
   - tag: meta
     attrs:

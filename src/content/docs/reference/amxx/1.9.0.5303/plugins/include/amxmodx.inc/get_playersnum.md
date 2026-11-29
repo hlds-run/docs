@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1387"
     aria-label: "get_playersnum (Native)"
+    data-symbol-location: "amxmodx.inc:1387"
+    data-symbol-summary: "Returns the number of clients on the server."
 head:
   - tag: meta
     attrs:

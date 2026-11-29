@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2619"
     aria-label: "plugin_flags (Native)"
+    data-symbol-location: "amxmodx.inc:2619"
+    data-symbol-summary: "Returns the internal flags set on the plugin's state."
 head:
   - tag: meta
     attrs:

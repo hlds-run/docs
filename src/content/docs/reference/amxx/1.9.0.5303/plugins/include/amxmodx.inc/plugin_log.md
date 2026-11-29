@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:109"
     aria-label: "plugin_log (Forward)"
+    data-symbol-location: "amxmodx.inc:109"
+    data-symbol-summary: "Called when a message is about to be logged."
 head:
   - tag: meta
     attrs:

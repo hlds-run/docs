@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2820"
     aria-label: "get_float_byref (Native)"
+    data-symbol-location: "amxmodx.inc:2820"
+    data-symbol-summary: "Returns the float value of a by-reference parameter from the plugin calling the native."
 head:
   - tag: meta
     attrs:

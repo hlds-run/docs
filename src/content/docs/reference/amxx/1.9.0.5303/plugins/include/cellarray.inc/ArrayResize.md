@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:117"
     aria-label: "ArrayResize (Native)"
+    data-symbol-location: "cellarray.inc:117"
+    data-symbol-summary: "Resizes an array."
 head:
   - tag: meta
     attrs:

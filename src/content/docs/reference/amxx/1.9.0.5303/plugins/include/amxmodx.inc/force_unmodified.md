@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2560"
     aria-label: "force_unmodified (Native)"
+    data-symbol-location: "amxmodx.inc:2560"
+    data-symbol-summary: "Forces the clients and server to be running with the same version of a specified file."
 head:
   - tag: meta
     attrs:

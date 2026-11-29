@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--forward
   attrs:
     data-symbol-kind: forward
-    title: Forward
+    title: "Forward · amxmodx.inc:2544"
     aria-label: "inconsistent_file (Forward)"
+    data-symbol-location: "amxmodx.inc:2544"
+    data-symbol-summary: "Called when an inconsistent file is encountered by the engine."
 head:
   - tag: meta
     attrs:

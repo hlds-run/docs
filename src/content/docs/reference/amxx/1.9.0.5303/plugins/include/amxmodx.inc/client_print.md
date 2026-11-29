@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:411"
     aria-label: "client_print (Native)"
+    data-symbol-location: "amxmodx.inc:411"
+    data-symbol-summary: "Send formatted text to one client or broadcast it to all connected clients. Use the command caller's index for a private reply and 0 for a broadcast."
 head:
   - tag: meta
     attrs:

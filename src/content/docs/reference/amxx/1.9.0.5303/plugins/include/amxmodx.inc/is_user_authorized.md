@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:937"
     aria-label: "is_user_authorized (Native)"
+    data-symbol-location: "amxmodx.inc:937"
+    data-symbol-summary: "Returns if the client is authorized."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:894"
     aria-label: "get_playersnum_ex (Stock)"
+    data-symbol-location: "amxmisc.inc:894"
+    data-symbol-summary: "Returns the number of clients on the server that match the specified flags."
 head:
   - tag: meta
     attrs:

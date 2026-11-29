@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1119"
     aria-label: "get_user_ip (Native)"
+    data-symbol-location: "amxmodx.inc:1119"
+    data-symbol-summary: "Retrieves the IP of a client or the server."
 head:
   - tag: meta
     attrs:

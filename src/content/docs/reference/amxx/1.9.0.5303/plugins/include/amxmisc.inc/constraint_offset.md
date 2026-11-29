@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:755"
     aria-label: "constraint_offset (Stock)"
+    data-symbol-location: "amxmisc.inc:755"
+    data-symbol-summary: "Computes an offset from a given value while constraining it between the specified bounds, rolling over if necessary."
 head:
   - tag: meta
     attrs:

@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:91"
     aria-label: "ArrayClear (Native)"
+    data-symbol-location: "cellarray.inc:91"
+    data-symbol-summary: "Clears all entries from the array."
 head:
   - tag: meta
     attrs:

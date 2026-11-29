@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:252"
     aria-label: "ArrayPushCell (Native)"
+    data-symbol-location: "cellarray.inc:252"
+    data-symbol-summary: "Creates a new item at the end of the array and sets the item's single cell value."
 head:
   - tag: meta
     attrs:

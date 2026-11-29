@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2439"
     aria-label: "get_func_id (Native)"
+    data-symbol-location: "amxmodx.inc:2439"
+    data-symbol-summary: "Retrieves a functions id for use with callfunc_begin_i()"
 head:
   - tag: meta
     attrs:

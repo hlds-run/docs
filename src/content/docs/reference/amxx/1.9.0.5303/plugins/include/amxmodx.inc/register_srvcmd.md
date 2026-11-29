@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:1942"
     aria-label: "register_srvcmd (Native)"
+    data-symbol-location: "amxmodx.inc:1942"
+    data-symbol-summary: "Registers a callback to be called when the server executes a command from the console."
 head:
   - tag: meta
     attrs:

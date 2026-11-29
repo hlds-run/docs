@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--stock
   attrs:
     data-symbol-kind: stock
-    title: Stock
+    title: "Stock · amxmisc.inc:653"
     aria-label: "AddMenuItem (Stock)"
+    data-symbol-location: "amxmisc.inc:653"
+    data-symbol-summary: "Adds a menu item/command to the admin menu (amxmodmenu) handled by the \"Menus Front-End\" plugin, if it is loaded."
 head:
   - tag: meta
     attrs:

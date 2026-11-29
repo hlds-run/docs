@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · cellarray.inc:81"
     aria-label: "ArrayClone (Native)"
+    data-symbol-location: "cellarray.inc:81"
+    data-symbol-summary: "Clones an array, returning a new handle with the same size and data."
 head:
   - tag: meta
     attrs:

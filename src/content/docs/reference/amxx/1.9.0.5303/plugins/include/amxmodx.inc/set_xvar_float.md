@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2265"
     aria-label: "set_xvar_float (Native)"
+    data-symbol-location: "amxmodx.inc:2265"
+    data-symbol-summary: "Sets the float value of a public variable."
 head:
   - tag: meta
     attrs:

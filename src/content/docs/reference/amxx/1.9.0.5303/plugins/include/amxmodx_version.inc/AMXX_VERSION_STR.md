@@ -7,8 +7,9 @@ sidebar:
     class: symbol-kind symbol-kind--constant
   attrs:
     data-symbol-kind: constant
-    title: Constant
+    title: "Constant · amxmodx_version.inc:17"
     aria-label: "AMXX_VERSION_STR (Constant)"
+    data-symbol-location: "amxmodx_version.inc:17"
 head:
   - tag: meta
     attrs:

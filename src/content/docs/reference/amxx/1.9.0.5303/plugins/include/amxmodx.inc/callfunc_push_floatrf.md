@@ -7,8 +7,10 @@ sidebar:
     class: symbol-kind symbol-kind--native
   attrs:
     data-symbol-kind: native
-    title: Native
+    title: "Native · amxmodx.inc:2489"
     aria-label: "callfunc_push_floatrf (Native)"
+    data-symbol-location: "amxmodx.inc:2489"
+    data-symbol-summary: "Pushes a float value reference onto the current call."
 head:
   - tag: meta
     attrs:
