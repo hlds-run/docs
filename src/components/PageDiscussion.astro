@@ -2,21 +2,19 @@
 interface Props { term: string }
 const { term } = Astro.props;
 ---
-<section aria-labelledby="discussion-title">
+<section aria-labelledby="discussion-title" data-pagefind-ignore>
   <h2 id="discussion-title">Discussion</h2>
   <p><a href="https://github.com/hlds-run/docs/discussions/categories/general">Open GitHub Discussions</a></p>
-  <button id="load-discussion" type="button">Load comments</button>
   <p id="discussion-status" role="status"></p>
-  <div class="giscus"></div>
+  <div id="discussion" class="giscus"></div>
 </section>
 
 <script is:inline define:vars={{ term }}>
-  const loadButton = document.querySelector('#load-discussion');
+  const container = document.querySelector('#discussion');
   const status = document.querySelector('#discussion-status');
   const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
-  loadButton.addEventListener('click', () => {
-    loadButton.disabled = true;
+  function loadComments() {
     status.textContent = 'Loading comments…';
     const origin = 'https://giscus.app';
     const client = document.createElement('script');
@@ -46,12 +44,12 @@ const { term } = Astro.props;
       unavailable();
     });
     const updateTheme = () => {
-      document.querySelector('iframe.giscus-frame')?.contentWindow?.postMessage(
+      container.querySelector('iframe.giscus-frame')?.contentWindow?.postMessage(
         { giscus: { setConfig: { theme: theme() } } }, origin,
       );
     };
     window.addEventListener('message', event => {
-      const frame = document.querySelector('iframe.giscus-frame');
+      const frame = container.querySelector('iframe.giscus-frame');
       if (event.origin !== origin || event.source !== frame?.contentWindow || !event.data?.giscus) return;
       window.clearTimeout(timeout);
       if (event.data.giscus.error && !event.data.giscus.error.includes('Discussion not found')) {
@@ -63,6 +61,30 @@ const { term } = Astro.props;
     new MutationObserver(updateTheme).observe(document.documentElement, {
       attributes: true, attributeFilter: ['data-theme'],
     });
-    document.querySelector('.giscus').append(client);
-  }, { once: true });
+    container.append(client);
+  }
+
+  if (new URLSearchParams(location.search).has('giscus') || !('IntersectionObserver' in window)) {
+    loadComments();
+  } else {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      loadComments();
+    }, { rootMargin: '0px 0px 300px 0px' });
+    observer.observe(container.closest('section'));
+  }
 </script>
+
+<style>
+  section {
+    border-top: 1px solid var(--sl-color-hairline);
+    padding-top: 1.5rem;
+  }
+  h2 {
+    font-size: var(--sl-text-h2);
+  }
+  p + .giscus {
+    margin-top: 0.75rem;
+  }
+</style>
