@@ -1,0 +1,68 @@
+---
+interface Props { term: string }
+const { term } = Astro.props;
+---
+<section aria-labelledby="discussion-title">
+  <h2 id="discussion-title">Discussion</h2>
+  <p><a href="https://github.com/hlds-run/docs/discussions/categories/general">Open GitHub Discussions</a></p>
+  <button id="load-discussion" type="button">Load comments</button>
+  <p id="discussion-status" role="status"></p>
+  <div class="giscus"></div>
+</section>
+
+<script is:inline define:vars={{ term }}>
+  const loadButton = document.querySelector('#load-discussion');
+  const status = document.querySelector('#discussion-status');
+  const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+
+  loadButton.addEventListener('click', () => {
+    loadButton.disabled = true;
+    status.textContent = 'Loading comments…';
+    const origin = 'https://giscus.app';
+    const client = document.createElement('script');
+    client.src = origin + '/client.js';
+    client.async = true;
+    client.crossOrigin = 'anonymous';
+    Object.assign(client.dataset, {
+      repo: 'hlds-run/docs',
+      repoId: 'R_kgDOVont6Q',
+      category: 'General',
+      categoryId: 'DIC_kwDOVont6c4DMPDx',
+      mapping: 'specific',
+      term,
+      strict: '1',
+      reactionsEnabled: '1',
+      emitMetadata: '0',
+      inputPosition: 'bottom',
+      theme: theme(),
+      lang: 'en',
+    });
+    const unavailable = () => {
+      status.textContent = 'Comments are unavailable. You can open GitHub Discussions above.';
+    };
+    const timeout = window.setTimeout(unavailable, 12000);
+    client.addEventListener('error', () => {
+      window.clearTimeout(timeout);
+      unavailable();
+    });
+    const updateTheme = () => {
+      document.querySelector('iframe.giscus-frame')?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: theme() } } }, origin,
+      );
+    };
+    window.addEventListener('message', event => {
+      const frame = document.querySelector('iframe.giscus-frame');
+      if (event.origin !== origin || event.source !== frame?.contentWindow || !event.data?.giscus) return;
+      window.clearTimeout(timeout);
+      if (event.data.giscus.error && !event.data.giscus.error.includes('Discussion not found')) {
+        unavailable();
+      } else {
+        status.textContent = '';
+      }
+    });
+    new MutationObserver(updateTheme).observe(document.documentElement, {
+      attributes: true, attributeFilter: ['data-theme'],
+    });
+    document.querySelector('.giscus').append(client);
+  }, { once: true });
+</script>

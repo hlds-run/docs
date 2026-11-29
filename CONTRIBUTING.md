@@ -74,3 +74,16 @@ npm run build
 ```
 
 The validation job reports a failed dependency installation or build as a failed check.
+
+## Page discussions
+
+Add `discussion: docs/<stable-topic>` to a page's frontmatter to opt in. Keep the
+topic stable when moving the page so existing comments remain attached. The
+widget loads when a reader selects **Load comments**. It uses the General
+category in this repository's GitHub Discussions, with strict matching against
+the topic.
+
+The repository needs GitHub Discussions and the giscus GitHub App. Readers can
+browse comments without signing in. Posting and reactions require a GitHub
+account and giscus authorization. Moderators manage threads on GitHub. The
+discussion link remains available when the widget is blocked.

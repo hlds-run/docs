@@ -1,6 +1,9 @@
 ---
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
+import GuideDiscussion from './GuideDiscussion.astro';
+const discussion = Astro.locals.starlightRoute.entry.data.discussion;
 ---
+{discussion && <GuideDiscussion term={discussion} />}
 <DefaultFooter />
 <nav aria-label="Community">
   <a href="https://hlds.run/">HLDS.run community</a>
