@@ -3,6 +3,14 @@
   "scopeName": "source.pawn",
   "patterns": [
     { "name": "comment.line.double-slash", "match": "//.*$" },
+    {
+      "name": "comment.block.documentation.pawn",
+      "begin": "/\\*\\*(?!/)",
+      "end": "\\*/",
+      "patterns": [
+        { "match": "(?:^\\s*\\*?\\s*|\\G\\s*)(@[A-Za-z][\\w-]*)", "captures": { "1": { "name": "storage.type.class.jsdoc" } } }
+      ]
+    },
     { "name": "comment.block", "begin": "/\\*", "end": "\\*/" },
     { "name": "string.quoted.double", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape", "match": "\\^." }] },
     { "name": "keyword.control.directive", "match": "^\\s*#\\w+" },
