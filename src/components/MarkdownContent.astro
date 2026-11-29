@@ -22,6 +22,29 @@ import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownConten
   :global(.expressive-code pre.markdown-code-static[hidden]) {
     display: none;
   }
+  :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > :is(pre, .markdown-code-editor, .copy)) {
+    grid-area: 2 / 1;
+  }
+  :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > .copy) {
+    position: relative;
+    inset: auto;
+    align-self: center;
+    justify-self: end;
+    margin-inline-end: 0.5rem;
+    pointer-events: none;
+  }
+  :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > .copy button) {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    pointer-events: auto;
+  }
+  :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > .copy button::after) {
+    margin: 0.3125rem;
+  }
   :global(.markdown-code-editor .cm-editor) {
     background: var(--ec-codeBg);
     color: var(--ec-codeFg);
