@@ -1,0 +1,67 @@
+# Contributing
+
+## Commit messages
+
+This project follows [Conventional Commits](https://www.conventionalcommits.org/).
+All commit messages must be written in English.
+
+Format:
+
+```
+<type>(<optional scope>): <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+Allowed types:
+
+| Type       | Use for                                              |
+| :--------- | :--------------------------------------------------- |
+| `feat`     | A new feature                                        |
+| `fix`      | A bug fix                                            |
+| `docs`     | Documentation changes only                           |
+| `style`    | Formatting, whitespace, missing semicolons, etc.      |
+| `refactor` | Code change that neither fixes a bug nor adds a feature |
+| `perf`     | Performance improvements                             |
+| `test`     | Adding or updating tests                             |
+| `build`    | Build system or dependency changes                   |
+| `ci`       | CI configuration changes                             |
+| `chore`    | Maintenance tasks that do not touch source or tests   |
+| `revert`   | Reverting a previous commit                          |
+
+Rules:
+
+- Write the description in the imperative mood: `add`, not `added` or `adds`.
+- Start the description with a lowercase letter and do not end it with a period.
+- Keep the subject line short (72 characters or fewer).
+- Mark breaking changes with `!` after the type or scope and describe them in a
+  `BREAKING CHANGE:` footer.
+
+Examples:
+
+```
+feat: add search to the documentation sidebar
+fix: correct broken link in the getting started guide
+docs: document the deployment process
+chore: bump starlight to 0.43.2
+feat(config)!: rename the site title option
+
+BREAKING CHANGE: `title` is now `siteTitle`.
+```
+
+## Language
+
+Everything stored in this repository is in English: commit messages, branch
+names, code, identifiers, comments, documentation, issues, and pull requests.
+Do not add content written in other languages.
+
+## Development
+
+| Command           | Action                                           |
+| :---------------- | :----------------------------------------------- |
+| `npm install`     | Installs dependencies                            |
+| `npm run dev`     | Starts the local dev server at `localhost:4321`  |
+| `npm run build`   | Builds the production site to `./dist/`          |
+| `npm run preview` | Previews the build locally before deploying      |
