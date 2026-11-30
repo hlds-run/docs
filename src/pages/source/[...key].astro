@@ -33,8 +33,10 @@ const { sdk, version, path }: SourceKey = Astro.props;
       --sl-content-margin-inline: 0;
     }
 
-    :global(.main-pane:has(.source-viewer) .sl-container) {
-      padding-inline: 0.5rem;
+    /* Break the viewer out of the content padding so it spans the full width,
+       while the page title and source metadata keep their normal insets. */
+    :global(.main-pane .content-panel .source-viewer) {
+      margin-inline: calc(-1 * var(--sl-content-pad-x));
     }
   }
 </style>
