@@ -1,0 +1,16 @@
+---
+import PageActions from 'starlight-llm-actions/components/PageActions.astro';
+import ViewModesPageTitle from 'starlight-view-modes/overrides/PageTitle.astro';
+
+const { entry, id } = Astro.locals.starlightRoute;
+const showActions = id === entry.id && id !== '404' && entry.data.template !== 'splash';
+---
+
+<ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>
+{showActions && <div class="page-export" data-pagefind-ignore><PageActions /></div>}
+
+<style>
+  .page-export {
+    margin-block-start: 0.75rem;
+  }
+</style>

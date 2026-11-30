@@ -6,6 +6,7 @@ import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import starlight from '@astrojs/starlight';
+import starlightLlmActions from 'starlight-llm-actions';
 import starlightViewModes from 'starlight-view-modes';
 
 // https://astro.build/config
@@ -26,6 +27,7 @@ export default defineConfig({
 			components: {
 				Footer: './src/components/Footer.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
+				PageTitle: './src/components/PageTitle.astro',
 				Search: './src/components/Search.astro',
 				Sidebar: './src/components/Sidebar.astro',
 			},
@@ -37,6 +39,17 @@ export default defineConfig({
 				starlightViewModes({
 					zenModeSettings: { exclude: ['reference', 'reference/**'] },
 					presentationModeSettings: { exclude: ['reference', 'reference/**'] },
+				}),
+				starlightLlmActions({
+					llmsTxt: {
+						description: 'Developer guides and API reference for GoldSrc server plugins and extensions.',
+					},
+					// Place each export alongside its HTML page.
+					markdownUrl: '/{slug}/index.md',
+					renderMarkdown: { module: './scripts/export-markdown.ts' },
+					linkAlternate: true,
+					trigger: 'hover',
+					triggerLabel: 'Page actions',
 				}),
 			],
 			routeMiddleware: './src/reference-sidebar.ts',
