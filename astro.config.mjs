@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import socialCards from './scripts/social-cards.mjs';
 import sourceSearch from './scripts/source-search.mjs';
 import vue from '@astrojs/vue';
@@ -8,16 +9,20 @@ import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import starlight from '@astrojs/starlight';
 import starlightLlmActions from 'starlight-llm-actions';
 import starlightViewModes from 'starlight-view-modes';
+import { getRouteSlug, isIndexableRoute } from './src/lib/seo-routes.mjs';
+
+const base = '/docs';
 
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://hlds-run.github.io',
-	base: '/docs',
+	base,
 	experimental: {
 		// Render prerendered routes in worker threads instead of one page at a time.
 		parallelPrerender: true,
 	},
 	integrations: [socialCards(),
+		sitemap({ filter: url => isIndexableRoute(getRouteSlug(new URL(url).pathname, base)) }),
 		vue(),
 		starlight({
 			title: 'HLDS.run Docs',
@@ -52,7 +57,7 @@ export default defineConfig({
 					triggerLabel: 'Page actions',
 				}),
 			],
-			routeMiddleware: './src/reference-sidebar.ts',
+			routeMiddleware: ['./src/reference-sidebar.ts', './src/docs-seo.ts'],
 			expressiveCode: {
 				plugins: [pluginLineNumbers()],
 				shiki: { langs: [pawn] },
