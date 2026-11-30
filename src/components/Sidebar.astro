@@ -3,10 +3,10 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
 ---
 
 <DefaultSidebar />
-<div id="sidebar-symbol-preview" role="tooltip" popover="manual">
+<div id="sidebar-symbol-preview" role="group" aria-label="Symbol preview" popover="manual">
   <div class="preview-heading"><strong data-name></strong><span data-kind></span></div>
   <p data-summary></p>
-  <code data-location></code>
+  <a data-source><code data-location></code></a>
 </div>
 
 <script>
@@ -18,7 +18,8 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
     const name = preview.querySelector<HTMLElement>('[data-name]')!;
     const kind = preview.querySelector<HTMLElement>('[data-kind]')!;
     const summary = preview.querySelector<HTMLElement>('[data-summary]')!;
-    const source = preview.querySelector<HTMLElement>('[data-location]')!;
+    const source = preview.querySelector<HTMLAnchorElement>('[data-source]')!;
+    const location = preview.querySelector<HTMLElement>('[data-location]')!;
     let trigger: HTMLAnchorElement | undefined;
     let timer: number;
 
@@ -29,6 +30,7 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
       preview.hidePopover();
     };
     const show = (link: HTMLAnchorElement) => {
+      if (link === trigger) return;
       hide();
       const key = link.dataset.symbolKind as keyof typeof symbolKinds;
       const type = symbolKinds[key];
@@ -39,7 +41,17 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
       kind.textContent = type.label;
       kind.className = 'symbol-kind symbol-kind--' + key;
       summary.textContent = link.dataset.symbolSummary || 'No upstream summary.';
-      source.textContent = link.dataset.symbolLocation ?? '';
+      location.textContent = link.dataset.symbolLocation ?? '';
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const file = link.pathname.slice(base.length).match(/\/reference\/((?:amxx|metamod)\/.+\.(?:inc|h))\/[^/]+\/?$/)?.[1];
+      const lines = location.textContent.match(/:(\d+)(?:–(\d+))?$/);
+      if (file && lines) {
+        const [, first, last] = lines;
+        source.href = `${base}/source/${file}/#L${first}${last ? `-L${last}` : ''}`;
+      } else {
+        source.removeAttribute('href');
+      }
+      link.after(preview);
       preview.showPopover();
       link.setAttribute('aria-describedby', preview.id);
       const anchor = link.getBoundingClientRect();
@@ -52,7 +64,9 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
       node instanceof Element ? node.closest<HTMLAnchorElement>('a[data-symbol-kind]') : null;
     const hideAfterPause = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(hide, 200);
+      timer = window.setTimeout(() => {
+        if (!preview.contains(document.activeElement) && !trigger?.matches(':focus-visible')) hide();
+      }, 200);
     };
     sidebar.addEventListener('pointerover', event => {
       const link = symbolLink(event.target);
@@ -70,9 +84,15 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
       const link = symbolLink(event.target);
       if (link?.matches(':focus-visible')) show(link);
     });
-    sidebar.addEventListener('focusout', hide);
+    sidebar.addEventListener('focusout', event => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && (trigger?.contains(next) || preview.contains(next))) return;
+      hide();
+    });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') hide();
+      if (event.key !== 'Escape') return;
+      if (preview.contains(document.activeElement)) trigger?.focus();
+      hide();
     });
     window.addEventListener('scroll', hide, { capture: true, passive: true });
     window.addEventListener('resize', hide);
@@ -114,5 +134,9 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
   [data-location] {
     color: var(--sl-color-gray-2);
     font-size: var(--sl-text-xs);
+  }
+  [data-source][href] {
+    color: var(--sl-color-gray-2);
+    text-decoration: underline;
   }
 </style>
