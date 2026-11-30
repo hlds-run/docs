@@ -1,11 +1,12 @@
 import { globSync } from 'node:fs';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rename } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeText } from 'entities';
 import * as pagefind from 'pagefind';
 import { sourceLineKinds, symbolKinds } from './symbol-kinds.mjs';
 import { extract as extractAmxx } from './amxx.mjs';
+import { extractMetamod } from './metamod.mjs';
 
 const sourceSearchDirectory = 'pagefind-source';
 
@@ -14,31 +15,10 @@ function checked(response) {
   return response;
 }
 
-async function enableKindUnions(dir) {
+async function installSearchAdapter(dir) {
   const entry = new URL('pagefind/pagefind.js', dir);
   await rename(entry, new URL('pagefind/pagefind-core.js', dir));
-  // The default UI passes checked values as an array, which Pagefind treats as AND.
-  await writeFile(entry, `import * as pagefind from './pagefind-core.js';
-export * from './pagefind-core.js';
-
-const basePath = new URL('.', import.meta.url).href;
-export const options = (config = {}) => pagefind.options({ basePath, ...config });
-await options();
-
-function searchOptions(options) {
-  const { kind, ...filters } = options?.filters ?? {};
-  if (!Array.isArray(kind) || kind.length < 2) return options;
-  return { ...options, filters: { all: [filters, { any: kind.map(value => ({ kind: value })) }] } };
-}
-
-export async function search(term, options) {
-  const result = await pagefind.search(term, searchOptions(options));
-  if (result.totalFilters?.kind) result.filters = { ...result.filters, kind: result.totalFilters.kind };
-  return result;
-}
-
-export const preload = (term, options) => pagefind.preload(term, searchOptions(options));
-`);
+  await copyFile(new URL('./pagefind-search.mjs', import.meta.url), entry);
 }
 
 function sourceSearchIndex() {
@@ -51,7 +31,8 @@ function sourceSearchIndex() {
 
         try {
           const { index } = checked(await pagefind.createIndex({ includeCharacters: '_' }));
-          const amxxDeclarations = Object.groupBy(extractAmxx(), record => record.version + '/' + record.location.path);
+          const declarations = Object.groupBy([...extractAmxx(), ...extractMetamod()], record =>
+            [record.sdk, record.version, record.location.path].join('/'));
           let count = 0;
           for (const relative of manifests) {
             const manifest = new URL(relative, sdkRoot);
@@ -59,10 +40,10 @@ function sourceSearchIndex() {
             for (const path of sources) {
               const source = await readFile(new URL(path, manifest), 'utf8');
               const kinds = sourceLineKinds(source, sdk);
-              if (sdk === 'amxx') {
-                for (const record of amxxDeclarations[version + '/' + path] ?? []) {
-                  kinds[record.location.line - 1] = record.kind;
-                }
+              const names = new Map();
+              for (const record of declarations[[sdk, version, path].join('/')] ?? []) {
+                kinds[record.location.line - 1] = record.kind;
+                if (/^[a-z_]\w*$/i.test(record.name)) names.set(record.location.line, record.name);
               }
               const title = `${basename(path)} · ${sdk} ${version}`;
               const route = ['source', sdk, version, ...path.split('/')].map(encodeURIComponent).join('/');
@@ -72,12 +53,13 @@ function sourceSearchIndex() {
                 const number = offset + 1;
                 const kind = symbolKinds[kinds[offset]];
                 if (kind) {
+                  const name = names.get(number);
                   checked(await index.addCustomRecord({
                     url: `/${route}/#L${number}`,
                     content: line,
                     language: 'en',
-                    meta: { title: `${title} · Line ${number} · ${kind.label}` },
-                    filters: { kind: [kind.label] },
+                    meta: { title: `${title} · Line ${number} · ${kind.label}${name ? ` · ${name}` : ''}` },
+                    filters: { kind: [kind.label], ...(name && { symbol: [name.toLowerCase()] }) },
                   }));
                 } else {
                   lines.push(`<div id="L${number}" data-pagefind-title="Line ${number}">${escapeText(line)}</div>`);
@@ -92,7 +74,7 @@ function sourceSearchIndex() {
           }
           const outputPath = fileURLToPath(new URL(`${sourceSearchDirectory}/`, dir));
           checked(await index.writeFiles({ outputPath }));
-          await enableKindUnions(dir);
+          await installSearchAdapter(dir);
           logger.info(`Indexed ${count} pinned source files.`);
         } finally {
           await pagefind.close();
@@ -110,7 +92,7 @@ export default function sourceSearch() {
       'config:setup': ({ astroConfig, updateConfig, addIntegration }) => {
         const base = astroConfig.base;
         updateConfig({ pagefind: {
-          index: { excludeSelectors: ['.expressive-code .gutter'] },
+          index: { includeCharacters: '_', excludeSelectors: ['.expressive-code .gutter'] },
           mergeIndex: [{
             bundlePath: `${base.replace(/\/$/, '')}/${sourceSearchDirectory}/`,
             baseUrl: base,
