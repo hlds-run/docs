@@ -2,6 +2,8 @@
 
 Each release directory contains verbatim upstream source at its original paths. Copyright and license notices apply to the vendored files. The site build reads local files.
 
+One release per project is selected. AMX Mod X 1.9.0.5303 is the current stable upstream release; newer 1.10.0 builds are published upstream as prereleases and are not adopted automatically. Metamod 1.21.1-am is the selected AlliedModders distribution.
+
 For an update, resolve the new upstream release tag to its full commit SHA. Review the source notices and license terms at that commit. Create a new version directory and update its manifest. From a clean checkout of the recorded repository, export each listed source and license file with `git show "<revision>:<path>"`, redirecting its bytes to the matching path in the snapshot. Check each file against that checkout before recording hashes.
 
 For AMX Mod X run the following inside the new version directory:
