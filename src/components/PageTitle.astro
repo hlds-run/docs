@@ -6,18 +6,27 @@ const { entry, id } = Astro.locals.starlightRoute;
 const showActions = id === entry.id && id !== '404' && entry.data.template !== 'splash';
 ---
 
-<ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>
-{showActions && <div class="page-export" data-pagefind-ignore><PageActions /></div>}
+{showActions ? (
+  <div class="page-title-row">
+    <ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>
+    <div class="page-export" data-pagefind-ignore><PageActions /></div>
+  </div>
+) : <ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>}
 
 <style>
-  .page-export {
-    display: flex;
-    margin-block-start: 0.75rem;
+  .page-title-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .page-title-row :global(h1) {
+    overflow-wrap: anywhere;
   }
 
   .page-export :global(.page-actions-menu) {
-    right: auto;
-    inset-inline-start: 0;
     margin-top: 0;
+    max-inline-size: calc(100vw - 2 * var(--sl-content-pad-x));
   }
 </style>

@@ -1,4 +1,5 @@
 export type SourceKey = { sdk: string; version: string; path: string };
+export type SourceReference = { first: number; last: number; href: string };
 
 const sources = import.meta.glob<string>('/sdk/*/*/**/*.{inc,h}', {
   query: '?raw',

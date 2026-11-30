@@ -5,7 +5,7 @@ import { openSearchPanel } from '@codemirror/search';
 import { EditorSelection, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, GutterMarker, gutter } from '@codemirror/view';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
-import { loadSource } from '../lib/source';
+import { loadSource, type SourceReference } from '../lib/source';
 
 type SourceRange = { first: number; last: number };
 
@@ -44,10 +44,17 @@ const linkedLines = StateField.define({
   provide: field => EditorView.decorations.from(field),
 });
 
-const props = defineProps<{ sdk: string; version: string; path: string; initialLine?: number }>();
+const props = defineProps<{
+  sdk: string;
+  version: string;
+  path: string;
+  initialLine?: number;
+  references?: SourceReference[];
+}>();
 const host = ref<HTMLElement>();
 const status = ref('Loading source…');
 const linkStatus = ref('');
+const referenceHref = ref<string>();
 let view: EditorView | undefined;
 let linkedRange: SourceRange | null = null;
 let anchorLine: number | undefined;
@@ -114,6 +121,7 @@ function followRange() {
     status.value = first === undefined ? '' : 'This line or range is outside the available source.';
     anchorLine = undefined;
     linkedRange = null;
+    referenceHref.value = undefined;
     view.dispatch({ effects: setLinkedRange.of(null) });
     return;
   }
@@ -126,6 +134,7 @@ function showRange(range: SourceRange, scroll: boolean) {
   status.value = '';
   linkedRange = range;
   const { first, last } = range;
+  referenceHref.value = props.references?.find(reference => reference.first <= first && reference.last >= last)?.href;
   const { doc, selection } = view.state;
   const from = doc.line(first).from;
   const to = doc.line(last).to;
@@ -184,11 +193,22 @@ onBeforeUnmount(() => {
   <div class="source-viewer not-content">
     <p v-if="status" role="status">{{ status }}</p>
     <span class="source-link-status" role="status">{{ linkStatus }}</span>
+    <div v-if="referenceHref" class="source-reference">
+      <a :href="referenceHref">← Back to API reference</a>
+    </div>
     <div ref="host"></div>
   </div>
 </template>
 
 <style scoped>
+.source-reference {
+  margin-block-end: 0.75rem;
+}
+@media (max-width: 49.999rem) {
+  .source-reference {
+    padding-inline: var(--sl-content-pad-x);
+  }
+}
 .source-viewer :deep(.cm-source-lineNumbers a) {
   display: block;
   color: inherit;

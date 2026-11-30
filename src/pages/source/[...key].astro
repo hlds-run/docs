@@ -1,25 +1,40 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
 import SourceViewer from '../../components/SourceViewer.vue';
-import type { SourceKey } from '../../lib/source';
+import type { SourceReference } from '../../lib/source';
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
   const manifests = import.meta.glob<{ sdk: string; version: string; sources: string[] }>(
     '/sdk/*/*/manifest.json', { eager: true, import: 'default' },
   );
+  const referencesByFile = new Map<string, SourceReference[]>();
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  for (const { id, data } of await getCollection('docs', ({ data }) => !data.draft)) {
+    if (!id.startsWith('reference/')) continue;
+    const location = data.sidebar.attrs['data-symbol-location'];
+    const lines = /:(\d+)(?:–(\d+))?$/.exec(String(location));
+    if (!lines) continue;
+    const key = id.slice('reference/'.length, id.lastIndexOf('/'));
+    const references = referencesByFile.get(key) ?? [];
+    references.push({ first: Number(lines[1]), last: Number(lines[2] ?? lines[1]), href: `${base}/${id}/` });
+    referencesByFile.set(key, references);
+  }
   return Object.values(manifests).flatMap(({ sdk, version, sources }) =>
-    sources.map(path => ({
-      params: { key: [sdk, version, path].join('/') },
-      props: { sdk, version, path },
-    })),
+    sources.map(path => {
+      const key = [sdk, version, path].join('/');
+      const references = referencesByFile.get(key) ?? [];
+      references.sort((a, b) => (a.last - a.first) - (b.last - b.first) || a.href.localeCompare(b.href));
+      return { params: { key }, props: { sdk, version, path, references } };
+    }),
   );
 }
 
-const { sdk, version, path }: SourceKey = Astro.props;
+const { sdk, version, path, references } = Astro.props;
 ---
 <StarlightPage frontmatter={{ title: path, tableOfContents: false, pagefind: false }}>
   <p>{sdk} · {version}</p>
-  <SourceViewer client:visible {sdk} {version} {path} />
+  <SourceViewer client:visible {sdk} {version} {path} {references} />
 </StarlightPage>
 
 <style>
