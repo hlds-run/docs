@@ -9,7 +9,7 @@ await options();
 let indexedFilters;
 const allFilters = () => indexedFilters ??= pagefind.filters();
 export async function filters() {
-  const { symbol, ...visible } = await allFilters();
+  const { symbol, scope, ...visible } = await allFilters();
   return visible;
 }
 
@@ -24,8 +24,15 @@ function searchOptions(options, match) {
 
 const anySymbol = names => ({ any: names.map(symbol => ({ symbol })) });
 
-async function prepareQuery(term) {
-  const normalized = term?.trim().replace(/[“”]/g, '"') ?? null;
+function searchMode() {
+  const state = document.getElementById('starlight__search')?.dataset;
+  return { matchCase: state?.matchCase === 'true', exact: state?.exactMatch === 'true' };
+}
+
+async function prepareQuery(term, mode) {
+  let normalized = term?.trim().replace(/[“”]/g, '"') ?? null;
+  if (mode.exact && normalized && !/^".+"$/.test(normalized)) normalized = `"${normalized}"`;
+
   const identifier = /^(?:"(\w+)"|(\w+))$/.exec(normalized ?? '');
   if (!identifier) return { term: normalized };
 
@@ -37,37 +44,145 @@ async function prepareQuery(term) {
   }
   if (!bare || !bare.includes('_') || !/[a-z0-9]/i.test(bare)) return { term: normalized };
 
-  // Pagefind completes words from the start. Match fragments anywhere in a declaration name.
   const names = Object.keys(symbol ?? {}).filter(name => name.includes(needle));
   if (!names.length) return { term: `"${bare}"` };
   const boundaries = names.filter(name => name.startsWith(needle) || name.endsWith(needle));
   return {
-    term: null,
+    // Search for the identifier component so Pagefind supplies hit positions and excerpts.
+    // The symbol filter keeps partial matches relevant and the file search adds line trees.
+    term: bare.split('_').sort((a, b) => b.length - a.length)[0],
+    fragment: bare,
     match: anySymbol(names),
-    preferred: boundaries.length && boundaries.length < names.length ? anySymbol(boundaries) : undefined,
+    preferred: anySymbol(boundaries.length ? boundaries : names),
   };
 }
 
+function literalPattern(value, { matchCase, wholeWord }) {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const pattern = wholeWord ? `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])` : escaped;
+  return new RegExp(pattern, matchCase ? 'u' : 'iu');
+}
+
+function matchingCase(data, patterns) {
+  if (!patterns.every(pattern => pattern.test(data.content) || pattern.test(data.meta.title ?? ''))) return null;
+
+  const words = data.content.split(/[^\S\uFEFF]+/);
+  const anchors = data.anchors.filter(anchor => anchor.title || /^h\d$/i.test(anchor.element));
+  const sections = [{ id: '', location: 0, title: data.meta.title }, ...anchors];
+  const subResults = sections.flatMap((section, i) => {
+    const text = words.slice(section.location, sections[i + 1]?.location).join(' ');
+    const matches = patterns.flatMap(pattern => [...text.matchAll(new RegExp(pattern, 'gu'))]);
+    if (!matches.length) return [];
+    const match = matches.sort((a, b) => a.index - b.index)[0];
+    const start = Math.max(0, match.index - 48);
+    const end = match.index + match[0].length;
+    const escape = value => value.replace(/[&<>]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character]);
+    const excerpt = (start ? '…' : '') + escape(text.slice(start, match.index))
+      + '<mark>' + escape(match[0]) + '</mark>' + escape(text.slice(end, end + 100))
+      + (end + 100 < text.length ? '…' : '');
+    return [{
+      title: section.title || section.text,
+      url: section.id && section.id !== '_top' ? `${data.url.split('#')[0]}#${encodeURIComponent(section.id)}` : data.url,
+      locations: matches.map(hit => hit.index),
+      excerpt,
+    }];
+  });
+  return { ...data, excerpt: subResults[0]?.excerpt ?? data.excerpt, sub_results: subResults };
+}
+
+async function inspectHits(hits, inspect) {
+  const accepted = [];
+  // Pagefind loads fragments on demand. Bound concurrent fetches when checking the original text.
+  for (let start = 0; start < hits.length; start += 16) {
+    const batch = await Promise.all(hits.slice(start, start + 16).map(async hit => {
+      const data = inspect(await hit.data());
+      return data && { ...hit, data: async () => ({ ...data, sub_results: data.sub_results.map(entry => ({ ...entry })) }) };
+    }));
+    accepted.push(...batch.filter(Boolean));
+  }
+  return accepted;
+}
+
+function countKinds(results) {
+  return Promise.all(results.map(hit => hit.data())).then(records => {
+    const counts = {};
+    for (const record of records) {
+      for (const kind of record.filters.kind ?? []) counts[kind] = (counts[kind] ?? 0) + 1;
+    }
+    return counts;
+  });
+}
+
+async function sourceTrees(files, lines, pattern) {
+  const records = new Map();
+  const fileHits = await inspectHits(files, data => {
+    const branches = data.sub_results.filter(entry => pattern.test(entry.anchor?.text ?? entry.plain_excerpt));
+    return branches.length ? { ...data, sub_results: branches } : null;
+  });
+  for (const hit of fileHits) {
+    const data = await hit.data();
+    records.set(data.url, data);
+  }
+  const lineHits = await inspectHits(lines, data => pattern.test(data.content) && data);
+  for (const hit of lineHits) {
+    const data = await hit.data();
+    const [url] = data.url.split('#');
+    const [, file, line] = /^(.*?) · (Line .+)$/.exec(data.meta.title);
+    const root = records.get(url) ?? { ...data, url, meta: { ...data.meta, title: file }, sub_results: [] };
+    root.sub_results.push({ url: data.url, title: line, excerpt: data.excerpt, locations: data.locations });
+    records.set(url, root);
+  }
+  return [...records].map(([url, data]) => ({
+    id: 'source:' + url,
+    data: async () => ({
+      ...data,
+      sub_results: data.sub_results.map(branch => ({ ...branch })).sort((a, b) =>
+        Number(a.url.split('#L')[1]) - Number(b.url.split('#L')[1])),
+    }),
+  }));
+}
+
 export async function search(term, options) {
-  const query = await prepareQuery(term);
+  const mode = searchMode();
+  const query = await prepareQuery(term, mode);
   const opts = searchOptions(options, query.match);
   const { kind, ...otherFilters } = options?.filters ?? {};
-  const [result, preferred, unfiltered] = await Promise.all([
+  const [result, preferred, unfiltered, files, lines] = await Promise.all([
     pagefind.search(query.term, opts),
     query.preferred && pagefind.search(null, searchOptions(options, query.preferred)),
     kind?.length && pagefind.search(query.term, searchOptions({ ...options, filters: otherFilters }, query.match)),
+    query.fragment && !kind?.length && pagefind.search(query.term, searchOptions(options, { scope: 'source-file' })),
+    query.fragment && pagefind.search(null, searchOptions(options, { all: [query.match, { scope: 'source-line' }] })),
   ]);
 
   if (preferred) {
-    const order = new Map(preferred.results.map(({ id }, i) => [id, i]));
-    result.results.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+    const order = new Map(preferred.results.map(({ id }, i) => [id, query.fragment ? 0 : i]));
+    result.results.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
   }
 
-  const { symbol, ...visible } = result.filters ?? {};
-  const { symbol: allSymbols, ...totals } = result.totalFilters ?? {};
+  let counts = (unfiltered || result).filters?.kind;
+  if (mode.matchCase && query.term) {
+    const phrase = /^"(.+)"$/.exec(query.fragment ?? query.term);
+    const parts = phrase ? [phrase[1]] : (query.fragment ?? query.term).split(/\s+/);
+    const patterns = parts.map(value => literalPattern(value, { matchCase: true, wholeWord: Boolean(phrase) }));
+    const check = hits => inspectHits(hits, data => matchingCase(data, patterns));
+    result.results = await check(result.results);
+    counts = await countKinds(unfiltered ? await check(unfiltered.results) : result.results);
+  }
+  if (lines) {
+    const pattern = literalPattern(query.fragment, mode);
+    const lineIds = new Set(lines.results.map(hit => hit.id));
+    const trees = await sourceTrees(files?.results ?? [], result.results.filter(hit => lineIds.has(hit.id)), pattern);
+    result.results = result.results.filter(hit => !lineIds.has(hit.id));
+    // Keep the most relevant declarations visible together with a source file on the first page.
+    result.results.splice(3, 0, ...trees.slice(0, 1));
+    result.results.push(...trees.slice(1));
+  }
+
+  const { symbol, scope, ...visible } = result.filters ?? {};
+  const { symbol: allSymbols, scope: allScopes, ...totals } = result.totalFilters ?? {};
   const { kind: indexedKinds } = await filters();
   if (indexedKinds) {
-    const counts = (unfiltered || result).filters?.kind;
     visible.kind = Object.fromEntries(Object.keys(indexedKinds).map(label => [label, counts?.[label] ?? 0]));
   }
   result.filters = visible;
@@ -76,6 +191,6 @@ export async function search(term, options) {
 }
 
 export async function preload(term, options) {
-  const query = await prepareQuery(term);
+  const query = await prepareQuery(term, searchMode());
   return pagefind.preload(query.term, searchOptions(options, query.match));
 }

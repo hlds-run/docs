@@ -14,7 +14,11 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
           <li><button type="button" data-query={query} disabled>{query}</button></li>
         ))}
       </ul>
-      <p class="search-hint" id="search-hint">Search ignores case. Use double quotes for exact matches.</p>
+      <p class="search-hint" id="search-hint">You can also use double quotes to search for an exact term or phrase.</p>
+    </div>
+    <div class="search-options" role="group" aria-label="Search options">
+      <button type="button" data-option="matchCase" aria-pressed="false"><span aria-hidden="true">Aa</span> Match case</button>
+      <button type="button" data-option="exactMatch" aria-pressed="false">Exact match</button>
     </div>
   </template>
 )}
@@ -25,23 +29,35 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
   const root = document.querySelector('#starlight__search');
   const template = document.querySelector<HTMLTemplateElement>('template#search-examples');
   const examples = template?.content.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
+  const controls = template?.content.querySelector('.search-options')?.cloneNode(true) as HTMLElement | undefined;
 
-  if (root && examples) {
+  if (root instanceof HTMLElement && examples && controls) {
     root.after(examples);
     const searchInput = () => root.querySelector<HTMLInputElement>('input.pagefind-ui__search-input');
     const buttons = examples.querySelectorAll('button');
     const openedFilters = new WeakSet<HTMLDetailsElement>();
     const kinds = new Map(Object.entries(symbolKinds).map(([kind, { label, letter }]) => [label, { kind, letter }]));
+    const kindBadge = (kind: { kind: string; letter: string }, label: string) => {
+      const badge = document.createElement('span');
+      badge.className = 'symbol-kind symbol-kind--' + kind.kind;
+      badge.setAttribute('aria-hidden', 'true');
+      badge.title = label;
+      badge.textContent = kind.letter;
+      return badge;
+    };
     const updateExamples = () => {
       const input = searchInput();
       examples.hidden = Boolean(input?.value.trim());
       input?.setAttribute('aria-describedby', 'search-hint');
       for (const button of buttons) button.disabled = !input;
+      if (!controls.isConnected) root.querySelector('.pagefind-ui__drawer')?.before(controls);
     };
 
     const highlightTitles = () => {
       if (!CSS.highlights) return;
-      const term = searchInput()?.value.trim().replace(/^["“](.+)["”]$/, '$1').toLowerCase();
+      const matchingCase = root.dataset.matchCase === 'true';
+      const query = searchInput()?.value.trim().replace(/^["“](.+)["”]$/, '$1');
+      const term = matchingCase ? query : query?.toLowerCase();
       if (!term || !/^\w+$/.test(term)) {
         CSS.highlights.delete('search-title-match');
         return;
@@ -50,7 +66,7 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
       for (const link of root.querySelectorAll('.pagefind-ui__result-link')) {
         const text = link.firstChild;
         if (!(text instanceof Text)) continue;
-        const start = text.data.toLowerCase().indexOf(term);
+        const start = (matchingCase ? text.data : text.data.toLowerCase()).indexOf(term);
         if (start === -1) continue;
         const range = new Range();
         range.setStart(text, start);
@@ -58,6 +74,21 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
         matches.add(range);
       }
       CSS.highlights.set('search-title-match', matches);
+    };
+
+    const decorateTitles = () => {
+      for (const link of root.querySelectorAll('.pagefind-ui__result-link')) {
+        const text = link.firstChild;
+        if (!(text instanceof Text)) continue;
+        const parts = text.data.split(' · ');
+        const index = parts.findIndex((part, index) => index > 0 && kinds.has(part));
+        if (index === -1) continue;
+        const [label] = parts.splice(index, 1);
+        link.setAttribute('aria-label', text.data);
+        text.data = parts.join(' · ');
+        link.querySelector('.symbol-kind')?.remove();
+        link.append(kindBadge(kinds.get(label)!, label));
+      }
     };
 
     root.addEventListener('input', () => {
@@ -72,6 +103,7 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
     });
     new MutationObserver(() => {
       updateExamples();
+      decorateTitles();
       highlightTitles();
       for (const panel of root.querySelectorAll<HTMLDetailsElement>('.pagefind-ui__filter-block')) {
         if (openedFilters.has(panel)) continue;
@@ -87,14 +119,27 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
         const existing = label.querySelector('.symbol-kind');
         if (existing?.classList.contains('symbol-kind--' + kind.kind)) continue;
         existing?.remove();
-        const badge = document.createElement('span');
-        badge.className = 'symbol-kind symbol-kind--' + kind.kind;
-        badge.setAttribute('aria-hidden', 'true');
-        badge.textContent = kind.letter;
-        label.prepend(badge);
+        label.prepend(kindBadge(kind, input.value));
       }
     }).observe(root, { childList: true, characterData: true, subtree: true });
     updateExamples();
+    controls.addEventListener('click', event => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-option]') : null;
+      if (!button?.dataset.option) return;
+      const active = String(button.getAttribute('aria-pressed') !== 'true');
+      button.setAttribute('aria-pressed', active);
+      root.dataset[button.dataset.option] = active;
+      const input = searchInput();
+      const value = input?.value;
+      if (!input || !value?.trim()) return;
+      // Pagefind's input binding only searches again when its value changes.
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      queueMicrotask(() => {
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
     examples.addEventListener('click', event => {
       if (!(event.target instanceof HTMLButtonElement)) return;
       const input = searchInput();
@@ -139,6 +184,33 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
     margin: 0.75rem 0 0;
     color: var(--sl-color-gray-3);
   }
+  .search-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-block: 0.625rem 0.25rem;
+  }
+  .search-options button {
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+    font-size: var(--sl-text-sm);
+  }
+  .search-options button:hover {
+    border-color: var(--sl-color-accent);
+  }
+  .search-options button[aria-pressed='true'] {
+    border-color: var(--sl-color-accent);
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+  }
+  .search-options button span {
+    margin-inline-end: 0.25em;
+    font-family: var(--__sl-font-mono);
+  }
   @media (min-width: 50rem) {
     :global(site-search dialog) {
       max-width: 56rem;
@@ -157,6 +229,10 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
   }
   :global(#starlight__search .pagefind-ui__filter-label .symbol-kind) {
     margin-inline-end: 0.375rem;
+  }
+  :global(#starlight__search .pagefind-ui__result-link .symbol-kind) {
+    margin-inline-start: 0.5rem;
+    vertical-align: 0.1em;
   }
   :global(#starlight__search .pagefind-ui__filter-group) {
     gap: 0.5rem;
