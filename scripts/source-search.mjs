@@ -59,7 +59,7 @@ function sourceSearchIndex() {
                     content: line,
                     language: 'en',
                     meta: { title: `${title} · Line ${number} · ${kind.label}${name ? ` · ${name}` : ''}` },
-                    filters: { kind: [kind.label], ...(name && { symbol: [name.toLowerCase()] }) },
+                    filters: { kind: [kind.label], scope: ['source-line'], ...(name && { symbol: [name.toLowerCase()] }) },
                   }));
                 } else {
                   lines.push(`<div id="L${number}" data-pagefind-title="Line ${number}">${escapeText(line)}</div>`);
@@ -67,7 +67,7 @@ function sourceSearchIndex() {
               }
               checked(await index.addHTMLFile({
                 url: `/${route}/`,
-                content: `<html lang="en"><head><title>${escapeText(title)}</title></head><body data-pagefind-body>${lines.join('\n')}</body></html>`,
+                content: `<html lang="en"><head><title>${escapeText(title)}</title></head><body data-pagefind-body data-pagefind-filter="scope:source-file">${lines.join('\n')}</body></html>`,
               }));
               count++;
             }
