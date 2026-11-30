@@ -36,7 +36,10 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/engine.inc line 1196](../../.
 ## Parameters
 
 - `type` — Entry to write to
-- `...` — Depending on the entry type a different additional parameter should be provided: int      - Second parameter should be an integer variable float    - Second parameter should be a float variable vector   - Second parameter should be a Float:array[3]
+- `...` — Depending on the entry type a different additional parameter should be provided:<br />
+  int      - Second parameter should be an integer variable<br />
+  float    - Second parameter should be a float variable<br />
+  vector   - Second parameter should be a Float:array[3]
 
 ## Return value
 

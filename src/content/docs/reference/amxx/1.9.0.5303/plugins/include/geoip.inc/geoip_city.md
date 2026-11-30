@@ -38,7 +38,10 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/geoip.inc line 126](../../../
 - `ip` — The IP address to look up.
 - `result` — The result of the geoip look up.
 - `len` — The maximum length of the result buffer.
-- `id` — An optional player's index in order to return the result in the player's language, if supported. -1: the default language, which is english. 0: the server language. You can use LANG_SERVER define. &gt;=1: the player's language.
+- `id` — An optional player's index in order to return the result in the player's language, if supported.<br />
+  -1: the default language, which is english.<br />
+  0: the server language. You can use LANG_SERVER define.<br />
+  &gt;=1: the player's language.
 
 ## Return value
 

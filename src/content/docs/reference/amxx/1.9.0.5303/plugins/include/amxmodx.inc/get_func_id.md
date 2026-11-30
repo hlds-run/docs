@@ -40,6 +40,7 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 2439](../../
 
 ## Return value
 
-&gt;=0 Function id on success -1 if plugin or function was not found
+&gt;=0 Function id on success<br />
+-1 if plugin or function was not found
 
 [API reference overview](../../../../../../)

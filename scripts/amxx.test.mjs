@@ -17,6 +17,46 @@ test('selection supports multiline signatures and rejects preprocessor syntax', 
   assert.throws(() => parseSelection(fixture.replace('value', '#if FLAG'), 'sample.inc', 1), /sample.inc:4: unsupported parameter/);
 });
 
+test('documentation preserves entries and paragraphs while joining wrapped prose', () => {
+  const record = parseSelection(`/**
+ * A summary that wraps
+ * across source lines.
+ *
+ * A second paragraph.
+ *
+ * @param flags     Filtering flags:
+ *                    FIRST - first choice
+ *                      with a longer description
+ *                    SECOND - second choice
+ * @param value     Value to match
+ * @return          1 on success
+ *                  0 otherwise
+ * @note Examples:
+ *       - First example
+ *       - Second example
+ * @note Another note.
+ * @error If the value is invalid, an error
+ *        is thrown.
+ *
+ *        Recover by entering a valid value.
+ * @extra More details.
+ */
+native example(flags, value);`, 'sample.inc', 1);
+
+  assert.equal(record.documentation, 'A summary that wraps across source lines.\n\nA second paragraph.');
+  assert.deepEqual(record.params, [
+    { name: 'flags', description: 'Filtering flags:\nFIRST - first choice with a longer description\nSECOND - second choice' },
+    { name: 'value', description: 'Value to match' },
+  ]);
+  assert.equal(record.returns, '1 on success\n0 otherwise');
+  assert.deepEqual(record.notes, [
+    { tag: 'note', text: 'Examples:\n- First example\n- Second example' },
+    { tag: 'note', text: 'Another note.' },
+    { tag: 'error', text: 'If the value is invalid, an error is thrown.\n\nRecover by entering a valid value.' },
+    { tag: 'extra', text: 'More details.' },
+  ]);
+});
+
 test('indexes declarations from all pinned includes', () => {
   const diagnostics = [];
   const records = extract({ report: message => diagnostics.push(message) });

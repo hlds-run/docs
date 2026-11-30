@@ -40,10 +40,14 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/textparse_ini.inc line 214](.
 
 ## Return value
 
-True to keep parsing, false otherwise. public bool:OnRawLine(INIParser:smc, const line[], lineno, curtok, any:data)
+True to keep parsing, false otherwise.
+
+public bool:OnRawLine(INIParser:smc, const line[], lineno, curtok, any:data)
 
 ## Notes
 
-- Below is the prototype of callback: - Called whenever a raw line is read.
+- Below is the prototype of callback:
+
+  Called whenever a raw line is read.
 
 [API reference overview](../../../../../../)

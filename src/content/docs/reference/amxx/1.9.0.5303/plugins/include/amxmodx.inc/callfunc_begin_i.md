@@ -40,7 +40,9 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 2427](../../
 
 ## Return value
 
-1 on success -1 if plugin was not found -2 if function is not executable
+1 on success<br />
+-1 if plugin was not found<br />
+-2 if function is not executable
 
 ## Notes
 

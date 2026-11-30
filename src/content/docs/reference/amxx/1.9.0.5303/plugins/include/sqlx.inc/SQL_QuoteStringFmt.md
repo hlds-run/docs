@@ -21,7 +21,8 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [sqlx.inc](../) / SQL_QuoteStringFmt
 
-Back-quotes characters in a string for database querying. Note: The buffer's maximum size should be 2*strlen(string) to catch all scenarios.
+Back-quotes characters in a string for database querying.<br />
+Note: The buffer's maximum size should be 2*strlen(string) to catch all scenarios.
 
 ## Declaration
 

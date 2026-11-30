@@ -39,6 +39,8 @@ AMX Mod X 1.9.0.5303 · stock · [plugins/include/xs.inc line 161](../../../../.
 
 ## Return value
 
--1 if the number is negative, 0 if the number is equal to 0, 1 if the number is positive.
+-1 if the number is negative,<br />
+0 if the number is equal to 0,<br />
+1 if the number is positive.
 
 [API reference overview](../../../../../../)

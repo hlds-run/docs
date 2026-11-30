@@ -44,7 +44,11 @@ Think forward id
 
 ## Notes
 
-- The function will be called in the following manner: public think_handler(entity) entity    - Index of entity thinking
+- The function will be called in the following manner:
+
+  public think_handler(entity)
+
+  entity    - Index of entity thinking
 - The callback should return PLUGIN_CONTINUE to ignore the think, PLUGIN_HANDLED or higher to block it.
 - When returning PLUGIN_HANDLED from the callback, Engine will still fire other think functions like the pfn_think() forward before actually blocking the think. To immediately block return PLUGIN_HANDLED_MAIN instead.
 

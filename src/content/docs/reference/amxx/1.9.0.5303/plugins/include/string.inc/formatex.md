@@ -46,6 +46,11 @@ Number of cells written.
 
 ## Notes
 
-- Same as format(), except does not perform a "copy back" check. This means formatex() is faster, but DOES NOT ALLOW this type of call: formatex(buffer, len, "%s", buffer) formatex(buffer, len, buffer, buffer) formatex(buffer, len, "%s", buffer[5]) This is because the output is directly stored into "buffer", rather than copied back at the end.
+- Same as format(), except does not perform a "copy back" check. This means formatex() is faster, but DOES NOT ALLOW this type of call:<br />
+  formatex(buffer, len, "%s", buffer)<br />
+  formatex(buffer, len, buffer, buffer)<br />
+  formatex(buffer, len, "%s", buffer[5])
+
+  This is because the output is directly stored into "buffer", rather than copied back at the end.
 
 [API reference overview](../../../../../../)

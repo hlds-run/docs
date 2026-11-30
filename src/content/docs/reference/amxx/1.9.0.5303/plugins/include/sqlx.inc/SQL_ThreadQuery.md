@@ -47,7 +47,14 @@ No return value.
 
 ## Notes
 
-- The handler should look like: public QueryHandler(failstate, Handle:query, error[], errnum, data[], size, Float:queuetime) failstate - One of the three TQUERY_ defines. query     - Handle to the query, do not free it. error     - An error message, if any. errnum    - An error code, if any. data      - Data array you passed in. size      - Size of the data array you passed in. queuetime - Amount of gametime that passed while the query was resolving.
+- The handler should look like: public QueryHandler(failstate, Handle:query, error[], errnum, data[], size, Float:queuetime)<br />
+  failstate - One of the three TQUERY_ defines.<br />
+  query     - Handle to the query, do not free it.<br />
+  error     - An error message, if any.<br />
+  errnum    - An error code, if any.<br />
+  data      - Data array you passed in.<br />
+  size      - Size of the data array you passed in.<br />
+  queuetime - Amount of gametime that passed while the query was resolving.
 - This will not interrupt gameplay in the event of a poor/lossed connection, however, the interface is more complicated and asynchronous. Furthermore, a new connection/disconnection is made for each query to simplify driver support.
 - The handle does not need to be freed.
 

@@ -46,6 +46,8 @@ True, if character set was changed, false otherwise.
 
 - If a connection tuple is supplied, this should be called before SQL_Connect or SQL_ThreadQuery.
 - The change will remain until you call this function with another value.
-- This native does nothing in SQLite. Example: "utf8", "latin1"
+- This native does nothing in SQLite.
+
+  Example: "utf8", "latin1"
 
 [API reference overview](../../../../../../)

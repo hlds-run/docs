@@ -21,7 +21,11 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [fakemeta.inc](../) / get_pdata_float
 
-Returns a float from an entity's private data. _linuxdiff value is what to add to the _Offset for linux servers. _macdiff value is what to add to the _Offset for os x servers. A log error is thrown on invalid _index and _Offset.
+Returns a float from an entity's private data.
+
+_linuxdiff value is what to add to the _Offset for linux servers. _macdiff value is what to add to the _Offset for os x servers.
+
+A log error is thrown on invalid _index and _Offset.
 
 ## Declaration
 

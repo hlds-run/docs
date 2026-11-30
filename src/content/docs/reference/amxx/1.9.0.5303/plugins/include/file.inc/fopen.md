@@ -46,8 +46,25 @@ A file handle, or null if the file could not be opened.
 
 ## Notes
 
-- The open mode may be one of the following strings: "r": Open an existing file for reading. "w": Create a file for writing, or truncate (delete the contents of) an existing file and then open it for writing. "a": Create a file for writing, or open an existing file such that writes will be appended to the end. "r+": Open an existing file for both reading and writing. "w+": Create a file for reading and writing, or truncate an existing file and then open it for reading and writing. "a+": Create a file for both reading and writing, or open an existing file such that writes will be appended to the end.
-- The open mode may also contain an additional character after "r", "w", or "a", but before any "+" sign. This character may be "b" (indicating binary mode) or "t" (indicating text mode). By default, "text" mode is implied. On Linux and Mac, this has no distinction from binary mode. On Windows, it causes the '\n' character (0xA) to be written as "\r\n" (0xD, 0xA). Example: "rb" opens a binary file for writing; "at" opens a text file for appending.
-- Registered paths ID are (in priority order) : GAME           All paths related to current mod, including fallback Depending settings, it includes: &lt;gamedir&gt;_lv/_addon/_&lt;language&gt;/_hd and &lt;gamedir&gt; itself GAMECONFIG     The default writable directory (&lt;gamedir&gt;) GAMEDOWNLOAD   The download directory (&lt;gamedir&gt;_download) GAME_FALLBACK  All paths related to fallback game, same as GAME DEFAULTGAME    All paths related to the default game which is "valve", same as GAME BASE           The base path where server is installed Note that some paths are non-writable. It includes all &lt;gamedir&gt;_* (expect _download) and DEFAULTGAME. Any file inside a non-writable path will be ignored if you try to open it in writing mode.
+- The open mode may be one of the following strings:<br />
+  "r": Open an existing file for reading.<br />
+  "w": Create a file for writing, or truncate (delete the contents of) an existing file and then open it for writing.<br />
+  "a": Create a file for writing, or open an existing file such that writes will be appended to the end.
+
+  "r+": Open an existing file for both reading and writing.<br />
+  "w+": Create a file for reading and writing, or truncate an existing file and then open it for reading and writing.<br />
+  "a+": Create a file for both reading and writing, or open an existing file such that writes will be appended to the end.
+- The open mode may also contain an additional character after "r", "w", or "a", but before any "+" sign. This character may be "b" (indicating binary mode) or "t" (indicating text mode). By default, "text" mode is implied. On Linux and Mac, this has no distinction from binary mode. On Windows, it causes the '\n' character (0xA) to be written as "\r\n" (0xD, 0xA).
+
+  Example: "rb" opens a binary file for writing; "at" opens a text file for appending.
+- Registered paths ID are (in priority order) :<br />
+  GAME           All paths related to current mod, including fallback Depending settings, it includes: &lt;gamedir&gt;_lv/_addon/_&lt;language&gt;/_hd and &lt;gamedir&gt; itself<br />
+  GAMECONFIG     The default writable directory (&lt;gamedir&gt;)<br />
+  GAMEDOWNLOAD   The download directory (&lt;gamedir&gt;_download)<br />
+  GAME_FALLBACK  All paths related to fallback game, same as GAME<br />
+  DEFAULTGAME    All paths related to the default game which is "valve", same as GAME<br />
+  BASE           The base path where server is installed
+
+  Note that some paths are non-writable. It includes all &lt;gamedir&gt;_* (expect _download) and DEFAULTGAME. Any file inside a non-writable path will be ignored if you try to open it in writing mode.
 
 [API reference overview](../../../../../../)

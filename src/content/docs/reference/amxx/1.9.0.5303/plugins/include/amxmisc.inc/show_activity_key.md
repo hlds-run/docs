@@ -21,7 +21,11 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [amxmisc.inc](../) / show_activity_key
 
-Standard method to show activity to one single client with normal language keys. These keys need to be in the format of standard AMXX keys: eg: ADMIN_KICK_1 = ADMIN: kick %s ADMIN_KICK_2 = ADMIN %s: kick %s This depends on the amx_show_activity cvar.  See documentation for more details.
+Standard method to show activity to one single client with normal language keys. These keys need to be in the format of standard AMXX keys:<br />
+eg: ADMIN_KICK_1 = ADMIN: kick %s<br />
+ADMIN_KICK_2 = ADMIN %s: kick %s
+
+This depends on the amx_show_activity cvar.  See documentation for more details.
 
 ## Declaration
 

@@ -21,7 +21,11 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [newmenus.inc](../) / player_menu_info
 
-Returns information about a menu (if any) the client is currently viewing. If newmenu is valid, then the menu will refer to the menuid associated with the title.  If newmenu is not valid, and the menu is valid, then the player is viewing a menu displayed with show_menu(). Both may be invalid if the player is not viewing a menu.
+Returns information about a menu (if any) the client is currently viewing.
+
+If newmenu is valid, then the menu will refer to the menuid associated with the title.  If newmenu is not valid, and the menu is valid, then the player is viewing a menu displayed with show_menu().
+
+Both may be invalid if the player is not viewing a menu.
 
 ## Declaration
 

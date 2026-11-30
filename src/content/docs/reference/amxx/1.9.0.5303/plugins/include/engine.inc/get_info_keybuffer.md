@@ -45,7 +45,10 @@ Number of cells written to buffer
 
 ## Notes
 
-- There are three different types of keyvalue buffers, depending on the index passed: -1 - "local" buffer (various server information and config values) 0 - server buffer (usually contains "*gamedir" only) &gt;0 - client buffer ("name", "rate" and other client info)
+- There are three different types of keyvalue buffers, depending on the index passed:<br />
+  -1 - "local" buffer (various server information and config values)<br />
+  0 - server buffer (usually contains "*gamedir" only)<br />
+  &gt;0 - client buffer ("name", "rate" and other client info)
 - The buffer is formatted as "\key1\value1\key2\value2\...\keyN\valueN"
 
 ## Errors

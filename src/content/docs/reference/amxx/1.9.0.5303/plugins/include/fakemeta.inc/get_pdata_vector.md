@@ -21,7 +21,13 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [fakemeta.inc](../) / get_pdata_vector
 
-Returns a vector from an entity's private data. This function is byte-addressable. Unlike get_pdata_int() which searches in byte increments of 4, get_pdata_vector searches in increments of 1. _linuxdiff value is what to add to the _offset for linux servers. _macdiff value is what to add to the _offset for os x servers. A log error is thrown on invalid _index and _offset.
+Returns a vector from an entity's private data.
+
+This function is byte-addressable. Unlike get_pdata_int() which searches in byte increments of 4, get_pdata_vector searches in increments of 1.
+
+_linuxdiff value is what to add to the _offset for linux servers. _macdiff value is what to add to the _offset for os x servers.
+
+A log error is thrown on invalid _index and _offset.
 
 ## Declaration
 

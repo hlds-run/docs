@@ -21,7 +21,13 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [fakemeta.inc](../) / get_pdata_ent
 
-Tries to retrieve an edict pointer from an entity's private data. This function is byte-addressable.  Unlike get_pdata_int() which searches in byte increments of 4, get_pdata_ent searches in increments of 1. _linuxdiff value is what to add to the _offset for linux servers. _macdiff value is what to add to the _offset for os x servers. A log error is thrown on invalid _index and _Offset.
+Tries to retrieve an edict pointer from an entity's private data.
+
+This function is byte-addressable.  Unlike get_pdata_int() which searches in byte increments of 4, get_pdata_ent searches in increments of 1.
+
+_linuxdiff value is what to add to the _offset for linux servers. _macdiff value is what to add to the _offset for os x servers.
+
+A log error is thrown on invalid _index and _Offset.
 
 ## Declaration
 
@@ -42,6 +48,7 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/fakemeta.inc line 188](../../
 
 ## Return value
 
--2 if an invalid entity was found. -1 if an empty entity was found. Otherwise, an entity index is returned.
+-2 if an invalid entity was found.<br />
+-1 if an empty entity was found. Otherwise, an entity index is returned.
 
 [API reference overview](../../../../../../)

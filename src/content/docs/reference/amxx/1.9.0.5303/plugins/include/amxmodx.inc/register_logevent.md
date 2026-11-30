@@ -37,7 +37,11 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 632](../../.
 
 - `function` — Name of callback function
 - `argsnum` — Number of arguments of the log event
-- `...` — Any number of conditions used for filtering events A condition string is built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;string&gt;" Argument number is the argument position to be filtered The comparison operator may be: - "=" for equality comparison - "&amp;" for substring comparison The argument is compared to the specified string accordingly
+- `...` — Any number of conditions used for filtering events A condition string is built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;string&gt;" Argument number is the argument position to be filtered The comparison operator may be:
+  - "=" for equality comparison
+  - "&amp;" for substring comparison
+
+  The argument is compared to the specified string accordingly
 
 ## Return value
 

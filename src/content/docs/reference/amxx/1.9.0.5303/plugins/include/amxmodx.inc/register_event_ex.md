@@ -37,8 +37,22 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 585](../../.
 
 - `event` — Name of event that should be hooked
 - `function` — Name of callback function
-- `flags` — Flags used for filtering events (enum RegisterEventFlags); the valid flags are: RegisterEvent_Global - Global event (sent to every client) RegisterEvent_Single - Event sent to single client RegisterEvent_OnceForMultiple - Call only once when repeated to multiple clients RegisterEvent_OnlyDead - Call only if sent to dead client RegisterEvent_OnlyAlive - Call only if sent to alive client RegisterEvent_OnlyHuman - Call only if sent to human client (RegisterEvent_Single required) RegisterEvent_OnlyBots - Call only if sent to bot (RegisterEvent_Single required)
-- `cond` — Condition string used for filtering events, built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;value&gt;" Argument number is the argument position to be filtered The comparison operator may be: "=" for equality comparison (all argument types) "!" for inequality comparison (all argument types) "&amp;" for bitwise and (int argument) or substring comparison (string argument) "&lt;" for less than comparison (int/float arguments) "&gt;" for greater than comparison (int/float arguments) The argument is compared to the specified value accordingly
+- `flags` — Flags used for filtering events (enum RegisterEventFlags); the valid flags are:<br />
+  RegisterEvent_Global - Global event (sent to every client)<br />
+  RegisterEvent_Single - Event sent to single client<br />
+  RegisterEvent_OnceForMultiple - Call only once when repeated to multiple clients<br />
+  RegisterEvent_OnlyDead - Call only if sent to dead client<br />
+  RegisterEvent_OnlyAlive - Call only if sent to alive client<br />
+  RegisterEvent_OnlyHuman - Call only if sent to human client (RegisterEvent_Single required)<br />
+  RegisterEvent_OnlyBots - Call only if sent to bot (RegisterEvent_Single required)
+- `cond` — Condition string used for filtering events, built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;value&gt;" Argument number is the argument position to be filtered The comparison operator may be:<br />
+  "=" for equality comparison (all argument types)<br />
+  "!" for inequality comparison (all argument types)<br />
+  "&amp;" for bitwise and (int argument) or substring comparison (string argument)<br />
+  "&lt;" for less than comparison (int/float arguments)<br />
+  "&gt;" for greater than comparison (int/float arguments)
+
+  The argument is compared to the specified value accordingly
 - `...` — Any number of additional conditions
 
 ## Return value
@@ -47,7 +61,12 @@ Event handle
 
 ## Notes
 
-- Examples for event conditions: "2=c4" - Second parameter of message must be the string "c4" "3&gt;10" - Third parameter of message must be greater than 10 "3!4" - Third parameter of message must not be equal to 4 "2&amp;Buy" - Second parameter of message must contain "Buy" substring "2!Buy" - Second parameter of message must not equal "Buy"
+- Examples for event conditions:<br />
+  "2=c4" - Second parameter of message must be the string "c4"<br />
+  "3&gt;10" - Third parameter of message must be greater than 10<br />
+  "3!4" - Third parameter of message must not be equal to 4<br />
+  "2&amp;Buy" - Second parameter of message must contain "Buy" substring<br />
+  "2!Buy" - Second parameter of message must not equal "Buy"
 - Due to a long-standing bug that would break compatibility with older plugins, the client id should be checked for alive/dead state if using flags "d" or "e".
 - If multiple conditions are specified for a single parameter, only one of them has to hold true for the event function to be called.
 

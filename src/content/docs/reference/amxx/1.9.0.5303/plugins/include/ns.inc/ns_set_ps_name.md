@@ -10,7 +10,7 @@ sidebar:
     title: "Native · ns.inc:708"
     aria-label: "ns_set_ps_name (Native)"
     data-symbol-location: "ns.inc:708"
-    data-symbol-summary: "Sets the name of the particle system. - This is used for things like ns_get_ps_id() and through calling another particle system through the \"ps_to_gen\" field"
+    data-symbol-summary: "Sets the name of the particle system. This is used for things like ns_get_ps_id() and through calling another particle system through the \"ps_to_gen\" field"
 head:
   - tag: meta
     attrs:
@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [ns.inc](../) / ns_set_ps_name
 
-Sets the name of the particle system. - This is used for things like ns_get_ps_id() and through calling another particle system through the "ps_to_gen" field
+Sets the name of the particle system. This is used for things like ns_get_ps_id() and through calling another particle system through the "ps_to_gen" field
 
 ## Declaration
 

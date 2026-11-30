@@ -50,6 +50,12 @@ No return value.
 ## Notes
 
 - Trimming spaces is buggy. Consider strtok2 instead.
-- See argbreak() for doing this with parameters. Example: str1[] = This *is*some text strtok(str1, left, 24, right, 24, '*') left will be "This " Right will be "is*some text" If you use trimSpaces, all spaces are trimmed from Left.
+- See argbreak() for doing this with parameters.<br />
+  Example:<br />
+  str1[] = This *is*some text<br />
+  strtok(str1, left, 24, right, 24, '*')<br />
+  left will be "This "<br />
+  Right will be "is*some text"<br />
+  If you use trimSpaces, all spaces are trimmed from Left.
 
 [API reference overview](../../../../../../)

@@ -35,7 +35,14 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/engine.inc line 865](../../..
 
 ## Parameters
 
-- `...` — (1) To fire a new keyvalue struct, three parameters should be provided in the following manner: DispatchKeyValue(entity, "KeyName", "Value"); The "szClassName" value will automatically use the classname of the specified entity, "fHandled" will be set to 0. (2) Inside the pfn_keyvalue() forward this native can be used to modify the keyvalue struct inline, two parameters should be provided in the following manner: DispatchKeyValue("KeyName", "Value"); The "szClassName" or "fHandled" values can not be changed.
+- `...` — (1) To fire a new keyvalue struct, three parameters should be provided in the following manner:<br />
+  DispatchKeyValue(entity, "KeyName", "Value");
+
+  The "szClassName" value will automatically use the classname of the specified entity, "fHandled" will be set to 0.<br />
+  (2) Inside the pfn_keyvalue() forward this native can be used to modify the keyvalue struct inline, two parameters should be provided in the following manner:<br />
+  DispatchKeyValue("KeyName", "Value");
+
+  The "szClassName" or "fHandled" values can not be changed.
 
 ## Return value
 

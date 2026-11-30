@@ -40,7 +40,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/sockets.inc line 183](../../.
 
 ## Return value
 
-1 if the socket is marked as writable 0 otherwise
+1 if the socket is marked as writable<br />
+0 otherwise
 
 ## Notes
 

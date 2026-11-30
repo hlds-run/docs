@@ -50,6 +50,8 @@ No return value.
 ## Notes
 
 - Set index to 0 to send text globally.
-- There does not necessarily have to be a total of 6 arguments. It will depend if message takes arguments, e.g.: client_printex(id, print_chat, "#Game_join_ct", "Pimp Daddy") client_printex(id, print_chat, "1", "#Game_radio", "Pimp Daddy", "Hello world!")
+- There does not necessarily have to be a total of 6 arguments. It will depend if message takes arguments, e.g.:<br />
+  client_printex(id, print_chat, "#Game_join_ct", "Pimp Daddy")<br />
+  client_printex(id, print_chat, "1", "#Game_radio", "Pimp Daddy", "Hello world!")
 
 [API reference overview](../../../../../../)

@@ -21,7 +21,14 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [newmenus.inc](../) / menu_makecallback
 
-Creates a menu item callback handler. The handler function should be prototyped as: public &lt;function&gt;(id, menu, item) id      - Client index being displayed to. menu    - Menu resource identifier. item    - Item being drawn. &lt;return&gt; - ITEM_IGNORE to use the default functionality.  ITEM_ENABLED to explicitly enable or ITEM_DISABLED to explicitly disable.
+Creates a menu item callback handler.
+
+The handler function should be prototyped as:
+
+public &lt;function&gt;(id, menu, item)<br />
+id      - Client index being displayed to.<br />
+menu    - Menu resource identifier.<br />
+item    - Item being drawn. &lt;return&gt; - ITEM_IGNORE to use the default functionality.  ITEM_ENABLED to explicitly enable or ITEM_DISABLED to explicitly disable.
 
 ## Declaration
 

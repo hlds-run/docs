@@ -21,7 +21,8 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [hamsandwich.inc](../) / RegisterHamFromEntity
 
-Hooks the virtual table for the specified entity's class. An example would be: RegisterHam(Ham_TakeDamage, id, "player_hurt"); Look at the Ham enum for parameter lists. Note: This will cause hooks for the entire internal class that the entity is not exclusively for the provided entity.
+Hooks the virtual table for the specified entity's class. An example would be: RegisterHam(Ham_TakeDamage, id, "player_hurt"); Look at the Ham enum for parameter lists.<br />
+Note: This will cause hooks for the entire internal class that the entity is not exclusively for the provided entity.
 
 ## Declaration
 

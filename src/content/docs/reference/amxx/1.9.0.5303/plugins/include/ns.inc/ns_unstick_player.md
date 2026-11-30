@@ -41,6 +41,9 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/ns.inc line 554](../../../../
 
 ## Return value
 
-1 on success, 0 on cannot find a place to move player to, -1 on invalid state (stunned/webbed), -2 on invalid class (comm/egg) -3 if the player is dead or a spectator, -4 on invalid player, -5 if the player is not connected.
+1 on success, 0 on cannot find a place to move player to,<br />
+-1 on invalid state (stunned/webbed), -2 on invalid class (comm/egg)<br />
+-3 if the player is dead or a spectator, -4 on invalid player,<br />
+-5 if the player is not connected.
 
 [API reference overview](../../../../../../)

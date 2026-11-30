@@ -21,7 +21,9 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [newmenus.inc](../) / menu_addtext
 
-Adds a text line to a menu.  Only available in amxmodx 1.8.1 and above. When using slot=1 this might break your menu. To achieve this functionality menu_addtext2 should be used.
+Adds a text line to a menu.  Only available in amxmodx 1.8.1 and above.
+
+When using slot=1 this might break your menu. To achieve this functionality menu_addtext2 should be used.
 
 ## Declaration
 
@@ -37,7 +39,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/newmenus.inc line 322](../../
 
 - `menu` — Menu resource identifier.
 - `text` — Text to add.
-- `slot` — 1 (default) if the line should shift the numbering down. 0 if the line should be a visual shift only.
+- `slot` — 1 (default) if the line should shift the numbering down.<br />
+  0 if the line should be a visual shift only.
 
 ## Return value
 

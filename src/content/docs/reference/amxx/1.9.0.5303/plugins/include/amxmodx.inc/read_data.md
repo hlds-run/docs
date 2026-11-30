@@ -36,15 +36,23 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 813](../../.
 ## Parameters
 
 - `value` — Argument number to retrieve value from
-- `...` — Changes the native's behavior depending on how many additional parameters are provided: 0 - Return the argument integer value directly 1 - Store the argument float value in the variable passed as the second parameter 2 - Copy the argument string value to the buffer provided in the second parameter, using the third as the maximum buffer size
+- `...` — Changes the native's behavior depending on how many additional parameters are provided:<br />
+  0 - Return the argument integer value directly<br />
+  1 - Store the argument float value in the variable passed as the second parameter<br />
+  2 - Copy the argument string value to the buffer provided in the second parameter, using the third as the maximum buffer size
 
 ## Return value
 
-Changes depending on how many additional parameters are provided: 0 - Returns the argument integer value 1 - Returns the argument float value, converted (truncated) to an integer 2 - Returns the number of cells written to the buffer
+Changes depending on how many additional parameters are provided:<br />
+0 - Returns the argument integer value<br />
+1 - Returns the argument float value, converted (truncated) to an integer<br />
+2 - Returns the number of cells written to the buffer
 
 ## Notes
 
 - For use within callbacks registered with register_event_ex()
-- Usage examples: value = read_data(1); read_data(2, floatvalue); written = read_data(3, buffer, buffersize);
+- Usage examples:<br />
+  value = read_data(1); read_data(2, floatvalue);<br />
+  written = read_data(3, buffer, buffersize);
 
 [API reference overview](../../../../../../)

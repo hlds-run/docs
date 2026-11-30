@@ -35,7 +35,20 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 1523](../../
 
 ## Parameters
 
-- `flags` — List of filtering flags: "a" - match with name "b" - match with name substring "c" - match with authid "d" - match with ip "e" - match with team name "f" - do not include dead clients "g" - do not include alive clients "h" - do not include bots "i" - do not include human clients "j" - return last matched client instead of the first "k" - match with userid "l" - match case insensitively "m" - include connecting clients
+- `flags` — List of filtering flags:<br />
+  "a" - match with name<br />
+  "b" - match with name substring<br />
+  "c" - match with authid<br />
+  "d" - match with ip<br />
+  "e" - match with team name<br />
+  "f" - do not include dead clients<br />
+  "g" - do not include alive clients<br />
+  "h" - do not include bots<br />
+  "i" - do not include human clients<br />
+  "j" - return last matched client instead of the first<br />
+  "k" - match with userid<br />
+  "l" - match case insensitively<br />
+  "m" - include connecting clients
 - `...` — String to match against (integer if "k" flag is specified)
 
 ## Return value

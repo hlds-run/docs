@@ -35,7 +35,10 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 2366](../../
 
 ## Parameters
 
-- `flag` — Pause flags "a" - pause plugin "c" - search for other plugins using param1 "d" - stop plugin, making it unavailable to unpause
+- `flag` — Pause flags<br />
+  "a" - pause plugin<br />
+  "c" - search for other plugins using param1<br />
+  "d" - stop plugin, making it unavailable to unpause
 - `param1` — Plugin filename
 - `param2` — Unused and ignored
 

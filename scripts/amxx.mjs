@@ -45,16 +45,52 @@ function splitDeclarations(code, start, end, delimiter) {
   return spans;
 }
 
+function docFieldText(parts) {
+  // SDK comments use both wrapped prose and unmarked lists of values.
+  const bullet = /^(?:[-+*]|\d+[.)]|\(\d+\))[ \t]/;
+  const value = /^(?:"[^"]+"|[<>=+-]*\w+(?:\[\])*(?:, \w+(?:\[\])*)*)[ \t]+[-=][ \t]/;
+  const label = /^(?:"[^"]+"|[A-Z]\w*|[<>=+-]*\d+)[ \t]*:(?:[ \t]|$)/;
+  const outcome = /^[+-]?\d+[ \t]+(?:if|on|for|when|otherwise)\b/;
+  let text = '';
+  let previous;
+  let blockIndent;
+  for (const part of parts) {
+    if (!part.text || part.text === '-') {
+      if (previous) text += '\n';
+      previous = undefined;
+      blockIndent = undefined;
+      continue;
+    }
+
+    const startsItem = bullet.test(part.text);
+    if (blockIndent !== undefined && part.indent < blockIndent) {
+      text += '\n\n';
+      blockIndent = undefined;
+    } else if (previous) {
+      if ((previous.text.endsWith(':') || startsItem) && part.indent > previous.indent) {
+        blockIndent = part.indent;
+      }
+      const startsLine = startsItem || value.test(part.text) || label.test(part.text) || outcome.test(part.text);
+      text += startsLine || part.indent === blockIndent ? '\n' : ' ';
+    } else if (text) {
+      text += '\n';
+    }
+    text += part.text;
+    previous = part;
+  }
+  return text.trim();
+}
+
 function docsFields(comment) {
   const fields = [{ tag: 'summary', parts: [] }];
   for (const raw of (comment ?? '').replace(/^\/\*\*|\*\/$/g, '').split('\n')) {
-    const line = raw.replace(/^\s*\*?\s?/, '').trim();
-    const match = /^@(param\s+\S+|\w+)\s*(.*)$/.exec(line);
+    const line = raw.replace(/^\s*\*[ \t]?/, '').trimEnd();
+    const match = /^\s*@(param\s+\S+|\w+)\s*/.exec(line);
     if (match) fields.push({ tag: match[1].replace(/\s+/, ' '), parts: [] });
-    const text = match ? match[2] : line;
-    if (text) fields.at(-1).parts.push(text);
+    const text = match ? line.slice(match[0].length) : line.trimStart();
+    fields.at(-1).parts.push({ text, indent: line.length - text.length });
   }
-  return fields.map(({ tag, parts }) => ({ tag, text: parts.join(' ') }));
+  return fields.map(({ tag, parts }) => ({ tag, text: docFieldText(parts) }));
 }
 
 export function parseSource(source, path, firstLine = 1) {
@@ -85,7 +121,7 @@ export function parseSource(source, path, firstLine = 1) {
     if (source.slice(lineStart, previous.start).trim()) return null;
     const heading = docsFields(previous.text.replace(/^\/\*(?!\*)/, '/**'));
     const summary = heading.find(field => field.tag === 'summary')?.text;
-    return summary || heading.find(field => field.tag === 'section')?.text || null;
+    return (summary || heading.find(field => field.tag === 'section')?.text)?.replace(/\n+/g, ' ') || null;
   }
 
   function trailingDocumentation(end) {

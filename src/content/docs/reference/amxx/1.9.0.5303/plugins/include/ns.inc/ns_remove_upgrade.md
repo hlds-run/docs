@@ -40,7 +40,10 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/ns.inc line 682](../../../../
 
 ## Return value
 
-2 for upgrade removed from player's bought and active list. 1 for upgrade removed from player's bought list only. 3 for upgrade removed from player's active list only (shouldn't happen, just incase.) 0 for the player didn't have the upgrade in either list.
+2 for upgrade removed from player's bought and active list.<br />
+1 for upgrade removed from player's bought list only.<br />
+3 for upgrade removed from player's active list only (shouldn't happen, just incase.)<br />
+0 for the player didn't have the upgrade in either list.
 
 ## Notes
 

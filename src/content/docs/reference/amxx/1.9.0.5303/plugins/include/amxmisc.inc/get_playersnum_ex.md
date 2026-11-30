@@ -35,7 +35,17 @@ AMX Mod X 1.9.0.5303 · stock · [plugins/include/amxmisc.inc line 894](../../..
 
 ## Parameters
 
-- `flags` — Optional filtering flags (enum GetPlayersFlags); valid flags are: GetPlayers_None - No filter (Default) GetPlayers_ExcludeDead - do not include dead clients GetPlayers_ExcludeAlive - do not include alive clients GetPlayers_ExcludeBots - do not include bots GetPlayers_ExcludeHuman - do not include human clients GetPlayers_MatchTeam - match with team GetPlayers_MatchNameSubstring - match with part of name GetPlayers_CaseInsensitive - match case insensitive GetPlayers_ExcludeHLTV - do not include HLTV proxies GetPlayers_IncludeConnecting - include connecting clients
+- `flags` — Optional filtering flags (enum GetPlayersFlags); valid flags are:<br />
+  GetPlayers_None - No filter (Default)<br />
+  GetPlayers_ExcludeDead - do not include dead clients<br />
+  GetPlayers_ExcludeAlive - do not include alive clients<br />
+  GetPlayers_ExcludeBots - do not include bots<br />
+  GetPlayers_ExcludeHuman - do not include human clients<br />
+  GetPlayers_MatchTeam - match with team<br />
+  GetPlayers_MatchNameSubstring - match with part of name<br />
+  GetPlayers_CaseInsensitive - match case insensitive<br />
+  GetPlayers_ExcludeHLTV - do not include HLTV proxies<br />
+  GetPlayers_IncludeConnecting - include connecting clients
 - `team` — String to match against if the GetPlayers_MatchTeam or GetPlayers_MatchNameSubstring flag is specified
 
 ## Return value

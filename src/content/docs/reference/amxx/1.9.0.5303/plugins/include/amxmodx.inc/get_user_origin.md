@@ -37,7 +37,12 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 1236](../../
 
 - `index` — Client index
 - `origin` — Array to store origin in
-- `mode` — What type of origin to retrieve: Origin_Client - current position Origin_Eyes - position of eyes (and weapon) Origin_AimEndClient - aim end position from client position Origin_AimEndEyes - aim end position from eyes (hit point for weapon) Origin_CS_LastBullet - position of last bullet hit (only for Counter-Strike)
+- `mode` — What type of origin to retrieve:<br />
+  Origin_Client - current position<br />
+  Origin_Eyes - position of eyes (and weapon)<br />
+  Origin_AimEndClient - aim end position from client position<br />
+  Origin_AimEndEyes - aim end position from eyes (hit point for weapon)<br />
+  Origin_CS_LastBullet - position of last bullet hit (only for Counter-Strike)
 
 ## Return value
 

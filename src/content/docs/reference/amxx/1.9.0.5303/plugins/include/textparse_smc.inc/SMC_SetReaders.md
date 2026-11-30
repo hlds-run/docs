@@ -42,11 +42,19 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/textparse_smc.inc line 224](.
 
 ## Return value
 
-An SMCResult action to take. public SMCResult:OnNewSection(SMCParser:handle, const name[], any:data) KeyValue: Called when the parser finds a new key/value pair.
+An SMCResult action to take.
+
+public SMCResult:OnNewSection(SMCParser:handle, const name[], any:data)
+
+KeyValue:<br />
+Called when the parser finds a new key/value pair.
 
 ## Notes
 
 - Enclosing quotes are always stripped.
-- Below is the prototype of callbacks: - NewSection: Called when the parser finds a new section or sub-section.
+- Below is the prototype of callbacks:
+
+  NewSection:<br />
+  Called when the parser finds a new section or sub-section.
 
 [API reference overview](../../../../../../)

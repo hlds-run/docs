@@ -39,6 +39,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/fakemeta.inc line 80](../../.
 
 ## Return value
 
-0 on invalid entity 1 on entity is valid 2 on entity is valid and it has private data (safe to use pdata natives on).
+0 on invalid entity<br />
+1 on entity is valid<br />
+2 on entity is valid and it has private data (safe to use pdata natives on).
 
 [API reference overview](../../../../../../)

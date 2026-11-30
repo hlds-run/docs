@@ -21,7 +21,9 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [newmenus.inc](../) / menu_addblank
 
-Adds a blank line to a menu. When using slot=1 this might break your menu. To achieve this functionality menu_addblank2 should be used.
+Adds a blank line to a menu.
+
+When using slot=1 this might break your menu. To achieve this functionality menu_addblank2 should be used.
 
 ## Declaration
 
@@ -36,7 +38,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/newmenus.inc line 307](../../
 ## Parameters
 
 - `menu` — Menu resource identifier.
-- `slot` — 1 (default) if the line should shift the numbering down. 0 if the line should be a visual shift only.
+- `slot` — 1 (default) if the line should shift the numbering down.<br />
+  0 if the line should be a visual shift only.
 
 ## Return value
 

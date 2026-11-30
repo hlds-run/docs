@@ -46,7 +46,17 @@ No return value.
 ## Notes
 
 - For a list of possible weapon ids see the CSW_* constants in amxconst.inc
-- Some weapons share ammo types and therefore ammo backpack pools. List of ammo types: ammo_338magnum  - awp ammo_762nato    - scout, ak47, g3sg1 ammo_556natobox - m249 ammo_556nato    - famas, m4a1, aug, sg550, galil, sg552 ammo_buckshot   - m3, xm1014 ammo_45acp      - usp, ump45, mac10 ammo_57mm       - fiveseven, p90 ammo_50ae       - deagle ammo_357sig     - p228 ammo_9mm        - glock, mp5, tmp, elites /               - hegrenade /               - flashbang /               - smokegrenade
+- Some weapons share ammo types and therefore ammo backpack pools. List of ammo types:<br />
+  ammo_338magnum  - awp<br />
+  ammo_762nato    - scout, ak47, g3sg1<br />
+  ammo_556natobox - m249<br />
+  ammo_556nato    - famas, m4a1, aug, sg550, galil, sg552<br />
+  ammo_buckshot   - m3, xm1014<br />
+  ammo_45acp      - usp, ump45, mac10<br />
+  ammo_57mm       - fiveseven, p90<br />
+  ammo_50ae       - deagle<br />
+  ammo_357sig     - p228<br />
+  ammo_9mm        - glock, mp5, tmp, elites /               - hegrenade /               - flashbang /               - smokegrenade
 
 ## Errors
 

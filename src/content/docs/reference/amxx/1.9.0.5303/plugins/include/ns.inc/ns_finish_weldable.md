@@ -10,7 +10,7 @@ sidebar:
     title: "Native · ns.inc:627"
     aria-label: "ns_finish_weldable (Native)"
     data-symbol-location: "ns.inc:627"
-    data-symbol-summary: "Forces the weldable to trigger Passing an index other than a weldable will have undefined results! - NS renames func_weldable to avhweldable at map load. - Note: This calls a private NS function! Be careful when using this!"
+    data-symbol-summary: "Forces the weldable to trigger Passing an index other than a weldable will have undefined results! NS renames func_weldable to avhweldable at map load. Note: This calls a private NS function! Be careful when using this!"
 head:
   - tag: meta
     attrs:
@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [ns.inc](../) / ns_finish_weldable
 
-Forces the weldable to trigger Passing an index other than a weldable will have undefined results! - NS renames func_weldable to avhweldable at map load. - Note: This calls a private NS function! Be careful when using this!
+Forces the weldable to trigger Passing an index other than a weldable will have undefined results! NS renames func_weldable to avhweldable at map load. Note: This calls a private NS function! Be careful when using this!
 
 ## Declaration
 
