@@ -2,9 +2,11 @@
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
 import PageDiscussion from './PageDiscussion.astro';
 const { id, entry } = Astro.locals.starlightRoute;
-const term = entry.data.discussion ?? `docs/${id}`;
+const mode = Astro.locals.starlightViewModes.modes.find(({ isCurrent }) => isCurrent)?.name;
+const discussionId = mode === 'zen-mode' ? id.replace(/^zen-mode\//, '') : id;
+const term = entry.data.discussion ?? `docs/${discussionId}`;
 ---
-{id && id !== 'index' && entry.id !== '404' && <PageDiscussion {term} />}
+{mode !== 'presentation-mode' && discussionId && discussionId !== 'index' && entry.id !== '404' && <PageDiscussion {term} />}
 <DefaultFooter />
 <nav aria-label="Community">
   <a href="https://hlds.run/">HLDS.run community</a>

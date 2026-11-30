@@ -1,8 +1,10 @@
 ---
 import DefaultSearch from '@astrojs/starlight/components/Search.astro';
+import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
 ---
 
 <DefaultSearch {...Astro.props} />
+<ViewModesSearch />
 {!import.meta.env.DEV && (
   <template id="search-examples">
     <div class="search-examples">
