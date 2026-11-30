@@ -1,0 +1,385 @@
+@page {
+  size: A4;
+  margin: 17mm 15mm 16mm;
+  @top-left {
+    content: "HLDS.run Docs";
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+  }
+  font-family: "Book Sans", sans-serif;
+  font-size: 7.5pt;
+  color: #5d6570;
+}
+:root {
+  --ink: #1b1d21;
+  --muted: #5d6570;
+  --accent: #0b5cad;
+  --border: #d8dde4;
+  --soft: #f5f7fa;
+  --code: #f6f8fb;
+  --warn: #b45309;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  font-family:
+    "Book Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.5;
+  color: var(--ink);
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 1px;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.22;
+  margin: 1.2em 0 0.45em;
+  break-after: avoid;
+  color: #111318;
+}
+h1 {
+  font-size: 24pt;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: 15pt;
+}
+h3 {
+  font-size: 12.5pt;
+}
+h4 {
+  font-size: 11pt;
+}
+h5 {
+  font-size: 10pt;
+}
+h6 {
+  font-size: 9.6pt;
+}
+p {
+  margin: 0.45em 0;
+}
+ul,
+ol {
+  margin: 0.45em 0 0.7em;
+  padding-inline-start: 1.35em;
+}
+li {
+  margin: 0.16em 0;
+}
+li > p {
+  margin: 0.1em 0;
+}
+code,
+kbd,
+samp {
+  font-family: "Book Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+}
+:not(pre) > code {
+  padding: 0.08em 0.28em;
+  border: 1px solid #e3e7ed;
+  border-radius: 3px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+blockquote {
+  margin: 0.8em 0;
+  padding: 0.45em 0.8em;
+  border-inline-start: 3px solid var(--border);
+  color: var(--muted);
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.2em 0;
+}
+.book-cover {
+  min-height: 245mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  break-after: page;
+  padding: 10mm 0;
+}
+.cover-logo {
+  width: 74px;
+  height: 74px;
+  margin-bottom: 18mm;
+}
+.book-cover h1 {
+  font-size: 42pt;
+  margin: 0 0 0.1em;
+}
+.cover-description {
+  max-width: 120mm;
+  font-size: 12pt;
+  margin: 0 0 16mm;
+}
+.cover-meta {
+  display: grid;
+  gap: 0.45em;
+  font-size: 9pt;
+  margin: 0;
+}
+.cover-meta div {
+  display: grid;
+  grid-template-columns: 24mm 1fr;
+  gap: 1em;
+}
+.cover-meta dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.cover-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.book-toc {
+  break-before: page;
+}
+.toc-part {
+  margin: 1.4em 0 0.4em;
+  padding-bottom: 0.18em;
+  border-bottom: 2px solid var(--ink);
+  font-size: 15pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+.toc-part a {
+  color: inherit;
+  text-decoration: none;
+}
+.toc-release {
+  margin: 1.1em 0 0.3em;
+  font-size: 12pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+.toc-module {
+  margin: 0.8em 0 0.2em;
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: #303640;
+  break-after: avoid;
+}
+.toc-list,
+.toc-symbols {
+  margin: 0.2em 0 0.5em;
+  padding-inline-start: 1.15em;
+  font-size: 8.4pt;
+  line-height: 1.35;
+}
+.toc-symbols {
+  column-count: 2;
+  column-gap: 8mm;
+}
+.toc-symbols li {
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+}
+.book-part {
+  break-before: page;
+  min-height: 220mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.book-part .part-kicker {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.book-part h1 {
+  font-size: 32pt;
+  margin: 0.1em 0;
+}
+.book-part p {
+  max-width: 145mm;
+  font-size: 12pt;
+  color: var(--muted);
+}
+.book-page {
+  margin-top: 1.6em;
+}
+.book-page--guide,
+.book-page--overview,
+.book-page--release,
+.book-page--include,
+.book-module {
+  break-before: page;
+}
+.book-module {
+  margin-top: 1.2em;
+}
+.book-module h3 {
+  margin-bottom: 0.15em;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25em;
+}
+.book-module-note {
+  color: var(--muted);
+  font-size: 8.5pt;
+  margin-top: 0.2em;
+}
+.book-page-title {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3em;
+  margin-top: 0;
+}
+.book-page-link {
+  margin-top: 1.6em;
+  padding-top: 0.6em;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 8pt;
+}
+.sl-heading-wrapper {
+  break-after: avoid;
+}
+.expressive-code {
+  margin: 0.8em 0;
+  break-inside: auto;
+}
+.expressive-code .frame {
+  position: relative;
+  border: 1px solid #e1e6ed;
+  border-radius: 4px;
+  background: var(--code);
+}
+.expressive-code figcaption,
+.expressive-code .copy,
+.expressive-code .gutter {
+  display: none !important;
+}
+.expressive-code pre {
+  margin: 0;
+  padding: 7px 9px;
+  background: var(--code);
+  font-family: "Book Mono", ui-monospace, monospace;
+  font-size: 7.8pt;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  tab-size: 4;
+}
+.expressive-code pre code {
+  font-family: inherit;
+  font-size: inherit;
+}
+.expressive-code .ec-line {
+  min-height: 1.45em;
+  break-inside: avoid;
+}
+.expressive-code:not(:has(.ec-line:nth-child(16))) {
+  break-inside: avoid;
+}
+.expressive-code .ec-line .code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.expressive-code .ec-line .code span[style*="--1:"] {
+  color: var(--1);
+  font-style: var(--1fs, normal);
+  font-weight: var(--1fw, inherit);
+}
+.expressive-code .ec-line .code .indent {
+  white-space: pre;
+}
+.sl-markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8em 0 1em;
+  font-size: 8pt;
+  line-height: 1.38;
+  table-layout: fixed;
+  break-inside: auto;
+}
+.sl-markdown-content th,
+.sl-markdown-content td {
+  border: 1px solid var(--border);
+  padding: 3px 5px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sl-markdown-content table:not(:has(tbody tr:nth-child(9))) {
+  break-inside: avoid;
+}
+.sl-markdown-content thead {
+  display: table-header-group;
+}
+.sl-markdown-content th {
+  background: #eef2f7;
+  font-weight: 700;
+}
+.sl-markdown-content tr {
+  break-inside: avoid;
+}
+.starlight-aside {
+  margin: 0.9em 0;
+  padding: 0.55em 0.8em;
+  border: 1px solid #f0cf9b;
+  border-inline-start: 4px solid var(--warn);
+  background: #fffaf0;
+  break-inside: avoid;
+}
+.starlight-aside__title {
+  margin: 0 0 0.25em;
+  font-weight: 700;
+  color: #7c3e05;
+}
+.starlight-aside__title svg {
+  display: none;
+}
+.starlight-aside__content > *:first-child {
+  margin-top: 0;
+}
+.starlight-aside__content > *:last-child {
+  margin-bottom: 0;
+}
+.book-tabs {
+  margin: 0.8em 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5em 0.7em;
+  break-inside: auto;
+}
+.book-tab-label {
+  break-after: avoid;
+  margin: 0.5em 0 0.2em;
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.sl-anchor-icon,
+.sr-only {
+  display: none !important;
+}

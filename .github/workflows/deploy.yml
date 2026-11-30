@@ -20,11 +20,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install, build, and upload the site
-        uses: withastro/action@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
         with:
-          # Cached Markdown can refer to styles from an earlier renderer configuration.
-          cache-dir: node_modules/.astro/assets
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium for the book export
+        run: npx playwright install --with-deps chromium
+      - name: Generate API, build Astro, export PDF, and check links
+        run: npm run build:book
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
 
   deploy:
     needs: build
