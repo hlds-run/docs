@@ -13,6 +13,24 @@ import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
   import { symbolKinds } from '../../scripts/symbol-kinds.mjs';
 
   const sidebar = document.getElementById('starlight__sidebar');
+  const currentSymbol = sidebar?.querySelector<HTMLAnchorElement>('a[data-symbol-kind][aria-current="page"]');
+  if (sidebar && currentSymbol) {
+    const revealCurrentSymbol = () => {
+      for (let group = currentSymbol.closest('details'); group; group = group.parentElement?.closest('details') ?? null) {
+        group.open = true;
+      }
+      const pane = sidebar.getBoundingClientRect();
+      const symbol = currentSymbol.getBoundingClientRect();
+      if (symbol.top < pane.top || symbol.bottom > pane.bottom) {
+        sidebar.scrollTop += (symbol.top + symbol.bottom - pane.top - pane.bottom) / 2;
+      }
+    };
+    if (matchMedia('(min-width: 50rem)').matches) revealCurrentSymbol();
+    sidebar.addEventListener('toggle', event => {
+      if (event.newState === 'open') revealCurrentSymbol();
+    });
+  }
+
   const preview = document.getElementById('sidebar-symbol-preview');
   if (sidebar && preview && typeof preview.showPopover === 'function') {
     const name = preview.querySelector<HTMLElement>('[data-name]')!;
