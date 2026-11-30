@@ -202,7 +202,7 @@ function renderGroup(group, entries) {
       code(name),
       declaration ? code(declaration) : '—',
       (entry.deprecation ? '<strong>Deprecated.</strong> ' : '') +
-        (memberSummary && memberSummary !== summary ? escapeText(memberSummary) : ''),
+        (memberSummary && memberSummary !== inlineText(summary) ? escapeText(memberSummary) : ''),
       link(sourceLinks(entry, relative).viewer, 'L' + member.line),
     ], ` id="${anchor}" data-pagefind-title="${escapeAttribute(name + ' · ' + symbolKinds[entry.kind].label)}"`);
   });
@@ -215,6 +215,7 @@ function renderGroup(group, entries) {
     '## Declaration', '',
     ...(members.length ? table(['Member', 'Declaration', 'Description', 'Source'], rows, ' class="api-table"') : []),
     ...(!members.length && rootDeclaration ? [...declarationFence(rootDeclaration.signature, sdk), ''] : []),
+    ...(group.examples ? ['', '## Examples', '', ...declarationFence(group.examples, sdk), ''] : []),
   ]);
   return { id, title, kind, summary, count: members.length };
 }

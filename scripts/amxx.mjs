@@ -81,7 +81,7 @@ function docFieldText(parts) {
   return text.trim();
 }
 
-function docsFields(comment) {
+function docsFields(comment, { includeParts = false } = {}) {
   const fields = [{ tag: 'summary', parts: [] }];
   for (const raw of (comment ?? '').replace(/^\/\*\*|\*\/$/g, '').split('\n')) {
     const line = raw.replace(/^\s*\*[ \t]?/, '').trimEnd();
@@ -90,7 +90,7 @@ function docsFields(comment) {
     const text = match ? line.slice(match[0].length) : line.trimStart();
     fields.at(-1).parts.push({ text, indent: line.length - text.length });
   }
-  return fields.map(({ tag, parts }) => ({ tag, text: docFieldText(parts) }));
+  return fields.map(({ tag, parts }) => ({ tag, text: docFieldText(parts), ...(includeParts ? { parts } : {}) }));
 }
 
 export function parseSource(source, path, firstLine = 1) {
@@ -114,14 +114,34 @@ export function parseSource(source, path, firstLine = 1) {
     return gap.replace(pragmaPattern, '').trim() ? [] : docsFields(previous.text);
   }
 
-  function blockHeading(offset) {
+  function blockField(offset) {
     const previous = comments.findLast(comment => comment.end <= offset);
     if (!previous?.text.startsWith('/*') || source.slice(previous.end, offset).trim()) return null;
     const lineStart = source.lastIndexOf('\n', previous.start - 1) + 1;
     if (source.slice(lineStart, previous.start).trim()) return null;
-    const heading = docsFields(previous.text.replace(/^\/\*(?!\*)/, '/**'));
-    const summary = heading.find(field => field.tag === 'summary')?.text;
-    return (summary || heading.find(field => field.tag === 'section')?.text)?.replace(/\n+/g, ' ') || null;
+    const fields = docsFields(previous.text.replace(/^\/\*(?!\*)/, '/**'), { includeParts: true });
+    return fields.find(field => field.tag === 'summary' && field.text) ?? fields.find(field => field.tag === 'section');
+  }
+
+  function blockHeading(offset) {
+    return blockField(offset)?.text.replace(/\n+/g, ' ') || null;
+  }
+
+  function macroHeading(offset) {
+    const field = blockField(offset);
+    if (!field?.text) return null;
+    // An explicit example section that starts with an array assignment contains
+    // line-oriented snippets. Keep their indentation and blank lines as written.
+    const exampleStart = field.parts.findIndex(({ text }, index) =>
+      /^Examples?:$/i.test(text) && /^\w+\[\][ \t]*=/.test(field.parts.slice(index + 1).find(part => part.text)?.text ?? ''));
+    const prose = exampleStart === -1 ? field.text : docFieldText(field.parts.slice(0, exampleStart));
+    const examples = exampleStart === -1 ? undefined : field.parts.slice(exampleStart + 1)
+      .map(({ text, indent }) => text ? ' '.repeat(indent) + text : '').join('\n').trim();
+    const routeTitle = field.text.replace(/\n+/g, ' ').split(/\.\s/)[0];
+    const [firstParagraph, ...paragraphs] = prose.split('\n\n');
+    const title = examples ? firstParagraph.split(/\.\s/)[0] : routeTitle;
+    const documentation = title === firstParagraph && paragraphs.length ? paragraphs.join('\n\n') : prose;
+    return { documentation, examples, routeTitle, title, sourceText: field.text };
   }
 
   function trailingDocumentation(end) {
@@ -231,7 +251,7 @@ export function parseSource(source, path, firstLine = 1) {
       const gap = source.slice(previousMacroEnd, start);
       const lineTail = gap.indexOf('\n');
       const continues = lineTail >= 0 && /^[ \t]*$/.test(gap.slice(lineTail + 1));
-      if (!continues || !macroBlocks.length) macroBlocks.push({ heading: blockHeading(start), entries: [] });
+      if (!continues || !macroBlocks.length) macroBlocks.push({ heading: macroHeading(start), entries: [] });
       macroBlocks.at(-1).entries.push(entry);
       previousMacroEnd = end;
     }
@@ -246,11 +266,15 @@ export function parseSource(source, path, firstLine = 1) {
     }
     if (!heading && !prefix) continue;
     const line = entries[0].location.line;
-    const title = heading?.split(/\.\s/)[0] || prefix.slice(0, -1) + ' macros';
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-    const group = { id: 'macros-' + (slug || 'group') + '-L' + line, title, documentation: heading, kind: 'macro', line,
+    const title = heading?.title || prefix.slice(0, -1) + ' macros';
+    const slug = (heading?.routeTitle || title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+    const group = { id: 'macros-' + (slug || 'group') + '-L' + line, title, documentation: heading?.documentation ?? null,
+      examples: heading?.examples, kind: 'macro', line,
       endLine: entries.at(-1).location.line + entries.at(-1).signature.split('\n').length - 1 };
-    for (const entry of entries) entry.group = group;
+    for (const entry of entries) {
+      if (heading?.examples && entry.documentation === heading.sourceText) entry.documentation = group.documentation;
+      entry.group = group;
+    }
   }
 
   let depth = 0;

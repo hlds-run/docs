@@ -57,6 +57,17 @@ native example(flags, value);`, 'sample.inc', 1);
   ]);
 });
 
+test('macro groups preserve paragraphs and examples without changing their route', () => {
+  const entry = extract().find(record => record.name === 'LTRIM_LEFT');
+  assert.equal(entry.group.id, 'macros-below-are-the-trim-flags-for-strtok2-you-can-specify-how-the-L67');
+  assert.equal(entry.group.title, 'Below are the trim flags for strtok2');
+  assert.match(entry.group.documentation, /right side\.\n\nThe defines TRIM_INNER/);
+  assert.doesNotMatch(entry.group.documentation, /Examples:|str1\[\]/);
+  assert.match(entry.group.examples, /^str1\[\] = "  This is  \*  some text  "\nstrtok2\(/);
+  assert.match(entry.group.examples, /\n left will be [^\n]+\n\nstr2\[\]/);
+  assert.equal(entry.documentation, entry.group.documentation);
+});
+
 test('indexes declarations from all pinned includes', () => {
   const diagnostics = [];
   const records = extract({ report: message => diagnostics.push(message) });
