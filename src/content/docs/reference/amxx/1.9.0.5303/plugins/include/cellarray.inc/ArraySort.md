@@ -46,8 +46,18 @@ No return value.
 
 ## Notes
 
-- The function is called in the following manner: public MySortFunc(Array:array, item1, item2, const data[], data_size) array           - Array handle in its current un-sorted state item1, item2    - Current item pair being compared data[]          - Extra data array passed to the sort func data_size       - Size of extra data
-- The comparison function should return: -1 if item1 should go before item2 0 if item1 and item2 are equal 1 if item1 should go after item2
+- The function is called in the following manner:
+
+  public MySortFunc(Array:array, item1, item2, const data[], data_size)
+
+  array           - Array handle in its current un-sorted state<br />
+  item1, item2    - Current item pair being compared<br />
+  data[]          - Extra data array passed to the sort func<br />
+  data_size       - Size of extra data
+- The comparison function should return:<br />
+  -1 if item1 should go before item2<br />
+  0 if item1 and item2 are equal<br />
+  1 if item1 should go after item2
 - All parameters after item2 are optional and do not need to be specified and used.
 - Unlike the sorting.inc version, the array passed to the callback is not in mid-sorted state.
 

@@ -46,7 +46,12 @@ If no extra arguments are passed, returns an integer value.
 ## Notes
 
 - A successful query starts at the first result, so you should not call SQL_NextRow() first.
-- Example how to get different types of values: new num = SQL_ReadResult(query, 0) new Float:num2 new string[32] SQL_ReadResult(query, 1, num2) SQL_ReadResult(query, 2, string, charsmax(string))
+- Example how to get different types of values:<br />
+  new num = SQL_ReadResult(query, 0)<br />
+  new Float:num2<br />
+  new string[32]<br />
+  SQL_ReadResult(query, 1, num2)<br />
+  SQL_ReadResult(query, 2, string, charsmax(string))
 
 ## Errors
 

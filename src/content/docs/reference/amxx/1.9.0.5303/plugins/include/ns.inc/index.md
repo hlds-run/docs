@@ -23,8 +23,8 @@ slug: reference/amxx/1.9.0.5303/plugins/include/ns.inc
 <tr><td><a href="./ns_add_weld_done/"><code>ns_add_weld_done</code></a></td><td>Adds to the total time this func_weldable has been welded.  Returns the new value. Note this native clamps the low value to 0.0</td></tr>
 <tr><td><a href="./ns_add_weld_time/"><code>ns_add_weld_time</code></a></td><td>Adds to the weldable's time required to open. Returns the new required time on success. Note this native clamps the low value to 0.</td></tr>
 <tr><td><a href="./ns_build_structure/"><code>ns_build_structure</code></a></td><td>Forces the structure to fully build Removes the ghost state from marine structures. Do not use this on hives! It wont work.</td></tr>
-<tr><td><a href="./ns_create_ps/"><code>ns_create_ps</code></a></td><td>Particle system natives - The particle system emulates a map-based custom particle system. Familiarity with the keyvalues from the map-based particle systems is recommended! You will be lost otherwise! - prsearle's NSPEdit is also recommended for designing the systems: http://homepage.ntlworld.com/pr.searle/NSPSEdit/NSPSEdit.html</td></tr>
-<tr><td><a href="./ns_finish_weldable/"><code>ns_finish_weldable</code></a></td><td>Forces the weldable to trigger Passing an index other than a weldable will have undefined results! - NS renames func_weldable to avhweldable at map load. - Note: This calls a private NS function! Be careful when using this!</td></tr>
+<tr><td><a href="./ns_create_ps/"><code>ns_create_ps</code></a></td><td>Particle system natives The particle system emulates a map-based custom particle system. Familiarity with the keyvalues from the map-based particle systems is recommended! You will be lost otherwise! prsearle's NSPEdit is also recommended for designing the systems: http://homepage.ntlworld.com/pr.searle/NSPSEdit/NSPSEdit.html</td></tr>
+<tr><td><a href="./ns_finish_weldable/"><code>ns_finish_weldable</code></a></td><td>Forces the weldable to trigger Passing an index other than a weldable will have undefined results! NS renames func_weldable to avhweldable at map load. Note: This calls a private NS function! Be careful when using this!</td></tr>
 <tr><td><a href="./ns_fire_ps/"><code>ns_fire_ps</code></a></td><td>Draws a particle system at the given origin (and angles) Flags are the FEV_* defines from hlsdk_const.inc Only use handles returned by ns_spawn_ps or ns_get_ps_id here!</td></tr>
 <tr><td><a href="./ns_get_build/"><code>ns_get_build</code></a></td><td>Returns built/unbuilt structures. If: builtOnly is 1 (default): Only fully built structures are counted. builtOnly is 0: Any structure meeting the classname is counted. Number is 0 (default): The total number of matching structures is returned. Number is any other value: The index of the #th matching structure is returned.</td></tr>
 <tr><td><a href="./ns_get_class/"><code>ns_get_class</code></a></td><td>Returns the class of the player.  Look in the classes enum in ns_const.inc for the value's meaning.</td></tr>
@@ -35,7 +35,7 @@ slug: reference/amxx/1.9.0.5303/plugins/include/ns.inc
 <tr><td><a href="./ns_get_hive_ability/"><code>ns_get_hive_ability</code></a></td><td>Returns 1 if a player has the hive ability number. If ability is 0, it will return the number of active hives.</td></tr>
 <tr><td><a href="./ns_get_hive_trait/"><code>ns_get_hive_trait</code></a></td><td>Gets the trait type tied to the hive.  Look at the hivetrait enum for the values.</td></tr>
 <tr><td><a href="./ns_get_jpfuel/"><code>ns_get_jpfuel</code></a></td><td>Gets the player's jetpack fuel reserve.</td></tr>
-<tr><td><a href="./ns_get_locationname/"><code>ns_get_locationname</code></a></td><td>Returns the location name of the provided x/y position (z origin is ignored; can't have location over location) - Note that as of NS 3.2 beta 2, on the following maps the returned string should be passed through ns_lookup_title to be human readable: ns_bast, ns_hera, ns_nothing, ns_tanith, ns_nancy, ns_caged, ns_eclipse, ns_veil Passing the 5th parameter as non zero will auto look up the title if it exists.</td></tr>
+<tr><td><a href="./ns_get_locationname/"><code>ns_get_locationname</code></a></td><td>Returns the location name of the provided x/y position (z origin is ignored; can't have location over location) Note that as of NS 3.2 beta 2, on the following maps the returned string should be passed through ns_lookup_title to be human readable: ns_bast, ns_hera, ns_nothing, ns_tanith, ns_nancy, ns_caged, ns_eclipse, ns_veil Passing the 5th parameter as non zero will auto look up the title if it exists.</td></tr>
 <tr><td><a href="./ns_get_mask/"><code>ns_get_mask</code></a></td><td>Returns whether or not this mask is set from the entity's iuser4 field.  Use the "mask" enum for reference.</td></tr>
 <tr><td><a href="./ns_get_maxspeed/"><code>ns_get_maxspeed</code></a></td><td>Returns a client's maxspeed before the speed change modifier is factored in.</td></tr>
 <tr><td><a href="./ns_get_obs_energy/"><code>ns_get_obs_energy</code></a></td><td>Gets/sets/adds to the energy pool of this observatory.</td></tr>
@@ -60,7 +60,7 @@ slug: reference/amxx/1.9.0.5303/plugins/include/ns.inc
 <tr><td><a href="./ns_is_combat/"><code>ns_is_combat</code></a></td><td>Tell whether or not the map is combat.</td></tr>
 <tr><td><a href="./ns_lookup_title/"><code>ns_lookup_title</code></a></td><td>Looks up a key from titles.txt Returns -1 if the key is not found Otherwise it returns the length of the output</td></tr>
 <tr><td><a href="./ns_popup/"><code>ns_popup</code></a></td><td>Send an NS-style popup message.</td></tr>
-<tr><td><a href="./ns_recycle/"><code>ns_recycle</code></a></td><td>Forces the structure to begin recycling Passing an index other than a marine structure will have undefined results! - Note: This calls a private NS function! Be careful when using this!</td></tr>
+<tr><td><a href="./ns_recycle/"><code>ns_recycle</code></a></td><td>Forces the structure to begin recycling Passing an index other than a marine structure will have undefined results! Note: This calls a private NS function! Be careful when using this!</td></tr>
 <tr><td><a href="./ns_remove_upgrade/"><code>ns_remove_upgrade</code></a></td><td>Removes an upgrade from the player's bought and active upgrade lists. This will not refund the points spent on the upgrade, nor will it immediately strip the upgrade if the player is alive.  Rather, it will make it so the player no longer receives the upgrade on spawn.</td></tr>
 <tr><td><a href="./ns_round_in_progress/"><code>ns_round_in_progress</code></a></td><td>Whether or not there is a game in progress.</td></tr>
 <tr><td><a href="./ns_set_deaths/"><code>ns_set_deaths</code></a></td><td>Sets a player's death count.</td></tr>
@@ -81,14 +81,14 @@ slug: reference/amxx/1.9.0.5303/plugins/include/ns.inc
 <tr><td><a href="./ns_set_ps_genshape/"><code>ns_set_ps_genshape</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_genshape_params/"><code>ns_set_ps_genshape_params</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_max_alpha/"><code>ns_set_ps_max_alpha</code></a></td><td>—</td></tr>
-<tr><td><a href="./ns_set_ps_name/"><code>ns_set_ps_name</code></a></td><td>Sets the name of the particle system. - This is used for things like ns_get_ps_id() and through calling another particle system through the "ps_to_gen" field</td></tr>
+<tr><td><a href="./ns_set_ps_name/"><code>ns_set_ps_name</code></a></td><td>Sets the name of the particle system. This is used for things like ns_get_ps_id() and through calling another particle system through the "ps_to_gen" field</td></tr>
 <tr><td><a href="./ns_set_ps_numparticles/"><code>ns_set_ps_numparticles</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_particle_life/"><code>ns_set_ps_particle_life</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_rendermode/"><code>ns_set_ps_rendermode</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_scale/"><code>ns_set_ps_scale</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_size/"><code>ns_set_ps_size</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_spawn_flags/"><code>ns_set_ps_spawn_flags</code></a></td><td>—</td></tr>
-<tr><td><a href="./ns_set_ps_sprite/"><code>ns_set_ps_sprite</code></a></td><td>Sets the sprite to use for the particle system - You do NOT have to precache the sprite, BUT the sprite must obviously be on the client to display.</td></tr>
+<tr><td><a href="./ns_set_ps_sprite/"><code>ns_set_ps_sprite</code></a></td><td>Sets the sprite to use for the particle system You do NOT have to precache the sprite, BUT the sprite must obviously be on the client to display.</td></tr>
 <tr><td><a href="./ns_set_ps_spriteframes/"><code>ns_set_ps_spriteframes</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_sys_life/"><code>ns_set_ps_sys_life</code></a></td><td>—</td></tr>
 <tr><td><a href="./ns_set_ps_to_gen/"><code>ns_set_ps_to_gen</code></a></td><td>—</td></tr>

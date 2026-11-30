@@ -39,7 +39,11 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/regex.inc line 125](../../../
 - `ret` — Error code encountered, if applicable.
 - `error` — Error message encountered, if applicable.
 - `maxLen` — Maximum string length of the error buffer.
-- `flags` — General flags for the regular expression. i = Ignore case m = Multilines (affects ^ and $ so that they match the start/end of a line rather than matching the start/end of the string). s = Single line (affects . so that it matches any character, even new line characters). x = Pattern extension (ignore whitespace and # comments).
+- `flags` — General flags for the regular expression.<br />
+  i = Ignore case<br />
+  m = Multilines (affects ^ and $ so that they match the start/end of a line rather than matching the start/end of the string).<br />
+  s = Single line (affects . so that it matches any character, even new line characters).<br />
+  x = Pattern extension (ignore whitespace and # comments).
 
 ## Return value
 

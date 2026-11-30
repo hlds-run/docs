@@ -45,7 +45,12 @@ Touch forward id
 
 ## Notes
 
-- The function will be called in the following manner: public touch_handler(touched, toucher) touched    - Index of entity being touched toucher    - Index of entity touching
+- The function will be called in the following manner:
+
+  public touch_handler(touched, toucher)
+
+  touched    - Index of entity being touched<br />
+  toucher    - Index of entity touching
 - The callback should return PLUGIN_CONTINUE to ignore the touch, PLUGIN_HANDLED or higher to block it.
 - When returning PLUGIN_HANDLED from the callback, Engine will still fire other touch functions like the pfn_touch() forward before actually blocking the touch. To immediately block return PLUGIN_HANDLED_MAIN instead.
 

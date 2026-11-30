@@ -45,7 +45,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/string.inc line 466](../../..
 
 ## Return value
 
-Returns position of token in string if found, -1 if token was not found
+Returns position of token in string if found,<br />
+-1 if token was not found
 
 ## Notes
 

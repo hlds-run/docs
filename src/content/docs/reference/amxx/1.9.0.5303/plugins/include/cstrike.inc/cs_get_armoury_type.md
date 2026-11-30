@@ -44,7 +44,11 @@ Weapon id
 
 ## Notes
 
-- Not all weapon ids are supported by Counter-Strike, an armoury entity can not be a pistol, a knife or a bomb for exmaple. The full list is: CSW_SCOUT, CSW_HEGRENADE, CSW_XM1014, CSW_MAC10, CSW_AUG, CSW_SMOKEGRENADE, CSW_AWP, CSW_MP5NAVY, CSW_M249, CSW_M3, CSW_M4A1, CSW_TMP, CSW_G3SG1, CSW_VEST, CSW_VESTHELM, CSW_FLASHBANG, CSW_SG552, CSW_AK47, CSW_P90
+- Not all weapon ids are supported by Counter-Strike, an armoury entity can not be a pistol, a knife or a bomb for exmaple. The full list is:<br />
+  CSW_SCOUT, CSW_HEGRENADE, CSW_XM1014, CSW_MAC10, CSW_AUG,<br />
+  CSW_SMOKEGRENADE, CSW_AWP, CSW_MP5NAVY, CSW_M249, CSW_M3, CSW_M4A1,<br />
+  CSW_TMP, CSW_G3SG1, CSW_VEST, CSW_VESTHELM, CSW_FLASHBANG,<br />
+  CSW_SG552, CSW_AK47, CSW_P90
 
 ## Errors
 

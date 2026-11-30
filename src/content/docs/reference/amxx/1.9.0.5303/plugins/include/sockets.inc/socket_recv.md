@@ -41,7 +41,9 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/sockets.inc line 111](../../.
 
 ## Return value
 
-Amount of bytes received 0 if the peer closed the connection -1 on failure
+Amount of bytes received<br />
+0 if the peer closed the connection<br />
+-1 on failure
 
 ## Notes
 

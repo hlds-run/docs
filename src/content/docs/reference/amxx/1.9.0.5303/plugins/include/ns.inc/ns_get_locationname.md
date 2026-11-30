@@ -10,7 +10,7 @@ sidebar:
     title: "Native · ns.inc:594"
     aria-label: "ns_get_locationname (Native)"
     data-symbol-location: "ns.inc:594"
-    data-symbol-summary: "Returns the location name of the provided x/y position (z origin is ignored; can't have location over location) - Note that as of NS 3.2 beta 2, on the following maps the returned string should be passed through ns_lookup_title to be human readable: ns_bast, ns_hera, ns_nothing, ns_tanith, ns_nancy, ns_caged, ns_eclipse, ns_veil Passing the 5th parameter as non zero will auto look up the title if it exists."
+    data-symbol-summary: "Returns the location name of the provided x/y position (z origin is ignored; can't have location over location) Note that as of NS 3.2 beta 2, on the following maps the returned string should be passed through ns_lookup_title to be human readable: ns_bast, ns_hera, ns_nothing, ns_tanith, ns_nancy, ns_caged, ns_eclipse, ns_veil Passing the 5th parameter as non zero will auto look up the title if it exists."
 head:
   - tag: meta
     attrs:
@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [ns.inc](../) / ns_get_locationname
 
-Returns the location name of the provided x/y position (z origin is ignored; can't have location over location) - Note that as of NS 3.2 beta 2, on the following maps the returned string should be passed through ns_lookup_title to be human readable: ns_bast, ns_hera, ns_nothing, ns_tanith, ns_nancy, ns_caged, ns_eclipse, ns_veil Passing the 5th parameter as non zero will auto look up the title if it exists.
+Returns the location name of the provided x/y position (z origin is ignored; can't have location over location) Note that as of NS 3.2 beta 2, on the following maps the returned string should be passed through ns_lookup_title to be human readable: ns_bast, ns_hera, ns_nothing, ns_tanith, ns_nancy, ns_caged, ns_eclipse, ns_veil Passing the 5th parameter as non zero will auto look up the title if it exists.
 
 ## Declaration
 

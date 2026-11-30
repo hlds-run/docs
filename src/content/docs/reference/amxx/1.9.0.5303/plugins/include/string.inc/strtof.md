@@ -21,7 +21,13 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [string.inc](../) / strtof
 
-Parses the 'string' interpreting its content as an floating point number and returns its value as a float. The function also sets the value of 'endPos' to point to the position of the first character after the number. This is the same as C++ strtod function with a difference on second param. The function first discards as many whitespace characters as necessary until the first non-whitespace character is found. Then, starting from this character, takes as many characters as possible that are valid and interprets them as a numerical value. Finally, a position of the first character following the float representation in 'string' is stored in 'endPos'. If the first sequence of non-whitespace characters in 'string' is not a valid float number as defined above, or if no such sequence exists because either 'string' is empty or it contains only whitespace characters, no conversion is performed.
+Parses the 'string' interpreting its content as an floating point number and returns its value as a float. The function also sets the value of 'endPos' to point to the position of the first character after the number.
+
+This is the same as C++ strtod function with a difference on second param.
+
+The function first discards as many whitespace characters as necessary until the first non-whitespace character is found. Then, starting from this character, takes as many characters as possible that are valid and interprets them as a numerical value. Finally, a position of the first character following the float representation in 'string' is stored in 'endPos'.
+
+If the first sequence of non-whitespace characters in 'string' is not a valid float number as defined above, or if no such sequence exists because either 'string' is empty or it contains only whitespace characters, no conversion is performed.
 
 ## Declaration
 

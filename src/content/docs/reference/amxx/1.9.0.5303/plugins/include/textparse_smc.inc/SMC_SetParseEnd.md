@@ -44,7 +44,9 @@ No return value.
 
 ## Notes
 
-- Below is the prototype of callback: - Called when parsing is halted.
+- Below is the prototype of callback:
+
+  Called when parsing is halted.
 
 ## Errors
 

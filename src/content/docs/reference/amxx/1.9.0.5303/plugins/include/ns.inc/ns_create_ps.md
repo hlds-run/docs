@@ -10,7 +10,7 @@ sidebar:
     title: "Native · ns.inc:700"
     aria-label: "ns_create_ps (Native)"
     data-symbol-location: "ns.inc:700"
-    data-symbol-summary: "Particle system natives - The particle system emulates a map-based custom particle system. Familiarity with the keyvalues from the map-based particle systems is recommended! You will be lost otherwise! - prsearle's NSPEdit is also recommended for designing the systems: http://homepage.ntlworld.com/pr.searle/NSPSEdit/NSPSEdit.html"
+    data-symbol-summary: "Particle system natives The particle system emulates a map-based custom particle system. Familiarity with the keyvalues from the map-based particle systems is recommended! You will be lost otherwise! prsearle's NSPEdit is also recommended for designing the systems: http://homepage.ntlworld.com/pr.searle/NSPSEdit/NSPSEdit.html"
 head:
   - tag: meta
     attrs:
@@ -21,7 +21,11 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [ns.inc](../) / ns_create_ps
 
-Particle system natives - The particle system emulates a map-based custom particle system. Familiarity with the keyvalues from the map-based particle systems is recommended! You will be lost otherwise! - prsearle's NSPEdit is also recommended for designing the systems: http://homepage.ntlworld.com/pr.searle/NSPSEdit/NSPSEdit.html
+Particle system natives
+
+The particle system emulates a map-based custom particle system. Familiarity with the keyvalues from the map-based particle systems is recommended! You will be lost otherwise!
+
+prsearle's NSPEdit is also recommended for designing the systems: http://homepage.ntlworld.com/pr.searle/NSPSEdit/NSPSEdit.html
 
 ## Declaration
 

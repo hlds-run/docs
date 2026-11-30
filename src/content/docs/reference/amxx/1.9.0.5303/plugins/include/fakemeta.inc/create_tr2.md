@@ -21,7 +21,9 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [fakemeta.inc](../) / create_tr2
 
-Creates a traceresult handle.  This value should never be altered. The handle can be used in get/set_tr2 and various traceresult engine functions. NOTE: You must call free_tr2() on every handle made with create_tr2().
+Creates a traceresult handle.  This value should never be altered. The handle can be used in get/set_tr2 and various traceresult engine functions.
+
+NOTE: You must call free_tr2() on every handle made with create_tr2().
 
 ## Declaration
 

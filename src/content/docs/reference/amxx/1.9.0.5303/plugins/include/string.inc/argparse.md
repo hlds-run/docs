@@ -47,7 +47,8 @@ If no argument was found, -1 is returned. Otherwise, the index to the next posit
 ## Notes
 
 - Only available in 1.8.3 and above.
-- You can use argparse() to break a string into all of its arguments: new arg[N], pos; while (true) { pos = argparse(string, pos, arg, sizeof(arg) - 1); if (pos == -1) break; }
+- You can use argparse() to break a string into all of its arguments: new arg[N], pos; while (true) {<br />
+  pos = argparse(string, pos, arg, sizeof(arg) - 1); if (pos == -1) break; }
 - All initial whitespace is removed. Remaining characters are read until an argument separator is encountered. A separator is any whitespace not inside a double-quotation pair (i.e. "x b" is one argument). If only one quotation mark appears, argparse() acts as if one existed at the end of the string. Quotation marks are never written back, and do not act as separators. For example, "a""b""c" will return "abc". An empty quote pair ("") will count as an argument containing no characters.
 - argparse() will write an empty string to argbuffer if no argument is found.
 

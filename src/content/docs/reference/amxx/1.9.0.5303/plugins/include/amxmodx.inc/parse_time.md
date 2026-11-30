@@ -45,7 +45,8 @@ Unix time stamp
 
 ## Notes
 
-- Uses the strptime C function. For a list of valid format parameters, see: http://www.cplusplus.com/reference/ctime/strftime/ An example for a input/format combination would be: Input: "10:32:54 04/02/2013"  Format: "%H:%M:%S %m:%d:%Y"
+- Uses the strptime C function. For a list of valid format parameters, see: http://www.cplusplus.com/reference/ctime/strftime/ An example for a input/format combination would be:<br />
+  Input: "10:32:54 04/02/2013"  Format: "%H:%M:%S %m:%d:%Y"
 - Information missing from the input will be filled with the current time and date.
 
 ## Errors

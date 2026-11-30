@@ -36,11 +36,17 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/engine.inc line 1177](../../.
 ## Parameters
 
 - `type` — Entry to retrieve from
-- `...` — Depending on the entry type a different number of additional parameters should be provided: int      - Returns the entry integer value directly, no additional parameters required float    - Stores the entry float value into the variable provided as the second parameter vector   - Copies the entry vector to the Float:array[3] provided in the second parameter
+- `...` — Depending on the entry type a different number of additional parameters should be provided:<br />
+  int      - Returns the entry integer value directly, no additional parameters required<br />
+  float    - Stores the entry float value into the variable provided as the second parameter<br />
+  vector   - Copies the entry vector to the Float:array[3] provided in the second parameter
 
 ## Return value
 
-Changes depending on the entry type: int      - Returns the entry integer value float    - Returns 1 vector   - Returns 1
+Changes depending on the entry type:<br />
+int      - Returns the entry integer value<br />
+float    - Returns 1<br />
+vector   - Returns 1
 
 ## Notes
 

@@ -36,15 +36,22 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/engine.inc line 52](../../../
 ## Parameters
 
 - `type` — Result to retrieve
-- `...` — Depending on the result type a different number of additional parameters should be provided: int      - Returns the result integer value directly, no additional parameters required float    - Stores the result float value into the variable provided as the second parameter vector   - Copies the result vector to the Float:array[3] provided in the second parameter
+- `...` — Depending on the result type a different number of additional parameters should be provided:<br />
+  int      - Returns the result integer value directly, no additional parameters required<br />
+  float    - Stores the result float value into the variable provided as the second parameter<br />
+  vector   - Copies the result vector to the Float:array[3] provided in the second parameter
 
 ## Return value
 
-Changes depending on the result type: int      - Returns the result integer value float    - Returns 1 vector   - Returns 1
+Changes depending on the result type:<br />
+int      - Returns the result integer value<br />
+float    - Returns 1<br />
+vector   - Returns 1
 
 ## Notes
 
 - For a list of trace results available see the TR_* constants in engine_const.inc.
-- Usage examples: value = traceresult(TR_AllSolid); traceresult(TR_Fraction, floatvalue); traceresult(TR_EndPos, vector);
+- Usage examples:<br />
+  value = traceresult(TR_AllSolid); traceresult(TR_Fraction, floatvalue); traceresult(TR_EndPos, vector);
 
 [API reference overview](../../../../../../)

@@ -21,7 +21,19 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [regex.inc](../) / regex_replace
 
-Perform a regular expression search and replace. An optional parameter, flags, allows you to specify options on how the replacement is performed. Supported format specifiers for replace parameter: $number  : Substitutes the substring matched by group number. n must be an integer value designating a valid backreference, greater than 0, and of two digits at most. ${name}  : Substitutes the substring matched by the named group name (a maximum of 32 characters). $&amp;       : Substitutes a copy of the whole match. $`       : Substitutes all the text of the input string before the match. $'       : Substitutes all the text of the input string after the match. $+       : Substitutes the last group that was captured. $_       : Substitutes the entire input string. $$       : Substitutes a literal "$". As note, the character \ can be also used with format specifier, this is same hehavior as $.
+Perform a regular expression search and replace.
+
+An optional parameter, flags, allows you to specify options on how the replacement is performed. Supported format specifiers for replace parameter:<br />
+$number  : Substitutes the substring matched by group number. n must be an integer value designating a valid backreference, greater than 0, and of two digits at most.<br />
+${name}  : Substitutes the substring matched by the named group name (a maximum of 32 characters).<br />
+$&amp;       : Substitutes a copy of the whole match.<br />
+$`       : Substitutes all the text of the input string before the match.<br />
+$'       : Substitutes all the text of the input string after the match.<br />
+$+       : Substitutes the last group that was captured.<br />
+$_       : Substitutes the entire input string.<br />
+$$       : Substitutes a literal "$".
+
+As note, the character \ can be also used with format specifier, this is same hehavior as $.
 
 ## Declaration
 
@@ -44,6 +56,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/regex.inc line 348](../../../
 
 ## Return value
 
--2 = Matching error (error code is stored in ret) 0 = No match. &gt;1 = Number of matches.
+-2 = Matching error (error code is stored in ret)<br />
+0 = No match.<br />
+&gt;1 = Number of matches.
 
 [API reference overview](../../../../../../)

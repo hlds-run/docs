@@ -10,7 +10,7 @@ sidebar:
     title: "Native · ns.inc:716"
     aria-label: "ns_set_ps_sprite (Native)"
     data-symbol-location: "ns.inc:716"
-    data-symbol-summary: "Sets the sprite to use for the particle system - You do NOT have to precache the sprite, BUT the sprite must obviously be on the client to display."
+    data-symbol-summary: "Sets the sprite to use for the particle system You do NOT have to precache the sprite, BUT the sprite must obviously be on the client to display."
 head:
   - tag: meta
     attrs:
@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [ns.inc](../) / ns_set_ps_sprite
 
-Sets the sprite to use for the particle system - You do NOT have to precache the sprite, BUT the sprite must obviously be on the client to display.
+Sets the sprite to use for the particle system You do NOT have to precache the sprite, BUT the sprite must obviously be on the client to display.
 
 ## Declaration
 

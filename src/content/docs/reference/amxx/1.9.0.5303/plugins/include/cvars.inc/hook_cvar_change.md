@@ -45,7 +45,15 @@ Callback handle that can be used with [disable|enable]_cvar_hook
 ## Notes
 
 - Changing the cvar value from within this forward can lead to infinite recursion and should be avoided.
-- The callback will be called in the following manner: public cvar_change_callback(pcvar, const old_value[], const new_value[]) pcvar         - Pointer to cvar that was changed old_value     - Buffer containing the previous value of the cvar new_value     - Buffer containing the new value of the cvar The return value is ignored
+- The callback will be called in the following manner:
+
+  public cvar_change_callback(pcvar, const old_value[], const new_value[])
+
+  pcvar         - Pointer to cvar that was changed<br />
+  old_value     - Buffer containing the previous value of the cvar<br />
+  new_value     - Buffer containing the new value of the cvar
+
+  The return value is ignored
 
 ## Errors
 

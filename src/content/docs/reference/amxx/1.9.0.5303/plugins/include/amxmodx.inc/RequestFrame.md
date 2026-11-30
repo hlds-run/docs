@@ -44,6 +44,7 @@ No return value.
 
 ## Notes
 
-- Callback function prototype: public function(data)
+- Callback function prototype:<br />
+  public function(data)
 
 [API reference overview](../../../../../../)

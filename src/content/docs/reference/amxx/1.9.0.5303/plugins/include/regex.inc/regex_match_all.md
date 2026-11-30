@@ -44,7 +44,10 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/regex.inc line 280](../../../
 
 ## Return value
 
--2 = Matching error (error code is stored in ret) -1 = Error in pattern (error message and offset # in error and ret) 0 = No match. &gt;1 = Handle for getting more information (via regex_substr)
+-2 = Matching error (error code is stored in ret)<br />
+-1 = Error in pattern (error message and offset # in error and ret)<br />
+0 = No match.<br />
+&gt;1 = Handle for getting more information (via regex_substr)
 
 ## Notes
 

@@ -47,7 +47,14 @@ No return value.
 
 ## Notes
 
-- The callback will be called in the following manner: public cvar_query_callback(id, const cvar[], const value[], const param[]) id      - Client index cvar    - Cvar queried value   - Cvar value on the client param   - Optional extra data
+- The callback will be called in the following manner:
+
+  public cvar_query_callback(id, const cvar[], const value[], const param[])
+
+  id      - Client index<br />
+  cvar    - Cvar queried<br />
+  value   - Cvar value on the client<br />
+  param   - Optional extra data
 
 ## Errors
 

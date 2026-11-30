@@ -42,7 +42,9 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/string.inc line 732](../../..
 
 ## Return value
 
--1 if string1 &lt; string2 0 if string1 == string2 1 if string1 &gt; string2
+-1 if string1 &lt; string2<br />
+0 if string1 == string2<br />
+1 if string1 &gt; string2
 
 ## Notes
 

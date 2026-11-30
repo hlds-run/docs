@@ -46,7 +46,11 @@ Players rank &gt; 0 on success, or 0 if player is not ranked and no statistics a
 
 - The permanent storage is updated on every respawn or client disconnect.
 - For a list of possible stat constants see the STATSX_* constants in amxconst.inc
-- The fields in the statistics are: 0 - total defusions 1 - bomb defused 2 - bomb plants 3 - bomb explosions
+- The fields in the statistics are:<br />
+  0 - total defusions<br />
+  1 - bomb defused<br />
+  2 - bomb plants<br />
+  3 - bomb explosions
 
 ## Errors
 

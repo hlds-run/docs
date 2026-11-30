@@ -10,7 +10,7 @@ sidebar:
     title: "Native · ns.inc:615"
     aria-label: "ns_recycle (Native)"
     data-symbol-location: "ns.inc:615"
-    data-symbol-summary: "Forces the structure to begin recycling Passing an index other than a marine structure will have undefined results! - Note: This calls a private NS function! Be careful when using this!"
+    data-symbol-summary: "Forces the structure to begin recycling Passing an index other than a marine structure will have undefined results! Note: This calls a private NS function! Be careful when using this!"
 head:
   - tag: meta
     attrs:
@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [ns.inc](../) / ns_recycle
 
-Forces the structure to begin recycling Passing an index other than a marine structure will have undefined results! - Note: This calls a private NS function! Be careful when using this!
+Forces the structure to begin recycling Passing an index other than a marine structure will have undefined results! Note: This calls a private NS function! Be careful when using this!
 
 ## Declaration
 

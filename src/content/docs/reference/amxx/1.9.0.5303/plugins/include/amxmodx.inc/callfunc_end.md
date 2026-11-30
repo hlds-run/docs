@@ -35,7 +35,9 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 2532](../../
 
 ## Return value
 
-1 on success -1 if the plugin was not found -2 if the function was not found
+1 on success<br />
+-1 if the plugin was not found<br />
+-2 if the function was not found
 
 ## Errors
 

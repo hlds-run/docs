@@ -41,7 +41,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/sockets.inc line 143](../../.
 
 ## Return value
 
-Amount of bytes sent -1 on failure
+Amount of bytes sent<br />
+-1 on failure
 
 ## Notes
 

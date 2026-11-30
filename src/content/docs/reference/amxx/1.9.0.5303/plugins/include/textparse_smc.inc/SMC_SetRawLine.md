@@ -40,10 +40,14 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/textparse_smc.inc line 247](.
 
 ## Return value
 
-An SMCResult action to take. public SMCResult:SMC_RawLine(SMCParser:handle, const line[], lineno, any:data) -
+An SMCResult action to take.
+
+public SMCResult:SMC_RawLine(SMCParser:handle, const line[], lineno, any:data)
 
 ## Notes
 
-- Below is the prototype of callbacks: - Called whenever a raw line is read.
+- Below is the prototype of callbacks:
+
+  Called whenever a raw line is read.
 
 [API reference overview](../../../../../../)

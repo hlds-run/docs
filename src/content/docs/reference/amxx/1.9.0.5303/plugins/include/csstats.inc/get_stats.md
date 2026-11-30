@@ -53,6 +53,14 @@ Next rank index (&gt; 0 and &gt; index), or 0 if no more statistics exist
 - Player rank is determined by the customizable "get_score" function in "data/csstats.amxx". By default it uses the difference of kills to deaths/teamkills.
 - For a list of possible body hitplaces see the HIT_* constants in amxconst.inc
 - For a list of possible stat constants see the STATSX_* constants in amxconst.inc
-- The fields in the statistics are: 0 - Kills 1 - Deaths 2 - Headshots 3 - Teamkills 4 - Shots 5 - Hits 6 - Damage 7 - Rank
+- The fields in the statistics are:<br />
+  0 - Kills<br />
+  1 - Deaths<br />
+  2 - Headshots<br />
+  3 - Teamkills<br />
+  4 - Shots<br />
+  5 - Hits<br />
+  6 - Damage<br />
+  7 - Rank
 
 [API reference overview](../../../../../../)

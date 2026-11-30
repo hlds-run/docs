@@ -38,7 +38,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/string.inc line 232](../../..
 - `buffer` — Destination string buffer.
 - `len` — Maximum length of output string buffer.
 - `fmt_arg` — Argument number which contains the format.
-- `vararg` — Argument number which contains the '...' symbol. Note: Arguments start at 1.
+- `vararg` — Argument number which contains the '...' symbol.<br />
+  Note: Arguments start at 1.
 - `...`
 
 ## Return value

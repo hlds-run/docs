@@ -41,10 +41,18 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/textparse_ini.inc line 190](.
 
 ## Return value
 
-True to keep parsing, false otherwise. public bool:OnNewSection(INIParser:handle, const section[], bool:invalid_tokens, bool:close_bracket, bool:extra_tokens, curtok, any:data) KeyValue: Called when the parser finds a new key/value pair.
+True to keep parsing, false otherwise.
+
+public bool:OnNewSection(INIParser:handle, const section[], bool:invalid_tokens, bool:close_bracket, bool:extra_tokens, curtok, any:data)
+
+KeyValue:<br />
+Called when the parser finds a new key/value pair.
 
 ## Notes
 
-- Below is the prototype of callback: - NewSection: Called when the parser finds a new section.
+- Below is the prototype of callback:
+
+  NewSection:<br />
+  Called when the parser finds a new section.
 
 [API reference overview](../../../../../../)

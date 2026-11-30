@@ -21,7 +21,9 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [file.inc](../) / LoadFileForMe
 
-Loads a file using the LoadFileForMe engine function. The data is truncated if there is not enough space.  No null-terminator is applied; the data is the raw contents of the file.
+Loads a file using the LoadFileForMe engine function.
+
+The data is truncated if there is not enough space.  No null-terminator is applied; the data is the raw contents of the file.
 
 ## Declaration
 

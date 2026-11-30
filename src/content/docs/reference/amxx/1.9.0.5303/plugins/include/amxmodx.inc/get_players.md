@@ -37,7 +37,16 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 1412](../../
 
 - `players` — Array to store indexes to
 - `num` — Variable to store number of indexes to
-- `flags` — Optional list of filtering flags: "a" - do not include dead clients "b" - do not include alive clients "c" - do not include bots "d" - do not include human clients "e" - match with team "f" - match with part of name "g" - match case insensitive "h" - do not include HLTV proxies "i" - include connecting clients
+- `flags` — Optional list of filtering flags:<br />
+  "a" - do not include dead clients<br />
+  "b" - do not include alive clients<br />
+  "c" - do not include bots<br />
+  "d" - do not include human clients<br />
+  "e" - match with team<br />
+  "f" - match with part of name<br />
+  "g" - match case insensitive<br />
+  "h" - do not include HLTV proxies<br />
+  "i" - include connecting clients
 - `team` — String to match against if the "e" or "f" flag is specified
 
 ## Return value

@@ -40,7 +40,11 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 1784](../../
 - `id` — Task id to assign
 - `parameter` — Data to pass through to callback
 - `len` — Size of data
-- `flags` — Optional set of flags: "a" - repeat timer a set amount of times "b" - loop indefinitely until timer is stopped "c" - time interval is treated as absolute time after map start "d" - time interval is treated as absolute time before map change
+- `flags` — Optional set of flags:<br />
+  "a" - repeat timer a set amount of times<br />
+  "b" - loop indefinitely until timer is stopped<br />
+  "c" - time interval is treated as absolute time after map start<br />
+  "d" - time interval is treated as absolute time before map change
 - `repeat` — If the "a" flag is set, the task will be repeated this many times
 
 ## Return value

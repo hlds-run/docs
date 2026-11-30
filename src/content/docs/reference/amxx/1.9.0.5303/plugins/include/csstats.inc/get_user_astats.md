@@ -50,7 +50,14 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/csstats.inc line 200](../../.
 
 - For a list of possible body hitplaces see the HIT_* constants in amxconst.inc
 - For a list of possible stat constants see the STATSX_* constants in amxconst.inc
-- The fields in the statistics are: 0 - Kills 1 - Deaths 2 - Headshots 3 - Teamkills 4 - Shots 5 - Hits 6 - Damage
+- The fields in the statistics are:<br />
+  0 - Kills<br />
+  1 - Deaths<br />
+  2 - Headshots<br />
+  3 - Teamkills<br />
+  4 - Shots<br />
+  5 - Hits<br />
+  6 - Damage
 
 ## Errors
 

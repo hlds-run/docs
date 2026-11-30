@@ -21,7 +21,9 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [hamsandwich.inc](../) / CreateHamItemInfo
 
-Creates an ItemInfo handle.  This value should never be altered. The handle can be used in Get/SetHamItemInfo. NOTE: You must call FreeHamItemInfo() on every handle made with CreateHamItemInfo().
+Creates an ItemInfo handle.  This value should never be altered. The handle can be used in Get/SetHamItemInfo.
+
+NOTE: You must call FreeHamItemInfo() on every handle made with CreateHamItemInfo().
 
 ## Declaration
 

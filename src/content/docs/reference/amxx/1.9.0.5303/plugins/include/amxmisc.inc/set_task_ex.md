@@ -40,7 +40,12 @@ AMX Mod X 1.9.0.5303 · stock · [plugins/include/amxmisc.inc line 836](../../..
 - `id` — Task id to assign
 - `parameter` — Data to pass through to callback
 - `len` — Size of data
-- `flags` — Optional flags (enum SetTaskFlags); valid flags are: SetTask_Once - Execute callback once (Default) SetTask_RepeatTimes - repeat timer a set amount of times SetTask_Repeat - loop indefinitely until timer is stopped SetTask_AfterMapStart - time interval is treated as absolute time after map start SetTask_BeforeMapChange - time interval is treated as absolute time before map change
+- `flags` — Optional flags (enum SetTaskFlags); valid flags are:<br />
+  SetTask_Once - Execute callback once (Default)<br />
+  SetTask_RepeatTimes - repeat timer a set amount of times<br />
+  SetTask_Repeat - loop indefinitely until timer is stopped<br />
+  SetTask_AfterMapStart - time interval is treated as absolute time after map start<br />
+  SetTask_BeforeMapChange - time interval is treated as absolute time before map change
 - `repeat` — If the SetTask_RepeatTimes flag is set, the task will be repeated this many times
 
 ## Return value

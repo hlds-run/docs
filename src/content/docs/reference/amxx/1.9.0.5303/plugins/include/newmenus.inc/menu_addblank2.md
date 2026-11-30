@@ -21,7 +21,11 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [newmenus.inc](../) / menu_addblank2
 
-Adds a blank line to a menu, always shifting the numbering down. This will add a special item to create a blank line. It will affect the menu item count and pagination. These items can be modified later but will ignore access and item callback results. Only available in 1.8.3 and above.
+Adds a blank line to a menu, always shifting the numbering down.
+
+This will add a special item to create a blank line. It will affect the menu item count and pagination. These items can be modified later but will ignore access and item callback results.
+
+Only available in 1.8.3 and above.
 
 ## Declaration
 

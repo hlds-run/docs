@@ -48,6 +48,10 @@ Next rank index (&gt; 0 and &gt; index), or 0 if no more statistics exist
 
 - The permanent storage is updated on every respawn or client disconnect.
 - For a list of possible stat constants see the STATSX_* constants in amxconst.inc
-- The fields in the statistics are: 0 - total defusions 1 - bomb defused 2 - bomb plants 3 - bomb explosions
+- The fields in the statistics are:<br />
+  0 - total defusions<br />
+  1 - bomb defused<br />
+  2 - bomb plants<br />
+  3 - bomb explosions
 
 [API reference overview](../../../../../../)

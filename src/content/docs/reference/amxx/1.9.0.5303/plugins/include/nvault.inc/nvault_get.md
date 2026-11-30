@@ -41,7 +41,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/nvault.inc line 59](../../../
 
 ## Return value
 
-Result as integer if only the first two arguments of the function are used. 1 if only the first three arguments are used. String length if all four parameters are used.
+Result as integer if only the first two arguments of the function are used.<br />
+1 if only the first three arguments are used. String length if all four parameters are used.
 
 ## Notes
 

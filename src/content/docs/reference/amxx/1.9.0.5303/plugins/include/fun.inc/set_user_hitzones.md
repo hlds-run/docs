@@ -45,7 +45,8 @@ No return value.
 
 ## Notes
 
-- This actually sets rules of how any player can hit any other. Example: set_user_hitzones(id, target, 2) - makes @id able to hit @target only in the head.
+- This actually sets rules of how any player can hit any other.<br />
+  Example: set_user_hitzones(id, target, 2) - makes @id able to hit @target only in the head.
 
 ## Errors
 

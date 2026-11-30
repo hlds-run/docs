@@ -38,7 +38,10 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/engine.inc line 675](../../..
 - `iIndex` — Entity index to start from
 - `szClass` — String to match
 - `iOwner` — Owner entity index to match
-- `iJghgType` — Entity field to match string against: 0 - Classname 1 - Target 2 - Targetname
+- `iJghgType` — Entity field to match string against:<br />
+  0 - Classname<br />
+  1 - Target<br />
+  2 - Targetname
 
 ## Return value
 

@@ -46,6 +46,9 @@ Number of bytes written.
 
 - Although most code points can be converted in-place, there are notable exceptions and the final length can vary.
 - Any type of punctuation can break up a word, even if this is not grammatically valid. This happens because the titlecasing algorithm does not and cannot take grammar rules into account.
-- Examples: The running man                      | The Running Man NATO Alliance                        | Nato Alliance You're amazing at building libraries | You'Re Amazing At Building Libraries
+- Examples:<br />
+  The running man                      | The Running Man
+
+  NATO Alliance                        | Nato Alliance You're amazing at building libraries | You'Re Amazing At Building Libraries
 
 [API reference overview](../../../../../../)

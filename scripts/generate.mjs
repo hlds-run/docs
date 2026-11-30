@@ -23,7 +23,16 @@ function releaseManifest(sdk, version) {
 }
 
 function upstreamText(text) {
-  return text?.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  return text?.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replace(/(?<=[^\n])\n(?=[^\n])(?!\s*(?:[-+*]|\d+[.)])[ \t])/g, '<br />\n');
+}
+
+function listItem(text) {
+  return '- ' + text.replace(/\n(?=.)/g, '\n  ');
+}
+
+function inlineText(text) {
+  return text?.replace(/\n+/g, ' ');
 }
 
 function declarationFence(signature, sdk) {
@@ -51,7 +60,7 @@ function referenceFrontmatter(relative, title, kind, summary, location) {
     '  attrs:', `    data-symbol-kind: ${kind}`, `    title: ${JSON.stringify(label + ' · ' + location)}`,
     `    aria-label: ${JSON.stringify(`${title} (${label})`)}`,
     `    data-symbol-location: ${JSON.stringify(location)}`,
-    ...(summary ? [`    data-symbol-summary: ${JSON.stringify(summary)}`] : []),
+    ...(summary ? [`    data-symbol-summary: ${JSON.stringify(inlineText(summary))}`] : []),
     'head:', '  - tag: meta', '    attrs:', '      data-pagefind-meta: "title[content]"',
     `      content: ${JSON.stringify(`${title} · ${label}`)}`,
     '---', marker, '',
@@ -127,12 +136,13 @@ function renderSymbol(record, alternatives) {
         '[Line ' + alternative.location.line + '](' + links.viewer + ') · [Upstream declaration](' + links.upstream + ')', '');
     }
   }
-  if (params.length) content.push('', '## Parameters', '', ...params.map(p => '- `' + p.name + '`' + (p.description ? ' — ' + upstreamText(p.description) : '')));
+  if (params.length) content.push('', '## Parameters', '',
+    ...params.map(p => listItem('`' + p.name + '`' + (p.description ? ' — ' + upstreamText(p.description) : ''))));
   if (returns || noReturn) content.push('', '## Return value', '', upstreamText(returns) ?? 'No return value.');
   if (notes?.length) {
     for (const [kind, entries] of Object.entries(Object.groupBy(notes, note => note.tag))) {
       content.push('', kind === 'error' ? '## Errors' : kind === 'extra' ? '## Additional information' : '## Notes', '',
-        ...entries.map(note => '- ' + upstreamText(note.text)));
+        ...entries.map(note => listItem(upstreamText(note.text))));
     }
   }
   if (editorial?.example) content.push('', '## Example', '', ...declarationFence(exampleText(editorial.example), sdk));
@@ -187,7 +197,7 @@ function renderGroup(group, entries) {
     const declaration = signature.startsWith('#')
       ? signature.replace(/^#\s*define\s+\w+\s*/, '')
       : entry.kind === 'constant' ? signature.slice(name.length).trim().replace(/^=\s*/, '') : signature;
-    const memberSummary = summaries(entry);
+    const memberSummary = inlineText(summaries(entry));
     return row([
       code(name),
       declaration ? code(declaration) : '—',
@@ -250,7 +260,7 @@ for (const [release, symbols] of Object.entries(Object.groupBy(records, r => r.s
         page.push('## ' + heading, '', ...table(['Name', 'Description'], group.map(entry => row([
           link('./' + entry.id + '/', entry.count === undefined ? code(entry.title) : escapeText(entry.title)),
           (entry.deprecated ? '<strong>Deprecated.</strong> ' : '') +
-            escapeText(entry.summary ?? (entry.count === undefined ? '—' : entry.count + ' members')),
+            escapeText(inlineText(entry.summary) ?? (entry.count === undefined ? '—' : entry.count + ' members')),
         ])), ' class="api-table" data-pagefind-ignore'));
       }
       if (!catalog.length) page.push('See the source for the contents of this include.', '');

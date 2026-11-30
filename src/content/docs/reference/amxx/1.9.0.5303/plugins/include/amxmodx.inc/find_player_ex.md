@@ -35,7 +35,20 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/amxmodx.inc line 1549](../../
 
 ## Parameters
 
-- `flags` — Filtering flags (enum FindPlayerFlags); valid flags are: FindPlayer_MatchName - match with name FindPlayer_MatchNameSubstring - match with name substring FindPlayer_MatchAuthId - match with authid FindPlayer_MatchIP - match with ip FindPlayer_MatchTeam - match with team name FindPlayer_ExcludeDead - do not include dead clients FindPlayer_ExcludeAlive - do not include alive clients FindPlayer_ExcludeBots - do not include bots FindPlayer_ExcludeHuman - do not include human clients FindPlayer_LastMatched - return last matched client instead of the first FindPlayer_MatchUserId - match with userid FindPlayer_CaseInsensitive - match case insensitively FindPlayer_IncludeConnecting - include connecting clients
+- `flags` — Filtering flags (enum FindPlayerFlags); valid flags are:<br />
+  FindPlayer_MatchName - match with name<br />
+  FindPlayer_MatchNameSubstring - match with name substring<br />
+  FindPlayer_MatchAuthId - match with authid<br />
+  FindPlayer_MatchIP - match with ip<br />
+  FindPlayer_MatchTeam - match with team name<br />
+  FindPlayer_ExcludeDead - do not include dead clients<br />
+  FindPlayer_ExcludeAlive - do not include alive clients<br />
+  FindPlayer_ExcludeBots - do not include bots<br />
+  FindPlayer_ExcludeHuman - do not include human clients<br />
+  FindPlayer_LastMatched - return last matched client instead of the first<br />
+  FindPlayer_MatchUserId - match with userid<br />
+  FindPlayer_CaseInsensitive - match case insensitively<br />
+  FindPlayer_IncludeConnecting - include connecting clients
 - `...` — String to match against (integer if FindPlayer_MatchUserId is specified)
 
 ## Return value

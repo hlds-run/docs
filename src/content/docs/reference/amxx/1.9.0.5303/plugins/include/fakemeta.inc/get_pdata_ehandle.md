@@ -21,7 +21,13 @@ head:
 
 [API Reference](../../../../../../) / [amxx 1.9.0.5303](../../../../) / [fakemeta.inc](../) / get_pdata_ehandle
 
-Tries to retrieve an edict (entity encapsulation) pointer from an entity's private data. This function is byte-addressable.  Unlike get_pdata_int() which searches in byte increments of 4, get_pdata_ehandle searches in increments of 1. _linuxdiff value is what to add to the _offset for linux servers. _macdiff value is what to add to the _offset for os x servers. A log error is thrown on invalid _index and _offset.
+Tries to retrieve an edict (entity encapsulation) pointer from an entity's private data.
+
+This function is byte-addressable.  Unlike get_pdata_int() which searches in byte increments of 4, get_pdata_ehandle searches in increments of 1.
+
+_linuxdiff value is what to add to the _offset for linux servers. _macdiff value is what to add to the _offset for os x servers.
+
+A log error is thrown on invalid _index and _offset.
 
 ## Declaration
 
@@ -42,6 +48,8 @@ AMX Mod X 1.9.0.5303 · native · [plugins/include/fakemeta.inc line 387](../../
 
 ## Return value
 
--2 if an invalid entity was found. -1 if an empty entity was found. 0 if serialnumber is not matching. Otherwise, an entity index is returned.
+-2 if an invalid entity was found.<br />
+-1 if an empty entity was found.<br />
+0 if serialnumber is not matching. Otherwise, an entity index is returned.
 
 [API reference overview](../../../../../../)
