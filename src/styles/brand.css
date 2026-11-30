@@ -114,6 +114,17 @@
   white-space: pre-wrap;
 }
 
+@media screen and (max-width: 49.999rem) {
+  .sl-markdown-content .expressive-code {
+    margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem));
+    max-width: calc(100% + 2 * var(--sl-content-pad-x, 1rem));
+  }
+
+  .sl-markdown-content .expressive-code .frame {
+    border-radius: 0;
+  }
+}
+
 .api-table tr[id] {
   scroll-margin-block-start: calc(var(--sl-nav-height) + 1rem);
 }
