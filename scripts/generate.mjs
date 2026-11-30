@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText } from './editorial.mjs';
@@ -280,12 +280,16 @@ for (const relative of new Set([...previous, ...pages.keys()])) {
     throw new Error('Refusing to change manually owned file: ' + path);
 }
 
-for (const [relative, content] of pages) {
-  const path = outputPath(relative);
+// Leave unchanged files untouched so their modification time still reflects the
+// last real content change. This keeps build caches and watchers stable when
+// only unrelated files (such as styles) change.
+function writeIfChanged(path, content) {
+  if (existsSync(path) && readFileSync(path, 'utf8') === content) return;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content);
 }
+
+for (const [relative, content] of pages) writeIfChanged(outputPath(relative), content);
 for (const stale of previous.filter(path => !pages.has(path))) rmSync(outputPath(stale), { force: true });
-writeFileSync(inventory + '.tmp', JSON.stringify([...pages.keys()].sort(), null, 2) + '\n');
-renameSync(inventory + '.tmp', inventory);
-writeFileSync(redirectInventory, JSON.stringify(Object.fromEntries(Object.entries(redirects).sort()), null, 2) + '\n');
+writeIfChanged(inventory, JSON.stringify([...pages.keys()].sort(), null, 2) + '\n');
+writeIfChanged(redirectInventory, JSON.stringify(Object.fromEntries(Object.entries(redirects).sort()), null, 2) + '\n');

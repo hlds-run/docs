@@ -12,6 +12,10 @@ import starlightViewModes from 'starlight-view-modes';
 export default defineConfig({
 	site: 'https://hlds-run.github.io',
 	base: '/docs',
+	experimental: {
+		// Render prerendered routes in worker threads instead of one page at a time.
+		parallelPrerender: true,
+	},
 	integrations: [socialCards(),
 		vue(),
 		starlight({
@@ -25,7 +29,16 @@ export default defineConfig({
 				Search: './src/components/Search.astro',
 				Sidebar: './src/components/Sidebar.astro',
 			},
-			plugins: [sourceSearch(), starlightViewModes()],
+			plugins: [
+				sourceSearch(),
+				// View modes render a full copy of every page. Generating them for the
+				// ~2.3k generated API reference pages triples the build and doubles the
+				// deployed output, while adding little value to single-declaration pages.
+				starlightViewModes({
+					zenModeSettings: { exclude: ['reference', 'reference/**'] },
+					presentationModeSettings: { exclude: ['reference', 'reference/**'] },
+				}),
+			],
 			routeMiddleware: './src/reference-sidebar.ts',
 			expressiveCode: {
 				plugins: [pluginLineNumbers()],

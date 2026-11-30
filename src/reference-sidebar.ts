@@ -42,4 +42,14 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
 export const onRequest = defineRouteMiddleware(({ locals, url }) => {
   const pathname = url.pathname.replace('/source/amxx/', '/reference/amxx/').replace(/\/$/, '');
   locals.starlightRoute.sidebar = showCurrentInclude(locals.starlightRoute.sidebar, pathname);
+
+  // Reference pages are excluded from the view modes, but the plugin still offers
+  // switcher links based on the page id. Drop them so they never point to a
+  // route that was not generated.
+  if (/\/reference(?:\/|$)/.test(pathname)) {
+    locals.starlightViewModes = {
+      ...locals.starlightViewModes,
+      modes: locals.starlightViewModes.modes.filter(mode => mode.name === 'default'),
+    };
+  }
 });

@@ -1,10 +1,23 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile, access } from 'node:fs/promises';
 import { globSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Renderer } from '@takumi-rs/core';
 import { decodeHTML, escapeAttribute } from 'entities';
+
+// View mode routes duplicate the canonical page and are not indexed, and source
+// viewer pages are not entry points either. Only canonical pages need a card.
+const skippedRoutes = ['presentation-mode/', 'source/', 'zen-mode/'];
+
+async function mapLimit(items, limit, task) {
+  let index = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (index < items.length) await task(items[index++]);
+  });
+  await Promise.all(workers);
+}
 
 export default function socialCards() {
   return { name: 'social-cards', hooks: {
@@ -16,11 +29,14 @@ export default function socialCards() {
       await mkdir(cache, { recursive: true });
       await mkdir(join(root, 'og'), { recursive: true });
       const renderer = new Renderer();
-      for (const path of globSync('**/*.html', { cwd: root })) {
+      const rendered = new Map();
+      const pages = globSync('**/*.html', { cwd: root })
+        .filter(path => !skippedRoutes.some(prefix => path.startsWith(prefix)));
+      await mapLimit(pages, Math.max(1, Math.min(8, availableParallelism())), async path => {
         const file = join(root, path);
         const html = await readFile(file, 'utf8');
         const match = html.match(/<meta property="og:title" content="([^"]+)"/);
-        if (!match) continue;
+        if (!match) return;
         const title = decodeHTML(match[1]);
         const section = path.startsWith('reference/') ? 'API Reference'
           : path.startsWith('guides/') ? 'Guides'
@@ -55,11 +71,22 @@ export default function socialCards() {
         const options = { width: 1200, height: 630 };
         const name = createHash('sha256').update(JSON.stringify([tree, options])).digest('hex') + '.png';
         const cached = join(cache, name);
-        try { await access(cached); } catch { await writeFile(cached, await renderer.render(tree, options)); }
-        await copyFile(cached, join(root, 'og', name));
+        let card = rendered.get(name);
+        if (!card) {
+          card = (async () => {
+            try {
+              await access(cached);
+            } catch {
+              await writeFile(cached, await renderer.render(tree, options));
+            }
+            return cached;
+          })();
+          rendered.set(name, card);
+        }
+        await copyFile(await card, join(root, 'og', name));
         const url = escapeAttribute(new URL('og/' + name, base).href);
         await writeFile(file, html.replace('</head>', '<meta property="og:image" content="' + url + '"></head>'));
-      }
+      });
     },
   } };
 }
