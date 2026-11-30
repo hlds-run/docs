@@ -6,6 +6,7 @@ import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import starlight from '@astrojs/starlight';
+import starlightViewModes from 'starlight-view-modes';
 
 // https://astro.build/config
 export default defineConfig({
@@ -24,7 +25,7 @@ export default defineConfig({
 				Search: './src/components/Search.astro',
 				Sidebar: './src/components/Sidebar.astro',
 			},
-			plugins: [sourceSearch()],
+			plugins: [sourceSearch(), starlightViewModes()],
 			routeMiddleware: './src/reference-sidebar.ts',
 			expressiveCode: {
 				plugins: [pluginLineNumbers()],
