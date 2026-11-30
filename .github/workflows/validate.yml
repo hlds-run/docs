@@ -10,6 +10,10 @@ on:
       - 'CONTRIBUTING.md'
       - 'README.md'
 
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
