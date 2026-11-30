@@ -6,6 +6,9 @@
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
+    "build:site": "astro build",
+    "build:book": "node scripts/build-book.mjs",
+    "book": "node scripts/export-book.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "prebuild": "node scripts/generate.mjs",
@@ -43,8 +46,13 @@
   },
   "devDependencies": {
     "@expressive-code/plugin-line-numbers": "^0.44.4",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@types/hast": "^3.0.5",
+    "hast-util-to-html": "^9.0.7",
     "pagefind": "^1.6.0",
-    "schema-dts": "^2.1.0"
+    "playwright": "^1.65.1",
+    "schema-dts": "^2.1.0",
+    "unist-util-visit": "^5.2.0"
   }
 }

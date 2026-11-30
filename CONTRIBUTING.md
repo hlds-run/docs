@@ -64,6 +64,8 @@ Do not add content written in other languages.
 | `npm install`     | Installs dependencies                            |
 | `npm run dev`     | Starts the local dev server at `localhost:4321`  |
 | `npm run build`   | Builds the production site to `./dist/`          |
+| `npm run build:book` | Builds the site and exports the offline PDF to `./dist/downloads/` |
+| `npm run book`    | Exports the PDF from an existing `./dist/` build  |
 | `npm run preview` | Previews the build locally before deploying      |
 
 Use Node.js 24 to run the same production build as the pull request check:
@@ -74,6 +76,10 @@ npm run build
 ```
 
 The validation job reports a failed dependency installation or build as a failed check.
+
+## Offline book
+
+`npm run build:book` is the production build used by GitHub Pages. It generates the API reference, builds Astro once, exports `dist/downloads/hlds-run-docs.pdf` with Playwright and Chromium, and only then checks internal links. Install Chromium first with `npx playwright install chromium`. The plain `npm run build` stays Chromium-free and does not show the Download book link.
 
 ## Page discussions
 
