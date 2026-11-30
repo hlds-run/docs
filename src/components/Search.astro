@@ -14,6 +14,7 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
           <li><button type="button" data-query={query} disabled>{query}</button></li>
         ))}
       </ul>
+      <p class="search-hint" id="search-hint">Search ignores case. Use double quotes for exact matches.</p>
     </div>
   </template>
 )}
@@ -34,14 +35,44 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
     const updateExamples = () => {
       const input = searchInput();
       examples.hidden = Boolean(input?.value.trim());
+      input?.setAttribute('aria-describedby', 'search-hint');
       for (const button of buttons) button.disabled = !input;
     };
 
-    root.addEventListener('input', updateExamples);
-    // Pagefind clears its search field when the clear button is pressed.
-    root.addEventListener('click', () => queueMicrotask(updateExamples));
+    const highlightTitles = () => {
+      if (!CSS.highlights) return;
+      const term = searchInput()?.value.trim().replace(/^["“](.+)["”]$/, '$1').toLowerCase();
+      if (!term || !/^\w+$/.test(term)) {
+        CSS.highlights.delete('search-title-match');
+        return;
+      }
+      const matches = new Highlight();
+      for (const link of root.querySelectorAll('.pagefind-ui__result-link')) {
+        const text = link.firstChild;
+        if (!(text instanceof Text)) continue;
+        const start = text.data.toLowerCase().indexOf(term);
+        if (start === -1) continue;
+        const range = new Range();
+        range.setStart(text, start);
+        range.setEnd(text, start + term.length);
+        matches.add(range);
+      }
+      CSS.highlights.set('search-title-match', matches);
+    };
+
+    root.addEventListener('input', () => {
+      updateExamples();
+      highlightTitles();
+    });
+    root.addEventListener('click', event => {
+      if (event.target instanceof Element && event.target.closest('.pagefind-ui__search-clear')) {
+        searchInput()?.focus();
+      }
+      queueMicrotask(updateExamples);
+    });
     new MutationObserver(() => {
       updateExamples();
+      highlightTitles();
       for (const panel of root.querySelectorAll<HTMLDetailsElement>('.pagefind-ui__filter-block')) {
         if (openedFilters.has(panel)) continue;
         panel.open = true;
@@ -51,6 +82,8 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
         const label = input.labels?.[0];
         const kind = kinds.get(input.value);
         if (!label || !kind) continue;
+        input.closest('.pagefind-ui__filter-value')?.toggleAttribute('data-no-matches',
+          /\(0\)\s*$/.test(label.textContent ?? ''));
         const existing = label.querySelector('.symbol-kind');
         if (existing?.classList.contains('symbol-kind--' + kind.kind)) continue;
         existing?.remove();
@@ -60,7 +93,7 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
         badge.textContent = kind.letter;
         label.prepend(badge);
       }
-    }).observe(root, { childList: true, subtree: true });
+    }).observe(root, { childList: true, characterData: true, subtree: true });
     updateExamples();
     examples.addEventListener('click', event => {
       if (!(event.target instanceof HTMLButtonElement)) return;
@@ -101,6 +134,22 @@ import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
   }
   .search-examples button:hover {
     border-color: currentColor;
+  }
+  .search-examples .search-hint {
+    margin: 0.75rem 0 0;
+    color: var(--sl-color-gray-3);
+  }
+  @media (min-width: 50rem) {
+    :global(site-search dialog) {
+      max-width: 56rem;
+    }
+  }
+  :global(#starlight__search [data-no-matches]:not(:has(:checked, :focus-visible, :hover))) {
+    opacity: 0.55;
+  }
+  :global(::highlight(search-title-match)) {
+    background-color: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
   }
   :global(#starlight__search .pagefind-ui__filter-panel) {
     flex: 0 0 11rem;

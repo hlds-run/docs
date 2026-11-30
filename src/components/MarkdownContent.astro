@@ -1,7 +1,15 @@
 ---
 import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+
+const { id, entry } = Astro.locals.starlightRoute;
+const title = entry.data.title;
+const symbol = id.startsWith('reference/') && entry.data.sidebar.attrs['data-symbol-kind'] && /^[a-z_]\w*$/i.test(title)
+  ? title.toLowerCase() : undefined;
 ---
-<DefaultMarkdownContent><slot /></DefaultMarkdownContent>
+<DefaultMarkdownContent>
+  {symbol && <span data-pagefind-filter="symbol[data-symbol]" data-symbol={symbol} hidden />}
+  <slot />
+</DefaultMarkdownContent>
 
 <script>
   const blocks = document.querySelectorAll<HTMLPreElement>('.sl-markdown-content .expressive-code pre');
