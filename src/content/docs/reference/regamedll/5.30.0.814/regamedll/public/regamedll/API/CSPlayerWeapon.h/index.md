@@ -26,7 +26,7 @@ slug: reference/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayerWeap
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./SecondaryAtkState/"><code>SecondaryAtkState</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-secondaryatkstate"><code>SecondaryAtkState</code></a></td><td>—</td></tr>
 </tbody>
 </table>
 
@@ -48,3 +48,22 @@ slug: reference/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayerWeap
 <tr><td><a href="./CCSPlayerWeapon--m_iStateSecondaryAttack/"><code>CCSPlayerWeapon::m_iStateSecondaryAttack</code></a></td><td>—</td></tr>
 </tbody>
 </table>
+
+## Type declarations
+
+<span id="type-secondaryatkstate"></span>
+
+### SecondaryAtkState
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Enum" hidden></span>
+
+[View source](../../../../../../../../source/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayerWeapon.h/#L31-L36) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerWeapon.h#L31-L36)
+
+```cpp
+enum SecondaryAtkState : uint8_t 
+{
+	WEAPON_SECONDARY_ATTACK_NONE = 0,
+	WEAPON_SECONDARY_ATTACK_SET,
+	WEAPON_SECONDARY_ATTACK_BLOCK
+}
+```

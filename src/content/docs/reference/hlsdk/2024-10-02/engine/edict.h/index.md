@@ -21,23 +21,39 @@ slug: reference/hlsdk/2024-10-02/engine/edict.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./edict_s/"><code>edict_s</code></a></td><td>Server entity record. Its v field stores <a href="../../engine/progdefs.h/entvars_t/">entvars_t</a>.</td></tr>
+<tr><td><a href="#type-edict_s"><code>edict_s</code></a></td><td>Server entity record. Its v field stores <a href="../../engine/progdefs.h/#type-entvars_t">entvars_t</a>.</td></tr>
 </tbody>
 </table>
 
-## Data members
+## Type declarations
 
-<table class="api-table" data-pagefind-ignore>
-<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
-<tbody>
-<tr><td><a href="./edict_s--area/"><code>edict_s::area</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--free/"><code>edict_s::free</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--freetime/"><code>edict_s::freetime</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--headnode/"><code>edict_s::headnode</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--leafnums/"><code>edict_s::leafnums</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--num_leafs/"><code>edict_s::num_leafs</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--pvPrivateData/"><code>edict_s::pvPrivateData</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--serialnumber/"><code>edict_s::serialnumber</code></a></td><td>—</td></tr>
-<tr><td><a href="./edict_s--v/"><code>edict_s::v</code></a></td><td>—</td></tr>
-</tbody>
-</table>
+<span id="type-edict_s"></span>
+
+### edict_s
+
+Server entity record. Its v field stores <a href="../../engine/progdefs.h/#type-entvars_t">entvars_t</a>.
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../source/hlsdk/2024-10-02/engine/edict.h/#L17-L34) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/edict.h#L17-L34)
+
+```cpp
+struct edict_s
+{
+	qboolean	free;
+	int			serialnumber;
+	link_t		area;				// linked to a division node or leaf
+	
+	int			headnode;			// -1 to use normal leaf check
+	int			num_leafs;
+	short		leafnums[MAX_ENT_LEAFS];
+
+	float		freetime;			// sv.time when the object was freed
+
+	void*		pvPrivateData;		// Alloced and freed by engine, used by DLLs
+
+	entvars_t	v;					// C exported fields from progs
+
+	// other fields from progs come immediately after
+};
+```

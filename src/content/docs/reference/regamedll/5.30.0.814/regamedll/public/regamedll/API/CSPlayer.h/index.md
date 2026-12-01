@@ -84,7 +84,7 @@ slug: reference/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayer.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./WeaponInfiniteAmmoMode/"><code>WeaponInfiniteAmmoMode</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-weaponinfiniteammomode"><code>WeaponInfiniteAmmoMode</code></a></td><td>—</td></tr>
 </tbody>
 </table>
 
@@ -129,3 +129,21 @@ slug: reference/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayer.h
 <tr><td><a href="./CCSPlayer--m_vecOldvAngle/"><code>CCSPlayer::m_vecOldvAngle</code></a></td><td>—</td></tr>
 </tbody>
 </table>
+
+## Type declarations
+
+<span id="type-weaponinfiniteammomode"></span>
+
+### WeaponInfiniteAmmoMode
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Enum" hidden></span>
+
+[View source](../../../../../../../../source/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayer.h/#L35-L39) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L35-L39)
+
+```cpp
+enum WeaponInfiniteAmmoMode
+{
+	WPNMODE_INFINITE_CLIP = 1,
+	WPNMODE_INFINITE_BPAMMO
+}
+```

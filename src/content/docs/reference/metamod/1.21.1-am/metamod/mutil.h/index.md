@@ -11,7 +11,7 @@ slug: reference/metamod/1.21.1-am/metamod/mutil.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./ginfo_t/"><code>ginfo_t</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-ginfo_t"><code>ginfo_t</code></a></td><td>For GetGameInfo:</td></tr>
 </tbody>
 </table>
 
@@ -48,33 +48,7 @@ slug: reference/metamod/1.21.1-am/metamod/mutil.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./mutil_funcs_t/"><code>mutil_funcs_t</code></a></td><td>—</td></tr>
-</tbody>
-</table>
-
-## Data members
-
-<table class="api-table" data-pagefind-ignore>
-<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
-<tbody>
-<tr><td><a href="./mutil_funcs_t--pfnCallGameEntity/"><code>mutil_funcs_t::pfnCallGameEntity</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnCenterSay/"><code>mutil_funcs_t::pfnCenterSay</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnCenterSayParms/"><code>mutil_funcs_t::pfnCenterSayParms</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnCenterSayVarargs/"><code>mutil_funcs_t::pfnCenterSayVarargs</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnGetGameInfo/"><code>mutil_funcs_t::pfnGetGameInfo</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnGetHookTables/"><code>mutil_funcs_t::pfnGetHookTables</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnGetPluginPath/"><code>mutil_funcs_t::pfnGetPluginPath</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnGetUserMsgID/"><code>mutil_funcs_t::pfnGetUserMsgID</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnGetUserMsgName/"><code>mutil_funcs_t::pfnGetUserMsgName</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnIsQueryingClientCvar/"><code>mutil_funcs_t::pfnIsQueryingClientCvar</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnLoadPlugin/"><code>mutil_funcs_t::pfnLoadPlugin</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnLogConsole/"><code>mutil_funcs_t::pfnLogConsole</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnLogDeveloper/"><code>mutil_funcs_t::pfnLogDeveloper</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnLogError/"><code>mutil_funcs_t::pfnLogError</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnLogMessage/"><code>mutil_funcs_t::pfnLogMessage</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnMakeRequestId/"><code>mutil_funcs_t::pfnMakeRequestId</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnUnloadPlugin/"><code>mutil_funcs_t::pfnUnloadPlugin</code></a></td><td>—</td></tr>
-<tr><td><a href="./mutil_funcs_t--pfnUnloadPluginByHandle/"><code>mutil_funcs_t::pfnUnloadPluginByHandle</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-mutil_funcs_t"><code>mutil_funcs_t</code></a></td><td>Meta Utility Function table type.</td></tr>
 </tbody>
 </table>
 
@@ -86,3 +60,74 @@ slug: reference/metamod/1.21.1-am/metamod/mutil.h
 <tr><td><a href="./MetaUtilFunctions/"><code>MetaUtilFunctions</code></a></td><td>—</td></tr>
 </tbody>
 </table>
+
+## Type declarations
+
+<span id="type-ginfo_t"></span>
+
+### ginfo_t
+
+For GetGameInfo:
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Enum" hidden></span>
+
+[View source](../../../../../source/metamod/1.21.1-am/metamod/mutil.h/#L48-L55) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/mutil.h#L48-L55)
+
+```cpp
+typedef enum {
+	GINFO_NAME = 0,
+	GINFO_DESC,
+	GINFO_GAMEDIR,
+	GINFO_DLL_FULLPATH,
+	GINFO_DLL_FILENAME,
+	GINFO_REALDLL_FULLPATH,
+} ginfo_t;
+```
+
+<span id="type-mutil_funcs_t"></span>
+
+### mutil_funcs_t
+
+Meta Utility Function table type.
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../source/metamod/1.21.1-am/metamod/mutil.h/#L58-L92) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/mutil.h#L58-L92)
+
+```cpp
+typedef struct meta_util_funcs_s {
+	void		(*pfnLogConsole)		(plid_t plid, const char *fmt, ...);
+	void		(*pfnLogMessage)		(plid_t plid, const char *fmt, ...);
+	void		(*pfnLogError)			(plid_t plid, const char *fmt, ...);
+	void		(*pfnLogDeveloper)		(plid_t plid, const char *fmt, ...);
+	void		(*pfnCenterSay)			(plid_t plid, const char *fmt, ...);
+	void		(*pfnCenterSayParms)	(plid_t plid, hudtextparms_t tparms, 
+											const char *fmt, ...);
+	void		(*pfnCenterSayVarargs)	(plid_t plid, hudtextparms_t tparms, 
+											const char *fmt, va_list ap);
+	qboolean	(*pfnCallGameEntity)	(plid_t plid, const char *entStr,
+											entvars_t *pev);
+	int			(*pfnGetUserMsgID)		(plid_t plid, const char *msgname, int *size);
+	const char *(*pfnGetUserMsgName)	(plid_t plid, int msgid, int *size);
+	const char *(*pfnGetPluginPath)		(plid_t plid);
+	const char *(*pfnGetGameInfo)		(plid_t plid, ginfo_t tag);
+	int 		(*pfnLoadPlugin)		(plid_t plid, const char *cmdline, PLUG_LOADTIME now, void **plugin_handle);
+	int			(*pfnUnloadPlugin)		(plid_t plid, const char *cmdline, PLUG_LOADTIME now, PL_UNLOAD_REASON reason);
+	int			(*pfnUnloadPluginByHandle) (plid_t plid, void *plugin_handle, PLUG_LOADTIME now, PL_UNLOAD_REASON reason);
+	const char *(*pfnIsQueryingClientCvar) (plid_t plid, const edict_t *pEdict);
+	int			(*pfnMakeRequestId)		(plid_t plid);
+	void		(*pfnGetHookTables)		(plid_t plid, enginefuncs_t **peng, DLL_FUNCTIONS **pdll, NEW_DLL_FUNCTIONS **pnewdll);
+#ifdef UNFINISHED
+	int			(*pfnHookGameEvent)		(plid_t plid, game_event_t event, 
+											event_func_t pfnHandle);
+	int			(*pfnHookLogTrigger)	(plid_t plid, const char *trigger, 
+											logmatch_func_t pfnHandle);
+	int			(*pfnHookLogString)		(plid_t plid, const char *string, 
+											logmatch_func_t pfnHandle);
+	int			(*pfnHookLogRegex)		(plid_t plid, const char *pattern, 
+											logmatch_func_t pfnHandle);
+	qboolean	(*pfnRemoveHookID)		(plid_t plid, int hookid);
+	int			(*pfnRemoveHookAll)		(plid_t plid);
+#endif /* UNFINISHED */
+} mutil_funcs_t;
+```

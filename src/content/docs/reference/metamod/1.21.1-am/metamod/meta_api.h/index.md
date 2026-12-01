@@ -11,10 +11,10 @@ slug: reference/metamod/1.21.1-am/metamod/meta_api.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./GetEngineFunctions/"><code>GetEngineFunctions</code></a></td><td>Supplies the pre-hook table for engine calls. See the <a href="../../../../hlsdk/2024-10-02/engine/eiface.h/enginefuncs_t/">HLSDK enginefuncs_t table</a> for the engine function signatures.</td></tr>
+<tr><td><a href="./GetEngineFunctions/"><code>GetEngineFunctions</code></a></td><td>Supplies the pre-hook table for engine calls. See the <a href="../../../../hlsdk/2024-10-02/engine/eiface.h/#type-enginefuncs_t">HLSDK enginefuncs_t table</a> for the engine function signatures.</td></tr>
 <tr><td><a href="./GetEngineFunctions_Post/"><code>GetEngineFunctions_Post</code></a></td><td>—</td></tr>
 <tr><td><a href="./GetEntityAPI_Post/"><code>GetEntityAPI_Post</code></a></td><td>—</td></tr>
-<tr><td><a href="./GetEntityAPI2_Post/"><code>GetEntityAPI2_Post</code></a></td><td>Supplies the post-hook callback table. See the <a href="../../../../hlsdk/2024-10-02/engine/eiface.h/DLL_FUNCTIONS/">HLSDK DLL_FUNCTIONS table</a> for callback signatures.</td></tr>
+<tr><td><a href="./GetEntityAPI2_Post/"><code>GetEntityAPI2_Post</code></a></td><td>Supplies the post-hook callback table. See the <a href="../../../../hlsdk/2024-10-02/engine/eiface.h/#type-dll_functions">HLSDK DLL_FUNCTIONS table</a> for callback signatures.</td></tr>
 <tr><td><a href="./GetNewDLLFunctions_Post/"><code>GetNewDLLFunctions_Post</code></a></td><td>—</td></tr>
 <tr><td><a href="./Meta_Attach/"><code>Meta_Attach</code></a></td><td>—</td></tr>
 <tr><td><a href="./Meta_Detach/"><code>Meta_Detach</code></a></td><td>—</td></tr>
@@ -28,7 +28,7 @@ slug: reference/metamod/1.21.1-am/metamod/meta_api.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./META_RES/"><code>META_RES</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-meta_res"><code>META_RES</code></a></td><td>NOTE: order is crucial, as greater/less comparisons are made.</td></tr>
 </tbody>
 </table>
 
@@ -111,36 +111,13 @@ slug: reference/metamod/1.21.1-am/metamod/meta_api.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./gamedll_funcs_t/"><code>gamedll_funcs_t</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-gamedll_funcs_t"><code>gamedll_funcs_t</code></a></td><td>Pair of function tables provided by game DLL.</td></tr>
 <tr><td><a href="./META_ATTACH_FN/"><code>META_ATTACH_FN</code></a></td><td>—</td></tr>
 <tr><td><a href="./META_DETACH_FN/"><code>META_DETACH_FN</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS/"><code>META_FUNCTIONS</code></a></td><td>—</td></tr>
-<tr><td><a href="./meta_globals_t/"><code>meta_globals_t</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-meta_functions"><code>META_FUNCTIONS</code></a></td><td>Table of getapi functions, retrieved from each plugin.</td></tr>
+<tr><td><a href="#type-meta_globals_t"><code>meta_globals_t</code></a></td><td>Variables provided to plugins.</td></tr>
 <tr><td><a href="./META_INIT_FN/"><code>META_INIT_FN</code></a></td><td>—</td></tr>
 <tr><td><a href="./META_QUERY_FN/"><code>META_QUERY_FN</code></a></td><td>—</td></tr>
-</tbody>
-</table>
-
-## Data members
-
-<table class="api-table" data-pagefind-ignore>
-<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
-<tbody>
-<tr><td><a href="./gamedll_funcs_t--dllapi_table/"><code>gamedll_funcs_t::dllapi_table</code></a></td><td>—</td></tr>
-<tr><td><a href="./gamedll_funcs_t--newapi_table/"><code>gamedll_funcs_t::newapi_table</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetEngineFunctions/"><code>META_FUNCTIONS::pfnGetEngineFunctions</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetEngineFunctions_Post/"><code>META_FUNCTIONS::pfnGetEngineFunctions_Post</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetEntityAPI/"><code>META_FUNCTIONS::pfnGetEntityAPI</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetEntityAPI_Post/"><code>META_FUNCTIONS::pfnGetEntityAPI_Post</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetEntityAPI2/"><code>META_FUNCTIONS::pfnGetEntityAPI2</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetEntityAPI2_Post/"><code>META_FUNCTIONS::pfnGetEntityAPI2_Post</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetNewDLLFunctions/"><code>META_FUNCTIONS::pfnGetNewDLLFunctions</code></a></td><td>—</td></tr>
-<tr><td><a href="./META_FUNCTIONS--pfnGetNewDLLFunctions_Post/"><code>META_FUNCTIONS::pfnGetNewDLLFunctions_Post</code></a></td><td>—</td></tr>
-<tr><td><a href="./meta_globals_t--mres/"><code>meta_globals_t::mres</code></a></td><td>—</td></tr>
-<tr><td><a href="./meta_globals_t--orig_ret/"><code>meta_globals_t::orig_ret</code></a></td><td>—</td></tr>
-<tr><td><a href="./meta_globals_t--override_ret/"><code>meta_globals_t::override_ret</code></a></td><td>—</td></tr>
-<tr><td><a href="./meta_globals_t--prev_mres/"><code>meta_globals_t::prev_mres</code></a></td><td>—</td></tr>
-<tr><td><a href="./meta_globals_t--status/"><code>meta_globals_t::status</code></a></td><td>—</td></tr>
 </tbody>
 </table>
 
@@ -154,3 +131,85 @@ slug: reference/metamod/1.21.1-am/metamod/meta_api.h
 <tr><td><a href="./gpMetaUtilFuncs/"><code>gpMetaUtilFuncs</code></a></td><td>—</td></tr>
 </tbody>
 </table>
+
+## Type declarations
+
+<span id="type-meta_res"></span>
+
+### META_RES
+
+NOTE: order is crucial, as greater/less comparisons are made.
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Enum" hidden></span>
+
+[View source](../../../../../source/metamod/1.21.1-am/metamod/meta_api.h/#L74-L80) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L74-L80)
+
+```cpp
+typedef enum {
+	MRES_UNSET = 0,
+	MRES_IGNORED,		// plugin didn't take any action
+	MRES_HANDLED,		// plugin did something, but real function should still be called
+	MRES_OVERRIDE,		// call real function, but use my return value
+	MRES_SUPERCEDE,		// skip real function; use my return value
+} META_RES;
+```
+
+<span id="type-meta_globals_t"></span>
+
+### meta_globals_t
+
+Variables provided to plugins.
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../source/metamod/1.21.1-am/metamod/meta_api.h/#L83-L89) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L83-L89)
+
+```cpp
+typedef struct meta_globals_s {
+	META_RES mres;			// writable; plugin's return flag
+	META_RES prev_mres;		// readable; return flag of the previous plugin called
+	META_RES status;		// readable; "highest" return flag so far
+	void *orig_ret;			// readable; return value from "real" function
+	void *override_ret;		// readable; return value from overriding/superceding plugin
+} meta_globals_t;
+```
+
+<span id="type-meta_functions"></span>
+
+### META_FUNCTIONS
+
+Table of getapi functions, retrieved from each plugin.
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../source/metamod/1.21.1-am/metamod/meta_api.h/#L103-L112) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L103-L112)
+
+```cpp
+typedef struct {
+	GETENTITYAPI_FN         pfnGetEntityAPI;
+	GETENTITYAPI_FN         pfnGetEntityAPI_Post;
+	GETENTITYAPI2_FN        pfnGetEntityAPI2;
+	GETENTITYAPI2_FN        pfnGetEntityAPI2_Post;
+	GETNEWDLLFUNCTIONS_FN   pfnGetNewDLLFunctions;
+	GETNEWDLLFUNCTIONS_FN   pfnGetNewDLLFunctions_Post;
+	GET_ENGINE_FUNCTIONS_FN pfnGetEngineFunctions;
+	GET_ENGINE_FUNCTIONS_FN pfnGetEngineFunctions_Post;
+} META_FUNCTIONS;
+```
+
+<span id="type-gamedll_funcs_t"></span>
+
+### gamedll_funcs_t
+
+Pair of function tables provided by game DLL.
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../source/metamod/1.21.1-am/metamod/meta_api.h/#L115-L118) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L115-L118)
+
+```cpp
+typedef struct {
+	DLL_FUNCTIONS *dllapi_table;
+	NEW_DLL_FUNCTIONS *newapi_table;
+} gamedll_funcs_t;
+```

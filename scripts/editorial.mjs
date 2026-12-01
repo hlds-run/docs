@@ -44,7 +44,7 @@ export function editorialSummary(description, symbolDirectory) {
     const url = node.url;
     const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(url);
     const href = hasScheme || url.startsWith('/') ? url
-      : url.startsWith('../') ? url.slice(3)
+      : symbolDirectory && url.startsWith('../') ? url.slice(3)
       : symbolDirectory + url;
     plain += before + label(node);
     html += escapeText(before) + (!hasScheme || /^(https?|mailto):/i.test(url)
