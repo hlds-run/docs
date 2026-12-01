@@ -10,6 +10,7 @@ sidebar:
     title: "Function · meta_api.h:159"
     aria-label: "GetEntityAPI2_Post (Function)"
     data-symbol-location: "meta_api.h:159"
+    data-symbol-summary: "Supplies the post-hook callback table. See the [HLSDK DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/DLL_FUNCTIONS/) for callback signatures."
 head:
   - tag: meta
     attrs:
@@ -20,7 +21,7 @@ head:
 
 [API Reference](../../../../../) / [metamod 1.21.1-am](../../../) / [meta_api.h](../) / GetEntityAPI2_Post
 
-
+Supplies the post-hook callback table. See the [HLSDK DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/DLL_FUNCTIONS/) for callback signatures.
 
 ## Declaration
 

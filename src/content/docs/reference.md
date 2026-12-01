@@ -17,6 +17,8 @@ The AlliedModders plugin API covers [lifecycle entry points and hook results](./
 
 ## Native interfaces
 
+- [Valve Half-Life SDK](./hlsdk/2024-10-02/) documents the server ABI shared by the engine and the Game DLL. Start with the [engine and Game DLL callback tables](./hlsdk/2024-10-02/engine/eiface.h/) or the [server entity and global types](./hlsdk/2024-10-02/engine/progdefs.h/).
+
 - [ReHLDS 3.15.0.896](./rehlds/3.15.0.896/) covers engine interfaces, hook chains, the engine function table, message management, and the flight recorder.
 - [ReGameDLL_CS 5.30.0.814](./regamedll/5.30.0.814/) covers the Counter-Strike game DLL interface, game and entity hook chains, game functions, and entity wrappers.
 

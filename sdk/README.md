@@ -22,7 +22,7 @@ and `scripts/source-redirects.json`.
 
 3. Add a manifest with the SDK ID, version, title, upstream GitHub repository
    URL, full `revision`, license summary, and `notices` paths. Set `language`
-   to `pawn` or `cpp` and `parser` to `pawn`, `cpp`, or `metamod`. Use
+   to `pawn` or `cpp` and `parser` to `pawn`, `cpp`, `metamod`, or `hlsdk`. Use
    `files` for explicitly selected files and `globs` for public include
    directories. Both fields can be combined. Paths are relative to the upstream
    root. Set `catalog: true` to generate a catalog page for each file.
@@ -71,6 +71,7 @@ release files and their notices when mirroring release assets.
 | SDK | Source selection |
 | --- | --- |
 | AMX Mod X 1.10.0.5490 | All public Pawn includes from the requested prerelease |
+| Valve Half-Life SDK 2024-10-02 | Server callback tables, entity and global types from the pinned Valve snapshot |
 | Metamod 1.21.1-am | AlliedModders plugin lifecycle, hook APIs, utility and metadata headers |
 | ReAPI 5.29.0.358 | Public Pawn includes and the generated release version include |
 | ReHLDS 3.15.0.896 | Engine API, interface and hook-chain headers, message management, and flight recorder |
@@ -101,3 +102,8 @@ Use full reference IDs from generated routes as keys in
 A record accepts `description` and `example`. Put `.sma` or `.cpp` example
 files in `examples/`, using `.sma` for Pawn and `.cpp` for native SDKs.
 Build twice to verify deterministic output when changing an adapter.
+
+The HLSDK adapter handles the conditional save/restore declaration in Valve's
+engine interface header while preserving the original signatures, line numbers
+and file notices. The snapshot date identifies the pinned commit. The source
+viewer publishes the selected headers under the original Valve SDK license.

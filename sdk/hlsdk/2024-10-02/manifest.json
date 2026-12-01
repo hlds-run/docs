@@ -1,0 +1,16 @@
+{
+  "sdk": "hlsdk",
+  "version": "2024-10-02",
+  "title": "Valve Half-Life SDK",
+  "repository": "https://github.com/ValveSoftware/halflife",
+  "revision": "b1b5cf5892918535619b2937bb927e46cb097ba1",
+  "license": "Valve Half-Life 1 SDK License",
+  "language": "cpp",
+  "parser": "hlsdk",
+  "catalog": true,
+  "notices": ["LICENSE"],
+  "files": ["common/const.h", "engine/edict.h", "engine/eiface.h", "engine/progdefs.h"],
+  "publicSymbols": {
+    "common/const.h": ["edict_t"]
+  }
+}

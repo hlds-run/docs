@@ -13,7 +13,7 @@ HLDS.run Docs is an open-source documentation project for GoldSrc and Half-Life 
 
 The [GitHub Pages site](https://hlds-run.github.io/docs/) publishes the AMX Mod X
 1.10.0.5490 prerelease reference, the AlliedModders Metamod reference, and public
-API references for ReHLDS and ReGameDLL_CS. ReAPI and AmxxEasyHttp are grouped
+API references for Valve HLSDK, ReHLDS, and ReGameDLL_CS. ReAPI and AmxxEasyHttp are grouped
 under third-party AMX Mod X extensions. The Source Viewer opens declaration
 lines and supports sharing line ranges.
 
