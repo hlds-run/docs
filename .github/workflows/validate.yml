@@ -23,13 +23,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Fetch pinned SDK snapshots
-        run: git submodule update --init --depth 1 --jobs 5
+        run: git submodule update --init --depth 1 --jobs 6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: node --test scripts/*.test.mjs
       - run: npm run build
+      - name: Check that generation matches the committed reference
+        run: git diff --exit-code -- scripts/generated-pages.json src/content/docs/reference
 
   book:
     if: vars.PUBLISH_DOCS_BOOK == 'true'
@@ -38,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Fetch pinned SDK snapshots
-        run: git submodule update --init --depth 1 --jobs 5
+        run: git submodule update --init --depth 1 --jobs 6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'

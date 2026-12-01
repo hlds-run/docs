@@ -11,7 +11,11 @@ HLDS.run Docs is an open-source documentation project for GoldSrc and Half-Life 
 
 ## What's available
 
-The [GitHub Pages site](https://hlds-run.github.io/docs/) publishes the complete AMX Mod X 1.9.0.5303 include reference (all 66 includes), a Metamod 1.21.1-am reference slice, and first-plugin guides for both SDKs. The read-only source viewer opens each declaration at its pinned line and supports shareable line ranges. ReHLDS, ReGameDLL, and ReAPI are post-MVP roadmap items.
+The [GitHub Pages site](https://hlds-run.github.io/docs/) publishes the AMX Mod X
+1.10.0.5490 prerelease reference, the AlliedModders Metamod reference, and public
+API references for ReHLDS and ReGameDLL_CS. ReAPI and AmxxEasyHttp are grouped
+under third-party AMX Mod X extensions. The Source Viewer opens declaration
+lines and supports sharing line ranges.
 
 ## How the docs are built
 
@@ -30,9 +34,12 @@ See the [roadmap's architecture section](https://github.com/hlds-run/docs/issues
 
 ## Get started
 
-From the repository root, install dependencies and start the local site:
+Clone the repository, fetch the pinned SDK snapshots, and start the local site.
 
 ```sh
+git clone https://github.com/hlds-run/docs.git
+cd docs
+git submodule update --init --depth 1 --jobs 6
 npm ci
 npm run dev
 ```
@@ -40,5 +47,6 @@ npm run dev
 Run `npm run build` to check the production build.
 
 - [Project roadmap](https://github.com/hlds-run/docs/issues/3) — check progress and pick a task.
+- [SDK snapshots](sdk/README.md) — source selection, adding and updating releases, and mirror recovery.
 - [Contributing guide](CONTRIBUTING.md) — development commands and contribution conventions.
 - [Agent instructions](AGENTS.md) — repository workflow and Astro documentation links.
