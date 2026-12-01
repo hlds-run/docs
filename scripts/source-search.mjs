@@ -58,7 +58,7 @@ function sourceSearchIndex() {
                     language: 'en',
                     meta: { title: `${title} · Line ${number} · ${kind.label}${name ? ` · ${name}` : ''}` },
                     filters: {
-                      kind: [kind.label], scope: ['source-line'], area: ['api'], sdk: [sdk],
+                      kind: [kind.label], scope: ['source-line'], area: ['api'], sdk: [sdk], file: [path],
                       ...(name && { symbol: [name.toLowerCase()] }),
                     },
                   }));
@@ -68,7 +68,7 @@ function sourceSearchIndex() {
               }
               checked(await index.addHTMLFile({
                 url: `/${route}/`,
-                content: `<html lang="en"><head><title>${escapeText(title)}</title></head><body data-pagefind-body data-sdk="${escapeAttribute(sdk)}" data-pagefind-filter="sdk[data-sdk], scope:source-file"><span data-pagefind-filter="area:api" hidden></span>${lines.join('\n')}</body></html>`,
+                content: `<html lang="en"><head><title>${escapeText(title)}</title></head><body data-pagefind-body data-sdk="${escapeAttribute(sdk)}" data-file="${escapeAttribute(path)}" data-pagefind-filter="sdk[data-sdk], file[data-file], scope:source-file"><span data-pagefind-filter="area:api" hidden></span>${lines.join('\n')}</body></html>`,
               }));
               count++;
             }
