@@ -4,6 +4,26 @@ import { symbolKinds } from '../scripts/symbol-kinds.mjs';
 type SidebarEntry = StarlightRouteData['sidebar'][number];
 type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 
+function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
+  return entries.map(entry => {
+    if (entry.type !== 'group' || entry.label !== 'API Reference') return entry;
+
+    const projects = entry.entries.flatMap(child =>
+      child.type === 'group' && child.label === 'Third-party AMX Mod X extensions' ? child.entries : [child]);
+    const group = (label: string, names: string[], collapsed: boolean): SidebarGroup => ({
+      type: 'group',
+      label,
+      entries: names.flatMap(name => projects.filter(project => project.type === 'group' && project.label === name)),
+      collapsed,
+      badge: undefined,
+    });
+    const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp'], false);
+    const native = group('Native plugins and SDKs · C/C++', ['Metamod', 'Valve Half-Life SDK', 'ReHLDS', 'ReGameDLL_CS'], true);
+    const grouped = new Set([...pawn.entries, ...native.entries]);
+    return { ...entry, entries: [...projects.filter(project => !grouped.has(project)), pawn, native] };
+  });
+}
+
 function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarEntry[] {
   let currentInclude: SidebarGroup | undefined;
 
@@ -13,7 +33,12 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
 
       const overview = entry.entries.find(child =>
         child.type === 'link' && /\/reference\/[^/]+\/[^/]+\/.+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx)\/?$/.test(child.href));
-      if (overview?.type !== 'link') return [{ ...entry, entries: catalog(entry.entries) }];
+      if (overview?.type !== 'link') {
+        const previousInclude = currentInclude;
+        const entries = catalog(entry.entries);
+        // The current include is rendered above the catalog. Keep its parent groups open.
+        return [{ ...entry, entries, collapsed: entry.collapsed && currentInclude === previousInclude }];
+      }
 
       const route = overview.href.replace(/\/$/, '');
       if (pathname !== route && !pathname.startsWith(route + '/')) return [overview];
@@ -48,12 +73,15 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
 
 export const onRequest = defineRouteMiddleware(({ locals, url }) => {
   const pathname = url.pathname.replace('/source/', '/reference/').replace(/\/$/, '');
-  locals.starlightRoute.sidebar = showCurrentInclude(locals.starlightRoute.sidebar, pathname);
+  const isReference = /\/reference(?:\/|$)/.test(pathname);
+  const { sidebar } = locals.starlightRoute;
+  // Group only the rendered reference sidebar, preserving Starlight's pagination order.
+  locals.starlightRoute.sidebar = showCurrentInclude(isReference ? groupReferenceProjects(sidebar) : sidebar, pathname);
 
   // Reference pages are excluded from the view modes, but the plugin still offers
   // switcher links based on the page id. Drop them so they never point to a
   // route that was not generated.
-  if (/\/reference(?:\/|$)/.test(pathname)) {
+  if (isReference) {
     locals.starlightViewModes = {
       ...locals.starlightViewModes,
       modes: locals.starlightViewModes.modes.filter(mode => mode.name === 'default'),
