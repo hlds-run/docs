@@ -1,28 +1,100 @@
 # SDK snapshots
 
-Each release directory contains verbatim upstream source at its original paths. Copyright and license notices apply to the vendored files. The site build reads local files.
+Each `sdk/<sdk>/<version>/manifest.json` declares a release. The generator and
+site discover manifests automatically. A project can publish multiple versions,
+and every reference and source URL includes its version. Existing reference and
+source redirects are tracked separately in `scripts/reference-redirects.json`
+and `scripts/source-redirects.json`.
 
-One release per project is selected. AMX Mod X 1.9.0.5303 is the current stable upstream release; newer 1.10.0 builds are published upstream as prereleases and are not adopted automatically. Metamod 1.21.1-am is the selected AlliedModders distribution.
+## Add or update a release
 
-For an update, resolve the new upstream release tag to its full commit SHA. Review the source notices and license terms at that commit. Create a new version directory and update its manifest. From a clean checkout of the recorded repository, export each listed source and license file with `git show "<revision>:<path>"`, redirecting its bytes to the matching path in the snapshot. Check each file against that checkout before recording hashes.
+1. Choose an upstream release and resolve its tag to a full commit SHA. Review
+   the public developer interfaces, file-level notices, and redistribution terms.
+2. Add the upstream repository at `sdk/<sdk>/<version>/upstream` and stage the
+   exact commit. Fetch just that commit when updating the checkout.
 
-For AMX Mod X run the following inside the new version directory:
+   ```sh
+   git submodule add --depth 1 <repository>.git sdk/<sdk>/<version>/upstream
+   git -C sdk/<sdk>/<version>/upstream fetch --depth 1 origin <commit-sha>
+   git -C sdk/<sdk>/<version>/upstream checkout --detach <commit-sha>
+   git add .gitmodules sdk/<sdk>/<version>/upstream
+   ```
 
-```sh
-shasum -a 256 plugins/include/*.inc public/licenses/*.txt > SHA256SUMS
-shasum -a 256 -c SHA256SUMS
-```
+3. Add a manifest with the SDK ID, version, title, upstream GitHub repository
+   URL, full `revision`, license summary, and `notices` paths. Set `language`
+   to `pawn` or `cpp` and `parser` to `pawn`, `cpp`, or `metamod`. Use
+   `files` for explicitly selected files and `globs` for public include
+   directories. Both fields can be combined. Paths are relative to the upstream
+   root. Set `catalog: true` to generate a catalog page for each file.
+   Use `category: "third-party"` for AMX Mod X extensions, and
+   `status: "prerelease"` for an upstream prerelease. Optionally list C++
+   build flags in `internalDefines` to omit the upstream's internal branches.
+   A Pawn manifest can declare reviewed, conditional alternatives by file and
+   symbol name in `alternatives`.
+4. Run `node --test scripts/*.test.mjs` and `npm run build`. Resolve extraction
+   diagnostics against the pinned source. Review and commit the generated
+   Markdown and `scripts/generated-pages.json` along with the snapshot.
+   During version retirement, update affected editorial IDs and preserve
+   published addresses with explicit redirects.
 
-Commit the manifest, checksums, notices and sources together. Existing snapshots retain their original release and bytes.
+### Vendored files
 
-Run `node scripts/amxx.mjs` at the repository root to emit the ordered JSON manifest on stdout. Run `node --test scripts/amxx.test.mjs` to check extraction. The AMX Mod X adapter reads all 66 includes in the manifest. It extracts functions, operators, macros, global declarations, enums, and enum members. It preserves upstream documentation and reports unsupported declarations with their file and line. The version include uses the bytes committed at the pinned revision. The parser displays expressions and alternative definitions as written upstream. Implicit enum values remain implicit.
+For an SDK without a Git checkout, set `storage: "vendored"`, explain
+`vendorReason`, and give the original `sourceArchive` URL. Record the full
+upstream commit as `revision` when available. Add a `checksums` mapping from every selected source and notice path to its SHA-256 digest.
+Keep verbatim files in `sdk/<sdk>/<version>/vendored`. Generation verifies
+the recorded digests. For sources that only exist outside Git, confirm their
+provenance at import time using the upstream release record and associated
+artifact. Git-backed inputs are checked against both the gitlink and the
+checked-out commit, and selected files must match that commit.
 
-Both `npm run build` and `npm run dev` regenerate the tracked reference Markdown. Commit changed pages, the generated ownership inventory, and reference redirects with changes to the extractor. An existing file at a new destination stops generation for review. Consecutive macro definitions with a source heading or shared prefix, enum members, and operator overloads appear on shared pages with links to their declaration lines. Redirects preserve member URLs published before this grouping.
+When only some public files are generated upstream, keep the gitlink and add a
+`fallback` object with a `reason`, official release `asset` URL and a
+`checksums` map for those files. ReAPI uses this mechanism for
+`addons/amxmodx/scripting/include/reapi_version.inc`, extracted verbatim
+from the official release archive. The reference links that include to the
+archive and opens its exact lines in the Source Viewer. Git-backed inputs link
+to individual files at the pinned commit.
 
-Edit `metadata/symbols.yml` to enrich a symbol. Keys are full reference IDs without a trailing slash. Each entry accepts optional nonempty strings `description` (replaces the displayed upstream summary) and `example` (a Pawn .sma or Metamod .cpp filename in `examples/`). Omitted fields retain their upstream values. Correct a declaration by fixing the parser or adding a verified snapshot. Build twice to check that the generated diff is stable.
+### Mirror recovery
 
-The Metamod snapshot records the AlliedModders variant. Verify its version against `VVERSION` in `metamod/vers_meta.h`. Apply the same update procedure and generate its checksum list with `shasum -a 256 GPL.txt metamod/*.h > SHA256SUMS`.
+A shallow fetch of each pinned snapshot is sufficient for a normal build.
+If an upstream becomes unavailable, use a trusted read-only Git mirror that
+retains the original pinned commits. Confirm the full SHA and use a local Git
+`url.<mirror>.insteadOf` rule or override the submodule URL after initialization.
+Run `git submodule update --init --depth 1` with that configuration. Retain the
+canonical upstream URL in the manifest for attribution. Preserve checksummed
+release files and their notices when mirroring release assets.
 
-The Metamod extractor reads reviewed ranges containing C-linkage exports prefixed by `C_DLLEXPORT`. It supports void and integer returns and named simple or pointer parameters. Macro-generated names, callbacks and nested declarators in a selection fail with the header path and line. Run both adapter suites with `node --test scripts/*.test.mjs`.
+## Published coverage
 
-Use `pawn` for AMXX examples and `cpp` or `c` for native examples in Markdown. Shiki builds static highlighted HTML. The project Pawn grammar covers common declaration keywords, calls, comments, numbers and strings with caret escapes. Unrecognized tokens retain their original text and the theme's standard foreground.
+| SDK | Source selection |
+| --- | --- |
+| AMX Mod X 1.10.0.5490 | All public Pawn includes from the requested prerelease |
+| Metamod 1.21.1-am | The existing AlliedModders distribution and verified exports |
+| ReAPI 5.29.0.358 | Public Pawn includes and the generated release version include |
+| ReHLDS 3.15.0.896 | Engine API, interface and hook-chain headers, message management, and flight recorder |
+| ReGameDLL_CS 5.30.0.814 | Game DLL API, hook chains, constants, and public entity wrapper headers |
+| AmxxEasyHttp 1.5.0 | Public HTTP and JSON Pawn includes |
+
+The Pawn adapter extracts natives, forwards, stocks, globals, macros and enum
+members from the pinned include files. It preserves expressions as written.
+The Metamod adapter extracts the selected C-linkage exports in the manifest.
+The C++ adapter uses a build-time syntax tree to extract public declarations
+from the selected API headers. It preserves class and namespace scope and
+derives overload IDs from parameter types and qualifiers. It skips forward
+declarations, private and protected members, and internal SDK build branches.
+It reports unsupported syntax with the original file and line. The adapter
+does not preprocess headers, evaluate macros or follow transitive includes.
+
+The reference publishes upstream notices. ReHLDS and ReGameDLL_CS publish MIT
+repository notices and retain the GPL notices and Half-Life exception appearing
+in the redistributed headers. Source Viewer exposes the original file text.
+
+## Editorial content
+
+Use full reference IDs from generated routes as keys in
+`metadata/symbols.yml` or `metadata/more-examples.yml`.
+A record accepts `description` and `example`. Put `.sma` or `.cpp` example
+files in `examples/`, using `.sma` for Pawn and `.cpp` for native SDKs.
+Build twice to verify deterministic output when changing an adapter.

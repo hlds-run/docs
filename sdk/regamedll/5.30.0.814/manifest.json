@@ -1,0 +1,27 @@
+{
+  "sdk": "regamedll",
+  "version": "5.30.0.814",
+  "title": "ReGameDLL_CS",
+  "repository": "https://github.com/rehlds/ReGameDLL_CS",
+  "revision": "781a68ae1c6fb652cf4fbc894970b4fb4dde19f9",
+  "license": "MIT repository license. Selected headers retain GPL-2.0-or-later notices with the Half-Life linking exception.",
+  "language": "cpp",
+  "parser": "cpp",
+  "catalog": true,
+  "category": "native",
+  "notices": [
+    "LICENSE",
+    "LICENSE-TRANSITION.md"
+  ],
+  "globs": [
+    "regamedll/public/regamedll/API/*.h"
+  ],
+  "files": [
+    "regamedll/public/regamedll/regamedll_api.h",
+    "regamedll/public/regamedll/hookchains.h",
+    "regamedll/public/regamedll/regamedll_const.h"
+  ],
+  "internalDefines": [
+    "REGAMEDLL_API"
+  ]
+}

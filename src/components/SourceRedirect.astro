@@ -1,0 +1,25 @@
+---
+type Props = { target: string; ranges: [number, number, number][] };
+const { target, ranges } = Astro.props;
+const href = import.meta.env.BASE_URL.replace(/\/$/, '') + '/' + target;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(href, Astro.site)} />
+    <title>Source moved</title>
+    <script is:inline define:vars={{ href, ranges }}>
+      const match = /^#L(\d+)(?:-L(\d+))?$/i.exec(location.hash);
+      const first = Number(match?.[1]);
+      const last = Number(match?.[2] ?? match?.[1]);
+      const range = ranges.find(([start, , count]) => first >= start && last < start + count && first <= last);
+      const offset = range ? range[1] - range[0] : 0;
+      const hash = range ? '#L' + (first + offset) + (first === last ? '' : '-L' + (last + offset)) : '';
+      location.replace(href + location.search + hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content={'0;url=' + href} /></noscript>
+  </head>
+  <body><a href={href}>Open the current source</a></body>
+</html>

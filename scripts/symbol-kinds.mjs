@@ -8,6 +8,8 @@ export const symbolKinds = {
   enum: { letter: 'E', label: 'Enum', heading: 'Enums' },
   macro: { letter: 'M', label: 'Macro', heading: 'Macros' },
   operator: { letter: 'O', label: 'Operator', heading: 'Operators' },
+  type: { letter: 'T', label: 'Type', heading: 'Types and aliases' },
+  member: { letter: 'M', label: 'Member', heading: 'Data members' },
   variable: { letter: 'V', label: 'Variable', heading: 'Variables' },
 };
 
@@ -15,18 +17,18 @@ export const symbolKinds = {
 const pawnNonCode = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*|"(?:\^[^\r\n]|[^"^\r\n])*"|'(?:\^[^\r\n]|[^'^\r\n])*'/g;
 const cppNonCode = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*|"(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*'/g;
 
-export function sourceLineKinds(source, sdk) {
-  const code = source.replace(sdk === 'amxx' ? pawnNonCode : cppNonCode, token => token.replace(/[^\r\n]/g, ' '));
+export function sourceLineKinds(source, language, parser) {
+  const code = source.replace(language === 'pawn' ? pawnNonCode : cppNonCode, token => token.replace(/[^\r\n]/g, ' '));
   let inEnum = false;
   return code.split(/\r\n?|\n/).map(text => {
     const line = text.trim();
     if (/^#\s*define\s+[A-Za-z_]\w*/.test(line)) return 'macro';
-    if (sdk === 'amxx') {
+    if (language === 'pawn') {
       const kind = /^(native|stock|forward|public)\s+(?:[A-Za-z_]\w*:)?[A-Za-z_]\w*\s*\(/.exec(line)?.[1];
       if (kind) return kind;
       if (/^(?:(?:new|static|stock)\s+)?const\s+(?:[A-Za-z_]\w*:)?[A-Za-z_]\w*\s*(?:\[|=|;)/.test(line)) return 'constant';
     }
-    if (sdk === 'metamod' && /^C_DLLEXPORT\s+[^()]+\b[A-Za-z_]\w*\s*\(/.test(line)) return 'function';
+    if (parser === 'metamod' && /^C_DLLEXPORT\s+[^()]+\b[A-Za-z_]\w*\s*\(/.test(line)) return 'function';
     if (/^(?:typedef\s+)?enum(?:\s+[A-Za-z_]\w*:?)?\s*\{/.test(line)) {
       inEnum = !line.includes('}');
       return 'enum';

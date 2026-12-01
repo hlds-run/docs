@@ -48,6 +48,7 @@ const props = defineProps<{
   sdk: string;
   version: string;
   path: string;
+  language: 'pawn' | 'cpp';
   initialLine?: number;
   references?: SourceReference[];
 }>();
@@ -80,8 +81,7 @@ const sourceLineNumbers = gutter({
 
 onMounted(async () => {
   try {
-    const language = props.path.endsWith('.inc') ? 'pawn' : 'cpp';
-    const [text, highlighting] = await Promise.all([loadSource(props), codeHighlighting(language)]);
+    const [text, highlighting] = await Promise.all([loadSource(props), codeHighlighting(props.language)]);
     if (!host.value) return;
     if (!text) {
       status.value = 'This source file is empty.';

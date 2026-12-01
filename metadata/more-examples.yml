@@ -1,56 +1,56 @@
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/get_players:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_players:
   example: get_players.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/get_user_health:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_user_health:
   example: get_user_health.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/get_user_name:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_user_name:
   example: get_user_name.sma
-reference/amxx/1.9.0.5303/plugins/include/cvars.inc/get_pcvar_num:
+reference/amxx/1.10.0.5490/plugins/include/cvars.inc/get_pcvar_num:
   example: get_pcvar_num.sma
-reference/amxx/1.9.0.5303/plugins/include/cellarray.inc/ArrayCreate:
+reference/amxx/1.10.0.5490/plugins/include/cellarray.inc/ArrayCreate:
   example: array_cells.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmisc.inc/get_players_ex:
+reference/amxx/1.10.0.5490/plugins/include/amxmisc.inc/get_players_ex:
   example: get_players_ex.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/find_player_ex:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/find_player_ex:
   example: find_player_ex.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/client_disconnected:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_disconnected:
   example: client_disconnected.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/plugin_precache:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_precache:
   example: plugin_precache.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/client_putinserver:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_putinserver:
   example: client_putinserver.sma
-reference/amxx/1.9.0.5303/plugins/include/amxconst.inc/ADMIN_KICK:
+reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/ADMIN_KICK:
   example: ADMIN_KICK.sma
-reference/amxx/1.9.0.5303/plugins/include/amxconst.inc/PLUGIN_HANDLED:
+reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/PLUGIN_HANDLED:
   example: PLUGIN_HANDLED.sma
-reference/amxx/1.9.0.5303/plugins/include/amxconst.inc/GetPlayersFlags:
+reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/GetPlayersFlags:
   example: GetPlayersFlags.sma
-reference/amxx/1.9.0.5303/plugins/include/hamsandwich.inc/RegisterHam:
+reference/amxx/1.10.0.5490/plugins/include/hamsandwich.inc/RegisterHam:
   example: register_ham.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/set_task:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/set_task:
   example: set_task.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmisc.inc/cmd_access:
+reference/amxx/1.10.0.5490/plugins/include/amxmisc.inc/cmd_access:
   example: cmd_access.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/precache_model:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/precache_model:
   example: precache_model.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/get_user_flags:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_user_flags:
   example: admin_flags.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/show_hudmessage:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/show_hudmessage:
   example: show_hudmessage.sma
-reference/amxx/1.9.0.5303/plugins/include/string_const.inc/charsmax:
+reference/amxx/1.10.0.5490/plugins/include/string_const.inc/charsmax:
   example: charsmax_macro.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/register_plugin:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin:
   example: register_plugin_native.sma
-reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/get_user_team:
+reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_user_team:
   example: get_user_team.sma
-reference/amxx/1.9.0.5303/plugins/include/float.inc/floatabs:
+reference/amxx/1.10.0.5490/plugins/include/float.inc/floatabs:
   example: float_abs.sma
-reference/amxx/1.9.0.5303/plugins/include/amxconst.inc/print_chat:
+reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/print_chat:
   example: print_chat.sma
-reference/amxx/1.9.0.5303/plugins/include/amxconst.inc/FLAG_AUTHID:
+reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/FLAG_AUTHID:
   example: FLAG_AUTHID.sma
-reference/amxx/1.9.0.5303/plugins/include/celltrie.inc/TrieCreate:
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieCreate:
   example: trie_cells.sma
-reference/amxx/1.9.0.5303/plugins/include/geoip.inc/geoip_country:
+reference/amxx/1.10.0.5490/plugins/include/geoip.inc/geoip_country:
   example: geoip_country.sma
-reference/amxx/1.9.0.5303/plugins/include/amxconst.inc/ADMIN_RESERVATION:
+reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/ADMIN_RESERVATION:
   example: ADMIN_RESERVATION.sma

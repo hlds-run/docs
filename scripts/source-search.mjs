@@ -1,12 +1,11 @@
-import { globSync } from 'node:fs';
 import { copyFile, readFile, rename } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeText } from 'entities';
 import * as pagefind from 'pagefind';
 import { sourceLineKinds, symbolKinds } from './symbol-kinds.mjs';
-import { extract as extractAmxx } from './amxx.mjs';
-import { extractMetamod } from './metamod.mjs';
+import { sdkReleases, sourcePath } from './sdk.mjs';
+import { extractRelease } from './extract.mjs';
 
 const sourceSearchDirectory = 'pagefind-source';
 
@@ -26,24 +25,23 @@ function sourceSearchIndex() {
     name: 'source-search',
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
-        const sdkRoot = new URL('../sdk/', import.meta.url);
-        const manifests = globSync('*/*/manifest.json', { cwd: fileURLToPath(sdkRoot) }).sort();
+        const releases = sdkReleases();
 
         try {
           const { index } = checked(await pagefind.createIndex({ includeCharacters: '_' }));
-          const declarations = Object.groupBy([...extractAmxx(), ...extractMetamod()], record =>
+          const declarations = Object.groupBy(releases.flatMap(release => extractRelease(release, { report() {} })), record =>
             [record.sdk, record.version, record.location.path].join('/'));
           let count = 0;
-          for (const relative of manifests) {
-            const manifest = new URL(relative, sdkRoot);
-            const { sdk, version, sources } = JSON.parse(await readFile(manifest, 'utf8'));
+          for (const release of releases) {
+            const { sdk, version, sources, language } = release;
             for (const path of sources) {
-              const source = await readFile(new URL(path, manifest), 'utf8');
-              const kinds = sourceLineKinds(source, sdk);
+              const source = await readFile(sourcePath(release, path), 'utf8');
+              const kinds = sourceLineKinds(source, language, release.parser);
               const names = new Map();
               for (const record of declarations[[sdk, version, path].join('/')] ?? []) {
                 kinds[record.location.line - 1] = record.kind;
-                if (/^[a-z_]\w*$/i.test(record.name)) names.set(record.location.line, record.name);
+                const name = record.name.split('::').at(-1);
+                if (/^[a-z_]\w*$/i.test(name)) names.set(record.location.line, name);
               }
               const title = `${basename(path)} · ${sdk} ${version}`;
               const route = ['source', sdk, version, ...path.split('/')].map(encodeURIComponent).join('/');

@@ -59,6 +59,19 @@ Do not add content written in other languages.
 
 ## Development
 
+Use Node.js 24 and initialize SDK submodules before installing dependencies or
+running the build. After switching branches or pulling an SDK revision update,
+run the submodule command again.
+
+```sh
+git submodule update --init --depth 1 --jobs 6
+npm ci
+```
+
+Run `node --test scripts/*.test.mjs` after parser or manifest changes.
+See the [SDK snapshot instructions](sdk/README.md) for adding versions, reviewing
+licenses, and handling release-only files and mirrors.
+
 | Command           | Action                                           |
 | :---------------- | :----------------------------------------------- |
 | `npm install`     | Installs dependencies                            |

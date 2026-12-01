@@ -1,0 +1,25 @@
+{
+  "sdk": "reapi",
+  "version": "5.29.0.358",
+  "title": "ReAPI",
+  "repository": "https://github.com/rehlds/ReAPI",
+  "revision": "1c448d06e8c1cebaea061d6b81b94e85f6262649",
+  "license": "GPL-3.0",
+  "language": "pawn",
+  "parser": "pawn",
+  "catalog": true,
+  "category": "third-party",
+  "notices": [
+    "LICENSE"
+  ],
+  "globs": [
+    "reapi/extra/amxmodx/scripting/include/*.inc"
+  ],
+  "fallback": {
+    "reason": "The upstream build generates this include. The listed release asset provides the distributed bytes.",
+    "asset": "https://github.com/rehlds/ReAPI/releases/download/5.29.0.358/reapi-bin-5.29.0.358.zip",
+    "checksums": {
+      "addons/amxmodx/scripting/include/reapi_version.inc": "00668810544393a942391b93cf0e42c7987b2edac97743304b020f3c701780c1"
+    }
+  }
+}

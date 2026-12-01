@@ -1,0 +1,18 @@
+{
+  "sdk": "amxxeasyhttp",
+  "version": "1.5.0",
+  "title": "AmxxEasyHttp",
+  "repository": "https://github.com/Next21Team/AmxxEasyHttp",
+  "revision": "06bc647b2a8897280ce87891d114c4111d85e034",
+  "license": "MIT",
+  "language": "pawn",
+  "parser": "pawn",
+  "catalog": true,
+  "category": "third-party",
+  "notices": [
+    "LICENSE"
+  ],
+  "globs": [
+    "amxx/scripting/include/*.inc"
+  ]
+}

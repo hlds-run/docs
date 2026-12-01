@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractMetamod, parseExport } from './metamod.mjs';
+import { parseExport } from './metamod.mjs';
+
+import { sdkReleases } from './sdk.mjs';
+import { extractRelease } from './extract.mjs';
+
+const extractMetamod = options => extractRelease(sdkReleases().find(release => release.sdk === 'metamod'), options);
 
 test('extracts exact pinned exports and pointer parameter names', () => {
   const [init, query] = extractMetamod();
@@ -10,5 +15,5 @@ test('extracts exact pinned exports and pointer parameter names', () => {
   assert.equal(query.signature.split('\n').length, 3);
 });
 test('reports macro expressions with the original location', () => {
-  assert.throws(() => parseExport('C_DLLEXPORT int EXAMPLE(args)(void);', 7), /meta_api.h:7: unsupported/);
+  assert.throws(() => parseExport('C_DLLEXPORT int EXAMPLE(args)(void);', 7, 'meta_api.h'), /meta_api.h:7: unsupported/);
 });

@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extract, parseSelection } from './amxx.mjs';
+import { parseSelection } from './pawn.mjs';
+
+import { sdkReleases } from './sdk.mjs';
+import { extractRelease } from './extract.mjs';
+
+const extract = options => extractRelease(sdkReleases().find(release => release.sdk === 'amxx'), options);
 
 test('pinned declarations preserve kind, line and parameter documentation', () => {
   const records = extract();
   const [print, admin, init] = ['client_print', 'is_user_admin', 'plugin_init'].map(name => records.find(record => record.name === name));
   assert.equal(print.signature, 'native client_print(index, type, const message[], any:...);');
-  assert.equal(print.location.line, 411);
+  assert.equal(print.location.line, 413);
   assert.match(print.params[1].description, /amxconst.inc/);
   assert.deepEqual([print.kind, admin.kind, init.kind], ['native', 'stock', 'forward']);
 });
@@ -74,10 +79,10 @@ test('indexes declarations from all pinned includes', () => {
   const byFile = Object.groupBy(records, record => record.location.path.split('/').at(-1));
   assert.deepEqual(diagnostics, []);
   assert.equal(Object.keys(byFile).length, 66);
-  assert.equal(records.length, 5122);
+  assert.equal(records.length, 5131);
   assert.equal(byFile['amxmodx.inc'].length, 229);
   assert.equal(byFile['amxmisc.inc'].length, 29);
-  assert.equal(byFile['amxconst.inc'].length, 272);
+  assert.equal(byFile['amxconst.inc'].length, 274);
   assert.equal(byFile['amxmodx_version.inc'].length, 3);
   assert.equal(byFile['cellarray.inc'].length, 31);
   const find = name => records.find(record => record.name === name);
@@ -85,7 +90,7 @@ test('indexes declarations from all pinned includes', () => {
   assert.equal(find('print_chat').kind, 'constant');
   assert.equal(find('GetPlayersFlags').kind, 'enum');
   assert.equal(find('AMXX_VERSION_NUM').kind, 'macro');
-  assert.match(find('AMXX_VERSION_STR').signature, /"1\.9\.0-manual"/);
+  assert.match(find('AMXX_VERSION_STR').signature, /"1\.10\.0-manual"/);
   assert.match(find('client_disconnect').deprecation, /Use client_disconnected/);
   assert.equal(find('set_hudmessage').params.at(-1).name, 'color2');
   assert.equal(find('get_players_ex').params[0].name, 'players');
@@ -96,6 +101,6 @@ test('indexes declarations from all pinned includes', () => {
   assert.equal(find('xs__TaskParam').kind, 'variable');
   assert.equal(find('ADMIN_KICK').group.title, 'Admin level constants');
   assert.equal(find('FLAG_KICK').group.title, 'Admin authentication behavior flags');
-  assert.equal(find('print_chat').group.line, 267);
+  assert.equal(find('print_chat').group.line, 277);
   assert.equal(records.filter(record => record.group?.id === 'operators').length, 33);
 });

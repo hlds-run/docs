@@ -1,0 +1,26 @@
+{
+  "sdk": "rehlds",
+  "version": "3.15.0.896",
+  "title": "ReHLDS",
+  "repository": "https://github.com/rehlds/ReHLDS",
+  "revision": "196300131858d1e087267fb2fb60cb935f8f8873",
+  "license": "MIT repository license. Selected headers retain GPL-2.0-or-later notices with the Half-Life linking exception.",
+  "language": "cpp",
+  "parser": "cpp",
+  "catalog": true,
+  "category": "native",
+  "notices": [
+    "LICENSE",
+    "LICENSE-TRANSITION.md"
+  ],
+  "files": [
+    "rehlds/public/rehlds/rehlds_api.h",
+    "rehlds/public/rehlds/rehlds_interfaces.h",
+    "rehlds/public/rehlds/IMessageManager.h",
+    "rehlds/public/rehlds/FlightRecorder.h",
+    "rehlds/public/rehlds/hookchains.h"
+  ],
+  "internalDefines": [
+    "REHLDS_SELF"
+  ]
+}
