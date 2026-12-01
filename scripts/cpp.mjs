@@ -30,8 +30,8 @@ function parameterType(parameter) {
   return compact(parameter.text.slice(0, start) + parameter.text.slice(start + name.text.length, end));
 }
 
-export function parseCpp(source, path, { internalDefines = [] } = {}) {
-  const root = parser.parse(source, null, { bufferSize: source.length * 2 + 1024 }).rootNode;
+export function parseCpp(source, path, { internalDefines = [], structuralSource = source } = {}) {
+  const root = parser.parse(structuralSource, null, { bufferSize: source.length * 2 + 1024 }).rootNode;
   const records = [];
   const diagnostics = [];
   const lineOf = node => node.startPosition.row + 1;
@@ -108,7 +108,12 @@ export function parseCpp(source, path, { internalDefines = [] } = {}) {
         const declarators = item.childrenForFieldName('declarator');
         if (item.type === 'type_definition' || item.type === 'alias_declaration') {
           const name = item.childForFieldName('name')?.text ?? declaratorName(declarators[0])?.text;
-          if (name && declarators.length <= 1) add(node, name, 'type', scopes);
+          if (name && declarators.length <= 1) {
+            const type = item.childForFieldName('type');
+            const body = type?.childForFieldName('body');
+            add(node, name, type?.type === 'enum_specifier' ? 'enum' : 'type', scopes);
+            if (body && type.type === 'struct_specifier') walk(body.namedChildren, [...scopes, name]);
+          }
           else report(node, 'unsupported C++ type alias');
           continue;
         }

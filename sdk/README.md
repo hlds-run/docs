@@ -71,7 +71,7 @@ release files and their notices when mirroring release assets.
 | SDK | Source selection |
 | --- | --- |
 | AMX Mod X 1.10.0.5490 | All public Pawn includes from the requested prerelease |
-| Metamod 1.21.1-am | The existing AlliedModders distribution and verified exports |
+| Metamod 1.21.1-am | AlliedModders plugin lifecycle, hook APIs, utility and metadata headers |
 | ReAPI 5.29.0.358 | Public Pawn includes and the generated release version include |
 | ReHLDS 3.15.0.896 | Engine API, interface and hook-chain headers, message management, and flight recorder |
 | ReGameDLL_CS 5.30.0.814 | Game DLL API, hook chains, constants, and public entity wrapper headers |
@@ -79,7 +79,10 @@ release files and their notices when mirroring release assets.
 
 The Pawn adapter extracts natives, forwards, stocks, globals, macros and enum
 members from the pinned include files. It preserves expressions as written.
-The Metamod adapter extracts the selected C-linkage exports in the manifest.
+The Metamod adapter extracts C-linkage entry points and reuses the C++ adapter
+for typedefs, hook tables, macros, and SDK helpers. In the platform header,
+it selects the public calling-convention and export macros. Valve HLSDK types
+are external dependencies.
 The C++ adapter uses a build-time syntax tree to extract public declarations
 from the selected API headers. It preserves class and namespace scope and
 derives overload IDs from parameter types and qualifiers. It skips forward

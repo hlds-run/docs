@@ -74,7 +74,7 @@ function discover() {
     const fallbackPaths = Object.keys(fallback?.checksums ?? {});
     if (fallbackPaths.some(path => upstreamSources.includes(path))) fail('fallback overlaps a selected upstream source');
     const sources = [...upstreamSources, ...fallbackPaths].sort();
-    for (const selection of ['exports', 'alternatives']) {
+    for (const selection of ['exports', 'alternatives', 'publicSymbols']) {
       const paths = manifest[selection];
       if (paths !== undefined && (!paths || typeof paths !== 'object' || Array.isArray(paths) ||
           Object.entries(paths).some(([path, names]) => !sources.includes(path) || !Array.isArray(names) ||

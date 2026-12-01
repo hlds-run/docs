@@ -1,8 +1,10 @@
+import { parseCpp } from './cpp.mjs';
+
 export function parseExport(signature, line, path) {
-  const match = /^C_DLLEXPORT (void|int) ([A-Za-z_]\w*)\(([^()]*)\);$/.exec(signature);
+  const match = /^C_DLLEXPORT (void|int)\s+(?:WINAPI\s+)?([A-Za-z_]\w*)\s*\(([^()]*)\);$/.exec(signature);
   const error = () => new Error(path + ':' + line + ': unsupported exported function declaration');
   if (!match) throw error();
-  const params = match[3] === 'void' ? [] : match[3].split(',').map(parameter => {
+  const params = ['', 'void'].includes(match[3].trim()) ? [] : match[3].split(',').map(parameter => {
     const item = /^(?:const\s+)?\w+\s+\**([a-zA-Z_]\w*)$/.exec(parameter.trim());
     if (!item) throw error();
     return { name: item[1], description: null };
@@ -15,16 +17,19 @@ export function parseExport(signature, line, path) {
 }
 
 export function parseMetamod(source, path, release) {
-  const names = release.exports?.[path] ?? [];
-  const records = [];
-  for (const match of source.matchAll(/^C_DLLEXPORT\s+\w+\s+(\w+)\s*\([^;]*;/gm)) {
-    if (!names.includes(match[1])) continue;
-    const line = source.slice(0, match.index).split('\n').length;
-    records.push(parseExport(match[0].replaceAll('\r\n', '\n'), line, path));
-  }
-  for (const name of names) {
-    if (records.filter(record => record.name === name).length !== 1)
-      throw new Error(`${path}:1: expected one supported export for ${name}`);
-  }
-  return { records, diagnostics: [] };
+  const exports = [];
+  const structuralSource = source.replace(/^C_DLLEXPORT\s+(?:void|int)\s+(?:WINAPI\s+)?\w+\s*\([^;]*;/gm,
+    (signature, offset) => {
+      const line = source.slice(0, offset).split('\n').length;
+      exports.push(parseExport(signature.replaceAll('\r\n', '\n'), line, path));
+      return signature.replace(/[^\r\n]/g, ' ');
+    }).replace(/(?<=\()WINAPI(?=\s+\*)|(?<=\bvoid )MM_CDECL(?=\s+\w+\()/g,
+      modifier => ' '.repeat(modifier.length));
+  const { records, diagnostics } = parseCpp(source, path, { ...release, structuralSource });
+  const publicNames = release.publicSymbols?.[path];
+  const publicRecords = records.filter(record =>
+    (!publicNames || publicNames.includes(record.name)) &&
+    !(record.kind === 'function' && /^(?:mm_|mutil_)/.test(record.name)));
+
+  return { records: [...exports, ...publicRecords], diagnostics };
 }

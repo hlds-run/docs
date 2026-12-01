@@ -13,7 +13,7 @@ Every declaration links to its original include file and line in the pinned SDK 
 
 ## [Metamod 1.21.1-am](./metamod/1.21.1-am/)
 
-The AlliedModders SDK defines the optional [Meta_Init](./metamod/1.21.1-am/metamod/meta_api.h/Meta_Init/) entry point and the [Meta_Query](./metamod/1.21.1-am/metamod/meta_api.h/Meta_Query/) interface negotiation function.
+The AlliedModders plugin API covers [lifecycle entry points and hook results](./metamod/1.21.1-am/metamod/meta_api.h/), [game DLL callbacks](./metamod/1.21.1-am/metamod/dllapi.h/), [engine callbacks](./metamod/1.21.1-am/metamod/enginecallbacks.h/), [plugin metadata](./metamod/1.21.1-am/metamod/plinfo.h/) and [utility functions](./metamod/1.21.1-am/metamod/mutil.h/).
 
 ## Native interfaces
 
