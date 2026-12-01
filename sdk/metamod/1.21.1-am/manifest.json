@@ -12,12 +12,26 @@
   ],
   "files": [
     "metamod/meta_api.h",
-    "metamod/vers_meta.h"
+    "metamod/vers_meta.h",
+    "metamod/dllapi.h",
+    "metamod/engine_api.h",
+    "metamod/enginecallbacks.h",
+    "metamod/h_export.h",
+    "metamod/mutil.h",
+    "metamod/plinfo.h",
+    "metamod/sdk_util.h",
+    "metamod/osdep.h"
   ],
-  "exports": {
-    "metamod/meta_api.h": [
-      "Meta_Init",
-      "Meta_Query"
+  "catalog": true,
+  "internalDefines": [
+    "METAMOD_CORE",
+    "UNFINISHED"
+  ],
+  "publicSymbols": {
+    "metamod/osdep.h": [
+      "C_DLLEXPORT",
+      "DLLEXPORT",
+      "WINAPI"
     ]
   }
 }
