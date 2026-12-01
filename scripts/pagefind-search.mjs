@@ -35,11 +35,17 @@ function searchMode() {
 }
 
 async function prepareQuery(term, mode) {
-  let normalized = term?.trim().replace(/[“”]/g, '"') ?? null;
+  let normalized = term?.trim().normalize('NFC').replace(/[“”]/g, '"') ?? '';
+  if (!/[\p{L}\p{N}]/u.test(normalized)) return { term: null };
   if (mode.exact && normalized && !/^".+"$/.test(normalized)) normalized = `"${normalized}"`;
 
-  const identifier = /^(?:"(\w+)"|(\w+))$/.exec(normalized ?? '');
-  if (!identifier) return { term: normalized };
+  const identifier = /^(?:"(\w+)"|(\w+))$/.exec(normalized);
+  if (!identifier) {
+    // The English index can drop non-ASCII characters and match the remaining text.
+    const unicodeTerms = (normalized.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [])
+      .filter(word => /[^\x00-\x7f]/.test(word));
+    return { term: normalized, unicodeTerms };
+  }
 
   const [, quoted, bare] = identifier;
   const needle = (quoted ?? bare).toLowerCase();
@@ -153,9 +159,9 @@ export async function search(term, options) {
   const opts = searchOptions(options, query.match);
   const { kind, ...otherFilters } = options?.filters ?? {};
   const [result, preferred, unfiltered, files, lines] = await Promise.all([
-    pagefind.search(query.term, opts),
+    query.term ? pagefind.search(query.term, opts) : { results: [] },
     query.preferred && pagefind.search(null, searchOptions(options, query.preferred)),
-    kind?.length && pagefind.search(query.term, searchOptions({ ...options, filters: otherFilters }, query.match)),
+    query.term && kind?.length && pagefind.search(query.term, searchOptions({ ...options, filters: otherFilters }, query.match)),
     query.fragment && !kind?.length && pagefind.search(query.term, searchOptions(options, { scope: 'source-file' })),
     query.fragment && pagefind.search(null, searchOptions(options, { all: [query.match, { scope: 'source-line' }] })),
   ]);
@@ -166,11 +172,16 @@ export async function search(term, options) {
   }
 
   let counts = (unfiltered || result).filters?.kind;
-  if (mode.matchCase && query.term) {
+  if (query.term && (mode.matchCase || query.unicodeTerms?.length)) {
     const phrase = /^"(.+)"$/.exec(query.fragment ?? query.term);
-    const parts = phrase ? [phrase[1]] : (query.fragment ?? query.term).split(/\s+/);
-    const patterns = parts.map(value => literalPattern(value, { matchCase: true, wholeWord: Boolean(phrase) }));
-    const check = hits => inspectHits(hits, data => matchingCase(data, patterns));
+    const parts = phrase ? [phrase[1]]
+      : mode.matchCase ? (query.fragment ?? query.term).split(/\s+/) : query.unicodeTerms;
+    const patterns = parts.map(value => literalPattern(value, { matchCase: mode.matchCase, wholeWord: Boolean(phrase) }));
+    const check = hits => inspectHits(hits, data => {
+      if (mode.matchCase) return matchingCase(data, patterns);
+      const { content, meta } = data;
+      return patterns.every(pattern => pattern.test(content.normalize('NFC')) || pattern.test(meta.title?.normalize('NFC') ?? '')) && data;
+    });
     result.results = await check(result.results);
     counts = await countKinds(unfiltered ? await check(unfiltered.results) : result.results);
   }
@@ -196,5 +207,5 @@ export async function search(term, options) {
 
 export async function preload(term, options) {
   const query = await prepareQuery(term, searchMode());
-  return pagefind.preload(query.term, searchOptions(options, query.match));
+  if (query.term) return pagefind.preload(query.term, searchOptions(options, query.match));
 }
