@@ -29,21 +29,26 @@ const bookHref = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/downloads/hlds-
   import { symbolKinds } from '../../scripts/symbol-kinds.mjs';
 
   const sidebar = document.getElementById('starlight__sidebar');
-  const currentSymbol = sidebar?.querySelector<HTMLAnchorElement>('a[data-symbol-kind][aria-current="page"]');
-  if (sidebar && currentSymbol) {
-    const revealCurrentSymbol = () => {
-      for (let group = currentSymbol.closest('details'); group; group = group.parentElement?.closest('details') ?? null) {
-        group.open = true;
+  const currentLink = sidebar?.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+  const projectPath = currentLink?.pathname.match(/^.*\/reference\/[^/]+\/[^/]+/)?.[0];
+  if (sidebar && currentLink && projectPath) {
+    const projectLink = sidebar.querySelector(`a[href="${projectPath}/"], a[href="${projectPath}"]`);
+    const revealCurrentReference = () => {
+      for (const link of [projectLink, currentLink]) {
+        for (let group = link?.closest('details'); group; group = group.parentElement?.closest('details') ?? null) {
+          group.open = true;
+        }
       }
+      if (!currentLink.hasAttribute('data-symbol-kind')) return;
       const pane = sidebar.getBoundingClientRect();
-      const symbol = currentSymbol.getBoundingClientRect();
+      const symbol = currentLink.getBoundingClientRect();
       if (symbol.top < pane.top || symbol.bottom > pane.bottom) {
         sidebar.scrollTop += (symbol.top + symbol.bottom - pane.top - pane.bottom) / 2;
       }
     };
-    if (matchMedia('(min-width: 50rem)').matches) revealCurrentSymbol();
+    if (matchMedia('(min-width: 50rem)').matches) revealCurrentReference();
     sidebar.addEventListener('toggle', event => {
-      if (event.newState === 'open') revealCurrentSymbol();
+      if (event.newState === 'open') revealCurrentReference();
     });
   }
 
