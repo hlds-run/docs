@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { escapeAttribute, escapeText } from 'entities';
-import { readMetadata, exampleText } from './editorial.mjs';
+import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
 import { sdkReleases, sourceImport, upstreamSource } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
@@ -117,8 +117,9 @@ function renderSymbol(record, alternatives) {
   const { title, language, catalog } = releaseManifest(sdk, version);
   const relative = [sdk, version, location.path, id + '.md'].join('/');
   const { viewer, upstream } = sourceLinks(record, relative);
+  const summary = editorial?.description && editorialSummary(editorial.description, './' + id + '/');
   const content = [
-    ...referenceFrontmatter(relative, name, kind, summaries(record), basename(location.path) + ':' + location.line + (location.endLine > location.line ? '–' + location.endLine : '')),
+    ...referenceFrontmatter(relative, name, kind, summary?.plain ?? summaries(record), basename(location.path) + ':' + location.line + (location.endLine > location.line ? '–' + location.endLine : '')),
     '[API Reference](' + '../'.repeat(relative.split('/').length) + ') / [' + sdk + ' ' + version + '](' + '../'.repeat(location.path.split('/').length + 1) + ') / ' +
       (catalog ? '[' + basename(location.path) + '](../) / ' : '') + name, '',
     editorial?.description ?? upstreamText(record.documentation) ?? '', '',
@@ -147,7 +148,7 @@ function renderSymbol(record, alternatives) {
   if (editorial?.example) content.push('', '## Example', '', ...declarationFence(exampleText(editorial.example), language));
   content.push('', '[API reference overview](' + '../'.repeat(relative.split('/').length) + ')', '');
   savePage(relative, content);
-  return { id, title: name, kind, summary: summaries(record), deprecated: Boolean(deprecation) };
+  return { id, title: name, kind, summary: summaries(record), summaryHtml: summary?.html, deprecated: Boolean(deprecation) };
 }
 
 function table(headers, rows, attrs = '') {
@@ -278,7 +279,7 @@ for (const manifest of releases) {
         page.push('## ' + heading, '', ...table(['Name', 'Description'], group.map(entry => row([
           link('./' + entry.id + '/', entry.count === undefined ? code(entry.title) : escapeText(entry.title)),
           (entry.deprecated ? '<strong>Deprecated.</strong> ' : '') +
-            escapeText(inlineText(entry.summary) ?? (entry.count === undefined ? '—' : entry.count + ' members')),
+            (entry.summaryHtml ?? escapeText(inlineText(entry.summary) ?? (entry.count === undefined ? '—' : entry.count + ' members'))),
         ])), ' class="api-table" data-pagefind-ignore'));
       }
       if (!catalog.length) page.push('See the source for the contents of this file.', '');

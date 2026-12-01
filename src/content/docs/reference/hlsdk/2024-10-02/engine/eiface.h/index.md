@@ -51,12 +51,12 @@ slug: reference/hlsdk/2024-10-02/engine/eiface.h
 <tr><td><a href="./APIFUNCTION/"><code>APIFUNCTION</code></a></td><td>—</td></tr>
 <tr><td><a href="./APIFUNCTION2/"><code>APIFUNCTION2</code></a></td><td>—</td></tr>
 <tr><td><a href="./CDStatus/"><code>CDStatus</code></a></td><td>—</td></tr>
-<tr><td><a href="./DLL_FUNCTIONS/"><code>DLL_FUNCTIONS</code></a></td><td>Game DLL callback table used by the engine. Metamod's [GetEntityAPI2_Post](../../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEntityAPI2_Post/) registers callbacks run after the Game DLL.</td></tr>
-<tr><td><a href="./enginefuncs_t/"><code>enginefuncs_t</code></a></td><td>Function table supplied by the engine to the Game DLL. Metamod plugins register pre-hooks for these calls through [GetEngineFunctions](../../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEngineFunctions/).</td></tr>
+<tr><td><a href="./DLL_FUNCTIONS/"><code>DLL_FUNCTIONS</code></a></td><td>Game DLL callback table used by the engine. Metamod's <a href="../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEntityAPI2_Post/">GetEntityAPI2_Post</a> registers callbacks run after the Game DLL.</td></tr>
+<tr><td><a href="./enginefuncs_t/"><code>enginefuncs_t</code></a></td><td>Function table supplied by the engine to the Game DLL. Metamod plugins register pre-hooks for these calls through <a href="../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEngineFunctions/">GetEngineFunctions</a>.</td></tr>
 <tr><td><a href="./ENTITYTABLE/"><code>ENTITYTABLE</code></a></td><td>—</td></tr>
 <tr><td><a href="./KeyValueData/"><code>KeyValueData</code></a></td><td>—</td></tr>
 <tr><td><a href="./LEVELLIST/"><code>LEVELLIST</code></a></td><td>—</td></tr>
-<tr><td><a href="./NEW_DLL_FUNCTIONS/"><code>NEW_DLL_FUNCTIONS</code></a></td><td>Extended Game DLL callback table with its own interface version. Metamod exposes it through [GetNewDLLFunctions](../../../../../metamod/1.21.1-am/metamod/dllapi.h/GetNewDLLFunctions/).</td></tr>
+<tr><td><a href="./NEW_DLL_FUNCTIONS/"><code>NEW_DLL_FUNCTIONS</code></a></td><td>Extended Game DLL callback table with its own interface version. Metamod exposes it through <a href="../../../../metamod/1.21.1-am/metamod/dllapi.h/GetNewDLLFunctions/">GetNewDLLFunctions</a>.</td></tr>
 <tr><td><a href="./NEW_DLL_FUNCTIONS_FN/"><code>NEW_DLL_FUNCTIONS_FN</code></a></td><td>—</td></tr>
 <tr><td><a href="./saverestore_s/"><code>saverestore_s</code></a></td><td>—</td></tr>
 <tr><td><a href="./SAVERESTOREDATA/"><code>SAVERESTOREDATA</code></a></td><td>—</td></tr>

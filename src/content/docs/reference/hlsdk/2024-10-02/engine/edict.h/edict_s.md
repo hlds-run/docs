@@ -10,7 +10,7 @@ sidebar:
     title: "Type · edict.h:17"
     aria-label: "edict_s (Type)"
     data-symbol-location: "edict.h:17"
-    data-symbol-summary: "Server entity record. Its v field stores [entvars_t](../../../engine/progdefs.h/entvars_t/)."
+    data-symbol-summary: "Server entity record. Its v field stores entvars_t."
 head:
   - tag: meta
     attrs:

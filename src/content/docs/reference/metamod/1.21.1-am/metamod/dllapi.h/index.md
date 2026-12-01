@@ -13,7 +13,7 @@ slug: reference/metamod/1.21.1-am/metamod/dllapi.h
 <tbody>
 <tr><td><a href="./GetEntityAPI/"><code>GetEntityAPI</code></a></td><td>—</td></tr>
 <tr><td><a href="./GetEntityAPI2/"><code>GetEntityAPI2</code></a></td><td>—</td></tr>
-<tr><td><a href="./GetNewDLLFunctions/"><code>GetNewDLLFunctions</code></a></td><td>Supplies callbacks for the [HLSDK NEW_DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/NEW_DLL_FUNCTIONS/).</td></tr>
+<tr><td><a href="./GetNewDLLFunctions/"><code>GetNewDLLFunctions</code></a></td><td>Supplies callbacks for the <a href="../../../../hlsdk/2024-10-02/engine/eiface.h/NEW_DLL_FUNCTIONS/">HLSDK NEW_DLL_FUNCTIONS table</a>.</td></tr>
 </tbody>
 </table>
 

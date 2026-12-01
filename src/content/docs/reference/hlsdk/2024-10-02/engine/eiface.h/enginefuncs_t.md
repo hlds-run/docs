@@ -10,7 +10,7 @@ sidebar:
     title: "Type · eiface.h:107–301"
     aria-label: "enginefuncs_t (Type)"
     data-symbol-location: "eiface.h:107–301"
-    data-symbol-summary: "Function table supplied by the engine to the Game DLL. Metamod plugins register pre-hooks for these calls through [GetEngineFunctions](../../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEngineFunctions/)."
+    data-symbol-summary: "Function table supplied by the engine to the Game DLL. Metamod plugins register pre-hooks for these calls through GetEngineFunctions."
 head:
   - tag: meta
     attrs:

@@ -21,7 +21,7 @@ slug: reference/hlsdk/2024-10-02/engine/edict.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./edict_s/"><code>edict_s</code></a></td><td>Server entity record. Its v field stores [entvars_t](../../../engine/progdefs.h/entvars_t/).</td></tr>
+<tr><td><a href="./edict_s/"><code>edict_s</code></a></td><td>Server entity record. Its v field stores <a href="../../engine/progdefs.h/entvars_t/">entvars_t</a>.</td></tr>
 </tbody>
 </table>
 

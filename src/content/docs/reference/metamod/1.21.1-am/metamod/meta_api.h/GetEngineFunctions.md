@@ -10,7 +10,7 @@ sidebar:
     title: "Function · meta_api.h:165"
     aria-label: "GetEngineFunctions (Function)"
     data-symbol-location: "meta_api.h:165"
-    data-symbol-summary: "Supplies the pre-hook table for engine calls. See the [HLSDK enginefuncs_t table](../../../../../hlsdk/2024-10-02/engine/eiface.h/enginefuncs_t/) for the engine function signatures."
+    data-symbol-summary: "Supplies the pre-hook table for engine calls. See the HLSDK enginefuncs_t table for the engine function signatures."
 head:
   - tag: meta
     attrs:

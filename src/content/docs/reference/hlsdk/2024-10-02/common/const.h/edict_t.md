@@ -10,7 +10,7 @@ sidebar:
     title: "Type · const.h:763"
     aria-label: "edict_t (Type)"
     data-symbol-location: "const.h:763"
-    data-symbol-summary: "Alias for [edict_s](../../../engine/edict.h/edict_s/), the engine's server entity record."
+    data-symbol-summary: "Alias for edict_s, the engine's server entity record."
 head:
   - tag: meta
     attrs:

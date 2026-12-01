@@ -10,7 +10,7 @@ sidebar:
     title: "Type · eiface.h:519–528"
     aria-label: "NEW_DLL_FUNCTIONS (Type)"
     data-symbol-location: "eiface.h:519–528"
-    data-symbol-summary: "Extended Game DLL callback table with its own interface version. Metamod exposes it through [GetNewDLLFunctions](../../../../../metamod/1.21.1-am/metamod/dllapi.h/GetNewDLLFunctions/)."
+    data-symbol-summary: "Extended Game DLL callback table with its own interface version. Metamod exposes it through GetNewDLLFunctions."
 head:
   - tag: meta
     attrs:
