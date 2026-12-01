@@ -39,9 +39,17 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
       <button type="button" data-option="matchCase" aria-label="Match case" title="Match uppercase and lowercase exactly" aria-pressed="false">
         <span aria-hidden="true">Aa</span>
       </button>
-      <button type="button" data-option="exactMatch" aria-label="Exact match" title="Find the exact term or phrase" aria-pressed="false">
-        <span aria-hidden="true">“”</span>
+      <button type="button" data-option="wholeWord" aria-label="Match whole word" title="Match whole words or identifiers" aria-pressed="false">
+        <span class="search-whole-word" aria-hidden="true">ab</span>
       </button>
+      <button type="button" class="search-more" aria-label="File filters" title="Include or exclude files" aria-controls="search-file-filters" aria-expanded="false">
+        <span aria-hidden="true">…</span>
+      </button>
+    </div>
+    <div class="search-file-filters" id="search-file-filters" hidden>
+      <label>Files to include <input type="text" data-file-filter="includeFiles" placeholder="e.g. *.inc, engine/**" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
+      <label>Files to exclude <input type="text" data-file-filter="excludeFiles" placeholder="e.g. **/amxmodx.inc" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
+      <p id="search-file-hint">Separate names, paths, or glob patterns with commas.</p>
     </div>
   </template>
 )}
@@ -53,8 +61,9 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
   const template = document.querySelector<HTMLTemplateElement>('template#search-examples');
   const examples = template?.content.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
   const controls = template?.content.querySelector('.search-options')?.cloneNode(true) as HTMLElement | undefined;
+  const fileFilters = template?.content.querySelector('.search-file-filters')?.cloneNode(true) as HTMLElement | undefined;
 
-  if (root instanceof HTMLElement && examples && controls) {
+  if (root instanceof HTMLElement && examples && controls && fileFilters) {
     root.after(examples);
     const searchInput = () => root.querySelector<HTMLInputElement>('input.pagefind-ui__search-input');
     const buttons = examples.querySelectorAll('button');
@@ -73,7 +82,7 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
       examples.hidden = Boolean(input?.value.trim());
       input?.setAttribute('aria-describedby', 'search-hint');
       for (const button of buttons) button.disabled = !input;
-      if (!controls.isConnected) root.querySelector('.pagefind-ui__drawer')?.before(controls);
+      if (!controls.isConnected) root.querySelector('.pagefind-ui__drawer')?.before(controls, fileFilters);
     };
 
     const highlightTitles = () => {
@@ -86,10 +95,13 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
         return;
       }
       const matches = new Highlight();
+      const wholeWord = root.dataset.wholeWord === 'true'
+        ? new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${term}(?![\\p{L}\\p{M}\\p{N}_])`, 'u') : null;
       for (const link of root.querySelectorAll('.pagefind-ui__result-link')) {
         const text = link.firstChild;
         if (!(text instanceof Text)) continue;
-        const start = (matchingCase ? text.data : text.data.toLowerCase()).indexOf(term);
+        const title = matchingCase ? text.data : text.data.toLowerCase();
+        const start = wholeWord ? title.search(wholeWord) : title.indexOf(term);
         if (start === -1) continue;
         const range = new Range();
         range.setStart(text, start);
@@ -183,6 +195,18 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
       scope.title = 'Search in · ' + scope.selectedOptions[0].textContent;
       refreshSearch();
     });
+    const more = controls.querySelector<HTMLButtonElement>('.search-more')!;
+    more.addEventListener('click', () => {
+      fileFilters.hidden = !fileFilters.hidden;
+      more.setAttribute('aria-expanded', String(!fileFilters.hidden));
+    });
+    for (const input of fileFilters.querySelectorAll<HTMLInputElement>('input[data-file-filter]')) {
+      input.addEventListener('input', () => {
+        root.dataset[input.dataset.fileFilter!] = input.value;
+        more.toggleAttribute('data-filtered', Boolean(root.dataset.includeFiles?.trim() || root.dataset.excludeFiles?.trim()));
+        refreshSearch();
+      });
+    }
     controls.addEventListener('click', event => {
       const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-option]') : null;
       if (!button?.dataset.option) return;
@@ -238,7 +262,7 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
   :global(#starlight__search .pagefind-ui__form:has(.search-options)) {
     --search-option-size: 2rem;
     --search-option-gap: 0.125rem;
-    --search-options-width: calc(3 * var(--search-option-size) + 2 * var(--search-option-gap));
+    --search-options-width: calc(4 * var(--search-option-size) + 3 * var(--search-option-gap));
     --search-options-inset: 0.375rem;
     --search-clear-size: 2rem;
   }
@@ -299,14 +323,43 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
     outline-offset: -2px;
   }
   .search-options button[aria-pressed='true'],
+  .search-more:is([aria-expanded='true'], [data-filtered]),
   :global(#starlight__search[data-search-scope]:not([data-search-scope='all'])) .search-scope {
     border-color: var(--sl-color-accent);
     background: var(--sl-color-accent-low);
     color: var(--sl-color-accent-high);
   }
+  .search-whole-word {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .search-file-filters:not([hidden]) {
+    display: grid;
+    gap: 0.5rem;
+    margin-block-start: 0.75rem;
+    font-size: var(--sl-text-sm);
+  }
+  .search-file-filters label {
+    display: grid;
+    gap: 0.125rem;
+  }
+  .search-file-filters input {
+    width: 100%;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    color: var(--sl-color-text);
+    background: var(--sl-color-black);
+    font: inherit;
+  }
+  .search-file-filters p {
+    color: var(--sl-color-gray-3);
+  }
   @media (max-width: 39.99rem) {
     :global(#starlight__search .pagefind-ui__form:has(.search-options)) {
       --sl-search-cancel-space: 4rem;
+      --search-option-size: 1.625rem;
+      --search-clear-size: 1.625rem;
     }
     :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-input) {
       padding-inline-start: calc(44px * var(--pagefind-ui-scale));

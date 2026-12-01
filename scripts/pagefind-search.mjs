@@ -8,7 +8,7 @@ await options();
 
 let indexedFilters;
 const allFilters = () => indexedFilters ??= pagefind.filters();
-function visibleFilters({ symbol, scope, area, sdk, ...visible } = {}) {
+function visibleFilters({ symbol, scope, area, sdk, file, ...visible } = {}) {
   return visible;
 }
 export async function filters() {
@@ -31,13 +31,54 @@ const anySymbol = names => ({ any: names.map(symbol => ({ symbol })) });
 
 function searchMode() {
   const state = document.getElementById('starlight__search')?.dataset;
-  return { matchCase: state?.matchCase === 'true', exact: state?.exactMatch === 'true' };
+  return {
+    matchCase: state?.matchCase === 'true',
+    wholeWord: state?.wholeWord === 'true',
+    includeFiles: state?.includeFiles,
+    excludeFiles: state?.excludeFiles,
+  };
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function filePatterns(value) {
+  return (value ?? '').split(',').map(part => part.trim().replaceAll('\\', '/').replace(/^\.\//, ''))
+    .filter(Boolean).map(part => {
+      const glob = part.split(/(\*\*\/|\*\*|\*|\?)/).map(token => {
+        if (token === '**/') return '(?:.*/)?';
+        if (token === '**') return '.*';
+        if (token === '*') return '[^/]*';
+        if (token === '?') return '[^/]';
+        return escapeRegex(token);
+      }).join('');
+      const prefix = part.includes('/') ? '^' : '(?:^|/)';
+      const suffix = part.endsWith('/') ? '' : '(?:/|$)';
+      return new RegExp(prefix + glob + suffix);
+    });
+}
+
+async function fileOptions(options, mode) {
+  const include = filePatterns(mode.includeFiles);
+  const exclude = filePatterns(mode.excludeFiles);
+  if (!include.length && !exclude.length) return options ?? {};
+  const { file } = await allFilters();
+  const paths = Object.keys(file ?? {});
+  const matches = patterns => paths.filter(path => patterns.some(pattern => pattern.test(path)));
+  const included = matches(include);
+  if (include.length && !included.length) return null;
+  const excluded = matches(exclude);
+  const all = [...(options?.filters?.all ?? [])];
+  if (included.length) all.push({ any: included.map(file => ({ file })) });
+  if (excluded.length) all.push({ none: excluded.map(file => ({ file })) });
+  return { ...options, filters: { ...options?.filters, all } };
 }
 
 async function prepareQuery(term, mode) {
   let normalized = term?.trim().normalize('NFC').replace(/[“”]/g, '"') ?? '';
   if (!/[\p{L}\p{N}]/u.test(normalized)) return { term: null };
-  if (mode.exact && normalized && !/^".+"$/.test(normalized)) normalized = `"${normalized}"`;
+  if (mode.wholeWord && !/^".+"$/.test(normalized)) normalized = `"${normalized}"`;
 
   const identifier = /^(?:"(\w+)"|(\w+))$/.exec(normalized);
   if (!identifier) {
@@ -122,12 +163,12 @@ async function rankSimilarResults(result, names) {
 }
 
 function literalPattern(value, { matchCase, wholeWord }) {
-  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-  const pattern = wholeWord ? `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])` : escaped;
+  const escaped = escapeRegex(value).replace(/\s+/g, '\\s+');
+  const pattern = wholeWord ? `(?<![\\p{L}\\p{M}\\p{N}_])${escaped}(?![\\p{L}\\p{M}\\p{N}_])` : escaped;
   return new RegExp(pattern, matchCase ? 'u' : 'iu');
 }
 
-function matchingCase(data, patterns) {
+function matchingText(data, patterns) {
   if (!patterns.every(pattern => pattern.test(data.content) || pattern.test(data.meta.title ?? ''))) return null;
 
   const words = data.content.split(/[^\S\uFEFF]+/);
@@ -135,7 +176,7 @@ function matchingCase(data, patterns) {
   const sections = [{ id: '', location: 0, title: data.meta.title }, ...anchors];
   const subResults = sections.flatMap((section, i) => {
     const text = words.slice(section.location, sections[i + 1]?.location).join(' ');
-    const matches = patterns.flatMap(pattern => [...text.matchAll(new RegExp(pattern, 'gu'))]);
+    const matches = patterns.flatMap(pattern => [...text.matchAll(new RegExp(pattern, pattern.flags + 'g'))]);
     if (!matches.length) return [];
     const match = matches.sort((a, b) => a.index - b.index)[0];
     const start = Math.max(0, match.index - 48);
@@ -208,7 +249,8 @@ async function sourceTrees(files, lines, pattern) {
 
 export async function search(term, options) {
   const mode = searchMode();
-  const query = await prepareQuery(term, mode);
+  options = await fileOptions(options, mode);
+  const query = options ? await prepareQuery(term, mode) : { term: null };
   const opts = searchOptions(options, query.match);
   const { kind, ...otherFilters } = options?.filters ?? {};
   const [regular, preferred, withoutKind, files, lines] = await Promise.all([
@@ -239,13 +281,13 @@ export async function search(term, options) {
   }
 
   let counts = (unfiltered || result).filters?.kind;
-  if (query.term && (mode.matchCase || query.unicodeTerms?.length)) {
+  if (query.term && (mode.matchCase || mode.wholeWord || query.unicodeTerms?.length)) {
     const phrase = /^"(.+)"$/.exec(query.fragment ?? query.term);
     const parts = phrase ? [phrase[1]]
       : mode.matchCase ? (query.fragment ?? query.term).split(/\s+/) : query.unicodeTerms;
     const patterns = parts.map(value => literalPattern(value, { matchCase: mode.matchCase, wholeWord: Boolean(phrase) }));
     const check = hits => inspectHits(hits, data => {
-      if (mode.matchCase) return matchingCase(data, patterns);
+      if (mode.matchCase || mode.wholeWord) return matchingText(data, patterns);
       const { content, meta } = data;
       return patterns.every(pattern => pattern.test(content.normalize('NFC')) || pattern.test(meta.title?.normalize('NFC') ?? '')) && data;
     });
@@ -273,6 +315,9 @@ export async function search(term, options) {
 }
 
 export async function preload(term, options) {
-  const query = await prepareQuery(term, searchMode());
+  const mode = searchMode();
+  options = await fileOptions(options, mode);
+  if (!options) return;
+  const query = await prepareQuery(term, mode);
   if (query.term) return pagefind.preload(query.term, searchOptions(options, query.match));
 }
