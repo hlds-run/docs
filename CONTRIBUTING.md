@@ -79,7 +79,16 @@ The validation job reports a failed dependency installation or build as a failed
 
 ## Offline book
 
-`npm run build:book` is the production build used by GitHub Pages. It generates the API reference, builds Astro once, exports `dist/downloads/hlds-run-docs.pdf` with Playwright and Chromium, and only then checks internal links. Install Chromium first with `npx playwright install chromium`. The plain `npm run build` stays Chromium-free and does not show the Download book link.
+GitHub Pages publishes the book when the repository Actions variable
+`PUBLISH_DOCS_BOOK` is set to `true`. Edit the variable under **Settings →
+Secrets and variables → Actions → Variables**, then run **Deploy to GitHub
+Pages** from the Actions tab. Set the variable to `false` or remove it and run
+the workflow again to remove the PDF and the Download book link.
+
+`npm run build:book` remains available for local previews. It generates the API
+reference, builds Astro once, exports `dist/downloads/hlds-run-docs.pdf`, then
+checks links. Install Chromium first with `npx playwright install chromium`.
+The plain `npm run build` skips the PDF and omits the download link.
 
 ## Page discussions
 
