@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../) / [metamod 1.21.1-am](../../../) / [dllapi.h](../) / GetNewDLLFunctions
 
-Supplies callbacks for the [HLSDK NEW_DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/NEW_DLL_FUNCTIONS/).
+Supplies callbacks for the [HLSDK NEW_DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/#type-new_dll_functions).
 
 ## Declaration
 

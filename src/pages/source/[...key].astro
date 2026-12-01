@@ -24,9 +24,13 @@ export async function getStaticPaths() {
   const viewers = Object.keys(sources).map(key => {
     const [sdk, version, ...parts] = key.split('/');
     const path = parts.join('/');
-    const references = referencesByFile.get(key) ?? [];
+    const { references: inlineReferences, ...source } = provenance[key as keyof typeof provenance];
+    const references = [
+      ...(referencesByFile.get(key) ?? []),
+      ...inlineReferences.map(ref => ({ ...ref, href: base + '/' + ref.href })),
+    ];
     references.sort((a, b) => (a.last - a.first) - (b.last - b.first) || a.href.localeCompare(b.href));
-    return { params: { key }, props: { sdk, version, path, references, ...provenance[key as keyof typeof provenance] } };
+    return { params: { key }, props: { sdk, version, path, references, ...source } };
   });
   const aliases = Object.entries(redirects).map(([key, redirect]) => ({ params: { key }, props: { redirect } }));
   return [...viewers, ...aliases];

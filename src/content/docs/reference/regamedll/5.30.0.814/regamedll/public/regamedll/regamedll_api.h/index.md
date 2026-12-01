@@ -500,37 +500,44 @@ slug: reference/regamedll/5.30.0.814/regamedll/public/regamedll/regamedll_api.h
 <tr><td><a href="./IReGameHookRegistry_ThrowFlashbang/"><code>IReGameHookRegistry_ThrowFlashbang</code></a></td><td>—</td></tr>
 <tr><td><a href="./IReGameHookRegistry_ThrowHeGrenade/"><code>IReGameHookRegistry_ThrowHeGrenade</code></a></td><td>—</td></tr>
 <tr><td><a href="./IReGameHookRegistry_ThrowSmokeGrenade/"><code>IReGameHookRegistry_ThrowSmokeGrenade</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t/"><code>ReGameFuncs_t</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-regamefuncs_t"><code>ReGameFuncs_t</code></a></td><td>—</td></tr>
 </tbody>
 </table>
 
-## Data members
+## Type declarations
 
-<table class="api-table" data-pagefind-ignore>
-<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
-<tbody>
-<tr><td><a href="./ReGameFuncs_t--AddAmmoNameToAmmoRegistry/"><code>ReGameFuncs_t::AddAmmoNameToAmmoRegistry</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--AddEntityHashValue/"><code>ReGameFuncs_t::AddEntityHashValue</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--AddMultiDamage/"><code>ReGameFuncs_t::AddMultiDamage</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--ApplyMultiDamage/"><code>ReGameFuncs_t::ApplyMultiDamage</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--ChangeString/"><code>ReGameFuncs_t::ChangeString</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--ClearMultiDamage/"><code>ReGameFuncs_t::ClearMultiDamage</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--Cmd_Argc/"><code>ReGameFuncs_t::Cmd_Argc</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--Cmd_Argv/"><code>ReGameFuncs_t::Cmd_Argv</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--CREATE_NAMED_ENTITY2/"><code>ReGameFuncs_t::CREATE_NAMED_ENTITY2</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--CreateWeaponBox/"><code>ReGameFuncs_t::CreateWeaponBox</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--PlantBomb/"><code>ReGameFuncs_t::PlantBomb</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--RadiusDamage/"><code>ReGameFuncs_t::RadiusDamage</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--RemoveEntityHashValue/"><code>ReGameFuncs_t::RemoveEntityHashValue</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--SpawnGrenade/"><code>ReGameFuncs_t::SpawnGrenade</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--SpawnHeadGib/"><code>ReGameFuncs_t::SpawnHeadGib</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--SpawnRandomGibs/"><code>ReGameFuncs_t::SpawnRandomGibs</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--TextureTypePlaySound/"><code>ReGameFuncs_t::TextureTypePlaySound</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--UTIL_DecalTrace/"><code>ReGameFuncs_t::UTIL_DecalTrace</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--UTIL_FindEntityByString/"><code>ReGameFuncs_t::UTIL_FindEntityByString</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--UTIL_Remove/"><code>ReGameFuncs_t::UTIL_Remove</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--UTIL_RemoveOther/"><code>ReGameFuncs_t::UTIL_RemoveOther</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--UTIL_ResetEntities/"><code>ReGameFuncs_t::UTIL_ResetEntities</code></a></td><td>—</td></tr>
-<tr><td><a href="./ReGameFuncs_t--UTIL_RestartOther/"><code>ReGameFuncs_t::UTIL_RestartOther</code></a></td><td>—</td></tr>
-</tbody>
-</table>
+<span id="type-regamefuncs_t"></span>
+
+### ReGameFuncs_t
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../../../source/regamedll/5.30.0.814/regamedll/public/regamedll/regamedll_api.h/#L812-L836) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L812-L836)
+
+```cpp
+struct ReGameFuncs_t {
+	struct edict_s *(*CREATE_NAMED_ENTITY2)(string_t iClass);
+	void (*ChangeString)(char *&dest, const char *source);
+	void (*RadiusDamage)(Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType);
+	void (*ClearMultiDamage)();
+	void (*ApplyMultiDamage)(entvars_t *pevInflictor, entvars_t *pevAttacker);
+	void (*AddMultiDamage)(entvars_t *pevInflictor, CBaseEntity *pEntity, float flDamage, int bitsDamageType);
+	class CBaseEntity *(*UTIL_FindEntityByString)(class CBaseEntity *pStartEntity, const char *szKeyword, const char *szValue);
+	void (*AddEntityHashValue)(entvars_t *pev, const char *value, hash_types_e fieldType);
+	void (*RemoveEntityHashValue)(entvars_t *pev, const char *value, hash_types_e fieldType);
+	int (*Cmd_Argc)();
+	const char *(*Cmd_Argv)(int i);
+	class CGrenade *(*PlantBomb)(entvars_t *pevOwner, Vector &vecStart, Vector &vecVelocity);
+	class CGib *(*SpawnHeadGib)(entvars_t* pevVictim);
+	void (*SpawnRandomGibs)(entvars_t* pevVictim, int cGibs, int human);
+	void (*UTIL_RestartOther)(const char *szClassname);
+	void (*UTIL_ResetEntities)();
+	void (*UTIL_RemoveOther)(const char *szClassname, int nCount);
+	void (*UTIL_DecalTrace)(TraceResult *pTrace, int decalNumber);
+	void (*UTIL_Remove)(CBaseEntity *pEntity);
+	int (*AddAmmoNameToAmmoRegistry)(const char *szAmmoname);
+	void (*TextureTypePlaySound)(TraceResult *ptr, Vector vecSrc, Vector vecEnd, int iBulletType);
+	class CWeaponBox *(*CreateWeaponBox)(CBasePlayerItem *pItem, CBasePlayer *pPlayerOwner, const char *modelName, Vector &origin, Vector &angles, Vector &velocity, float lifeTime, bool packAmmo);
+	class CGrenade *(*SpawnGrenade)(WeaponIdType weaponId, entvars_t *pevOwner, Vector &vecSrc, Vector &vecThrow, float time, int iTeam, unsigned short usEvent);
+};
+```

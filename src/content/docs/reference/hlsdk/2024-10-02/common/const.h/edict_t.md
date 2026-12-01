@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../) / [hlsdk 2024-10-02](../../../) / [const.h](../) / edict_t
 
-Alias for [edict_s](../../../engine/edict.h/edict_s/), the engine's server entity record.
+Alias for [edict_s](../../../engine/edict.h/#type-edict_s), the engine's server entity record.
 
 ## Declaration
 

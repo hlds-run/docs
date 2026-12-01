@@ -21,7 +21,7 @@ head:
 
 [API Reference](../../../../../) / [metamod 1.21.1-am](../../../) / [meta_api.h](../) / GetEntityAPI2_Post
 
-Supplies the post-hook callback table. See the [HLSDK DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/DLL_FUNCTIONS/) for callback signatures.
+Supplies the post-hook callback table. See the [HLSDK DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/#type-dll_functions) for callback signatures.
 
 ## Declaration
 

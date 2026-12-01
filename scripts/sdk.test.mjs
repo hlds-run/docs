@@ -82,5 +82,21 @@ test('Valve HLSDK exposes the server tables and their original declaration lines
     ['globalvars_t', 'engine/progdefs.h', 21],
   ]) assert.deepEqual([byName.get(name).location.path, byName.get(name).location.line], [path, line]);
   assert.match(byName.get('enginefuncs_t::pfnPrecacheModel').signature, /\(\*pfnPrecacheModel\)/);
-  assert.match(byName.get('saverestore_s').signature, /^struct saverestore_s$/);
+  assert.match(byName.get('saverestore_s').signature, /^struct saverestore_s\s*\{/);
+});
+
+test('C and C++ aggregate records retain their contents for header catalogs', () => {
+  const { records } = parseCpp(`
+    // Values selected by a plugin.
+    typedef enum { Disabled, Enabled } Mode;
+    struct Options { int retries; };
+    class Interface { public: void apply(); };
+  `, 'public.hpp');
+  const byName = new Map(records.map(record => [record.name, record]));
+  assert.equal(byName.get('Mode').documentation, 'Values selected by a plugin.');
+  assert.equal(byName.get('Mode').aggregate, true);
+  assert.match(byName.get('Mode').signature, /Disabled, Enabled/);
+  assert.equal(byName.get('Options').aggregate, true);
+  assert.match(byName.get('Options').signature, /int retries;.*};/);
+  assert.equal(byName.get('Interface').aggregate, undefined);
 });

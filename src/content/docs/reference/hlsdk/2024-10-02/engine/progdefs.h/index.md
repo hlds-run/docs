@@ -20,169 +20,230 @@ slug: reference/hlsdk/2024-10-02/engine/progdefs.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./entvars_t/"><code>entvars_t</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t/"><code>globalvars_t</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-entvars_t"><code>entvars_t</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-globalvars_t"><code>globalvars_t</code></a></td><td>—</td></tr>
 </tbody>
 </table>
 
-## Data members
+## Type declarations
 
-<table class="api-table" data-pagefind-ignore>
-<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
-<tbody>
-<tr><td><a href="./entvars_t--absmax/"><code>entvars_t::absmax</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--absmin/"><code>entvars_t::absmin</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--aiment/"><code>entvars_t::aiment</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--air_finished/"><code>entvars_t::air_finished</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--angles/"><code>entvars_t::angles</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--animtime/"><code>entvars_t::animtime</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--armortype/"><code>entvars_t::armortype</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--armorvalue/"><code>entvars_t::armorvalue</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--avelocity/"><code>entvars_t::avelocity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--basevelocity/"><code>entvars_t::basevelocity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--bInDuck/"><code>entvars_t::bInDuck</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--blending/"><code>entvars_t::blending</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--body/"><code>entvars_t::body</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--button/"><code>entvars_t::button</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--chain/"><code>entvars_t::chain</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--classname/"><code>entvars_t::classname</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--clbasevelocity/"><code>entvars_t::clbasevelocity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--colormap/"><code>entvars_t::colormap</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--controller/"><code>entvars_t::controller</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--deadflag/"><code>entvars_t::deadflag</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--dmg/"><code>entvars_t::dmg</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--dmg_inflictor/"><code>entvars_t::dmg_inflictor</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--dmg_save/"><code>entvars_t::dmg_save</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--dmg_take/"><code>entvars_t::dmg_take</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--dmgtime/"><code>entvars_t::dmgtime</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--effects/"><code>entvars_t::effects</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--endpos/"><code>entvars_t::endpos</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--enemy/"><code>entvars_t::enemy</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--euser1/"><code>entvars_t::euser1</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--euser2/"><code>entvars_t::euser2</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--euser3/"><code>entvars_t::euser3</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--euser4/"><code>entvars_t::euser4</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--fixangle/"><code>entvars_t::fixangle</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--flags/"><code>entvars_t::flags</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--flDuckTime/"><code>entvars_t::flDuckTime</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--flFallVelocity/"><code>entvars_t::flFallVelocity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--flSwimTime/"><code>entvars_t::flSwimTime</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--flTimeStepSound/"><code>entvars_t::flTimeStepSound</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--fov/"><code>entvars_t::fov</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--frags/"><code>entvars_t::frags</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--frame/"><code>entvars_t::frame</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--framerate/"><code>entvars_t::framerate</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--friction/"><code>entvars_t::friction</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--fuser1/"><code>entvars_t::fuser1</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--fuser2/"><code>entvars_t::fuser2</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--fuser3/"><code>entvars_t::fuser3</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--fuser4/"><code>entvars_t::fuser4</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--gaitsequence/"><code>entvars_t::gaitsequence</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--gamestate/"><code>entvars_t::gamestate</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--globalname/"><code>entvars_t::globalname</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--gravity/"><code>entvars_t::gravity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--groundentity/"><code>entvars_t::groundentity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--groupinfo/"><code>entvars_t::groupinfo</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--health/"><code>entvars_t::health</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--ideal_yaw/"><code>entvars_t::ideal_yaw</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--idealpitch/"><code>entvars_t::idealpitch</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--impacttime/"><code>entvars_t::impacttime</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--impulse/"><code>entvars_t::impulse</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--iStepLeft/"><code>entvars_t::iStepLeft</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--iuser1/"><code>entvars_t::iuser1</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--iuser2/"><code>entvars_t::iuser2</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--iuser3/"><code>entvars_t::iuser3</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--iuser4/"><code>entvars_t::iuser4</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--light_level/"><code>entvars_t::light_level</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--ltime/"><code>entvars_t::ltime</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--max_health/"><code>entvars_t::max_health</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--maxs/"><code>entvars_t::maxs</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--maxspeed/"><code>entvars_t::maxspeed</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--message/"><code>entvars_t::message</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--mins/"><code>entvars_t::mins</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--model/"><code>entvars_t::model</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--modelindex/"><code>entvars_t::modelindex</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--movedir/"><code>entvars_t::movedir</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--movetype/"><code>entvars_t::movetype</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--netname/"><code>entvars_t::netname</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--nextthink/"><code>entvars_t::nextthink</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--noise/"><code>entvars_t::noise</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--noise1/"><code>entvars_t::noise1</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--noise2/"><code>entvars_t::noise2</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--noise3/"><code>entvars_t::noise3</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--oldbuttons/"><code>entvars_t::oldbuttons</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--oldorigin/"><code>entvars_t::oldorigin</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--origin/"><code>entvars_t::origin</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--owner/"><code>entvars_t::owner</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--pain_finished/"><code>entvars_t::pain_finished</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--pContainingEntity/"><code>entvars_t::pContainingEntity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--pitch_speed/"><code>entvars_t::pitch_speed</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--playerclass/"><code>entvars_t::playerclass</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--punchangle/"><code>entvars_t::punchangle</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--pushmsec/"><code>entvars_t::pushmsec</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--radsuit_finished/"><code>entvars_t::radsuit_finished</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--renderamt/"><code>entvars_t::renderamt</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--rendercolor/"><code>entvars_t::rendercolor</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--renderfx/"><code>entvars_t::renderfx</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--rendermode/"><code>entvars_t::rendermode</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--scale/"><code>entvars_t::scale</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--sequence/"><code>entvars_t::sequence</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--size/"><code>entvars_t::size</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--skin/"><code>entvars_t::skin</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--solid/"><code>entvars_t::solid</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--spawnflags/"><code>entvars_t::spawnflags</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--speed/"><code>entvars_t::speed</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--startpos/"><code>entvars_t::startpos</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--starttime/"><code>entvars_t::starttime</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--takedamage/"><code>entvars_t::takedamage</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--target/"><code>entvars_t::target</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--targetname/"><code>entvars_t::targetname</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--team/"><code>entvars_t::team</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--teleport_time/"><code>entvars_t::teleport_time</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--v_angle/"><code>entvars_t::v_angle</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--velocity/"><code>entvars_t::velocity</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--view_ofs/"><code>entvars_t::view_ofs</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--viewmodel/"><code>entvars_t::viewmodel</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--vuser1/"><code>entvars_t::vuser1</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--vuser2/"><code>entvars_t::vuser2</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--vuser3/"><code>entvars_t::vuser3</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--vuser4/"><code>entvars_t::vuser4</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--waterlevel/"><code>entvars_t::waterlevel</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--watertype/"><code>entvars_t::watertype</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--weaponanim/"><code>entvars_t::weaponanim</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--weaponmodel/"><code>entvars_t::weaponmodel</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--weapons/"><code>entvars_t::weapons</code></a></td><td>—</td></tr>
-<tr><td><a href="./entvars_t--yaw_speed/"><code>entvars_t::yaw_speed</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--cdAudioTrack/"><code>globalvars_t::cdAudioTrack</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--coop/"><code>globalvars_t::coop</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--deathmatch/"><code>globalvars_t::deathmatch</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--force_retouch/"><code>globalvars_t::force_retouch</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--found_secrets/"><code>globalvars_t::found_secrets</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--frametime/"><code>globalvars_t::frametime</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--mapname/"><code>globalvars_t::mapname</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--maxClients/"><code>globalvars_t::maxClients</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--maxEntities/"><code>globalvars_t::maxEntities</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--msg_entity/"><code>globalvars_t::msg_entity</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--pSaveData/"><code>globalvars_t::pSaveData</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--pStringBase/"><code>globalvars_t::pStringBase</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--serverflags/"><code>globalvars_t::serverflags</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--startspot/"><code>globalvars_t::startspot</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--teamplay/"><code>globalvars_t::teamplay</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--time/"><code>globalvars_t::time</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_allsolid/"><code>globalvars_t::trace_allsolid</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_endpos/"><code>globalvars_t::trace_endpos</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_ent/"><code>globalvars_t::trace_ent</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_flags/"><code>globalvars_t::trace_flags</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_fraction/"><code>globalvars_t::trace_fraction</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_hitgroup/"><code>globalvars_t::trace_hitgroup</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_inopen/"><code>globalvars_t::trace_inopen</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_inwater/"><code>globalvars_t::trace_inwater</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_plane_dist/"><code>globalvars_t::trace_plane_dist</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_plane_normal/"><code>globalvars_t::trace_plane_normal</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--trace_startsolid/"><code>globalvars_t::trace_startsolid</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--v_forward/"><code>globalvars_t::v_forward</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--v_right/"><code>globalvars_t::v_right</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--v_up/"><code>globalvars_t::v_up</code></a></td><td>—</td></tr>
-<tr><td><a href="./globalvars_t--vecLandmarkOffset/"><code>globalvars_t::vecLandmarkOffset</code></a></td><td>—</td></tr>
-</tbody>
-</table>
+<span id="type-globalvars_t"></span>
+
+### globalvars_t
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../source/hlsdk/2024-10-02/engine/progdefs.h/#L21-L55) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/progdefs.h#L21-L55)
+
+```cpp
+typedef struct
+{
+	float		time;
+	float		frametime;
+	float		force_retouch;
+	string_t	mapname;
+	string_t	startspot;
+	float		deathmatch;
+	float		coop;
+	float		teamplay;
+	float		serverflags;
+	float		found_secrets;
+	vec3_t		v_forward;
+	vec3_t		v_up;
+	vec3_t		v_right;
+	float		trace_allsolid;
+	float		trace_startsolid;
+	float		trace_fraction;
+	vec3_t		trace_endpos;
+	vec3_t		trace_plane_normal;
+	float		trace_plane_dist;
+	edict_t		*trace_ent;
+	float		trace_inopen;
+	float		trace_inwater;
+	int			trace_hitgroup;
+	int			trace_flags;
+	int			msg_entity;
+	int			cdAudioTrack;
+	int			maxClients;
+	int			maxEntities;
+	const char	*pStringBase;
+
+	void		*pSaveData;
+	vec3_t		vecLandmarkOffset;
+} globalvars_t;
+```
+
+<span id="type-entvars_t"></span>
+
+### entvars_t
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../source/hlsdk/2024-10-02/engine/progdefs.h/#L58-L221) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/progdefs.h#L58-L221)
+
+```cpp
+typedef struct entvars_s
+{
+	string_t	classname;
+	string_t	globalname;
+
+	vec3_t		origin;
+	vec3_t		oldorigin;
+	vec3_t		velocity;
+	vec3_t		basevelocity;
+	vec3_t      clbasevelocity;  // Base velocity that was passed in to server physics so
+							     //  client can predict conveyors correctly.  Server zeroes it, so we need to store here, too.
+	vec3_t		movedir;
+
+	vec3_t		angles;			// Model angles
+	vec3_t		avelocity;		// angle velocity (degrees per second)
+	vec3_t		punchangle;		// auto-decaying view angle adjustment
+	vec3_t		v_angle;		// Viewing angle (player only)
+
+	// For parametric entities
+	vec3_t		endpos;
+	vec3_t		startpos;
+	float		impacttime;
+	float		starttime;
+
+	int			fixangle;		// 0:nothing, 1:force view angles, 2:add avelocity
+	float		idealpitch;
+	float		pitch_speed;
+	float		ideal_yaw;
+	float		yaw_speed;
+
+	int			modelindex;
+	string_t	model;
+
+	int			viewmodel;		// player's viewmodel
+	int			weaponmodel;	// what other players see
+
+	vec3_t		absmin;		// BB max translated to world coord
+	vec3_t		absmax;		// BB max translated to world coord
+	vec3_t		mins;		// local BB min
+	vec3_t		maxs;		// local BB max
+	vec3_t		size;		// maxs - mins
+
+	float		ltime;
+	float		nextthink;
+
+	int			movetype;
+	int			solid;
+
+	int			skin;
+	int			body;			// sub-model selection for studiomodels
+	int 		effects;
+
+	float		gravity;		// % of "normal" gravity
+	float		friction;		// inverse elasticity of MOVETYPE_BOUNCE
+
+	int			light_level;
+
+	int			sequence;		// animation sequence
+	int			gaitsequence;	// movement animation sequence for player (0 for none)
+	float		frame;			// % playback position in animation sequences (0..255)
+	float		animtime;		// world time when frame was set
+	float		framerate;		// animation playback rate (-8x to 8x)
+	byte		controller[4];	// bone controller setting (0..255)
+	byte		blending[2];	// blending amount between sub-sequences (0..255)
+
+	float		scale;			// sprite rendering scale (0..255)
+
+	int			rendermode;
+	float		renderamt;
+	vec3_t		rendercolor;
+	int			renderfx;
+
+	float		health;
+	float		frags;
+	int			weapons;  // bit mask for available weapons
+	float		takedamage;
+
+	int			deadflag;
+	vec3_t		view_ofs;	// eye position
+
+	int			button;
+	int			impulse;
+
+	edict_t		*chain;			// Entity pointer when linked into a linked list
+	edict_t		*dmg_inflictor;
+	edict_t		*enemy;
+	edict_t		*aiment;		// entity pointer when MOVETYPE_FOLLOW
+	edict_t		*owner;
+	edict_t		*groundentity;
+
+	int			spawnflags;
+	int			flags;
+
+	int			colormap;		// lowbyte topcolor, highbyte bottomcolor
+	int			team;
+
+	float		max_health;
+	float		teleport_time;
+	float		armortype;
+	float		armorvalue;
+	int			waterlevel;
+	int			watertype;
+
+	string_t	target;
+	string_t	targetname;
+	string_t	netname;
+	string_t	message;
+
+	float		dmg_take;
+	float		dmg_save;
+	float		dmg;
+	float		dmgtime;
+
+	string_t	noise;
+	string_t	noise1;
+	string_t	noise2;
+	string_t	noise3;
+
+	float		speed;
+	float		air_finished;
+	float		pain_finished;
+	float		radsuit_finished;
+
+	edict_t		*pContainingEntity;
+
+	int			playerclass;
+	float		maxspeed;
+
+	float		fov;
+	int			weaponanim;
+
+	int			pushmsec;
+
+	int			bInDuck;
+	int			flTimeStepSound;
+	int			flSwimTime;
+	int			flDuckTime;
+	int			iStepLeft;
+	float		flFallVelocity;
+
+	int			gamestate;
+
+	int			oldbuttons;
+
+	int			groupinfo;
+
+	// For mods
+	int			iuser1;
+	int			iuser2;
+	int			iuser3;
+	int			iuser4;
+	float		fuser1;
+	float		fuser2;
+	float		fuser3;
+	float		fuser4;
+	vec3_t		vuser1;
+	vec3_t		vuser2;
+	vec3_t		vuser3;
+	vec3_t		vuser4;
+	edict_t		*euser1;
+	edict_t		*euser2;
+	edict_t		*euser3;
+	edict_t		*euser4;
+} entvars_t;
+```

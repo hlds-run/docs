@@ -210,114 +210,131 @@ slug: reference/rehlds/3.15.0.896/rehlds/public/rehlds/rehlds_api.h
 <tr><td><a href="./IRehldsHookRegistry_SV_WriteVoiceCodec/"><code>IRehldsHookRegistry_SV_WriteVoiceCodec</code></a></td><td>—</td></tr>
 <tr><td><a href="./IRehldsHookRegistry_SVC_GetChallenge_mod/"><code>IRehldsHookRegistry_SVC_GetChallenge_mod</code></a></td><td>—</td></tr>
 <tr><td><a href="./IRehldsHookRegistry_ValidateCommand/"><code>IRehldsHookRegistry_ValidateCommand</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t/"><code>RehldsFuncs_t</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-rehldsfuncs_t"><code>RehldsFuncs_t</code></a></td><td>—</td></tr>
 </tbody>
 </table>
 
-## Data members
+## Type declarations
 
-<table class="api-table" data-pagefind-ignore>
-<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
-<tbody>
-<tr><td><a href="./RehldsFuncs_t--AddCvarListener/"><code>RehldsFuncs_t::AddCvarListener</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--AddExtDll/"><code>RehldsFuncs_t::AddExtDll</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--CheckChallenge/"><code>RehldsFuncs_t::CheckChallenge</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--Cmd_RemoveCmd/"><code>RehldsFuncs_t::Cmd_RemoveCmd</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--DropClient/"><code>RehldsFuncs_t::DropClient</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--EV_PlayReliableEvent/"><code>RehldsFuncs_t::EV_PlayReliableEvent</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--FilterUser/"><code>RehldsFuncs_t::FilterUser</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetAllowCheats/"><code>RehldsFuncs_t::GetAllowCheats</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetBuildNumber/"><code>RehldsFuncs_t::GetBuildNumber</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetClientFallback/"><code>RehldsFuncs_t::GetClientFallback</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetCmdSource/"><code>RehldsFuncs_t::GetCmdSource</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetCommandMatches/"><code>RehldsFuncs_t::GetCommandMatches</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetCvarVars/"><code>RehldsFuncs_t::GetCvarVars</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetEntityInit/"><code>RehldsFuncs_t::GetEntityInit</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetEntityInterface/"><code>RehldsFuncs_t::GetEntityInterface</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetFirstCmdFunctionHandle/"><code>RehldsFuncs_t::GetFirstCmdFunctionHandle</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetHostClient/"><code>RehldsFuncs_t::GetHostClient</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetHostFrameTime/"><code>RehldsFuncs_t::GetHostFrameTime</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetMsgBadRead/"><code>RehldsFuncs_t::GetMsgBadRead</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetMsgReadCount/"><code>RehldsFuncs_t::GetMsgReadCount</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetNetMessage/"><code>RehldsFuncs_t::GetNetMessage</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetPluginApi/"><code>RehldsFuncs_t::GetPluginApi</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GetRealTime/"><code>RehldsFuncs_t::GetRealTime</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--GSBSecure/"><code>RehldsFuncs_t::GSBSecure</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--Log/"><code>RehldsFuncs_t::Log</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_BeginReading/"><code>RehldsFuncs_t::MSG_BeginReading</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_CurrentBit/"><code>RehldsFuncs_t::MSG_CurrentBit</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_EndBitReading/"><code>RehldsFuncs_t::MSG_EndBitReading</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_EndBitWriting/"><code>RehldsFuncs_t::MSG_EndBitWriting</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_IsBitReading/"><code>RehldsFuncs_t::MSG_IsBitReading</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_IsBitWriting/"><code>RehldsFuncs_t::MSG_IsBitWriting</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_PeekBits/"><code>RehldsFuncs_t::MSG_PeekBits</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadAngle/"><code>RehldsFuncs_t::MSG_ReadAngle</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadBitAngle/"><code>RehldsFuncs_t::MSG_ReadBitAngle</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadBitCoord/"><code>RehldsFuncs_t::MSG_ReadBitCoord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadBitData/"><code>RehldsFuncs_t::MSG_ReadBitData</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadBits/"><code>RehldsFuncs_t::MSG_ReadBits</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadBitString/"><code>RehldsFuncs_t::MSG_ReadBitString</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadBitVec3Coord/"><code>RehldsFuncs_t::MSG_ReadBitVec3Coord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadBuf/"><code>RehldsFuncs_t::MSG_ReadBuf</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadByte/"><code>RehldsFuncs_t::MSG_ReadByte</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadChar/"><code>RehldsFuncs_t::MSG_ReadChar</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadCoord/"><code>RehldsFuncs_t::MSG_ReadCoord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadFloat/"><code>RehldsFuncs_t::MSG_ReadFloat</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadHiresAngle/"><code>RehldsFuncs_t::MSG_ReadHiresAngle</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadLong/"><code>RehldsFuncs_t::MSG_ReadLong</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadOneBit/"><code>RehldsFuncs_t::MSG_ReadOneBit</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadSBits/"><code>RehldsFuncs_t::MSG_ReadSBits</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadShort/"><code>RehldsFuncs_t::MSG_ReadShort</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadString/"><code>RehldsFuncs_t::MSG_ReadString</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadStringLine/"><code>RehldsFuncs_t::MSG_ReadStringLine</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadUsercmd/"><code>RehldsFuncs_t::MSG_ReadUsercmd</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_ReadVec3Coord/"><code>RehldsFuncs_t::MSG_ReadVec3Coord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_StartBitReading/"><code>RehldsFuncs_t::MSG_StartBitReading</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_StartBitWriting/"><code>RehldsFuncs_t::MSG_StartBitWriting</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteAngle/"><code>RehldsFuncs_t::MSG_WriteAngle</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteBitAngle/"><code>RehldsFuncs_t::MSG_WriteBitAngle</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteBitCoord/"><code>RehldsFuncs_t::MSG_WriteBitCoord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteBitData/"><code>RehldsFuncs_t::MSG_WriteBitData</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteBits/"><code>RehldsFuncs_t::MSG_WriteBits</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteBitString/"><code>RehldsFuncs_t::MSG_WriteBitString</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteBitVec3Coord/"><code>RehldsFuncs_t::MSG_WriteBitVec3Coord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteBuf/"><code>RehldsFuncs_t::MSG_WriteBuf</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteByte/"><code>RehldsFuncs_t::MSG_WriteByte</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteCoord/"><code>RehldsFuncs_t::MSG_WriteCoord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteFloat/"><code>RehldsFuncs_t::MSG_WriteFloat</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteHiresAngle/"><code>RehldsFuncs_t::MSG_WriteHiresAngle</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteLong/"><code>RehldsFuncs_t::MSG_WriteLong</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteOneBit/"><code>RehldsFuncs_t::MSG_WriteOneBit</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteSBits/"><code>RehldsFuncs_t::MSG_WriteSBits</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteShort/"><code>RehldsFuncs_t::MSG_WriteShort</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteString/"><code>RehldsFuncs_t::MSG_WriteString</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteUsercmd/"><code>RehldsFuncs_t::MSG_WriteUsercmd</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--MSG_WriteVec3Coord/"><code>RehldsFuncs_t::MSG_WriteVec3Coord</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--NET_SendPacket/"><code>RehldsFuncs_t::NET_SendPacket</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--RegisterPluginApi/"><code>RehldsFuncs_t::RegisterPluginApi</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--RejectConnection/"><code>RehldsFuncs_t::RejectConnection</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--RemoveCvarListener/"><code>RehldsFuncs_t::RemoveCvarListener</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--RemoveExtDll/"><code>RehldsFuncs_t::RemoveExtDll</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SendUserReg/"><code>RehldsFuncs_t::SendUserReg</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SetMoveVars/"><code>RehldsFuncs_t::SetMoveVars</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SetServerPause/"><code>RehldsFuncs_t::SetServerPause</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--Steam_NotifyClientConnect/"><code>RehldsFuncs_t::Steam_NotifyClientConnect</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--Steam_NotifyClientDisconnect/"><code>RehldsFuncs_t::Steam_NotifyClientDisconnect</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SteamNotifyBotConnect/"><code>RehldsFuncs_t::SteamNotifyBotConnect</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--StripUnprintableAndSpace/"><code>RehldsFuncs_t::StripUnprintableAndSpace</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SV_AddResource/"><code>RehldsFuncs_t::SV_AddResource</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SV_EmitSound2/"><code>RehldsFuncs_t::SV_EmitSound2</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SV_FileInConsistencyList/"><code>RehldsFuncs_t::SV_FileInConsistencyList</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SV_GetChallenge/"><code>RehldsFuncs_t::SV_GetChallenge</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SV_LookupSoundIndex/"><code>RehldsFuncs_t::SV_LookupSoundIndex</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SV_StartSound/"><code>RehldsFuncs_t::SV_StartSound</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SV_UpdateUserInfo/"><code>RehldsFuncs_t::SV_UpdateUserInfo</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SZ_Clear/"><code>RehldsFuncs_t::SZ_Clear</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SZ_GetSpace/"><code>RehldsFuncs_t::SZ_GetSpace</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SZ_Print/"><code>RehldsFuncs_t::SZ_Print</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--SZ_Write/"><code>RehldsFuncs_t::SZ_Write</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--TokenizeString/"><code>RehldsFuncs_t::TokenizeString</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--WriteDeltaDescriptionsToClient/"><code>RehldsFuncs_t::WriteDeltaDescriptionsToClient</code></a></td><td>—</td></tr>
-<tr><td><a href="./RehldsFuncs_t--WriteMovevarsToClient/"><code>RehldsFuncs_t::WriteMovevarsToClient</code></a></td><td>—</td></tr>
-</tbody>
-</table>
+<span id="type-rehldsfuncs_t"></span>
+
+### RehldsFuncs_t
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
+
+[View source](../../../../../../../source/rehlds/3.15.0.896/rehlds/public/rehlds/rehlds_api.h/#L329-L440) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L329-L440)
+
+```cpp
+struct RehldsFuncs_t {
+	void(*DropClient)(IGameClient* cl, bool crash, const char* fmt, ...);
+	void(*RejectConnection)(netadr_t *adr, char *fmt, ...);
+	qboolean(*SteamNotifyBotConnect)(IGameClient* cl);
+	sizebuf_t*(*GetNetMessage)();
+	IGameClient*(*GetHostClient)();
+	int*(*GetMsgReadCount)();
+	qboolean(*FilterUser)(USERID_t*);
+	void(*NET_SendPacket)(unsigned int length, void *data, const netadr_t &to);
+	void(*TokenizeString)(char* s);
+	bool(*CheckChallenge)(const netadr_t& adr, int challenge);
+	void(*SendUserReg)(sizebuf_t* msg);
+	void(*WriteDeltaDescriptionsToClient)(sizebuf_t* msg);
+	void(*SetMoveVars)();
+	void(*WriteMovevarsToClient)(sizebuf_t* msg);
+	char*(*GetClientFallback)();
+	int*(*GetAllowCheats)();
+	bool(*GSBSecure)();
+	int(*GetBuildNumber)();
+	double(*GetRealTime)();
+	int*(*GetMsgBadRead)();
+	cmd_source_t*(*GetCmdSource)();
+	void(*Log)(const char* prefix, const char* msg);
+	DLL_FUNCTIONS *(*GetEntityInterface)();
+	void(*EV_PlayReliableEvent)(IGameClient *cl, int entindex, unsigned short eventindex, float delay, struct event_args_s *pargs);
+	int(*SV_LookupSoundIndex)(const char *sample);
+	void(*MSG_StartBitWriting)(sizebuf_t *buf);
+	void(*MSG_WriteBits)(uint32 data, int numbits);
+	void(*MSG_WriteBitVec3Coord)(const float *fa);
+	void(*MSG_EndBitWriting)(sizebuf_t *buf);
+	void*(*SZ_GetSpace)(sizebuf_t *buf, int length);
+	cvar_t*(*GetCvarVars)();
+	int (*SV_GetChallenge)(const netadr_t& adr);
+	void (*SV_AddResource)(resourcetype_t type, const char *name, int size, unsigned char flags, int index);
+	int(*MSG_ReadShort)();
+	int(*MSG_ReadBuf)(int iSize, void *pbuf);
+	void(*MSG_WriteBuf)(sizebuf_t *sb, int iSize, void *buf);
+	void(*MSG_WriteByte)(sizebuf_t *sb, int c);
+	void(*MSG_WriteShort)(sizebuf_t *sb, int c);
+	void(*MSG_WriteString)(sizebuf_t *sb, const char *s);
+	void*(*GetPluginApi)(const char *name);
+	void(*RegisterPluginApi)(const char *name, void *impl);
+	qboolean(*SV_FileInConsistencyList)(const char *filename, struct consistency_s **ppconsist);
+	qboolean(*Steam_NotifyClientConnect)(IGameClient *cl, const void *pvSteam2Key, unsigned int ucbSteam2Key);
+	void(*Steam_NotifyClientDisconnect)(IGameClient* cl);
+	void(*SV_StartSound)(int recipients, edict_t *entity, int channel, const char *sample, int volume, float attenuation, int flags, int pitch);
+	bool(*SV_EmitSound2)(edict_t *entity, IGameClient *receiver, int channel, const char *sample, float volume, float attenuation, int flags, int pitch, int emitFlags, const float *pOrigin);
+	void(*SV_UpdateUserInfo)(IGameClient *pGameClient);
+	bool(*StripUnprintableAndSpace)(char *pch);
+	void(*Cmd_RemoveCmd)(const char *cmd_name);
+	void(*GetCommandMatches)(const char *string, ObjectList *pMatchList);
+	bool(*AddExtDll)(void *hModule);
+	void(*AddCvarListener)(const char *var_name, cvar_callback_t func);
+	void(*RemoveExtDll)(void *hModule);
+	void(*RemoveCvarListener)(const char *var_name, cvar_callback_t func);
+	ENTITYINIT(*GetEntityInit)(char *pszClassName);
+
+	// Read functions
+	int(*MSG_ReadChar)();
+	int(*MSG_ReadByte)();
+	int(*MSG_ReadLong)();
+	float(*MSG_ReadFloat)();
+	char*(*MSG_ReadString)();
+	char*(*MSG_ReadStringLine)();
+	float(*MSG_ReadAngle)();
+	float(*MSG_ReadHiresAngle)();
+	void(*MSG_ReadUsercmd)(struct usercmd_s *to, struct usercmd_s *from);
+	float(*MSG_ReadCoord)();
+	void(*MSG_ReadVec3Coord)(sizebuf_t *sb, vec3_t fa);
+
+	// Read bit functions
+	bool(*MSG_IsBitReading)();
+	void(*MSG_StartBitReading)(sizebuf_t *buf);
+	void(*MSG_EndBitReading)(sizebuf_t *buf);
+	uint32(*MSG_PeekBits)(int numbits);
+	int(*MSG_ReadOneBit)();
+	uint32(*MSG_ReadBits)(int numbits);
+	int(*MSG_ReadSBits)(int numbits);
+	float(*MSG_ReadBitCoord)();
+	void(*MSG_ReadBitVec3Coord)(vec_t *fa);
+	float(*MSG_ReadBitAngle)(int numbits);
+	int(*MSG_ReadBitData)(void *dest, int length);
+	char*(*MSG_ReadBitString)();
+	int(*MSG_CurrentBit)();
+
+	// Write functions
+	void(*MSG_WriteLong)(sizebuf_t *sb, int c);
+	void(*MSG_WriteFloat)(sizebuf_t *sb, float f);
+	void(*MSG_WriteAngle)(sizebuf_t *sb, float f);
+	void(*MSG_WriteHiresAngle)(sizebuf_t *sb, float f);
+	void(*MSG_WriteUsercmd)(sizebuf_t *sb, struct usercmd_s *to, struct usercmd_s *from);
+	void(*MSG_WriteCoord)(sizebuf_t *sb, float f);
+	void(*MSG_WriteVec3Coord)(sizebuf_t *sb, const vec3_t fa);
+
+	// Write bit functions
+	bool(*MSG_IsBitWriting)();
+	void(*MSG_WriteOneBit)(int nValue);
+	void(*MSG_WriteSBits)(uint32 data, int numbits);
+	void(*MSG_WriteBitCoord)(float f);
+	void(*MSG_WriteBitAngle)(float fAngle, int numbits);
+	void(*MSG_WriteBitData)(void *src, int length);
+	void(*MSG_WriteBitString)(const char *p);
+	void(*SZ_Write)(sizebuf_t *buf, const void *data, int length);
+	void(*SZ_Print)(sizebuf_t *buf, const char *data);
+	void(*SZ_Clear)(sizebuf_t *buf);
+	void(*MSG_BeginReading)();
+	double(*GetHostFrameTime)();
+	struct cmd_function_s *(*GetFirstCmdFunctionHandle)();
+
+	// Pause
+	void(*SetServerPause)(bool status);
+};
+```

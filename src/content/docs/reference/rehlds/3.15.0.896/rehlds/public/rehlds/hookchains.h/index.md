@@ -27,7 +27,7 @@ slug: reference/rehlds/3.15.0.896/rehlds/public/rehlds/hookchains.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./HookChainPriority/"><code>HookChainPriority</code></a></td><td>—</td></tr>
+<tr><td><a href="#type-hookchainpriority"><code>HookChainPriority</code></a></td><td>For equal priorities first registered hook will be called first.</td></tr>
 </tbody>
 </table>
 
@@ -44,3 +44,26 @@ slug: reference/rehlds/3.15.0.896/rehlds/public/rehlds/hookchains.h
 <tr><td><a href="./IVoidHookChainRegistry--hookfunc_t/"><code>IVoidHookChainRegistry::hookfunc_t</code></a></td><td>—</td></tr>
 </tbody>
 </table>
+
+## Type declarations
+
+<span id="type-hookchainpriority"></span>
+
+### HookChainPriority
+
+For equal priorities first registered hook will be called first.
+
+<span data-pagefind-filter="kind[data-kind]" data-kind="Enum" hidden></span>
+
+[View source](../../../../../../../source/rehlds/3.15.0.896/rehlds/public/rehlds/hookchains.h/#L53-L60) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/hookchains.h#L53-L60)
+
+```cpp
+enum HookChainPriority
+{
+	HC_PRIORITY_UNINTERRUPTABLE = 255,  // Hook will be called before other hooks.
+	HC_PRIORITY_HIGH = 192,             // Hook will be called before hooks with default priority.
+	HC_PRIORITY_DEFAULT = 128,          // Default hook call priority.
+	HC_PRIORITY_MEDIUM = 64,            // Hook will be called after hooks with default priority.
+	HC_PRIORITY_LOW = 0,                // Hook will be called after all other hooks.
+}
+```

@@ -40,7 +40,7 @@ export function parseCpp(source, path, { internalDefines = [], structuralSource 
   const occurrences = new Set();
   const slug = value => value.replace(/(^|::)~/g, '$1destructor-').replace(/::/g, '--').replace(/[^\w-]/g, '-');
 
-  function add(node, title, kind, scopes, { end = node.endIndex, identity, names = [] } = {}) {
+  function add(node, title, kind, scopes, { end = node.endIndex, identity, names = [], aggregate = false } = {}) {
     if (selected && !selected.includes(scopes[0] ?? title)) return;
     const qualified = [...scopes, title].join('::');
     const suffix = identity === undefined ? '' : '-' + createHash('sha256').update(identity).digest('hex').slice(0, 12);
@@ -52,10 +52,10 @@ export function parseCpp(source, path, { internalDefines = [], structuralSource 
     occurrences.add(key);
     const endLine = lineOf(node) + signature.split('\n').length - 1;
     const previous = node.previousNamedSibling;
-    const documentation = previous?.type === 'comment' && previous.text.startsWith('///') &&
-      previous.endPosition.row === node.startPosition.row - 1 ? previous.text.slice(3).trim() : null;
+    const documentation = previous?.type === 'comment' && (previous.text.startsWith('///') || (aggregate && previous.text.startsWith('//'))) &&
+      previous.endPosition.row === node.startPosition.row - 1 ? previous.text.replace(/^\/\/[!/]*\s*/, '').trim() : null;
     records.push({
-      id, identity, name: qualified, kind, signature, location: { path, line: lineOf(node), endLine },
+      id, identity, name: qualified, kind, signature, ...(aggregate ? { aggregate } : {}), location: { path, line: lineOf(node), endLine },
       documentation, params: names.map(name => ({ name, description: null })),
       returns: null, deprecation: null,
     });
@@ -97,9 +97,11 @@ export function parseCpp(source, path, { internalDefines = [], structuralSource 
         const name = item.childForFieldName('name')?.text;
         if (!body || !name) continue;
         if (item.type === 'enum_specifier') {
-          add(node, name, 'enum', scopes);
+          add(node, name, 'enum', scopes, { aggregate: true });
         } else {
-          add(node, name, 'type', scopes, { end: body.startIndex });
+          const struct = item.type === 'struct_specifier';
+          const semicolon = item.nextSibling?.type === ';' ? item.nextSibling : null;
+          add(node, name, 'type', scopes, struct ? { aggregate: true, end: semicolon?.endIndex ?? node.endIndex } : { end: body.startIndex });
           walk(body.namedChildren, [...scopes, name], item.type === 'struct_specifier' ? 'public' : 'private');
         }
       } else if (item.type === 'preproc_def' || item.type === 'preproc_function_def') {
@@ -114,7 +116,9 @@ export function parseCpp(source, path, { internalDefines = [], structuralSource 
             if (selected && !selected.includes(scopes[0] ?? name)) continue;
             const type = item.childForFieldName('type');
             const body = type?.childForFieldName('body');
-            add(node, name, type?.type === 'enum_specifier' ? 'enum' : 'type', scopes);
+            add(node, name, type?.type === 'enum_specifier' ? 'enum' : 'type', scopes, {
+              aggregate: Boolean(body && ['enum_specifier', 'struct_specifier'].includes(type.type)),
+            });
             if (body && type.type === 'struct_specifier') walk(body.namedChildren, [...scopes, name]);
           }
           else report(node, 'unsupported C++ type alias');

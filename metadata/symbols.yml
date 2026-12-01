@@ -6,25 +6,25 @@ reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Init:
   example: meta_init.cpp
 
 reference/metamod/1.21.1-am/metamod/meta_api.h/GetEntityAPI2_Post:
-  description: Supplies the post-hook callback table. See the [HLSDK DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/DLL_FUNCTIONS/) for callback signatures.
+  description: Supplies the post-hook callback table. See the [HLSDK DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/#type-dll_functions) for callback signatures.
 
 reference/metamod/1.21.1-am/metamod/meta_api.h/GetEngineFunctions:
-  description: Supplies the pre-hook table for engine calls. See the [HLSDK enginefuncs_t table](../../../../../hlsdk/2024-10-02/engine/eiface.h/enginefuncs_t/) for the engine function signatures.
+  description: Supplies the pre-hook table for engine calls. See the [HLSDK enginefuncs_t table](../../../../../hlsdk/2024-10-02/engine/eiface.h/#type-enginefuncs_t) for the engine function signatures.
 
 reference/metamod/1.21.1-am/metamod/dllapi.h/GetNewDLLFunctions:
-  description: Supplies callbacks for the [HLSDK NEW_DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/NEW_DLL_FUNCTIONS/).
+  description: Supplies callbacks for the [HLSDK NEW_DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/#type-new_dll_functions).
 
 reference/hlsdk/2024-10-02/engine/eiface.h/enginefuncs_t:
-  description: Function table supplied by the engine to the Game DLL. Metamod plugins register pre-hooks for these calls through [GetEngineFunctions](../../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEngineFunctions/).
+  description: Function table supplied by the engine to the Game DLL. Metamod plugins register pre-hooks for these calls through [GetEngineFunctions](../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEngineFunctions/).
 
 reference/hlsdk/2024-10-02/engine/eiface.h/DLL_FUNCTIONS:
-  description: Game DLL callback table used by the engine. Metamod's [GetEntityAPI2_Post](../../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEntityAPI2_Post/) registers callbacks run after the Game DLL.
+  description: Game DLL callback table used by the engine. Metamod's [GetEntityAPI2_Post](../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEntityAPI2_Post/) registers callbacks run after the Game DLL.
 
 reference/hlsdk/2024-10-02/engine/eiface.h/NEW_DLL_FUNCTIONS:
-  description: Extended Game DLL callback table with its own interface version. Metamod exposes it through [GetNewDLLFunctions](../../../../../metamod/1.21.1-am/metamod/dllapi.h/GetNewDLLFunctions/).
+  description: Extended Game DLL callback table with its own interface version. Metamod exposes it through [GetNewDLLFunctions](../../../../metamod/1.21.1-am/metamod/dllapi.h/GetNewDLLFunctions/).
 
 reference/hlsdk/2024-10-02/common/const.h/edict_t:
-  description: Alias for [edict_s](../../../engine/edict.h/edict_s/), the engine's server entity record.
+  description: Alias for [edict_s](../../../engine/edict.h/#type-edict_s), the engine's server entity record.
 
 reference/hlsdk/2024-10-02/engine/edict.h/edict_s:
-  description: Server entity record. Its v field stores [entvars_t](../../../engine/progdefs.h/entvars_t/).
+  description: Server entity record. Its v field stores [entvars_t](../../engine/progdefs.h/#type-entvars_t).
