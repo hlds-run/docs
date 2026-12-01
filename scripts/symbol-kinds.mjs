@@ -8,6 +8,8 @@ export const symbolKinds = {
   enum: { letter: 'E', label: 'Enum', heading: 'Enums' },
   macro: { letter: 'M', label: 'Macro', heading: 'Macros' },
   operator: { letter: 'O', label: 'Operator', heading: 'Operators' },
+  type: { letter: 'T', label: 'Type', heading: 'Types and aliases' },
+  member: { letter: 'M', label: 'Member', heading: 'Data members' },
   variable: { letter: 'V', label: 'Variable', heading: 'Variables' },
 };
 

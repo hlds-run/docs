@@ -12,13 +12,20 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
       if (entry.type === 'link') return [entry];
 
       const overview = entry.entries.find(child =>
-        child.type === 'link' && /\/reference\/amxx\/[^/]+\/plugins\/include\/[^/]+\.inc\/?$/.test(child.href));
+        child.type === 'link' && /\/reference\/[^/]+\/[^/]+\/.+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx)\/?$/.test(child.href));
       if (overview?.type !== 'link') return [{ ...entry, entries: catalog(entry.entries) }];
 
       const route = overview.href.replace(/\/$/, '');
       if (pathname !== route && !pathname.startsWith(route + '/')) return [overview];
 
-      const entriesByKind = Object.groupBy(entry.entries, child => child.type === 'link'
+      // Large C++ headers list every declaration in the file catalog. Keep
+      // nearby declarations in the sidebar without repeating hundreds of links on each page.
+      const current = entry.entries.findIndex(child => child.type === 'link' && child.isCurrent && child !== overview);
+      const largeHeader = !route.endsWith('.inc') && entry.entries.length > 100;
+      const visible = largeHeader
+        ? [overview, ...(current < 0 ? [] : entry.entries.slice(Math.max(0, current - 12), current + 13).filter(child => child !== overview))]
+        : entry.entries;
+      const entriesByKind = Object.groupBy(visible, child => child.type === 'link'
         ? String(child.attrs['data-symbol-kind'] ?? '') : '');
       const sections = Object.entries(symbolKinds).flatMap(([kind, { heading }]): SidebarGroup[] => {
         const entries = entriesByKind[kind];
@@ -40,7 +47,7 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
 }
 
 export const onRequest = defineRouteMiddleware(({ locals, url }) => {
-  const pathname = url.pathname.replace('/source/amxx/', '/reference/amxx/').replace(/\/$/, '');
+  const pathname = url.pathname.replace('/source/', '/reference/').replace(/\/$/, '');
   locals.starlightRoute.sidebar = showCurrentInclude(locals.starlightRoute.sidebar, pathname);
 
   // Reference pages are excluded from the view modes, but the plugin still offers

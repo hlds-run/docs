@@ -40,7 +40,8 @@ function sourceSearchIndex() {
               const names = new Map();
               for (const record of declarations[[sdk, version, path].join('/')] ?? []) {
                 kinds[record.location.line - 1] = record.kind;
-                if (/^[a-z_]\w*$/i.test(record.name)) names.set(record.location.line, record.name);
+                const name = record.name.split('::').at(-1);
+                if (/^[a-z_]\w*$/i.test(name)) names.set(record.location.line, name);
               }
               const title = `${basename(path)} · ${sdk} ${version}`;
               const route = ['source', sdk, version, ...path.split('/')].map(encodeURIComponent).join('/');

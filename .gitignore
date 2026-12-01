@@ -22,3 +22,4 @@ pnpm-debug.log*
 
 # generated lazy SDK imports
 src/lib/generated-source.mjs
+src/lib/generated-provenance.mjs

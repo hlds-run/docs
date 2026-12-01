@@ -1,0 +1,23 @@
+{
+  "sdk": "amxx",
+  "version": "1.10.0.5490",
+  "semanticVersion": "1.10.0+5490",
+  "repository": "https://github.com/alliedmodders/amxmodx",
+  "revision": "edfa842d75d261bce362d40642a8c9731f75529e",
+  "license": "GPL-3.0-or-later with upstream exceptions in public/licenses/LICENSE.txt",
+  "title": "AMX Mod X",
+  "language": "pawn",
+  "parser": "pawn",
+  "notices": [
+    "public/licenses/LICENSE.txt",
+    "public/licenses/GPLv2.txt",
+    "public/licenses/GPLv3.txt",
+    "public/licenses/ACKNOWLEDGEMENTS.txt"
+  ],
+  "catalog": true,
+  "status": "prerelease",
+  "unexpandedVersionInclude": "plugins/include/amxmodx_version.inc",
+  "globs": [
+    "plugins/include/*.inc"
+  ]
+}

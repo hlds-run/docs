@@ -31,7 +31,8 @@ function discover() {
         !/^[a-f0-9]{40}$/.test(revision) || typeof license !== 'string' || !license.trim() ||
         !['submodule', 'vendored'].includes(storage)) fail('invalid SDK manifest');
 
-    const directory = join(sdkRoot, key, storage === 'submodule' ? 'upstream' : 'vendored');
+    const vendorDirectory = join(sdkRoot, key, 'vendored');
+    const directory = storage === 'submodule' ? join(sdkRoot, key, 'upstream') : vendorDirectory;
     if (storage === 'submodule') {
       let head;
       try {
@@ -47,7 +48,7 @@ function discover() {
       fail('vendored sources require vendorReason and SHA-256 checksums');
     }
 
-    if ((!files && !globs) || (files && (!Array.isArray(files) || files.some(path => typeof path !== 'string' || !pathPattern.test(path)))) ||
+    if ((!files && !globs && !manifest.fallback) || (files && (!Array.isArray(files) || files.some(path => typeof path !== 'string' || !pathPattern.test(path)))) ||
         (globs && (!Array.isArray(globs) || globs.some(pattern => typeof pattern !== 'string' || !/^[\w.*/?-]+$/.test(pattern) ||
           pattern.startsWith('/') || pattern.split('/').includes('..'))))) fail('invalid files or globs');
     const matches = (globs ?? []).flatMap(pattern => {
@@ -55,27 +56,36 @@ function discover() {
       if (!paths.length) fail(`glob matched no sources: ${pattern}`);
       return paths;
     });
-    const sources = [...new Set([...(files ?? []), ...matches])].sort();
+    const upstreamSources = [...new Set([...(files ?? []), ...matches])];
+    const fallback = manifest.fallback;
+    if (fallback && (storage !== 'submodule' || typeof fallback.reason !== 'string' || !fallback.reason.trim() ||
+        typeof fallback.asset !== 'string' || !fallback.asset.startsWith(repository + '/releases/download/') ||
+        !fallback.checksums || !Object.keys(fallback.checksums).length)) fail('invalid release artifact fallback');
+    const fallbackPaths = Object.keys(fallback?.checksums ?? {});
+    if (fallbackPaths.some(path => upstreamSources.includes(path))) fail('fallback overlaps a selected upstream source');
+    const sources = [...upstreamSources, ...fallbackPaths].sort();
     if (!sources.length || sources.some(path => !pathPattern.test(path) || !sourcePattern.test(path))) fail('invalid or empty source selection');
     const notices = manifest.notices ?? [];
     if (!Array.isArray(notices) || notices.some(path => typeof path !== 'string' || !pathPattern.test(path)))
       fail('invalid license notice paths');
-    for (const path of [...sources, ...notices]) {
-      const absolute = join(directory, path);
-      if (!statSync(absolute, { throwIfNoEntry: false })?.isFile() || !realpathSync(absolute).startsWith(realpathSync(directory) + sep))
+    const locations = new Map([...upstreamSources, ...notices].map(path => [path, { directory }]));
+    for (const path of fallbackPaths) locations.set(path, { directory: vendorDirectory, asset: fallback.asset });
+    for (const [path, location] of locations) {
+      const absolute = join(location.directory, path);
+      if (!statSync(absolute, { throwIfNoEntry: false })?.isFile() || !realpathSync(absolute).startsWith(realpathSync(location.directory) + sep))
         fail(`missing or invalid source or notice: ${path}`);
-      if (storage === 'vendored') {
+      if (storage === 'vendored' || location.asset) {
         const hash = createHash('sha256').update(readFileSync(absolute)).digest('hex');
-        if (manifest.checksums?.[path] !== hash) fail(`SHA-256 mismatch: ${path}`);
+        if ((location.asset ? fallback.checksums[path] : manifest.checksums?.[path]) !== hash) fail(`SHA-256 mismatch: ${path}`);
       }
     }
     if (storage === 'submodule') {
-      const paths = [...sources, ...notices];
+      const paths = [...upstreamSources, ...notices];
       const tracked = new Set(git(directory, 'ls-files', '-z', '--', ...paths).split('\0'));
-      if (paths.some(path => !tracked.has(path)) || git(directory, 'diff', 'HEAD', '--name-only', '--', ...paths))
+      if (paths.some(path => !tracked.has(path)) || (paths.length && git(directory, 'diff', 'HEAD', '--name-only', '--', ...paths)))
         fail('selected files differ from the pinned commit');
     }
-    releases.set(key, { ...manifest, directory, sources, notices });
+    releases.set(key, { ...manifest, sources, notices, locations });
   }
 }
 
@@ -85,9 +95,15 @@ export function sdkReleases() {
 }
 
 export function sourcePath(release, path) {
-  return resolve(release.directory, path);
+  const location = release.locations.get(path);
+  if (!location) throw new Error(`${release.sdk}/${release.version}: unknown source or notice ${path}`);
+  return resolve(location.directory, path);
 }
 
 export function sourceImport(release, path) {
   return '/' + relative(root, sourcePath(release, path)).split(sep).join('/');
+}
+
+export function upstreamSource(release, path, range = '') {
+  return release.locations.get(path)?.asset ?? `${release.repository}/blob/${release.revision}/${path}${range}`;
 }

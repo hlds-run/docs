@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import socialCards from './scripts/social-cards.mjs';
+import { sdkReleases } from './scripts/sdk.mjs';
 import sourceSearch from './scripts/source-search.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
@@ -12,6 +13,12 @@ import starlightViewModes from 'starlight-view-modes';
 import { getRouteSlug, isIndexableRoute } from './src/lib/seo-routes.mjs';
 
 const base = '/docs';
+const projects = [...new Map(sdkReleases().map(release => [release.sdk, release])).values()];
+const projectSidebar = project => ({
+  label: project.title,
+  items: [{ autogenerate: { directory: `reference/${project.sdk}` } }],
+});
+const thirdParty = projects.filter(project => project.category === 'third-party').sort((a, b) => b.title.localeCompare(a.title, 'en'));
 
 // https://astro.build/config
 export default defineConfig({
@@ -73,7 +80,11 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: [
 				{ label: 'Guides', items: [{ slug: 'guides' }, { autogenerate: { directory: 'guides' } }] },
-				{ label: 'API Reference', items: [{ slug: 'reference' }, { autogenerate: { directory: 'reference' } }] },
+				{ label: 'API Reference', items: [
+          { slug: 'reference' },
+          ...projects.filter(project => project.category !== 'third-party').map(projectSidebar),
+          ...(thirdParty.length ? [{ label: 'Third-party AMX Mod X extensions', items: thirdParty.map(projectSidebar) }] : []),
+        ] },
 			],
 		}),
 	],
