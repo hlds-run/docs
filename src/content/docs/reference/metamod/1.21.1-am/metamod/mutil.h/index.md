@@ -101,9 +101,9 @@ typedef struct meta_util_funcs_s {
 	void		(*pfnLogError)			(plid_t plid, const char *fmt, ...);
 	void		(*pfnLogDeveloper)		(plid_t plid, const char *fmt, ...);
 	void		(*pfnCenterSay)			(plid_t plid, const char *fmt, ...);
-	void		(*pfnCenterSayParms)	(plid_t plid, hudtextparms_t tparms, 
+	void		(*pfnCenterSayParms)	(plid_t plid, hudtextparms_t tparms,
 											const char *fmt, ...);
-	void		(*pfnCenterSayVarargs)	(plid_t plid, hudtextparms_t tparms, 
+	void		(*pfnCenterSayVarargs)	(plid_t plid, hudtextparms_t tparms,
 											const char *fmt, va_list ap);
 	qboolean	(*pfnCallGameEntity)	(plid_t plid, const char *entStr,
 											entvars_t *pev);
@@ -118,13 +118,13 @@ typedef struct meta_util_funcs_s {
 	int			(*pfnMakeRequestId)		(plid_t plid);
 	void		(*pfnGetHookTables)		(plid_t plid, enginefuncs_t **peng, DLL_FUNCTIONS **pdll, NEW_DLL_FUNCTIONS **pnewdll);
 #ifdef UNFINISHED
-	int			(*pfnHookGameEvent)		(plid_t plid, game_event_t event, 
+	int			(*pfnHookGameEvent)		(plid_t plid, game_event_t event,
 											event_func_t pfnHandle);
-	int			(*pfnHookLogTrigger)	(plid_t plid, const char *trigger, 
+	int			(*pfnHookLogTrigger)	(plid_t plid, const char *trigger,
 											logmatch_func_t pfnHandle);
-	int			(*pfnHookLogString)		(plid_t plid, const char *string, 
+	int			(*pfnHookLogString)		(plid_t plid, const char *string,
 											logmatch_func_t pfnHandle);
-	int			(*pfnHookLogRegex)		(plid_t plid, const char *pattern, 
+	int			(*pfnHookLogRegex)		(plid_t plid, const char *pattern,
 											logmatch_func_t pfnHandle);
 	qboolean	(*pfnRemoveHookID)		(plid_t plid, int hookid);
 	int			(*pfnRemoveHookAll)		(plid_t plid);

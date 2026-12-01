@@ -235,12 +235,12 @@ function renderInlineType(record, page, alternatives) {
     ...(summaryHtml ? [summaryHtml, ''] : record.documentation ? [upstreamText(record.documentation), ''] : []),
     ...pagefindKinds(kind), '',
     `[View source](${viewer}) · [Upstream declaration](${upstream})`, '',
-    ...declarationFence(record.signature, language), '');
+    ...declarationFence(record.signature.replace(/[ \t\r]+$/gm, ''), language), '');
   if (editorial?.example) page.push(...declarationFence(exampleText(editorial.example), language), '');
   for (const alternate of alternatives) {
     const links = sourceLinks(alternate, relative);
     page.push(`[Alternative declaration at line ${alternate.location.line}](${links.viewer})`, '',
-      ...declarationFence(alternate.signature, language), '');
+      ...declarationFence(alternate.signature.replace(/[ \t\r]+$/gm, ''), language), '');
   }
   return { id, title: name, kind, summary: summaries(record), summaryHtml, href: '#' + anchor };
 }

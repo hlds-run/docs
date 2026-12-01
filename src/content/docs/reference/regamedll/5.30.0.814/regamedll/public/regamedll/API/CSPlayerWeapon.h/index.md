@@ -60,7 +60,7 @@ slug: reference/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayerWeap
 [View source](../../../../../../../../source/regamedll/5.30.0.814/regamedll/public/regamedll/API/CSPlayerWeapon.h/#L31-L36) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerWeapon.h#L31-L36)
 
 ```cpp
-enum SecondaryAtkState : uint8_t 
+enum SecondaryAtkState : uint8_t
 {
 	WEAPON_SECONDARY_ATTACK_NONE = 0,
 	WEAPON_SECONDARY_ATTACK_SET,
