@@ -2,12 +2,16 @@
 import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
 
 const { id, entry } = Astro.locals.starlightRoute;
+const [section, sdk] = id.split('/');
+const area = section === 'reference' ? 'api' : section === 'guides' ? 'guides' : undefined;
 const title = entry.data.title;
 const name = title.split('::').at(-1) ?? '';
 const symbol = id.startsWith('reference/') && entry.data.sidebar.attrs['data-symbol-kind'] && /^[a-z_]\w*$/i.test(name)
   ? name.toLowerCase() : undefined;
 ---
 <DefaultMarkdownContent>
+  {area && <span data-pagefind-filter="area[data-area]" data-area={area} hidden />}
+  {area === 'api' && sdk && <span data-pagefind-filter="sdk[data-sdk]" data-sdk={sdk} hidden />}
   {symbol && <span data-pagefind-filter="symbol[data-symbol]" data-symbol={symbol} hidden />}
   <slot />
 </DefaultMarkdownContent>
