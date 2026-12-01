@@ -1,5 +1,6 @@
 ---
 import DefaultSearch from '@astrojs/starlight/components/Search.astro';
+import { Icon } from '@astrojs/starlight/components';
 import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
 
 const manifests = import.meta.glob<{ sdk: string; title: string }>('../../sdk/*/*/manifest.json', {
@@ -24,9 +25,9 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
       <p class="search-hint" id="search-hint">You can also use double quotes to search for an exact term or phrase.</p>
     </div>
     <div class="search-options" role="group" aria-label="Search options">
-      <label class="search-scope">
-        Search in
-        <select>
+      <div class="search-scope">
+        <Icon name="list-format" size="1.125rem" />
+        <select aria-label="Search in" title="Search in · All documentation">
           <option value="all">All documentation</option>
           <option value="guides">Guides</option>
           <optgroup label="API Reference">
@@ -34,9 +35,13 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
             {projects.map(([sdk, title]) => <option value={`sdk/${sdk}`}>{title}</option>)}
           </optgroup>
         </select>
-      </label>
-      <button type="button" data-option="matchCase" aria-pressed="false"><span aria-hidden="true">Aa</span> Match case</button>
-      <button type="button" data-option="exactMatch" aria-pressed="false">Exact match</button>
+      </div>
+      <button type="button" data-option="matchCase" aria-label="Match case" title="Match uppercase and lowercase exactly" aria-pressed="false">
+        <span aria-hidden="true">Aa</span>
+      </button>
+      <button type="button" data-option="exactMatch" aria-label="Exact match" title="Find the exact term or phrase" aria-pressed="false">
+        <span aria-hidden="true">“”</span>
+      </button>
     </div>
   </template>
 )}
@@ -175,6 +180,7 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
     const scope = controls.querySelector('select')!;
     scope.addEventListener('change', () => {
       root.dataset.searchScope = scope.value;
+      scope.title = 'Search in · ' + scope.selectedOptions[0].textContent;
       refreshSearch();
     });
     controls.addEventListener('click', event => {
@@ -229,44 +235,82 @@ const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [s
     margin: 0.75rem 0 0;
     color: var(--sl-color-gray-3);
   }
+  :global(#starlight__search .pagefind-ui__form:has(.search-options)) {
+    --search-option-size: 2rem;
+    --search-option-gap: 0.125rem;
+    --search-options-width: calc(3 * var(--search-option-size) + 2 * var(--search-option-gap));
+    --search-options-inset: 0.375rem;
+    --search-clear-size: 2rem;
+  }
+  :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-input) {
+    padding-inline-end: calc(var(--search-options-width) + var(--search-options-inset) + var(--search-clear-size));
+  }
+  :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-clear) {
+    inset-inline-end: calc(var(--sl-search-cancel-space) + var(--search-options-width) + var(--search-options-inset));
+    width: var(--search-clear-size);
+  }
+  :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-clear.pagefind-ui__suppressed) {
+    visibility: hidden;
+  }
   .search-options {
+    position: absolute;
+    inset-block-start: calc((64px * var(--pagefind-ui-scale) - var(--search-option-size)) / 2);
+    inset-inline-end: calc(var(--sl-search-cancel-space) + var(--search-options-inset));
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin-block: 0.625rem 0.25rem;
+    gap: var(--search-option-gap);
   }
   .search-scope {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: var(--sl-text-sm);
+    position: relative;
   }
-  .search-scope select,
+  .search-scope,
   .search-options button {
-    padding: 0.2rem 0.55rem;
-    border: 1px solid var(--sl-color-gray-5);
+    display: grid;
+    place-items: center;
+    inline-size: var(--search-option-size);
+    block-size: var(--search-option-size);
+    padding: 0;
+    border: 1px solid transparent;
     border-radius: 0.375rem;
-    background: var(--sl-color-black);
+    background: transparent;
     color: var(--sl-color-gray-2);
     cursor: pointer;
-    font-size: var(--sl-text-sm);
+    font: 600 1rem/1 var(--__sl-font-mono);
+  }
+  .search-scope select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
   }
   :global(#starlight__search .search-project) {
     display: block;
     color: var(--sl-color-gray-3);
     font-size: var(--sl-text-sm);
   }
-  .search-options button:hover {
+  .search-options button:hover,
+  .search-scope:hover {
     border-color: var(--sl-color-accent);
   }
-  .search-options button[aria-pressed='true'] {
+  .search-options button:focus-visible,
+  .search-scope:has(select:focus-visible) {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: -2px;
+  }
+  .search-options button[aria-pressed='true'],
+  :global(#starlight__search[data-search-scope]:not([data-search-scope='all'])) .search-scope {
     border-color: var(--sl-color-accent);
     background: var(--sl-color-accent-low);
     color: var(--sl-color-accent-high);
   }
-  .search-options button span {
-    margin-inline-end: 0.25em;
-    font-family: var(--__sl-font-mono);
+  @media (max-width: 39.99rem) {
+    :global(#starlight__search .pagefind-ui__form:has(.search-options)) {
+      --sl-search-cancel-space: 4rem;
+    }
+    :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-input) {
+      padding-inline-start: calc(44px * var(--pagefind-ui-scale));
+    }
   }
   @media (min-width: 50rem) {
     :global(site-search dialog) {
