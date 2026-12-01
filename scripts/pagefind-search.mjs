@@ -8,18 +8,23 @@ await options();
 
 let indexedFilters;
 const allFilters = () => indexedFilters ??= pagefind.filters();
-export async function filters() {
-  const { symbol, scope, ...visible } = await allFilters();
+function visibleFilters({ symbol, scope, area, sdk, ...visible } = {}) {
   return visible;
+}
+export async function filters() {
+  return visibleFilters(await allFilters());
 }
 
 function searchOptions(options, match) {
   const { kind, ...filters } = options?.filters ?? {};
+  const selection = document.getElementById('starlight__search')?.dataset.searchScope;
+  const area = selection === 'guides' || selection === 'api' ? { area: selection }
+    : selection?.startsWith('sdk/') ? { sdk: selection.slice(4) } : {};
   // The default UI passes checked values as an array, which Pagefind treats as AND.
   const kinds = Array.isArray(kind) && kind.length > 1
     ? { any: kind.map(value => ({ kind: value })) }
     : kind ? { kind } : {};
-  return { ...options, filters: { all: [filters, kinds, match ?? {}] } };
+  return { ...options, filters: { all: [filters, kinds, area, match ?? {}] } };
 }
 
 const anySymbol = names => ({ any: names.map(symbol => ({ symbol })) });
@@ -179,14 +184,13 @@ export async function search(term, options) {
     result.results.push(...trees.slice(1));
   }
 
-  const { symbol, scope, ...visible } = result.filters ?? {};
-  const { symbol: allSymbols, scope: allScopes, ...totals } = result.totalFilters ?? {};
+  const visible = visibleFilters(result.filters);
   const { kind: indexedKinds } = await filters();
   if (indexedKinds) {
     visible.kind = Object.fromEntries(Object.keys(indexedKinds).map(label => [label, counts?.[label] ?? 0]));
   }
   result.filters = visible;
-  result.totalFilters = totals;
+  result.totalFilters = visibleFilters(result.totalFilters);
   return result;
 }
 

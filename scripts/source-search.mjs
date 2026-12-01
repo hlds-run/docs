@@ -1,7 +1,7 @@
 import { copyFile, readFile, rename } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { escapeText } from 'entities';
+import { escapeAttribute, escapeText } from 'entities';
 import * as pagefind from 'pagefind';
 import { sourceLineKinds, symbolKinds } from './symbol-kinds.mjs';
 import { sdkReleases, sourcePath } from './sdk.mjs';
@@ -43,7 +43,7 @@ function sourceSearchIndex() {
                 const name = record.name.split('::').at(-1);
                 if (/^[a-z_]\w*$/i.test(name)) names.set(record.location.line, name);
               }
-              const title = `${basename(path)} · ${sdk} ${version}`;
+              const title = `${basename(path)} · ${release.title} ${version}`;
               const route = ['source', sdk, version, ...path.split('/')].map(encodeURIComponent).join('/');
               const lines = [];
               for (const [offset, line] of source.split(/\r\n?|\n/).entries()) {
@@ -57,7 +57,10 @@ function sourceSearchIndex() {
                     content: line,
                     language: 'en',
                     meta: { title: `${title} · Line ${number} · ${kind.label}${name ? ` · ${name}` : ''}` },
-                    filters: { kind: [kind.label], scope: ['source-line'], ...(name && { symbol: [name.toLowerCase()] }) },
+                    filters: {
+                      kind: [kind.label], scope: ['source-line'], area: ['api'], sdk: [sdk],
+                      ...(name && { symbol: [name.toLowerCase()] }),
+                    },
                   }));
                 } else {
                   lines.push(`<div id="L${number}" data-pagefind-title="Line ${number}">${escapeText(line)}</div>`);
@@ -65,7 +68,7 @@ function sourceSearchIndex() {
               }
               checked(await index.addHTMLFile({
                 url: `/${route}/`,
-                content: `<html lang="en"><head><title>${escapeText(title)}</title></head><body data-pagefind-body data-pagefind-filter="scope:source-file">${lines.join('\n')}</body></html>`,
+                content: `<html lang="en"><head><title>${escapeText(title)}</title></head><body data-pagefind-body data-sdk="${escapeAttribute(sdk)}" data-pagefind-filter="sdk[data-sdk], scope:source-file"><span data-pagefind-filter="area:api" hidden></span>${lines.join('\n')}</body></html>`,
               }));
               count++;
             }
