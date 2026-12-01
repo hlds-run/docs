@@ -10,7 +10,7 @@ sidebar:
     title: "Type · eiface.h:427–512"
     aria-label: "DLL_FUNCTIONS (Type)"
     data-symbol-location: "eiface.h:427–512"
-    data-symbol-summary: "Game DLL callback table used by the engine. Metamod's [GetEntityAPI2_Post](../../../../../metamod/1.21.1-am/metamod/meta_api.h/GetEntityAPI2_Post/) registers callbacks run after the Game DLL."
+    data-symbol-summary: "Game DLL callback table used by the engine. Metamod's GetEntityAPI2_Post registers callbacks run after the Game DLL."
 head:
   - tag: meta
     attrs:

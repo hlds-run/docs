@@ -11,6 +11,6 @@ slug: reference/hlsdk/2024-10-02/common/const.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./edict_t/"><code>edict_t</code></a></td><td>Alias for [edict_s](../../../engine/edict.h/edict_s/), the engine's server entity record.</td></tr>
+<tr><td><a href="./edict_t/"><code>edict_t</code></a></td><td>Alias for <a href="../../engine/edict.h/edict_s/">edict_s</a>, the engine's server entity record.</td></tr>
 </tbody>
 </table>

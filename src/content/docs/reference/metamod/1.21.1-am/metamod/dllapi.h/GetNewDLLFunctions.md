@@ -10,7 +10,7 @@ sidebar:
     title: "Function · dllapi.h:55"
     aria-label: "GetNewDLLFunctions (Function)"
     data-symbol-location: "dllapi.h:55"
-    data-symbol-summary: "Supplies callbacks for the [HLSDK NEW_DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/NEW_DLL_FUNCTIONS/)."
+    data-symbol-summary: "Supplies callbacks for the HLSDK NEW_DLL_FUNCTIONS table."
 head:
   - tag: meta
     attrs:
