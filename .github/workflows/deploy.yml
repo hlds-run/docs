@@ -28,9 +28,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Install Chromium for the book export
+        if: vars.PUBLISH_DOCS_BOOK == 'true'
         run: npx playwright install --with-deps chromium
       - name: Generate API, build Astro, export PDF, and check links
+        if: vars.PUBLISH_DOCS_BOOK == 'true'
         run: npm run build:book
+      - name: Build site
+        if: vars.PUBLISH_DOCS_BOOK != 'true'
+        run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
