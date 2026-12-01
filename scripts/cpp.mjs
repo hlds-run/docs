@@ -30,7 +30,8 @@ function parameterType(parameter) {
   return compact(parameter.text.slice(0, start) + parameter.text.slice(start + name.text.length, end));
 }
 
-export function parseCpp(source, path, { internalDefines = [], structuralSource = source } = {}) {
+export function parseCpp(source, path, { internalDefines = [], structuralSource = source, publicSymbols } = {}) {
+  const selected = publicSymbols?.[path];
   const root = parser.parse(structuralSource, null, { bufferSize: source.length * 2 + 1024 }).rootNode;
   const records = [];
   const diagnostics = [];
@@ -40,6 +41,7 @@ export function parseCpp(source, path, { internalDefines = [], structuralSource 
   const slug = value => value.replace(/(^|::)~/g, '$1destructor-').replace(/::/g, '--').replace(/[^\w-]/g, '-');
 
   function add(node, title, kind, scopes, { end = node.endIndex, identity, names = [] } = {}) {
+    if (selected && !selected.includes(scopes[0] ?? title)) return;
     const qualified = [...scopes, title].join('::');
     const suffix = identity === undefined ? '' : '-' + createHash('sha256').update(identity).digest('hex').slice(0, 12);
     const id = slug(qualified) + suffix;
@@ -109,6 +111,7 @@ export function parseCpp(source, path, { internalDefines = [], structuralSource 
         if (item.type === 'type_definition' || item.type === 'alias_declaration') {
           const name = item.childForFieldName('name')?.text ?? declaratorName(declarators[0])?.text;
           if (name && declarators.length <= 1) {
+            if (selected && !selected.includes(scopes[0] ?? name)) continue;
             const type = item.childForFieldName('type');
             const body = type?.childForFieldName('body');
             add(node, name, type?.type === 'enum_specifier' ? 'enum' : 'type', scopes);

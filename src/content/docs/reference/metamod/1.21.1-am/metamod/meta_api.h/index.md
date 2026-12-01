@@ -11,10 +11,10 @@ slug: reference/metamod/1.21.1-am/metamod/meta_api.h
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./GetEngineFunctions/"><code>GetEngineFunctions</code></a></td><td>—</td></tr>
+<tr><td><a href="./GetEngineFunctions/"><code>GetEngineFunctions</code></a></td><td>Supplies the pre-hook table for engine calls. See the [HLSDK enginefuncs_t table](../../../../../hlsdk/2024-10-02/engine/eiface.h/enginefuncs_t/) for the engine function signatures.</td></tr>
 <tr><td><a href="./GetEngineFunctions_Post/"><code>GetEngineFunctions_Post</code></a></td><td>—</td></tr>
 <tr><td><a href="./GetEntityAPI_Post/"><code>GetEntityAPI_Post</code></a></td><td>—</td></tr>
-<tr><td><a href="./GetEntityAPI2_Post/"><code>GetEntityAPI2_Post</code></a></td><td>—</td></tr>
+<tr><td><a href="./GetEntityAPI2_Post/"><code>GetEntityAPI2_Post</code></a></td><td>Supplies the post-hook callback table. See the [HLSDK DLL_FUNCTIONS table](../../../../../hlsdk/2024-10-02/engine/eiface.h/DLL_FUNCTIONS/) for callback signatures.</td></tr>
 <tr><td><a href="./GetNewDLLFunctions_Post/"><code>GetNewDLLFunctions_Post</code></a></td><td>—</td></tr>
 <tr><td><a href="./Meta_Attach/"><code>Meta_Attach</code></a></td><td>—</td></tr>
 <tr><td><a href="./Meta_Detach/"><code>Meta_Detach</code></a></td><td>—</td></tr>

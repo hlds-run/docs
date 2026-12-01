@@ -16,3 +16,6 @@
 [submodule "sdk/amxxeasyhttp/1.5.0/upstream"]
 	path = sdk/amxxeasyhttp/1.5.0/upstream
 	url = https://github.com/Next21Team/AmxxEasyHttp.git
+[submodule "sdk/hlsdk/2024-10-02/upstream"]
+	path = sdk/hlsdk/2024-10-02/upstream
+	url = https://github.com/ValveSoftware/halflife.git

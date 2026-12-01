@@ -67,3 +67,20 @@ test('unsupported C++ syntax produces a source-located diagnostic', () => {
   assert.deepEqual(records.map(record => record.name), ['Api']);
   assert.deepEqual(diagnostics, ['public.hpp:1: multiple C++ declarators in one declaration']);
 });
+
+test('Valve HLSDK exposes the server tables and their original declaration lines', () => {
+  const diagnostics = [];
+  const records = extractRelease(releases.get('hlsdk'), { report: message => diagnostics.push(message) });
+  assert.deepEqual(diagnostics, []);
+  const byName = new Map(records.map(record => [record.name, record]));
+  for (const [name, path, line] of [
+    ['enginefuncs_t', 'engine/eiface.h', 107],
+    ['DLL_FUNCTIONS', 'engine/eiface.h', 427],
+    ['NEW_DLL_FUNCTIONS', 'engine/eiface.h', 519],
+    ['edict_t', 'common/const.h', 763],
+    ['entvars_t', 'engine/progdefs.h', 58],
+    ['globalvars_t', 'engine/progdefs.h', 21],
+  ]) assert.deepEqual([byName.get(name).location.path, byName.get(name).location.line], [path, line]);
+  assert.match(byName.get('enginefuncs_t::pfnPrecacheModel').signature, /\(\*pfnPrecacheModel\)/);
+  assert.match(byName.get('saverestore_s').signature, /^struct saverestore_s$/);
+});

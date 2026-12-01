@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { parseSource } from './pawn.mjs';
 import { parseCpp } from './cpp.mjs';
+import { parseHlsdk } from './hlsdk.mjs';
 import { parseMetamod } from './metamod.mjs';
 import { sourcePath } from './sdk.mjs';
 
-const parsers = { pawn: (source, path) => parseSource(source, path), metamod: parseMetamod, cpp: parseCpp };
+const parsers = { pawn: (source, path) => parseSource(source, path), metamod: parseMetamod, cpp: parseCpp, hlsdk: parseHlsdk };
 
 export function extractRelease(release, { report = console.warn } = {}) {
   const { sdk, version, parser, sources } = release;
