@@ -1,8 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
-
-const snapshot = new URL('../sdk/amxx/1.9.0.5303/', import.meta.url);
-const manifest = JSON.parse(readFileSync(new URL('manifest.json', snapshot)));
 const commentsAndStrings = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\r\n]*|"(?:\^[^\r\n]|[^"^\r\n])*"|'(?:\^[^\r\n]|[^'^\r\n])*'/g;
 const directives = /^[ \t]*#(?:[^\r\n\\]|\\.)*(?:\\\r?\n(?:[^\r\n\\]|\\.)*)*/gm;
 const declarationTokens = /^[ \t]*(?:native|forward|stock|public|new|static|const|enum)\b|[(){}[\]]/gm;
@@ -160,7 +155,7 @@ export function parseSource(source, path, firstLine = 1) {
     const notes = fields.filter(entry => ['note', 'error', 'extra'].includes(entry.tag) && entry.text);
     const noReturn = fields.some(entry => entry.tag === 'noreturn');
     const entry = {
-      schemaVersion: 1, sdk: manifest.sdk, version: manifest.version, kind, name,
+      kind, name,
       signature: source.slice(start, end).trimEnd(),
       location: { path, line: lineAt(start) },
       documentation: (kind === 'macro' || kind === 'constant' ? trailingDocumentation(end) : null) ??
@@ -307,15 +302,3 @@ export function parseSelection(text, path, firstLine) {
   return records[0];
 }
 
-export function extract({ report = console.warn } = {}) {
-  return manifest.sources.flatMap(path => {
-    const source = readFileSync(new URL(path, snapshot), 'utf8');
-    const result = parseSource(source, path);
-    result.diagnostics.forEach(report);
-    return result.records;
-  }).sort((a, b) => a.name.localeCompare(b.name, 'en'));
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log(JSON.stringify(extract(), null, 2));
-}

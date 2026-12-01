@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractMetamod, parseExport } from './metamod.mjs';
+import { parseExport } from './metamod.mjs';
+
+import { sdkReleases } from './sdk.mjs';
+import { extractRelease } from './extract.mjs';
+
+const extractMetamod = options => extractRelease(sdkReleases().find(release => release.sdk === 'metamod'), options);
 
 test('extracts exact pinned exports and pointer parameter names', () => {
   const [init, query] = extractMetamod();

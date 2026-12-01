@@ -1,0 +1,6 @@
+[submodule "sdk/amxx/1.9.0.5303/upstream"]
+	path = sdk/amxx/1.9.0.5303/upstream
+	url = https://github.com/alliedmodders/amxmodx.git
+[submodule "sdk/metamod/1.21.1-am/upstream"]
+	path = sdk/metamod/1.21.1-am/upstream
+	url = https://github.com/alliedmodders/metamod-hl1.git

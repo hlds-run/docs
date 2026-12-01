@@ -2,12 +2,10 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
 import SourceViewer from '../../components/SourceViewer.vue';
+import { sources } from '../../lib/generated-source.mjs';
 import type { SourceReference } from '../../lib/source';
 
 export async function getStaticPaths() {
-  const manifests = import.meta.glob<{ sdk: string; version: string; sources: string[] }>(
-    '/sdk/*/*/manifest.json', { eager: true, import: 'default' },
-  );
   const referencesByFile = new Map<string, SourceReference[]>();
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   for (const { id, data } of await getCollection('docs', ({ data }) => !data.draft)) {
@@ -20,14 +18,13 @@ export async function getStaticPaths() {
     references.push({ first: Number(lines[1]), last: Number(lines[2] ?? lines[1]), href: `${base}/${id}/` });
     referencesByFile.set(key, references);
   }
-  return Object.values(manifests).flatMap(({ sdk, version, sources }) =>
-    sources.map(path => {
-      const key = [sdk, version, path].join('/');
-      const references = referencesByFile.get(key) ?? [];
-      references.sort((a, b) => (a.last - a.first) - (b.last - b.first) || a.href.localeCompare(b.href));
-      return { params: { key }, props: { sdk, version, path, references } };
-    }),
-  );
+  return Object.keys(sources).map(key => {
+    const [sdk, version, ...parts] = key.split('/');
+    const path = parts.join('/');
+    const references = referencesByFile.get(key) ?? [];
+    references.sort((a, b) => (a.last - a.first) - (b.last - b.first) || a.href.localeCompare(b.href));
+    return { params: { key }, props: { sdk, version, path, references } };
+  });
 }
 
 const { sdk, version, path, references } = Astro.props;

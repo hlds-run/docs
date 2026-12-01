@@ -5,7 +5,16 @@
   "repository": "https://github.com/alliedmodders/amxmodx",
   "revision": "b88b763a63bc7165f48e326c226eb05f9db0e54a",
   "license": "GPL-3.0-or-later with upstream exceptions in public/licenses/LICENSE.txt",
-  "sources": [
+  "title": "AMX Mod X",
+  "language": "pawn",
+  "parser": "pawn",
+  "notices": [
+    "public/licenses/LICENSE.txt",
+    "public/licenses/GPLv2.txt",
+    "public/licenses/GPLv3.txt",
+    "public/licenses/ACKNOWLEDGEMENTS.txt"
+  ],
+  "files": [
     "plugins/include/amxconst.inc",
     "plugins/include/amxmisc.inc",
     "plugins/include/amxmodx.inc",
@@ -72,5 +81,6 @@
     "plugins/include/vault.inc",
     "plugins/include/vector.inc",
     "plugins/include/xs.inc"
-  ]
+  ],
+  "catalog": true
 }

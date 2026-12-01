@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extract, parseSelection } from './amxx.mjs';
+import { parseSelection } from './amxx.mjs';
+
+import { sdkReleases } from './sdk.mjs';
+import { extractRelease } from './extract.mjs';
+
+const extract = options => extractRelease(sdkReleases().find(release => release.sdk === 'amxx'), options);
 
 test('pinned declarations preserve kind, line and parameter documentation', () => {
   const records = extract();
