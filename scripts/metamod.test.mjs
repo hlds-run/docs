@@ -15,5 +15,5 @@ test('extracts exact pinned exports and pointer parameter names', () => {
   assert.equal(query.signature.split('\n').length, 3);
 });
 test('reports macro expressions with the original location', () => {
-  assert.throws(() => parseExport('C_DLLEXPORT int EXAMPLE(args)(void);', 7), /meta_api.h:7: unsupported/);
+  assert.throws(() => parseExport('C_DLLEXPORT int EXAMPLE(args)(void);', 7, 'meta_api.h'), /meta_api.h:7: unsupported/);
 });

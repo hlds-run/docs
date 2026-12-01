@@ -38,7 +38,7 @@ const props = Astro.props;
   <StarlightPage frontmatter={{ title: props.path, tableOfContents: false, pagefind: false }}>
     <p>{props.title} · {props.version} · <a href={props.upstream}>{props.artifact ? 'Release archive' : 'Pinned upstream source'}</a></p>
     <p>{props.license} · <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/reference/' + props.sdk + '/' + props.version + '/'}>SDK reference and license notices</a></p>
-    <SourceViewer client:visible sdk={props.sdk} version={props.version} path={props.path} references={props.references} />
+    <SourceViewer client:visible sdk={props.sdk} version={props.version} path={props.path} language={props.language as 'pawn' | 'cpp'} references={props.references} />
   </StarlightPage>
 )}
 

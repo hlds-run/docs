@@ -81,7 +81,7 @@ function savePage(relative, lines) {
 }
 
 function outputPath(relative) {
-  if (!/^[a-z][a-z0-9-]*\/[0-9][\w.-]*\/(?:index|(?:[\w.-]+\/)+[\w.-]+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx)\/[\w-]+)\.md$/.test(relative))
+  if (!/^[a-z][a-z0-9-]*\/[0-9][\w.-]*\/(?:index|(?:[\w.-]+\/)*[\w.-]+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx)\/[\w-]+)\.md$/.test(relative))
     throw new Error('Invalid generated path: ' + relative);
   if (relative.split('/').some(segment => segment === '.' || segment === '..'))
     throw new Error('Invalid generated path: ' + relative);
@@ -230,7 +230,7 @@ function moduleEntries(entries) {
       if (alternatives.length && primary.id && alternatives.some(entry => entry.name !== primary.name || entry.identity !== primary.identity || entry.kind !== primary.kind)) {
         throw new Error('Colliding C++ declaration IDs: ' + symbolId(primary));
       }
-      if (alternatives.length && !primary.id && !(primary.location.path === 'plugins/include/xs.inc' && primary.name === 'xs_assert_dbg')) {
+      if (alternatives.length && !primary.id && !releaseManifest(primary.sdk, primary.version).alternatives?.[primary.location.path]?.includes(primary.name)) {
         throw new Error('Ambiguous declarations: ' + symbolId(primary));
       }
       return renderSymbol(primary, alternatives);
@@ -246,7 +246,11 @@ for (const manifest of releases) {
   const symbols = records.filter(record => record.sdk === sdk && record.version === version);
   const title = manifest.title + ' ' + version;
   const lines = ['---', 'title: ' + title, 'slug: reference/' + release, '---', marker, ''];
-  if (manifest.catalog) lines.push(`[Upstream commit](${manifest.repository}/tree/${manifest.revision}) · ${manifest.license}`, '');
+  if (manifest.catalog) {
+    const origin = manifest.sourceArchive ? `[Source archive](${manifest.sourceArchive})`
+      : `[Upstream commit](${manifest.repository}/tree/${manifest.revision})`;
+    lines.push(origin + ' · ' + manifest.license, '');
+  }
   if (manifest.status === 'prerelease') lines.push('Upstream marks this build as a prerelease.', '');
   if (manifest.category === 'third-party') lines.push('Third-party AMX Mod X extension.', '');
   if (manifest.catalog && manifest.notices.length) lines.push('License notices: ' + manifest.notices.map(path =>
@@ -319,7 +323,7 @@ const notices = releases.flatMap(release => release.notices.map(path =>
 const provenance = Object.fromEntries(releases.flatMap(release => release.sources.map(path => [
   [release.sdk, release.version, path].join('/'), {
     upstream: upstreamSource(release, path), artifact: Boolean(release.locations.get(path).asset),
-    license: release.license, title: release.title,
+    license: release.license, title: release.title, language: release.language,
   },
 ])));
 writeIfChanged('src/lib/generated-provenance.mjs',

@@ -19,5 +19,8 @@
     "rehlds/public/rehlds/IMessageManager.h",
     "rehlds/public/rehlds/FlightRecorder.h",
     "rehlds/public/rehlds/hookchains.h"
+  ],
+  "internalDefines": [
+    "REHLDS_SELF"
   ]
 }

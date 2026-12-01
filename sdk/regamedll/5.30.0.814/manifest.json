@@ -20,5 +20,8 @@
     "regamedll/public/regamedll/regamedll_api.h",
     "regamedll/public/regamedll/hookchains.h",
     "regamedll/public/regamedll/regamedll_const.h"
+  ],
+  "internalDefines": [
+    "REGAMEDLL_API"
   ]
 }

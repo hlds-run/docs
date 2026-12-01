@@ -8,6 +8,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const sdkRoot = join(root, 'sdk');
 const segment = '[A-Za-z0-9_][A-Za-z0-9_.-]*';
 const pathPattern = new RegExp(`^${segment}(?:/${segment})*$`);
+const httpsUrl = /^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?(?:\/[^\s<>()]*)?$/;
+const githubRepository = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/;
 const sourcePattern = /\.(inc|h|hh|hpp|hxx|c|cc|cpp|cxx)$/;
 const releases = new Map();
 
@@ -20,6 +22,8 @@ function discover() {
   if (!manifests.length) throw new Error('No SDK manifests found in sdk/');
   for (const file of manifests) {
     const manifest = JSON.parse(readFileSync(join(sdkRoot, file), 'utf8'));
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest))
+      throw new Error(`sdk/${file}: expected a manifest object`);
     const { sdk, version, title, language, parser, repository, revision, license, files, globs, storage = 'submodule' } = manifest;
     const key = `${sdk}/${version}`;
     const fail = reason => { throw new Error(`sdk/${file}: ${reason}`); };
@@ -27,9 +31,14 @@ function discover() {
         !/^[0-9][\w.-]*$/.test(version) || releases.has(key) ||
         typeof title !== 'string' || !title.trim() ||
         !['pawn', 'cpp'].includes(language) || typeof parser !== 'string' ||
-        !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(repository) ||
-        !/^[a-f0-9]{40}$/.test(revision) || typeof license !== 'string' || !license.trim() ||
+        typeof repository !== 'string' || !httpsUrl.test(repository) ||
+        (storage === 'submodule' && !githubRepository.test(repository)) ||
+        ((storage === 'submodule' || revision !== undefined) && !/^[a-f0-9]{40}$/.test(revision)) || typeof license !== 'string' || !license.trim() ||
         !['submodule', 'vendored'].includes(storage)) fail('invalid SDK manifest');
+    if ((manifest.catalog !== undefined && typeof manifest.catalog !== 'boolean') ||
+        (manifest.internalDefines !== undefined && (!Array.isArray(manifest.internalDefines) ||
+          manifest.internalDefines.some(name => typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)))))
+      fail('invalid catalog or internalDefines configuration');
 
     const vendorDirectory = join(sdkRoot, key, 'vendored');
     const directory = storage === 'submodule' ? join(sdkRoot, key, 'upstream') : vendorDirectory;
@@ -44,12 +53,13 @@ function discover() {
       const pointer = git(root, 'ls-files', '--stage', '--', relative(root, directory)).split(/\s+/);
       if (head !== revision || pointer[0] !== '160000' || pointer[1] !== revision)
         fail(`expected submodule commit ${revision}, found HEAD ${head} and index ${pointer[1] ?? '(missing)'}`);
-    } else if (typeof manifest.vendorReason !== 'string' || !manifest.vendorReason.trim()) {
-      fail('vendored sources require vendorReason and SHA-256 checksums');
+    } else if (typeof manifest.vendorReason !== 'string' || !manifest.vendorReason.trim() ||
+        typeof manifest.sourceArchive !== 'string' || !httpsUrl.test(manifest.sourceArchive)) {
+      fail('vendored sources require vendorReason, sourceArchive and SHA-256 checksums');
     }
 
     if ((!files && !globs && !manifest.fallback) || (files && (!Array.isArray(files) || files.some(path => typeof path !== 'string' || !pathPattern.test(path)))) ||
-        (globs && (!Array.isArray(globs) || globs.some(pattern => typeof pattern !== 'string' || !/^[\w.*/?-]+$/.test(pattern) ||
+        (globs && (!Array.isArray(globs) || globs.some(pattern => typeof pattern !== 'string' || !/^[\w.*/?\[\]{}(),!+@-]+$/.test(pattern) ||
           pattern.startsWith('/') || pattern.split('/').includes('..'))))) fail('invalid files or globs');
     const matches = (globs ?? []).flatMap(pattern => {
       const paths = globSync(pattern, { cwd: directory });
@@ -64,11 +74,18 @@ function discover() {
     const fallbackPaths = Object.keys(fallback?.checksums ?? {});
     if (fallbackPaths.some(path => upstreamSources.includes(path))) fail('fallback overlaps a selected upstream source');
     const sources = [...upstreamSources, ...fallbackPaths].sort();
+    for (const selection of ['exports', 'alternatives']) {
+      const paths = manifest[selection];
+      if (paths !== undefined && (!paths || typeof paths !== 'object' || Array.isArray(paths) ||
+          Object.entries(paths).some(([path, names]) => !sources.includes(path) || !Array.isArray(names) ||
+            names.some(name => typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)))))
+        fail(`invalid ${selection} selection`);
+    }
     if (!sources.length || sources.some(path => !pathPattern.test(path) || !sourcePattern.test(path))) fail('invalid or empty source selection');
     const notices = manifest.notices ?? [];
     if (!Array.isArray(notices) || notices.some(path => typeof path !== 'string' || !pathPattern.test(path)))
       fail('invalid license notice paths');
-    const locations = new Map([...upstreamSources, ...notices].map(path => [path, { directory }]));
+    const locations = new Map([...upstreamSources, ...notices].map(path => [path, { directory, asset: storage === 'vendored' ? manifest.sourceArchive : undefined }]));
     for (const path of fallbackPaths) locations.set(path, { directory: vendorDirectory, asset: fallback.asset });
     for (const [path, location] of locations) {
       const absolute = join(location.directory, path);
@@ -76,7 +93,7 @@ function discover() {
         fail(`missing or invalid source or notice: ${path}`);
       if (storage === 'vendored' || location.asset) {
         const hash = createHash('sha256').update(readFileSync(absolute)).digest('hex');
-        if ((location.asset ? fallback.checksums[path] : manifest.checksums?.[path]) !== hash) fail(`SHA-256 mismatch: ${path}`);
+        if ((storage === 'vendored' ? manifest.checksums?.[path] : fallback.checksums[path]) !== hash) fail(`SHA-256 mismatch: ${path}`);
       }
     }
     if (storage === 'submodule') {

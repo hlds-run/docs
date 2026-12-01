@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { parseSource } from './amxx.mjs';
+import { parseSource } from './pawn.mjs';
 import { parseCpp } from './cpp.mjs';
 import { parseMetamod } from './metamod.mjs';
 import { sourcePath } from './sdk.mjs';

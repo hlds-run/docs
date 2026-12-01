@@ -1,4 +1,4 @@
-export function parseExport(signature, line, path = 'metamod/meta_api.h') {
+export function parseExport(signature, line, path) {
   const match = /^C_DLLEXPORT (void|int) ([A-Za-z_]\w*)\(([^()]*)\);$/.exec(signature);
   const error = () => new Error(path + ':' + line + ': unsupported exported function declaration');
   if (!match) throw error();

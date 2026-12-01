@@ -19,5 +19,10 @@
   "unexpandedVersionInclude": "plugins/include/amxmodx_version.inc",
   "globs": [
     "plugins/include/*.inc"
-  ]
+  ],
+  "alternatives": {
+    "plugins/include/xs.inc": [
+      "xs_assert_dbg"
+    ]
+  }
 }

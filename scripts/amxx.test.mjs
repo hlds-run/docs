@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSelection } from './amxx.mjs';
+import { parseSelection } from './pawn.mjs';
 
 import { sdkReleases } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';

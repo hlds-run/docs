@@ -30,7 +30,7 @@ function parameterType(parameter) {
   return compact(parameter.text.slice(0, start) + parameter.text.slice(start + name.text.length, end));
 }
 
-export function parseCpp(source, path) {
+export function parseCpp(source, path, { internalDefines = [] } = {}) {
   const root = parser.parse(source, null, { bufferSize: source.length * 2 + 1024 }).rootNode;
   const records = [];
   const diagnostics = [];
@@ -74,7 +74,7 @@ export function parseCpp(source, path) {
         const condition = node.childForFieldName('condition') ?? node.childForFieldName('name');
         // These build flags expose internal declarations only when compiling the SDK itself.
         const directive = node.firstChild.text;
-        if (condition && ['REHLDS_SELF', 'REGAMEDLL_API'].includes(condition.text)) {
+        if (condition && internalDefines.includes(condition.text)) {
           const alternative = node.childForFieldName('alternative');
           if (directive === '#ifndef') walk(node.namedChildren.filter(child => child.id !== condition?.id && child.id !== alternative?.id), scopes, access);
           else if (alternative) walk(alternative.namedChildren, scopes, access);

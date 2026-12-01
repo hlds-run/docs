@@ -27,7 +27,10 @@ and `scripts/source-redirects.json`.
    directories. Both fields can be combined. Paths are relative to the upstream
    root. Set `catalog: true` to generate a catalog page for each file.
    Use `category: "third-party"` for AMX Mod X extensions, and
-   `status: "prerelease"` for an upstream prerelease.
+   `status: "prerelease"` for an upstream prerelease. Optionally list C++
+   build flags in `internalDefines` to omit the upstream's internal branches.
+   A Pawn manifest can declare reviewed, conditional alternatives by file and
+   symbol name in `alternatives`.
 4. Run `node --test scripts/*.test.mjs` and `npm run build`. Resolve extraction
    diagnostics against the pinned source. Review and commit the generated
    Markdown and `scripts/generated-pages.json` along with the snapshot.
@@ -36,9 +39,9 @@ and `scripts/source-redirects.json`.
 
 ### Vendored files
 
-For an SDK without a Git checkout, set `storage: "vendored"` and
-`vendorReason`. Record the original commit identifier and a `checksums`
-mapping from every selected source and notice path to its SHA-256 digest.
+For an SDK without a Git checkout, set `storage: "vendored"`, explain
+`vendorReason`, and give the original `sourceArchive` URL. Record the full
+upstream commit as `revision` when available. Add a `checksums` mapping from every selected source and notice path to its SHA-256 digest.
 Keep verbatim files in `sdk/<sdk>/<version>/vendored`. Generation verifies
 the recorded digests. For sources that only exist outside Git, confirm their
 provenance at import time using the upstream release record and associated
