@@ -56,7 +56,7 @@ async function prepareQuery(term, mode) {
   if (!bare || !bare.includes('_') || !/[a-z0-9]/i.test(bare)) return { term: normalized };
 
   const names = Object.keys(symbol ?? {}).filter(name => name.includes(needle));
-  if (!names.length) return { term: `"${bare}"` };
+  if (!names.length) return { term: `"${bare}"`, typo: mode.matchCase ? undefined : needle };
   const boundaries = names.filter(name => name.startsWith(needle) || name.endsWith(needle));
   return {
     // Search for the identifier component so Pagefind supplies hit positions and excerpts.
@@ -66,6 +66,59 @@ async function prepareQuery(term, mode) {
     match: anySymbol(names),
     preferred: anySymbol(boundaries.length ? boundaries : names),
   };
+}
+
+function editDistance(left, right) {
+  const rows = [Array.from({ length: right.length + 1 }, (_, index) => index)];
+  for (let i = 1; i <= left.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= right.length; j++) {
+      const cost = Number(left[i - 1] !== right[j - 1]);
+      row[j] = Math.min(row[j - 1] + 1, rows[i - 1][j] + 1, rows[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1]) {
+        row[j] = Math.min(row[j], rows[i - 2][j - 2] + 1);
+      }
+    }
+    rows.push(row);
+  }
+  return rows.at(-1).at(-1);
+}
+
+async function similarSymbols(needle) {
+  const parts = needle.split('_');
+  if (parts.length < 2 || parts.some(part => part.length < 3)) return [];
+  const { symbol } = await allFilters();
+  // Require all but one component to match. The last component may be a prefix.
+  return Object.keys(symbol ?? {}).flatMap(name => {
+    const words = name.split('_');
+    if (words.length < parts.length) return [];
+    let edits = 0;
+    let remainder = words.slice(parts.length).join('_').length;
+    for (const [index, part] of parts.entries()) {
+      const word = words[index];
+      if (word === part) continue;
+      if (index === parts.length - 1 && part.length >= 4 && word.startsWith(part)) {
+        remainder += word.length - part.length;
+        continue;
+      }
+      const limit = part.length >= 4 ? 2 : 1;
+      if (edits || Math.abs(part.length - word.length) > limit) return [];
+      edits = editDistance(part, word);
+      if (edits > limit) return [];
+    }
+    return [{ name, edits, remainder }];
+  }).sort((a, b) => a.edits - b.edits || a.remainder - b.remainder || a.name.localeCompare(b.name))
+    .map(({ name }) => name);
+}
+
+async function rankSimilarResults(result, names) {
+  const ranks = new Map(names.map((name, index) => [name, index]));
+  const hits = await Promise.all(result.results.map(async hit => {
+    const data = await hit.data();
+    const rank = Math.min(...(data.filters.symbol ?? []).map(name => ranks.get(name) ?? Infinity));
+    return { hit, rank, source: Number(data.filters.scope?.includes('source-line') ?? false) };
+  }));
+  result.results = hits.sort((a, b) => a.rank - b.rank || a.source - b.source).map(({ hit }) => hit);
 }
 
 function literalPattern(value, { matchCase, wholeWord }) {
@@ -158,13 +211,27 @@ export async function search(term, options) {
   const query = await prepareQuery(term, mode);
   const opts = searchOptions(options, query.match);
   const { kind, ...otherFilters } = options?.filters ?? {};
-  const [result, preferred, unfiltered, files, lines] = await Promise.all([
+  const [regular, preferred, withoutKind, files, lines] = await Promise.all([
     query.term ? pagefind.search(query.term, opts) : { results: [] },
     query.preferred && pagefind.search(null, searchOptions(options, query.preferred)),
     query.term && kind?.length && pagefind.search(query.term, searchOptions({ ...options, filters: otherFilters }, query.match)),
     query.fragment && !kind?.length && pagefind.search(query.term, searchOptions(options, { scope: 'source-file' })),
     query.fragment && pagefind.search(null, searchOptions(options, { all: [query.match, { scope: 'source-line' }] })),
   ]);
+  let result = regular;
+  let unfiltered = withoutKind;
+
+  if (query.typo && !(unfiltered || result).results.length) {
+    const names = await similarSymbols(query.typo);
+    if (names.length) {
+      const match = anySymbol(names);
+      [result, unfiltered] = await Promise.all([
+        pagefind.search(null, searchOptions(options, match)),
+        kind?.length && pagefind.search(null, searchOptions({ ...options, filters: otherFilters }, match)),
+      ]);
+      await rankSimilarResults(result, names);
+    }
+  }
 
   if (preferred) {
     const order = new Map(preferred.results.map(({ id }, i) => [id, query.fragment ? 0 : i]));
