@@ -1,0 +1,14 @@
+---
+title: Concepts
+description: Understand how GoldSrc servers, plugins, and their resources fit together.
+---
+
+These explanations describe why the system behaves the way it does. They are not setup procedures or an API catalog.
+
+- [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
+- [Client slots, connections, and account identity](./amxx-client-identity/)
+- [Map startup and config timing](./amxx-map-config-lifecycle/)
+- [Resource ownership and lifetime](./amxx-resource-ownership/)
+- [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
+
+To learn by building, see [Tutorials](../tutorials/). To apply a pattern, see [Guides](../guides/).
