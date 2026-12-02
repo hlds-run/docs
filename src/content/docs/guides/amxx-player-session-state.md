@@ -1,23 +1,18 @@
 ---
 title: Send a delayed AMX Mod X message to the right player
-description: Cancel a player's timer when they leave and reject callbacks from an earlier connection.
+description: Save the server-assigned user ID and find the current player slot when the callback runs.
 ---
 
-Alice joins in slot 4 and you schedule a welcome message. She leaves before it runs, and Bob takes slot 4. Checking only whether the slot is occupied won't tell you that the message was meant for Alice.
+Alice joins in slot 4 and you schedule a welcome message. She leaves before it runs, and Bob takes slot 4. Checking that the slot is occupied won't tell you that the message was meant for Alice.
 
-This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) and needs only [the amxmodx include](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to compile and load it as `delayed_welcome.sma`.
+Save the engine-assigned `userid` instead of the slot. When the callback runs, use it to find the original connection. If that connection is gone, do nothing.
 
-## Save a connection number with the timer
+This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to compile and load `delayed_welcome.sma`.
 
-Give each connection a number when the player enters the game. Store it in the slot and copy it into the timer. Cancel the timer and clear the slot's number when the player leaves.
+## Save the user ID, then find the player in the callback
 
 ~~~pawn
 #include <amxmodx>
-
-const TASK_WELCOME = 1000;
-
-new g_nextConnection;
-new g_connectionNumber[MAX_PLAYERS + 1];
 
 public plugin_init()
 {
@@ -26,25 +21,20 @@ public plugin_init()
 
 public client_putinserver(id)
 {
-    g_connectionNumber[id] = ++g_nextConnection;
+    new context[1];
+    context[0] = get_user_userid(id);
+    if (context[0] <= 0)
+    {
+        return;
+    }
 
-    new data[2];
-    data[0] = id;
-    data[1] = g_connectionNumber[id];
-    set_task(10.0, "send_welcome", TASK_WELCOME + id, data, sizeof data);
+    set_task(10.0, "send_welcome", 0, context, sizeof context);
 }
 
-public client_disconnected(id, bool:drop, message[], maxlen)
+public send_welcome(context[])
 {
-    g_connectionNumber[id] = 0;
-    remove_task(TASK_WELCOME + id);
-}
-
-public send_welcome(data[])
-{
-    new id = data[0];
-
-    if (data[1] != g_connectionNumber[id] || !is_user_connected(id))
+    new id = find_player_ex(FindPlayer_MatchUserId | FindPlayer_ExcludeBots, context[0]);
+    if (id == 0)
     {
         return;
     }
@@ -53,16 +43,15 @@ public send_welcome(data[])
 }
 ~~~
 
-- [`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/) calls [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/) to identify the plugin. [`MAX_PLAYERS`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/MAX_PLAYERS/) sizes the slot array.
-- [`client_putinserver`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_putinserver/) starts the timer with [`set_task`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/set_task/). [`client_disconnected`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_disconnected/) cancels it with [`remove_task`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/remove_task/). A connection that ends before entering the game never starts a timer.
-- If Alice's callback does run, Bob's connection number won't match the saved number. Only a matching client who passes [`is_user_connected`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/is_user_connected/) receives the message from [`client_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_print/) with [`print_chat`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/enum-L277/#print_chat).
+- [`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/) calls [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/). [`client_putinserver`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_user_userid/) and passes the positive ID, not the slot, to [`set_task`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/set_task/).
+- [`find_player_ex`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/FindPlayerFlags/#findplayer_matchuserid) searches for that connection, and [`FindPlayer_ExcludeBots`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/FindPlayerFlags/#findplayer_excludebots) limits the welcome to non-bot clients. A zero result means no match; otherwise [`client_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_print/) with [`print_chat`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/enum-L277/#print_chat) sends the message to the resolved slot.
 
-The number belongs to the running plugin; it isn't a permanent account ID. See [Client slots, connections, and account identity](../../concepts/amxx-client-identity/) for why those lifetimes differ.
+The timer makes this easy to try without a database. Apply the same lookup to the result of [`SQL_ThreadQuery`](../../reference/amxx/1.10.0.5490/plugins/include/sqlx.inc/SQL_ThreadQuery/) before updating in-game state. The user ID identifies a connection, not a persistent account. See [Client slots, connections, and account identity](../../concepts/amxx-client-identity/).
 
 ## Check with two clients
 
 1. Join and stay for ten seconds. Expect one message.
-2. Join as Alice and leave early. Have Bob take the same slot before Alice's timer expires. Expect no message at Alice's deadline and one ten seconds after Bob joins.
-3. In a test-only copy, comment out [`remove_task`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/remove_task/) and repeat step 2 to exercise the number check. Expect the same result. Restore cancellation afterward.
+2. Join as Alice and leave early. Have Bob take the same slot before Alice's timer expires. The old timer still runs, but it finds no match. Bob sees only his own welcome, ten seconds after he joins.
+3. Reconnect as Alice before the original timer runs. Expect only the new connection's welcome.
 
-Slot reuse also shows up in [this AlliedModders report about a stale flag](https://forums.alliedmods.net/showthread.php?t=349161).
+[ChatAdditions_AMXX stores the user ID in the mute menu](https://github.com/ChatAdditions/ChatAdditions_AMXX/blob/1d864810cf136bca682e22288d9fba74e2b59264/cstrike/addons/amxmodx/scripting/ChatAdditions/CA_Mute.sma#L125-L139), then [resolves it in the selection handler and handles no match](https://github.com/ChatAdditions/ChatAdditions_AMXX/blob/1d864810cf136bca682e22288d9fba74e2b59264/cstrike/addons/amxmodx/scripting/ChatAdditions/CA_Mute.sma#L191-L211). The same pattern works whether a callback follows menu input, a timer, or a query result.
