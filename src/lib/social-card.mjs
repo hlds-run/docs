@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { docsSections } from './docs-sections.mjs';
 
 /** @type {Record<string, string>} */
 const badgeColors = {
@@ -16,9 +17,7 @@ const badgeColors = {
 
 /** @param {string} slug */
 export function getCardSection(slug) {
-  if (/^reference(?:\/|$)/.test(slug)) return 'API Reference';
-  if (/^guides(?:\/|$)/.test(slug)) return 'Guides';
-  return 'GoldSrc documentation';
+  return docsSections.find(section => section.slug === slug.split('/', 1)[0])?.label ?? 'GoldSrc documentation';
 }
 
 /** @param {{ title: string, description: string, kind?: string, section: string }} card */

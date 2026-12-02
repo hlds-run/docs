@@ -3,6 +3,7 @@ import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlig
 import { escapeText } from 'entities';
 import type { BreadcrumbList, Graph, ImageObject, Organization, TechArticle, Thing, WebPage, WebSite } from 'schema-dts';
 import { symbolKinds } from '../scripts/symbol-kinds.mjs';
+import { narrativeDocSections } from './lib/docs-sections.mjs';
 import { getRouteSlug, isIndexableRoute } from './lib/seo-routes.mjs';
 import { getCardSection, getSocialCard } from './lib/social-card.mjs';
 
@@ -72,7 +73,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   const location = typeof attrs['data-symbol-location'] === 'string' ? attrs['data-symbol-location'] : undefined;
   const lines = location?.split(':').at(-1);
   const section = [release, file].filter(Boolean).join(' · ') || getCardSection(slug);
-  const article = Boolean(kind) || segments[0] === 'guides' && segments.length > 1;
+  const article = Boolean(kind) || segments.length > 1 && narrativeDocSections.some(({ slug }) => slug === segments[0]);
   const description = data.description?.trim() || summarize(attrs['data-symbol-summary']) ||
     (kind ? `${kind} reference for ${title} in ${location ?? file} (${release}).`
       : release ? `Browse ${segments.length === 3 ? 'the API' : title + ' declarations'} for ${release}.`

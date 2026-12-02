@@ -3,7 +3,7 @@ title: Check an HTTP health endpoint from an AMX Mod X plugin
 description: Make an asynchronous HTTP request and distinguish a transport failure, HTTP error, or invalid status payload.
 ---
 
-Use [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) and [AmxxEasyHttp 1.5.0](../../reference/amxxeasyhttp/1.5.0/) to check a service without holding up the game server. Install the [matching extension release](https://github.com/Next21Team/AmxxEasyHttp/releases/tag/1.5.0) on a test server and use its Pawn includes. See the [first plugin guide](../amxx-first-plugin/) to compile and load the example.
+Use [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) and [AmxxEasyHttp 1.5.0](../../reference/amxxeasyhttp/1.5.0/) to check a service without holding up the game server. Install the [matching extension release](https://github.com/Next21Team/AmxxEasyHttp/releases/tag/1.5.0) on a test server and use its Pawn includes. See the [first plugin guide](../../tutorials/amxx-first-plugin/) to compile and load the example.
 
 ## Send one bounded request
 

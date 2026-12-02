@@ -5,7 +5,7 @@ description: Initialize a plugin from the configured cvar value instead of readi
 
 If a plugin sees a default or a value from the previous map even though a config sets it, check where the plugin reads it. [`plugin_cfg`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_cfg/) means the plugins have initialized, not that all config commands have run.
 
-Use this recipe to initialize something **once per map** from the configured value. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) and uses only [the amxmodx include](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/). See [Your first AMX Mod X plugin](../amxx-first-plugin/) to set up a test server.
+Use this recipe to initialize something **once per map** from the configured value. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) and uses only [the amxmodx include](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/). See [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to set up a test server.
 
 ## Create the cvar first, then read it
 
@@ -37,6 +37,6 @@ Edit `addons/amxmodx/configs/plugins/docs_config_value.cfg` and set `docs_start_
 
 ## Check on a test server
 
-[Compile and load the example](../amxx-first-plugin/#load-and-check-the-plugin). On a fresh server with no config, expect **10 seconds** in the console. Set the config to `35` and change map: expect **35 seconds** once. Enter `docs_start_delay 50` without changing map: the live value changes, but there is no new startup message. Removing a config line on a running server does not reliably restore the original default.
+[Compile and load the example](../../tutorials/amxx-first-plugin/#load-and-check-the-plugin). On a fresh server with no config, expect **10 seconds** in the console. Set the config to `35` and change map: expect **35 seconds** once. Enter `docs_start_delay 50` without changing map: the live value changes, but there is no new startup message. Removing a config line on a running server does not reliably restore the original default.
 
 This recipe addresses the failure reported in [Startup cvars on AlliedModders](https://forums.alliedmods.net/showthread.php?t=7172) and the execution-order confusion in [a plugin-config question](https://forums.alliedmods.net/showthread.php?t=332973).

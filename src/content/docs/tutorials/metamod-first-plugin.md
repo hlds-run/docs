@@ -1,5 +1,8 @@
 ---
 title: Your first Metamod plugin
+discussion: docs/guides/metamod-first-plugin
+sidebar:
+  order: 5
 description: Build the Metamod stub plugin and add an exported initialization function.
 ---
 
@@ -7,9 +10,9 @@ Use a test server with Metamod installed. Start from the [stub plugin at the pin
 
 ## Read the entry points
 
-In the stub's `meta_api.cpp`, [`Meta_Query`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Query/) supplies the plugin information and receives Metamod's utility callbacks. Keep the stub's attach and detach functions in place.
+In the stub's `meta_api.cpp`, [`Meta_Query`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Query/) supplies the plugin information and receives Metamod's utility callbacks. Keep the stub's [attach](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Attach/) and [detach](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Detach/) functions in place.
 
-Add this optional export after the includes and file-level declarations in `meta_api.cpp`. It runs before the query and attach callbacks, so it must not rely on the utility table passed to `Meta_Query`.
+Add this optional export after the includes and file-level declarations in `meta_api.cpp`. It runs before the query and attach callbacks, so it must not rely on the utility table passed to [`Meta_Query`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Query/).
 
 ```cpp
 #include <meta_api.h>

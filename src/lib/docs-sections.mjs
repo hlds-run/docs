@@ -1,7 +1,11 @@
 export const docsSections = [
+  { slug: 'tutorials', label: 'Tutorials' },
   { slug: 'guides', label: 'Guides' },
+  { slug: 'concepts', label: 'Concepts' },
   { slug: 'reference', label: 'API Reference' },
 ];
+
+export const narrativeDocSections = docsSections.filter(({ slug }) => slug !== 'reference');
 
 /** @param {string} pathname @param {string} base */
 export function getDocsSection(pathname, base) {

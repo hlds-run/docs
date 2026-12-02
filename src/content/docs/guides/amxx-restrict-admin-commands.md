@@ -3,7 +3,7 @@ title: Restrict an AMX Mod X console command to admins
 description: Enforce a configurable command flag and check access from both consoles.
 ---
 
-Use this recipe when some administrators should be able to run a custom command and regular players should not. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use a test server and two accounts: one with flag `h` and one without. [Set up the compiler and test server](../amxx-first-plugin/) if needed.
+Use this recipe when some administrators should be able to run a custom command and regular players should not. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use a test server and two accounts: one with flag `h` and one without. [Set up the compiler and test server](../../tutorials/amxx-first-plugin/) if needed.
 
 ## Check access before running the command
 
@@ -44,7 +44,7 @@ With the flag manager enabled, `addons/amxmodx/configs/cmdaccess.ini` can overri
 
 ## Check on a test server
 
-[Compile and load the example](../amxx-first-plugin/#load-and-check-the-plugin). These are expected results:
+[Compile and load the example](../../tutorials/amxx-first-plugin/#load-and-check-the-plugin). These are expected results:
 
 | Input | Expected result |
 | --- | --- |
