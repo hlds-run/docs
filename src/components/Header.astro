@@ -8,6 +8,7 @@ import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { pathname } = Astro.url;
 const currentSection = getDocsSection(pathname, base);
+const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
 ---
 
 <div class="docs-header">
@@ -23,7 +24,7 @@ const currentSection = getDocsSection(pathname, base);
       );
     })}
   </nav>
-  <div class="search-wrapper print:hidden"><Search /></div>
+  <div class="search-wrapper print:hidden">{!isSearchPage && <Search />}</div>
   <div class="header-controls sl-hidden md:sl-flex print:hidden">
     <SocialIcons />
     <ThemeSelect />

@@ -5,8 +5,9 @@ const { id, entry } = Astro.locals.starlightRoute;
 const mode = Astro.locals.starlightViewModes.modes.find(({ isCurrent }) => isCurrent)?.name;
 const discussionId = mode === 'zen-mode' ? id.replace(/^zen-mode\//, '') : id;
 const term = entry.data.discussion ?? `docs/${discussionId}`;
+const discussionsHidden = !discussionId || ['index', 'search'].includes(discussionId) || entry.id === '404';
 ---
-{mode !== 'presentation-mode' && discussionId && discussionId !== 'index' && entry.id !== '404' && <PageDiscussion {term} />}
+{mode !== 'presentation-mode' && !discussionsHidden && <PageDiscussion {term} />}
 <DefaultFooter />
 <nav aria-label="Community">
   <a href="https://hlds.run/">HLDS.run community</a>
