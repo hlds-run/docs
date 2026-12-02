@@ -161,7 +161,8 @@ export function setupSearch(root: HTMLElement, elements: SearchElements, options
     for (const button of buttons) button.disabled = !input;
     const drawer = root.querySelector('.pagefind-ui__drawer');
     if (drawer && options.mountControls && !mountedControls) {
-      drawer.before(...(options.mountExamples ? [examples] : []), controls, fileFilters);
+      drawer.before(controls, fileFilters);
+      if (options.mountExamples) drawer.before(examples);
       mountedControls = true;
     }
     if (drawer && elements.pageLink && !mountedPageLink) {
