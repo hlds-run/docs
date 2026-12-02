@@ -1,0 +1,31 @@
+---
+import { logos } from 'virtual:starlight/user-images';
+import config from 'virtual:starlight/user-config';
+
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title">
+  {logos.dark && <img class="light:sl-hidden print:hidden" src={logos.dark.src} width={logos.dark.width} height={logos.dark.height} alt={config.logo?.alt} />}
+  {logos.light && <img class="dark:sl-hidden print:block" src={logos.light.src} width={logos.light.width} height={logos.light.height} alt={config.logo?.alt} />}
+  <span>Docs</span>
+</a>
+
+<style>
+  .site-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-base);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .site-title img {
+    width: 7rem;
+    min-width: 0;
+    height: auto;
+  }
+</style>

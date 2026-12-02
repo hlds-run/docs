@@ -35,7 +35,11 @@ export default defineConfig({
 		vue(),
 		starlight({
 			title: 'HLDS.run Docs',
-			logo: { src: './src/assets/hlds-mark.png' },
+			logo: {
+				light: './src/assets/hlds-wordmark-light-theme.svg',
+				dark: './src/assets/hlds-wordmark-dark-theme.svg',
+				alt: 'HLDS.run',
+			},
 			favicon: '/favicon.png',
 			customCss: ['./src/styles/brand.css'],
 			components: {
@@ -45,6 +49,8 @@ export default defineConfig({
 				PageTitle: './src/components/PageTitle.astro',
 				Search: './src/components/Search.astro',
 				Sidebar: './src/components/Sidebar.astro',
+				SiteTitle: './src/components/SiteTitle.astro',
+				SocialIcons: './src/components/RepositoryLink.astro',
 			},
 			plugins: [
 				sourceSearch(),
@@ -80,7 +86,6 @@ export default defineConfig({
 					codePaddingInline: '0.75rem',
 				},
 			},
-			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: docsSections.map(({ label, slug }) => ({
 				label,
 				items: [{ slug }, ...(slug === 'reference' ? [

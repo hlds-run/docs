@@ -1,0 +1,62 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+
+const repository = 'hlds-run/docs';
+const metrics = ['stars', 'forks'];
+---
+
+<a class="repository-link" href={`https://github.com/${repository}`} aria-label={`${repository} on GitHub`}>
+  <Icon name="github" size="1.25rem" />
+  <span class="repository-details">
+    <span class="repository-name">{repository}</span>
+    <span class="repository-badges">
+      {metrics.map(metric => (
+        <img
+          src={`https://img.shields.io/github/${metric}/${repository}?style=flat&labelColor=333&color=555`}
+          height="16"
+          alt={`GitHub ${metric}`}
+          decoding="async"
+          referrerpolicy="no-referrer"
+        />
+      ))}
+    </span>
+  </span>
+</a>
+
+<style>
+  .repository-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+
+  .repository-link:hover,
+  .repository-link:focus-visible {
+    color: var(--sl-color-white);
+  }
+
+  .repository-details {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .repository-name {
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .repository-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .repository-badges img {
+    height: 1rem;
+    width: auto;
+  }
+</style>
