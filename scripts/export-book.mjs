@@ -72,11 +72,11 @@ function isRedirect(html) {
 function classify(route) {
   if (narrativeDocSections.some(({ slug }) => route.startsWith(slug + '/'))) return { part: 'guides', level: 2 };
   if (route === 'reference/') return { part: 'reference', level: 2, kind: 'overview' };
-  const match = route.match(/^reference\/([^/]+)\/([^/]+)\/(.*)$/);
+  if (/^reference\/[^/]+\/$/.test(route)) return { part: 'reference', level: 2, kind: 'release' };
+  const match = route.match(/^reference\/([^/]+)\/(.*)$/);
   if (!match) fail('unrecognised reference route: ' + route);
-  const rest = match[3];
-  if (!rest) return { part: 'reference', level: 2, kind: 'release', sdk: match[1], version: match[2] };
-  if (/\.(?:inc|h)\/$/.test(rest)) return { part: 'reference', level: 3, kind: 'include' };
+  const rest = match[2];
+  if (/^[^/]+\/$/.test(rest)) return { part: 'reference', level: 3, kind: 'include' };
   return { part: 'reference', level: 4, kind: 'symbol' };
 }
 
@@ -297,10 +297,10 @@ function renderContent(page, byRoute) {
   for (const link of selectAll('a[href]', content)) {
     const href = rewriteHref(String(link.properties.href), page, byRoute);
     link.properties.href = href;
-    const source = href.match(/^https?:.*?\/source\/([^/]+)\/([^/]+)\/(.+?)\/(#L[0-9]+(?:-L[0-9]+)?)?$/);
-    if (source && href.startsWith(new URL('source/', site).href) && !toString(link).includes(source[3])) {
-      const [, sdk, version, path, lines] = source;
-      link.children.push({ type: 'text', value: ` (${sdk} ${version} · ${decodeURIComponent(path)}${lines ?? ''})` });
+    const source = href.match(/^https?:.*?\/source\/([^/]+)\/(.+?)\/(#L[0-9]+(?:-L[0-9]+)?)?$/);
+    if (source && href.startsWith(new URL('source/', site).href) && !toString(link).includes(source[2])) {
+      const [, sdk, path, lines] = source;
+      link.children.push({ type: 'text', value: ` (${sdk} · ${decodeURIComponent(path)}${lines ?? ''})` });
     }
   }
 

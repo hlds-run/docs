@@ -1,8 +1,8 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
-import { sdkReleases, sourceImport, upstreamSource } from './sdk.mjs';
+import { sdkReleases, sourceImport } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
 
@@ -14,6 +14,12 @@ const pages = new Map();
 const inlineReferences = {};
 const routes = new Set();
 const releases = sdkReleases();
+const moduleSlug = path => basename(path, extname(path));
+for (const release of releases) {
+  const names = release.sources.map(path => moduleSlug(path).toLowerCase());
+  if (new Set(names).size !== names.length) throw new Error('Duplicate module URL in ' + release.sdk);
+}
+if (new Set(releases.map(release => release.sdk)).size !== releases.length) throw new Error('Multiple snapshots for one SDK');
 const manifests = new Map(releases.map(release => [release.sdk + '/' + release.version, release]));
 
 function releaseManifest(sdk, version) {
@@ -40,16 +46,14 @@ function declarationFence(signature, language) {
 }
 
 function sourceLinks(record, relative, line = record.location.line, endLine = record.location.endLine ?? line) {
-  const { sdk, version, location } = record;
-  const manifest = releaseManifest(sdk, version);
+  const { sdk, location } = record;
   const range = '#L' + line + (line === endLine ? '' : '-L' + endLine);
   return {
-    upstream: upstreamSource(manifest, location.path, range),
-    viewer: '../'.repeat(relative.split('/').length + 1) + ['source', sdk, version, location.path].join('/') + '/' + range,
+    viewer: '../'.repeat(relative.split('/').length + 1) + ['source', sdk, moduleSlug(location.path)].join('/') + '/' + range,
   };
 }
 
-function referenceFrontmatter(relative, title, kind, summary, location) {
+function referenceFrontmatter(relative, title, kind, summary, location, sourcePath) {
   const { letter, label } = symbolKinds[kind];
   return [
     '---', 'title: ' + JSON.stringify(title),
@@ -57,7 +61,7 @@ function referenceFrontmatter(relative, title, kind, summary, location) {
     'sidebar:', '  badge:', `    text: ${JSON.stringify(letter)}`, `    class: symbol-kind symbol-kind--${kind}`,
     '  attrs:', `    data-symbol-kind: ${kind}`, `    title: ${JSON.stringify(label + ' · ' + location)}`,
     `    aria-label: ${JSON.stringify(`${title} (${label})`)}`,
-    `    data-symbol-location: ${JSON.stringify(location)}`,
+    `    data-symbol-location: ${JSON.stringify(location)}`, `    data-source-file: ${JSON.stringify(sourcePath)}`,
     ...(summary ? [`    data-symbol-summary: ${JSON.stringify(inlineText(summary))}`] : []),
     'head:', '  - tag: meta', '    attrs:', '      data-pagefind-meta: "title[content]"',
     `      content: ${JSON.stringify(`${title} · ${label}`)}`,
@@ -82,7 +86,7 @@ function savePage(relative, lines) {
 }
 
 function outputPath(relative) {
-  if (!/^[a-z][a-z0-9-]*\/[0-9][\w.-]*\/(?:index|(?:[\w.-]+\/)*[\w.-]+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx)\/[\w-]+)\.md$/.test(relative))
+  if (!/^[a-z][a-z0-9-]*\/(?:[\w.-]+\/)?[\w-]+\.md$/.test(relative) && !/^[a-z][a-z0-9-]*\/[0-9][\w.-]*\/(?:index|(?:[\w.-]+\/)*[\w.-]+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx)\/[\w-]+)\.md$/.test(relative))
     throw new Error('Invalid generated path: ' + relative);
   if (relative.split('/').some(segment => segment === '.' || segment === '..'))
     throw new Error('Invalid generated path: ' + relative);
@@ -115,26 +119,26 @@ for (const record of records) {
 function renderSymbol(record, alternatives) {
   const editorial = metadata[symbolId(record)];
   const { sdk, version, location, name, id = name, kind, signature, params, returns, deprecation, notes, noReturn } = record;
-  const { title, language, catalog } = releaseManifest(sdk, version);
-  const relative = [sdk, version, location.path, id + '.md'].join('/');
-  const { viewer, upstream } = sourceLinks(record, relative);
+  const { title, language } = releaseManifest(sdk, version);
+  const relative = [sdk, moduleSlug(location.path), id + '.md'].join('/');
+  const { viewer } = sourceLinks(record, relative);
   const summary = editorial?.description && editorialSummary(editorial.description, './' + id + '/');
   const content = [
-    ...referenceFrontmatter(relative, name, kind, summary?.plain ?? summaries(record), basename(location.path) + ':' + location.line + (location.endLine > location.line ? '–' + location.endLine : '')),
-    '[API Reference](' + '../'.repeat(relative.split('/').length) + ') / [' + sdk + ' ' + version + '](' + '../'.repeat(location.path.split('/').length + 1) + ') / ' +
-      (catalog ? '[' + basename(location.path) + '](../) / ' : '') + name, '',
+    ...referenceFrontmatter(relative, name, kind, summary?.plain ?? summaries(record), basename(location.path) + ':' + location.line + (location.endLine > location.line ? '–' + location.endLine : ''), location.path),
+    '[API Reference](' + '../'.repeat(relative.split('/').length) + ') / [' + title + '](' + '../'.repeat(2) + ') / ' +
+      '[' + basename(location.path) + '](../) / ' + name, '',
     editorial?.description ?? upstreamText(record.documentation) ?? '', '',
     ...(deprecation ? [':::caution[Deprecated]', upstreamText(deprecation), ':::', ''] : []),
     '## Declaration', '', ...declarationFence(signature, language), '',
     ...pagefindKinds(kind, ...alternatives.map(entry => entry.kind)), '',
-    title + ' ' + version + ' · ' + kind + ' · [' + location.path + ' line ' + location.line + '](' + viewer + ') · [Upstream declaration](' + upstream + ')',
+    kind + ' · [' + basename(location.path) + ' line ' + location.line + '](' + viewer + ')',
   ];
   if (alternatives.length) {
     content.push('', '## Other declarations', '');
     for (const alternative of alternatives) {
       const links = sourceLinks(alternative, relative);
       content.push(...declarationFence(alternative.signature, language), '',
-        '[Line ' + alternative.location.line + '](' + links.viewer + ') · [Upstream declaration](' + links.upstream + ')', '');
+        '[Line ' + alternative.location.line + '](' + links.viewer + ')', '');
     }
   }
   if (params.length) content.push('', '## Parameters', '',
@@ -181,10 +185,10 @@ function renderGroup(group, entries) {
   const { sdk, version, location } = first;
   const { id, title, kind } = group;
   const { language } = releaseManifest(sdk, version);
-  const relative = [sdk, version, location.path, id + '.md'].join('/');
+  const relative = [sdk, moduleSlug(location.path), id + '.md'].join('/');
   const line = group.line ?? location.line;
   const endLine = group.endLine ?? entries.at(-1).location.line;
-  const { viewer, upstream } = sourceLinks(first, relative, line, endLine);
+  const { viewer } = sourceLinks(first, relative, line, endLine);
   const summary = group.documentation ?? null;
   const rootDeclaration = entries.find(entry => entry.kind === 'enum');
   const members = entries.filter(entry => entry !== rootDeclaration);
@@ -205,9 +209,9 @@ function renderGroup(group, entries) {
     ], ` id="${anchor}" data-pagefind-title="${escapeAttribute(name + ' · ' + symbolKinds[entry.kind].label)}"`);
   });
   savePage(relative, [
-    ...referenceFrontmatter(relative, title, kind, summary, basename(location.path) + ':' + line + '–' + endLine),
+    ...referenceFrontmatter(relative, title, kind, summary, basename(location.path) + ':' + line + '–' + endLine, location.path),
     '[All declarations in ' + basename(location.path) + '](../) · [View source lines ' + line + '–' + endLine + '](' + viewer +
-      ') · [Upstream declaration](' + upstream + ')', '',
+      ')', '',
     ...(summary && summary !== title ? [upstreamText(summary), ''] : []),
     ...pagefindKinds(kind, ...members.map(entry => entry.kind)), '',
     '## Declaration', '',
@@ -224,17 +228,17 @@ function renderInlineType(record, page, alternatives) {
   const { sdk, version, id, name, kind, location } = record;
   const { language } = releaseManifest(sdk, version);
   const editorial = metadata[symbolId(record)];
-  const relative = [sdk, version, location.path].join('/');
+  const relative = [sdk, moduleSlug(location.path)].join('/');
   const anchor = typeAnchor(id);
-  const { viewer, upstream } = sourceLinks(record, relative);
+  const { viewer } = sourceLinks(record, relative);
   const summaryHtml = editorial?.description && editorialSummary(editorial.description, '').html;
-  (inlineReferences[relative] ??= []).push({
+  (inlineReferences[[sdk, version, location.path].join('/')] ??= []).push({
     first: location.line, last: location.endLine ?? location.line, href: 'reference/' + relative + '/#' + anchor,
   });
   page.push(`<span id="${anchor}"></span>`, '', '### ' + name, '',
     ...(summaryHtml ? [summaryHtml, ''] : record.documentation ? [upstreamText(record.documentation), ''] : []),
     ...pagefindKinds(kind), '',
-    `[View source](${viewer}) · [Upstream declaration](${upstream})`, '',
+    `[View source](${viewer})`, '',
     ...declarationFence(record.signature.replace(/[ \t\r]+$/gm, ''), language), '');
   if (editorial?.example) page.push(...declarationFence(exampleText(editorial.example), language), '');
   for (const alternate of alternatives) {
@@ -281,56 +285,49 @@ const noticeRoute = path => path.endsWith('.txt') ? path : path + '.txt';
 
 for (const manifest of releases) {
   const { sdk, version, language } = manifest;
-  const release = sdk + '/' + version;
   const symbols = records.filter(record => record.sdk === sdk && record.version === version);
-  const title = manifest.title + ' ' + version;
-  const lines = ['---', 'title: ' + title, 'slug: reference/' + release, '---', marker, ''];
-  if (manifest.catalog) {
-    const origin = manifest.sourceArchive ? `[Source archive](${manifest.sourceArchive})`
+  const title = manifest.title;
+  const lines = ['---', 'title: ' + title, 'slug: reference/' + sdk, 'sidebar:', '  label: SDK overview', '---', marker, '', 'Version: ' + version + '.', ''];
+  const origin = manifest.sourceArchive ? `[Source archive](${manifest.sourceArchive})`
       : `[Upstream commit](${manifest.repository}/tree/${manifest.revision})`;
-    lines.push(origin + ' · ' + manifest.license, '');
-  }
+  lines.push(origin + ' · ' + manifest.license, '');
   if (manifest.status === 'prerelease') lines.push('Upstream marks this build as a prerelease.', '');
   if (manifest.category === 'third-party') lines.push('Third-party AMX Mod X extension.', '');
   if (manifest.catalog && manifest.notices.length) lines.push('License notices: ' + manifest.notices.map(path =>
-    `[${basename(path)}](../../../sdk-licenses/${release}/${noticeRoute(path)})`).join(' · '), '');
+    `[${basename(path)}](../../sdk-licenses/${sdk}/${noticeRoute(path)})`).join(' · '), '');
   if (manifest.language === 'cpp' && manifest.parser === 'cpp') {
-    lines.push('[GNU GPL version 2 license text](../../../licenses/GPL-2.0.txt)', '');
+    lines.push('[GNU GPL version 2 license text](../../licenses/GPL-2.0.txt)', '');
     lines.push('The catalog covers public interfaces, hook chains, function tables and supporting types in the selected headers.', '');
   }
   if (manifest.fallback) lines.push(`[Release archive](${manifest.fallback.asset}) · ${manifest.fallback.reason}`, '');
   const byModule = Object.groupBy(symbols, r => r.location.path);
   const modules = [];
   for (const module of manifest.sources) {
+    const slug = moduleSlug(module);
     const entries = byModule[module] ?? [];
     const inlineTypes = [];
     const catalog = moduleEntries(entries, manifest.catalog && language === 'cpp' ? inlineTypes : undefined);
-    if (manifest.catalog) {
-      const page = ['---', 'title: ' + basename(module), 'slug: reference/' + release + '/' + module, '---', marker, ''];
-      const root = '../'.repeat(module.split('/').length + 3);
-      page.push('[' + title + '](' + '../'.repeat(module.split('/').length) + ') · [View source](' + root + 'source/' + release + '/' + module + '/) · [Upstream source](' + upstreamSource(manifest, module) + ')', '');
-      if (manifest.unexpandedVersionInclude === module) {
-        page.push('This is the version include checked into the pinned source tree. Its values are displayed as written upstream.', '');
-      }
-      for (const [kind, { heading }] of Object.entries(symbolKinds)) {
-        const group = catalog.filter(entry => entry.kind === kind);
-        if (!group.length) continue;
-        page.push('## ' + heading, '', ...table(['Name', 'Description'], group.map(entry => row([
-          link(entry.href ?? './' + entry.id + '/', entry.count === undefined ? code(entry.title) : escapeText(entry.title)),
-          (entry.deprecated ? '<strong>Deprecated.</strong> ' : '') +
-            (entry.summaryHtml ?? escapeText(inlineText(entry.summary) ?? (entry.count === undefined ? '—' : entry.count + ' members'))),
-        ])), ' class="api-table" data-pagefind-ignore'));
-      }
-      if (inlineTypes.length) page.push('## Type declarations', '', ...inlineTypes);
-      if (!catalog.length) page.push('See the source for the contents of this file.', '');
-      pages.set(release + '/' + module + '/index.md', page.join('\n'));
-      modules.push(row([link('./' + module + '/', code(basename(module))), String(entries.length)]));
-    } else {
-      for (const entry of catalog) lines.push('- [' + entry.title + '](./' + module + '/' + entry.id + '/) · ' + entry.kind);
+    const page = ['---', 'title: ' + basename(module), 'slug: reference/' + sdk + '/' + slug, 'sidebar:', '  attrs:', "    data-file-catalog: 'true'", '    data-source-file: ' + JSON.stringify(module), '---', marker, ''];
+    page.push('[' + title + '](../) · [View source](../../../source/' + sdk + '/' + slug + '/)', '');
+    if (manifest.unexpandedVersionInclude === module) {
+      page.push('This is the version include checked into the pinned source tree. Its values are displayed as written upstream.', '');
     }
+    for (const [kind, { heading }] of Object.entries(symbolKinds)) {
+      const group = catalog.filter(entry => entry.kind === kind);
+      if (!group.length) continue;
+      page.push('## ' + heading, '', ...table(['Name', 'Description'], group.map(entry => row([
+        link(entry.href ?? './' + entry.id + '/', entry.count === undefined ? code(entry.title) : escapeText(entry.title)),
+        (entry.deprecated ? '<strong>Deprecated.</strong> ' : '') +
+          (entry.summaryHtml ?? escapeText(inlineText(entry.summary) ?? (entry.count === undefined ? '—' : entry.count + ' members'))),
+      ])), ' class="api-table" data-pagefind-ignore'));
+    }
+    if (inlineTypes.length) page.push('## Type declarations', '', ...inlineTypes);
+    if (!catalog.length) page.push('See the source for the contents of this file.', '');
+    pages.set(sdk + '/' + slug + '/index.md', page.join('\n'));
+    modules.push(row([link('./' + slug + '/', code(basename(module))), String(entries.length)]));
   }
   if (modules.length) lines.push(...table([language === 'pawn' ? 'Include' : 'Header', 'Declarations'], modules, ' class="api-table"'));
-  pages.set(release + '/index.md', lines.join('\n'));
+  pages.set(sdk + '/index.md', lines.join('\n'));
 }
 
 for (const relative of new Set([...previous, ...pages.keys()])) {
@@ -363,8 +360,7 @@ const notices = releases.flatMap(release => release.notices.map(path =>
   `  ${JSON.stringify([release.sdk, release.version, noticeRoute(path)].join('/'))}: () => import(${JSON.stringify(sourceImport(release, path) + '?raw')}).then(module => module.default),`));
 const provenance = Object.fromEntries(releases.flatMap(release => release.sources.map(path => [
   [release.sdk, release.version, path].join('/'), {
-    upstream: upstreamSource(release, path), artifact: Boolean(release.locations.get(path).asset),
-    license: release.license, title: release.title, language: release.language,
+    slug: moduleSlug(path), title: release.title, language: release.language,
     references: inlineReferences[[release.sdk, release.version, path].join('/')] ?? [],
   },
 ])));

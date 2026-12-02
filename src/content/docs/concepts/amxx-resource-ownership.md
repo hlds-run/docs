@@ -7,9 +7,9 @@ A handle is a value the runtime uses to find an object, such as a menu or a dyna
 
 ## A handle is not a permanent identity
 
-[`menu_create`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_create/) allocates a menu. [`menu_display`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_display/) makes it active for a client, a relationship that may end while the allocation still exists. [`menu_destroy`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_destroy/) releases that allocation. The [pinned allocator](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/newmenus.cpp#L710-L723) can recycle its number, so an old copy can refer to an entirely different menu.
+[`menu_create`](../../reference/amxx/newmenus/menu_create/) allocates a menu. [`menu_display`](../../reference/amxx/newmenus/menu_display/) makes it active for a client, a relationship that may end while the allocation still exists. [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/) releases that allocation. The [pinned allocator](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/newmenus.cpp#L710-L723) can recycle its number, so an old copy can refer to an entirely different menu.
 
-[`ArrayDestroy`](../../reference/amxx/1.10.0.5490/plugins/include/cellarray.inc/ArrayDestroy/) resets the variable passed by reference; [`menu_destroy`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_destroy/) takes its argument by value. Neither operation clears other copies held elsewhere. A variable that still contains a number does not prove that the original resource exists.
+[`ArrayDestroy`](../../reference/amxx/cellarray/ArrayDestroy/) resets the variable passed by reference; [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/) takes its argument by value. Neither operation clears other copies held elsewhere. A variable that still contains a number does not prove that the original resource exists.
 
 ## Lifetimes follow purpose
 

@@ -7,11 +7,11 @@ A map opening is not a single event. Plugins come online, configuration commands
 
 ## Three boundaries, three guarantees
 
-[`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/) is a registration point. [`create_cvar`](../../reference/amxx/1.10.0.5490/plugins/include/cvars.inc/create_cvar/) establishes a setting the engine knows about. The default applies on the first registration since server start; registering it again need not reset its current value.
+[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) is a registration point. [`create_cvar`](../../reference/amxx/cvars/create_cvar/) establishes a setting the engine knows about. The default applies on the first registration since server start; registering it again need not reset its current value.
 
-[`plugin_cfg`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_cfg/) means the plugins have initialized. [`AutoExecConfig`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/AutoExecConfig/) schedules a file, rather than executing it synchronously. [`OnAutoConfigsBuffered`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/OnAutoConfigsBuffered/) describes queued commands, not their effects.
+[`plugin_cfg`](../../reference/amxx/amxmodx/plugin_cfg/) means the plugins have initialized. [`AutoExecConfig`](../../reference/amxx/amxmodx/AutoExecConfig/) schedules a file, rather than executing it synchronously. [`OnAutoConfigsBuffered`](../../reference/amxx/amxmodx/OnAutoConfigsBuffered/) describes queued commands, not their effects.
 
-[`OnConfigsExecuted`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/OnConfigsExecuted/) is the startup boundary for configuration-dependent work. Its contract includes server, AMX Mod X, plugin, and per-map configs. The forward can still run when a requested config fails; reaching it does not certify that a specific file was applied.
+[`OnConfigsExecuted`](../../reference/amxx/amxmodx/OnConfigsExecuted/) is the startup boundary for configuration-dependent work. Its contract includes server, AMX Mod X, plugin, and per-map configs. The forward can still run when a requested config fails; reaching it does not certify that a specific file was applied.
 
 ## A startup value is a snapshot
 

@@ -10,16 +10,16 @@ Map routes to equivalents only where SDK version and behavior agree:
 
 | Legacy path | Candidate route in the new build |
 | --- | --- |
-| `/amxmodx/client_print` | `/reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/client_print/` |
-| `/amxmodx/plugin_init` | `/reference/amxx/1.9.0.5303/plugins/include/amxmodx.inc/plugin_init/` |
-| `/amxmisc/is_user_admin` | `/reference/amxx/1.9.0.5303/plugins/include/amxmisc.inc/is_user_admin/` |
+| `/amxmodx/client_print` | `/reference/amxx/amxmodx/client_print/` |
+| `/amxmodx/plugin_init` | `/reference/amxx/amxmodx/plugin_init/` |
+| `/amxmisc/is_user_admin` | `/reference/amxx/amxmisc/is_user_admin/` |
 
 Most existing declarations have no equivalent in the initial reference. Preserve their content at a verified legacy origin before changing traffic. Plan one-hop redirects for matched paths and reachable legacy URLs for everything else. A staging pass should check destinations, assets, search, query strings and fragments where used. If the static hosting setup cannot preserve URL behavior, keep serving the legacy host until a redirect layer is ready.
 
 ## Stage the release
 
 1. Build a candidate with `site: 'https://docs.hlds.run'` and `base: '/'` in `astro.config.mjs`. Build the production branch with the project Pages settings until cutover approval.
-2. Verify the branch build in a browser under the proposed origin and root base. Load the home and version indexes, search for `client_print`, follow the result and open its source line. Check the canonical and Open Graph URLs, favicon, styles and the OG PNG.
+2. Verify the branch build in a browser under the proposed origin and root base. Load the home and SDK indexes, search for `client_print`, follow the result and open its source line. Check the canonical and Open Graph URLs, favicon, styles and the OG PNG.
 3. Save the existing DNS records, TTL, Pages settings and last known good deployment. Record who can restore the old origin and how to validate it. Keep the old origin and backups accessible during rollout.
 4. Verify the domain in the organization account. After approval, set the custom domain in Pages settings, point the `docs` CNAME to `hlds-run.github.io` and deploy the root-base build in the coordinated window. Check DNS propagation and the certificate, then enforce HTTPS. See the [GitHub Pages custom-domain procedure](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
 

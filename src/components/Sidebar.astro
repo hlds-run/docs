@@ -78,7 +78,7 @@ const bookHref = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/downloads/hlds-
       summary.textContent = link.dataset.symbolSummary || 'No upstream summary.';
       location.textContent = link.dataset.symbolLocation ?? '';
       const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-      const file = link.pathname.slice(base.length).match(/\/reference\/([^/]+\/.+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx))\/[^/]+\/?$/)?.[1];
+      const file = link.pathname.slice(base.length).match(/^\/reference\/([^/]+\/[^/]+)\/[^/]+\/?$/)?.[1];
       const lines = location.textContent.match(/:(\d+)(?:–(\d+))?$/);
       if (file && lines) {
         const [, first, last] = lines;

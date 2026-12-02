@@ -28,7 +28,7 @@ public announce_ready(id)
 }
 ```
 
-AMX Mod X calls [`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/) after server activation. The plugin calls [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/) and registers a chat command with [`register_clcmd`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_clcmd/). Its handler passes the caller's client index to [`client_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_print/), which sends the reply to that player using [`print_chat`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/enum-L277/#print_chat). [`PLUGIN_HANDLED`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/macros-return-codes-L162/#plugin_handled) consumes the command.
+AMX Mod X calls [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) after server activation. The plugin calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and registers a chat command with [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). Its handler passes the caller's client index to [`client_print`](../../reference/amxx/amxmodx/client_print/), which sends the reply to that player using [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat). [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command.
 
 Run the compiler from the scripting directory so it can find the packaged includes.
 
@@ -45,6 +45,6 @@ On Windows, use `amxxpc.exe announce_ready.sma` from the same directory. The [up
 3. Restart the test server or change map. Run `amxx plugins` in the server console and look for **Ready announcement**.
 4. Join the server and type `/ready` in chat. Your client should see **You are ready.**
 
-Use the [1.10.0.5490 API reference](../../reference/amxx/1.10.0.5490/) to look up other declarations and their original include lines.
+Use the [1.10.0.5490 API reference](../../reference/amxx/) to look up other declarations and their original include lines.
 
 Next, [build a greeting command with one argument](../amxx-command-arguments/).

@@ -10,9 +10,9 @@ Use a test server with Metamod installed. Start from the [stub plugin at the pin
 
 ## Read the entry points
 
-In the stub's `meta_api.cpp`, [`Meta_Query`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Query/) supplies the plugin information and receives Metamod's utility callbacks. Keep the stub's [attach](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Attach/) and [detach](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Detach/) functions in place.
+In the stub's `meta_api.cpp`, [`Meta_Query`](../../reference/metamod/meta_api/Meta_Query/) supplies the plugin information and receives Metamod's utility callbacks. Keep the stub's [attach](../../reference/metamod/meta_api/Meta_Attach/) and [detach](../../reference/metamod/meta_api/Meta_Detach/) functions in place.
 
-Add this optional export after the includes and file-level declarations in `meta_api.cpp`. It runs before the query and attach callbacks, so it must not rely on the utility table passed to [`Meta_Query`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Query/).
+Add this optional export after the includes and file-level declarations in `meta_api.cpp`. It runs before the query and attach callbacks, so it must not rely on the utility table passed to [`Meta_Query`](../../reference/metamod/meta_api/Meta_Query/).
 
 ```cpp
 #include <meta_api.h>
@@ -23,7 +23,7 @@ C_DLLEXPORT void Meta_Init(void)
 }
 ```
 
-See [`Meta_Init`](../../reference/metamod/1.21.1-am/metamod/meta_api.h/Meta_Init/) for the pinned declaration and original source. The fragment adds an entry point to the existing stub.
+See [`Meta_Init`](../../reference/metamod/meta_api/Meta_Init/) for the pinned declaration and original source. The fragment adds an entry point to the existing stub.
 
 ## Build and load on Linux
 
@@ -39,4 +39,4 @@ Copy the built `stub_mm.so` into the test server mod's `addons/metamod/dlls` dir
 linux addons/metamod/dlls/stub_mm.so
 ```
 
-Restart the test server and check `meta list` for the stub. If it fails to load, check the server log and confirm the binary architecture and path. Browse the [Metamod 1.21.1-am reference](../../reference/metamod/1.21.1-am/) for the exact headers and versions used here.
+Restart the test server and check `meta list` for the stub. If it fails to load, check the server log and confirm the binary architecture and path. Browse the [Metamod 1.21.1-am reference](../../reference/metamod/) for the exact headers and versions used here.

@@ -1,10 +1,8 @@
 # SDK snapshots
 
-Each `sdk/<sdk>/<version>/manifest.json` declares a release. The generator and
-site discover manifests automatically. A project can publish multiple versions,
-and every reference and source URL includes its version. Existing reference and
-source redirects are tracked separately in `scripts/reference-redirects.json`
-and `scripts/source-redirects.json`.
+Each SDK has one pinned snapshot declared by `sdk/<sdk>/<version>/manifest.json`.
+The SDK overview documents its version and provenance. Reference and source URLs
+use the SDK name and source filename stem.
 
 ## Add or update a release
 

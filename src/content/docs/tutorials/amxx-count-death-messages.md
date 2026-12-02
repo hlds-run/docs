@@ -5,11 +5,11 @@ sidebar:
   order: 3
 ---
 
-Listen to a game message and print what your plugin received. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/), then use a **Counter-Strike 1.6 test server** with [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) and two test players. No game-specific AMX Mod X module is needed.
+Listen to a game message and print what your plugin received. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/), then use a **Counter-Strike 1.6 test server** with [AMX Mod X 1.10.0.5490](../../reference/amxx/) and two test players. No game-specific AMX Mod X module is needed.
 
 ## Listen for a death message
 
-Save as `tutorial_death_counter.sma`. In [`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/), [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/) names the plugin and [`register_event`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_event/) subscribes to the global message. [DeathMsg sends the victim index in field 2](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395). Flag `a` selects global messages.
+Save as `tutorial_death_counter.sma`. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) names the plugin and [`register_event`](../../reference/amxx/amxmodx/register_event/) subscribes to the global message. [DeathMsg sends the victim index in field 2](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395). Flag `a` selects global messages.
 
 ~~~pawn
 #include <amxmodx>
@@ -30,7 +30,7 @@ public on_death_message()
 }
 ~~~
 
-[`read_data`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/read_data/) reads the field inside the callback, and [`server_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/server_print/) writes the counter to the server console.
+[`read_data`](../../reference/amxx/amxmodx/read_data/) reads the field inside the callback, and [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the counter to the server console.
 
 ## Watch the counter change
 

@@ -5,11 +5,11 @@ sidebar:
   order: 4
 ---
 
-Add one server setting and see a message each time it changes. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/) and use the same test server with [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/).
+Add one server setting and see a message each time it changes. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/) and use the same test server with [AMX Mod X 1.10.0.5490](../../reference/amxx/).
 
 ## Register the setting and watch it
 
-Save as `tutorial_setting.sma`. In [`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/), [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/) names the plugin. [`create_cvar`](../../reference/amxx/1.10.0.5490/plugins/include/cvars.inc/create_cvar/) registers the setting and returns its handle. Give that handle to [`hook_cvar_change`](../../reference/amxx/1.10.0.5490/plugins/include/cvars.inc/hook_cvar_change/) to get both values after a change. [`server_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/server_print/) writes the result to the server console.
+Save as `tutorial_setting.sma`. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) names the plugin. [`create_cvar`](../../reference/amxx/cvars/create_cvar/) registers the setting and returns its handle. Give that handle to [`hook_cvar_change`](../../reference/amxx/cvars/hook_cvar_change/) to get both values after a change. [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the result to the server console.
 
 ~~~pawn
 #include <amxmodx>

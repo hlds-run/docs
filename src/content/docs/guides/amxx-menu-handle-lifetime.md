@@ -5,14 +5,14 @@ description: Release a per-player menu on selection, cancellation, timeout, repl
 
 Use this recipe when opening a menu allocates a new resource, for example when its choices depend on that player's current state. Closing a menu and releasing its handle are different. Do not apply a per-view cleanup pattern to a single static menu that you reuse across players.
 
-This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to set up a private test server.
+This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to set up a private test server.
 
 ## Give each displayed menu one owner
 
-1. On open, discard any old owned menu. Build a new one with [`menu_create`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_create/) and [`menu_additem`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_additem/).
-2. Record ownership. [`menu_display`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_display/) sets an input deadline, and [`set_task`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/set_task/) releases an idle menu even without a key press. Give the timer a separate task ID range.
-3. Clear ownership **before** calling [`menu_destroy`](../../reference/amxx/1.10.0.5490/plugins/include/newmenus.inc/menu_destroy/). Destroying a displayed menu can synchronously call its handler, which must not destroy the same resource again.
-4. Negative results such as [`MENU_EXIT`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/macros-menu-and-menu-item-status-codes-L406/#menu_exit) and [`MENU_TIMEOUT`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/macros-menu-and-menu-item-status-codes-L406/#menu_timeout) are cleanup paths, not item indexes. Do not display a replacement immediately in a cancellation handler.
+1. On open, discard any old owned menu. Build a new one with [`menu_create`](../../reference/amxx/newmenus/menu_create/) and [`menu_additem`](../../reference/amxx/newmenus/menu_additem/).
+2. Record ownership. [`menu_display`](../../reference/amxx/newmenus/menu_display/) sets an input deadline, and [`set_task`](../../reference/amxx/amxmodx/set_task/) releases an idle menu even without a key press. Give the timer a separate task ID range.
+3. Clear ownership **before** calling [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/). Destroying a displayed menu can synchronously call its handler, which must not destroy the same resource again.
+4. Negative results such as [`MENU_EXIT`](../../reference/amxx/amxconst/macros-menu-and-menu-item-status-codes-L406/#menu_exit) and [`MENU_TIMEOUT`](../../reference/amxx/amxconst/macros-menu-and-menu-item-status-codes-L406/#menu_timeout) are cleanup paths, not item indexes. Do not display a replacement immediately in a cancellation handler.
 
 Save as `round_tips_menu.sma`.
 
@@ -98,7 +98,7 @@ release_round_tips(id)
 }
 ~~~
 
-[`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/) calls [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/) and [`register_clcmd`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_clcmd/). [`MAX_PLAYERS`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/MAX_PLAYERS/) sizes the array; the stored handle is offset by one so that zero can mean “not owned.” Recheck [`is_user_alive`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/is_user_alive/) at selection time. [`client_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_print/) with [`print_chat`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/enum-L277/#print_chat) shows the feedback; [`PLUGIN_HANDLED`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/macros-return-codes-L162/#plugin_handled) consumes the command. [`client_disconnected`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_disconnected/) releases any remaining menu and [`remove_task`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/remove_task/) cancels the plugin's timer.
+[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). [`MAX_PLAYERS`](../../reference/amxx/amxconst/MAX_PLAYERS/) sizes the array; the stored handle is offset by one so that zero can mean “not owned.” Recheck [`is_user_alive`](../../reference/amxx/amxmodx/is_user_alive/) at selection time. [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) shows the feedback; [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command. [`client_disconnected`](../../reference/amxx/amxmodx/client_disconnected/) releases any remaining menu and [`remove_task`](../../reference/amxx/amxmodx/remove_task/) cancels the plugin's timer.
 
 The 20-second input deadline changes how the next selection is handled. The 21-second task bounds how long the plugin holds the resource even if no input arrives. The cleanup only destroys the owned handle, not a menu from another plugin that displaced it.
 

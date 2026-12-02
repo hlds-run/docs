@@ -211,14 +211,14 @@ export function setupSearch(root: HTMLElement, elements: SearchElements, options
     }
     const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     for (const link of root.querySelectorAll<HTMLAnchorElement>('.pagefind-ui__result-inner > .pagefind-ui__result-title > .pagefind-ui__result-link')) {
-      const [section, sdk, version, ...path] = new URL(link.href).pathname.slice(base.length + 1).split('/').filter(Boolean);
+      const [section, sdk, ...path] = new URL(link.href).pathname.slice(base.length + 1).split('/').filter(Boolean);
       const project = controls.querySelector<HTMLOptionElement>(`option[value="sdk/${sdk}"]`)?.textContent;
       const existing = link.querySelector('.search-project');
-      if (section !== 'reference' || !project || !version || !path.length) {
+      if (section !== 'reference' || !project || !path.length) {
         existing?.remove();
         continue;
       }
-      const context = `${project} ${version}`;
+      const context = project;
       if (existing?.textContent === context) continue;
       existing?.remove();
       const badge = document.createElement('span');

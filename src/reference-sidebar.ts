@@ -8,18 +8,6 @@ type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
   const projects = entries.flatMap(entry =>
     entry.type === 'group' && entry.label === 'Third-party AMX Mod X extensions' ? entry.entries : [entry]);
-  function flattenVersion(project: SidebarEntry): SidebarEntry {
-    if (project.type !== 'group' || project.entries.length !== 1) return project;
-    const version = project.entries[0];
-    if (version.type !== 'group') return project;
-    const overview = version.entries.find(child => child.type === 'link' && /\/reference\/[^/]+\/[^/]+\/?$/.test(child.href));
-    if (!overview) return project;
-    return {
-      ...project,
-      entries: version.entries.map(child => child === overview ? { ...child, label: 'SDK overview' } : child),
-    };
-  }
-
   const group = (label: string, names: string[], collapsed: boolean): SidebarGroup => ({
     type: 'group',
     label,
@@ -30,10 +18,7 @@ function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
   const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp'], false);
   const native = group('Native plugins and SDKs · C/C++', ['Metamod', 'Valve Half-Life SDK', 'ReHLDS', 'ReGameDLL_CS'], true);
   const grouped = new Set([...pawn.entries, ...native.entries]);
-  return [
-    ...projects.filter(project => !grouped.has(project)),
-    ...[pawn, native].map(group => ({ ...group, entries: group.entries.map(flattenVersion) })),
-  ];
+  return [...projects.filter(project => !grouped.has(project)), pawn, native];
 }
 
 function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarEntry[] {
@@ -44,7 +29,7 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
       if (entry.type === 'link') return [entry];
 
       const overview = entry.entries.find(child =>
-        child.type === 'link' && /\/reference\/[^/]+\/[^/]+\/.+\.(?:inc|h|hh|hpp|hxx|c|cc|cpp|cxx)\/?$/.test(child.href));
+        child.type === 'link' && child.attrs['data-file-catalog'] === 'true');
       if (overview?.type !== 'link') {
         const previousInclude = currentInclude;
         const entries = catalog(entry.entries);
@@ -58,7 +43,7 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
       // Large C++ headers list every declaration in the file catalog. Keep
       // nearby declarations in the sidebar without repeating hundreds of links on each page.
       const current = entry.entries.findIndex(child => child.type === 'link' && child.isCurrent && child !== overview);
-      const largeHeader = !route.endsWith('.inc') && entry.entries.length > 100;
+      const largeHeader = !overview.label.endsWith('.inc') && entry.entries.length > 100;
       const visible = largeHeader
         ? [overview, ...(current < 0 ? [] : entry.entries.slice(Math.max(0, current - 12), current + 13).filter(child => child !== overview))]
         : entry.entries;

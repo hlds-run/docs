@@ -3,7 +3,7 @@ title: Restrict an AMX Mod X console command to admins
 description: Enforce a configurable command flag and check access from both consoles.
 ---
 
-Use this recipe when some administrators should be able to run a custom command and regular players should not. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use a test server and two accounts: one with flag `h` and one without. [Set up the compiler and test server](../../tutorials/amxx-first-plugin/) if needed.
+Use this recipe when some administrators should be able to run a custom command and regular players should not. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/). Use a test server and two accounts: one with flag `h` and one without. [Set up the compiler and test server](../../tutorials/amxx-first-plugin/) if needed.
 
 ## Check access before running the command
 
@@ -34,13 +34,13 @@ public config_check(id, level, cid)
 }
 ~~~
 
-In [`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/), [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/) supplies the metadata and [`register_dictionary`](../../reference/amxx/1.10.0.5490/plugins/include/lang.inc/register_dictionary/) loads the standard access and usage strings. [`register_concmd`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_concmd/) registers the command for both consoles with default [`ADMIN_CFG`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/macros-admin-level-constants-L119/#admin_cfg) (flag `h`). The fifth argument opts in to the command flag manager. Registration alone does **not** prevent the callback from running for an unauthorized player.
+In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) supplies the metadata and [`register_dictionary`](../../reference/amxx/lang/register_dictionary/) loads the standard access and usage strings. [`register_concmd`](../../reference/amxx/amxmodx/register_concmd/) registers the command for both consoles with default [`ADMIN_CFG`](../../reference/amxx/amxconst/macros-admin-level-constants-L119/#admin_cfg) (flag `h`). The fifth argument opts in to the command flag manager. Registration alone does **not** prevent the callback from running for an unauthorized player.
 
-Pass the callback's `level` and `cid` to [`cmd_access`](../../reference/amxx/1.10.0.5490/plugins/include/amxmisc.inc/cmd_access/). The count is two because [`read_argc`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/read_argc/) includes the command itself. Return [`PLUGIN_HANDLED`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/macros-return-codes-L162/#plugin_handled) if the check fails. On success, use [`read_argv`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/read_argv/) and [`charsmax`](../../reference/amxx/1.10.0.5490/plugins/include/string_const.inc/charsmax/) to read the label, and [`console_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/console_print/) to display it.
+Pass the callback's `level` and `cid` to [`cmd_access`](../../reference/amxx/amxmisc/cmd_access/). The count is two because [`read_argc`](../../reference/amxx/amxmodx/read_argc/) includes the command itself. Return [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) if the check fails. On success, use [`read_argv`](../../reference/amxx/amxmodx/read_argv/) and [`charsmax`](../../reference/amxx/string_const/charsmax/) to read the label, and [`console_print`](../../reference/amxx/amxmodx/console_print/) to display it.
 
 ## Verify the effective flag
 
-With the flag manager enabled, `addons/amxmodx/configs/cmdaccess.ini` can override the default. Change the entry for `amx_config_check` from `h` to `g` ([`ADMIN_CVAR`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/macros-admin-level-constants-L119/#admin_cvar)), restart the test server, and restore the original entry after testing. Do not hard-code the default flag in the callback. A multi-flag mask is an any-of check for ordinary clients. The dedicated server's local console has caller index zero and bypasses the flag restriction, but still needs the required argument.
+With the flag manager enabled, `addons/amxmodx/configs/cmdaccess.ini` can override the default. Change the entry for `amx_config_check` from `h` to `g` ([`ADMIN_CVAR`](../../reference/amxx/amxconst/macros-admin-level-constants-L119/#admin_cvar)), restart the test server, and restore the original entry after testing. Do not hard-code the default flag in the callback. A multi-flag mask is an any-of check for ordinary clients. The dedicated server's local console has caller index zero and bypasses the flag restriction, but still needs the required argument.
 
 ## Check on a test server
 

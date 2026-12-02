@@ -29,7 +29,7 @@ The keys shown above are required. AMX Mod X records may carry `notes` with upst
 
 ## Identity and routing
 
-Use `reference/<sdk>/<version>/<source-path>/<name>/` relative to the configured site base. Encode each path component separately. The path without the trailing slash is the editorial lookup ID. Preserve the source extension and reject empty segments, absolute paths, dot segments and backslashes. File moves and SDK version changes create new IDs. Line changes preserve IDs.
+Publish declaration pages at `reference/<sdk>/<file-stem>/<name>/` relative to the configured site base. The editorial lookup ID retains the original `reference/<sdk>/<version>/<source-path>/<name>` format. A file stem is the case-sensitive source filename without its extension. Reject case-insensitive collisions within an SDK. Line changes preserve editorial IDs.
 
 For an adapter supporting overloads, append a hyphen and the full lowercase SHA-256 of the canonical parameter-type sequence to every overloadable name, including the first overload. The adapter must specify and test its type serialization and relevant qualifiers before enabling overloads. Reject duplicate IDs or routes that collide after case folding before writing any files.
 
@@ -37,6 +37,6 @@ For an adapter supporting overloads, append a hyphen and the full lowercase SHA-
 
 Reject unknown schema versions, unknown fields, invalid types, unresolved snapshot paths and lines outside the source. Report the input file, line or record ID and reason. Skip unsupported source syntax with a diagnostic. Invalid normalized records fail generation before output changes.
 
-Keep generated reference Markdown under `src/content/docs/reference/<sdk>/<version>/`. Track generated relative paths in an ownership manifest. Before cleanup validate every path against the output root, reject symlinks and refuse to overwrite untracked files. Remove only obsolete files listed in the previous successful manifest. Replace the manifest after successful generation.
+Keep generated reference Markdown under `src/content/docs/reference/<sdk>/`. Track generated relative paths in an ownership manifest. Before cleanup validate every path against the output root, reject symlinks and refuse to overwrite untracked files. Remove only obsolete files listed in the previous successful manifest. Replace the manifest after successful generation.
 
 Contributors maintain guides under `src/content/docs/guides/`, editorial descriptions under `metadata/` and code samples under `examples/`. Join editorial data by exact ID during rendering. An editorial description may replace the displayed summary. Signatures, kinds, version and provenance always come from the snapshot. Reject unknown IDs and attempts to override these fields.

@@ -1,8 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
-import redirects from '../../../scripts/source-redirects.json';
-import SourceRedirect from '../../components/SourceRedirect.astro';
 import SourceViewer from '../../components/SourceViewer.vue';
 import { provenance } from '../../lib/generated-provenance.mjs';
 import { sources } from '../../lib/generated-source.mjs';
@@ -21,30 +19,25 @@ export async function getStaticPaths() {
     references.push({ first: Number(lines[1]), last: Number(lines[2] ?? lines[1]), href: `${base}/${id}/` });
     referencesByFile.set(key, references);
   }
-  const viewers = Object.keys(sources).map(key => {
+  return Object.keys(sources).map(key => {
     const [sdk, version, ...parts] = key.split('/');
     const path = parts.join('/');
-    const { references: inlineReferences, ...source } = provenance[key as keyof typeof provenance];
+    const { references: inlineReferences, slug, ...source } = provenance[key as keyof typeof provenance];
     const references = [
-      ...(referencesByFile.get(key) ?? []),
+      ...(referencesByFile.get(sdk + '/' + slug) ?? []),
       ...inlineReferences.map(ref => ({ ...ref, href: base + '/' + ref.href })),
     ];
     references.sort((a, b) => (a.last - a.first) - (b.last - b.first) || a.href.localeCompare(b.href));
-    return { params: { key }, props: { sdk, version, path, references, ...source } };
+    return { params: { key: sdk + '/' + slug }, props: { sdk, version, path, references, ...source } };
   });
-  const aliases = Object.entries(redirects).map(([key, redirect]) => ({ params: { key }, props: { redirect } }));
-  return [...viewers, ...aliases];
 }
 
 const props = Astro.props;
 ---
-{'redirect' in props ? <SourceRedirect {...props.redirect} /> : (
-  <StarlightPage frontmatter={{ title: props.path, tableOfContents: false, pagefind: false }}>
-    <p>{props.title} · {props.version} · <a href={props.upstream}>{props.artifact ? 'Release archive' : 'Pinned upstream source'}</a></p>
-    <p>{props.license} · <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/reference/' + props.sdk + '/' + props.version + '/'}>SDK reference and license notices</a></p>
-    <SourceViewer client:visible sdk={props.sdk} version={props.version} path={props.path} language={props.language as 'pawn' | 'cpp'} references={props.references} />
-  </StarlightPage>
-)}
+<StarlightPage frontmatter={{ title: props.path.split('/').at(-1) ?? props.path, tableOfContents: false, pagefind: false }}>
+  <p><a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/reference/' + props.sdk + '/'}>{props.title} SDK overview</a></p>
+  <SourceViewer client:visible sdk={props.sdk} version={props.version} path={props.path} language={props.language as 'pawn' | 'cpp'} references={props.references} />
+</StarlightPage>
 
 <style>
   :global(.main-pane:has(.source-viewer)) {

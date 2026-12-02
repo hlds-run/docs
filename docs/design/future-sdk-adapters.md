@@ -14,7 +14,7 @@ Record the release, full commit, original paths, hashes and per-file notices in 
 
 ## Extraction and routing
 
-Use the common `reference/<sdk>/<release>/<original-file>/<symbol>/` pattern and the same SDK, version and path keys for source viewing. Add scope to the documented identity contract before publishing C++ members. Preserve class qualifiers and overload parameter types when deriving IDs. An adapter must stop on unresolved collisions before generating any pages.
+Use the common `reference/<sdk>/<file-stem>/<symbol>/` pattern and `source/<sdk>/<file-stem>/` for source viewing. Add scope to the documented identity contract before publishing C++ members. Preserve class qualifiers and overload parameter types when deriving IDs. An adapter must stop on unresolved collisions before generating any pages.
 
 - **ReAPI** uses Pawn natives, tagged returns and parameters, constants, and callback contracts. Extend the AMXX adapter with fixtures for tags, defaults and the upstream include layout. Start with `RegisterHookChain` and a few top-level natives. Link the documented engine and game DLL requirements without flattening conditional declarations.
 - **ReHLDS** exposes C++ interfaces and hook-chain type aliases. Start with simple public interface declarations and preserve namespaces, owning classes, qualifiers and source lines. Treat template-based callbacks as aliases with their original syntax. Emit diagnostics for declarations outside the supported subset.

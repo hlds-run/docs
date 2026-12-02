@@ -7,7 +7,7 @@ Alice joins in slot 4 and you schedule a welcome message. She leaves before it r
 
 Save the engine-assigned `userid` instead of the slot. When the callback runs, use it to find the original connection. If that connection is gone, do nothing.
 
-This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to compile and load `delayed_welcome.sma`.
+This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to compile and load `delayed_welcome.sma`.
 
 ## Save the user ID, then find the player in the callback
 
@@ -43,10 +43,10 @@ public send_welcome(context[])
 }
 ~~~
 
-- [`plugin_init`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/plugin_init/) calls [`register_plugin`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin/). [`client_putinserver`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_user_userid/) and passes the positive ID, not the slot, to [`set_task`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/set_task/).
-- [`find_player_ex`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/FindPlayerFlags/#findplayer_matchuserid) searches for that connection, and [`FindPlayer_ExcludeBots`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/FindPlayerFlags/#findplayer_excludebots) limits the welcome to non-bot clients. A zero result means no match; otherwise [`client_print`](../../reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/client_print/) with [`print_chat`](../../reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/enum-L277/#print_chat) sends the message to the resolved slot.
+- [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [`client_putinserver`](../../reference/amxx/amxmodx/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) and passes the positive ID, not the slot, to [`set_task`](../../reference/amxx/amxmodx/set_task/).
+- [`find_player_ex`](../../reference/amxx/amxmodx/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_matchuserid) searches for that connection, and [`FindPlayer_ExcludeBots`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_excludebots) limits the welcome to non-bot clients. A zero result means no match; otherwise [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) sends the message to the resolved slot.
 
-The timer makes this easy to try without a database. Apply the same lookup to the result of [`SQL_ThreadQuery`](../../reference/amxx/1.10.0.5490/plugins/include/sqlx.inc/SQL_ThreadQuery/) before updating in-game state. The user ID identifies a connection, not a persistent account. See [Client slots, connections, and account identity](../../concepts/amxx-client-identity/).
+The timer makes this easy to try without a database. Apply the same lookup to the result of [`SQL_ThreadQuery`](../../reference/amxx/sqlx/SQL_ThreadQuery/) before updating in-game state. The user ID identifies a connection, not a persistent account. See [Client slots, connections, and account identity](../../concepts/amxx-client-identity/).
 
 ## Check with two clients
 

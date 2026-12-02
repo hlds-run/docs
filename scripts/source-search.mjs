@@ -1,5 +1,5 @@
 import { copyFile, readFile, rename } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeAttribute, escapeText } from 'entities';
 import * as pagefind from 'pagefind';
@@ -43,8 +43,8 @@ function sourceSearchIndex() {
                 const name = record.name.split('::').at(-1);
                 if (/^[a-z_]\w*$/i.test(name)) names.set(record.location.line, name);
               }
-              const title = `${basename(path)} · ${release.title} ${version}`;
-              const route = ['source', sdk, version, ...path.split('/')].map(encodeURIComponent).join('/');
+              const title = `${basename(path)} · ${release.title}`;
+              const route = ['source', sdk, basename(path, extname(path))].map(encodeURIComponent).join('/');
               const lines = [];
               for (const [offset, line] of source.split(/\r\n?|\n/).entries()) {
                 if (!line.trim()) continue;
