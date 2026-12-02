@@ -1,17 +1,16 @@
 ---
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
-import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
 import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
 import Search from './Search.astro';
 import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { pathname } = Astro.url;
-const { hasSidebar } = Astro.locals.starlightRoute;
 const currentSection = getDocsSection(pathname, base);
 ---
 
-<div class:list={['docs-header', { 'mobile-repository': !hasSidebar }]}>
+<div class="docs-header">
   <div class="title-wrapper"><SiteTitle /></div>
   <nav class="docs-sections print:hidden" aria-label="Documentation sections">
     {docsSections.map(section => {
@@ -25,9 +24,9 @@ const currentSection = getDocsSection(pathname, base);
     })}
   </nav>
   <div class="search-wrapper print:hidden"><Search /></div>
-  <div class:list={['header-controls', 'print:hidden', hasSidebar ? 'sl-hidden md:sl-flex' : 'sl-flex']}>
+  <div class="header-controls sl-hidden md:sl-flex print:hidden">
     <SocialIcons />
-    <div class="sl-hidden md:sl-flex"><ThemeSelect /></div>
+    <ThemeSelect />
   </div>
 </div>
 
@@ -86,8 +85,7 @@ const currentSection = getDocsSection(pathname, base);
 
   @media print {
     .docs-sections,
-    .search-wrapper,
-    .header-controls {
+    .search-wrapper {
       display: none;
     }
   }
@@ -100,22 +98,12 @@ const currentSection = getDocsSection(pathname, base);
       gap: 0.375rem var(--sl-nav-gap);
     }
 
-    .docs-header.mobile-repository {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      grid-template-areas: 'title search controls' 'sections sections sections';
-      column-gap: 0.5rem;
-    }
-
     .title-wrapper {
       grid-area: title;
     }
 
     .search-wrapper {
       grid-area: search;
-    }
-
-    .mobile-repository .header-controls {
-      grid-area: controls;
     }
 
     .docs-sections {

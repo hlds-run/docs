@@ -50,7 +50,6 @@ export default defineConfig({
 				Search: './src/components/Search.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				SiteTitle: './src/components/SiteTitle.astro',
-				SocialIcons: './src/components/RepositoryLink.astro',
 			},
 			plugins: [
 				sourceSearch(),
@@ -86,6 +85,7 @@ export default defineConfig({
 					codePaddingInline: '0.75rem',
 				},
 			},
+			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: docsSections.map(({ label, slug }) => ({
 				label,
 				items: [{ slug }, ...(slug === 'reference' ? [
