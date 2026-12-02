@@ -3,7 +3,7 @@ title: Find the entity under a player's crosshair
 description: Trace from a player's eyes with Fakemeta and distinguish an entity hit from a wall or a miss.
 ---
 
-Use this recipe when a map-inspection command needs the first selectable entity in front of a living player. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) with [Fakemeta](../../reference/amxx/1.10.0.5490/plugins/include/fakemeta.inc/). Set up a private test server using the [first plugin guide](../amxx-first-plugin/).
+Use this recipe when a map-inspection command needs the first selectable entity in front of a living player. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/) with [Fakemeta](../../reference/amxx/1.10.0.5490/plugins/include/fakemeta.inc/). Set up a private test server using the [first plugin guide](../../tutorials/amxx-first-plugin/).
 
 ## Trace from the player's eyes
 
@@ -92,6 +92,6 @@ public inspect_crosshair(id)
 
 ## Check on a test server
 
-[Compile and load the example](../amxx-first-plugin/#load-and-check-the-plugin). Aim at another player or solid door: expect a positive index and a classname. Aim at a world wall: expect no selectable entity, even if an entity is behind it. Aim down an unobstructed path longer than the range: expect no collision. Crouch and confirm the ray follows eye height. A dead or spectating player should see no result. Visible but non-solid entities are not necessarily traceable.
+[Compile and load the example](../../tutorials/amxx-first-plugin/#load-and-check-the-plugin). Aim at another player or solid door: expect a positive index and a classname. Aim at a world wall: expect no selectable entity, even if an entity is behind it. Aim down an unobstructed path longer than the range: expect no collision. Crouch and confirm the ray follows eye height. A dead or spectating player should see no result. Visible but non-solid entities are not necessarily traceable.
 
 The [AlliedModders question about the player's aim trace](https://forums.alliedmods.net/showthread.php?t=67429) motivates this example. [Issue #122](https://github.com/hlds-run/docs/issues/122) tracks the project recipe. The code is original, not copied from the forum.
