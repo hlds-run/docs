@@ -1,27 +1,24 @@
 import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
 import { symbolKinds } from '../scripts/symbol-kinds.mjs';
+import { getDocsSection } from './lib/docs-sections.mjs';
 
 type SidebarEntry = StarlightRouteData['sidebar'][number];
 type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 
 function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
-  return entries.map(entry => {
-    if (entry.type !== 'group' || entry.label !== 'API Reference') return entry;
-
-    const projects = entry.entries.flatMap(child =>
-      child.type === 'group' && child.label === 'Third-party AMX Mod X extensions' ? child.entries : [child]);
-    const group = (label: string, names: string[], collapsed: boolean): SidebarGroup => ({
-      type: 'group',
-      label,
-      entries: names.flatMap(name => projects.filter(project => project.type === 'group' && project.label === name)),
-      collapsed,
-      badge: undefined,
-    });
-    const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp'], false);
-    const native = group('Native plugins and SDKs · C/C++', ['Metamod', 'Valve Half-Life SDK', 'ReHLDS', 'ReGameDLL_CS'], true);
-    const grouped = new Set([...pawn.entries, ...native.entries]);
-    return { ...entry, entries: [...projects.filter(project => !grouped.has(project)), pawn, native] };
+  const projects = entries.flatMap(entry =>
+    entry.type === 'group' && entry.label === 'Third-party AMX Mod X extensions' ? entry.entries : [entry]);
+  const group = (label: string, names: string[], collapsed: boolean): SidebarGroup => ({
+    type: 'group',
+    label,
+    entries: names.flatMap(name => projects.filter(project => project.type === 'group' && project.label === name)),
+    collapsed,
+    badge: undefined,
   });
+  const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp'], false);
+  const native = group('Native plugins and SDKs · C/C++', ['Metamod', 'Valve Half-Life SDK', 'ReHLDS', 'ReGameDLL_CS'], true);
+  const grouped = new Set([...pawn.entries, ...native.entries]);
+  return [...projects.filter(project => !grouped.has(project)), pawn, native];
 }
 
 function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarEntry[] {
@@ -72,11 +69,28 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
 }
 
 export const onRequest = defineRouteMiddleware(({ locals, url }) => {
+  const route = locals.starlightRoute;
+  const base = import.meta.env.BASE_URL;
+  const section = getDocsSection(url.pathname, base);
+  const sectionGroup = route.sidebar.find((entry): entry is SidebarGroup =>
+    entry.type === 'group' && entry.label === section?.label);
+  const entries = sectionGroup?.entries ?? [];
+  const isReference = section?.slug === 'reference';
   const pathname = url.pathname.replace('/source/', '/reference/').replace(/\/$/, '');
-  const isReference = /\/reference(?:\/|$)/.test(pathname);
-  const { sidebar } = locals.starlightRoute;
-  // Group only the rendered reference sidebar, preserving Starlight's pagination order.
-  locals.starlightRoute.sidebar = showCurrentInclude(isReference ? groupReferenceProjects(sidebar) : sidebar, pathname);
+  route.sidebar = isReference ? showCurrentInclude(groupReferenceProjects(entries), pathname) : entries;
+  route.hasSidebar &&= entries.length > 0;
+
+  // Keep the original page order within each section.
+  const { prev, next } = route.pagination;
+  const crossesSection = (href: string) => {
+    const target = new URL(href, url);
+    const targetSection = target.origin === url.origin && getDocsSection(target.pathname, base);
+    return section && targetSection && targetSection !== section;
+  };
+  route.pagination = {
+    prev: prev && crossesSection(prev.href) ? undefined : prev,
+    next: next && crossesSection(next.href) ? undefined : next,
+  };
 
   // Reference pages are excluded from the view modes, but the plugin still offers
   // switcher links based on the page id. Drop them so they never point to a

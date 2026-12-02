@@ -1,0 +1,121 @@
+---
+import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
+import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+import Search from './Search.astro';
+import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const { pathname } = Astro.url;
+const currentSection = getDocsSection(pathname, base);
+---
+
+<div class="docs-header">
+  <div class="title-wrapper"><SiteTitle /></div>
+  <nav class="docs-sections print:hidden" aria-label="Documentation sections">
+    {docsSections.map(section => {
+      const href = `${base}/${section.slug}`;
+      const current = currentSection === section;
+      return (
+        <a href={`${href}/`} aria-current={current ? (pathname.replace(/\/$/, '') === href ? 'page' : 'location') : undefined}>
+          {section.label}
+        </a>
+      );
+    })}
+  </nav>
+  <div class="search-wrapper print:hidden"><Search /></div>
+  <div class="header-controls sl-hidden md:sl-flex print:hidden">
+    <SocialIcons />
+    <ThemeSelect />
+  </div>
+</div>
+
+<style>
+  .docs-header {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 2rem);
+    height: 100%;
+  }
+
+  .title-wrapper,
+  .search-wrapper {
+    min-width: 0;
+  }
+
+  .search-wrapper {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .header-controls {
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .docs-sections {
+    display: flex;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .docs-sections a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.375rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .docs-sections a:hover {
+    color: var(--sl-color-white);
+    background: var(--sl-color-gray-6);
+  }
+
+  .docs-sections a[aria-current] {
+    color: var(--sl-color-accent-high);
+    background: var(--sl-color-accent-low);
+  }
+
+  @media print {
+    .docs-sections,
+    .search-wrapper {
+      display: none;
+    }
+  }
+
+  @media screen and (max-width: 49.999rem) {
+    .docs-header {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'title search' 'sections sections';
+      grid-template-rows: calc(var(--docs-header-main-height) - 2 * var(--sl-nav-pad-y)) 1fr;
+      gap: 0.375rem var(--sl-nav-gap);
+    }
+
+    .title-wrapper {
+      --sl-nav-height: var(--docs-header-main-height);
+      grid-area: title;
+    }
+
+    .title-wrapper :global(.site-title span) {
+      text-overflow: ellipsis;
+    }
+
+    .search-wrapper {
+      grid-area: search;
+    }
+
+    .docs-sections {
+      grid-area: sections;
+      overflow-x: auto;
+      padding: 0.25rem;
+      margin-inline: -0.25rem;
+    }
+  }
+</style>
