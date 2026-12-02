@@ -42,7 +42,8 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   if (!site) return;
   const home = new URL(`${base}/`, site);
 
-  if (!isIndexableRoute(slug)) {
+  const indexable = isIndexableRoute(slug);
+  if (!indexable) {
     meta('robots', 'noindex, follow');
     const mode = /^(?:zen-mode|presentation-mode)(?:\/|$)/.exec(slug);
     if (mode) {
@@ -52,7 +53,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
       if (link?.attrs) link.attrs.href = canonical;
       og('og:url', canonical);
     }
-    return;
+    if (slug !== 'search') return;
   }
 
   const canonical = head.find(entry => entry.tag === 'link' && entry.attrs?.rel === 'canonical')?.attrs?.href;
@@ -84,7 +85,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
 
   setHead(head, 'title', {}, escapeText(headTitle));
   meta('description', description);
-  meta('robots', 'max-image-preview:large');
+  if (indexable) meta('robots', 'max-image-preview:large');
   og('og:description', description);
   og('og:type', article ? 'article' : 'website');
   if (lang === 'en') og('og:locale', 'en_US');
@@ -123,7 +124,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
     itemListElement: trail.map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item })),
   } : undefined;
   const page: WebPage = {
-    '@type': !article && slug ? 'CollectionPage' : 'WebPage', '@id': pageId, url: canonical,
+    '@type': slug === 'search' ? 'SearchResultsPage' : !article && slug ? 'CollectionPage' : 'WebPage', '@id': pageId, url: canonical,
     name: title, description, inLanguage: lang, isPartOf: { '@id': websiteId },
     breadcrumb: breadcrumbs && { '@id': breadcrumbId },
     mainEntity: article ? { '@id': articleId } : undefined,

@@ -3,12 +3,8 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import project from 'virtual:starlight/project-context';
 import '../styles/search.css';
 
-const manifests = import.meta.glob<{ sdk: string; title: string }>('../../sdk/*/*/manifest.json', {
-  eager: true,
-  import: 'default',
-});
-const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [sdk, title])).entries()]
-  .sort(([, a], [, b]) => a.localeCompare(b, 'en'));
+import SearchOptions from '../components/SearchOptions.astro';
+
 const stripTrailingSlash = project.trailingSlash === 'never';
 ---
 
@@ -31,29 +27,7 @@ const stripTrailingSlash = project.trailingSlash === 'never';
     ) : (
       <>
         <div id="starlight__search" class="search-page-results"></div>
-        <div class="search-page-toolbar" role="group" aria-label="Search options">
-          <label class="search-page-scope">
-            <span>Search in</span>
-            <select aria-label="Search in">
-              <option value="all">All documentation</option>
-              <option value="guides">Guides</option>
-              <optgroup label="API Reference">
-                <option value="api">All API Reference</option>
-                {projects.map(([sdk, title]) => <option value={`sdk/${sdk}`}>{title}</option>)}
-              </optgroup>
-            </select>
-          </label>
-          <button type="button" data-option="matchCase" title="Match uppercase and lowercase exactly" aria-pressed="false">
-            <span>Match case</span>
-          </button>
-          <button type="button" data-option="wholeWord" title="Match whole words or identifiers" aria-pressed="false">
-            <span>Whole word</span>
-          </button>
-          <button type="button" class="search-more" aria-controls="search-file-filters" aria-expanded="false">
-            File filters <span class="disclosure-arrow" aria-hidden="true"></span>
-          </button>
-          <button type="button" class="reset-filters" hidden>Reset filters</button>
-        </div>
+        <SearchOptions allowReset />
         <div class="search-file-filters" id="search-file-filters" hidden>
           <label>Files to include <input type="text" data-file-filter="includeFiles" placeholder="e.g. *.inc, engine/**" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
           <label>Files to exclude <input type="text" data-file-filter="excludeFiles" placeholder="e.g. **/amxmodx.inc" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
@@ -82,7 +56,7 @@ const stripTrailingSlash = project.trailingSlash === 'never';
   const root = document.querySelector<HTMLElement>('#starlight__search');
   const page = document.querySelector<HTMLElement>('.search-page');
   const examples = document.querySelector<HTMLElement>('.search-page .search-examples');
-  const controls = document.querySelector<HTMLElement>('.search-page-toolbar');
+  const controls = document.querySelector<HTMLElement>('.search-page .search-options');
   const fileFilters = document.querySelector<HTMLElement>('#search-file-filters');
 
   if (!import.meta.env.DEV && root && page && examples && controls && fileFilters) {
@@ -170,70 +144,6 @@ const stripTrailingSlash = project.trailingSlash === 'never';
     max-width: 60rem;
     color: var(--sl-color-gray-2);
   }
-  .disclosure-arrow {
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-inline: 0.2rem;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: translateY(-20%) rotate(45deg);
-  }
-  [aria-expanded='true'] .disclosure-arrow {
-    transform: translateY(20%) rotate(225deg);
-  }
-  .search-page :global(:focus-visible) {
-    outline: 2px solid var(--sl-color-text-accent);
-    outline-offset: 2px;
-  }
-  .search-page-toolbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .search-page-scope,
-  .search-page-toolbar button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: 2.75rem;
-    padding: 0.25rem 0.625rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.375rem;
-    background: var(--sl-color-black);
-    color: var(--sl-color-gray-2);
-    cursor: pointer;
-    font: inherit;
-    font-size: var(--sl-text-sm);
-  }
-  .search-page-toolbar [hidden] {
-    display: none;
-  }
-  .search-page-toolbar .reset-filters {
-    border-color: transparent;
-    color: var(--sl-color-text-accent);
-    text-decoration: underline;
-  }
-  .search-page-scope > span {
-    color: var(--sl-color-gray-3);
-  }
-  .search-page-scope select {
-    border: 0;
-    background: transparent;
-    color: var(--sl-color-text);
-    font: inherit;
-    cursor: pointer;
-  }
-  .search-page-toolbar button:hover,
-  .search-page-scope:hover {
-    border-color: var(--sl-color-accent);
-  }
-  .search-page-toolbar button[aria-pressed='true'],
-  .search-page-toolbar .search-more:is([aria-expanded='true'], [data-filtered]) {
-    border-color: var(--sl-color-accent);
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-accent-high);
-  }
   .search-page-results {
     --pagefind-ui-scale: 1;
     --pagefind-ui-primary: var(--sl-color-text);
@@ -244,6 +154,7 @@ const stripTrailingSlash = project.trailingSlash === 'never';
     --pagefind-ui-border-width: 1px;
     --pagefind-ui-tag: var(--sl-color-gray-5);
     --sl-search-cancel-space: 0rem;
+    --search-mobile-cancel-space: 0rem;
     min-inline-size: 0;
   }
   .search-page-results :global(.pagefind-ui__form) {
@@ -253,6 +164,14 @@ const stripTrailingSlash = project.trailingSlash === 'never';
   }
   .search-page-results :global(.pagefind-ui__search-input) {
     width: 100%;
+  }
+  .search-page-results :global(.pagefind-ui__search-clear) {
+    font-size: 0;
+    padding: 0;
+  }
+  .search-page-results :global(.pagefind-ui__search-clear)::after {
+    content: '×' / '';
+    font-size: 1.25rem;
   }
   .search-page-results :global(.pagefind-ui__drawer) {
     flex-flow: column nowrap;
@@ -293,20 +212,6 @@ const stripTrailingSlash = project.trailingSlash === 'never';
     }
     #search-file-hint {
       grid-column: 1 / -1;
-    }
-  }
-  @media (max-width: 40rem) {
-    .search-page-toolbar button {
-      flex: 1 1 auto;
-      justify-content: center;
-      padding-inline: 0.25rem;
-    }
-    .search-page-scope {
-      width: 100%;
-    }
-    .search-page-scope select {
-      flex: 1;
-      min-width: 0;
     }
   }
   .search-dev-warning {

@@ -1,15 +1,9 @@
 ---
 import DefaultSearch from '@astrojs/starlight/components/Search.astro';
-import { Icon } from '@astrojs/starlight/components';
+import SearchOptions from './SearchOptions.astro';
 import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
 import '../styles/search.css';
 
-const manifests = import.meta.glob<{ sdk: string; title: string }>('../../sdk/*/*/manifest.json', {
-  eager: true,
-  import: 'default',
-});
-const projects = [...new Map(Object.values(manifests).map(({ sdk, title }) => [sdk, title])).entries()]
-  .sort(([, a], [, b]) => a.localeCompare(b, 'en'));
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -26,28 +20,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </ul>
       <p class="search-hint" id="search-hint">You can also use double quotes to search for an exact term or phrase.</p>
     </div>
-    <div class="search-options" role="group" aria-label="Search options">
-      <div class="search-scope">
-        <Icon name="list-format" size="1.125rem" />
-        <select aria-label="Search in" title="Search in · All documentation">
-          <option value="all">All documentation</option>
-          <option value="guides">Guides</option>
-          <optgroup label="API Reference">
-            <option value="api">All API Reference</option>
-            {projects.map(([sdk, title]) => <option value={`sdk/${sdk}`}>{title}</option>)}
-          </optgroup>
-        </select>
-      </div>
-      <button type="button" data-option="matchCase" aria-label="Match case" title="Match uppercase and lowercase exactly" aria-pressed="false">
-        <span aria-hidden="true">Aa</span>
-      </button>
-      <button type="button" data-option="wholeWord" aria-label="Match whole word" title="Match whole words or identifiers" aria-pressed="false">
-        <span class="search-whole-word" aria-hidden="true">ab</span>
-      </button>
-      <button type="button" class="search-more" aria-label="File filters" title="Include or exclude files" aria-controls="search-file-filters" aria-expanded="false">
-        <span aria-hidden="true">…</span>
-      </button>
-    </div>
+    <SearchOptions />
     <div class="search-file-filters" id="search-file-filters" hidden>
       <label>Files to include <input type="text" data-file-filter="includeFiles" placeholder="e.g. *.inc, engine/**" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
       <label>Files to exclude <input type="text" data-file-filter="excludeFiles" placeholder="e.g. **/amxmodx.inc" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
@@ -86,81 +59,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     margin: 0.5rem 0 0;
     font-size: var(--sl-text-sm);
     text-align: end;
-  }
-  :global(#starlight__search .pagefind-ui__form:has(.search-options)) {
-    --search-option-size: 2rem;
-    --search-option-gap: 0.125rem;
-    --search-options-width: calc(4 * var(--search-option-size) + 3 * var(--search-option-gap));
-    --search-options-inset: 0.375rem;
-    --search-clear-size: 2rem;
-  }
-  :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-input) {
-    padding-inline-end: calc(var(--search-options-width) + var(--search-options-inset) + var(--search-clear-size));
-  }
-  :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-clear) {
-    inset-inline-end: calc(var(--sl-search-cancel-space) + var(--search-options-width) + var(--search-options-inset));
-    width: var(--search-clear-size);
-  }
-  :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-clear.pagefind-ui__suppressed) {
-    visibility: hidden;
-  }
-  .search-options {
-    position: absolute;
-    inset-block-start: calc((64px * var(--pagefind-ui-scale) - var(--search-option-size)) / 2);
-    inset-inline-end: calc(var(--sl-search-cancel-space) + var(--search-options-inset));
-    display: flex;
-    gap: var(--search-option-gap);
-  }
-  .search-scope {
-    position: relative;
-  }
-  .search-scope,
-  .search-options button {
-    display: grid;
-    place-items: center;
-    inline-size: var(--search-option-size);
-    block-size: var(--search-option-size);
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: 0.375rem;
-    background: transparent;
-    color: var(--sl-color-gray-2);
-    cursor: pointer;
-    font: 600 1rem/1 var(--__sl-font-mono);
-  }
-  .search-scope select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .search-options button:hover,
-  .search-scope:hover {
-    border-color: var(--sl-color-accent);
-  }
-  .search-options button:focus-visible,
-  .search-scope:has(select:focus-visible) {
-    outline: 2px solid var(--sl-color-accent);
-    outline-offset: -2px;
-  }
-  .search-options button[aria-pressed='true'],
-  .search-more:is([aria-expanded='true'], [data-filtered]),
-  :global(#starlight__search[data-search-scope]:not([data-search-scope='all'])) .search-scope {
-    border-color: var(--sl-color-accent);
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-accent-high);
-  }
-  @media (max-width: 39.99rem) {
-    :global(#starlight__search .pagefind-ui__form:has(.search-options)) {
-      --sl-search-cancel-space: 4rem;
-      --search-option-size: 1.625rem;
-      --search-clear-size: 1.625rem;
-    }
-    :global(#starlight__search .pagefind-ui__form:has(.search-options) .pagefind-ui__search-input) {
-      padding-inline-start: calc(44px * var(--pagefind-ui-scale));
-    }
   }
   @media (min-width: 50rem) {
     :global(site-search dialog) {
