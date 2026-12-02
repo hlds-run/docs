@@ -19,7 +19,6 @@ export type SearchElements = {
 
 export type SearchSetupOptions = {
   initial?: Partial<SearchState>;
-  mountControls?: boolean;
   mountExamples?: boolean;
   onChange?: (state: SearchState) => void;
   pageUrl?: (state: SearchState) => string;
@@ -160,7 +159,7 @@ export function setupSearch(root: HTMLElement, elements: SearchElements, options
     input?.setAttribute('aria-describedby', 'search-hint');
     for (const button of buttons) button.disabled = !input;
     const drawer = root.querySelector('.pagefind-ui__drawer');
-    if (drawer && options.mountControls && !mountedControls) {
+    if (drawer && !mountedControls) {
       drawer.before(controls, fileFilters);
       if (options.mountExamples) drawer.before(examples);
       mountedControls = true;

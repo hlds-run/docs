@@ -1,65 +1,14 @@
 ---
 import DefaultSearch from '@astrojs/starlight/components/Search.astro';
-import SearchOptions from './SearchOptions.astro';
+import DocsSearch from './DocsSearch.astro';
 import ViewModesSearch from 'starlight-view-modes/components/Search.astro';
-import '../styles/search.css';
-
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <DefaultSearch {...Astro.props} />
 <ViewModesSearch />
-{!import.meta.env.DEV && (
-  <template id="search-examples">
-    <div class="search-examples">
-      <p>Try a search</p>
-      <ul>
-        {['client_print', 'is_user_admin', 'plugin_init', 'show_motd'].map(query => (
-          <li><button type="button" data-query={query} disabled>{query}</button></li>
-        ))}
-      </ul>
-      <p class="search-hint" id="search-hint">You can also use double quotes to search for an exact term or phrase.</p>
-    </div>
-    <SearchOptions />
-    <div class="search-file-filters" id="search-file-filters" hidden>
-      <label>Files to include <input type="text" data-file-filter="includeFiles" placeholder="e.g. *.inc, engine/**" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
-      <label>Files to exclude <input type="text" data-file-filter="excludeFiles" placeholder="e.g. **/amxmodx.inc" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
-      <p id="search-file-hint">Separate names, paths, or glob patterns with commas.</p>
-    </div>
-    <p class="search-page-link"><a href={`${base}/search/`}>Open the full search page <span aria-hidden="true">↗</span></a></p>
-  </template>
-)}
-
-<script>
-  import { searchUrl, setupSearch } from '../lib/search-ui';
-
-  const root = document.querySelector('#starlight__search');
-  const template = document.querySelector<HTMLTemplateElement>('template#search-examples');
-  const examples = template?.content.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
-  const controls = template?.content.querySelector('.search-options')?.cloneNode(true) as HTMLElement | undefined;
-  const fileFilters = template?.content.querySelector('.search-file-filters')?.cloneNode(true) as HTMLElement | undefined;
-  const pageLink = template?.content.querySelector('.search-page-link')?.cloneNode(true) as HTMLElement | undefined;
-
-  if (root instanceof HTMLElement && examples && controls && fileFilters && pageLink) {
-    root.after(examples);
-    setupSearch(root, {
-      examples,
-      controls,
-      fileFilters,
-      pageLink,
-    }, {
-      mountControls: true,
-      pageUrl: state => searchUrl(import.meta.env.BASE_URL, state),
-    });
-  }
-</script>
+{!import.meta.env.DEV && <DocsSearch mode="modal" />}
 
 <style>
-  .search-page-link {
-    margin: 0.5rem 0 0;
-    font-size: var(--sl-text-sm);
-    text-align: end;
-  }
   @media (min-width: 50rem) {
     :global(site-search dialog) {
       max-width: 56rem;
