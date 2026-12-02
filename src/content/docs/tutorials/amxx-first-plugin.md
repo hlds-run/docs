@@ -1,6 +1,8 @@
 ---
 title: Your first AMX Mod X plugin
 discussion: docs/guides/amxx-first-plugin
+sidebar:
+  order: 1
 description: Compile a Pawn plugin and test a chat command on a GoldSrc server.
 ---
 
@@ -44,3 +46,5 @@ On Windows, use `amxxpc.exe announce_ready.sma` from the same directory. The [up
 4. Join the server and type `/ready` in chat. Your client should see **You are ready.**
 
 Use the [1.10.0.5490 API reference](../../reference/amxx/1.10.0.5490/) to look up other declarations and their original include lines.
+
+Next, [build a greeting command with one argument](../amxx-command-arguments/).
