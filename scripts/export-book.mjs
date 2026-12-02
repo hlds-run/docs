@@ -17,6 +17,7 @@ import rehypeParse from 'rehype-parse';
 import { unified } from 'unified';
 import { remove } from 'unist-util-remove';
 import { visit } from 'unist-util-visit';
+import { narrativeDocSections } from '../src/lib/docs-sections.mjs';
 
 const root = process.cwd();
 const dist = join(root, 'dist');
@@ -69,7 +70,7 @@ function isRedirect(html) {
 }
 
 function classify(route) {
-  if (route.startsWith('guides/')) return { part: 'guides', level: 2 };
+  if (narrativeDocSections.some(({ slug }) => route.startsWith(slug + '/'))) return { part: 'guides', level: 2 };
   if (route === 'reference/') return { part: 'reference', level: 2, kind: 'overview' };
   const match = route.match(/^reference\/([^/]+)\/([^/]+)\/(.*)$/);
   if (!match) fail('unrecognised reference route: ' + route);
@@ -80,7 +81,8 @@ function classify(route) {
 }
 
 function collectPages() {
-  const files = globSync('dist/{guides,reference}/**/index.html').sort();
+  const sections = [...narrativeDocSections.map(({ slug }) => slug), 'reference'];
+  const files = globSync('dist/{' + sections.join(',') + '}/**/index.html').sort();
   const pages = [];
   const redirects = [];
   for (const file of files) {
@@ -103,12 +105,11 @@ function collectPages() {
 }
 
 function expectedGuideRoutes() {
-  return new Set([
-    'guides/',
-    ...globSync('src/content/docs/guides/**/*.{md,mdx}').map(file => 'guides/' + file
-      .slice('src/content/docs/guides/'.length)
-      .replace(/\.(?:md|mdx)$/, '') + '/'),
-  ]);
+  return new Set(narrativeDocSections.flatMap(({ slug }) => {
+    const directory = 'src/content/docs/' + slug + '/';
+    return [slug + '/', ...globSync(directory + '**/*.{md,mdx}').map(file => slug + '/' + file
+      .slice(directory.length).replace(/\.(?:md|mdx)$/, '') + '/')];
+  }));
 }
 
 function expectedReferenceRoutes() {
@@ -155,9 +156,11 @@ function sortPages(a, b) {
 }
 
 function buildGuides(guides) {
-  const overview = guides.find(page => page.route === 'guides/');
-  if (!overview) fail('missing Guides overview');
-  return [overview, ...guides.filter(page => page !== overview).sort(sortPages)];
+  return narrativeDocSections.flatMap(({ slug, label }) => {
+    const overview = guides.find(page => page.route === slug + '/');
+    if (!overview) fail('missing ' + label + ' overview');
+    return [overview, ...guides.filter(page => page !== overview && page.route.startsWith(slug + '/')).sort(sortPages)];
+  });
 }
 
 function buildReference(reference) {
@@ -328,7 +331,7 @@ function moduleHeading(module) {
 
 function buildToc(guides, reference) {
   const items = [];
-  items.push('<div class="toc-part"><a href="#part-guides">Guides</a></div>');
+  items.push('<div class="toc-part"><a href="#part-guides">Tutorials, Guides, and Concepts</a></div>');
   items.push('<ul class="toc-list">' + guides.map(tocLink).join('') + '</ul>');
   items.push('<div class="toc-part"><a href="#part-reference">API Reference</a></div>');
   items.push('<ul class="toc-list">' + tocLink(reference.overview) + '</ul>');
@@ -352,7 +355,7 @@ function buildCover(pageCount, guideCount, referenceCount) {
     '<p class="cover-description">Guides and API reference for GoldSrc server plugins and extensions.</p>' +
     '<dl class="cover-meta">' +
     `<div><dt>Edition</dt><dd>${new Date().toISOString().slice(0, 10)}</dd></div>` +
-    `<div><dt>Contents</dt><dd>${pageCount.toLocaleString('en')} pages — ${guideCount} guides, ${referenceCount.toLocaleString('en')} API Reference pages</dd></div>` +
+    `<div><dt>Contents</dt><dd>${pageCount.toLocaleString('en')} pages — ${guideCount} learning and practical pages, ${referenceCount.toLocaleString('en')} API Reference pages</dd></div>` +
     `<div><dt>Online</dt><dd><a href="${escapeAttribute(site.href)}">${escapeText(site.href)}</a></dd></div>` +
     `<div><dt>PDF</dt><dd><a href="${escapeAttribute(pdfUrl)}">${escapeText(pdfUrl)}</a></dd></div>` +
     '</dl></section>';
@@ -440,7 +443,7 @@ const referencePages = [referenceTree.overview, ...referenceTree.releases.flatMa
 if (referencePages.length !== reference.length) fail('reference tree lost pages');
 const ordered = [...guidePages, ...referencePages];
 
-console.log(`Book export: ${ordered.length} pages (${guidePages.length} guides, ${referencePages.length} API Reference), ` +
+console.log(`Book export: ${ordered.length} pages (${guidePages.length} learning and practical pages, ${referencePages.length} API Reference), ` +
   `${redirects.length} redirects skipped`);
 
 const guideHtml = guidePages.map(page => renderContent(page, byRoute)).join('\n');
@@ -453,8 +456,8 @@ const referenceHtml = [referenceTree.overview, ...referenceTree.releases.flatMap
 ])].map(item => typeof item === 'string' ? item : renderContent(item, byRoute)).join('\n');
 const cover = buildCover(ordered.length, guidePages.length, referencePages.length);
 const toc = buildToc(guidePages, referenceTree);
-const guidesSection = buildPart('part-guides', 'Part I', 'Guides',
-  'Step-by-step introductions to building and running plugins with AMX Mod X and Metamod.') + guideHtml;
+const guidesSection = buildPart('part-guides', 'Part I', 'Tutorials, Guides, and Concepts',
+  'Learn the basics, complete a task, and understand how GoldSrc server plugins work.') + guideHtml;
 const referenceSection = buildPart('part-reference', 'Part II', 'API Reference',
   'Pinned SDK declarations grouped by source file.') + referenceHtml;
 const html = documentHtml(cover, toc, guidesSection, referenceSection);
