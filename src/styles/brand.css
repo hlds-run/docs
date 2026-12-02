@@ -50,9 +50,9 @@
 }
 
 .sidebar-content .top-level > li:has([data-file-overview]) + li {
-  margin-block-start: 1rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--sl-color-hairline);
+  margin-block-start: 1.25rem;
+  padding-block-start: 0.875rem;
+  border-block-start: 2px solid var(--sl-color-gray-4);
 }
 .sidebar-content :is(a, summary):focus-visible {
   outline: 2px solid var(--sl-color-text-accent);

@@ -8,6 +8,18 @@ type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
   const projects = entries.flatMap(entry =>
     entry.type === 'group' && entry.label === 'Third-party AMX Mod X extensions' ? entry.entries : [entry]);
+  function flattenVersion(project: SidebarEntry): SidebarEntry {
+    if (project.type !== 'group' || project.entries.length !== 1) return project;
+    const version = project.entries[0];
+    if (version.type !== 'group') return project;
+    const overview = version.entries.find(child => child.type === 'link' && /\/reference\/[^/]+\/[^/]+\/?$/.test(child.href));
+    if (!overview) return project;
+    return {
+      ...project,
+      entries: version.entries.map(child => child === overview ? { ...child, label: 'SDK overview' } : child),
+    };
+  }
+
   const group = (label: string, names: string[], collapsed: boolean): SidebarGroup => ({
     type: 'group',
     label,
@@ -18,7 +30,10 @@ function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
   const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp'], false);
   const native = group('Native plugins and SDKs · C/C++', ['Metamod', 'Valve Half-Life SDK', 'ReHLDS', 'ReGameDLL_CS'], true);
   const grouped = new Set([...pawn.entries, ...native.entries]);
-  return [...projects.filter(project => !grouped.has(project)), pawn, native];
+  return [
+    ...projects.filter(project => !grouped.has(project)),
+    ...[pawn, native].map(group => ({ ...group, entries: group.entries.map(flattenVersion) })),
+  ];
 }
 
 function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarEntry[] {
@@ -68,7 +83,8 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
 
   const navigation = catalog(entries);
   if (!currentInclude) return navigation;
-  return [currentInclude, { type: 'group', label: 'Browse API', collapsed: true, entries: navigation, badge: undefined }];
+  return [currentInclude, { type: 'group', label: 'API Reference', collapsed: true, entries: navigation.map(entry =>
+    entry.type === 'link' && /\/reference\/?$/.test(entry.href) ? { ...entry, label: 'All SDKs' } : entry), badge: undefined }];
 }
 
 export const onRequest = defineRouteMiddleware(({ locals, url }) => {
