@@ -5,7 +5,7 @@ description: Release a per-player menu on selection, cancellation, timeout, repl
 
 Use this recipe when opening a menu allocates a new resource, for example when its choices depend on that player's current state. Closing a menu and releasing its handle are different. Do not apply a per-view cleanup pattern to a single static menu that you reuse across players.
 
-This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use [Your first AMX Mod X plugin](../amxx-first-plugin/) to set up a private test server.
+This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/1.10.0.5490/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to set up a private test server.
 
 ## Give each displayed menu one owner
 
@@ -104,7 +104,7 @@ The 20-second input deadline changes how the next selection is handled. The 21-s
 
 ## Check the cleanup paths
 
-[Compile and load the example](../amxx-first-plugin/#load-and-check-the-plugin). These are expected results:
+[Compile and load the example](../../tutorials/amxx-first-plugin/#load-and-check-the-plugin). These are expected results:
 
 | Try this | Expected result |
 | --- | --- |
