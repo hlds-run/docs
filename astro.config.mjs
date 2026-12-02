@@ -11,12 +11,14 @@ import starlight from '@astrojs/starlight';
 import starlightLlmActions from 'starlight-llm-actions';
 import starlightViewModes from 'starlight-view-modes';
 import { getRouteSlug, isIndexableRoute } from './src/lib/seo-routes.mjs';
+import { docsSections } from './src/lib/docs-sections.mjs';
 
 const base = '/docs';
 const projects = [...new Map(sdkReleases().map(release => [release.sdk, release])).values()];
 const projectSidebar = project => ({
   label: project.title,
-  items: [{ autogenerate: { directory: `reference/${project.sdk}` } }],
+  collapsed: true,
+  items: [{ autogenerate: { directory: `reference/${project.sdk}`, collapsed: true } }],
 });
 const thirdParty = projects.filter(project => project.category === 'third-party').sort((a, b) => b.title.localeCompare(a.title, 'en'));
 
@@ -38,6 +40,7 @@ export default defineConfig({
 			customCss: ['./src/styles/brand.css'],
 			components: {
 				Footer: './src/components/Footer.astro',
+				Header: './src/components/Header.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
 				PageTitle: './src/components/PageTitle.astro',
 				Search: './src/components/Search.astro',
@@ -78,14 +81,13 @@ export default defineConfig({
 				},
 			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
-			sidebar: [
-				{ label: 'Guides', items: [{ slug: 'guides' }, { autogenerate: { directory: 'guides' } }] },
-				{ label: 'API Reference', items: [
-          { slug: 'reference' },
-          ...projects.filter(project => project.category !== 'third-party').map(projectSidebar),
-          ...(thirdParty.length ? [{ label: 'Third-party AMX Mod X extensions', items: thirdParty.map(projectSidebar) }] : []),
-        ] },
-			],
+			sidebar: docsSections.map(({ label, slug }) => ({
+				label,
+				items: [{ slug }, ...(slug === 'reference' ? [
+					...projects.filter(project => project.category !== 'third-party').map(projectSidebar),
+					...(thirdParty.length ? [{ label: 'Third-party AMX Mod X extensions', items: thirdParty.map(projectSidebar) }] : []),
+				] : [{ autogenerate: { directory: slug } }])],
+			})),
 		}),
 	],
 });

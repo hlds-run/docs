@@ -115,6 +115,15 @@
 }
 
 @media screen and (max-width: 49.999rem) {
+  :root {
+    --docs-header-main-height: 3.5rem;
+    --sl-nav-height: calc(var(--docs-header-main-height) + 2.5rem);
+  }
+
+  .sl-menu-button {
+    top: calc((var(--docs-header-main-height) - var(--sl-menu-button-size)) / 2);
+  }
+
   .sl-markdown-content .expressive-code {
     margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem));
     max-width: calc(100% + 2 * var(--sl-content-pad-x, 1rem));
