@@ -52,6 +52,7 @@ const stripTrailingSlash = project.trailingSlash === 'never';
           <button type="button" class="search-more" aria-controls="search-file-filters" aria-expanded="false">
             File filters <span class="disclosure-arrow" aria-hidden="true"></span>
           </button>
+          <button type="button" class="reset-filters" hidden>Reset filters</button>
         </div>
         <div class="search-file-filters" id="search-file-filters" hidden>
           <label>Files to include <input type="text" data-file-filter="includeFiles" placeholder="e.g. *.inc, engine/**" autocomplete="off" spellcheck="false" aria-describedby="search-file-hint" /></label>
@@ -118,11 +119,18 @@ const stripTrailingSlash = project.trailingSlash === 'never';
     });
 
     let restoring = true;
-    setupSearch(root, { examples, controls, fileFilters }, {
+    const reset = controls.querySelector<HTMLButtonElement>('.reset-filters')!;
+    const showReset = (state: SearchState) => {
+      reset.hidden = !(state.scope !== 'all' || state.matchCase || state.wholeWord ||
+        state.includeFiles || state.excludeFiles || state.kinds.length);
+    };
+    showReset(initial);
+    const search = setupSearch(root, { examples, controls, fileFilters }, {
       initial,
       mountControls: true,
       mountExamples: true,
       onChange: state => {
+        showReset(state);
         if (restoring) return;
         const url = new URL(location.href);
         url.search = searchParams(state).toString();
@@ -133,6 +141,12 @@ const stripTrailingSlash = project.trailingSlash === 'never';
     if (initial.kinds.length) ui.triggerFilters({ kind: initial.kinds });
     if (initial.query) setSearchQuery(root, initial.query);
     restoring = false;
+
+    reset.addEventListener('click', () => {
+      ui.triggerFilters({});
+      search.resetFilters();
+      root.querySelector<HTMLInputElement>('.pagefind-ui__search-input')?.focus();
+    });
 
     window.addEventListener('keydown', event => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -191,6 +205,14 @@ const stripTrailingSlash = project.trailingSlash === 'never';
     cursor: pointer;
     font: inherit;
     font-size: var(--sl-text-sm);
+  }
+  .search-page-toolbar [hidden] {
+    display: none;
+  }
+  .search-page-toolbar .reset-filters {
+    border-color: transparent;
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
   }
   .search-page-scope > span {
     color: var(--sl-color-gray-3);

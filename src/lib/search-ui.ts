@@ -332,6 +332,14 @@ export function setupSearch(root: HTMLElement, elements: SearchElements, options
   ready = true;
 
   return {
+    resetFilters() {
+      selectedKinds.clear();
+      applySearchState(root, controls, fileFilters, {
+        scope: 'all', matchCase: false, wholeWord: false, includeFiles: '', excludeFiles: '',
+      });
+      refreshSearch();
+      notify();
+    },
     state: read,
     refreshSearch,
     setQuery: (term: string) => setSearchQuery(root, term),
