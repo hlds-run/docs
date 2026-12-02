@@ -41,8 +41,10 @@ export default defineConfig({
 				alt: 'HLDS.run',
 			},
 			favicon: '/favicon.png',
+			editLink: { baseUrl: 'https://github.com/hlds-run/docs/edit/main/' },
 			customCss: ['./src/styles/brand.css'],
 			components: {
+				EditLink: './src/components/EditLink.astro',
 				Footer: './src/components/Footer.astro',
 				Header: './src/components/Header.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
