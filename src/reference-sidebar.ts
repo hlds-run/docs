@@ -51,21 +51,24 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
         ? String(child.attrs['data-symbol-kind'] ?? '') : '');
       const sections = Object.entries(symbolKinds).flatMap(([kind, { heading }]): SidebarGroup[] => {
         const entries = entriesByKind[kind];
-        return entries?.length ? [{ type: 'group', label: heading, entries, collapsed: true, badge: undefined }] : [];
+        return entries?.length ? [{ type: 'group', label: heading, entries, collapsed: !entries.some(child => child.type === 'link' && child.isCurrent), badge: undefined }] : [];
       });
       if (sections.length && !entry.entries.some(child => child.type === 'link' && child.isCurrent && child !== overview)) {
         sections[0].collapsed = false;
       }
 
       // Surface the current include above the catalog so its symbols have only two levels of nesting.
-      currentInclude = { ...entry, label: overview.label, collapsed: false, entries: [...(entriesByKind[''] ?? []), ...sections] };
+      const fileOverview = { ...overview, label: 'File overview', attrs: { ...overview.attrs, 'data-file-overview': '' } };
+      const otherLinks = (entriesByKind[''] ?? []).filter(child => child !== overview);
+      currentInclude = { ...entry, label: overview.label, collapsed: false, entries: [fileOverview, ...otherLinks, ...sections] };
       // Keep the overview available when browsing other includes in the catalog.
       return [{ ...overview, isCurrent: false }];
     });
   }
 
   const navigation = catalog(entries);
-  return currentInclude ? [currentInclude, ...navigation] : navigation;
+  if (!currentInclude) return navigation;
+  return [currentInclude, { type: 'group', label: 'Browse API', collapsed: true, entries: navigation, badge: undefined }];
 }
 
 export const onRequest = defineRouteMiddleware(({ locals, url }) => {
