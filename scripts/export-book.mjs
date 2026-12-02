@@ -253,7 +253,7 @@ function renderContent(page, byRoute) {
     'script, link, style, noscript, iframe, template, [data-pagefind-filter], .copy, .sl-anchor-link, .sr-only',
     node,
   )));
-  remove(content, node => node.type === 'element' && node.tagName === 'p' && !select('img, pre, table', node) &&
+  remove(content, node => node.type === 'element' && node.tagName === 'p' && !node.properties?.id && !select('img, pre, table, [id]', node) &&
     !toString(node).trim());
 
   // Print every Tabs panel in order instead of leaving only the active one.
