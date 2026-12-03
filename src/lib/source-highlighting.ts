@@ -1,5 +1,5 @@
 import { HighlightStyle, StreamLanguage, foldService, syntaxHighlighting } from '@codemirror/language';
-import { StateField } from '@codemirror/state';
+import { StateField, type Text } from '@codemirror/state';
 import { highlightCode, tagHighlighter, Tag, tags } from '@lezer/highlight';
 
 const docTag = /^\s*(?:\/\*\*\s*|\*+\s*)?(@[a-z][\w-]*)/i;
@@ -81,34 +81,34 @@ const pawn = StreamLanguage.define({
   },
 });
 
-const pawnFoldRanges = StateField.define({
-  create({ doc }) {
-    const ranges = new Map<number, { from: number; to: number }>();
-    const braces: number[] = [];
-    function addFold(from: number, to: number) {
-      const line = doc.lineAt(from - 1);
-      if (to <= line.to || (ranges.get(line.from)?.to ?? -1) >= to) return;
-      ranges.set(line.from, { from, to });
+function findPawnFoldRanges(doc: Text) {
+  const ranges = new Map<number, { from: number; to: number }>();
+  const braces: number[] = [];
+  function addFold(from: number, to: number) {
+    const line = doc.lineAt(from - 1);
+    if (to <= line.to || (ranges.get(line.from)?.to ?? -1) >= to) return;
+    ranges.set(line.from, { from, to });
+  }
+  for (const match of doc.toString().matchAll(pawnStructure)) {
+    const [token] = match;
+    const start = match.index;
+    if (token === '{') {
+      braces.push(start);
+    } else if (token === '}') {
+      const opener = braces.pop();
+      if (opener !== undefined) addFold(opener + 1, start);
+    } else if (token.startsWith('/*') && token.endsWith('*/')) {
+      const openingLength = token.startsWith('/**') ? 3 : 2;
+      addFold(start + openingLength, start + token.length - 2);
     }
-    for (const match of doc.toString().matchAll(pawnStructure)) {
-      const [token] = match;
-      const start = match.index;
-      if (token === '{') {
-        braces.push(start);
-      } else if (token === '}') {
-        const opener = braces.pop();
-        if (opener !== undefined) addFold(opener + 1, start);
-      } else if (token.startsWith('/*') && token.endsWith('*/')) {
-        const openingLength = token.startsWith('/**') ? 3 : 2;
-        addFold(start + openingLength, start + token.length - 2);
-      }
-    }
-    return ranges;
-  },
-  // The source and snippet views are read-only.
-  update: ranges => ranges,
-});
+  }
+  return ranges;
+}
 
+const pawnFoldRanges = StateField.define({
+  create: state => findPawnFoldRanges(state.doc),
+  update: (ranges, transaction) => transaction.docChanged ? findPawnFoldRanges(transaction.newDoc) : ranges,
+});
 const colorRules = [
   { tag: tags.comment, color: 'light-dark(#59636e, #a0a8b3)' },
   { tag: [tags.keyword, tags.operatorKeyword, tags.meta, tags.processingInstruction], color: 'light-dark(#a3122c, #ff8b87)' },
