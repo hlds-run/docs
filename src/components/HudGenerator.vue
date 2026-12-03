@@ -4,7 +4,7 @@ import HudTimeline from './HudTimeline.vue';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
 import {
   bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, maxHudLayers,
-  maxHudShareLength, newMessage, normalizeHudDraft, normalizeHudInterval, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
+  hudOverlapKind, maxHudShareLength, newMessage, normalizeHudDraft, normalizeHudInterval, normalizeMessage, previewDuration, previewEnd, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
 } from '../lib/hud-generator.mjs';
 
 const presets = [
@@ -13,6 +13,10 @@ const presets = [
   { label: 'Warning', type: 'dhud', text: 'Check the objective', centerX: true, y: .32, color: '#ff9468', effect: 1, hold: 2 },
   { label: 'Typewriter notice', type: 'hud', text: 'Match starting soon…', x: .04, y: .67, color: '#e1ffbf', effect: 2, hold: 2.5, fadeIn: .036, fx: .15 },
 ];
+const docsBase = import.meta.env.BASE_URL.replace(/\/$/, '');
+const formatDocs = `${docsBase}/concepts/amxx-pawn-format-strings/`;
+const hudColorDocs = `${docsBase}/reference/amxx/amxmodx/set_hudmessage/`;
+const scheduleDocs = `${docsBase}/reference/amxx/amxmisc/set_task_ex/`;
 const presetChoice = ref(-1);
 const spatialPairs = ref([]);
 const checks = ref(null);
@@ -25,6 +29,10 @@ const resolution = ref('1024');
 const zoom = ref(1);
 const showGrid = ref(false);
 const gridStep = ref(.01);
+const gridStepLabel = computed(() => gridStep.value.toFixed(gridStep.value === .025 ? 3 : 2));
+function cycleGridStep() {
+  gridStep.value = gridSteps[(gridSteps.indexOf(gridStep.value) + 1) % gridSteps.length];
+}
 const stretch = ref(false);
 const fullPlugin = ref(false);
 const broadcast = ref(false);
@@ -110,24 +118,27 @@ const previewLayers = computed(() => previewOnly.value && previewScope.value ===
   ? rendered.value.filter(item => item.id === selected.value) : rendered.value);
 const projectDuration = computed(() => Math.max(0, ...normalizedLayers.value
   .filter(item => item.text.trim() && (!previewOnly.value || previewScope.value !== 'selected' || item.id === selected.value))
-  .map(previewDuration)));
+  .map(previewEnd)));
+const requiresFullExport = computed(() => normalizedLayers.value.some(item =>
+  item.delay > 0 && item.text.trim() && (scope.value !== 'selected' || item.id === selected.value)));
+watch(requiresFullExport, required => { if (required) fullPlugin.value = true; }, { flush: 'sync' });
 const code = computed(() => generatePawn(messages.value, {
   full: fullPlugin.value, broadcast: broadcast.value, trigger: trigger.value, interval: interval.value,
   selectedId: scope.value === 'selected' ? selected.value ?? -1 : undefined,
 }));
 const overlapPairs = computed(() => {
-  const layers = new Map(normalizedLayers.value.map((item, index) => [item.id, {
-    index, start: item.effect === 2 ? item.fadeIn : 0, end: previewDuration(item),
-  }]));
+  const layers = new Map(normalizedLayers.value.map((item, index) => [item.id, { item, index }]));
   return spatialPairs.value.flatMap(([id, otherId]) => {
     const a = layers.get(id), b = layers.get(otherId);
-    if (!a || !b || Math.max(a.start, b.start) >= Math.min(a.end, b.end)) return [];
-    return [{ id, otherId, first: a.index + 1, second: b.index + 1 }];
+    if (!a || !b) return [];
+    const kind = hudOverlapKind(a.item, b.item);
+    return kind ? [{ id, otherId, first: a.index + 1, second: b.index + 1, kind }] : [];
   });
 });
+const holdOverlaps = computed(() => overlapPairs.value.filter(pair => pair.kind === 'hold'));
 const overlapLabels = computed(() => {
   const numbers = {};
-  for (const { id, otherId, first, second } of overlapPairs.value) {
+  for (const { id, otherId, first, second } of holdOverlaps.value) {
     (numbers[id] ??= []).push(second);
     (numbers[otherId] ??= []).push(first);
   }
@@ -159,8 +170,10 @@ const diagnostics = computed(() => {
   const classic = present.filter(({ item }) => item.type === 'hud').length;
   if (classic > 4) issues.push('Only four classic HUD channels can be visible together.');
   if (present.length - classic > 8) issues.push('The game only stacks eight DHUD messages at a time.');
-  return [...issues, ...overlapPairs.value.map(({ first, second }) =>
-    `Messages ${first} and ${second} may overlap in this preview.`)];
+  return [
+    ...issues,
+    ...holdOverlaps.value.map(({ first, second }) => `Messages ${first} and ${second} overlap while both are fully visible.`),
+  ];
 });
 
 function measureOverlaps() {
@@ -205,7 +218,7 @@ function applyDraft(draft) {
   showGrid.value = clean.showGrid;
   gridStep.value = clean.gridStep;
   stretch.value = clean.stretch;
-  fullPlugin.value = clean.fullPlugin;
+  fullPlugin.value = clean.fullPlugin || clean.messages.some(item => item.delay > 0 && item.text.trim());
   broadcast.value = clean.broadcast;
   scope.value = clean.scope;
   trigger.value = clean.trigger ?? 'command';
@@ -470,13 +483,16 @@ function scrubTimeline(value) {
   elapsed.value = Math.max(0, value);
 }
 function changeTimeline(id, key, value) {
+  changeTimelinePhases(id, { [key]: value });
+}
+function changeTimelinePhases(id, updates) {
   const layer = messages.value.find(item => item.id === id);
   if (!layer) return;
   selected.value = id;
   cancelAnimationFrame(request);
   playing.value = false;
   editingTimeline = true;
-  layer[key] = value;
+  Object.assign(layer, updates);
   editingTimeline = false;
 }
 function commitAlpha(event, key) {
@@ -486,6 +502,9 @@ function commitAlpha(event, key) {
   const value = Math.round(bounded(field.valueAsNumber, 0, 255, layer[key]));
   layer[key] = value;
   field.value = String(value);
+}
+function cyclePlaybackRate() {
+  playbackRate.value = playbackRate.value === 1 ? .5 : playbackRate.value === .5 ? .25 : 1;
 }
 function play() {
   if (playing.value) {
@@ -740,12 +759,10 @@ function download() {
             <select v-model="previewScope" @change="stop"><option value="selected">Selected only</option><option value="all">All layers</option></select>
           </label>
           <label class="hud-check"><input v-model="editPreviewPositions" type="checkbox" @change="stop" /> Edit positions</label>
-          <label v-if="editPreviewPositions">Grid step
-            <select v-model.number="gridStep"><option v-for="step in gridSteps" :key="step" :value="step">{{ step.toFixed(step === .025 ? 3 : 2) }}</option></select>
-          </label>
-          <label>Playback speed
-            <select v-model.number="playbackRate"><option :value=".25">0.25×</option><option :value=".5">0.5×</option><option :value="1">1×</option></select>
-          </label>
+          <button v-if="editPreviewPositions" type="button" class="hud-grid-step"
+            :aria-label="`Grid step ${gridStepLabel}. Click to cycle sizes.`" @click="cycleGridStep">Grid step · {{ gridStepLabel }}</button>
+          <button type="button" class="hud-speed-button" :aria-label="`Playback speed: ${playbackRate}×. Click to change.`"
+            title="Change playback speed" @click="cyclePlaybackRate">{{ playbackRate }}×</button>
           <label class="hud-check"><input v-model="loopPlayback" type="checkbox" /> Loop</label>
           <button type="button" class="hud-primary" :disabled="!projectDuration" @click="play">{{ playing ? 'Pause' : 'Play effects' }}</button>
           <button v-if="elapsed !== null" type="button" @click="stop">Show static</button>
@@ -773,17 +790,10 @@ function download() {
             </select>
           </label>
           <label class="hud-check"><input v-model="showGrid" type="checkbox" /> Grid &amp; snap</label>
-          <label v-if="showGrid">Grid step
-            <select v-model.number="gridStep"><option v-for="step in gridSteps" :key="step" :value="step">{{ step.toFixed(step === .025 ? 3 : 2) }}</option></select>
-          </label>
+          <button v-if="showGrid" type="button" class="hud-grid-step"
+            :aria-label="`Grid step ${gridStepLabel}. Click to cycle sizes.`" @click="cycleGridStep">Grid step · {{ gridStepLabel }}</button>
           <label v-if="screen.stretched" class="hud-check"><input v-model="stretch" type="checkbox" /> Stretch 4:3 to 16:9</label>
           <span v-if="stretched" class="hud-aspect-info">Source 4:3 → display 16:9</span>
-        </div>
-        <div v-if="!previewOnly && overlapPairs.length" class="hud-overlap-banner">
-          <span role="status"><span aria-hidden="true">⚠</span>
-            {{ overlapPairs.length }} possible {{ overlapPairs.length === 1 ? 'overlap' : 'overlaps' }} in preview
-          </span>
-          <button type="button" @click="openChecks">See affected messages</button>
         </div>
         <div class="hud-scroll" tabindex="0" aria-label="Scrollable preview">
           <div ref="preview" class="hud-screen" :class="{ 'has-grid': gridActive, 'is-wide-stretch': stretched }" :style="{ ...stageFont }">
@@ -812,7 +822,7 @@ function download() {
         <HudTimeline v-show="!previewOnly" :playhead="elapsed ?? 0" :project-duration="projectDuration"
           :layers="normalizedLayers" :selected-id="selected" :overlap-labels="overlapLabels"
           :can-duplicate="messages.length < maxHudLayers"
-          @seek="scrubTimeline" @select-layer="selected = $event" @change-phase="changeTimeline"
+          @seek="scrubTimeline" @select-layer="selected = $event" @change-phase="changeTimeline" @change-phases="changeTimelinePhases"
           @duplicate-layer="add($event.type, $event)" @remove-layer="requestConfirmation({kind:'delete', id:$event.id, index:$event.index}, $event.event)">
           <template #layers>
             <div class="hud-layer-strip">
@@ -841,13 +851,8 @@ function download() {
                 <path :d="playing ? 'M4 3h3v10H4zm5 0h3v10H9z' : 'M3 2l11 6-11 6z'" />
               </svg>
             </button>
-            <label class="hud-playback-speed">
-              <output aria-hidden="true">{{ playbackRate }}×</output>
-              <input aria-label="Playback speed" type="range" min="0" max="2" step="1"
-                :value="playbackRate === 1 ? 2 : playbackRate === .5 ? 1 : 0"
-                :aria-valuetext="playbackRate + '×'"
-                @input="playbackRate = [.25, .5, 1][Number($event.currentTarget.value)] ?? 1" />
-            </label>
+            <button type="button" class="hud-speed-button" :aria-label="`Playback speed: ${playbackRate}×. Click to change.`"
+              title="Change playback speed" @click="cyclePlaybackRate">{{ playbackRate }}×</button>
             <label class="hud-check"><input v-model="loopPlayback" type="checkbox" /> Loop</label>
             <button v-if="elapsed !== null" type="button" @click="stop">Edit layout</button>
           </div>
@@ -875,21 +880,30 @@ function download() {
               <label v-if="current.type === 'hud' && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
             </div>
             <details v-if="current.type === 'hud'" class="hud-advanced">
-              <summary>Advanced HUD color</summary>
+              <summary>Classic HUD alpha bytes</summary>
               <div class="hud-form-grid">
                 <label>Primary alpha byte <input :value="current.alpha1" type="number" inputmode="numeric" min="0" max="255" step="1" @change="commitAlpha($event, 'alpha1')" /></label>
                 <label>Secondary alpha byte <input :value="current.alpha2" type="number" inputmode="numeric" min="0" max="255" step="1" @change="commitAlpha($event, 'alpha2')" /></label>
               </div>
-              <p>Both fields accept whole numbers from 0 to 255. These are raw AMX Mod X values. The reference renderer does not use them for opacity, so they are sent in Pawn but not simulated here.</p>
+              <p>Leave both at 0 unless you are testing a specific game client. Primary alpha travels with the main text color; secondary alpha travels with the flicker or reveal color. Both are raw bytes (0–255) exported through <a :href="hudColorDocs"><code>set_hudmessage</code></a>. The reference GoldSrc renderer blends RGB only, so changing these bytes does not make the text transparent here. Use Fade in and Fade out for the visible transitions.</p>
             </details>
           </div>
           <p class="hud-layer-limit">In game: four HUD channels or eight stacked DHUD messages. You can arrange more layers here.</p>
         </details>
+        <div v-if="!previewOnly && holdOverlaps.length" class="hud-overlap-banner">
+          <span role="status"><span aria-hidden="true">⚠</span>
+            {{ holdOverlaps.length }} possible {{ holdOverlaps.length === 1 ? 'overlap' : 'overlaps' }} in preview
+          </span>
+          <button type="button" @click="openChecks">See affected messages</button>
+        </div>
         <details v-show="!previewOnly" ref="checks" class="hud-diagnostics">
           <summary>Project checks <span class="hud-count">{{ diagnostics.length }}</span></summary>
           <ul v-if="diagnostics.length"><li v-for="issue in diagnostics" :key="issue">{{ issue }}</li></ul>
           <p v-else>No channel, text or preview overlap warnings.</p>
-          <p>Overlap checks use browser text bounds and assume the messages start together. They are advisory, not a GoldSrc render check.</p>
+          <p v-for="{first, second} in overlapPairs.filter(pair => pair.kind === 'transition')" :key="`${first}:${second}`" class="hud-transition-note">
+            Info: Messages {{ first }} and {{ second }} only overlap during a transition.
+          </p>
+          <p>Overlap checks use browser text bounds and timeline timing. They are advisory, not a GoldSrc render check.</p>
         </details>
         <div v-show="!previewOnly" class="hud-preview-foot">
           <p>Drag a message or focus it and use the arrow keys. Grid &amp; snap aligns positions to the chosen step. This is a layout preview, not a pixel match for the game client.</p>
@@ -919,7 +933,8 @@ function download() {
         </div>
       </header>
       <div v-show="!editingCode" class="hud-toolbar">
-        <label>Output<select v-model="fullPlugin"><option :value="false">Code snippet</option><option :value="true">Complete plugin (.sma)</option></select></label>
+        <label>Output<select v-model="fullPlugin"><option :value="false" :disabled="requiresFullExport">Code snippet</option><option :value="true">Complete plugin (.sma)</option></select></label>
+        <p v-if="requiresFullExport" class="hud-export-help">Delayed starts need a complete .sma plugin using <a :href="scheduleDocs"><code>set_task_ex</code></a>. AMX Mod X schedules nonzero delays at 0.1 s minimum.</p>
         <label>Messages<select v-model="scope"><option value="all">All layers</option><option value="selected">Selected only</option></select></label>
         <label v-if="fullPlugin">Show when
           <select v-model="trigger"><option value="command">On /hudpreview</option><option value="join">Player enters server</option><option value="round">CS 1.6 round starts</option><option value="interval">On a fixed interval</option></select>
@@ -947,7 +962,7 @@ function download() {
           <li><code>%n</code> prints the name of the player whose index you pass, e.g. <code>show_hudmessage(id, "Hello, %n!", id);</code>. Broadcast recipient <code>0</code> does not personalize the text.</li>
           <li><code>%%</code> writes a literal percent in a format string. The generator already passes editor text as data via <code>"%s"</code>, so enter one <code>%</code> in the editor.</li>
         </ul>
-        <p>See the <a href="https://www.amxmodx.org/doc/source/scripting/scripts.htm">AMX Mod X formatting examples</a> and <a href="https://github.com/alliedmodders/amxmodx/blob/master/amxmodx/format.cpp">formatter implementation</a>. Dynamic expressions are not imported.</p>
+        <p>See <a :href="formatDocs">Format strings in AMX Mod X Pawn</a> for examples and the difference between the recipient and the name argument. Dynamic expressions are not imported.</p>
       </details>
       <div v-show="!editingCode && codeReady" ref="codeHost" class="hud-code-output source-viewer"></div>
       <textarea v-show="!editingCode && !codeReady" ref="output" class="hud-code" aria-label="Generated Pawn code" readonly spellcheck="false" :value="code" rows="9" placeholder="Add a non-empty message to generate code."></textarea>
@@ -1029,10 +1044,10 @@ function download() {
 .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file) { cursor: pointer; min-block-size: 2.15rem; padding: .33rem .56rem; font-size: .82rem; font-weight: 600; }
 .hud-tool :is(button, input, select, textarea, .hud-file):focus-visible, .hud-scroll:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
 .hud-tool button:disabled, .hud-tool input:disabled { opacity: .48; cursor: default; }
+.hud-grid-step { min-inline-size:8.1rem; text-align:start; font-variant-numeric:tabular-nums; }
+.hud-speed-button { min-inline-size:3.8rem; font-variant-numeric:tabular-nums; }
+.hud-transition-note { color:var(--sl-color-gray-3); }
 .hud-timeline-transport { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
-.hud-tool .hud-playback-speed { display:flex; align-items:center; gap:.3rem; font-variant-numeric:tabular-nums; }
-.hud-playback-speed output { min-width:2.5rem; }
-.hud-tool .hud-playback-speed input { width:4.5rem; margin:0; accent-color:var(--sl-color-text-accent); padding:0; background:transparent; }
 .hud-tool button.hud-primary { background: var(--sl-color-accent-low); border-color: var(--sl-color-accent); color: var(--sl-color-accent-high); }
 .hud-tool button:not(.hud-marker,.hud-time-key):not(:disabled):hover, .hud-file:hover { border-color: var(--sl-color-text-accent); }
 .hud-toolbar { display: flex; flex-wrap: wrap; gap: .45rem .8rem; align-items: end; padding: .65rem 1rem; border-block: 1px solid var(--border); }
@@ -1116,7 +1131,6 @@ function download() {
 @media(max-width: 31rem) {
   .hud-panel-head, .hud-toolbar, .hud-form, .hud-preview-foot { padding-inline: .65rem; }
   .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file, select, input:not([type="checkbox"],[type="range"])) { min-block-size: 2.6rem; }
-  .hud-marker.is-selected { padding-block: 7px; }
 }
 .hud-confirm { position:fixed; inset:0; margin:auto; width:min(calc(100vw - 2rem),25rem); max-block-size:calc(100dvh - 2rem); overflow:auto; padding:1rem; border:1px solid var(--border); border-radius:.6rem; color:var(--sl-color-text); background:var(--sl-color-bg-nav); }
 .hud-confirm::backdrop { background:#0008; }
