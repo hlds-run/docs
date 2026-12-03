@@ -9,16 +9,21 @@ Listen to a game message and print what your plugin received. Complete [Your fir
 
 ## Listen for a death message
 
-Save as `tutorial_death_counter.sma`. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) names the plugin and [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) subscribes to `DeathMsg`. The named flag [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) listens for messages broadcast to all clients. [DeathMsg sends the victim index in field 2](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395).
+Save as `tutorial_death_counter.sma`. In the [previous lesson](../amxx-command-arguments/), you passed three `#define` values to [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [AMX Mod X 1.10 added support for reading plugin metadata from public variables](https://github.com/alliedmodders/amxmodx/commit/1bc342a6926a7ea96f7c72482cb1a67744a997be). Declare three `public stock const` strings at file scope using the exact names `PluginName`, `PluginVersion`, and `PluginAuthor`. AMX Mod X reads them when it loads the plugin, so there’s no registration call for the metadata.
+
+[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) is still where [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) subscribes to `DeathMsg`. The named flag [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) listens for messages broadcast to all clients. [DeathMsg sends the victim index in field 2](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395).
 
 ~~~pawn
 #include <amxmodx>
+
+public stock const PluginName[] = "Event counter lesson";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
 
 new g_messages;
 
 public plugin_init()
 {
-    register_plugin("Event counter lesson", "1.0", "HLDS.run");
     register_event_ex("DeathMsg", "on_death_message", RegisterEvent_Global);
 }
 
@@ -34,7 +39,7 @@ public on_death_message()
 
 ## Watch the counter change
 
-1. [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). Start a fresh test map and watch the server console. There should be no `[lesson]` line before the first matching message.
+1. [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the server console, run `amxx plugins`: the entry should show **Event counter lesson**, version **1.0**, by **HLDS.run**. Start a fresh test map and watch the server console. There should be no `[lesson]` line before the first matching message.
 2. Let the two players play until the first in-game death. The console should show **message 1** and the victim's slot.
 3. Let another in-game death happen. The next line should show **message 2**.
 4. Change map and trigger one more death. Expect **message 1**: the counter lives only in the current plugin instance.
