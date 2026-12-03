@@ -73,7 +73,7 @@ const screenshot = ref('');
 const status = ref('');
 const shareStatus = ref('');
 const shared = ref(false);
-const manualLink = ref('');
+const shareLink = ref('');
 const shareField = ref(null);
 const previewPanel = ref(null);
 const exportPanel = ref(null);
@@ -235,7 +235,7 @@ function persistLocal() {
 }
 function applyHash() {
   const result = readHudShareFragment(location.hash);
-  manualLink.value = '';
+  shareLink.value = '';
   if (result.kind === 'share') {
     if (!shared.value) localDraft = normalizeHudDraft(snapshot());
     shared.value = true;
@@ -250,7 +250,7 @@ function applyHash() {
 function dropShareFragment() {
   history.replaceState(history.state, '', location.pathname + location.search);
   shared.value = false;
-  manualLink.value = '';
+  shareLink.value = '';
 }
 function returnToLocal() {
   applyDraft(localDraft);
@@ -269,16 +269,16 @@ async function shareSetup() {
     link = location.origin + location.pathname + createHudShareFragment(snapshot());
     if (link.length > maxHudShareLength) throw new RangeError();
   } catch {
-    manualLink.value = '';
+    shareLink.value = '';
     shareStatus.value = 'This setup is too long for a share link. Shorten it or download the Pawn code instead.';
     return;
   }
   try {
     await navigator.clipboard.writeText(link);
-    manualLink.value = '';
+    shareLink.value = link;
     shareStatus.value = 'Setup link copied.';
   } catch {
-    manualLink.value = link;
+    shareLink.value = link;
     shareStatus.value = 'Copy the selected link to share this setup.';
     await nextTick();
     shareField.value?.focus();
@@ -389,7 +389,6 @@ onMounted(() => {
 });
 
 watch([messages, selected, resolution, zoom, showGrid, gridStep, stretch, fullPlugin, broadcast, scope, trigger, interval], () => {
-  manualLink.value = '';
   if (initialized && !shared.value) persistLocal();
 }, { deep: true });
 
@@ -459,7 +458,7 @@ function applyConfirmation() {
     presetChoice.value = -1;
     previewFit.value = 'fit';
     previewScope.value = 'selected';
-    manualLink.value = '';
+    shareLink.value = '';
     if (shared.value) {
       // Reset the current shared view, not the recipient's local draft.
       history.replaceState(history.state, '', location.pathname + location.search);
@@ -767,7 +766,7 @@ function download() {
           <button type="button" class="hud-primary" :disabled="!projectDuration" @click="play">{{ playing ? 'Pause' : 'Play effects' }}</button>
           <button v-if="elapsed !== null" type="button" @click="stop">Show static</button>
         </div>
-        <div v-if="!previewOnly && (shared || manualLink || shareStatus)" class="hud-share-feedback">
+        <div v-if="!previewOnly && (shared || shareLink || shareStatus)" class="hud-share-feedback">
           <div v-if="shared" class="hud-share-loaded">
             <p>Shared setup. Your local draft is unchanged.</p>
             <div class="hud-buttons">
@@ -775,8 +774,11 @@ function download() {
               <button type="button" @click="replaceLocal">Replace my local draft</button>
             </div>
           </div>
-          <label v-if="manualLink">Setup link<input ref="shareField" :value="manualLink" type="text" readonly @focus="$event.target.select()" /></label>
-          <p v-if="shareStatus" role="status">{{ shareStatus }}</p>
+          <div v-if="shareLink || shareStatus" class="hud-share-receipt">
+            <p v-if="shareStatus" role="status">{{ shareStatus }}</p>
+            <input v-if="shareLink" ref="shareField" :value="shareLink" aria-label="Last generated setup link"
+              type="url" readonly @focus="$event.target.select()" />
+          </div>
         </div>
         <div v-show="!previewOnly" class="hud-toolbar">
           <label>Resolution
@@ -1029,6 +1031,8 @@ function download() {
 .hud-workspace { min-width:0; }
 .hud-share-feedback { display: grid; gap: .35rem; padding: 0 1rem .5rem; }
 .hud-share-feedback p { margin: 0; color: var(--sl-color-gray-2); font-size: .79rem; }
+.hud-share-receipt { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
+.hud-share-receipt input { flex:1 1 17rem; min-width:0; max-width:100%; }
 .hud-share-loaded { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
 .hud-preview-jump { display:none; }
 .hud-tool:is(:fullscreen,.hud-expanded) .hud-panel { scroll-margin-block-start: .5rem; }
