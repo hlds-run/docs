@@ -6,7 +6,7 @@ type LinkPreview = {
   title: string;
   detail: string;
   summary?: string;
-  readingMinutes?: number;
+  readingTime?: string;
   declaration?: string;
   kind?: SymbolKind;
   language?: 'pawn' | 'cpp';
@@ -52,8 +52,7 @@ function linkedPage(url: URL) {
 function estimateReadingMinutes(root: ParentNode, path: string[]) {
   // Match the article indicator; do not estimate reading for lists or API entries.
   const [section, article] = path;
-  if (!article || !['tutorials', 'guides', 'concepts', 'blog'].includes(section) ||
-      (section === 'blog' && ['tags', 'authors'].includes(article))) return;
+  if (!article || !['tutorials', 'guides', 'concepts'].includes(section)) return;
 
   const content = root.querySelector('.sl-markdown-content');
   if (!content || root.querySelector('[data-has-hero]')) return;
@@ -116,11 +115,16 @@ function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPre
   const lines = code?.querySelectorAll('.ec-line .code');
   const declaration = lines?.length ? [...lines].map(line => line.textContent?.replace(/\n$/, '') ?? '').join('\n').trimEnd() : text(code);
   const blockLanguage = code?.closest('pre')?.getAttribute('data-language');
+  const readingMinutes = estimateReadingMinutes(root, path);
+  const readingTime = sectionName === 'blog' && path[1] && !['tags', 'authors'].includes(path[1])
+    ? text(root.querySelector('main .sl-markdown-content > .sl-blog-metadata .sl-blog-metadata-reading-time'))
+      .replace(/^[-–—]\s*/, '') || undefined
+    : readingMinutes === undefined ? undefined : `${readingMinutes} min read`;
   return {
     title: text(heading) || title,
     detail: heading && text(heading) !== title ? title : section,
     summary: headingSummary || pageDescription || fallback.summary,
-    readingMinutes: estimateReadingMinutes(root, path),
+    readingTime,
     declaration,
     kind: targetKind,
     language: blockLanguage === 'pawn' || blockLanguage === 'cpp' ? blockLanguage : language,
@@ -196,8 +200,8 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
   function render(link: HTMLAnchorElement, data: LinkPreview) {
     title.textContent = data.title;
     detail.textContent = data.detail;
-    reading.hidden = data.readingMinutes === undefined;
-    reading.textContent = data.readingMinutes === undefined ? '' : `${data.readingMinutes} min read`;
+    reading.hidden = !data.readingTime;
+    reading.textContent = data.readingTime ?? '';
     const kind = data.kind && symbolKinds[data.kind];
     badge.hidden = !kind;
     badgeIcon.textContent = kind ? kind.letter : '';
