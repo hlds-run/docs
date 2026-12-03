@@ -11,6 +11,16 @@ This recipe creates a separate menu for each view. Applying the same cleanup to 
 
 This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/). Use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to set up a private test server.
 
+## Why a closed menu can still leak
+
+If you create a new menu on every open, you have a new allocation each time. Pressing Exit or being shown a different menu only changes what the player sees. It does not by itself release the old allocation. A single shared menu created once is different: keep it until its owner is finished with it.
+
+In the [original AlliedModders report](https://forums.alliedmods.net/archive/index.php/t-207172.html), a plugin created a new menu on each command and freed it only from its handler. When a built-in radio menu displaced it, the author found that the handler did not run. A [later discussion](https://forums.alliedmods.net/showthread.php?p=2764280#post2764280) reports the same missing exit notification for built-in radio menus. These reports establish a path that can skip cleanup, not a measured crash or a universal handle limit.
+
+:::note[Advanced: where the allocation stays]
+The [1.10 allocator](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/newmenus.cpp#L691-L727) creates a menu object and takes a slot from an internal table. Some [native game menu messages](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/emsg.cpp#L39-L74) only clear which menu the player is viewing. [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/) deletes the object and returns its slot for reuse. Without that release, repeated openings keep allocating objects and slots until the map-wide cleanup. This is not the operating system's file-descriptor limit.
+:::
+
 ## Give each displayed menu one owner
 
 1. On open, discard any old owned menu. Build a new one with [`menu_create`](../../reference/amxx/newmenus/menu_create/) and [`menu_additem`](../../reference/amxx/newmenus/menu_additem/).
@@ -88,6 +98,14 @@ public client_disconnected(id, bool:drop, message[], maxlen)
     release_round_tips(id);
 }
 
+public plugin_end()
+{
+    for (new id = 1; id <= MAX_PLAYERS; id++)
+    {
+        release_round_tips(id);
+    }
+}
+
 release_round_tips(id)
 {
     new ownedMenu = g_ownedMenu[id];
@@ -102,7 +120,7 @@ release_round_tips(id)
 }
 ~~~
 
-[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). [`MAX_PLAYERS`](../../reference/amxx/amxconst/MAX_PLAYERS/) sizes the array; the stored handle is offset by one so that zero can mean “not owned.” Recheck [`is_user_alive`](../../reference/amxx/amxmodx/is_user_alive/) at selection time. [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) shows the feedback; [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command. [`client_disconnected`](../../reference/amxx/amxmodx/client_disconnected/) releases any remaining menu and [`remove_task`](../../reference/amxx/amxmodx/remove_task/) cancels the plugin's timer.
+[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). [`MAX_PLAYERS`](../../reference/amxx/amxconst/MAX_PLAYERS/) sizes the array; the stored handle is offset by one so that zero can mean “not owned.” Recheck [`is_user_alive`](../../reference/amxx/amxmodx/is_user_alive/) at selection time. [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) shows the feedback; [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command. [`client_disconnected`](../../reference/amxx/amxmodx/client_disconnected/) releases any remaining menu for that player. [`plugin_end`](../../reference/amxx/amxmodx/plugin_end/) releases any menus still owned by the plugin. [`remove_task`](../../reference/amxx/amxmodx/remove_task/) cancels the plugin's timer.
 
 The 20-second input deadline changes how the next selection is handled. The 21-second task bounds how long the plugin holds the resource even if no input arrives. The cleanup only destroys the owned handle, not a menu from another plugin that displaced it.
 
@@ -117,4 +135,4 @@ The 20-second input deadline changes how the next selection is handled. The 21-s
 | Open the menu twice or open a different menu in between | Only the latest owned menu can run its action. |
 | Disconnect with the menu open and rejoin | The old timer cannot close a menu opened by the new session. |
 
-See the [AlliedModders report about displaced menus](https://forums.alliedmods.net/archive/index.php/t-207172.html) and the [support discussion about destroyed handles](https://forums.alliedmods.net/showthread.php?p=2832789#post2832789). The first report motivates testing replacement paths; the second explains why you must reset your own handle variable.
+The [support discussion about destroyed handles](https://forums.alliedmods.net/showthread.php?p=2832789#post2832789) explains why you must reset your own handle variable. For cleanup timing across resource types, see [Resource ownership and handle lifetimes](../../concepts/amxx-resource-ownership/#what-map-cleanup-does-and-does-not-free).
