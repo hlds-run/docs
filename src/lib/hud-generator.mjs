@@ -16,7 +16,7 @@ export function newMessage(type, id, index = 0) {
     id, type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
     color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
     x: .15, y: Math.min(.25 + index * .085, .85), centerX: true, centerY: false,
-    effect: 0, fx: .25, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1,
+    effect: 0, fx: .25, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
   };
 }
 
@@ -52,6 +52,7 @@ export function normalizeMessage(input, id) {
     effect: Math.round(number('effect', 0, 2)), fx: number('fx', 0, 120),
     hold: number('hold', 0, 120), fadeIn: number('fadeIn', 0, 120), fadeOut: number('fadeOut', 0, 120),
     channel: [-1, 1, 2, 3, 4].includes(Number(input?.channel)) ? Number(input.channel) : -1,
+    alpha1: Math.round(number('alpha1', 0, 255)), alpha2: Math.round(number('alpha2', 0, 255)),
   };
 }
 
@@ -92,7 +93,7 @@ export function normalizeHudDraft(input) {
 // Wire order and defaults are part of v2. A future format must not change
 // them underneath old links. Only non-default layer fields are transmitted.
 const wireFields = Object.freeze(['text', 'color', 'effectColor', 'x', 'y', 'centerX', 'centerY',
-  'effect', 'fx', 'hold', 'fadeIn', 'fadeOut', 'channel']);
+  'effect', 'fx', 'hold', 'fadeIn', 'fadeOut', 'channel', 'alpha1', 'alpha2']);
 const wireResolutions = ['1024', '1920', '2560'];
 const wireZoom = [1, 1.5, 2];
 const wireGrid = [.01, .025, .05, .1];
@@ -102,7 +103,7 @@ function v2Layer(type) {
     type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
     color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
     x: .15, y: .25, centerX: true, centerY: false, effect: 0,
-    fx: .25, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1,
+    fx: .25, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
   };
 }
 
@@ -149,7 +150,7 @@ export function createHudShareFragment(input) {
         bytes.push(...rgb(value));
         // Case has no color meaning, but existing drafts preserve the input's spelling.
         bytes.push(Array.from(value.slice(1)).reduce((mask, char, i) => mask | (/[A-F]/.test(char) ? 1 << i : 0), 0));
-      } else if (key === 'effect') bytes.push(value);
+      } else if (['effect', 'alpha1', 'alpha2'].includes(key)) bytes.push(value);
       else if (key === 'channel') bytes.push(wireChannels.indexOf(value));
       else if (key !== 'centerX' && key !== 'centerY') pushDecimal(bytes, value, key === 'x' || key === 'y' ? 1000 : 100);
     }
@@ -200,7 +201,7 @@ function readV2Draft(bytes) {
   if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
   const messages = [];
   for (let layerIndex = 0; layerIndex < count; layerIndex++) {
-    const mask = unsigned(16383);
+    const mask = unsigned(65535);
     const layer = v2Layer(mask & 1 ? 'dhud' : 'hud');
     for (const [index, key] of wireFields.entries()) {
       if (!(mask & (2 << index))) continue;
@@ -216,7 +217,8 @@ function readV2Draft(bytes) {
       else if (key === 'effect') {
         layer[key] = byte();
         if (layer[key] > 2) fail();
-      } else if (key === 'channel') {
+      } else if (key === 'alpha1' || key === 'alpha2') layer[key] = byte();
+      else if (key === 'channel') {
         layer[key] = wireChannels[byte()];
         if (layer[key] == null) fail();
       } else layer[key] = key === 'x' || key === 'y' ? decimal(1000, 1) : decimal(100, 120);
@@ -268,12 +270,12 @@ export function generatePawn(messages, { full = false, broadcast = false, select
     .filter(message => limitText(message.text, message.type).trim());
   const target = broadcast ? '0' : 'id';
   const body = entries.map(message => {
-    const { type, color, effectColor, x, y, centerX, centerY, effect, fx, hold, fadeIn, fadeOut, channel, text } = message;
+    const { type, color, effectColor, x, y, centerX, centerY, effect, fx, hold, fadeIn, fadeOut, channel, alpha1, alpha2, text } = message;
     const args = [...rgb(color), float(centerX ? -1 : x), float(centerY ? -1 : y), effect,
       float(fx), float(hold), float(fadeIn), float(fadeOut)];
     if (type === 'hud') {
       args.push(channel);
-      if (effect === 1 || effect === 2) args.push(0, '{' + [...rgb(effectColor), 0].join(', ') + '}');
+      if (effect === 1 || effect === 2 || alpha1 || alpha2) args.push(alpha1, '{' + [...rgb(effectColor), alpha2].join(', ') + '}');
     }
     return `set_${type}message(${args.join(', ')});\nshow_${type}message(${target}, "%s", "${pawnText(text, type)}");`;
   }).join('\n\n');
