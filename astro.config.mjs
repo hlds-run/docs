@@ -5,6 +5,7 @@ import socialCards from './scripts/social-cards.mjs';
 import { sdkReleases } from './scripts/sdk.mjs';
 import sourceSearch from './scripts/source-search.mjs';
 import codeLineNotes from './scripts/code-line-notes.mjs';
+import { gameMessagesIntegration } from './scripts/game-messages.mjs';
 import pageContributors from './scripts/page-contributors.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
@@ -38,6 +39,7 @@ export default defineConfig({
 	integrations: [
 		mermaid({ enableLog: false, mermaidConfig: { securityLevel: 'strict', htmlLabels: false } }),
 		socialCards(),
+		gameMessagesIntegration(),
 		pageContributors(),
 		sitemap({ filter: url => isIndexableRoute(getRouteSlug(new URL(url).pathname, base)) }),
 		vue(),
@@ -66,7 +68,14 @@ export default defineConfig({
 			plugins: [
 				sourceSearch(),
 				// The blog uses its built-in reading time on both cards and posts.
-				starlightBlog({ navigation: 'none', rss: true, metrics: { readingTime: true } }),
+				starlightBlog({
+					navigation: 'none',
+					rss: true,
+					metrics: { readingTime: true },
+					authors: {
+						'hlds-run': { name: 'HLDS.run', title: 'Docs team', picture: '/favicon.png', url: 'https://hlds.run/' },
+					},
+				}),
 				starlightReadingTime({
 					showUpdated: false,
 					outdatedAfterDays: 0,
@@ -109,7 +118,10 @@ export default defineConfig({
 			sidebar: docsSections.map(({ label, slug }) => ({
 				label,
 				items: [{ slug }, ...(slug === 'reference' ? [
-					{ slug: 'reference/game-messages', label: 'Game messages' },
+					{ label: 'Game messages', collapsed: true, items: [
+						{ slug: 'reference/game-messages', label: 'Reviewed messages' },
+						{ slug: 'reference/game-messages/registry', label: 'Generated registry' },
+					] },
 					...projects.filter(project => project.category !== 'third-party').map(projectSidebar),
 					...(thirdParty.length ? [{ label: 'Third-party AMX Mod X extensions', items: thirdParty.map(projectSidebar) }] : []),
 				] : [{ autogenerate: { directory: slug } }])],
