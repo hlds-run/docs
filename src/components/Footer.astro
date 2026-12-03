@@ -9,6 +9,15 @@ const discussionsHidden = !discussionId || ['index', 'search'].includes(discussi
 ---
 <DefaultFooter />
 {mode !== 'presentation-mode' && !discussionsHidden && <PageDiscussion {term} />}
-<nav aria-label="Community">
+<nav class="community-links" aria-label="Community">
   <a href="https://hlds.run/">HLDS.run community</a>
+  <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/contributing/'}>Contribute</a>
 </nav>
+
+<style>
+  .community-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+</style>
