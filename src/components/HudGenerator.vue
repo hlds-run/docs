@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import HudTimeline from './HudTimeline.vue';
 import {
-  bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, limitText, maxHudLayers,
+  bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, maxHudLayers,
   maxHudShareLength, newMessage, normalizeHudDraft, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutions, snapPosition,
 } from '../lib/hud-generator.mjs';
 
@@ -69,8 +69,6 @@ const rendered = computed(() => normalizedLayers.value.map(item => {
 }));
 const projectDuration = computed(() => Math.max(0, ...normalizedLayers.value
   .filter(item => item.text.trim()).map(previewDuration)));
-const fadeInSteps = computed(() => current.value?.effect === 2
-  ? Array.from(limitText(current.value.text, current.value.type)).length : 1);
 const code = computed(() => generatePawn(messages.value, {
   full: fullPlugin.value, broadcast: broadcast.value,
   selectedId: scope.value === 'selected' ? selected.value ?? -1 : undefined,
@@ -511,7 +509,7 @@ function download() {
           </div>
         </div>
         <HudTimeline :playhead="elapsed ?? 0" :project-duration="projectDuration"
-          :phases="current" :fade-in-steps="fadeInSteps" @seek="scrubTimeline" @change-phase="changeTimeline" />
+          :phases="current" @seek="scrubTimeline" @change-phase="changeTimeline" />
         <div class="hud-preview-foot">
           <p>Drag a message or focus it and use the arrow keys. Grid &amp; snap aligns positions to the chosen step. This is a layout preview, not a pixel match for the game client.</p>
           <div class="hud-buttons">
@@ -545,17 +543,19 @@ function download() {
             <span v-if="byteLength(current.text) > hudByteLimit(current.type)">· Export trims the excess.</span>
           </p>
           <div class="hud-form-grid">
-            <label>Type<select v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
-            <label>Text color <input v-model="current.color" type="color" /></label>
+            <label class="hud-type">Type<select v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
+            <label class="hud-color">Text color <input v-model="current.color" type="color" /></label>
             <div class="hud-axis"><label>X <input v-model.number="current.x" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerX" /></label><label class="hud-check"><input v-model="current.centerX" type="checkbox" /> Center X</label></div>
             <div class="hud-axis"><label>Y <input v-model.number="current.y" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerY" /></label><label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label></div>
-            <label>Effect<select v-model.number="current.effect"><option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option></select></label>
-            <label v-if="current.type === 'hud'">HUD channel
+            <label class="hud-effect">Effect<select v-model.number="current.effect"><option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option></select></label>
+            <label v-if="current.type === 'hud'" class="hud-channel">HUD channel
               <select v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
             </label>
+            <div class="hud-timing-fields">
             <label>Hold (s)<input v-model.number="current.hold" type="number" min="0" max="120" step="0.01" /></label>
             <label>{{ current.effect === 2 ? 'Per letter (s)' : 'Fade in (s)' }}<input v-model.number="current.fadeIn" type="number" min="0" max="120" step="0.01" /></label>
             <label>Fade out (s)<input v-model.number="current.fadeOut" type="number" min="0" max="120" step="0.01" /></label>
+            </div>
             <label v-if="current.type === 'hud' && current.effect === 2">Color blend (s)<input v-model.number="current.fx" type="number" min="0" max="120" step="0.01" /></label>
             <label v-if="current.type === 'hud' && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
           </div>
@@ -662,7 +662,13 @@ function download() {
 .hud-form { padding: .7rem 1rem; display: grid; gap: .48rem; }
 .hud-form textarea { width: 100%; resize: vertical; }
 .hud-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .48rem .7rem; }
+.hud-form-grid > label, .hud-timing-fields label { min-width: 0; align-self: end; }
+.hud-form-grid :is(.hud-type, .hud-effect, .hud-channel) select { width: 100%; max-width: 9.5rem; }
+.hud-form-grid .hud-color input[type="color"] { width: 4.75rem; max-width: 100%; }
+.hud-timing-fields { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
+.hud-timing-fields input { width:100%; }
 .hud-axis { display: grid; gap: .2rem; }
+@media (max-width: 21rem) { .hud-timing-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .hud-layer-actions { margin-block-start: .2rem; }
 .hud-tool button.hud-add { background: light-dark(#eaf6ed,#183929); color: light-dark(#205635,#bff0ce); border-color: light-dark(#79aa87,#4c8662); }
 .hud-tool button.hud-remove { margin-inline-start: auto; background: light-dark(#fff0ef,#41272b); color: light-dark(#912d35,#ffbec2); border-color: light-dark(#cf8a90,#a25b63); }
