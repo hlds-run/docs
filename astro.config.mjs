@@ -88,7 +88,7 @@ export default defineConfig({
 					showUpdated: false,
 					outdatedAfterDays: 0,
 					ai: false,
-					exclude: [`${base}/blog`, `${base}/blog/*`, `${base}/source/*`],
+					exclude: [`${base}/blog`, `${base}/blog/*`, `${base}/source/*`, `${base}/tools`, `${base}/tools/*`],
 				}),
 				// View modes render a full copy of every page. Generating them for the
 				// ~2.3k generated API reference pages triples the build and doubles the
