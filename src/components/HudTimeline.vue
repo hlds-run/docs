@@ -124,7 +124,6 @@ function endDrag(event) {
 <template>
   <section class="hud-timeline" aria-label="Animation timeline">
     <div class="hud-time-heading"><h3>Timeline <span v-if="mode" class="hud-time-mode">{{ mode }}</span></h3><output>{{ seconds(cursor) }}</output></div>
-    <slot />
     <div v-if="segments.length" class="hud-scale-tools">
       <label>Timeline scale
         <select :value="zoomSeconds" @change="changeZoom">
@@ -137,11 +136,12 @@ function endDrag(event) {
           @input="panSeconds = Number($event.currentTarget.value)" />
       </label>
     </div>
-    <label class="hud-scrub"><span>Playhead</span>
-      <input type="range" :min="axisStart" :max="axisEnd" step="0.001" :value="clamp(cursor, axisStart, axisEnd)"
+    <div class="hud-scrub">
+      <slot />
+      <input aria-label="Playhead" type="range" :min="axisStart" :max="axisEnd" step="0.001" :value="clamp(cursor, axisStart, axisEnd)"
         :aria-valuetext="seconds(cursor)" :disabled="!projectDuration && !phases"
         @input="emit('seek', Number($event.currentTarget.value))" />
-    </label>
+    </div>
     <div v-if="segments.length" class="hud-time-chart">
       <div class="hud-ticks" aria-hidden="true">
         <span v-for="(tick, idx) in ticks" :key="idx" :style="{left: size(tick)}">{{ formatted(tick) }}</span>
@@ -191,8 +191,8 @@ function endDrag(event) {
 .hud-time-heading,.hud-scale-tools { display:flex; flex-wrap:wrap; gap:.3rem .6rem; align-items:end; }
 .hud-scale-tools select { min-width:5.25rem; }
 .hud-scale-tools input[type="range"] { width:min(14rem,50vw); accent-color:var(--sl-color-text-accent); }
-.hud-scrub { grid-template-columns:4.5rem minmax(0,1fr); font-size:.8rem; color:var(--sl-color-gray-2); }
-.hud-timeline .hud-scrub input[type="range"] { display:block; width:100%; margin:0; border:0; padding:0; background:transparent; accent-color:var(--sl-color-text-accent); min-height:1.7rem; }
+.hud-scrub { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .65rem; font-size:.8rem; color:var(--sl-color-gray-2); }
+.hud-timeline .hud-scrub > input[type="range"] { display:block; flex:1 1 8rem; min-width:0; width:auto; margin:0; border:0; padding:0; background:transparent; accent-color:var(--sl-color-text-accent); min-height:1.7rem; }
 .hud-time-chart { display:grid; gap:.3rem; padding-inline:.65rem; }
 .hud-ticks { position:relative; height:1rem; color:var(--sl-color-gray-3); font:.68rem var(--sl-font-mono); }
 .hud-ticks span { position:absolute; transform:translateX(-50%); }
