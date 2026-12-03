@@ -189,6 +189,8 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
 
 export const onRequest = defineRouteMiddleware(({ locals, url }) => {
   const route = locals.starlightRoute;
+  // Blog navigation is managed by starlight-blog.
+  if (/^blog(?:[/]|$)/.test(route.id)) return;
   const base = import.meta.env.BASE_URL;
   const section = getDocsSection(url.pathname, base);
   const sectionGroup = route.sidebar.find((entry): entry is SidebarGroup =>
