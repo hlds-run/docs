@@ -9,7 +9,7 @@ Listen to a game message and print what your plugin received. Complete [Your fir
 
 ## Listen for a death message
 
-Save as `tutorial_death_counter.sma`. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) names the plugin and [`register_event`](../../reference/amxx/amxmodx/register_event/) subscribes to the global message. [DeathMsg sends the victim index in field 2](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395). Flag `a` selects global messages.
+Save as `tutorial_death_counter.sma`. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) names the plugin and [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) subscribes to `DeathMsg`. The named flag [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) listens for messages broadcast to all clients. [DeathMsg sends the victim index in field 2](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395).
 
 ~~~pawn
 #include <amxmodx>
@@ -19,7 +19,7 @@ new g_messages;
 public plugin_init()
 {
     register_plugin("Event counter lesson", "1.0", "HLDS.run");
-    register_event("DeathMsg", "on_death_message", "a");
+    register_event_ex("DeathMsg", "on_death_message", RegisterEvent_Global);
 }
 
 public on_death_message()
