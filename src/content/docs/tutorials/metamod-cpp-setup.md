@@ -9,6 +9,8 @@ In this course you will build a small C++ library and load it with GoldSrc Metam
 
 :::tip[Docker is optional]
 A [Docker build container](https://docs.docker.com/learn/content/what-is-a-container/) can keep the compiler and build libraries separate from your host and make it easier to share the same setup. It does not change the required target: a 32-bit x86 GoldSrc server still needs a 32-bit x86 plugin. This lesson uses a Linux toolchain directly; you do not need to install Docker to continue.
+
+For a real build-image example, see [hun1er’s Oracle Linux 7 C/C++ toolchain](https://github.com/hun1er/cxx-build-env#prebuilt-images) (`hun1er/oracle-7-cxx-build-env-gnu`). It pairs a modern GCC with glibc 2.17 for builds targeting older Linux hosts. Before deploying, check the finished plugin’s architecture and library requirements, and test it on a server that matches your target.
 :::
 
 ## Know where to type each command
