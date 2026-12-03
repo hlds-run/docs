@@ -203,11 +203,11 @@ function endDrag(event) {
               :aria-label="overlapLabels[item.id]">⚠</span>
           </button>
             <div class="hud-track-actions">
-              <button type="button" :disabled="!canDuplicate" :aria-label="`Duplicate message ${index + 1}`" title="Duplicate"
+              <button type="button" class="hud-track-action" :disabled="!canDuplicate" :aria-label="`Duplicate message ${index + 1}`" title="Duplicate"
                 @click="emit('duplicate-layer', item)">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 9V3h6"/></svg>
               </button>
-              <button type="button" class="hud-track-delete" :aria-label="`Remove message ${index + 1}`" title="Remove"
+              <button type="button" class="hud-track-action hud-track-delete" :aria-label="`Remove message ${index + 1}`" title="Remove"
                 @click="emit('remove-layer', {id:item.id, index:index + 1, event:$event})">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
               </button>
@@ -289,10 +289,10 @@ function endDrag(event) {
 @keyframes hud-active-track-dash { to { stroke-dashoffset:-7; } }
 @media (prefers-reduced-motion: reduce) { .hud-track-outline rect { animation:none; } }
 .hud-track-actions { display:flex; flex:none; align-items:stretch; border-inline-start:1px solid var(--sl-color-gray-5); }
-.hud-timeline .hud-track-actions button { min-block-size:2rem; inline-size:1.75rem; min-inline-size:0; padding:0; display:grid;
+.hud-timeline .hud-track-actions .hud-track-action { min-block-size:2rem; flex:0 0 1.75rem; inline-size:1.75rem; min-inline-size:0; padding:0; display:grid;
   place-items:center; border:0; border-radius:0; background:transparent; color:var(--sl-color-text); }
-.hud-timeline .hud-track-actions button:last-child { border-start-end-radius:.28rem; border-end-end-radius:.28rem; }
-.hud-timeline .hud-track-actions button:not(:disabled):hover { background:var(--sl-color-gray-6); }
+.hud-timeline .hud-track-actions .hud-track-action:last-child { border-start-end-radius:.28rem; border-end-end-radius:.28rem; }
+.hud-timeline .hud-track-actions .hud-track-action:not(:disabled):hover { background:var(--sl-color-gray-6); }
 .hud-track-actions svg { width:.85rem; height:.85rem; fill:none; stroke:currentColor; stroke-width:1.4; pointer-events:none; }
 .hud-timeline .hud-track-actions .hud-track-delete { color:light-dark(#9e333c,#ff939d); }
 .hud-timeline button.hud-track-name { display:flex; flex:1 1 0; align-items:center; gap:.3rem; min-width:0;
