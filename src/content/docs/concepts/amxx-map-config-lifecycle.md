@@ -18,3 +18,5 @@ A map opening is not a single event. Plugins come online, configuration commands
 An action set up once per map can reasonably use the value observed after startup. A command that promises to honor later changes needs the live value when it acts. Copying a cvar value into a Pawn variable does not make the copy follow the engine's future updates.
 
 Waiting a guessed number of seconds confuses elapsed time with a lifecycle guarantee. The [pinned configuration implementation](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CoreConfig.cpp) distinguishes queuing from map configuration. See [Read cvars after configuration loads](../../guides/amxx-read-cvars-after-configs/) for the startup pattern.
+
+For deciding whether a setting should be a cvar or structured data, see [Choose cvars or a separate configuration file](../amxx-cvars-or-config-files/).
