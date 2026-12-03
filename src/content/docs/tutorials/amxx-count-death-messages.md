@@ -54,9 +54,32 @@ public on_death_message()
 
 [`read_data`](../../reference/amxx/amxmodx/read_data/) reads the field inside the [callback](../../concepts/amxx-glossary/#callback), and [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the counter to the server console.
 
+## Verify the plugin metadata
+
+[Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins` and find the row for this plugin. The example below shows only the relevant columns:
+
+~~~text
+> amxx plugins
+       id  name                  version  author    status
+[9]  8   Event counter lesson    1.0      HLDS.run  running
+~~~
+
+Use the value in the `id` column, not the row number in brackets, with `amxx plugin <id>`. Replace `8` with the ID on your server:
+
+~~~text
+> amxx plugin 8
+   Name: Event counter lesson
+   Version: 1.0
+   Author: HLDS.run
+   Filename: tutorial_death_counter.amxx
+   Status: running
+~~~
+
+The commands display the same fields as in the previous lesson, even though this plugin does not call [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/).
+
 ## Watch the counter change
 
-1. [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the server console, run `amxx plugins`: the entry should show **Event counter lesson**, version **1.0**, by **HLDS.run**. Start a fresh test map and watch the server console. There should be no `[lesson]` line before the first matching message.
+1. Start a fresh test map and watch the server console. There should be no `[lesson]` line before the first matching message.
 2. Let the two players play until the first in-game death. The console should show **message 1** and the victim's slot.
 3. Let another in-game death happen. The next line should show **message 2**.
 4. Change map and trigger one more death. Expect **message 1**: the counter lives only in the current plugin instance.
