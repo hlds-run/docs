@@ -7,7 +7,11 @@ Use [AMX Mod X 1.10.0.5490](../../reference/amxx/) and [AmxxEasyHttp 1.5.0](../.
 
 ## Send one bounded request
 
-The example uses a fixed local test URL. For deployment, use an HTTPS endpoint operated or approved by the server owner. Do not construct it from chat messages or put secrets in source or logs.
+The example uses a fixed local test URL.
+
+:::caution[Keep deployment URLs and secrets under your control]
+Use an HTTPS endpoint operated or approved by the server owner. Do not construct it from chat messages or put secrets in source or logs.
+:::
 
 ~~~pawn
 #include <amxmodx>
