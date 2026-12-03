@@ -1,4 +1,4 @@
-import { byteLength, cleanText, generatePawn, hudDeliveryBoundary, hudByteLimit, maxHudLayers, newMessage } from './hud-generator.mjs';
+import { byteLength, cleanText, generatePawn, hudDeliveryBoundary, hudTimedBoundary, hudByteLimit, maxHudLayers, newMessage } from './hud-generator.mjs';
 
 const sourceLimit = 48 * 1024;
 const encoder = new TextEncoder();
@@ -152,17 +152,57 @@ function readPair(p, id, fn, advanced = false) {
     effect, fx, hold, fadeIn, fadeOut, channel, alpha1, alpha2 } };
 }
 
+const detectTrigger = header => {
+  if (/^public client_putinserver\(id\)$/m.test(header)) return 'join';
+  if (/^public RoundStarted\(\)$/m.test(header)) return 'round';
+  if (/^public RepeatHudMessage\(\)$/m.test(header)) return 'interval';
+  return 'command';
+};
+const readInterval = header => Number(header.match(/set_task(?:_ex)?\((\d+)\.0, "RepeatHudMessage"/)?.[1]);
+
+function readTimedProgram(parts) {
+  const count = (parts.length - 1) / 2;
+  if (!Number.isInteger(count) || count < 1 || count > maxHudLayers) {
+    throw new SyntaxError('A timed HUD Studio plugin must have one marked message pair per layer.');
+  }
+  const header = parts[0];
+  const trigger = detectTrigger(header);
+  const interval = trigger === 'interval' ? readInterval(header) : undefined;
+  const delays = new Map(Array.from(header.matchAll(/^    set_task_ex\((\d+(?:\.\d+)?), "HudLayer(\d+)"/gm),
+    ([, seconds, layer]) => [Number(layer), Number(seconds)]));
+  const messages = [];
+  let broadcast;
+  for (let index = 0; index < count; index++) {
+    const p = reader(parts[index * 2 + 1]);
+    const fn = p.word();
+    if (fn !== 'set_hudmessage' && fn !== 'set_dhudmessage') p.fail('expected a set/show pair in the marked message block.');
+    const pair = readPair(p, index + 1, fn, true);
+    if (p.peek() !== undefined) p.fail('expected only one set/show pair in this layer.');
+    if (broadcast === undefined) broadcast = pair.broadcast;
+    if (broadcast !== pair.broadcast) p.fail('all layers must target the same recipient: id or 0.');
+    messages.push({ ...pair.message, delay: delays.get(index + 1) ?? 0 });
+  }
+  // Inspect only literal calls; verify every byte of the surrounding program by
+  // regenerating the known template. Unknown callbacks, extra statements and
+  // unrepresentable schedules cannot be silently discarded during import.
+  const expected = generatePawn(messages, { full: true, broadcast, trigger, interval }).split(hudTimedBoundary);
+  if (expected.length !== parts.length || parts.some((part, index) => index % 2 === 0 && part.trimEnd() !== expected[index].trimEnd())) {
+    throw new SyntaxError('Edit literal set/show calls in the marked blocks. Use Timeline and export settings to change the schedule or trigger.');
+  }
+  return { messages, broadcast, fullPlugin: true, trigger, interval };
+}
+
 export function parseHudPawn(source) {
   if (typeof source !== 'string' || source.length > sourceLimit || encoder.encode(source).length > sourceLimit) {
     throw new RangeError('Pawn code must be a text snippet or generated plugin no larger than 48 KiB.');
   }
-  const parts = source.replaceAll('\r\n', '\n').split(hudDeliveryBoundary);
+  const normalized = source.replaceAll('\r\n', '\n');
+  if (normalized.includes(hudTimedBoundary)) return readTimedProgram(normalized.split(hudTimedBoundary));
+  const parts = normalized.split(hudDeliveryBoundary);
   if (parts.length === 3 && parts[0].startsWith('#include <amxmodx>\n')) {
     const [header, body, footer] = parts;
-    const trigger = header.endsWith('public client_putinserver(id)\n{\n') ? 'join'
-      : header.endsWith('public RoundStarted()\n{\n') ? 'round'
-      : header.endsWith('public RepeatHudMessage()\n{\n') ? 'interval' : 'command';
-    const interval = trigger === 'interval' ? Number(header.match(/set_task\((\d+)\.0, "RepeatHudMessage"/)?.[1]) : undefined;
+    const trigger = detectTrigger(header);
+    const interval = trigger === 'interval' ? readInterval(header) : undefined;
     const parsed = readProgram(body, true);
     const expected = generatePawn(parsed.messages, { full: true, broadcast: parsed.broadcast, trigger, interval }).split(hudDeliveryBoundary);
     if (expected.length !== 3 || header !== expected[0] || footer.trimEnd() !== expected[2].trimEnd()) {

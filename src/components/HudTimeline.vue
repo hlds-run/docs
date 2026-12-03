@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { hudTimelinePhases } from '../lib/hud-generator.mjs';
+import { hudTimelinePhases, previewEnd } from '../lib/hud-generator.mjs';
 
 const props = defineProps({
   playhead: { type: Number, default: 0 },
@@ -10,7 +10,7 @@ const props = defineProps({
   canDuplicate: { type: Boolean, default: true },
   overlapLabels: { type: Object, default: () => ({}) },
 });
-const emit = defineEmits(['seek', 'select-layer', 'change-phase', 'duplicate-layer', 'remove-layer']);
+const emit = defineEmits(['seek', 'select-layer', 'change-phase', 'change-phases', 'duplicate-layer', 'remove-layer']);
 const gesture = ref(null);
 const selectedKey = ref('fadeIn');
 const icons = {
@@ -59,8 +59,25 @@ const ticks = computed(() => {
   return [...labels, scale.value];
 });
 const maxKey = part => part.start + part.multiplier * 120;
-function change(layerId, part, value) {
+const minimumKeyGap = .001;
+function minKey(layerId, part) {
+  if (part.key !== 'fadeOut') return part.start;
+  const hold = tracks.value.find(track => track.item.id === layerId)?.parts.find(phase => phase.key === 'hold');
+  return hold ? hold.start + minimumKeyGap : part.start;
+}
+function change(layerId, part, value, originalStart = part.start) {
   if (!part.multiplier) return;
+  if (part.key === 'fadeOut') {
+    const minEnd = minKey(layerId, part);
+    const newEnd = Math.max(value, minEnd);
+    const newStart = Math.min(originalStart, newEnd - minimumKeyGap);
+    const roundMs = time => Math.round(time * 1000) / 1000;
+    emit('change-phases', layerId, {
+      hold: Math.max(0, roundMs(newStart - (minEnd - minimumKeyGap))),
+      fadeOut: Math.min(120, Math.max(minimumKeyGap, roundMs(newEnd - newStart))),
+    });
+    return;
+  }
   const duration = clamp((value - part.start) / part.multiplier, 0, 120);
   emit('change-phase', layerId, part.key, Math.round(duration * 1000) / 1000);
 }
@@ -78,7 +95,7 @@ function editDuration(event, part) {
 function editTime(event, part) {
   const field = event.currentTarget;
   const raw = field.valueAsNumber;
-  const value = Number.isFinite(raw) ? clamp(raw, part.start, part.start + part.multiplier * 120) : part.end;
+  const value = Number.isFinite(raw) ? clamp(raw, minKey(phases.value.id, part), maxKey(part)) : part.end;
   field.value = formatted(value);
   if (phases.value) change(phases.value.id, part, value);
 }
@@ -91,8 +108,8 @@ function onKey(event, layerId, part) {
   if (event.key !== 'Home' && event.key !== 'End' && !Object.hasOwn(increments, event.key)) return;
   event.preventDefault();
   chooseKey(layerId, part);
-  const target = event.key === 'Home' ? part.start : event.key === 'End' ? Math.min(axisEnd.value, maxKey(part))
-    : clamp(part.end + increments[event.key] * (event.altKey ? .001 : event.shiftKey ? .1 : .01) * part.multiplier, part.start, maxKey(part));
+  const target = event.key === 'Home' ? minKey(layerId, part) : event.key === 'End' ? Math.min(axisEnd.value, maxKey(part))
+    : clamp(part.end + increments[event.key] * (event.altKey ? .001 : event.shiftKey ? .1 : .01) * part.multiplier, minKey(layerId, part), maxKey(part));
   change(layerId, part, target);
 }
 function startDrag(event, layerId, part) {
@@ -101,13 +118,44 @@ function startDrag(event, layerId, part) {
   const width = event.currentTarget.parentElement.getBoundingClientRect().width;
   if (!width) return;
   gesture.value = { id: event.pointerId, layerId, key: part.key, width, scale: scale.value,
-    downX: event.clientX, original: part.end };
+    downX: event.clientX, original: part.end, originalStart: part.start };
   event.currentTarget.setPointerCapture(event.pointerId);
 }
 function moveDrag(event, layerId, part) {
   const drag = gesture.value;
   if (!drag || drag.id !== event.pointerId || drag.layerId !== layerId || drag.key !== part.key) return;
-  change(layerId, part, clamp(drag.original + (event.clientX - drag.downX) / drag.width * drag.scale, part.start, Math.min(axisEnd.value, maxKey(part))));
+  change(layerId, part, clamp(drag.original + (event.clientX - drag.downX) / drag.width * drag.scale, minKey(layerId, part), Math.min(axisEnd.value, drag.originalStart + part.multiplier * 120)), drag.originalStart);
+}
+function shiftLayer(layer, value) {
+  emit('select-layer', layer.id);
+  emit('change-phase', layer.id, 'delay', Math.round(number(value) * 1000) / 1000);
+}
+function startLayerDrag(event, layer) {
+  if (event.button !== 0 || gesture.value) return;
+  const width = event.currentTarget.parentElement.getBoundingClientRect().width;
+  if (!width) return;
+  emit('select-layer', layer.id);
+  gesture.value = { id: event.pointerId, layerId: layer.id, key: 'delay', width,
+    scale: scale.value, downX: event.clientX, original: layer.delay };
+  event.currentTarget.setPointerCapture(event.pointerId);
+}
+function moveLayerDrag(event, layer) {
+  const drag = gesture.value;
+  if (!drag || drag.id !== event.pointerId || drag.layerId !== layer.id || drag.key !== 'delay') return;
+  shiftLayer(layer, drag.original + (event.clientX - drag.downX) / drag.width * drag.scale);
+}
+function layerKey(event, layer) {
+  const steps = { ArrowLeft:-1, ArrowDown:-1, ArrowRight:1, ArrowUp:1, PageUp:10, PageDown:-10 };
+  if (!Object.hasOwn(steps, event.key) && event.key !== 'Home' && event.key !== 'End') return;
+  event.preventDefault();
+  const amount = event.altKey ? .001 : event.shiftKey ? .1 : .01;
+  shiftLayer(layer, event.key === 'Home' ? 0 : event.key === 'End' ? Math.min(120, axisEnd.value) : layer.delay + steps[event.key] * amount);
+}
+function editDelay(event) {
+  const field = event.currentTarget;
+  const value = Number.isFinite(field.valueAsNumber) ? field.valueAsNumber : phases.value.delay;
+  field.value = formatted(Math.round(number(value) * 1000) / 1000);
+  shiftLayer(phases.value, value);
 }
 function seekTrack(event) {
   if (event.target !== event.currentTarget) return;
@@ -136,7 +184,7 @@ function endDrag(event) {
         <span v-for="(tick, idx) in ticks" :key="idx" :style="{left: size(tick)}">{{ formatted(tick) }}</span>
       </div>
         <template v-for="{item, index, parts} in tracks" :key="item.id">
-          <div class="hud-track-header">
+          <div class="hud-track-header" :class="{ 'is-selected': item.id === selectedId }">
           <button type="button" class="hud-track-name" :aria-pressed="item.id === selectedId"
             :title="item.text.trim()" @click="emit('select-layer', item.id)">
             <strong>{{ index + 1 }} · {{ item.type.toUpperCase() }}</strong>
@@ -154,17 +202,28 @@ function endDrag(event) {
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
               </button>
             </div>
+            <svg v-if="item.id === selectedId" class="hud-track-outline" aria-hidden="true" focusable="false">
+              <rect />
+            </svg>
           </div>
           <div class="hud-time-rail" :class="{ 'is-current-track': item.id === selectedId }" @click="seekTrack">
             <span v-for="part in parts.filter(part => part.key !== 'fx')" :key="part.key" class="hud-time-segment"
               :class="part.key" aria-hidden="true" :style="{left: size(part.start), width: length(part)}"></span>
+            <button type="button" class="hud-time-key hud-track-handle" role="slider"
+              :aria-label="`Message ${index + 1}: Start time`" aria-valuemin="0" aria-valuemax="120"
+              :aria-valuenow="formatted(item.delay)" :aria-valuetext="seconds(item.delay)"
+              :title="`Move message ${index + 1} · Starts at ${seconds(item.delay)}`"
+              :style="{left: size(item.delay), width: length({start:item.delay, end:previewEnd(item)})}"
+              @click="emit('select-layer', item.id)" @keydown="layerKey($event, item)"
+              @pointerdown="startLayerDrag($event, item)" @pointermove="moveLayerDrag($event, item)"
+              @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag"></button>
             <span v-if="isInView(cursor)" class="hud-time-cursor" aria-hidden="true" :style="{left: size(cursor)}"></span>
             <span v-if="item.id === selectedId && selectedPart && isInView(selectedPart.end)" class="hud-key-time" aria-hidden="true"
               :style="{'--label-position': size(selectedPart.end)}">{{ selectedPart.name }} · {{ seconds(selectedPart.end) }}</span>
             <button v-for="part in parts" v-show="isInView(part.end)" :key="part.key" type="button" class="hud-time-key" role="slider"
               :class="[part.key, { 'is-active': item.id === selectedId && part.key === selectedPart?.key }]"
               :aria-label="`Message ${index + 1}: ${part.name}`"
-              :aria-valuemin="formatted(part.start)" :aria-valuemax="formatted(maxKey(part))"
+              :aria-valuemin="formatted(Math.min(part.end, minKey(item.id, part)))" :aria-valuemax="formatted(maxKey(part))"
               :aria-valuenow="formatted(part.end)" :aria-valuetext="seconds(part.end)"
               :style="{left: size(part.end)}" :disabled="!part.multiplier"
               :title="`${part.name}: ${seconds(part.end)}`" @focus="chooseKey(item.id, part)" @click="chooseKey(item.id, part)"
@@ -184,9 +243,13 @@ function endDrag(event) {
       </div>
       <div v-if="selectedPart" class="hud-key-fields" role="group" :aria-label="`Edit ${selectedPart.name}`">
         <p class="hud-selected-key">Message {{ tracks.find(track => track.item.id === selectedId).index + 1 }} · {{ selectedPart.name }} · {{ seconds(selectedPart.end) }}</p>
+        <label>Start time (s)
+          <input type="number" step="0.001" min="0" max="120" inputmode="decimal"
+            :value="formatted(phases.delay)" @change="editDelay" />
+        </label>
         <label>Key time (s)
           <input :key="selectedPart.key" type="number" step="0.001" inputmode="decimal"
-            :value="formatted(selectedPart.end)" :min="selectedPart.start" :max="selectedPart.start + selectedPart.multiplier * 120"
+            :value="formatted(selectedPart.end)" :min="Math.min(selectedPart.end, minKey(phases.id, selectedPart))" :max="maxKey(selectedPart)"
             :disabled="!selectedPart.multiplier" @change="editTime($event, selectedPart)" />
         </label>
         <label>{{ fieldName(selectedPart) }}
@@ -196,7 +259,7 @@ function endDrag(event) {
       </div>
     </div>
     <p v-if="effectNote" class="hud-time-note">{{ effectNote }}</p>
-    <p v-if="phases">All messages share one playhead. Drag any key or enter its time to 0.001 s. Classic HUD can quantize timings in game.</p>
+    <p v-if="phases">Drag the bar to move the whole message. Drag a key to edit one phase. All messages share one playhead. Classic HUD can quantize timings in game.</p>
   </section>
 </template>
 
@@ -207,21 +270,33 @@ function endDrag(event) {
 .hud-timeline .hud-scrub > input[type="range"] { display:block; flex:1 1 8rem; min-width:0; width:auto; margin:0; border:0; padding:0; background:transparent; accent-color:var(--sl-color-text-accent); min-height:1.7rem; }
 .hud-time-chart { display:grid; gap:.5rem; padding-inline:.3rem .65rem; min-width:0; }
 .hud-tracks { display:grid; grid-template-columns: minmax(7.5rem, min(35%, 14rem)) minmax(0, 1fr); align-items:center; column-gap:.65rem; }
-.hud-track-header { display:flex; align-items:center; gap:.25rem; min-width:0; }
-.hud-track-actions { display:flex; gap:.16rem; flex:none; }
-.hud-timeline .hud-track-actions button { min-block-size:1.75rem; width:1.5rem; padding:.15rem; display:grid; place-items:center; }
-.hud-track-actions svg { width:.85rem; height:.85rem; fill:none; stroke:currentColor; stroke-width:1.4; }
+.hud-track-header { position:relative; display:flex; align-items:stretch; min-width:0; border:1px solid var(--sl-color-gray-5); border-radius:.34rem; background:var(--sl-color-bg-nav); }
+.hud-track-header.is-selected { border-color:transparent; background:var(--sl-color-accent-low); }
+.hud-track-outline { position:absolute; inset:-1px; width:calc(100% + 2px); height:calc(100% + 2px); pointer-events:none; }
+.hud-track-outline rect { x:1px; y:1px; width:calc(100% - 2px); height:calc(100% - 2px); rx:4px;
+  fill:none; stroke:var(--sl-color-text-accent); stroke-width:1.5; stroke-dasharray:4 3;
+  animation:hud-active-track-dash .65s linear infinite; }
+@keyframes hud-active-track-dash { to { stroke-dashoffset:-7; } }
+@media (prefers-reduced-motion: reduce) { .hud-track-outline rect { animation:none; } }
+.hud-track-actions { display:flex; flex:none; align-items:stretch; border-inline-start:1px solid var(--sl-color-gray-5); }
+.hud-timeline .hud-track-actions button { min-block-size:2rem; inline-size:1.75rem; min-inline-size:0; padding:0; display:grid;
+  place-items:center; border:0; border-radius:0; background:transparent; color:var(--sl-color-text); }
+.hud-timeline .hud-track-actions button:last-child { border-start-end-radius:.28rem; border-end-end-radius:.28rem; }
+.hud-timeline .hud-track-actions button:not(:disabled):hover { background:var(--sl-color-gray-6); }
+.hud-track-actions svg { width:.85rem; height:.85rem; fill:none; stroke:currentColor; stroke-width:1.4; pointer-events:none; }
 .hud-timeline .hud-track-actions .hud-track-delete { color:light-dark(#9e333c,#ff939d); }
-.hud-timeline button.hud-track-name { display:flex; flex-wrap:wrap; align-items:center; gap:.15rem .4rem; width:100%; min-width:0;
-  min-height:2rem; font-size:.72rem; text-align:start; line-height:1.2; padding:.2rem .35rem; }
-.hud-track-name[aria-pressed="true"] { border-color:var(--sl-color-text-accent); }
+.hud-timeline button.hud-track-name { display:flex; flex:1 1 0; align-items:center; gap:.3rem; min-width:0;
+  min-block-size:2rem; border:0; border-radius:.28rem 0 0 .28rem; background:transparent; color:var(--sl-color-text);
+  font-size:.72rem; text-align:start; line-height:1.2; padding:.2rem .35rem; }
+.hud-track-name strong { white-space:nowrap; }
+.hud-track-header button:focus-visible { z-index:1; outline:2px solid var(--sl-color-text-accent); outline-offset:-2px; }
 .hud-track-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 4rem; }
 .hud-track-warning { color:light-dark(#8f3e00,#ffae73); }
 .hud-ticks { position:relative; height:1rem; color:var(--sl-color-gray-3); font:.68rem var(--sl-font-mono); }
 .hud-ticks span { position:absolute; transform:translateX(-50%); }
 .hud-ticks span:first-child { transform:none; }
 .hud-ticks span:last-child { transform:translateX(-100%); }
-.hud-time-rail { --track-y:1.55rem; position:relative; height:2.55rem; isolation:isolate; cursor:crosshair; }
+.hud-time-rail { --track-y:1.55rem; position:relative; height:3.1rem; isolation:isolate; cursor:crosshair; }
 .hud-time-rail::before,.hud-time-segment { position:absolute; top:calc(var(--track-y) - .125rem); height:.25rem; border-radius:.25rem; pointer-events:none; }
 .hud-time-rail.is-current-track::before { background:var(--sl-color-gray-4); }
 .hud-time-rail::before { content:''; inset-inline:0; background:var(--sl-color-gray-5); }
@@ -232,6 +307,11 @@ function endDrag(event) {
   border-radius:.2rem; padding:0 .2rem; font:.68rem/1.15 var(--sl-font-mono); z-index:2; white-space:nowrap; pointer-events:none; }
 .hud-timeline button.hud-time-key { position:absolute; display:grid; place-items:center; top:var(--track-y);
   width:1.8rem; height:1.8rem; min-block-size:0; padding:0; border:0; background:transparent; transform:translate(-50%,-50%); touch-action:none; cursor:ew-resize; }
+.hud-timeline button.hud-track-handle { top:2.52rem; height:.82rem; min-inline-size:.85rem; border-radius:.2rem;
+  transform:translateY(-28%); cursor:grab; background:var(--sl-color-gray-5); }
+.hud-timeline button.hud-track-handle::after { content:''; width:min(1rem, 55%); border-block:1px solid var(--sl-color-gray-2); height:.23rem; }
+.hud-timeline .is-current-track button.hud-track-handle { background:var(--sl-color-accent-low); }
+.hud-timeline button.hud-track-handle:active { cursor:grabbing; }
 .hud-time-key.fadeIn,.hud-time-label.fadeIn { --phase-color: light-dark(#087680,#79e6eb); }
 .hud-time-key.hold,.hud-time-label.hold { --phase-color: light-dark(#855310,#ffd17c); }
 .hud-time-key.fadeOut,.hud-time-label.fadeOut { --phase-color: light-dark(#a53852,#ff9cb2); }

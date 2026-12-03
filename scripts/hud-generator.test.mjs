@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   byteLength, createHudShareFragment, defaultHudDraft, generatePawn, limitText, maxHudShareLength,
-  newMessage, normalizeHudDraft, normalizeMessage, pawnText, hudPreviewParts, hudTimelinePhases, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
+  newMessage, normalizeHudDraft, normalizeMessage, pawnText, hudOverlapKind, hudPreviewParts, hudTimelinePhases, previewDuration, previewEnd, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
 } from '../src/lib/hud-generator.mjs';
 
 test('limits DHUD by UTF-8 byte rather than JS length and preserves code points', () => {
@@ -156,4 +156,48 @@ test('all resolution presets round-trip; the first h2 links remain unchanged', (
   assert.equal(createHudShareFragment(defaultHudDraft()), '#h2=AAEA');
   assert.equal(resolutions['1280x1024'].aspect, '5:4');
   assert.equal(readHudShareFragment('#h2=A38').kind, 'invalid');
+});
+
+test('delays round to milliseconds, clamp to 120, and keep zero-delay h2 share unchanged', () => {
+  assert.equal(normalizeMessage({ delay: -1 }, 1).delay, 0);
+  assert.equal(normalizeMessage({ delay: 9997 }, 1).delay, 120);
+  assert.equal(normalizeMessage({ delay: 2.71828 }, 1).delay, 2.718);
+  assert.equal(createHudShareFragment(defaultHudDraft()), '#h2=AAEA');
+  const draft = { ...defaultHudDraft(), messages: [0, .001, 2.718, 120].map((delay, id) => ({
+    ...newMessage(id % 2 ? 'hud' : 'dhud', id), delay, ...(id === 1 ? { sync: true } : {}),
+  })) };
+  const shared = createHudShareFragment(draft);
+  assert.deepEqual(readHudShareFragment(shared), { kind: 'share', draft: normalizeHudDraft(draft) });
+  const invalid = '#h2=' + Buffer.from([0, 1, 128, 128, 8, 0]).toString('base64url');
+  assert.equal(readHudShareFragment(invalid).kind, 'invalid');
+});
+
+test('one project playhead offsets phases, visibility, and typewriter colors by the layer delay', () => {
+  const message = { ...newMessage('hud', 1), delay: 2.17, effect: 2, color: '#000000', effectColor: '#ffffff', text: 'abcd', fx: .5, fadeIn: .25, hold: 1, fadeOut: .25 };
+  const [unshifted, shifted] = [hudTimelinePhases({ ...message, delay: 0 }), hudTimelinePhases(message)];
+  assert.deepEqual(shifted.map(({start,end,visibleEnd}, i) => [start - unshifted[i].start, end - unshifted[i].end, (visibleEnd ?? start) - (unshifted[i].visibleEnd ?? unshifted[i].start)]
+    .map(time => +time.toFixed(3))), Array.from({length: 4}, () => [2.17,2.17,2.17]));
+  assert.equal(previewDuration(message), 2.25);
+  assert.equal(previewEnd(message), 4.42);
+  assert.equal(previewFrame(message, 2.169).opacity, 0);
+  assert.equal(previewFrame(message, null).opacity, 1);
+  assert.equal(previewFrame(message, 2.419).visible, 0);
+  assert.equal(previewFrame(message, 2.42).visible, 1);
+  const elapsed = 2.67;
+  assert.deepEqual(hudPreviewParts({ ...message, frame: previewFrame(message, elapsed) }, elapsed),
+    { visible: [{text:'a',color:'#808080'},{text:'b',color:'#ffffff'}], hidden:'cd' });
+  assert.equal(previewFrame(message, previewEnd(message)).opacity, 0);
+});
+
+test('overlap excludes nonconcurrent layers and distinguishes hold from transitions', () => {
+  const message = { ...newMessage('hud', 1), delay: 0, text: 'Demo', fadeIn: .25, hold: 1, fadeOut: .25 };
+  assert.equal(hudOverlapKind(message, { ...message, delay: 1.5 }), null);
+  assert.equal(hudOverlapKind(message, { ...message, delay: 1.25 }), 'transition');
+  assert.equal(hudOverlapKind(message, { ...message, delay: .75 }), 'hold');
+  assert.equal(hudOverlapKind(message, { ...message, hold: 0 }), 'transition');
+  assert.equal(hudOverlapKind(message, { ...message, text: '  ' }), null);
+  const typing = { ...message, delay: 1.25, effect: 2 };
+  assert.equal(hudOverlapKind(message, typing), null); // first glyph lands at 1.5s, after the previous layer ends
+  assert.equal(hudOverlapKind(message, { ...typing, delay: 0 }), 'hold');
+  assert.equal(hudOverlapKind(message, { ...typing, delay: .35 }), 'transition'); // all glyphs revealed after previous hold
 });
