@@ -198,15 +198,15 @@ function endDrag(event) {
 .hud-ticks span { position:absolute; transform:translateX(-50%); }
 .hud-ticks span:first-child { transform:none; }
 .hud-ticks span:last-child { transform:translateX(-100%); }
-.hud-time-rail { position:relative; height:3rem; isolation:isolate; }
-.hud-time-rail::before,.hud-time-segment { position:absolute; top:calc(50% - .125rem); height:.25rem; border-radius:.25rem; }
+.hud-time-rail { --track-y:1.55rem; position:relative; height:3rem; isolation:isolate; }
+.hud-time-rail::before,.hud-time-segment { position:absolute; top:calc(var(--track-y) - .125rem); height:.25rem; border-radius:.25rem; }
 .hud-time-rail::before { content:''; inset-inline:0; background:var(--sl-color-gray-5); }
 .hud-time-segment { background:var(--sl-color-gray-3); }
 .hud-time-segment.hold { background:var(--sl-color-accent-high); opacity:.75; }
-.hud-time-cursor { position:absolute; inset-block:.8rem 0; border-inline-start:1px solid var(--sl-color-text-accent); pointer-events:none; }
-.hud-key-time { position:absolute; top:0; left:clamp(7.1rem, var(--label-position), calc(100% - 7.1rem)); transform:translateX(-50%); color:var(--sl-color-white); background:var(--sl-color-bg-nav);
-  border-radius:.2rem; padding:0 .2rem; font:.68rem var(--sl-font-mono); z-index:2; white-space:nowrap; pointer-events:none; }
-.hud-timeline button.hud-time-key { position:absolute; display:grid; place-items:center; top:50%;
+.hud-time-cursor { position:absolute; inset-block:calc(var(--track-y) - .45rem) 0; border-inline-start:1px solid var(--sl-color-text-accent); pointer-events:none; }
+.hud-key-time { position:absolute; bottom:calc(100% - var(--track-y) + .52rem); left:clamp(min(7.1rem, 50%), var(--label-position), max(calc(100% - 7.1rem), 50%)); transform:translateX(-50%); color:var(--sl-color-white); background:var(--sl-color-bg-nav);
+  border-radius:.2rem; padding:0 .2rem; font:.68rem/1.15 var(--sl-font-mono); z-index:2; white-space:nowrap; pointer-events:none; }
+.hud-timeline button.hud-time-key { position:absolute; display:grid; place-items:center; top:var(--track-y);
   width:1.8rem; height:1.8rem; min-block-size:0; padding:0; border:0; background:transparent; transform:translate(-50%,-50%); touch-action:none; cursor:ew-resize; }
 .hud-time-key.fadeIn,.hud-time-label.fadeIn { --phase-color: light-dark(#087680,#79e6eb); }
 .hud-time-key.hold,.hud-time-label.hold { --phase-color: light-dark(#855310,#ffd17c); }

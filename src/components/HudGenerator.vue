@@ -1104,7 +1104,7 @@ function download() {
   .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file, select, input:not([type="checkbox"],[type="range"])) { min-block-size: 2.6rem; }
   .hud-marker.is-selected { padding-block: 7px; }
 }
-.hud-confirm { width:min(calc(100vw - 2rem),25rem); padding:1rem; border:1px solid var(--border); border-radius:.6rem; color:var(--sl-color-text); background:var(--sl-color-bg-nav); }
+.hud-confirm { position:fixed; inset:0; margin:auto; width:min(calc(100vw - 2rem),25rem); max-block-size:calc(100dvh - 2rem); overflow:auto; padding:1rem; border:1px solid var(--border); border-radius:.6rem; color:var(--sl-color-text); background:var(--sl-color-bg-nav); }
 .hud-confirm::backdrop { background:#0008; }
 .hud-confirm h2 { font-size:1.15rem; color:var(--sl-color-white); margin:0; }
 .hud-confirm p { color:var(--sl-color-gray-2); margin:.5rem 0 1rem; }
