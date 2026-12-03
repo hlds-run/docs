@@ -1,4 +1,10 @@
 ---
+import type { Element } from 'hast';
+import { select, selectAll } from 'hast-util-select';
+import { toHtml } from 'hast-util-to-html';
+import { toString } from 'hast-util-to-string';
+import rehypeParse from 'rehype-parse';
+import { unified } from 'unified';
 import DefaultMarkdownContent from 'starlight-blog/overrides/MarkdownContent.astro';
 import DocumentLinkPreview from './DocumentLinkPreview.astro';
 
@@ -12,6 +18,32 @@ const sourceFile = entry.data.sidebar.attrs['data-source-file'];
 const file = sourceFile || entry.filePath?.split('src/content/docs/')[1];
 const symbol = area === 'api' && kind && /^[a-z_]\w*$/i.test(name)
   ? name.toLowerCase() : undefined;
+// Starlight Blog does not expose a card-footer override. Keep its listing and
+// pagination intact and add an ordinary link to each rendered preview.
+const isBlogListing = section === 'blog' && (!sdk || /^\d+$/.test(sdk) || ['tags', 'authors'].includes(sdk));
+let blogListing: string | undefined;
+if (isBlogListing) {
+  const html = await Astro.slots.render('default');
+  const tree = unified().use(rehypeParse, { fragment: true }).parse(html);
+  for (const card of selectAll('article.sl-blog-preview', tree)) {
+    const link = select('a.sl-blog-preview-link', card);
+    const excerpt = select('.sl-blog-preview-excerpt', card);
+    const heading = link && select('.sl-blog-preview-title', link);
+    if (!excerpt || !heading || typeof link?.properties.href !== 'string') continue;
+    const more: Element = {
+      type: 'element',
+      tagName: 'a',
+      properties: {
+        href: link.properties.href,
+        className: ['blog-read-more'],
+        ariaLabel: 'Read more: ' + toString(heading).trim(),
+      },
+      children: [{ type: 'text', value: 'Read more' }],
+    };
+    excerpt.children.push(more);
+  }
+  blogListing = toHtml(tree);
+}
 ---
 <DefaultMarkdownContent>
   {area && <span data-pagefind-filter="area[data-area]" data-area={area} hidden />}
@@ -19,7 +51,7 @@ const symbol = area === 'api' && kind && /^[a-z_]\w*$/i.test(name)
   {file && <span data-pagefind-filter="file[data-file]" data-file={file} hidden />}
   {symbol && <span data-pagefind-filter="symbol[data-symbol]" data-symbol={symbol} hidden />}
   {kind && sourceFile && <span data-declaration-file={sourceFile} data-declaration-location={entry.data.sidebar.attrs['data-symbol-location']} hidden />}
-  <slot />
+  {blogListing === undefined ? <slot /> : <Fragment set:html={blogListing} />}
 </DefaultMarkdownContent>
 <DocumentLinkPreview />
 
