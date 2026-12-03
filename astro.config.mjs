@@ -59,6 +59,10 @@ export default defineConfig({
 			lastUpdated: true,
 			editLink: { baseUrl: 'https://github.com/hlds-run/docs/edit/main/' },
 			customCss: ['./src/styles/brand.css'],
+			head: [
+				{ tag: 'link', attrs: { rel: 'stylesheet', href: `${base}/docs-analytics.css` } },
+				{ tag: 'script', attrs: { type: 'module', src: `${base}/docs-analytics.mjs` } },
+			],
 			components: {
 				EditLink: './src/components/EditLink.astro',
 				Footer: './src/components/Footer.astro',
