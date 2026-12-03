@@ -5,8 +5,10 @@ The decorative WebP montage crops, composites and desaturates Steam Store gamepl
 - **Half-Life** (Valve): [Steam Store](https://store.steampowered.com/app/70/) · [SteamDB Screenshots](https://steamdb.info/app/70/screenshots/) · [Valve screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002345.1920x1080.jpg?t=1745368462)
 - **Counter-Strike** (Valve): [Steam Store](https://store.steampowered.com/app/10/) · [SteamDB Screenshots](https://steamdb.info/app/10/screenshots/) · [Valve screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/0000000136.1920x1080.jpg?t=1745368572)
 - **Team Fortress Classic** (Valve): [Steam Store](https://store.steampowered.com/app/20/) · [SteamDB Screenshots](https://steamdb.info/app/20/screenshots/) · [Valve screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/20/0000000165.1920x1080.jpg?t=1745368565)
-- **Day of Defeat** (Valve): [Steam Store](https://store.steampowered.com/app/30/) · [SteamDB Screenshots](https://steamdb.info/app/30/screenshots/) · [Valve screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/30/0000000169.1920x1080.jpg?t=1745368580)
+- **Day of Defeat** (Valve): [Steam Store](https://store.steampowered.com/app/30/) · [SteamDB Screenshots](https://steamdb.info/app/30/screenshots/) · [Valve screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/30/0000000173.1920x1080.jpg?t=1745368580)
 
 Original game imagery belongs to its respective rightsholders. This source list is attribution, not a license grant; the repository’s software license does not apply to third-party game imagery.
 
 The supporting `goldsrc-scene-*.webp` section assets are low-resolution crops of this same credited montage, using the corresponding game's panel.
+
+The Day of Defeat panel uses only the playable image, excluding the borders present in the official screenshot.

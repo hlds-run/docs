@@ -7,6 +7,7 @@ import rehypeParse from 'rehype-parse';
 import { unified } from 'unified';
 import DefaultMarkdownContent from 'starlight-blog/overrides/MarkdownContent.astro';
 import DocumentLinkPreview from './DocumentLinkPreview.astro';
+import GoldSrcPageBackdrop from './GoldSrcPageBackdrop.astro';
 
 const { id, entry } = Astro.locals.starlightRoute;
 const [section, sdk] = id.split('/');
@@ -20,6 +21,9 @@ const symbol = area === 'api' && kind && /^[a-z_]\w*$/i.test(name)
   ? name.toLowerCase() : undefined;
 // Starlight Blog does not expose a card-footer override. Keep its listing and
 // pagination intact and add an ordinary link to each rendered preview.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const routePath = Astro.url.pathname.slice(base.length).replace(/^\/|\/$/g, '');
+const showBlogIntro = /^blog(?:\/\d+)?$/.test(routePath);
 const isBlogListing = section === 'blog' && (!sdk || /^\d+$/.test(sdk) || ['tags', 'authors'].includes(sdk));
 let blogListing: string | undefined;
 if (isBlogListing) {
@@ -46,6 +50,13 @@ if (isBlogListing) {
 }
 ---
 <DefaultMarkdownContent>
+  {showBlogIntro && (
+    <div class="goldsrc-blog-intro not-content">
+      <GoldSrcPageBackdrop placement="intro" />
+      <p class="goldsrc-blog-label">HLDS.run Docs Blog</p>
+      <p>Project news and notes from the GoldSrc community.</p>
+    </div>
+  )}
   {area && <span data-pagefind-filter="area[data-area]" data-area={area} hidden />}
   {area === 'api' && sdk && <span data-pagefind-filter="sdk[data-sdk]" data-sdk={sdk} hidden />}
   {file && <span data-pagefind-filter="file[data-file]" data-file={file} hidden />}
