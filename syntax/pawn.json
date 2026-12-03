@@ -23,10 +23,15 @@
     },
     { "name": "invalid.deprecated.pawn", "match": "^\\s*#pragma[ \\t]+deprecated\\b" },
     { "name": "keyword.control.directive", "match": "^\\s*#\\w+" },
-    { "name": "storage.modifier", "match": "\\b(native|public|stock|forward|const|new)\\b" },
+    { "name": "storage.modifier.access.pawn", "match": "(?<![\\w@])public(?![\\w@])" },
+    { "name": "storage.modifier.stock.pawn", "match": "(?<![\\w@])stock(?![\\w@])" },
+    { "name": "storage.modifier.const.pawn", "match": "(?<![\\w@])const(?![\\w@])" },
+    { "name": "storage.type.declaration.pawn", "match": "(?<![\\w@])new(?![\\w@])" },
+    { "name": "storage.modifier", "match": "\\b(native|forward)\\b" },
+    { "name": "entity.name.type.tag.pawn", "match": "(?<![\\w@])[A-Za-z_]\\w*(?=:)" },
     { "name": "keyword.control", "match": "\\b(return|if|else|for|while|switch|case)\\b" },
     { "name": "entity.name.function", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()" },
-    { "name": "constant.numeric", "match": "\\b[0-9]+\\b" }
+    { "name": "constant.numeric", "match": "\\b(?:0x[0-9A-Fa-f]+|0b[01]+|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)\\b" }
   ],
   "repository": {}
 }
