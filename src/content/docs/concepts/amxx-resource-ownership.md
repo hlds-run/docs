@@ -30,3 +30,15 @@ Use [`plugin_end`](../../reference/amxx/amxmodx/plugin_end/) for resources meant
 :::note[Advanced: when the array fallback appeared]
 [AMX Mod X 1.8.0](https://wiki.alliedmods.net/AMX_Mod_X_1.8.0_Changes) introduced dynamic arrays. Its [source already deletes surviving arrays at the next map's initialization](https://github.com/alliedmodders/amxmodx/blob/amxmodx-1.8.0/amxmodx/meta_api.cpp#L409-L413). [1.9.0.5303](https://github.com/alliedmodders/amxmodx/blob/1.9.0.5303/amxmodx/meta_api.cpp#L419-L430) still cleared the registry there. In the 1.10 series, [upstream PR #912](https://github.com/alliedmodders/amxmodx/pull/912), listed as build 5412 in the [build history](https://www.amxmodx.org/downloads-new.php?all=1&branch=master), added cleanup on map deactivation and Metamod detach. The [pinned 1.10 implementation](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L758-L802) shows the order explicitly.
 :::
+
+## Why the VM cannot clean up every resource
+
+Pawn sees a handle as a value. The runtime doesn't know that overwriting it is meant to close an OS descriptor, free a JSON object, or cancel native work. A module can track some of its own handles and clean them up at teardown; that is a safety net, not a way to infer the last time a Pawn plugin used a resource. Native extensions can also have leaks or cleanup bugs of their own. A leak may be a missing release in the plugin, a bad ownership contract at the boundary, or a bug in the module; determine which before assigning the cause.
+
+For example, the stock JSON module is [configured to reload on map change](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/modules/json/moduleconfig.h#L21-L29). That helps at map teardown but doesn't prevent a loop from accumulating JSON handles during a map. Other modules have different rules: Easy HTTP owns request handles, the plugin owns separately parsed response JSON, and a successful socket open gives the plugin an OS descriptor it must close. A database's threaded-query callback can instead hand you a borrowed query handle that you **must not** free.
+
+:::caution[Name the owner before you store a handle]
+Check the exact API version for the success sentinel, the matching release call, and whether a callback lends or transfers ownership. Close on error and cancellation paths as well as success. Clear your copy after release and do not keep aliases. Use plugin shutdown as a backup for plugin-lifetime resources, not as the only cleanup for work that ends earlier.
+:::
+
+See [Release resources from AMX Mod X modules](../../guides/amxx-module-resource-cleanup/) for JSON, HTTP, sockets, SQLx, vaults, and several other concrete cases.
