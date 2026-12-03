@@ -13,6 +13,25 @@ The divisor is `100 / rsm_updatepersec`, using integer division. At the default 
 
 The useful part to carry into new code is the per-recipient gate before expensive work. Use elapsed game time for the gate and clear only when the HUD changes from visible to hidden.
 
+## How speed becomes a color
+
+ReSpeedometer does two jobs with two helpers. [`convertToRange`](https://github.com/Brother2s/Amxx-Plugins/blob/1fae81ba3f654ce6254b757f364cf8d98ff19db6/ReSpeedometer/respeedometer.sma#L119-L121) converts a displayed speed to a progress value from 0 to 1. [`RGBBetweenColors`](https://github.com/Brother2s/Amxx-Plugins/blob/1fae81ba3f654ce6254b757f364cf8d98ff19db6/ReSpeedometer/respeedometer.sma#L113-L117) then mixes red, green, and blue independently: start plus progress times the difference. It rounds each channel to an integer and writes into the supplied array. The [caller](https://github.com/Brother2s/Amxx-Plugins/blob/1fae81ba3f654ce6254b757f364cf8d98ff19db6/ReSpeedometer/respeedometer.sma#L85-L108) caps speed at the upper end for color; it still displays the actual speed. This work runs after the update gate.
+
+| Speed with default settings | Progress | Default RGB |
+| --- | ---: | --- |
+| 40 u/s | 0 | `(255, 0, 0)` |
+| 170 u/s | 0.5 | About `(128, 128, 0)` |
+| 300 u/s and above | 1 | `(0, 255, 0)` |
+
+At the midpoint, interpolating the RGB numbers gives an olive tone. To pass through bright yellow, use that color as an explicit midpoint and blend in two segments.
+
+The range helper works for the color call's default output range, 0 to 1, provided the configured input bounds are increasing. However, the original formula doesn't correctly map to an arbitrary output range with a nonzero minimum: 15 from `[10, 20]` should give 7.5 in `[5, 10]`, while the original returns 5. For a reusable version, validate `inMax > inMin` before dividing, then use:
+
+```text
+t = clamp((value - inMin) / (inMax - inMin), 0, 1)
+result = outMin + t * (outMax - outMin)
+```
+
 ## Budget by what the message represents
 
 | Message | What to keep | What to avoid |
