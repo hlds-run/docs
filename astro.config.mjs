@@ -12,6 +12,8 @@ import pawn from './syntax/pawn.json' with { type: 'json' };
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import mermaid from 'astro-mermaid';
 import starlight from '@astrojs/starlight';
+import UnoCSS from '@unocss/astro';
+import { defineSidebar } from 'starlight-plugin-icons';
 import starlightBlog from 'starlight-blog';
 import starlightReadingTime from 'starlight-reading-time';
 import starlightLlmActions from 'starlight-llm-actions';
@@ -20,6 +22,11 @@ import { getRouteSlug, isIndexableRoute } from './src/lib/seo-routes.mjs';
 import { docsSections } from './src/lib/docs-sections.mjs';
 
 const base = '/docs';
+const sectionIcons = {
+	tutorials: 'i-lucide-graduation-cap',
+	guides: 'i-lucide-route',
+	concepts: 'i-lucide-lightbulb',
+};
 const projects = [...new Map(sdkReleases().map(release => [release.sdk, release])).values()];
 const projectSidebar = project => ({
   label: project.title,
@@ -37,6 +44,7 @@ export default defineConfig({
 		parallelPrerender: true,
 	},
 	integrations: [
+		UnoCSS({ injectReset: false }),
 		mermaid({ enableLog: false, mermaidConfig: { securityLevel: 'strict', htmlLabels: false } }),
 		socialCards(),
 		gameMessagesIntegration(),
@@ -115,9 +123,9 @@ export default defineConfig({
 				},
 			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
-			sidebar: docsSections.map(({ label, slug }) => ({
+			sidebar: defineSidebar(docsSections.map(({ label, slug }) => ({
 				label,
-				items: [{ slug }, ...(slug === 'reference' ? [
+				items: [{ slug, icon: sectionIcons[slug] }, ...(slug === 'reference' ? [
 					{ label: 'Game messages', collapsed: true, items: [
 						{ slug: 'reference/game-messages', label: 'Reviewed messages' },
 						{ slug: 'reference/game-messages/registry', label: 'Generated registry' },
@@ -125,7 +133,7 @@ export default defineConfig({
 					...projects.filter(project => project.category !== 'third-party').map(projectSidebar),
 					...(thirdParty.length ? [{ label: 'Third-party AMX Mod X extensions', items: thirdParty.map(projectSidebar) }] : []),
 				] : [{ autogenerate: { directory: slug } }])],
-			})),
+			}))),
 		}),
 	],
 });
