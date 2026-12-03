@@ -1,0 +1,39 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import HudGenerator from '../../components/HudGenerator.vue';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const api = (name: string) => `${base}/reference/amxx/amxmodx/${name}/`;
+---
+<StarlightPage frontmatter={{
+  title: 'CS 1.6 HUD / DHUD Generator',
+  description: 'Design Counter-Strike 1.6 HUD and DHUD messages in your browser and export AMX Mod X Pawn code.',
+  template: 'splash',
+}}>
+  <div class="hud-layout">
+    <p class="tool-breadcrumb"><a href={`${base}/tools/`}>Tools</a><span aria-hidden="true"> / </span>Counter-Strike 1.6</p>
+    <p class="tool-lead">Drag messages into place, preview their timing, and copy Pawn code or download a test plugin. Your edits and any screenshot you load stay in this browser.</p>
+    <HudGenerator client:load backdrop={`${base}/tools/hud-scene.svg`} />
+    <div class="hud-notes">
+      <h2>How the preview maps to the game</h2>
+      <dl>
+        <dt>Position</dt><dd>X and Y run from 0 to 1, measured from the left and top of the screen. Centering exports <code>-1.0</code> for that axis. Fonts, automatic line breaks, screen edges and effects are approximations; test the result in your client.</dd>
+        <dt>Classic HUD</dt><dd>Use <a href={api('set_hudmessage')}><code>set_hudmessage</code></a> and <a href={api('show_hudmessage')}><code>show_hudmessage</code></a>. There are four channels: a new message on a fixed channel replaces the previous one. Automatic channel selection can still reuse a channel when the screen is busy.</dd>
+        <dt>Director HUD</dt><dd>Use <a href={api('set_dhudmessage')}><code>set_dhudmessage</code></a> and <a href={api('show_dhudmessage')}><code>show_dhudmessage</code></a> for larger text. DHUD stacks up to eight messages with no channel setting. The generator trims messages to 127 UTF-8 bytes without cutting a character in half.</dd>
+        <dt>Try it on a server</dt><dd>Export a complete plugin, then <a href={`${base}/tutorials/amxx-first-plugin/`}>compile and install it on a test server</a>. It registers <code>say /hudpreview</code> with <a href={api('register_clcmd')}><code>register_clcmd</code></a>; choose “One player” to check the output without displaying it to everyone.</dd>
+      </dl>
+      <p class="tool-credit">Interface inspiration: <a href="https://codestrike.store/ru/tools/cs16-hud-generator">CodeStrike HUD Generator</a>. The demo scene is drawn for this tool; use a screenshot from your own game for a closer comparison.</p>
+    </div>
+  </div>
+</StarlightPage>
+<style>
+  :global(.main-pane:has(.hud-layout)) { --sl-content-width: 79rem; }
+  .tool-breadcrumb { color: var(--sl-color-gray-3); margin-block: 0 .25rem; font-size: .83rem; }
+  .tool-breadcrumb span { padding-inline: .15rem; }
+  .tool-lead { color: var(--sl-color-gray-2); margin-block: 0 1.15rem; max-width: 65ch; }
+  .hud-notes { max-width: 75ch; }
+  .hud-notes h2 { font-size: 1.35rem; }
+  .hud-notes dt { font-weight: 650; color: var(--sl-color-white); }
+  .hud-notes dd { margin-inline-start: 0; color: var(--sl-color-gray-2); }
+  .tool-credit { color: var(--sl-color-gray-3); font-size: .81rem; }
+</style>

@@ -7,11 +7,12 @@ import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { pathname } = Astro.url;
-const blogSection = { slug: 'blog', label: 'Blog' };
-const blogPath = `${base}/blog`;
-const onBlog = pathname === blogPath || pathname.startsWith(blogPath + '/');
-const navigation = [...docsSections, blogSection];
-const currentSection = onBlog ? blogSection : getDocsSection(pathname, base);
+const extraSections = [{ slug: 'blog', label: 'Blog' }, { slug: 'tools', label: 'Tools' }];
+const navigation = [...docsSections, ...extraSections];
+const currentSection = getDocsSection(pathname, base) ?? extraSections.find(({ slug }) => {
+  const sectionPath = `${base}/${slug}`;
+  return pathname === sectionPath || pathname.startsWith(sectionPath + '/');
+});
 const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
 ---
 
