@@ -38,6 +38,7 @@ export default function codeLineNotes() {
         if (!note) return;
         const { properties } = renderData.lineAst;
         properties.dataLineNote = note.text;
+        properties.title = note.text;
         const classes = new Set(properties.className);
         if (!classes.has('ins') && !classes.has('del')) classes.add('mark');
         properties.className = [...classes];

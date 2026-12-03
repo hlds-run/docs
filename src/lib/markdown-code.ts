@@ -69,10 +69,21 @@ export async function mountMarkdownCode(pre: HTMLPreElement) {
   host.className = 'markdown-code-editor not-content';
   pre.after(host);
   try {
-    createCodeViewer(host, lines.join('\n'), title || (language === 'text' ? 'Code block' : `${language} code block`),
+    const view = createCodeViewer(host, lines.join('\n'), title || (language === 'text' ? 'Code block' : `${language} code block`),
       extensions, lineNumbers({ formatNumber: line => String(firstLine + line - 1) }));
     pre.classList.add('markdown-code-static');
+    view.scrollDOM.scrollLeft = pre.scrollLeft;
     pre.hidden = true;
+    return {
+      content: view.contentDOM,
+      destroy() {
+        const scrollLeft = view.scrollDOM.scrollLeft;
+        view.destroy();
+        host.remove();
+        pre.hidden = false;
+        pre.scrollLeft = scrollLeft;
+      },
+    };
   } catch (error) {
     host.remove();
     throw error;
