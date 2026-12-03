@@ -108,6 +108,7 @@ export default defineConfig({
 			sidebar: docsSections.map(({ label, slug }) => ({
 				label,
 				items: [{ slug }, ...(slug === 'reference' ? [
+					{ slug: 'reference/game-messages', label: 'Game messages' },
 					...projects.filter(project => project.category !== 'third-party').map(projectSidebar),
 					...(thirdParty.length ? [{ label: 'Third-party AMX Mod X extensions', items: thirdParty.map(projectSidebar) }] : []),
 				] : [{ autogenerate: { directory: slug } }])],
