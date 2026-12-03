@@ -10,6 +10,16 @@ If you have not saved a Pawn source file before, [prepare your editor and verify
 
 Use a test server with [Metamod and AMX Mod X installed](https://wiki.alliedmods.net/Installing_AMX_Mod_X_Manually). This example uses the compiler and includes from the [AMX Mod X 1.10.0.5490 base package](https://github.com/alliedmodders/amxmodx/releases/tag/1.10.0.5490). Use the base package for your platform.
 
+## What compilation does
+
+You write Pawn code in a text file ending in `.sma`. The **compiler** reads that file and the files it brings in with `#include`, checks the code, and translates it into instructions AMX Mod X can run. This translation is **compilation**. For this plugin the path is:
+
+~~~text
+announce_ready.sma → amxxpc → announce_ready.amxx
+~~~
+
+Keep the `.sma` to edit later. Install the `.amxx` on the server. Changing the extension of a text file is not compilation.
+
 ## Write and compile the plugin
 
 Save this as `announce_ready.sma` in the package's `addons/amxmodx/scripting` directory.
@@ -39,6 +49,18 @@ Run the compiler from the scripting directory so it can find the packaged includ
 ```
 
 On Windows, use `amxxpc.exe announce_ready.sma` from the same directory. The [upstream compilation guide](https://wiki.alliedmods.net/Compiling_Plugins_%28AMX_Mod_X%29) covers batch compilation as well.
+
+### Check the compiler result
+
+A successful run ends with **Done.** and produces `announce_ready.amxx`. If you see an error instead, start with the first line that reports one. For example, a typo such as `client_prnt` instead of [`client_print`](../../reference/amxx/amxmodx/client_print/) produces a message like:
+
+~~~text
+announce_ready.sma(11) : error 017: undefined symbol "client_prnt"
+~~~
+
+The file name and number in parentheses point to the line to inspect. Here the compiler cannot find a function with that spelling. Fix it, save the source, and run the compiler again. A missing include or an unmatched bracket can also stop a build. Warnings are different: the compiler may still produce an output, but read them before installing it. Don't use an older `.amxx` left in the folder as proof this build worked.
+
+For an example split across two source files, and what the VM actually loads, see [What AMX Mod X compilation produces](../../concepts/amxx-compilation-pipeline/).
 
 ## Load and check the plugin
 
