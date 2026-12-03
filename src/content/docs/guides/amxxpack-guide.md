@@ -7,7 +7,7 @@ Use [AMXXPack](https://github.com/hedgefog/node-amxxpack) when one compiler invo
 
 ## Set up the project
 
-In a new directory on a machine with Node.js and npm, install [AMXXPack 1.5.3](https://registry.npmjs.org/amxxpack/1.5.3) as a project dependency rather than a global command:
+In a new directory in a POSIX shell with a supported Node.js LTS (for example 22 or 24) and npm, install [AMXXPack 1.5.3](https://registry.npmjs.org/amxxpack/1.5.3) as a project dependency rather than a global command:
 
 ~~~sh
 npm init -y
