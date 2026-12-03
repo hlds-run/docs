@@ -124,6 +124,17 @@ release_round_tips(id)
 
 The 20-second input deadline changes how the next selection is handled. The 21-second task bounds how long the plugin holds the resource even if no input arrives. The cleanup only destroys the owned handle, not a menu from another plugin that displaced it.
 
+~~~mermaid
+flowchart TD
+    accTitle: Release a menu on either handler outcome
+    A["Create and display a menu"] --> B["Menu handler runs"]
+    B --> C{"Item selected?"}
+    C -->|Yes| D["Handle the selected item"]
+    C -->|No| E["Skip the action"]
+    D --> F["Destroy the menu"]
+    E --> F
+~~~
+
 ## Check the cleanup paths
 
 [Compile and load the example](../../tutorials/amxx-first-plugin/#load-and-check-the-plugin). These are expected results:
