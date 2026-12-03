@@ -19,6 +19,8 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Close files after reading them in AMX Mod X](./amxx-close-file-handles/) without leaking descriptors on an early return.
 
+- [Release resources from AMX Mod X modules](./amxx-module-resource-cleanup/) without confusing owned handles and borrowed results.
+
 ## Development tools and migration
 
 - [Try AMX Mod X Pawn in the browser with Spider](./amxx-spider-online-compiler/) for a quick first compile.
