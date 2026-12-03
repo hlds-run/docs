@@ -20,6 +20,9 @@ Want to check a short Pawn example before installing anything? [Try the Spider w
 
 ## Metamod
 
-- [Your first Metamod plugin](./metamod-first-plugin/)
+1. [Set up a lab for GoldSrc Metamod C++](./metamod-cpp-setup/) and check the target binary.
+2. [Your first Metamod plugin](./metamod-first-plugin/), from the stub to a running row.
+
+For the different loader and module choices, read [Choose the native or scripting layer](../concepts/metamod-sdk-and-module-choices/).
 
 If you already have a project and need to solve a specific problem, use [Guides](../guides/). For the underlying models, see [Concepts](../concepts/).

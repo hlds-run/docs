@@ -2,11 +2,11 @@
 title: Your first Metamod plugin
 discussion: docs/guides/metamod-first-plugin
 sidebar:
-  order: 6
+  order: 7
 description: Build the Metamod stub plugin and add an exported initialization function.
 ---
 
-Use a test server with Metamod installed. Start from the [stub plugin at the pinned Metamod 1.21.1-am revision](https://github.com/alliedmodders/metamod-hl1/tree/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/stub_plugin). It includes the engine entry point and plugin lifecycle functions required by the loader. The build uses the [Half-Life SDK 2.3p3 headers](https://github.com/alliedmodders/hlsdk).
+Complete [Set up a lab for GoldSrc Metamod C++](../metamod-cpp-setup/) first. Use that private server and the two pinned source trees. Start from the [stub plugin at the pinned Metamod 1.21.1-am revision](https://github.com/alliedmodders/metamod-hl1/tree/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/stub_plugin). It includes the engine entry point and plugin lifecycle functions required by the loader. The build uses the [Half-Life SDK 2.3p3 headers](https://github.com/alliedmodders/hlsdk).
 
 [Search for Meta_Query in Metamod](../../search/?q=Meta_Query&scope=sdk%2Fmetamod). Open the [function result](../../reference/metamod/meta_api/Meta_Query/) to see its signature. When learning a new SDK, the **Search in** selector keeps similarly named symbols from other SDKs out of the results.
 
@@ -35,10 +35,10 @@ Use a Linux C++ toolchain targeting the same architecture as the server. For a 3
 make -C stub_plugin SDKTOP=/absolute/path/to/hlsdk ARCH=i386 OPT=opt
 ```
 
-Copy the built `stub_mm.so` into the test server mod's `addons/metamod/dlls` directory. Add this entry to `addons/metamod/plugins.ini`:
+For this optimised Linux build the artifact is `stub_plugin/opt.linux/stub_mm.so`, relative to the Metamod checkout. Check it with `file stub_plugin/opt.linux/stub_mm.so`. For the i386 lab, expect `ELF 32-bit LSB shared object, Intel 80386` in the output. Copy the file to the test server mod's `addons/metamod/dlls` directory. Add this entry to `addons/metamod/plugins.ini`:
 
 ```text
 linux addons/metamod/dlls/stub_mm.so
 ```
 
-Restart the test server and check `meta list` for the stub. If it fails to load, check the server log and confirm the binary architecture and path. Browse the [Metamod 1.21.1-am reference](../../reference/metamod/) for the exact headers and versions used here.
+Restart the test server and check `meta list` for the stub. If it fails to load, follow [Diagnose a Metamod plugin that does not load](../../guides/metamod-plugin-wont-load/) to find the first failure. Browse the [Metamod 1.21.1-am reference](../../reference/metamod/) for the exact headers and versions used here.

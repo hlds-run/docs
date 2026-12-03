@@ -21,6 +21,10 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Release resources from AMX Mod X modules](./amxx-module-resource-cleanup/) without confusing owned handles and borrowed results.
 
+## GoldSrc Metamod on Linux
+
+- [Diagnose a Metamod plugin that does not load](./metamod-plugin-wont-load/) using the server log and the binary.
+
 ## Development tools and migration
 
 - [Try AMX Mod X Pawn in the browser with Spider](./amxx-spider-online-compiler/) for a quick first compile.
