@@ -10,6 +10,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
 - [Follow a GoldSrc server call into Pawn](./goldsrc-call-path-into-pawn/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)
+- [AMX Mod X forwards and lifecycle](./amxx-forward-lifecycle/)
 - [Map startup and config timing](./amxx-map-config-lifecycle/)
 - [Choose cvars or a separate configuration file](./amxx-cvars-or-config-files/)
 - [Read cvars on demand or bind them](./amxx-cvar-reading-and-binding/)
