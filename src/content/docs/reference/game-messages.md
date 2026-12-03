@@ -45,6 +45,14 @@ The game sends this to one client with **no payload**. The [HUD update path](htt
 
 **Example:** When the server [reports a player's team to one client](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/player.cpp#L6702-L6706), the recipient and field 1 can be different players. The game also [broadcasts team information](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/player.cpp#L6015-L6020). Do not count every `TeamInfo` as a team change.
 
+## Where to check for changes
+
+The primary source for these entries is [ReGameDLL_CS upstream](https://github.com/rehlds/ReGameDLL_CS). Each source link in the tables or examples points to the exact commit used here, so you can still inspect it if this page falls behind.
+
+If your server uses a different build, start with the [upstream releases](https://github.com/rehlds/ReGameDLL_CS/releases). Open the source for your release, find the message's registration in `regamedll/dlls/client.cpp`, then follow its message variable to the sending code. The registration gives the name and byte size; the sending code gives the recipient and the ordered fields. For another GoldSrc game, use that game's source if it is available. If it is not, use the AlliedModders catalog below as a lead and check the message on a local server running the exact build you target.
+
+If you find a difference, [report a documentation correction](https://github.com/hlds-run/docs/issues/new/choose) with the game, build, message name, and a source link or a trace. That lets us document the variant without changing the meaning of older entries.
+
 ## Related reading
 
 - [AMX Mod X events and message hooks](../../concepts/amxx-events-and-message-hooks/): choose whether to observe or intercept a message.
