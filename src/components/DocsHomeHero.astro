@@ -32,7 +32,7 @@ const stack = [
   <section class="atlas-hero" aria-labelledby="_top">
     <div class="hero-copy">
       <p class="eyebrow"><span aria-hidden="true"></span> HLDS.run Docs <span class="divider" aria-hidden="true">/</span> COMMUNITY DOCUMENTATION</p>
-      <h1 id="_top" data-page-title>Build your first<br class="hero-break" /> <em>CS 1.6 plugin.</em></h1>
+      <h1 id="_top" data-page-title>Build your first<br class="hero-break" /> <em><span class="game-name">CS 1.6</span> plugin.</em></h1>
       <p class="lede">Start with a local Half-Life dedicated server. Write a few lines of Pawn, compile them with AMX Mod X, and see your first message in the server console.</p>
       <div class="actions">
         <a class="action primary" href={href(first)}>Run your first plugin <Icon name="right-arrow" size="1rem" /></a>
@@ -207,7 +207,7 @@ const stack = [
   .docs-landing :is(a,button,input,pre):focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   .docs-landing button { cursor: pointer; }
   .docs-landing [hidden] { display: none !important; }
-  .docs-landing code,.eyebrow,.section-label,.quick-path > span,.stack-no,.language { font-family: var(--sl-font-mono); }
+  .docs-landing code,.eyebrow,.section-label,.quick-path > span,.stack-no,.language { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
   .atlas-hero {
     position: relative;
     isolation: isolate;
@@ -235,6 +235,7 @@ const stack = [
   .eyebrow > span:first-child,.file-dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--amber); }
   .divider { color: var(--lavender); }
   .hero-copy h1 { margin-block: 1rem; font-size: clamp(2.6rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -.057em; }
+  .hero-copy .game-name { white-space: nowrap; }
   .hero-copy h1 em { color: var(--violet); font-style: normal; }
   .hero-copy .lede { max-width: 41ch; color: var(--muted); font-size: clamp(.98rem, 1.55vw, 1.2rem); }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
@@ -255,14 +256,14 @@ const stack = [
   .file-dot { width: .42rem; height: .42rem; }
   .language { margin-left: auto; font-size: .7rem; color: var(--muted); }
   .copy { color: var(--violet); font: inherit; font-size: .78rem; min-height: 2rem; background: #352a4b; border: 1px solid #6f5c99; border-radius: .3rem; padding: .24rem .46rem; }
-  .docs-landing .source { margin: 0; padding: .9rem clamp(.68rem, 1.9vw, 1.2rem); font: .78rem/1.65 var(--sl-font-mono); overflow: auto; color: var(--ink); background: transparent; }
+  .docs-landing .source { margin: 0; padding: .9rem clamp(.68rem, 1.9vw, 1.2rem); font: .8rem/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; overflow: auto; color: var(--ink); background: transparent; }
   .source-directive { color: var(--violet); }
   .source-string,.console-line span { color: var(--amber); }
   .docs-landing .source-symbol { color: #dfcfff; }
   .console { padding: .75rem .85rem .86rem; border-top: 1px solid var(--line); background: #1c1829; border-radius: 0 0 .65rem .65rem; }
-  .console p:first-child { color: var(--muted); font: .67rem/1.4 var(--sl-font-mono); letter-spacing: .04em; }
+  .console p:first-child { color: var(--muted); font: .67rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .04em; }
   .console-line { margin: .38rem 0; display: flex; gap: .55rem; align-items: baseline; overflow-wrap: anywhere; min-height: 1.4rem; }
-  .console-label,.console label { display: flex; flex-wrap: wrap; column-gap: .55rem; row-gap: .3rem; align-items: center; color: var(--muted); font-size: .79rem; }
+  .console label { display: flex; flex-wrap: wrap; column-gap: .55rem; row-gap: .3rem; align-items: center; color: var(--muted); font-size: .79rem; }
   .console input,.landing-search input,.copy-text { min-width: 0; border: 1px solid #6f5c99; border-radius: .35rem; padding: .4rem .55rem; background: var(--field); color: var(--ink); font: inherit; }
   .console input { flex: 1 1 9rem; }
   .docs-landing .console-note,.copy-status { margin-top: .42rem; color: var(--muted); font-size: .72rem; }
@@ -315,5 +316,6 @@ const stack = [
     .stack li:nth-child(2)::after { display: none; }
     .hero-copy h1 { font-size: clamp(2.25rem, 10.1vw, 3.4rem); }
     .atlas-hero,.landing-section,.quick-path { padding-inline: 1rem; }
+    .docs-landing .source { white-space: pre-wrap; overflow-wrap: anywhere; }
   }
 </style>
