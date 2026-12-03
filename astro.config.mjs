@@ -10,6 +10,7 @@ import pawn from './syntax/pawn.json' with { type: 'json' };
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import mermaid from 'astro-mermaid';
 import starlight from '@astrojs/starlight';
+import starlightBlog from 'starlight-blog';
 import starlightLlmActions from 'starlight-llm-actions';
 import starlightViewModes from 'starlight-view-modes';
 import { getRouteSlug, isIndexableRoute } from './src/lib/seo-routes.mjs';
@@ -62,6 +63,7 @@ export default defineConfig({
 			},
 			plugins: [
 				sourceSearch(),
+				starlightBlog({ navigation: 'none', rss: true }),
 				// View modes render a full copy of every page. Generating them for the
 				// ~2.3k generated API reference pages triples the build and doubles the
 				// deployed output, while adding little value to single-declaration pages.
