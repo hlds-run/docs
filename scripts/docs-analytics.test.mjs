@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { analyticsPath, clickAction, startDocsAnalytics } from '../public/docs-analytics.mjs';
 
 const origin = 'https://hlds-run.github.io';
-const hud = origin + '/docs/tools/hud-generator/';
+const hud = origin + '/docs/tools/cs16-hud-generator/';
 
 function fixture(href = hud, { stored, gpc } = {}) {
   const values = new Map(stored ? [['hlds-docs.analytics-consent.v1', stored]] : []);
