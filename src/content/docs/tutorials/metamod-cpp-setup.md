@@ -7,6 +7,10 @@ sidebar:
 
 In this course you will build a small C++ library and load it with GoldSrc Metamod. You do not need an IDE. Start with **a second, private server instance**, a text editor, a Linux terminal, Git, Make, and a C++ compiler. Keep your public server separate. The first example uses [AlliedModders Metamod 1.21.1-am](../../reference/metamod/), not Metamod:Source.
 
+:::tip[Docker is optional]
+A [Docker build container](https://docs.docker.com/learn/content/what-is-a-container/) can keep the compiler and build libraries separate from your host and make it easier to share the same setup. It does not change the required target: a 32-bit x86 GoldSrc server still needs a 32-bit x86 plugin. This lesson uses a Linux toolchain directly; you do not need to install Docker to continue.
+:::
+
 ## Know where to type each command
 
 A **system shell** runs programs on Linux and sees files. The **server console** accepts game-server commands. First use the server console:
