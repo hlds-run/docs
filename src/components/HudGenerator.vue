@@ -4,7 +4,7 @@ import HudTimeline from './HudTimeline.vue';
 import { hudMotionPosition, hudMotions } from '../lib/hud-motion.mjs';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
 import {
-  bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, maxHudLayers,
+  bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, limitText, maxHudLayers,
   hudOverlapKind, maxHudShareLength, newMessage, normalizeHudDraft, normalizeHudInterval, normalizeMessage, previewDuration, previewEnd, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
 } from '../lib/hud-generator.mjs';
 
@@ -135,10 +135,11 @@ const previewLayers = computed(() => previewOnly.value && previewScope.value ===
 const projectDuration = computed(() => Math.max(0, ...normalizedLayers.value
   .filter(item => item.text.trim() && (!previewOnly.value || previewScope.value !== 'selected' || item.id === selected.value))
   .map(previewEnd)));
-const exportedLayers = computed(() => normalizedLayers.value.filter(item => item.text.trim()
+const exportedLayers = computed(() => normalizedLayers.value.filter(item => limitText(item.text, item.type).trim()
   && (scope.value !== 'selected' || item.id === selected.value)));
 const exportsMotion = computed(() => exportedLayers.value.some(isMoving));
-const requiresFullExport = computed(() => exportsMotion.value || exportedLayers.value.some(item => item.delay > 0));
+const requiresFullExport = computed(() => exportedLayers.value.length > 1 || exportsMotion.value
+  || exportedLayers.value.some(item => item.delay > 0));
 watch(requiresFullExport, required => { if (required) fullPlugin.value = true; }, { flush: 'sync' });
 const code = computed(() => generatePawn(messages.value, {
   full: fullPlugin.value, broadcast: broadcast.value, trigger: trigger.value, interval: interval.value,
@@ -236,9 +237,9 @@ function applyDraft(draft) {
   showGrid.value = clean.showGrid;
   gridStep.value = clean.gridStep;
   stretch.value = clean.stretch;
-  fullPlugin.value = clean.fullPlugin || clean.messages.some(item => (item.delay > 0 || isMoving(item)) && item.text.trim());
   broadcast.value = clean.broadcast;
   scope.value = clean.scope;
+  fullPlugin.value = clean.fullPlugin || requiresFullExport.value;
   trigger.value = clean.trigger ?? 'command';
   interval.value = clean.interval ?? 30;
 }
@@ -696,7 +697,7 @@ function applyCodeEditing() {
     if (!imported.trigger || imported.trigger === 'command') broadcast.value = imported.broadcast;
     trigger.value = imported.trigger ?? 'command';
     interval.value = imported.interval ?? 30;
-    fullPlugin.value = imported.fullPlugin;
+    fullPlugin.value = imported.fullPlugin || requiresFullExport.value;
     stop();
     closeCodeEditing();
     status.value = 'Pawn changes applied to the preview.';
@@ -963,7 +964,7 @@ function download() {
       </header>
       <div v-show="!editingCode" class="hud-toolbar">
         <label>Output<select v-model="fullPlugin"><option :value="false" :disabled="requiresFullExport">Code snippet</option><option :value="true">Complete plugin (.sma)</option></select></label>
-        <p v-if="requiresFullExport" class="hud-export-help">{{ exportsMotion ? 'Moving layers' : 'Delayed starts' }} need a complete .sma plugin using <a :href="scheduleDocs"><code>set_task_ex</code></a>. AMX Mod X schedules nonzero delays at 0.1 s minimum.</p>
+        <p v-if="fullPlugin && exportedLayers.length" class="hud-export-help">The complete plugin schedules every layer with <a :href="scheduleDocs"><code>set_task_ex</code></a>. AMX Mod X rounds delays under 0.1 s (including 0.0 s) up to 0.1 s, so in-game starts can differ from the preview.</p>
         <label>Messages<select v-model="scope"><option value="all">All layers</option><option value="selected">Selected only</option></select></label>
         <label v-if="fullPlugin">Show when
           <select v-model="trigger"><option value="command">On /hudpreview</option><option value="join">Player enters server</option><option value="round">CS 1.6 round starts</option><option value="interval">On a fixed interval</option></select>
@@ -976,7 +977,7 @@ function download() {
       <p v-show="!editingCode" class="hud-export-help">
         {{ !fullPlugin ? 'Paste inside a callback. For one player, pass a valid connected player index as id.'
           : trigger === 'command' ? 'Compile with AMX Mod X 1.10, install on a test server, and type /hudpreview in chat.'
-          : trigger === 'join' ? 'The message is sent to the joining player as they enter the server.'
+          : trigger === 'join' ? 'The joining player’s message sequence is scheduled when they enter the server.'
           : 'This trigger sends to all players. Test the generated plugin on your server first.' }}
         <span v-if="messages.some(item => item.sync)">
           {{ fullPlugin ? 'Each Sync HUD layer reuses one synchronization object; AMX Mod X picks the channel.'
