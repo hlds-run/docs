@@ -39,15 +39,15 @@ test('timed exports round-trip all event triggers, recipients and Sync HUD', () 
       const expectedBroadcast = ['round', 'interval'].includes(trigger) || (trigger === 'command' && broadcast);
       const code = generatePawn(timed, { trigger, broadcast, interval: 45 });
       assert.match(code, /#include <amxmisc>/);
-      if (trigger === 'interval') assert.match(code, /set_task_ex\(45\.0, "RepeatHudMessage", \.flags = SetTask_Repeat\);/);
+      if (trigger === 'interval') assert.match(code, /set_task_ex\(45\.0, "RepeatHudMessage", TASK_HUD_INTERVAL, \.flags = SetTask_Repeat\);/);
       assert.match(code, /clamps set_task_ex delays below 0\.1 seconds \(including 0\.0\) to 0\.1/);
       assert.match(code, /CreateHudSyncObj\(\)/);
       assert.equal(code.includes('get_user_userid(id)'), !expectedBroadcast);
       assert.equal(code.includes('find_player_ex(FindPlayer_MatchUserId, player[0])'), !expectedBroadcast);
       assert.ok(code.indexOf('set_task_ex(0.001, "HudLayer2"') < code.indexOf('set_task_ex(2.71, "HudLayer1"'));
       assert.match(code, expectedBroadcast
-        ? /set_task_ex\(0\.0, "HudLayer3"\);/
-        : /set_task_ex\(0\.0, "HudLayer3", 0, player, sizeof player\);/);
+        ? /set_task_ex\(0\.0, "HudLayer3", TASK_HUD_LAYER_3\);/
+        : /set_task_ex\(0\.0, "HudLayer3", TASK_HUD_LAYER_3 \+ id, player, sizeof player\);/);
       const parsed = parseHudPawn(code);
       assert.equal(parsed.fullPlugin, true);
       assert.equal(parsed.trigger, trigger);
@@ -92,5 +92,34 @@ test('old downloads with direct sends and mixed timed layers remain importable',
     assert.deepEqual(imported.messages.map(({ delay }) => delay), expected);
     assert.equal(imported.messages[0].text, text);
     assert.throws(() => parseHudPawn(source.replace('public plugin_init()\n{', 'public plugin_init()\n{\n    pause("ad");')));
+  }
+});
+
+test('named task ranges are distinct by recipient, layer, motion channel and repeat trigger', () => {
+  const sample = [{ ...layers[0], motion: 'peek-right', channel: 2 }, layers[1], { ...newMessage('hud', 3), motion: 'wave', channel: 4 }];
+  const code = generatePawn(sample, {trigger:'interval', interval:12});
+  const field = code.match(/enum \(\+= HUD_TASK_SLOT_STRIDE\)\n\{([^}]*)\}/)?.[1];
+  assert.match(code, /HUD_TASK_SLOT_STRIDE = MAX_PLAYERS \+ 1/);
+  assert.deepEqual(field?.match(/TASK_HUD_(?:LAYER_\d+|MOTION_CHANNEL_\d+|INTERVAL)/g), [
+    'TASK_HUD_LAYER_1', 'TASK_HUD_LAYER_2', 'TASK_HUD_LAYER_3',
+    'TASK_HUD_MOTION_CHANNEL_2', 'TASK_HUD_MOTION_CHANNEL_4', 'TASK_HUD_INTERVAL',
+  ]);
+  assert.match(code, /set_task_ex\(12\.0, "RepeatHudMessage", TASK_HUD_INTERVAL, \.flags = SetTask_Repeat\);/);
+  for (const [id, channel] of [[1,2],[3,4]]) {
+    assert.ok(code.includes(`remove_task(TASK_HUD_LAYER_${id});`));
+    assert.ok(code.includes(`motionData[MotionTask] = TASK_HUD_MOTION_CHANNEL_${channel};`));
+  }
+  assert.doesNotMatch(code, /\b(?:7500|8600)\b/);
+  assert.doesNotMatch(code, /remove_task\(TASK_HUD_LAYER_2\)/);
+  assert.match(generatePawn([layers[1]], {full:true}), /const TASK_HUD_LAYER_1 = MAX_PLAYERS \+ 1;/);
+});
+
+test('older all-scheduled plugins with anonymous task IDs still import', () => {
+  for (const trigger of ['command', 'join', 'round', 'interval']) {
+    const source = generateLegacyHudPawn(layers, {full:true, trigger, interval:33}, true);
+    assert.doesNotMatch(source, /TASK_HUD_/);
+    assert.equal(parseHudPawn(source).messages.length, layers.length);
+    assert.equal(parseHudPawn(source).trigger, trigger);
+    assert.throws(() => parseHudPawn(source.replace('"HudLayer1"', '"UnexpectedCallback"')));
   }
 });
