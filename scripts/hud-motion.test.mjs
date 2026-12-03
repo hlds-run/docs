@@ -179,3 +179,41 @@ test('motion final fade starts after arrival and hold, and only the final Pawn s
   assert.match(pawn,/new Float:fadeOut = progress < 1\.0 \? 0\.0 : 0\.6;/);
   assert.match(pawn,/set_hudmessage\([^\n]*, x, y, 0, 0\.0, hold, 0\.0, fadeOut,/);
 });
+
+test('entrance fade holds position, then travel, hold and exit are separate', () => {
+  const layer = normalizeMessage({ ...base, motion: 'slide', motionFadeIn: .43, motionFadeOut: .4 }, 5);
+  assert.equal(layer.motionFadeIn, .4);
+  const start = hudMotionPosition(layer, layer.delay);
+  assert.deepEqual(hudMotionPosition(layer, layer.delay + .3), start);
+  assert.deepEqual(hudMotionPosition(layer, layer.delay + .4), start);
+  assert.notDeepEqual(hudMotionPosition(layer, layer.delay + .51), start);
+  assert.ok(Math.abs(previewFrame(layer, layer.delay + .2).opacity - .5) < 1e-8);
+  assert.equal(previewFrame(layer, layer.delay + .5).opacity, 1);
+  assert.ok(Math.abs(previewFrame(layer, layer.delay + 2.1).opacity - .5) < 1e-8);
+  assert.equal(previewFrame(layer, layer.delay + 2.3).opacity, 0);
+  assert.deepEqual(hudTimelinePhases(layer).map(({key}) => key),
+    ['motionFadeIn', 'motionTime', 'hold', 'motionFadeOut']);
+  const pawn = generatePawn([layer]);
+  assert.match(pawn, /entering \? 0\.4 : 0\.0/);
+  assert.match(pawn, /motionData\[MotionEntering\] = false/);
+  assert.match(pawn, /set_task_ex\(entering \? fadeIn : HUD_MOTION_REFRESH_INTERVAL/);
+  assert.match(pawn, /progress < 1\.0 \? 0\.0 : 0\.4/);
+  assert.match(pawn, /set_hudmessage\([^\n]*hold, fadeIn, fadeOut,/);
+});
+
+test('each easing changes travel pace without changing endpoints; timing settings share losslessly', () => {
+  const points = [];
+  for (const motionEasing of ['ease-in', 'linear', 'ease-in-out', 'ease-out']) {
+    const layer = normalizeMessage({ ...base, motion: 'slide', motionEasing, motionFadeIn: .2 }, 5);
+    const restored = readHudShareFragment(createHudShareFragment({ ...defaultHudDraft(), messages: [layer] })).draft.messages[0];
+    assert.equal(restored.motionEasing, motionEasing);
+    assert.equal(restored.motionFadeIn, .2);
+    assert.equal(hudMotionPosition(layer, layer.delay + 1.2).x, .6);
+    points.push(hudMotionPosition(layer, layer.delay + .4).x);
+    assert.equal(generatePawn([layer]).includes('progress = progress'), motionEasing === 'ease-in' || motionEasing === 'ease-in-out');
+  }
+  assert.ok(points[0] < points[2] && points[2] < points[1] && points[1] < points[3]);
+  const staticLayer = normalizeMessage({ ...base, motionEasing: 'ease-out', motionFadeIn: 4 }, 5);
+  assert.equal(staticLayer.motionEasing, 'linear');
+  assert.equal(staticLayer.motionFadeIn, 0);
+});

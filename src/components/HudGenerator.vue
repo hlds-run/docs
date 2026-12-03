@@ -2,8 +2,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import HudTimeline from './HudTimeline.vue';
 import {
-  defaultMotionStrength, defaultMotionTime, hudMotionGroups, hudMotionPosition, maxMotionStrength,
-  maxMotionTime, minMotionTime, motionStrengthLabel, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime,
+  defaultMotionStrength, defaultMotionTime, hudMotionEasings, hudMotionGroups, hudMotionPosition, maxMotionStrength,
+  maxMotionTime, minMotionTime, motionStrengthLabel, normalizeMotionFadeIn, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime,
 } from '../lib/hud-motion.mjs';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
 import { hudMotionScenes } from '../lib/hud-motion-scenes.mjs';
@@ -104,8 +104,14 @@ const motionProject = computed(() => messages.value.some(isMoving));
 function applyMotion(event) {
   const item = current.value;
   if (!item || item.type !== 'hud') return;
+  const wasMoving = isMoving(item);
   item.motion = event.currentTarget.value;
   if (!isMoving(item)) return;
+  if (!wasMoving && item.motionEasing === 'linear' && !item.motionFadeIn && !item.motionFadeOut && item.motion.startsWith('enter-')) {
+    item.motionEasing = 'ease-in-out';
+    item.motionFadeIn = .2;
+    item.motionFadeOut = .3;
+  }
   if (item.centerX) item.x = .5;
   if (item.centerY) item.y = .5;
   item.centerX = false;
@@ -560,7 +566,7 @@ function changeTimelinePhases(id, updates) {
   Object.assign(layer, updates);
   editingTimeline = false;
 }
-const motionFieldNormalizers = { motionTime: normalizeMotionTime, motionStrength: normalizeMotionStrength, motionFadeOut: normalizeMotionFadeOut };
+const motionFieldNormalizers = { motionTime: normalizeMotionTime, motionStrength: normalizeMotionStrength, motionFadeIn: normalizeMotionFadeIn, motionFadeOut: normalizeMotionFadeOut };
 function commitMotionField(event, key) {
   const item = current.value, field = event.currentTarget;
   if (!isMoving(item)) return;
@@ -982,11 +988,19 @@ function download() {
               <label>{{ motionStrengthLabel(current.motion) }} (%)
                 <input type="number" inputmode="numeric" :value="current.motionStrength ?? defaultMotionStrength" min="0" :max="maxMotionStrength" step="1" @change="commitMotionField($event, 'motionStrength')" />
               </label>
+              <label>Travel easing
+                <select class="hud-compact-select" v-model="current.motionEasing">
+                  <option v-for="[value, label] in hudMotionEasings" :key="value" :value="value">{{ label }}</option>
+                </select>
+              </label>
+              <label>Initial fade in (s)
+                <input type="number" inputmode="decimal" :value="current.motionFadeIn ?? 0" min="0" max="120" step="0.1" @change="commitMotionField($event, 'motionFadeIn')" />
+              </label>
               <label>Final fade out (s)
                 <input type="number" inputmode="decimal" :value="current.motionFadeOut ?? 0" min="0" max="120" step="0.001" @change="commitMotionField($event, 'motionFadeOut')" />
               </label>
             </div>
-            <p v-if="movingCurrent" class="hud-layer-limit">Drag the text to set its end position. Position motion refreshes one fixed HUD channel; fade in would restart on every update. Final fade out runs only after the text arrives and holds still.</p>
+            <p v-if="movingCurrent" class="hud-layer-limit">Drag the text to set its end position. Easing changes travel speed, not the path. The text fades in at the start position before moving, then fades out after arrival and hold. Native fades do not run during travel: each position update would restart them.</p>
             <p v-if="movingCurrent && current.motion.startsWith('peek-')" class="hud-layer-limit">Corner peeks begin just inside the screen and rise before sliding inward. Set the end position near that corner for a Toasty!-style entrance; this does not move the message off-screen.</p>
             <details v-if="current.type === 'hud' && !movingCurrent" class="hud-advanced">
               <summary>Classic HUD alpha bytes</summary>

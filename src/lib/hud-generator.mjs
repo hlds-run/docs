@@ -1,5 +1,5 @@
-import { defaultMotionStrength, defaultMotionTime, hudMotionMarker, hudMotions, maxMotionStrength, maxMotionTime, minMotionTime, motionRefresh,
-  normalizeHudMotion, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime, pawnMotionCoordinates } from './hud-motion.mjs';
+import { defaultMotionStrength, defaultMotionTime, hudMotionMarker, hudMotionEasings, hudMotions, maxMotionStrength, maxMotionTime, minMotionTime, motionRefresh,
+  normalizeHudMotion, normalizeMotionEasing, normalizeMotionFadeIn, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime, pawnMotionCoordinates, pawnMotionEasing } from './hud-motion.mjs';
 
 const encoder = new TextEncoder();
 export const gridSteps = [.01, .025, .05, .1];
@@ -35,7 +35,7 @@ export function newMessage(type, id, index = 0) {
     id, type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
     color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
     x: .15, y: Math.min(.25 + index * .085, .85), centerX: true, centerY: false,
-    effect: 0, fx: .25, delay: 0, motion: 'none', motionTime: defaultMotionTime, motionStrength: defaultMotionStrength, motionFadeOut: 0, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
+    effect: 0, fx: .25, delay: 0, motion: 'none', motionTime: defaultMotionTime, motionStrength: defaultMotionStrength, motionFadeOut: 0, motionFadeIn: 0, motionEasing: 'linear', hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
   };
 }
 
@@ -77,6 +77,8 @@ export function normalizeMessage(input, id) {
     delay: normalizeHudDelay(input?.delay),
     motion, motionTime: moving ? normalizeMotionTime(input?.motionTime) : defaultMotionTime,
     motionStrength: moving ? normalizeMotionStrength(input?.motionStrength) : defaultMotionStrength,
+    motionFadeIn: moving ? normalizeMotionFadeIn(input?.motionFadeIn) : 0,
+    motionEasing: moving ? normalizeMotionEasing(input?.motionEasing) : 'linear',
     motionFadeOut: moving ? normalizeMotionFadeOut(input?.motionFadeOut) : 0,
     hold: number('hold', 0, 120), fadeIn: number('fadeIn', 0, 120), fadeOut: number('fadeOut', 0, 120),
     channel: [1, 2, 3, 4].includes(Number(input?.channel)) ? Number(input.channel) : moving ? 4 : -1,
@@ -138,6 +140,7 @@ const wireChannels = [-1, 1, 2, 3, 4];
 const wireDelayFlag = 131072;
 const wireMotionFlag = 262144;
 const wireMotionOptionsFlag = 524288;
+const wireMotionTimingFlag = 1048576;
 function v2Layer(type) {
   return {
     type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
@@ -182,6 +185,7 @@ export function createHudShareFragment(input) {
     const defaults = v2Layer(layer.type);
     let mask = (layer.type === 'dhud' ? 1 : 0) | (layer.sync ? 65536 : 0) | (layer.delay ? wireDelayFlag : 0) | (layer.motion !== 'none' ? wireMotionFlag : 0);
     if (layer.motion !== 'none' && (layer.motionStrength !== defaultMotionStrength || layer.motionFadeOut > 0)) mask |= wireMotionOptionsFlag;
+    if (layer.motion !== 'none' && (layer.motionFadeIn > 0 || layer.motionEasing !== 'linear')) mask |= wireMotionTimingFlag;
     for (const [index, key] of wireFields.entries()) if (layer[key] !== defaults[key]) mask |= 2 << index;
     pushUnsigned(bytes, mask);
     for (const [index, key] of wireFields.entries()) {
@@ -204,6 +208,10 @@ export function createHudShareFragment(input) {
     if (mask & wireMotionOptionsFlag) {
       bytes.push(layer.motionStrength);
       pushUnsigned(bytes, Math.round(layer.motionFadeOut * 1000));
+    }
+    if (mask & wireMotionTimingFlag) {
+      bytes.push(hudMotionEasings.findIndex(([id]) => id === layer.motionEasing));
+      pushUnsigned(bytes, Math.round(layer.motionFadeIn * 10));
     }
     if (bytes.length > Math.floor(maxHudShareLength * 3 / 4)) throw new RangeError('HUD share link is too long');
   }
@@ -256,8 +264,8 @@ function readV2Draft(bytes) {
   if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
   const messages = [];
   for (let layerIndex = 0; layerIndex < count; layerIndex++) {
-    const mask = unsigned(2 * wireMotionOptionsFlag - 1);
-    if ((mask & wireMotionOptionsFlag) && !(mask & wireMotionFlag)) fail();
+    const mask = unsigned(2 * wireMotionTimingFlag - 1);
+    if ((mask & (wireMotionOptionsFlag | wireMotionTimingFlag)) && !(mask & wireMotionFlag)) fail();
     if ((mask & 65537) === 65537 || ((mask & wireMotionFlag) && (mask & 65537))) fail();
     const layer = v2Layer(mask & 1 ? 'dhud' : 'hud');
     if (mask & 65536) layer.sync = true;
@@ -297,6 +305,12 @@ function readV2Draft(bytes) {
       if (strength > maxMotionStrength || (strength === defaultMotionStrength && !fadeOutMs)) fail();
       layer.motionStrength = strength;
       layer.motionFadeOut = fadeOutMs / 1000;
+    }
+    if (mask & wireMotionTimingFlag) {
+      const easing = byte(), fadeInTenths = unsigned(1200);
+      if (!hudMotionEasings[easing] || (!easing && !fadeInTenths)) fail();
+      layer.motionEasing = hudMotionEasings[easing][0];
+      layer.motionFadeIn = fadeInTenths / 10;
     }
     messages.push(layer);
   }
@@ -373,8 +387,9 @@ function generatePawnProgram(messages, { full = false, broadcast = false, select
   const pairs = entries.map((message, index) => {
     const { type, color, effectColor, x, y, centerX, centerY, effect, fx, hold, fadeIn, fadeOut, channel, alpha1, alpha2, text } = message;
     if (message.motion !== 'none') {
+      const entryFade = namedTasks && message.motionFadeIn > 0 ? 'fadeIn' : '0.0';
       const terminalFade = namedTasks && message.motionFadeOut > 0 ? 'fadeOut' : '0.0';
-      return `set_hudmessage(${[...rgb(color), 'x', 'y', 0, '0.0', 'hold', '0.0', terminalFade, channel, alpha1].join(', ')});\nshow_hudmessage(${target}, "%s", "${pawnText(text, type)}");`;
+      return `set_hudmessage(${[...rgb(color), 'x', 'y', 0, '0.0', 'hold', entryFade, terminalFade, channel, alpha1].join(', ')});\nshow_hudmessage(${target}, "%s", "${pawnText(text, type)}");`;
     }
     const args = [...rgb(color), float(centerX ? -1 : x), float(centerY ? -1 : y), effect,
       float(fx), float(hold), float(fadeIn), float(fadeOut)];
@@ -456,6 +471,7 @@ enum (+= HUD_TASK_SLOT_STRIDE)
           return `${format}\n{\n${resolve}${hudTimedBoundary}${indentPawn(pairs[index])}\n${hudTimedBoundary}}\n`;
         }
         const advance = `Advance${name}`;
+        const entrance = namedTasks && layer.motionFadeIn > 0;
         // One active refresh chain per fixed HUD channel and recipient. A
         // new motion on that same channel replaces it, just as a send would.
         const taskId = taskFor(namedTasks ? channelTask(layer.channel) : legacyTaskIds.motionBase + (layer.channel - 1) * legacyTaskIds.stride);
@@ -465,18 +481,25 @@ ${resolve}    new motionData[HudMotionState];
 ${sendAll ? '' : '    motionData[MotionUserid] = get_user_userid(id);\n    motionData[MotionSlot] = id;\n'}    motionData[MotionStart] = _:get_gametime();
     motionData[MotionTask] = ${taskId};
     remove_task(motionData[MotionTask]);
-    ${advance}(motionData);
+${entrance ? '    motionData[MotionEntering] = true;\n' : ''}    ${advance}(motionData);
 }
 
 public ${advance}(motionData[])
 {
-${sendAll ? '' : '    new id = motionData[MotionSlot];\n    if (!is_user_connected(id) || get_user_userid(id) != motionData[MotionUserid])\n    {\n        return;\n    }\n\n'}    new Float:progress = floatclamp((get_gametime() - Float:motionData[MotionStart]) / ${float(layer.motionTime)}, 0.0, 1.0);
-${pawnMotionCoordinates(layer, float)}
+${sendAll ? '' : '    new id = motionData[MotionSlot];\n    if (!is_user_connected(id) || get_user_userid(id) != motionData[MotionUserid])\n    {\n        return;\n    }\n\n'}${entrance ? `    new bool:entering = bool:motionData[MotionEntering];
+    new Float:fadeIn = entering ? ${float(layer.motionFadeIn)} : 0.0;
+    if (entering)
+    {
+        motionData[MotionStart] = _:(get_gametime() + fadeIn);
+        motionData[MotionEntering] = false;
+    }
+` : ''}    new Float:progress = floatclamp((get_gametime() - Float:motionData[MotionStart]) / ${float(layer.motionTime)}, 0.0, 1.0);
+${namedTasks ? pawnMotionEasing(layer) : ''}${pawnMotionCoordinates(layer, float)}
     new Float:hold = progress < 1.0 ? ${namedTasks ? 'HUD_MOTION_FRAME_HOLD' : '0.2'} : ${float(layer.hold)};
 ${namedTasks && layer.motionFadeOut > 0 ? `    new Float:fadeOut = progress < 1.0 ? 0.0 : ${float(layer.motionFadeOut)};\n` : ''}${indentPawn(pairs[index])}
     if (progress < 1.0)
     {
-        set_task_ex(${namedTasks ? 'HUD_MOTION_REFRESH_INTERVAL' : float(motionRefresh)}, "${advance}", motionData[MotionTask], motionData, HudMotionState);
+        set_task_ex(${entrance ? 'entering ? fadeIn : HUD_MOTION_REFRESH_INTERVAL' : namedTasks ? 'HUD_MOTION_REFRESH_INTERVAL' : float(motionRefresh)}, "${advance}", motionData[MotionTask], motionData, HudMotionState);
     }
 }
 `;
@@ -492,7 +515,7 @@ const Float:HUD_MOTION_FRAME_HOLD = 0.2;
     MotionUserid,
     MotionSlot,
     MotionStart,
-    MotionTask
+    MotionTask${namedTasks && entries.some(layer => layer.motionFadeIn > 0) ? ',\n    MotionEntering' : ''}
 };
 
 ` : '';
@@ -556,7 +579,7 @@ export function snapPosition(value, step = 0) {
 }
 
 export function previewDuration(message) {
-  if (message.motion && message.motion !== 'none') return normalizeMotionTime(message.motionTime) + message.hold + normalizeMotionFadeOut(message.motionFadeOut);
+  if (message.motion && message.motion !== 'none') return normalizeMotionFadeIn(message.motionFadeIn) + normalizeMotionTime(message.motionTime) + message.hold + normalizeMotionFadeOut(message.motionFadeOut);
   const steps = message.effect === 2 ? Array.from(limitText(message.text, message.type)).length : 1;
   return message.fadeIn * steps + message.hold + message.fadeOut;
 }
@@ -572,9 +595,9 @@ export function hudOverlapKind(a, b) {
     const message = normalizeMessage(layer, layer.id);
     const text = limitText(message.text, message.type);
     if (!text.trim()) return null;
-    const { delay, motion, motionTime, effect, fadeIn, hold, fadeOut, motionFadeOut } = message;
+    const { delay, motion, motionTime, effect, fadeIn, hold, fadeOut, motionFadeIn = 0, motionFadeOut } = message;
     if (motion !== 'none') {
-      const holdStart = delay + motionTime, holdEnd = holdStart + hold;
+      const holdStart = delay + motionFadeIn + motionTime, holdEnd = holdStart + hold;
       return { start: delay, end: holdEnd + motionFadeOut, holdStart, holdEnd };
     }
     const holdStart = delay + fadeIn * (effect === 2 ? Array.from(text).length : 1);
@@ -596,13 +619,14 @@ export function hudOverlapKind(a, b) {
 export function hudTimelinePhases(layer) {
   if (!layer) return [];
   const message = normalizeMessage(layer, layer.id);
-  const { type, effect, text, delay, motion, motionTime, motionFadeOut, fadeIn, hold, fadeOut, fx } = message;
+  const { type, effect, text, delay, motion, motionTime, motionFadeIn = 0, motionFadeOut, fadeIn, hold, fadeOut, fx } = message;
   if (motion !== 'none') {
-    const arrival = delay + motionTime, fade = arrival + hold;
+    const travelStart = delay + motionFadeIn, arrival = travelStart + motionTime, fade = arrival + hold;
     const phases = [
-      { key: 'motionTime', name: 'Motion ends', icon: 'move', start: delay, end: arrival, multiplier: 1 },
+      { key: 'motionTime', name: 'Motion ends', icon: 'move', start: travelStart, end: arrival, multiplier: 1 },
       { key: 'hold', name: motionFadeOut > 0 ? 'Fade out starts' : 'Message ends', icon: motionFadeOut > 0 ? 'sunset' : 'stop', start: arrival, end: fade, multiplier: 1 },
     ];
+    if (motionFadeIn > 0) phases.unshift({ key: 'motionFadeIn', name: 'Initial fade in ends', icon: 'sunrise', start: delay, end: travelStart, multiplier: 1 });
     if (motionFadeOut > 0) phases.push({ key: 'motionFadeOut', name: 'Message ends', icon: 'stop', start: fade, end: fade + motionFadeOut, multiplier: 1 });
     return phases;
   }
@@ -631,7 +655,8 @@ export function previewFrame(message, elapsed) {
   if (message.motion && message.motion !== 'none') {
     const end = previewDuration(message), fade = normalizeMotionFadeOut(message.motionFadeOut);
     const opacity = elapsed + 1e-9 >= end ? 0 : fade > 0 ? bounded((end - elapsed) / fade, 0, 1) : 1;
-    return { text: chars.join(''), opacity };
+    const entry = normalizeMotionFadeIn(message.motionFadeIn);
+    return { text: chars.join(''), opacity: opacity * (entry > 0 ? bounded(elapsed / entry, 0, 1) : 1) };
   }
   const entry = effect === 2 ? fadeIn * chars.length : fadeIn;
   const end = entry + hold + fadeOut;

@@ -8,7 +8,7 @@ export const hudMotionScenes = [
     layers: [
       { type: 'hud', text: 'SURPRISE!', motion: 'peek-right', x: .62, y: .68, color: '#FFD184',
         delay: 0, motionTime: .55, motionStrength: 100, hold: 1.45, motionFadeOut: .30 },
-      { type: 'hud', text: 'Style bonus +100', motion: 'wave', x: .60, y: .76, color: '#AACBFF',
+      { type: 'hud', text: 'Style bonus +100', motion: 'wave', motionFadeIn: .2, motionEasing: 'ease-out', x: .60, y: .76, color: '#AACBFF',
         delay: .26, motionTime: .76, motionStrength: 58, hold: .97, motionFadeOut: .30 },
     ],
   },
@@ -18,7 +18,7 @@ export const hudMotionScenes = [
     layers: [
       { type: 'hud', text: '[ REACTOR ]', motion: 'bounce-left', x: .36, y: .32, color: '#9CEBDB',
         delay: 0, motionTime: .92, motionStrength: 92, hold: 1.55, motionFadeOut: .30 },
-      { type: 'hud', text: 'SYSTEMS ONLINE', motion: 'spring-right', x: .42, y: .42, color: '#E1F7AD',
+      { type: 'hud', text: 'SYSTEMS ONLINE', motion: 'spring-right', motionEasing: 'ease-in', x: .42, y: .42, color: '#E1F7AD',
         delay: .22, motionTime: .85, motionStrength: 76, hold: 1.40, motionFadeOut: .30 },
     ],
   },
