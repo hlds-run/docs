@@ -25,6 +25,8 @@ AmxxEasyHttp exposes Pawn APIs for HTTP requests and JSON handling.
 
 The AlliedModders plugin API covers [lifecycle entry points and hook results](./metamod/meta_api/), [game DLL callbacks](./metamod/dllapi/), [engine callbacks](./metamod/enginecallbacks/), [plugin metadata](./metamod/plinfo/) and [utility functions](./metamod/mutil/).
 
+For a first native plugin, use the reference in call order: [engine table handoff](./metamod/h_export/GiveFnptrsToDll/), [query](./metamod/meta_api/Meta_Query/), [attach](./metamod/meta_api/Meta_Attach/), [DLL callback table](./metamod/dllapi/GetEntityAPI2/), and [detach](./metamod/meta_api/Meta_Detach/). Follow the [C++ setup tutorial](../tutorials/metamod-cpp-setup/) for a reproducible starting point.
+
 ### [Valve Half-Life SDK](./hlsdk/)
 
 The Valve Half-Life SDK documents the server ABI shared by the engine and the Game DLL. Start with the [engine and Game DLL callback tables](./hlsdk/eiface/) or the [server entity and global types](./hlsdk/progdefs/).
