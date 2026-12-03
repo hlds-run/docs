@@ -46,7 +46,16 @@ public send_welcome(context[])
 - [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [`client_putinserver`](../../reference/amxx/amxmodx/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) and passes the positive ID, not the slot, to [`set_task`](../../reference/amxx/amxmodx/set_task/).
 - [`find_player_ex`](../../reference/amxx/amxmodx/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_matchuserid) searches for that connection, and [`FindPlayer_ExcludeBots`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_excludebots) limits the welcome to non-bot clients. A zero result means no match; otherwise [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) sends the message to the resolved slot.
 
-The timer makes this easy to try without a database. Apply the same lookup to the result of [`SQL_ThreadQuery`](../../reference/amxx/sqlx/SQL_ThreadQuery/) before updating in-game state. The user ID identifies a connection, not a persistent account. See [Client slots, connections, and account identity](../../concepts/amxx-client-identity/).
+## Apply the same check to HTTP and MySQL callbacks
+
+The timer reproduces the problem without a network service or a database. In a real plugin, Alice might disconnect while you fetch her profile over HTTP or load her stats from MySQL. The result can arrive after Bob takes her slot.
+
+1. Before sending the request, save the positive ID from [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) in that request's context, not in an array indexed by player slot.
+   - **Easy HTTP:** attach the context to the request options with [`ezhttp_option_set_user_data`](../../reference/amxxeasyhttp/easy_http/ezhttp_option_set_user_data/). Read it back in the completion callback with [`ezhttp_get_user_data`](../../reference/amxxeasyhttp/easy_http/ezhttp_get_user_data/). See [Check an HTTP health endpoint](../amxx-check-http-response/) for handling network and HTTP errors.
+   - **MySQL (SQLx):** pass the context array and its length to [`SQL_ThreadQuery`](../../reference/amxx/sqlx/SQL_ThreadQuery/). The query handler receives them in its `data[]` and `size` arguments.
+2. Before applying a successful result to a player, call [`find_player_ex`](../../reference/amxx/amxmodx/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_matchuserid) and the saved ID. If it returns zero, skip the in-game update. Otherwise use the slot it returns, not the slot you started with.
+
+The user ID identifies a connection, not a persistent account. Use the account's identifier to fetch or save persistent data; use the connection's user ID to decide whether to apply the result in-game. See [Client slots, connections, and account identity](../../concepts/amxx-client-identity/).
 
 ## Check with two clients
 
@@ -54,4 +63,9 @@ The timer makes this easy to try without a database. Apply the same lookup to th
 2. Join as Alice and leave early. Have Bob take the same slot before Alice's timer expires. The old timer still runs, but it finds no match. Bob sees only his own welcome, ten seconds after he joins.
 3. Reconnect as Alice before the original timer runs. Expect only the new connection's welcome.
 
-[ChatAdditions_AMXX stores the user ID in the mute menu](https://github.com/ChatAdditions/ChatAdditions_AMXX/blob/1d864810cf136bca682e22288d9fba74e2b59264/cstrike/addons/amxmodx/scripting/ChatAdditions/CA_Mute.sma#L125-L139), then [resolves it in the selection handler and handles no match](https://github.com/ChatAdditions/ChatAdditions_AMXX/blob/1d864810cf136bca682e22288d9fba74e2b59264/cstrike/addons/amxmodx/scripting/ChatAdditions/CA_Mute.sma#L191-L211). The same pattern works whether a callback follows menu input, a timer, or a query result.
+## Related reports and real-world code
+
+- [AlliedModders: a stale bot flag after slot reuse](https://forums.alliedmods.net/showthread.php?mode=hybrid&t=349161). This is an example of old slot state affecting the next occupant, not an HTTP or SQL callback.
+- [AMXX.pl: loading a player's time from MySQL](https://amxx.pl/topic/65601-zapisanie-czasu-gracza-do-zmiennej/). The posted plugin passes only the slot into the SQL callback. That illustrates the risk, but the thread doesn't establish slot reuse as the cause of the reported reset.
+
+[ChatAdditions_AMXX stores the user ID in the mute menu](https://github.com/ChatAdditions/ChatAdditions_AMXX/blob/1d864810cf136bca682e22288d9fba74e2b59264/cstrike/addons/amxmodx/scripting/ChatAdditions/CA_Mute.sma#L125-L139), then [resolves it in the selection handler and handles no match](https://github.com/ChatAdditions/ChatAdditions_AMXX/blob/1d864810cf136bca682e22288d9fba74e2b59264/cstrike/addons/amxmodx/scripting/ChatAdditions/CA_Mute.sma#L191-L211). The same pattern works whether a callback follows menu input, a timer, or an HTTP or SQL result.
