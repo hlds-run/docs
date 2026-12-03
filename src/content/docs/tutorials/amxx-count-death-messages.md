@@ -15,6 +15,10 @@ Save as `tutorial_death_counter.sma`. In the [previous lesson](../amxx-command-a
 
 The [AlliedModders game-message reference](https://wiki.alliedmods.net/Half-life_1_game_events#DeathMsg) lists the fields in the order the game sends them. Use the **Counter-Strike** entry: killer, victim, headshot flag, then weapon name. Other mods may send a different layout for a message with the same name.
 
+:::note[Advanced: verify the fields in the game source]
+The [ReGameDLL code that writes DeathMsg](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395) writes the killer first and the victim second. Each write adds one field to the outgoing message. The wiki table is all you need for this lesson.
+:::
+
 The Pawn `enum` gives those field positions names. Set the first one to `1` because message fields start at 1; Pawn assigns `2`, `3`, and `4` to the next three. `DeathMsg_Victim` is still field 2, but the code now says what it reads.
 
 ~~~pawn
@@ -56,4 +60,4 @@ public on_death_message()
 3. Let another in-game death happen. The next line should show **message 2**.
 4. Change map and trigger one more death. Expect **message 1**: the counter lives only in the current plugin instance.
 
-You saw the difference between subscribing and handling each message. Next, [watch a setting change](../amxx-watch-a-setting/).
+You saw the difference between subscribing and handling each message. Next, [watch a setting change](../amxx-watch-a-setting/). To see when to observe a message and when to intercept it, read [AMX Mod X events and message hooks](../../concepts/amxx-events-and-message-hooks/).
