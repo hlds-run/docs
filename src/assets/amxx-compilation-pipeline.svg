@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="363" height="480" viewBox="4 4 362.75 479.6" role="img" aria-labelledby="title desc">
+<title>AMX Mod X compilation pipeline</title>
+<desc>The compiler reads one main SMA and its includes, produces an AMX image, and packages it in an AMXX file. The server loads it into the AMX virtual machine.</desc>
+<rect x="4" y="4" width="362.75" height="479.6" rx="8" fill="#f8fafc"/>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4 0 8Z" fill="#475569"/></marker></defs>
+<g fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)">
+<path d="M88,53L88,65.929Q88,73 95.071,73L141.82,73Q148.891,73 148.891,80.071L148.891,89"/>
+<path d="M281.375,53L281.375,65.929Q281.375,73 274.304,73L227.555,73Q220.484,73 220.484,80.071L220.484,89"/>
+<path d="M184.688,134L184.688,170"/>
+<path d="M184.688,215L184.688,251"/>
+<path d="M184.688,313.6L184.688,349.6"/>
+<path d="M184.688,394.6L184.688,430.6"/>
+</g>
+<g font-family="system-ui, sans-serif" font-size="16" text-anchor="middle" fill="#0f172a">
+<g transform="translate(88 32.5)">
+<rect x="-76" y="-20.5" width="152" height="41" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text y="5">Main .sma file</text>
+</g>
+<g transform="translate(184.688 113.5)">
+<rect x="-117.391" y="-20.5" width="234.781" height="41" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text y="5">Preprocess and check Pawn</text>
+</g>
+<g transform="translate(281.375 32.5)">
+<rect x="-77.375" y="-20.5" width="154.75" height="41" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text y="5">Included .inc files</text>
+</g>
+<g transform="translate(184.688 194.5)">
+<rect x="-127.68" y="-20.5" width="255.359" height="41" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text y="5">AMX image: bytecode and data</text>
+</g>
+<g transform="translate(184.688 284.3)">
+<rect x="-121.555" y="-29.3" width="243.109" height="58.6" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text y="-5.5">Compress and add the AMXX</text>
+<text y="15.5">header</text>
+</g>
+<g transform="translate(184.688 374.1)">
+<rect x="-78.305" y="-20.5" width="156.609" height="41" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text y="5">Output: .amxx file</text>
+</g>
+<g transform="translate(184.688 455.1)">
+<rect x="-128.953" y="-20.5" width="257.906" height="41" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+<text y="5">Server loads it into the AMX VM</text>
+</g>
+</g>
+</svg>
