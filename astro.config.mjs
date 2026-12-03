@@ -67,6 +67,7 @@ export default defineConfig({
 				Footer: './src/components/Footer.astro',
 				LastUpdated: './src/components/PageHistory.astro',
 				Header: './src/components/Header.astro',
+				Hero: './src/components/DocsHomeHero.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
 				PageTitle: './src/components/PageTitle.astro',
 				Search: './src/components/Search.astro',
