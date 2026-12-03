@@ -11,6 +11,15 @@ A handle is a value the runtime uses to find an object, such as a menu or a dyna
 
 [`ArrayDestroy`](../../reference/amxx/cellarray/ArrayDestroy/) resets the variable passed by reference; [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/) takes its argument by value. Neither operation clears other copies held elsewhere. A variable that still contains a number does not prove that the original resource exists.
 
+~~~mermaid
+flowchart TD
+    accTitle: Keep, transfer, or borrow a handle
+    A{"What did the API hand you?"}
+    A -->|Owned| B["Close it when finished"]
+    A -->|Borrowed| C["Use it only while valid"]
+    A -->|Ownership transferred| D["Let the documented new owner close it"]
+~~~
+
 ## Lifetimes follow purpose
 
 A static menu can outlive a display and serve multiple clients. A dynamic menu built for one interaction can retire when that interaction ends. Destroying a shared menu when one player exits can affect other viewers; treating every dynamic menu as shared can leak allocations.

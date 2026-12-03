@@ -33,6 +33,15 @@ function prepareMarkdown(pageUrl: URL) {
       remove(block, (node) => matches('.sr-only, .copy', node));
     }
 
+    for (const pre of selectAll('pre.mermaid', tree)) {
+      pre.children = [{
+        type: 'element',
+        tagName: 'code',
+        properties: { className: ['language-mermaid'] },
+        children: [{ type: 'text', value: toString(pre) }],
+      }];
+    }
+
     for (const aside of selectAll('aside.starlight-aside', tree)) {
       aside.tagName = 'blockquote';
     }

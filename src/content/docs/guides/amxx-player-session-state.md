@@ -46,6 +46,15 @@ public send_welcome(context[])
 - [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [`client_putinserver`](../../reference/amxx/amxmodx/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) and passes the positive ID, not the slot, to [`set_task`](../../reference/amxx/amxmodx/set_task/).
 - [`find_player_ex`](../../reference/amxx/amxmodx/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_matchuserid) searches for that connection, and [`FindPlayer_ExcludeBots`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_excludebots) limits the welcome to non-bot clients. A zero result means no match; otherwise [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) sends the message to the resolved slot.
 
+~~~mermaid
+flowchart TD
+    accTitle: Resolve the original player when the reply arrives
+    A["Start request: save the user ID"] --> B["Callback receives the reply"]
+    B --> C{"Does that user ID still resolve?"}
+    C -->|Yes| D["Use the returned slot"]
+    C -->|No| E["Discard the player update"]
+~~~
+
 ## Apply the same check to HTTP and MySQL callbacks
 
 The timer reproduces the problem without a network service or a database. In a real plugin, Alice might disconnect while you fetch her profile over HTTP or load her stats from MySQL. The result can arrive after Bob takes her slot.

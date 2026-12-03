@@ -5,16 +5,24 @@ description: Follow Pawn source through preprocessing, bytecode, the AMXX contai
 
 **Compiling** turns the Pawn program you can read into instructions the AMX virtual machine can execute. A `.sma` is the main source file. A `.amxx` is the compiled AMX Mod X plugin. Renaming one does not make the other: the compiler has to understand the source and produce a different representation. For the first practical run, use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/).
 
-~~~text
-One main .sma + its included .inc files
-                  ↓
-Preprocess, check and translate Pawn
-                  ↓
-AMX image: bytecode, data, symbol tables
-                  ↓
-amxxpc: zlib compression + AMXX header
-                  ↓
-.amxx on disk → server loads it → AMX VM
+~~~mermaid
+---
+config:
+  htmlLabels: false
+  flowchart:
+    nodeSpacing: 22
+    rankSpacing: 24
+    wrappingWidth: 260
+---
+flowchart TD
+    accTitle: AMX Mod X compilation pipeline
+    accDescr: The compiler reads one main SMA and its includes, produces an AMX image, and packages it in an AMXX file. The server loads it into the AMX virtual machine.
+    A["Main .sma file"] --> C["Preprocess and check Pawn"]
+    B["Included .inc files"] --> C
+    C --> D["AMX image: bytecode and data"]
+    D --> E["Compress and add the AMXX header"]
+    E --> F["Output: .amxx file"]
+    F --> G["Server loads it into the AMX VM"]
 ~~~
 
 ## Which files go into one plugin?

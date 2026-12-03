@@ -11,6 +11,15 @@ GoldSrc supplies engine services; the Game DLL supplies the mod's gameplay. In t
 
 [Metamod](../../reference/metamod/) sits at that boundary, forwarding calls between the engine and Game DLL while letting native plugins observe or intercept them. It does not replace the mod. A native plugin can supply hooks through [GetEngineFunctions](../../reference/metamod/meta_api/GetEngineFunctions/). A closer engine connection comes with more responsibility for the native binary, runtime compatibility, and the hook contract.
 
+~~~mermaid
+flowchart TD
+    accTitle: The GoldSrc server plugin layers
+    A["GoldSrc engine"] --> B["Metamod"]
+    B --> C["Game DLL"]
+    B --> D["Native AMX Mod X core"]
+    D --> E["Pawn VM and .amxx plugins"]
+~~~
+
 ## Where Pawn fits
 
 [AMX Mod X](../../reference/amxx/) is itself a native Metamod plugin. AMX Mod X, not Metamod, loads compiled Pawn `.amxx` files. Forwards are callbacks the runtime invokes; natives are operations it exposes. AMX Mod X modules can add more natives. A Pawn include exposes declarations to the compiler but does not install their runtime implementation.

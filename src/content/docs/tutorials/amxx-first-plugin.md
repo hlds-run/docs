@@ -62,6 +62,15 @@ The file name and number in parentheses point to the line to inspect. Here the c
 
 For an example split across two source files, and what the VM actually loads, see [What AMX Mod X compilation produces](../../concepts/amxx-compilation-pipeline/).
 
+~~~mermaid
+flowchart TD
+    accTitle: From the compiled plugin to a game check
+    A["Copy .amxx into plugins"] --> B["List it in plugins.ini"]
+    B --> C["Change the map or restart"]
+    C --> D["Check amxx plugins"]
+    D --> E["Join the server and type /ready"]
+~~~
+
 ## Load and check the plugin
 
 1. Copy `announce_ready.amxx` into the server mod's `addons/amxmodx/plugins` directory.
