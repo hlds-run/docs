@@ -48,14 +48,14 @@ Modifiers don't change `%c`, `%%`, or the translation field for `%L`/`%l`. If yo
 
 On a test server with English selected (`amx_language en`), save this dictionary as `addons/amxmodx/data/lang/format_demo.txt`. Put the key in just one place so it doesn't collide with another dictionary.
 
-~~~ini
+~~~ini title="format_demo.txt"
 [en]
 FMT_DEMO_STATUS = Ready: %d%%
 ~~~
 
 Compile and install `format_demo.sma` using the [first plugin tutorial](../../tutorials/amxx-first-plugin/). This runs once in [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) when the map starts. The `|` characters make padding visible in the output.
 
-~~~pawn
+~~~pawn title="format_demo.sma"
 #include <amxmodx>
 
 public stock const PluginName[] = "Format specifier demo";
