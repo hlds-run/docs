@@ -1,3 +1,13 @@
+import './mermaid-viewer.css';
+
+const icon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>';
+const currentTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default';
+
+function whenIdle(callback: () => void) {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(callback, { timeout: 500 });
+  else setTimeout(callback, 0);
+}
+
 const template = `<header>
   <h2 id="mermaid-viewer-title">Diagram</h2>
   <button type="button" class="mermaid-viewer-close">Close</button>
@@ -13,7 +23,8 @@ const template = `<header>
 </div>`;
 
 export function mountMermaidViewers() {
-  const diagrams = document.querySelectorAll<HTMLPreElement>('.sl-markdown-content pre.mermaid');
+  const diagrams = [...document.querySelectorAll<HTMLPreElement>('.sl-markdown-content pre.mermaid')]
+    .filter(diagram => !diagram.closest('.mermaid-frame'));
   if (!diagrams.length) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'mermaid-viewer';
@@ -58,28 +69,91 @@ export function mountMermaidViewers() {
     opener?.focus();
   });
 
+  const diagramObservers = new Map<Element, (visible: boolean) => void>();
+  const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const entry of entries) diagramObservers.get(entry.target)?.(entry.isIntersecting);
+  }) : undefined;
+  const refreshVisible: (() => void)[] = [];
+
   for (const diagram of diagrams) {
+    const source = diagram.textContent ?? '';
     const frame = document.createElement('div');
     frame.className = 'mermaid-frame';
     const toolbar = document.createElement('div');
     toolbar.className = 'mermaid-frame-toolbar';
+    toolbar.setAttribute('data-pagefind-ignore', '');
+    const status = document.createElement('span');
+    status.className = 'mermaid-render-status';
+    status.setAttribute('role', 'status');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'mermaid-expand';
-    button.setAttribute('aria-label', 'Expand diagram');
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.title = 'Expand diagram';
-    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg><span>Expand</span>';
-    button.hidden = true;
+    button.textContent = 'Render diagram';
     diagram.before(frame);
-    toolbar.append(button);
+    toolbar.append(status, button);
     frame.append(toolbar, diagram);
-    const reveal = () => { button.hidden = !diagram.querySelector('svg'); };
-    new MutationObserver(reveal).observe(diagram, { childList: true });
-    reveal();
+
+    let visible = false;
+    let scheduled = false;
+    let rendering = false;
+    let failed = false;
+    let diagramTheme: ReturnType<typeof currentTheme> | undefined;
+
+    function requestVisible() {
+      if (!visible || failed || scheduled || rendering || diagramTheme === currentTheme()) return;
+      scheduled = true;
+      whenIdle(() => {
+        scheduled = false;
+        if (visible) void render();
+      });
+    }
+
+    async function render() {
+      const theme = currentTheme();
+      if (rendering || diagramTheme === theme || !frame.isConnected) return;
+      rendering = true;
+      failed = false;
+      button.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Rendering diagram…';
+      try {
+        const { renderMermaid } = await import('./mermaid-renderer');
+        const svg = await renderMermaid(source, theme);
+        if (!frame.isConnected) return;
+        diagram.innerHTML = svg;
+        diagram.dataset.processed = 'true';
+        diagramTheme = theme;
+        // Keep the same button so keyboard focus survives the transition.
+        button.setAttribute('aria-label', 'Expand diagram');
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.title = 'Expand diagram';
+        button.innerHTML = icon + '<span>Expand</span>';
+        status.textContent = 'Diagram ready.';
+      } catch {
+        failed = true;
+        // Keep either the readable original source or the previous-theme SVG.
+        if (!diagramTheme) button.textContent = 'Retry diagram';
+        status.textContent = 'Unable to render the diagram.';
+      } finally {
+        rendering = false;
+        button.removeAttribute('aria-disabled');
+        requestVisible();
+      }
+    }
+
+    diagramObservers.set(diagram, isVisible => {
+      visible = isVisible;
+      requestVisible();
+    });
+    observer?.observe(diagram);
+    refreshVisible.push(requestVisible);
+
     button.addEventListener('click', () => {
+      if (rendering) return;
       const current = diagram.querySelector('svg');
-      if (!current) return;
+      if (!current) {
+        void render();
+        return;
+      }
       const title = current.querySelector('title')?.textContent?.trim() || 'Diagram';
       const svg = current.cloneNode(true) as SVGSVGElement;
       const { width, height } = current.viewBox.baseVal;
@@ -101,4 +175,9 @@ export function mountMermaidViewers() {
       close.focus();
     });
   }
+
+  new MutationObserver(() => refreshVisible.forEach(refresh => refresh())).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
 }

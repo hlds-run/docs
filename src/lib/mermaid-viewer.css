@@ -1,0 +1,21 @@
+.mermaid-frame > pre.mermaid {
+  min-block-size: 12rem;
+  overflow: auto;
+  white-space: pre;
+}
+.mermaid-frame > pre.mermaid[data-processed] {
+  display: grid;
+  place-items: start center;
+}
+.mermaid-frame > pre.mermaid > svg {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+.mermaid-frame .mermaid-render-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

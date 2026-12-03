@@ -7,7 +7,7 @@ import sourceSearch from './scripts/source-search.mjs';
 import { gameMessagesIntegration } from './scripts/game-messages.mjs';
 import pageContributors from './scripts/page-contributors.mjs';
 import vue from '@astrojs/vue';
-import mermaid from 'astro-mermaid';
+import docsMermaid from './scripts/docs-mermaid.mjs';
 import starlight from '@astrojs/starlight';
 import UnoCSS from '@unocss/astro';
 import { defineSidebar } from 'starlight-plugin-icons';
@@ -42,7 +42,7 @@ export default defineConfig({
 	},
 	integrations: [
 		UnoCSS({ injectReset: false }),
-		mermaid({ enableLog: false, mermaidConfig: { securityLevel: 'strict', htmlLabels: false } }),
+		docsMermaid(),
 		socialCards(),
 		gameMessagesIntegration(),
 		pageContributors(),

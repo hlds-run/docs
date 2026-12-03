@@ -15,14 +15,45 @@ const badgeColors = {
   Variable: '#c4d9ca',
 };
 
+// Match the docs' dark forum palette, orange brand mark and blue hero accent.
+const palette = {
+  page: '#0a101a',
+  panel: '#151e28',
+  line: '#2a394f',
+  grid: '#203047',
+  accent: '#7795f1',
+  orange: '#f28c4c',
+  heading: '#f3f5fc',
+  text: '#c5cddd',
+  label: '#a3b2cc',
+};
+
 /** @param {string} slug */
 export function getCardSection(slug) {
-  return docsSections.find(section => section.slug === slug.split('/', 1)[0])?.label ?? 'GoldSrc documentation';
+  const section = slug.split('/', 1)[0];
+  return docsSections.find(entry => entry.slug === section)?.label
+    ?? ({ blog: 'Blog', tools: 'Tools', topics: 'Topics' }[section] || 'GoldSrc documentation');
+}
+
+/** @returns {import('@takumi-rs/core').ContainerNode[]} */
+function grid() {
+  const vertical = Array.from({ length: 10 }, (_, index) => ({
+    type: /** @type {const} */ ('container'),
+    style: { position: 'absolute', zIndex: 0, top: 0, right: index * 36, width: 1, height: 630, backgroundColor: palette.grid },
+    children: [],
+  }));
+  const horizontal = Array.from({ length: 18 }, (_, index) => ({
+    type: /** @type {const} */ ('container'),
+    style: { position: 'absolute', zIndex: 0, right: 0, top: index * 36, width: 324, height: 1, backgroundColor: palette.grid },
+    children: [],
+  }));
+  return [...vertical, ...horizontal];
 }
 
 /** @param {{ title: string, description: string, kind?: string, section: string }} card */
 export function getSocialCard({ title, description, kind, section }) {
-  const brand = 'HLDS.run Docs';
+  const home = title === 'HLDS.run Docs';
+  const compact = title.length > 64;
   /** @type {import('@takumi-rs/core').ContainerNode} */
   const tree = {
     type: 'container',
@@ -30,53 +61,79 @@ export function getSocialCard({ title, description, kind, section }) {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
+      position: 'relative',
       width: '100%',
       height: '100%',
-      padding: '48px 68px',
-      borderTop: '12px solid #4fd6bd',
-      backgroundColor: '#103737',
-      color: '#f1fffb',
+      padding: '56px 66px 54px',
+      borderTop: `7px solid ${palette.accent}`,
+      backgroundColor: palette.page,
+      color: palette.heading,
     },
     children: [
+      ...grid(),
       {
         type: 'container',
-        style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 50 },
+        style: { position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 47 },
         children: [
-          { type: 'text', text: title === brand ? 'HALF-LIFE DEDICATED SERVERS' : brand, style: { fontSize: 32, fontWeight: 700, color: '#9ce8db' } },
-          ...(kind ? [{
-            type: /** @type {const} */ ('text'),
-            text: kind.toUpperCase(),
+          {
+            type: 'container',
+            style: { display: 'flex', alignItems: 'center', gap: 12 },
+            children: [
+              { type: 'text', text: 'hlds_run', style: { fontSize: 33, fontWeight: 800, color: palette.orange } },
+              { type: 'text', text: 'Docs', style: { fontSize: 29, fontWeight: 700 } },
+            ],
+          },
+          {
+            type: 'text',
+            text: kind ? kind.toUpperCase() : section.toUpperCase(),
             style: {
-              fontSize: 30,
-              fontWeight: 800,
-              padding: '9px 22px',
-              borderRadius: 10,
-              backgroundColor: badgeColors[kind] ?? '#adede1',
-              color: '#102b2b',
+              maxWidth: 450,
+              fontSize: 22,
+              fontWeight: 700,
+              lineClamp: 1,
+              padding: '9px 16px',
+              border: `1px solid ${palette.line}`,
+              borderRadius: 8,
+              backgroundColor: palette.panel,
+              color: kind ? badgeColors[kind] ?? palette.accent : palette.label,
             },
-          }] : []),
+          },
         ],
       },
       {
         type: 'container',
-        style: { display: 'flex', flexDirection: 'column', gap: 22 },
+        style: {
+          position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          gap: 16, minHeight: 310, padding: '25px 32px 28px',
+          backgroundColor: palette.panel, border: `1px solid ${palette.line}`, borderRadius: 14,
+        },
         children: [
           {
             type: 'text',
-            text: title,
-            style: { fontSize: 68, lineHeight: 1.08, fontWeight: 800, overflowWrap: 'anywhere', lineClamp: 2 },
+            text: home ? 'GoldSrc documentation' : title,
+            style: {
+              fontSize: home ? 74 : compact ? 53 : 65,
+              lineHeight: 1.08, fontWeight: 800, overflowWrap: 'anywhere', lineClamp: 2,
+            },
           },
           {
             type: 'text',
             text: description,
-            style: { fontSize: 34, lineHeight: 1.24, color: '#cde6df', overflowWrap: 'anywhere', lineClamp: 3 },
+            style: { fontSize: compact ? 29 : 31, lineHeight: 1.23, color: palette.text, overflowWrap: 'anywhere', lineClamp: 3 },
           },
         ],
       },
       {
-        type: 'text',
-        text: section,
-        style: { fontSize: 28, fontWeight: 700, color: '#9ce8db', lineClamp: 1 },
+        type: 'container',
+        style: { position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 },
+        children: [
+          { type: 'text', text: 'GOLDSRC  /  OPEN DOCUMENTATION', style: { fontSize: 21, fontWeight: 750, color: palette.accent } },
+          ...(kind ? [{
+            type: /** @type {const} */ ('text'),
+            text: section,
+            style: { fontSize: 21, fontWeight: 650, color: palette.label, lineClamp: 1, maxWidth: 530 },
+          }] : []),
+        ],
       },
     ],
   };
