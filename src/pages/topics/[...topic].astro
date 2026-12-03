@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import type { InferGetStaticPropsType } from 'astro';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { collectTopics, topicSections, topicUrl } from '../../lib/article-topics.mjs';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('docs', ({ data }) => !import.meta.env.PROD || !data.draft);
+  const topics = collectTopics(entries).map(({ slug, label, entries }) => ({
+    slug,
+    label,
+    entries: [...entries].map(({ id, data: { title } }) => ({ id, title })),
+  }));
+  return [
+    { params: { topic: undefined }, props: { topics, topic: undefined } },
+    ...topics.map((topic) => ({ params: { topic: topic.slug }, props: { topic, topics: undefined } })),
+  ];
+}
+
+const { topic, topics } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>;
+const base = import.meta.env.BASE_URL;
+const title = topic?.label ?? 'Browse by topic';
+const description = topic ? `Tutorials, guides, concepts, and blog posts tagged ${topic.label}.`
+  : 'Find related documentation and blog posts by topic.';
+const groups = topic ? Object.entries(topicSections).map(([section, title]) => ({
+  section, title,
+  entries: topic.entries.filter(({ id }) => id.split('/')[0] === section)
+    .sort((a, b) => a.title.localeCompare(b.title, 'en')),
+})).filter(({ entries }) => entries.length) : [];
+const articleUrl = (id: string) => `${base.replace(/\/$/, '')}/${id.split('/').map(encodeURIComponent).join('/')}/`;
+---
+
+<StarlightPage sidebar={[]} frontmatter={{ title, description, tableOfContents: false, pagefind: false }}>
+  {topic ? (
+    <>
+      <p><a href={topicUrl(base)}>← All topics</a></p>
+      {groups.map(({ section, title, entries }) => (
+        <section>
+          <h2 id={section}>{title}</h2>
+          <ul>{entries.map(({ id, title }) => <li><a href={articleUrl(id)}>{title}</a></li>)}</ul>
+        </section>
+      ))}
+    </>
+  ) : (
+    <>
+      <p>{description}</p>
+      <ul>{topics?.map(({ slug, label, entries }) => (
+        <li><a href={topicUrl(base, slug)}>{label}</a> <span>({entries.length})</span></li>
+      ))}</ul>
+    </>
+  )}
+</StarlightPage>

@@ -1,0 +1,91 @@
+// Canonical tags for narrative articles. Blog posts use their own frontmatter
+// tags, which are merged by topic URL instead of being copied here.
+/** @type {Record<string, string[]>} */
+export const articleTopics = {
+  'tutorials/amxx-before-your-first-plugin': ['Getting started', 'Tooling', 'Documentation'],
+  'tutorials/amxx-command-arguments': ['Pawn', 'Console commands'],
+  'tutorials/amxx-count-death-messages': ['Pawn', 'Game messages'],
+  'tutorials/amxx-first-plugin': ['Getting started', 'Pawn', 'Compilation'],
+  'tutorials/amxx-vscode-workflow': ['Pawn', 'Tooling', 'Compilation'],
+  'tutorials/amxx-watch-a-setting': ['Pawn', 'ConVars'],
+  'tutorials/metamod-cpp-setup': ['Getting started', 'Metamod', 'Compilation'],
+  'tutorials/metamod-first-plugin': ['Getting started', 'Metamod', 'Compilation'],
+
+  'guides/amxx-check-http-response': ['HTTP', 'Asynchronous work', 'Diagnostics'],
+  'guides/amxx-close-file-handles': ['Resource ownership', 'File I/O'],
+  'guides/amxx-debugger-guide': ['Pawn', 'Tooling', 'Diagnostics'],
+  'guides/amxx-easy-http-post-to-player': ['HTTP', 'Player sessions', 'Asynchronous work'],
+  'guides/amxx-find-entity-under-crosshair': ['Entities', 'Engine hooks'],
+  'guides/amxx-menu-handle-lifetime': ['Menus', 'Resource ownership', 'Player sessions'],
+  'guides/amxx-migrate-182-to-110': ['Pawn', 'Compilation', 'Migration'],
+  'guides/amxx-module-resource-cleanup': ['Resource ownership', 'HTTP', 'Asynchronous work'],
+  'guides/amxx-mrcatoff-extension': ['Pawn', 'Tooling'],
+  'guides/amxx-player-session-state': ['Player sessions', 'Asynchronous work'],
+  'guides/amxx-read-cvars-after-configs': ['ConVars', 'Lifecycle'],
+  'guides/amxx-restrict-admin-commands': ['Console commands', 'ConVars'],
+  'guides/amxx-spider-online-compiler': ['Getting started', 'Tooling', 'Compilation'],
+  'guides/amxx-vscode-extensions': ['Pawn', 'Tooling'],
+  'guides/amxxpack-guide': ['Pawn', 'Tooling', 'Compilation'],
+  'guides/metamod-plugin-wont-load': ['Metamod', 'Diagnostics', 'Compilation'],
+
+  'concepts/amxx-ai-assisted-workflow': ['Tooling', 'AI-assisted development', 'Documentation'],
+  'concepts/amxx-client-identity': ['Player sessions', 'Lifecycle'],
+  'concepts/amxx-compilation-pipeline': ['Pawn', 'Compilation'],
+  'concepts/amxx-cvar-reading-and-binding': ['ConVars', 'Engine hooks'],
+  'concepts/amxx-cvars-or-config-files': ['ConVars', 'File I/O'],
+  'concepts/amxx-events-and-message-hooks': ['Game messages', 'Engine hooks'],
+  'concepts/amxx-forward-lifecycle': ['Lifecycle', 'Player sessions', 'Engine hooks'],
+  'concepts/amxx-glossary': ['Getting started', 'Pawn', 'Documentation'],
+  'concepts/amxx-map-config-lifecycle': ['ConVars', 'Lifecycle'],
+  'concepts/amxx-resource-ownership': ['Resource ownership', 'Lifecycle'],
+  'concepts/amxx-tooling-history': ['Tooling', 'Pawn', 'AI-assisted development'],
+  'concepts/amxx-tooling-survey': ['Tooling', 'Pawn'],
+  'concepts/goldsrc-alternative-plugin-languages': ['GoldSrc', 'Tooling'],
+  'concepts/goldsrc-call-path-into-pawn': ['GoldSrc', 'Engine hooks', 'Pawn'],
+  'concepts/goldsrc-callbacks-and-deferred-work': ['Asynchronous work', 'Engine hooks'],
+  'concepts/goldsrc-server-plugin-layers': ['GoldSrc', 'Metamod', 'Engine hooks'],
+  'concepts/metamod-sdk-and-module-choices': ['Metamod', 'GoldSrc', 'Compilation'],
+
+  'contributing': ['Documentation', 'Open source', 'Community'],
+};
+
+export const topicSections = {
+  tutorials: 'Tutorials',
+  guides: 'Guides',
+  concepts: 'Concepts',
+  blog: 'Blog',
+  contributing: 'About the docs',
+};
+
+export function topicsForArticle(id) {
+  return Object.hasOwn(articleTopics, id) ? articleTopics[id] : [];
+}
+
+export function topicSlug(label) {
+  return label.normalize('NFKC').toLowerCase().replace(/\+/g, ' plus ')
+    .replace(/[’']/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+}
+
+export function topicUrl(base, topic = '') {
+  return `${base.replace(/\/$/, '')}/topics/${topic ? encodeURIComponent(topic) + '/' : ''}`;
+}
+
+/**
+ * @template {{ id: string, data: { tags?: string[] } }} Entry
+ * @param {Entry[]} entries
+ */
+export function collectTopics(entries) {
+  /** @type {Map<string, { slug: string, label: string, entries: Set<Entry> }>} */
+  const topics = new Map();
+  for (const entry of entries) {
+    const labels = entry.id.startsWith('blog/') ? entry.data.tags ?? [] : topicsForArticle(entry.id);
+    for (const label of labels) {
+      const slug = topicSlug(label);
+      if (!slug) continue;
+      const topic = topics.get(slug) ?? { slug, label, entries: new Set() };
+      topic.entries.add(entry);
+      topics.set(slug, topic);
+    }
+  }
+  return [...topics.values()].sort((a, b) => a.label.localeCompare(b.label, 'en'));
+}
