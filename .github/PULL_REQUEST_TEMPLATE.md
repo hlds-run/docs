@@ -1,21 +1,17 @@
-## Linked issue
+<!-- Thanks for contributing to HLDS.run Docs! See CONTRIBUTING.md for help. -->
 
-<!-- Use Closes #123 once the acceptance criteria are met. -->
+## What changed and why?
 
-## Scope
+<!-- Tell reviewers what this improves for readers or contributors. Link the affected page or source where useful. -->
 
-<!-- Describe the change and its effect on readers or contributors. -->
+## Related issue
 
-## Verification
+<!-- Optional for small fixes. Use Closes #123 if this fully resolves the issue, or Related to #123 if it doesn't. -->
 
-<!-- List commands, results, and any checks you could not run. -->
+## How did you check it?
 
-## Screenshots
+<!-- Describe what you tried and the result. For example: opened the revised page locally, tested the code with the documented SDK, or ran npm run build. Say if you couldn't run a check. -->
 
-<!-- For visible changes, include before and after views. -->
+## Screenshots or source links (if relevant)
 
-## Review checklist
-
-- [ ] The change addresses the linked issue's acceptance criteria.
-- [ ] The production build and relevant checks pass.
-- [ ] Generated content preserves source provenance and manual edits where applicable.
+<!-- For visible changes, show the result (before/after if it helps). For API changes, link the pinned upstream declaration and check that generation preserves manual notes. -->
