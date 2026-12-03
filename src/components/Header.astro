@@ -7,14 +7,18 @@ import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { pathname } = Astro.url;
-const currentSection = getDocsSection(pathname, base);
+const blogSection = { slug: 'blog', label: 'Blog' };
+const blogPath = `${base}/blog`;
+const onBlog = pathname === blogPath || pathname.startsWith(blogPath + '/');
+const navigation = [...docsSections, blogSection];
+const currentSection = onBlog ? blogSection : getDocsSection(pathname, base);
 const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
 ---
 
 <div class="docs-header">
   <div class="title-wrapper"><SiteTitle /></div>
   <nav class="docs-sections print:hidden" aria-label="Documentation sections">
-    {docsSections.map(section => {
+    {navigation.map(section => {
       const href = `${base}/${section.slug}`;
       const current = currentSection === section;
       return (
@@ -112,6 +116,12 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
       overflow-x: auto;
       padding: 0.25rem;
       margin-inline: -0.25rem;
+    }
+
+    .docs-sections { gap: 0.125rem; }
+    .docs-sections a {
+      padding-inline: 0.375rem;
+      font-size: var(--sl-text-xs);
     }
   }
 </style>
