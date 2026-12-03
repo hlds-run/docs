@@ -5,6 +5,8 @@ description: Understand how GoldSrc servers, plugins, and their resources fit to
 
 These explanations describe why the system behaves the way it does. They are not setup procedures or an API catalog.
 
+Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is unfamiliar.
+
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)
 - [Map startup and config timing](./amxx-map-config-lifecycle/)

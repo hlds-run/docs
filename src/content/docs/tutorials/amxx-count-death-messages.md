@@ -11,7 +11,11 @@ Listen to a game message and print what your plugin received. Complete [Your fir
 
 Save as `tutorial_death_counter.sma`. In the [previous lesson](../amxx-command-arguments/), you passed three `#define` values to [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [AMX Mod X 1.10 added support for reading plugin metadata from public variables](https://github.com/alliedmodders/amxmodx/commit/1bc342a6926a7ea96f7c72482cb1a67744a997be). Declare three `public stock const` strings at file scope using the exact names `PluginName`, `PluginVersion`, and `PluginAuthor`. AMX Mod X reads them when it loads the plugin, so there’s no registration call for the metadata.
 
-[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) is still where [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) subscribes to `DeathMsg`. The named flag [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) listens for messages broadcast to all clients. [DeathMsg sends the victim index in field 2](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395).
+[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) is still where [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) subscribes to the [`DeathMsg` event](../../concepts/amxx-glossary/#event). The named flag [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) listens for messages broadcast to all clients.
+
+The [AlliedModders game-message reference](https://wiki.alliedmods.net/Half-life_1_game_events#DeathMsg) lists the fields in the order the game sends them. Use the **Counter-Strike** entry: killer, victim, headshot flag, then weapon name. Other mods may send a different layout for a message with the same name.
+
+The Pawn `enum` gives those field positions names. Set the first one to `1` because message fields start at 1; Pawn assigns `2`, `3`, and `4` to the next three. `DeathMsg_Victim` is still field 2, but the code now says what it reads.
 
 ~~~pawn
 #include <amxmodx>
@@ -19,6 +23,14 @@ Save as `tutorial_death_counter.sma`. In the [previous lesson](../amxx-command-a
 public stock const PluginName[] = "Event counter lesson";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+
+enum
+{
+    DeathMsg_Killer = 1,
+    DeathMsg_Victim,
+    DeathMsg_Headshot,
+    DeathMsg_Weapon
+};
 
 new g_messages;
 
@@ -29,13 +41,13 @@ public plugin_init()
 
 public on_death_message()
 {
-    new victim = read_data(2);
+    new victim = read_data(DeathMsg_Victim);
     g_messages++;
     server_print("[lesson] message %d; victim slot %d", g_messages, victim);
 }
 ~~~
 
-[`read_data`](../../reference/amxx/amxmodx/read_data/) reads the field inside the callback, and [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the counter to the server console.
+[`read_data`](../../reference/amxx/amxmodx/read_data/) reads the field inside the [callback](../../concepts/amxx-glossary/#callback), and [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the counter to the server console.
 
 ## Watch the counter change
 
