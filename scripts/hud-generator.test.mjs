@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   byteLength, createHudShareFragment, defaultHudDraft, generatePawn, limitText, maxHudShareLength,
-  newMessage, normalizeHudDraft, normalizeMessage, pawnText, hudPreviewParts, previewDuration, previewFrame, readHudShareFragment, snapPosition,
+  newMessage, normalizeHudDraft, normalizeMessage, pawnText, hudPreviewParts, hudTimelinePhases, previewDuration, previewFrame, readHudShareFragment, snapPosition,
 } from '../src/lib/hud-generator.mjs';
 
 test('limits DHUD by UTF-8 byte rather than JS length and preserves code points', () => {
@@ -106,4 +106,17 @@ test('grid snap advances by the selected step and timeline uses per-glyph reveal
   const result = readHudShareFragment(fragment);
   assert.equal(result.kind, 'share');
   assert.deepEqual([result.draft.showGrid, result.draft.stretch, result.draft.gridStep], [true,true,.025]);
+});
+
+test('timeline phases follow the effect and do not invent a flicker or DHUD blend key', () => {
+  const ordinary = { ...newMessage('hud', 1), text: 'a🔥b', fadeIn:.25, hold:1, fadeOut:.5, fx:.4 };
+  assert.deepEqual(hudTimelinePhases(ordinary).map(({key,end}) => [key,end]),
+    [['fadeIn',.25],['hold',1.25],['fadeOut',1.75]]);
+  assert.deepEqual(hudTimelinePhases({ ...ordinary, effect:1 }), hudTimelinePhases(ordinary));
+  const typing = hudTimelinePhases({ ...ordinary, effect:2 });
+  assert.equal(typing[0].name, 'Reveal ends');
+  assert.equal(typing[0].end, .75);
+  assert.deepEqual(typing.at(-1), {key:'fx',name:'First letter blend ends',icon:'blend',start:.25,end:.65,multiplier:1,visibleEnd:1.75});
+  assert.equal(hudTimelinePhases({ ...ordinary, type:'dhud', effect:2 }).length, 3);
+  assert.equal(hudTimelinePhases({ ...ordinary, text:'', effect:2 })[0].multiplier, 0);
 });
