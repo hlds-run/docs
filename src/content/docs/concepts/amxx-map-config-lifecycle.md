@@ -20,3 +20,5 @@ An action set up once per map can reasonably use the value observed after startu
 Waiting a guessed number of seconds confuses elapsed time with a lifecycle guarantee. The [pinned configuration implementation](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CoreConfig.cpp) distinguishes queuing from map configuration. See [Read cvars after configuration loads](../../guides/amxx-read-cvars-after-configs/) for the startup pattern.
 
 For deciding whether a setting should be a cvar or structured data, see [Choose cvars or a separate configuration file](../amxx-cvars-or-config-files/).
+
+For the bigger picture, see the [plugin and player timelines](../amxx-forward-lifecycle/).
