@@ -1,10 +1,26 @@
 const encoder = new TextEncoder();
 export const gridSteps = [.01, .025, .05, .1];
 export const resolutions = {
-  '1024': { width: 1024, height: 768, stretched: true },
-  '1920': { width: 1920, height: 1080, stretched: false },
-  '2560': { width: 2560, height: 1440, stretched: false },
+  '640x480': { width: 640, height: 480, aspect: '4:3', stretched: true },
+  '800x600': { width: 800, height: 600, aspect: '4:3', stretched: true },
+  '1024': { width: 1024, height: 768, aspect: '4:3', stretched: true },
+  '1152x864': { width: 1152, height: 864, aspect: '4:3', stretched: true },
+  '1280x720': { width: 1280, height: 720, aspect: '16:9', stretched: false },
+  '1280x800': { width: 1280, height: 800, aspect: '16:10', stretched: false },
+  '1280x960': { width: 1280, height: 960, aspect: '4:3', stretched: true },
+  '1280x1024': { width: 1280, height: 1024, aspect: '5:4', stretched: false },
+  '1366x768': { width: 1366, height: 768, aspect: '≈16:9', stretched: false },
+  '1440x900': { width: 1440, height: 900, aspect: '16:10', stretched: false },
+  '1600x900': { width: 1600, height: 900, aspect: '16:9', stretched: false },
+  '1600x1200': { width: 1600, height: 1200, aspect: '4:3', stretched: true },
+  '1680x1050': { width: 1680, height: 1050, aspect: '16:10', stretched: false },
+  '1920': { width: 1920, height: 1080, aspect: '16:9', stretched: false },
+  '1920x1200': { width: 1920, height: 1200, aspect: '16:10', stretched: false },
+  '2560': { width: 2560, height: 1440, aspect: '16:9', stretched: false },
 };
+export const resolutionChoices = Object.entries(resolutions)
+  .sort(([, a], [, b]) => a.width - b.width || a.height - b.height);
+
 
 export function bounded(value, min, max, fallback = min) {
   const num = value === '' || value == null ? NaN : Number(value);
@@ -95,6 +111,10 @@ export function normalizeHudDraft(input) {
 const wireFields = Object.freeze(['text', 'color', 'effectColor', 'x', 'y', 'centerX', 'centerY',
   'effect', 'fx', 'hold', 'fadeIn', 'fadeOut', 'channel', 'alpha1', 'alpha2']);
 const wireResolutions = ['1024', '1920', '2560'];
+// The unused low-bit value 3 introduces a resolution index without changing
+// earlier h2 links. Freeze this order; do not derive it from the UI menu.
+const extraWireResolutions = ['640x480', '800x600', '1152x864', '1280x720', '1280x800', '1280x960',
+  '1280x1024', '1366x768', '1440x900', '1600x900', '1600x1200', '1680x1050', '1920x1200'];
 const wireZoom = [1, 1.5, 2];
 const wireGrid = [.01, .025, .05, .1];
 const wireChannels = [-1, 1, 2, 3, 4];
@@ -128,11 +148,13 @@ function pushDecimal(output, number, factor) {
 export function createHudShareFragment(input) {
   const draft = normalizeHudDraft(input);
   const bytes = [];
-  const flags = wireResolutions.indexOf(draft.resolution) | (wireZoom.indexOf(draft.zoom) << 2)
+  const resolutionIndex = wireResolutions.indexOf(draft.resolution);
+  const flags = (resolutionIndex < 0 ? 3 : resolutionIndex) | (wireZoom.indexOf(draft.zoom) << 2)
     | (Number(draft.showGrid) << 4) | (wireGrid.indexOf(draft.gridStep) << 5)
     | (Number(draft.stretch) << 7) | (Number(draft.fullPlugin) << 8)
     | (Number(draft.broadcast) << 9) | (Number(draft.scope === 'selected') << 10);
   pushUnsigned(bytes, flags);
+  if (resolutionIndex < 0) pushUnsigned(bytes, extraWireResolutions.indexOf(draft.resolution));
   pushUnsigned(bytes, draft.messages.length | (Math.max(0, draft.selectedIndex) << 5));
   for (const layer of draft.messages) {
     const defaults = v2Layer(layer.type);
@@ -195,8 +217,9 @@ function readV2Draft(bytes) {
     if (!Number.isFinite(value) || value < 0 || value > max) fail();
     return value;
   }
-  const flags = unsigned(2047), packing = unsigned(1023);
-  const resolution = wireResolutions[flags & 3], zoom = wireZoom[(flags >> 2) & 3];
+  const flags = unsigned(2047), position = flags & 3;
+  const resolution = position === 3 ? extraWireResolutions[unsigned(extraWireResolutions.length - 1)] : wireResolutions[position];
+  const packing = unsigned(1023), zoom = wireZoom[(flags >> 2) & 3];
   const count = packing & 31, selectedIndex = packing >> 5;
   if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
   const messages = [];

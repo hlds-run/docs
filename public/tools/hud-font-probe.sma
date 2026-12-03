@@ -1,0 +1,29 @@
+#include <amxmodx>
+
+public stock const PluginName[] = "HUD Font Probe";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+
+public plugin_init()
+{
+    register_clcmd("say /hudfont", "ProbeHud");
+    register_clcmd("say /dhudfont", "ProbeDhud");
+}
+
+public ProbeHud(id)
+{
+    set_hudmessage(255, 255, 255, 0.1, 0.12, 0, 0.0, 20.0, 0.0, 0.0, 1);
+    show_hudmessage(id, "%s", "||^n|iiiiiiiiii|^n|WWWWWWWWWW|^n|ММММММММММ|");
+    set_hudmessage(255, 255, 255, -1.0, 0.55, 0, 0.0, 20.0, 0.0, 0.0, 2);
+    show_hudmessage(id, "%s", "WWW^nii^nAaПп Ёё Щщ Ыы 0123456789 | é é € ✓ 🧪");
+    return PLUGIN_HANDLED;
+}
+
+public ProbeDhud(id)
+{
+    set_dhudmessage(255, 255, 255, 0.1, 0.12, 0, 0.0, 20.0, 0.0, 0.0);
+    show_dhudmessage(id, "%s", "||^n|iiiiiiiiii|^n|WWWWWWWWWW|^n|ММММММММММ|");
+    set_dhudmessage(255, 255, 255, -1.0, 0.55, 0, 0.0, 20.0, 0.0, 0.0);
+    show_dhudmessage(id, "%s", "WWW^nii^nAaПп Ёё Щщ Ыы 0123456789 | é é € ✓ 🧪");
+    return PLUGIN_HANDLED;
+}
