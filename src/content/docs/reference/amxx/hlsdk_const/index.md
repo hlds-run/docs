@@ -12,19 +12,12 @@ sidebar:
 
 ## Macros
 
+### pev(entity, pev\_spawnflags) values
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./macros-all-monsters-need-this-data-L746/">All monsters need this data</a></td><td>All monsters need this data</td></tr>
 <tr><td><a href="./macros-button-target-L303/">button_target</a></td><td>button_target</td></tr>
-<tr><td><a href="./macros-cap-bits-to-indicate-what-an-object-s-capabilities-are-curre-L727/">Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</a></td><td>Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</td></tr>
-<tr><td><a href="./EFLAG_SLERP/"><code>EFLAG_SLERP</code></a></td><td>Do studio interpolation of this entity</td></tr>
-<tr><td><a href="./macros-engfunc-engfunc-movetoorigin-entity-float-goal-3-float-dista-L83/">engfunc(EngFunc_MoveToOrigin, entity, Float:goal[3], Float:distance, moveType) moveType values</a></td><td>engfunc(EngFunc_MoveToOrigin, entity, Float:goal[3], Float:distance, moveType) moveType values</td></tr>
-<tr><td><a href="./macros-engfunc-engfunc-pointcontents-float-origin-return-values-L161/">engfunc(EngFunc_PointContents, Float:origin) return values</a></td><td>engfunc(EngFunc_PointContents, Float:origin) return values</td></tr>
-<tr><td><a href="./macros-engfunc-engfunc-walkmove-entity-float-yaw-float-dist-imode-i-L76/">engfunc(EngFunc_WalkMove, entity, Float:yaw, Float:dist, iMode) iMode values</a></td><td>engfunc(EngFunc_WalkMove, entity, Float:yaw, Float:dist, iMode) iMode values</td></tr>
-<tr><td><a href="./macros-entities-that-toggle-buttons-triggers-doors-need-this-L797/">Entities that toggle (buttons/triggers/doors) need this</a></td><td>Entities that toggle (buttons/triggers/doors) need this</td></tr>
-<tr><td><a href="./macros-entity-classification-L777/">Entity classification</a></td><td>Entity classification</td></tr>
-<tr><td><a href="./macros-entity-use-states-buttons-triggers-platforms-L805/">Entity use states (buttons/triggers/platforms)</a></td><td>Entity use states (buttons/triggers/platforms)</td></tr>
 <tr><td><a href="./macros-env-beam-env-lightning-L362/">env_beam, env_lightning</a></td><td>env_beam, env_lightning</td></tr>
 <tr><td><a href="./macros-env-blood-L340/">env_blood</a></td><td>env_blood</td></tr>
 <tr><td><a href="./macros-env-explosion-L389/">env_explosion</a></td><td>env_explosion</td></tr>
@@ -33,10 +26,6 @@ sidebar:
 <tr><td><a href="./macros-env-render-L546/">env_render</a></td><td>env_render</td></tr>
 <tr><td><a href="./macros-env-shake-L348/">env_shake</a></td><td>env_shake</td></tr>
 <tr><td><a href="./macros-env-sprite-L376/">env_sprite</a></td><td>env_sprite</td></tr>
-<tr><td><a href="./FCAP_FORCE_TRANSITION/"><code>FCAP_FORCE_TRANSITION</code></a></td><td>ALWAYS goes across transitions</td></tr>
-<tr><td><a href="./macros-fev-macros-L718/">FEV macros</a></td><td>4 members</td></tr>
-<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC</td></tr>
-<tr><td><a href="./FTRACE_SIMPLEBOX/"><code>FTRACE_SIMPLEBOX</code></a></td><td>Traceline with a simple box</td></tr>
 <tr><td><a href="./macros-func-breakable-L604/">func_breakable</a></td><td>func_breakable</td></tr>
 <tr><td><a href="./macros-func-button-L274/">func_button</a></td><td>func_button</td></tr>
 <tr><td><a href="./macros-func-converyor-L268/">func_converyor</a></td><td>func_converyor</td></tr>
@@ -53,25 +42,11 @@ sidebar:
 <tr><td><a href="./macros-game-score-L420/">game_score</a></td><td>game_score</td></tr>
 <tr><td><a href="./macros-game-team-master-L431/">game_team_master</a></td><td>game_team_master</td></tr>
 <tr><td><a href="./macros-game-team-set-L437/">game_team_set</a></td><td>game_team_set</td></tr>
-<tr><td><a href="./macros-gib-values-used-on-client-kill-based-on-instant-damage-value-L215/">Gib values used on client kill based on instant damage values</a></td><td>Gib values used on client kill based on instant damage values</td></tr>
-<tr><td><a href="./macros-hlw-macros-L680/">HLW macros</a></td><td>18 members</td></tr>
-<tr><td><a href="./macros-instant-damage-values-for-use-with-the-3rd-parameter-of-the--L185/">Instant damage values for use with the 3rd parameter of the "Damage" client message.</a></td><td>Instant damage values for use with the 3rd parameter of the "Damage" client message.</td></tr>
-<tr><td><a href="./macros-item-s-flags-L702/">Item's flags</a></td><td>Item's flags</td></tr>
 <tr><td><a href="./macros-light-spawn-L617/">light_spawn</a></td><td>light_spawn</td></tr>
 <tr><td><a href="./macros-monster-spawnflags-L626/">Monster Spawnflags</a></td><td>Monster Spawnflags</td></tr>
 <tr><td><a href="./macros-multi-manager-L538/">multi_manager</a></td><td>multi_manager</td></tr>
-<tr><td><a href="./macros-new-float-takedamage-pev-entity-pev-takedamage-takedamage-va-L127/">new Float:takedamage, pev(entity, pev_takedamage, takedamage) values</a></td><td>new Float:takedamage, pev(entity, pev_takedamage, takedamage) values</td></tr>
 <tr><td><a href="./macros-path-corner-L506/">path_corner</a></td><td>path_corner</td></tr>
 <tr><td><a href="./macros-path-track-L497/">path_track</a></td><td>path_track</td></tr>
-<tr><td><a href="./macros-pev-entity-pev-button-or-pev-entity-pev-oldbuttons-values-L22/">pev(entity, pev_button) or pev(entity, pev_oldbuttons) values</a></td><td>pev(entity, pev_button) or pev(entity, pev_oldbuttons) values</td></tr>
-<tr><td><a href="./macros-pev-entity-pev-deadflag-values-L118/">pev(entity, pev_deadflag) values</a></td><td>pev(entity, pev_deadflag) values</td></tr>
-<tr><td><a href="./macros-pev-entity-pev-effects-values-L134/">pev(entity, pev_effects) values</a></td><td>pev(entity, pev_effects) values</td></tr>
-<tr><td><a href="./macros-pev-entity-pev-flags-values-L42/">pev(entity, pev_flags) values</a></td><td>pev(entity, pev_flags) values</td></tr>
-<tr><td><a href="./macros-pev-entity-pev-movetype-values-L89/">pev(entity, pev_movetype) values</a></td><td>pev(entity, pev_movetype) values</td></tr>
-<tr><td><a href="./macros-pev-entity-pev-solid-values-L109/">pev(entity, pev_solid) values</a></td><td>pev(entity, pev_solid) values</td></tr>
-<tr><td><a href="./macros-playbackevent-flags-L711/">PlaybackEvent flags</a></td><td>PlaybackEvent flags</td></tr>
-<tr><td><a href="./macros-player-hide-hud-values-L765/">Player hide HUD values</a></td><td>Player hide HUD values</td></tr>
-<tr><td><a href="./macros-player-physics-flags-L754/">Player physics flags</a></td><td>Player physics flags</td></tr>
 <tr><td><a href="./SF_BUBBLES_STARTOFF/"><code>SF_BUBBLES_STARTOFF</code></a></td><td>env_bubbles</td></tr>
 <tr><td><a href="./SF_CHANGELEVEL_USEONLY/"><code>SF_CHANGELEVEL_USEONLY</code></a></td><td>trigger_changelevel</td></tr>
 <tr><td><a href="./SF_DECAL_NOTINDEATHMATCH/"><code>SF_DECAL_NOTINDEATHMATCH</code></a></td><td>info_decal</td></tr>
@@ -94,16 +69,51 @@ sidebar:
 <tr><td><a href="./SF_TRIGGER_COUNTER_NOMESSAGE/"><code>SF_TRIGGER_COUNTER_NOMESSAGE</code></a></td><td>trigger_counter</td></tr>
 <tr><td><a href="./SF_TRIGGER_MULTIPLE_NOTOUCH/"><code>SF_TRIGGER_MULTIPLE_NOTOUCH</code></a></td><td>trigger_multiple</td></tr>
 <tr><td><a href="./SF_TRIGGER_PUSH_START_OFF/"><code>SF_TRIGGER_PUSH_START_OFF</code></a></td><td>Spawnflag that makes trigger_push spawn turned OFF</td></tr>
-<tr><td><a href="./macros-spectating-camera-mode-constants-L150/">Spectating camera mode constants</a></td><td>Spectating camera mode constants</td></tr>
-<tr><td><a href="./macros-the-hullnumber-paramater-of-engfunc-tracehull-engfunc-tracem-L233/">The hullnumber paramater of EngFunc_TraceHull, EngFunc_TraceModel and DLLFunc_GetHullBounds</a></td><td>The hullnumber paramater of EngFunc_TraceHull, EngFunc_TraceModel and DLLFunc_GetHullBounds</td></tr>
-<tr><td><a href="./macros-train-macros-L665/">TRAIN macros</a></td><td>6 members</td></tr>
-<tr><td><a href="./macros-train-status-values-L662/">Train status values</a></td><td>Train status values</td></tr>
 <tr><td><a href="./macros-trigger-auto-L527/">trigger_auto</a></td><td>trigger_auto</td></tr>
 <tr><td><a href="./macros-trigger-camera-L564/">trigger_camera</a></td><td>trigger_camera</td></tr>
 <tr><td><a href="./macros-trigger-hurt-L518/">trigger_hurt</a></td><td>trigger_hurt</td></tr>
 <tr><td><a href="./macros-triggers-L585/">triggers</a></td><td>triggers</td></tr>
+<tr><td><a href="./macros-worldspawn-L646/">worldspawn</a></td><td>worldspawn</td></tr>
+</tbody>
+</table>
+
+### Other macros
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./macros-all-monsters-need-this-data-L746/">All monsters need this data</a></td><td>All monsters need this data</td></tr>
+<tr><td><a href="./macros-cap-bits-to-indicate-what-an-object-s-capabilities-are-curre-L727/">Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</a></td><td>Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</td></tr>
+<tr><td><a href="./EFLAG_SLERP/"><code>EFLAG_SLERP</code></a></td><td>Do studio interpolation of this entity</td></tr>
+<tr><td><a href="./macros-engfunc-engfunc-movetoorigin-entity-float-goal-3-float-dista-L83/">engfunc(EngFunc_MoveToOrigin, entity, Float:goal[3], Float:distance, moveType) moveType values</a></td><td>engfunc(EngFunc_MoveToOrigin, entity, Float:goal[3], Float:distance, moveType) moveType values</td></tr>
+<tr><td><a href="./macros-engfunc-engfunc-pointcontents-float-origin-return-values-L161/">engfunc(EngFunc_PointContents, Float:origin) return values</a></td><td>engfunc(EngFunc_PointContents, Float:origin) return values</td></tr>
+<tr><td><a href="./macros-engfunc-engfunc-walkmove-entity-float-yaw-float-dist-imode-i-L76/">engfunc(EngFunc_WalkMove, entity, Float:yaw, Float:dist, iMode) iMode values</a></td><td>engfunc(EngFunc_WalkMove, entity, Float:yaw, Float:dist, iMode) iMode values</td></tr>
+<tr><td><a href="./macros-entities-that-toggle-buttons-triggers-doors-need-this-L797/">Entities that toggle (buttons/triggers/doors) need this</a></td><td>Entities that toggle (buttons/triggers/doors) need this</td></tr>
+<tr><td><a href="./macros-entity-classification-L777/">Entity classification</a></td><td>Entity classification</td></tr>
+<tr><td><a href="./macros-entity-use-states-buttons-triggers-platforms-L805/">Entity use states (buttons/triggers/platforms)</a></td><td>Entity use states (buttons/triggers/platforms)</td></tr>
+<tr><td><a href="./FCAP_FORCE_TRANSITION/"><code>FCAP_FORCE_TRANSITION</code></a></td><td>ALWAYS goes across transitions</td></tr>
+<tr><td><a href="./macros-fev-macros-L718/">FEV macros</a></td><td>4 members</td></tr>
+<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC</td></tr>
+<tr><td><a href="./FTRACE_SIMPLEBOX/"><code>FTRACE_SIMPLEBOX</code></a></td><td>Traceline with a simple box</td></tr>
+<tr><td><a href="./macros-gib-values-used-on-client-kill-based-on-instant-damage-value-L215/">Gib values used on client kill based on instant damage values</a></td><td>Gib values used on client kill based on instant damage values</td></tr>
+<tr><td><a href="./macros-hlw-macros-L680/">HLW macros</a></td><td>18 members</td></tr>
+<tr><td><a href="./macros-instant-damage-values-for-use-with-the-3rd-parameter-of-the--L185/">Instant damage values for use with the 3rd parameter of the "Damage" client message.</a></td><td>Instant damage values for use with the 3rd parameter of the "Damage" client message.</td></tr>
+<tr><td><a href="./macros-item-s-flags-L702/">Item's flags</a></td><td>Item's flags</td></tr>
+<tr><td><a href="./macros-new-float-takedamage-pev-entity-pev-takedamage-takedamage-va-L127/">new Float:takedamage, pev(entity, pev_takedamage, takedamage) values</a></td><td>new Float:takedamage, pev(entity, pev_takedamage, takedamage) values</td></tr>
+<tr><td><a href="./macros-pev-entity-pev-button-or-pev-entity-pev-oldbuttons-values-L22/">pev(entity, pev_button) or pev(entity, pev_oldbuttons) values</a></td><td>pev(entity, pev_button) or pev(entity, pev_oldbuttons) values</td></tr>
+<tr><td><a href="./macros-pev-entity-pev-deadflag-values-L118/">pev(entity, pev_deadflag) values</a></td><td>pev(entity, pev_deadflag) values</td></tr>
+<tr><td><a href="./macros-pev-entity-pev-effects-values-L134/">pev(entity, pev_effects) values</a></td><td>pev(entity, pev_effects) values</td></tr>
+<tr><td><a href="./macros-pev-entity-pev-flags-values-L42/">pev(entity, pev_flags) values</a></td><td>pev(entity, pev_flags) values</td></tr>
+<tr><td><a href="./macros-pev-entity-pev-movetype-values-L89/">pev(entity, pev_movetype) values</a></td><td>pev(entity, pev_movetype) values</td></tr>
+<tr><td><a href="./macros-pev-entity-pev-solid-values-L109/">pev(entity, pev_solid) values</a></td><td>pev(entity, pev_solid) values</td></tr>
+<tr><td><a href="./macros-playbackevent-flags-L711/">PlaybackEvent flags</a></td><td>PlaybackEvent flags</td></tr>
+<tr><td><a href="./macros-player-hide-hud-values-L765/">Player hide HUD values</a></td><td>Player hide HUD values</td></tr>
+<tr><td><a href="./macros-player-physics-flags-L754/">Player physics flags</a></td><td>Player physics flags</td></tr>
+<tr><td><a href="./macros-spectating-camera-mode-constants-L150/">Spectating camera mode constants</a></td><td>Spectating camera mode constants</td></tr>
+<tr><td><a href="./macros-the-hullnumber-paramater-of-engfunc-tracehull-engfunc-tracem-L233/">The hullnumber paramater of EngFunc_TraceHull, EngFunc_TraceModel and DLLFunc_GetHullBounds</a></td><td>The hullnumber paramater of EngFunc_TraceHull, EngFunc_TraceModel and DLLFunc_GetHullBounds</td></tr>
+<tr><td><a href="./macros-train-macros-L665/">TRAIN macros</a></td><td>6 members</td></tr>
+<tr><td><a href="./macros-train-status-values-L662/">Train status values</a></td><td>Train status values</td></tr>
 <tr><td><a href="./macros-valid-constants-for-fnomonsters-parameter-of-engfunc-traceli-L224/">Valid constants for fNoMonsters parameter of EngFunc_TraceLine, EngFunc_TraceMonsterHull, EngFunc_TraceHull and EngFunc_TraceSphere.</a></td><td>Valid constants for fNoMonsters parameter of EngFunc_TraceLine, EngFunc_TraceMonsterHull, EngFunc_TraceHull and EngFunc_TraceSphere.</td></tr>
 <tr><td><a href="./macros-valve-mod-weapon-constants-L675/">Valve Mod Weapon Constants</a></td><td>Valve Mod Weapon Constants</td></tr>
-<tr><td><a href="./macros-worldspawn-L646/">worldspawn</a></td><td>worldspawn</td></tr>
 </tbody>
 </table>

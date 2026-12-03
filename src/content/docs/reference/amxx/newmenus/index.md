@@ -40,6 +40,8 @@ sidebar:
 
 ## Macros
 
+### Menu properties for using in menu\_setprop
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>

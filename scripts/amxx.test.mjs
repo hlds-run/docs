@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSelection } from './pawn.mjs';
+import { parseSelection, parseSource } from './pawn.mjs';
 
 import { sdkReleases } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
@@ -100,7 +100,49 @@ test('indexes declarations from all pinned includes', () => {
   assert.match(find('xs__TaskParam').signature, /^stock xs__TaskParam\[/);
   assert.equal(find('xs__TaskParam').kind, 'variable');
   assert.equal(find('ADMIN_KICK').group.title, 'Admin level constants');
+  assert.equal(find('ADMIN_KICK').section.title, 'Admin privilege and authentication constants');
+  assert.equal(find('TE_BEAMPOINTS').section.title, 'TempEntity messages for message_begin()');
+  assert.equal(find('MEXIT_ALL').section.title, 'Menu properties for using in menu_setprop');
+  assert.equal(find('MapName').section, undefined);
   assert.equal(find('FLAG_KICK').group.title, 'Admin authentication behavior flags');
   assert.equal(find('print_chat').group.line, 277);
   assert.equal(records.filter(record => record.group?.id === 'operators').length, 33);
+});
+
+test('section tags annotate declaration ranges while preserving symbol documentation', () => {
+  const { records, diagnostics } = parseSource(`/**
+ * @section Outer section
+ *
+ * Some context.
+ */
+native before();
+ /** @section Inner section */
+ /** The inner native. */
+native inside();
+ /** @endsection Inner section */
+native after();
+ /** @endsection */
+native outside();
+`, 'sample.inc');
+
+  assert.deepEqual(diagnostics, []);
+  const [before, inside, after, outside] = records;
+  assert.deepEqual(before.section, { title: 'Outer section', description: 'Some context.', line: 1 });
+  assert.equal(before.documentation, null);
+  assert.equal(inside.section.title, 'Inner section');
+  assert.equal(inside.documentation, 'The inner native.');
+  assert.equal(after.section, before.section);
+  assert.equal(outside.section, undefined);
+});
+
+test('missing section delimiters produce diagnostics without labelling unrelated declarations', () => {
+  const { records, diagnostics } = parseSource(`/** @endsection */
+ /** @section Unfinished */
+native outside();
+`, 'sample.inc');
+  assert.deepEqual(diagnostics, [
+    'sample.inc:1: @endsection without a matching @section',
+    'sample.inc:2: @section without a matching @endsection',
+  ]);
+  assert.equal(records[0].section, undefined);
 });

@@ -12,6 +12,8 @@ sidebar:
 
 ## Enums
 
+### Entvar constants used with entity\_\[get|set\]\_\* functions.
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
@@ -20,10 +22,18 @@ sidebar:
 <tr><td><a href="./enum-L93/">Floats, use with entity_[get|set]_float()</a></td><td>Floats, use with entity_[get|set]_float()</td></tr>
 <tr><td><a href="./enum-L50/">Integers, use with entity_[get|set]_int()</a></td><td>Integers, use with entity_[get|set]_int()</td></tr>
 <tr><td><a href="./enum-L182/">Strings, use with entity_[get|set]_string()</a></td><td>Strings, use with entity_[get|set]_string()</td></tr>
+<tr><td><a href="./enum-L136/">Vectors, use with entity_[get|set]_vector()</a></td><td>Vectors, use with entity_[get|set]_vector()</td></tr>
+</tbody>
+</table>
+
+### Other enums
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
 <tr><td><a href="./enum-L272/">Used by [get/set]_usercmd()</a></td><td>Used by [get/set]_usercmd()</td></tr>
 <tr><td><a href="./enum-L222/">Used by get_global_[edict/float/int/string/vector]()</a></td><td>Used by get_global_[edict/float/int/string/vector]()</td></tr>
 <tr><td><a href="./enum-L297/">Used by the traceresult()</a></td><td>Used by the traceresult()</td></tr>
-<tr><td><a href="./enum-L136/">Vectors, use with entity_[get|set]_vector()</a></td><td>Vectors, use with entity_[get|set]_vector()</td></tr>
 </tbody>
 </table>
 

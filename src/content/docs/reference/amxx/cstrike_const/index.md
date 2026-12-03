@@ -30,6 +30,27 @@ sidebar:
 
 ## Enums
 
+### Team and team model constants, used by cs\_\[get|set\]\_user\_team().
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./CsInternalModel/">CsInternalModel</a></td><td>Internal Counter-Strike model id constants.</td></tr>
+<tr><td><a href="./CsTeams/">CsTeams</a></td><td>Counter-Strike team id constants.</td></tr>
+</tbody>
+</table>
+
+### Player's status bar constants.
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./CsStatusBar/">CsStatusBar</a></td><td>Status bar states.</td></tr>
+</tbody>
+</table>
+
+### Other enums
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
@@ -38,13 +59,10 @@ sidebar:
 <tr><td><a href="./CsAmmoType/">CsAmmoType</a></td><td>Ammo types for use with cs_get_weapon_info().</td></tr>
 <tr><td><a href="./CsArmorType/">CsArmorType</a></td><td>Counter-Strike armor types for use with cs_[get|set]_user_armor().</td></tr>
 <tr><td><a href="./CsAutoBuyClassType/">CsAutoBuyClassType</a></td><td>Weapon autobuy class types.</td></tr>
-<tr><td><a href="./CsInternalModel/">CsInternalModel</a></td><td>Internal Counter-Strike model id constants.</td></tr>
 <tr><td><a href="./CsItemCostType/">CsItemCostType</a></td><td>Equipment default cost.</td></tr>
 <tr><td><a href="./CsJoinState/">CsJoinState</a></td><td>Player's join states for use with m_iJoiningState.</td></tr>
 <tr><td><a href="./CsMenu/">CsMenu</a></td><td>Player's menu states for use with m_iMenu.</td></tr>
 <tr><td><a href="./CsPlayerAnim/">CsPlayerAnim</a></td><td>Player's gait animation constants.</td></tr>
-<tr><td><a href="./CsStatusBar/">CsStatusBar</a></td><td>Status bar states.</td></tr>
-<tr><td><a href="./CsTeams/">CsTeams</a></td><td>Counter-Strike team id constants.</td></tr>
 <tr><td><a href="./CsThrowDirection/">CsThrowDirection</a></td><td>Player's throw direction on killed for use with m_iThrowDirection.</td></tr>
 <tr><td><a href="./CsWeaponClassType/">CsWeaponClassType</a></td><td>Weapon class types.</td></tr>
 <tr><td><a href="./CsWeaponCostType/">CsWeaponCostType</a></td><td>Weapon default cost.</td></tr>
@@ -54,20 +72,30 @@ sidebar:
 
 ## Macros
 
+### Player's status bar constants.
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
 <tr><td><a href="./macros-constants-associated-to-cs-sbar-id-targettype-L335/">Constants associated to CS_SBAR_ID_TARGETTYPE.</a></td><td>Constants associated to CS_SBAR_ID_TARGETTYPE.</td></tr>
 <tr><td><a href="./macros-constants-associated-with-mp-playerid-server-cvar-L317/">Constants associated with mp_playerid server cvar.</a></td><td>Constants associated with mp_playerid server cvar.</td></tr>
+<tr><td><a href="./CS_SBAR_STRING_SIZE/"><code>CS_SBAR_STRING_SIZE</code></a></td><td>Maximum buffer length of a status bar message.</td></tr>
+<tr><td><a href="./macros-maximum-range-a-status-bar-can-be-displayed-L324/">Maximum range a status bar can be displayed.</a></td><td>Maximum range a status bar can be displayed.</td></tr>
+</tbody>
+</table>
+
+### Other macros
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
 <tr><td><a href="./macros-constants-for-use-with-m-iignoreglobalchat-ignoremsg-client--L239/">Constants for use with m_iIgnoreGlobalChat (ignoremsg client's command)</a></td><td>Constants for use with m_iIgnoreGlobalChat (ignoremsg client's command)</td></tr>
 <tr><td><a href="./macros-constants-used-for-the-cs-onbuy-and-cs-onbuyattempt-forwards-L150/">Constants used for the CS_OnBuy() and CS_OnBuyAttempt() forwards.</a></td><td>Constants used for the CS_OnBuy() and CS_OnBuyAttempt() forwards.</td></tr>
-<tr><td><a href="./CS_SBAR_STRING_SIZE/"><code>CS_SBAR_STRING_SIZE</code></a></td><td>Maximum buffer length of a status bar message.</td></tr>
 <tr><td><a href="./macros-csi-all-macros-L192/">CSI_ALL macros</a></td><td>10 members</td></tr>
 <tr><td><a href="./macros-hint-message-flags-for-use-with-m-fldisplayhistory-L215/">Hint message flags for use with m_flDisplayHistory.</a></td><td>Hint message flags for use with m_flDisplayHistory.</td></tr>
 <tr><td><a href="./macros-ids-of-weapons-in-cs-L22/">IDs of weapons in CS</a></td><td>IDs of weapons in CS</td></tr>
 <tr><td><a href="./macros-internal-commands-for-use-with-m-fllastcommandtime-L505/">Internal commands, for use with m_flLastCommandTime.</a></td><td>Internal commands, for use with m_flLastCommandTime.</td></tr>
 <tr><td><a href="./macros-map-zone-flags-returned-by-cs-get-user-mapzones-L125/">Map zone flags returned by cs_get_user_mapzones().</a></td><td>Map zone flags returned by cs_get_user_mapzones().</td></tr>
-<tr><td><a href="./macros-maximum-range-a-status-bar-can-be-displayed-L324/">Maximum range a status bar can be displayed.</a></td><td>Maximum range a status bar can be displayed.</td></tr>
 <tr><td><a href="./macros-player-s-movements-constants-L206/">Player's movements constants.</a></td><td>Player's movements constants.</td></tr>
 <tr><td><a href="./macros-signal-state-for-use-with-m-signals-L517/">Signal state for use with m_signals.</a></td><td>Signal state for use with m_signals.</td></tr>
 <tr><td><a href="./macros-weapon-slot-types-L356/">Weapon slot types.</a></td><td>Weapon slot types.</td></tr>

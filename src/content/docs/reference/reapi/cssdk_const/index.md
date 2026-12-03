@@ -53,21 +53,12 @@ sidebar:
 
 ## Macros
 
+### get\_entvar(entity, var\_spawnflags) values
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./macros-brass-message-and-te-model-soundtype-L177/">"Brass" message and TE_MODEL soundtype</a></td><td>"Brass" message and TE_MODEL soundtype</td></tr>
-<tr><td><a href="./macros-all-monsters-need-this-data-L720/">All monsters need this data</a></td><td>All monsters need this data</td></tr>
-<tr><td><a href="./BIT/"><code>BIT</code></a></td><td>Basic constants</td></tr>
-<tr><td><a href="./macros-break-macros-L155/">BREAK macros</a></td><td>4 members</td></tr>
-<tr><td><a href="./macros-break-model-defines-L150/">Break Model Defines</a></td><td>Break Model Defines</td></tr>
-<tr><td><a href="./BREAK_TYPEMASK/"><code>BREAK_TYPEMASK</code></a></td><td>—</td></tr>
 <tr><td><a href="./macros-button-target-L347/">button_target</a></td><td>button_target</td></tr>
-<tr><td><a href="./macros-cap-bits-to-indicate-what-an-object-s-capabilities-are-curre-L702/">Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</a></td><td>Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</td></tr>
-<tr><td><a href="./macros-colliding-temp-entity-sounds-L165/">Colliding temp entity sounds</a></td><td>Colliding temp entity sounds</td></tr>
-<tr><td><a href="./macros-custom-constants-iuser3-L200/">Custom constants iuser3</a></td><td>Custom constants iuser3</td></tr>
-<tr><td><a href="./DMG_GIB_CORPSE/"><code>DMG_GIB_CORPSE</code></a></td><td>—</td></tr>
-<tr><td><a href="./DMG_SHOWNHUD/"><code>DMG_SHOWNHUD</code></a></td><td>—</td></tr>
 <tr><td><a href="./macros-env-beam-env-lightning-L400/">env_beam, env_lightning</a></td><td>env_beam, env_lightning</td></tr>
 <tr><td><a href="./macros-env-blood-L378/">env_blood</a></td><td>env_blood</td></tr>
 <tr><td><a href="./macros-env-explosion-L427/">env_explosion</a></td><td>env_explosion</td></tr>
@@ -76,12 +67,6 @@ sidebar:
 <tr><td><a href="./macros-env-render-L575/">env_render</a></td><td>env_render</td></tr>
 <tr><td><a href="./macros-env-shake-L386/">env_shake</a></td><td>env_shake</td></tr>
 <tr><td><a href="./macros-env-sprite-L414/">env_sprite</a></td><td>env_sprite</td></tr>
-<tr><td><a href="./FCAP_FORCE_TRANSITION/"><code>FCAP_FORCE_TRANSITION</code></a></td><td>ALWAYS goes across transitions</td></tr>
-<tr><td><a href="./macros-fev-macros-L693/">FEV macros</a></td><td>4 members</td></tr>
-<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC</td></tr>
-<tr><td><a href="./macros-for-cbaseplayer-m-iweaponflash-L1353/">For CBasePlayer:m_iWeaponFlash</a></td><td>For CBasePlayer:m_iWeaponFlash</td></tr>
-<tr><td><a href="./macros-for-cbaseplayer-m-iweaponvolume-L1343/">For CBasePlayer:m_iWeaponVolume</a></td><td>For CBasePlayer:m_iWeaponVolume</td></tr>
-<tr><td><a href="./macros-for-setuse-L1335/">For SetUse</a></td><td>For SetUse</td></tr>
 <tr><td><a href="./macros-func-breakable-L632/">func_breakable</a></td><td>func_breakable</td></tr>
 <tr><td><a href="./macros-func-button-L314/">func_button</a></td><td>func_button</td></tr>
 <tr><td><a href="./macros-func-conveyor-L308/">func_conveyor</a></td><td>func_conveyor</td></tr>
@@ -99,30 +84,10 @@ sidebar:
 <tr><td><a href="./macros-game-score-L453/">game_score</a></td><td>game_score</td></tr>
 <tr><td><a href="./macros-game-team-master-L464/">game_team_master</a></td><td>game_team_master</td></tr>
 <tr><td><a href="./macros-game-team-set-L470/">game_team_set</a></td><td>game_team_set</td></tr>
-<tr><td><a href="./macros-get-entvar-entity-var-button-or-get-entvar-entity-var-oldbut-L23/">get_entvar(entity, var_button) or get_entvar(entity, var_oldbuttons) values</a></td><td>get_entvar(entity, var_button) or get_entvar(entity, var_oldbuttons) values</td></tr>
-<tr><td><a href="./macros-get-entvar-entity-var-deadflag-values-L114/">get_entvar(entity, var_deadflag) values</a></td><td>get_entvar(entity, var_deadflag) values</td></tr>
-<tr><td><a href="./macros-get-entvar-entity-var-effects-values-L133/">get_entvar(entity, var_effects) values</a></td><td>get_entvar(entity, var_effects) values</td></tr>
-<tr><td><a href="./macros-get-entvar-entity-var-flags-values-L43/">get_entvar(entity, var_flags) values</a></td><td>get_entvar(entity, var_flags) values</td></tr>
-<tr><td><a href="./macros-get-entvar-entity-var-movetype-values-L85/">get_entvar(entity, var_movetype) values</a></td><td>get_entvar(entity, var_movetype) values</td></tr>
-<tr><td><a href="./macros-get-entvar-entity-var-solid-values-L105/">get_entvar(entity, var_solid) values</a></td><td>get_entvar(entity, var_solid) values</td></tr>
-<tr><td><a href="./macros-global-get-glb-trace-flags-values-L78/">global_get(glb_trace_flags) values</a></td><td>global_get(glb_trace_flags) values</td></tr>
-<tr><td><a href="./macros-instant-damage-values-for-use-with-the-3rd-parameter-of-the--L212/">Instant damage values for use with the 3rd parameter of the "Damage" client message.</a></td><td>Instant damage values for use with the 3rd parameter of the "Damage" client message.</td></tr>
-<tr><td><a href="./macros-item-s-flags-L281/">Item's flags</a></td><td>Item's flags</td></tr>
-<tr><td><a href="./macros-max-macros-L13/">MAX macros</a></td><td>3 members</td></tr>
-<tr><td><a href="./macros-max-macros-L17/">MAX macros</a></td><td>2 members</td></tr>
 <tr><td><a href="./macros-multi-manager-L567/">multi_manager</a></td><td>multi_manager</td></tr>
 <tr><td><a href="./macros-multisource-L333/">multisource</a></td><td>multisource</td></tr>
-<tr><td><a href="./macros-new-float-takedamage-get-entvar-entity-var-takedamage-takeda-L126/">new Float:takedamage; get_entvar(entity, var_takedamage, takedamage) values or new Float:takedamage = Float:get_entvar(entity, var_takedamage) values</a></td><td>new Float:takedamage; get_entvar(entity, var_takedamage, takedamage) values or new Float:takedamage = Float:get_entvar(entity, var_takedamage) values</td></tr>
-<tr><td><a href="./NULLENT/"><code>NULLENT</code></a></td><td>—</td></tr>
 <tr><td><a href="./macros-path-corner-L534/">path_corner</a></td><td>path_corner</td></tr>
 <tr><td><a href="./macros-path-track-L525/">path_track</a></td><td>path_track</td></tr>
-<tr><td><a href="./macros-playbackevent-flags-L684/">PlaybackEvent flags</a></td><td>PlaybackEvent flags</td></tr>
-<tr><td><a href="./macros-player-hud-cbaseplayer-m-ihidehud-L269/">Player HUD CBasePlayer::m_iHideHUD</a></td><td>Player HUD CBasePlayer::m_iHideHUD</td></tr>
-<tr><td><a href="./macros-player-physics-flags-bits-cbaseplayer-m-afphysicsflags-L257/">Player physics flags bits CBasePlayer::m_afPhysicsFlags</a></td><td>Player physics flags bits CBasePlayer::m_afPhysicsFlags</td></tr>
-<tr><td><a href="./macros-player-zoom-constants-for-m-ifov-L1361/">Player zoom constants For m_iFOV</a></td><td>Player zoom constants For m_iFOV</td></tr>
-<tr><td><a href="./ROUND_ESCAPING_TERRORISTS_NEUTRALIZED/"><code>ROUND_ESCAPING_TERRORISTS_NEUTRALIZED</code></a></td><td>—</td></tr>
-<tr><td><a href="./RR_ESCAPING_TERRORISTS_NEUTRALIZED/"><code>RR_ESCAPING_TERRORISTS_NEUTRALIZED</code></a></td><td>—</td></tr>
-<tr><td><a href="./macros-scoreboard-attribute-constants-for-scoreattrib-game-event-L1371/">Scoreboard attribute constants For "ScoreAttrib" game event</a></td><td>Scoreboard attribute constants For "ScoreAttrib" game event</td></tr>
 <tr><td><a href="./SF_BUBBLES_STARTOFF/"><code>SF_BUBBLES_STARTOFF</code></a></td><td>env_bubbles</td></tr>
 <tr><td><a href="./SF_CHANGELEVEL_USEONLY/"><code>SF_CHANGELEVEL_USEONLY</code></a></td><td>trigger_changelevel</td></tr>
 <tr><td><a href="./SF_DECAL_NOTINDEATHMATCH/"><code>SF_DECAL_NOTINDEATHMATCH</code></a></td><td>info_decal</td></tr>
@@ -141,15 +106,60 @@ sidebar:
 <tr><td><a href="./SF_RELAY_FIREONCE/"><code>SF_RELAY_FIREONCE</code></a></td><td>trigger_relay</td></tr>
 <tr><td><a href="./SF_TRIGGER_COUNTER_NOMESSAGE/"><code>SF_TRIGGER_COUNTER_NOMESSAGE</code></a></td><td>trigger_counter</td></tr>
 <tr><td><a href="./SF_TRIGGER_MULTIPLE_NOTOUCH/"><code>SF_TRIGGER_MULTIPLE_NOTOUCH</code></a></td><td>trigger_multiple</td></tr>
-<tr><td><a href="./macros-spectating-camera-mode-constants-L188/">Spectating camera mode constants</a></td><td>Spectating camera mode constants</td></tr>
-<tr><td><a href="./macros-train-macros-L674/">TRAIN macros</a></td><td>6 members</td></tr>
-<tr><td><a href="./macros-train-status-values-L671/">Train status values</a></td><td>Train status values</td></tr>
 <tr><td><a href="./macros-trigger-auto-L556/">trigger_auto</a></td><td>trigger_auto</td></tr>
 <tr><td><a href="./macros-trigger-camera-L593/">trigger_camera</a></td><td>trigger_camera</td></tr>
 <tr><td><a href="./macros-trigger-hurt-L547/">trigger_hurt</a></td><td>trigger_hurt</td></tr>
 <tr><td><a href="./macros-trigger-push-L541/">trigger_push</a></td><td>trigger_push</td></tr>
 <tr><td><a href="./macros-triggers-L614/">triggers</a></td><td>triggers</td></tr>
-<tr><td><a href="./macros-when-calling-killed-a-value-that-governs-gib-behavior-is-exp-L249/">When calling KILLED(), a value that governs gib behavior is expected to be one of these three values</a></td><td>When calling KILLED(), a value that governs gib behavior is expected to be one of these three values</td></tr>
 <tr><td><a href="./macros-worldspawn-L655/">worldspawn</a></td><td>worldspawn</td></tr>
+</tbody>
+</table>
+
+### Other macros
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./macros-brass-message-and-te-model-soundtype-L177/">"Brass" message and TE_MODEL soundtype</a></td><td>"Brass" message and TE_MODEL soundtype</td></tr>
+<tr><td><a href="./macros-all-monsters-need-this-data-L720/">All monsters need this data</a></td><td>All monsters need this data</td></tr>
+<tr><td><a href="./BIT/"><code>BIT</code></a></td><td>Basic constants</td></tr>
+<tr><td><a href="./macros-break-macros-L155/">BREAK macros</a></td><td>4 members</td></tr>
+<tr><td><a href="./macros-break-model-defines-L150/">Break Model Defines</a></td><td>Break Model Defines</td></tr>
+<tr><td><a href="./BREAK_TYPEMASK/"><code>BREAK_TYPEMASK</code></a></td><td>—</td></tr>
+<tr><td><a href="./macros-cap-bits-to-indicate-what-an-object-s-capabilities-are-curre-L702/">Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</a></td><td>Cap bits to indicate what an object's capabilities are, currently used for save/restore and level transitions.</td></tr>
+<tr><td><a href="./macros-colliding-temp-entity-sounds-L165/">Colliding temp entity sounds</a></td><td>Colliding temp entity sounds</td></tr>
+<tr><td><a href="./macros-custom-constants-iuser3-L200/">Custom constants iuser3</a></td><td>Custom constants iuser3</td></tr>
+<tr><td><a href="./DMG_GIB_CORPSE/"><code>DMG_GIB_CORPSE</code></a></td><td>—</td></tr>
+<tr><td><a href="./DMG_SHOWNHUD/"><code>DMG_SHOWNHUD</code></a></td><td>—</td></tr>
+<tr><td><a href="./FCAP_FORCE_TRANSITION/"><code>FCAP_FORCE_TRANSITION</code></a></td><td>ALWAYS goes across transitions</td></tr>
+<tr><td><a href="./macros-fev-macros-L693/">FEV macros</a></td><td>4 members</td></tr>
+<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC</td></tr>
+<tr><td><a href="./macros-for-cbaseplayer-m-iweaponflash-L1353/">For CBasePlayer:m_iWeaponFlash</a></td><td>For CBasePlayer:m_iWeaponFlash</td></tr>
+<tr><td><a href="./macros-for-cbaseplayer-m-iweaponvolume-L1343/">For CBasePlayer:m_iWeaponVolume</a></td><td>For CBasePlayer:m_iWeaponVolume</td></tr>
+<tr><td><a href="./macros-for-setuse-L1335/">For SetUse</a></td><td>For SetUse</td></tr>
+<tr><td><a href="./macros-get-entvar-entity-var-button-or-get-entvar-entity-var-oldbut-L23/">get_entvar(entity, var_button) or get_entvar(entity, var_oldbuttons) values</a></td><td>get_entvar(entity, var_button) or get_entvar(entity, var_oldbuttons) values</td></tr>
+<tr><td><a href="./macros-get-entvar-entity-var-deadflag-values-L114/">get_entvar(entity, var_deadflag) values</a></td><td>get_entvar(entity, var_deadflag) values</td></tr>
+<tr><td><a href="./macros-get-entvar-entity-var-effects-values-L133/">get_entvar(entity, var_effects) values</a></td><td>get_entvar(entity, var_effects) values</td></tr>
+<tr><td><a href="./macros-get-entvar-entity-var-flags-values-L43/">get_entvar(entity, var_flags) values</a></td><td>get_entvar(entity, var_flags) values</td></tr>
+<tr><td><a href="./macros-get-entvar-entity-var-movetype-values-L85/">get_entvar(entity, var_movetype) values</a></td><td>get_entvar(entity, var_movetype) values</td></tr>
+<tr><td><a href="./macros-get-entvar-entity-var-solid-values-L105/">get_entvar(entity, var_solid) values</a></td><td>get_entvar(entity, var_solid) values</td></tr>
+<tr><td><a href="./macros-global-get-glb-trace-flags-values-L78/">global_get(glb_trace_flags) values</a></td><td>global_get(glb_trace_flags) values</td></tr>
+<tr><td><a href="./macros-instant-damage-values-for-use-with-the-3rd-parameter-of-the--L212/">Instant damage values for use with the 3rd parameter of the "Damage" client message.</a></td><td>Instant damage values for use with the 3rd parameter of the "Damage" client message.</td></tr>
+<tr><td><a href="./macros-item-s-flags-L281/">Item's flags</a></td><td>Item's flags</td></tr>
+<tr><td><a href="./macros-max-macros-L13/">MAX macros</a></td><td>3 members</td></tr>
+<tr><td><a href="./macros-max-macros-L17/">MAX macros</a></td><td>2 members</td></tr>
+<tr><td><a href="./macros-new-float-takedamage-get-entvar-entity-var-takedamage-takeda-L126/">new Float:takedamage; get_entvar(entity, var_takedamage, takedamage) values or new Float:takedamage = Float:get_entvar(entity, var_takedamage) values</a></td><td>new Float:takedamage; get_entvar(entity, var_takedamage, takedamage) values or new Float:takedamage = Float:get_entvar(entity, var_takedamage) values</td></tr>
+<tr><td><a href="./NULLENT/"><code>NULLENT</code></a></td><td>—</td></tr>
+<tr><td><a href="./macros-playbackevent-flags-L684/">PlaybackEvent flags</a></td><td>PlaybackEvent flags</td></tr>
+<tr><td><a href="./macros-player-hud-cbaseplayer-m-ihidehud-L269/">Player HUD CBasePlayer::m_iHideHUD</a></td><td>Player HUD CBasePlayer::m_iHideHUD</td></tr>
+<tr><td><a href="./macros-player-physics-flags-bits-cbaseplayer-m-afphysicsflags-L257/">Player physics flags bits CBasePlayer::m_afPhysicsFlags</a></td><td>Player physics flags bits CBasePlayer::m_afPhysicsFlags</td></tr>
+<tr><td><a href="./macros-player-zoom-constants-for-m-ifov-L1361/">Player zoom constants For m_iFOV</a></td><td>Player zoom constants For m_iFOV</td></tr>
+<tr><td><a href="./ROUND_ESCAPING_TERRORISTS_NEUTRALIZED/"><code>ROUND_ESCAPING_TERRORISTS_NEUTRALIZED</code></a></td><td>—</td></tr>
+<tr><td><a href="./RR_ESCAPING_TERRORISTS_NEUTRALIZED/"><code>RR_ESCAPING_TERRORISTS_NEUTRALIZED</code></a></td><td>—</td></tr>
+<tr><td><a href="./macros-scoreboard-attribute-constants-for-scoreattrib-game-event-L1371/">Scoreboard attribute constants For "ScoreAttrib" game event</a></td><td>Scoreboard attribute constants For "ScoreAttrib" game event</td></tr>
+<tr><td><a href="./macros-spectating-camera-mode-constants-L188/">Spectating camera mode constants</a></td><td>Spectating camera mode constants</td></tr>
+<tr><td><a href="./macros-train-macros-L674/">TRAIN macros</a></td><td>6 members</td></tr>
+<tr><td><a href="./macros-train-status-values-L671/">Train status values</a></td><td>Train status values</td></tr>
+<tr><td><a href="./macros-when-calling-killed-a-value-that-governs-gib-behavior-is-exp-L249/">When calling KILLED(), a value that governs gib behavior is expected to be one of these three values</a></td><td>When calling KILLED(), a value that governs gib behavior is expected to be one of these three values</td></tr>
 </tbody>
 </table>

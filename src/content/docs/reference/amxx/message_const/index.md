@@ -21,18 +21,13 @@ sidebar:
 
 ## Macros
 
+### TempEntity messages for message\_begin()
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./macros-destination-types-for-message-begin-L22/">Destination types for message_begin()</a></td><td>Destination types for message_begin()</td></tr>
-<tr><td><a href="./DRC_CMD_LAST/"><code>DRC_CMD_LAST</code></a></td><td>—</td></tr>
-<tr><td><a href="./macros-flags-for-set-msg-block-L101/">Flags for set_msg_block()</a></td><td>Flags for set_msg_block()</td></tr>
 <tr><td><a href="./macros-flags-for-the-te-explosion-effect-controlling-its-performanc-L203/">Flags for the TE_EXPLOSION effect, controlling its performance and aesthetic features</a></td><td>Flags for the TE_EXPLOSION effect, controlling its performance and aesthetic features</td></tr>
 <tr><td><a href="./macros-flags-for-the-te-firefield-effect-controlling-its-performanc-L1025/">Flags for the TE_FIREFIELD effect, controlling its performance and aesthetic features</a></td><td>Flags for the TE_FIREFIELD effect, controlling its performance and aesthetic features</td></tr>
-<tr><td><a href="./macros-from-hltv-h-from-the-hlsdk-these-are-used-in-conjunction-wit-L1101/">From hltv.h from the HLSDK, these are used in conjunction with SVC_DIRECTOR sub commands of svc_director</a></td><td>From hltv.h from the HLSDK, these are used in conjunction with SVC_DIRECTOR sub commands of svc_director</td></tr>
-<tr><td><a href="./macros-hardcoded-message-types-for-message-begin-L38/">Hardcoded message types for message_begin()</a></td><td>Hardcoded message types for message_begin()</td></tr>
-<tr><td><a href="./macros-hltv-event-event-flags-L1120/">HLTV_EVENT event flags</a></td><td>HLTV_EVENT event flags</td></tr>
-<tr><td><a href="./macros-max-director-cmd-macros-L1129/">MAX_DIRECTOR_CMD macros</a></td><td>2 members</td></tr>
 <tr><td><a href="./TE_ARMOR_RICOCHET/"><code>TE_ARMOR_RICOCHET</code></a></td><td>Quick spark sprite, client ricochet sound.</td></tr>
 <tr><td><a href="./TE_BEAMCYLINDER/"><code>TE_BEAMCYLINDER</code></a></td><td>Cylinder that expands to max radius over lifetime</td></tr>
 <tr><td><a href="./TE_BEAMDISK/"><code>TE_BEAMDISK</code></a></td><td>Disk that expands to max radius over lifetime</td></tr>
@@ -92,5 +87,20 @@ sidebar:
 <tr><td><a href="./TE_USERTRACER/"><code>TE_USERTRACER</code></a></td><td>Larger message than the standard tracer, but allows some customization.</td></tr>
 <tr><td><a href="./TE_WORLDDECAL/"><code>TE_WORLDDECAL</code></a></td><td>Decal applied to the world brush</td></tr>
 <tr><td><a href="./TE_WORLDDECALHIGH/"><code>TE_WORLDDECALHIGH</code></a></td><td>Decal (with texture index &gt; 256) applied to world brush</td></tr>
+</tbody>
+</table>
+
+### Other macros
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./macros-destination-types-for-message-begin-L22/">Destination types for message_begin()</a></td><td>Destination types for message_begin()</td></tr>
+<tr><td><a href="./DRC_CMD_LAST/"><code>DRC_CMD_LAST</code></a></td><td>—</td></tr>
+<tr><td><a href="./macros-flags-for-set-msg-block-L101/">Flags for set_msg_block()</a></td><td>Flags for set_msg_block()</td></tr>
+<tr><td><a href="./macros-from-hltv-h-from-the-hlsdk-these-are-used-in-conjunction-wit-L1101/">From hltv.h from the HLSDK, these are used in conjunction with SVC_DIRECTOR sub commands of svc_director</a></td><td>From hltv.h from the HLSDK, these are used in conjunction with SVC_DIRECTOR sub commands of svc_director</td></tr>
+<tr><td><a href="./macros-hardcoded-message-types-for-message-begin-L38/">Hardcoded message types for message_begin()</a></td><td>Hardcoded message types for message_begin()</td></tr>
+<tr><td><a href="./macros-hltv-event-event-flags-L1120/">HLTV_EVENT event flags</a></td><td>HLTV_EVENT event flags</td></tr>
+<tr><td><a href="./macros-max-director-cmd-macros-L1129/">MAX_DIRECTOR_CMD macros</a></td><td>2 members</td></tr>
 </tbody>
 </table>

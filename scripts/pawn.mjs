@@ -102,6 +102,34 @@ export function parseSource(source, path, firstLine = 1) {
   const reject = (offset, reason) => diagnostics.push(`${path}:${lineAt(offset)}: ${reason}`);
   const pragmaPattern = /^[ \t]*#pragma[ \t]+deprecated(?:[ \t]+([^\r\n]*))?[ \t]*$/m;
 
+  const openSections = [];
+  const sections = [];
+  for (const comment of comments) {
+    if (!comment.text.startsWith('/**') || !/@(?:end)?section\b/.test(comment.text)) continue;
+    for (const { tag, text } of docsFields(comment.text)) {
+      if (tag === 'section') {
+        if (!text) reject(comment.start, 'missing @section title');
+        const [title, ...paragraphs] = text.split('\n\n');
+        openSections.push({
+          start: comment.end,
+          marker: comment.start,
+          title: title.replace(/\n/g, ' '),
+          ...(paragraphs.length ? { description: paragraphs.join('\n\n') } : {}),
+        });
+      } else if (tag === 'endsection') {
+        const opened = openSections.pop();
+        if (!opened) reject(comment.start, '@endsection without a matching @section');
+        else if (opened.title) {
+          const { start, marker, ...section } = opened;
+          sections.push({ start, end: comment.start, section: { ...section, line: lineAt(marker) } });
+        }
+      }
+    }
+  }
+  for (const { marker } of openSections) reject(marker, '@section without a matching @endsection');
+  // Prefer the innermost complete range when sections are nested.
+  sections.sort((a, b) => b.start - a.start);
+
   function precedingDocumentation(offset) {
     const previous = comments.findLast(comment => comment.end <= offset && comment.text.startsWith('/**'));
     if (!previous) return [];
@@ -115,7 +143,7 @@ export function parseSource(source, path, firstLine = 1) {
     const lineStart = source.lastIndexOf('\n', previous.start - 1) + 1;
     if (source.slice(lineStart, previous.start).trim()) return null;
     const fields = docsFields(previous.text.replace(/^\/\*(?!\*)/, '/**'), { includeParts: true });
-    return fields.find(field => field.tag === 'summary' && field.text) ?? fields.find(field => field.tag === 'section');
+    return fields.find(field => field.tag === 'summary' && field.text);
   }
 
   function blockHeading(offset) {
@@ -154,6 +182,7 @@ export function parseSource(source, path, firstLine = 1) {
       (pragma || fields.some(entry => entry.tag === 'deprecated') ? 'Deprecated upstream.' : null);
     const notes = fields.filter(entry => ['note', 'error', 'extra'].includes(entry.tag) && entry.text);
     const noReturn = fields.some(entry => entry.tag === 'noreturn');
+    const section = sections.find(range => range.start <= start && end <= range.end)?.section;
     const entry = {
       kind, name,
       signature: source.slice(start, end).trimEnd(),
@@ -166,6 +195,7 @@ export function parseSource(source, path, firstLine = 1) {
       ...(notes.length ? { notes } : {}),
       ...(noReturn ? { noReturn } : {}),
       ...(group ? { group } : {}),
+      ...(section ? { section } : {}),
     };
     records.push(entry);
     return entry;

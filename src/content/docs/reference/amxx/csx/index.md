@@ -12,18 +12,28 @@ sidebar:
 
 ## Natives
 
+### Shared natives
+
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
 <tr><td><a href="./custom_weapon_add/"><code>custom_weapon_add</code></a></td><td>Adds a custom weapon to the stats system.</td></tr>
 <tr><td><a href="./custom_weapon_dmg/"><code>custom_weapon_dmg</code></a></td><td>Triggers a damage event on a custom weapon, adding it to the internal stats.</td></tr>
 <tr><td><a href="./custom_weapon_shot/"><code>custom_weapon_shot</code></a></td><td>Adds a shot event on a custom weapon to the internal stats.</td></tr>
-<tr><td><a href="./get_map_objectives/"><code>get_map_objectives</code></a></td><td>Returns the current map's objectives as a bitflag value.</td></tr>
 <tr><td><a href="./xmod_get_maxweapons/"><code>xmod_get_maxweapons</code></a></td><td>Returns the maximum amount of weapons that the stats system supports.</td></tr>
 <tr><td><a href="./xmod_get_stats_size/"><code>xmod_get_stats_size</code></a></td><td>Returns the number of stats tracked by the stats system.</td></tr>
 <tr><td><a href="./xmod_get_wpnlogname/"><code>xmod_get_wpnlogname</code></a></td><td>Retrieves the weapon log name of a weapon id.</td></tr>
 <tr><td><a href="./xmod_get_wpnname/"><code>xmod_get_wpnname</code></a></td><td>Retrieves the full weapon name of a weapon id.</td></tr>
 <tr><td><a href="./xmod_is_melee_wpn/"><code>xmod_is_melee_wpn</code></a></td><td>Returns if the weapon is considered a melee weapon.</td></tr>
+</tbody>
+</table>
+
+### Other natives
+
+<table class="api-table" data-pagefind-ignore>
+<thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><td><a href="./get_map_objectives/"><code>get_map_objectives</code></a></td><td>Returns the current map's objectives as a bitflag value.</td></tr>
 </tbody>
 </table>
 

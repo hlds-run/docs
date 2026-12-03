@@ -154,7 +154,7 @@ function renderSymbol(record, alternatives) {
   if (editorial?.example) content.push('', '## Example', '', ...declarationFence(exampleText(editorial.example), language));
   content.push('', '[API reference overview](' + '../'.repeat(relative.split('/').length) + ')', '');
   savePage(relative, content);
-  return { id, title: name, kind, summary: summaries(record), summaryHtml: summary?.html, deprecated: Boolean(deprecation) };
+  return { id, title: name, kind, summary: summaries(record), summaryHtml: summary?.html, section: record.section, deprecated: Boolean(deprecation) };
 }
 
 function table(headers, rows, attrs = '') {
@@ -220,7 +220,8 @@ function renderGroup(group, entries) {
     ...(!members.length && rootDeclaration ? [...declarationFence(rootDeclaration.signature, language), ''] : []),
     ...(group.examples ? ['', '## Examples', '', ...declarationFence(group.examples, language), ''] : []),
   ]);
-  return { id, title, kind, summary, count: members.length };
+  const section = entries.every(entry => entry.section === first.section) ? first.section : undefined;
+  return { id, title, kind, summary, count: members.length, section };
 }
 
 const typeAnchor = id => 'type-' + id.toLowerCase();
@@ -316,11 +317,23 @@ for (const manifest of releases) {
     for (const [kind, { heading }] of Object.entries(symbolKinds)) {
       const group = catalog.filter(entry => entry.kind === kind);
       if (!group.length) continue;
-      page.push('## ' + heading, '', ...table(['Name', 'Description'], group.map(entry => row([
-        link(entry.href ?? './' + entry.id + '/', entry.count === undefined ? code(entry.title) : escapeText(entry.title)),
-        (entry.deprecated ? '<strong>Deprecated.</strong> ' : '') +
-          (entry.summaryHtml ?? escapeText(inlineText(entry.summary) ?? (entry.count === undefined ? '—' : entry.count + ' members'))),
-      ])), ' class="api-table" data-pagefind-ignore'));
+      page.push('## ' + heading, '');
+      const sections = Map.groupBy(group, entry => entry.section);
+      const sectionTitle = group[0].section?.title;
+      const hasSections = sections.size > 1 || Boolean(sectionTitle && sectionTitle !== heading);
+      const orderedSections = [...sections].sort(([a], [b]) => (a?.line ?? Infinity) - (b?.line ?? Infinity));
+      for (const [section, entries] of orderedSections) {
+        if (hasSections) {
+          const label = escapeText(section?.title ?? 'Other ' + heading.toLowerCase()).replace(/[\\`*_\[\]]/g, '\\$&');
+          page.push('### ' + label, '');
+          if (section?.description) page.push(upstreamText(section.description), '');
+        }
+        page.push(...table(['Name', 'Description'], entries.map(entry => row([
+          link(entry.href ?? './' + entry.id + '/', entry.count === undefined ? code(entry.title) : escapeText(entry.title)),
+          (entry.deprecated ? '<strong>Deprecated.</strong> ' : '') +
+            (entry.summaryHtml ?? escapeText(inlineText(entry.summary) ?? (entry.count === undefined ? '—' : entry.count + ' members'))),
+        ])), ' class="api-table" data-pagefind-ignore'));
+      }
     }
     if (inlineTypes.length) page.push('## Type declarations', '', ...inlineTypes);
     if (!catalog.length) page.push('See the source for the contents of this file.', '');
