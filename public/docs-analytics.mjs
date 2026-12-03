@@ -185,7 +185,7 @@ export function startDocsAnalytics(win, doc) {
   (doc.querySelector('.docs-footer-base') || doc.body).append(settings);
   doc.body.append(panel);
   win.addEventListener('hlds:analytics-goal', ({ detail }) => {
-    if (page.endsWith('/tools/hud-generator/') && HUD_GOALS.has(detail)) track(detail, false);
+    if (page.endsWith('/tools/cs16-hud-generator/') && HUD_GOALS.has(detail)) track(detail, false);
   });
   doc.addEventListener('click', event => {
     if (!event.isTrusted) return;
