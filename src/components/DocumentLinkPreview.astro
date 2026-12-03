@@ -52,13 +52,22 @@
     white-space: nowrap;
   }
   .reading-time::before,
-  :global(.srt-line)::before {
+  :global(.srt-line)::before,
+  :global(.sl-blog-metadata-reading-time)::after {
     content: "";
     flex: none;
     inline-size: 1em;
     block-size: 1em;
     background: currentColor;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  :global(.sl-blog-metadata-reading-time) {
+    white-space: nowrap;
+  }
+  :global(.sl-blog-metadata-reading-time)::after {
+    display: inline-block;
+    margin-inline-start: 0.35em;
+    vertical-align: -0.125em;
   }
   .heading {
     display: flex;

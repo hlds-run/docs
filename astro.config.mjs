@@ -65,12 +65,13 @@ export default defineConfig({
 			},
 			plugins: [
 				sourceSearch(),
-				starlightBlog({ navigation: 'none', rss: true }),
+				// The blog uses its built-in reading time on both cards and posts.
+				starlightBlog({ navigation: 'none', rss: true, metrics: { readingTime: true } }),
 				starlightReadingTime({
 					showUpdated: false,
 					outdatedAfterDays: 0,
 					ai: false,
-					exclude: [`${base}/blog/`, `${base}/blog/tags/*`, `${base}/blog/authors/*`, `${base}/source/*`],
+					exclude: [`${base}/blog`, `${base}/blog/*`, `${base}/source/*`],
 				}),
 				// View modes render a full copy of every page. Generating them for the
 				// ~2.3k generated API reference pages triples the build and doubles the
