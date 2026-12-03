@@ -77,6 +77,8 @@ Use the value in the `id` column, not the row number in brackets, with `amxx plu
 
 The commands display the same fields as in the previous lesson, even though this plugin does not call [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/).
 
+[Search for register_event_ex](../../search/?q=register_event_ex&scope=sdk%2Famxx) and open the [native's reference](../../reference/amxx/amxmodx/register_event_ex/). Find the named broadcast flag used here and see how a fourth argument would filter the event by a message field. This is how you find the options when the example uses only one of them.
+
 ## Watch the counter change
 
 1. Start a fresh test map and watch the server console. There should be no `[lesson]` line before the first matching message.
