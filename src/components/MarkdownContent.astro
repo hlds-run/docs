@@ -67,16 +67,14 @@ if (isBlogListing) {
 <DocumentLinkPreview />
 
 <script>
+  import { enableMarkdownCodeTools } from '../lib/markdown-code-tools';
+  enableMarkdownCodeTools();
+
   if (document.querySelector('.sl-markdown-content pre.mermaid')) {
     const { mountMermaidViewers } = await import('../lib/mermaid-viewer');
     mountMermaidViewers();
   }
 
-  const blocks = document.querySelectorAll<HTMLPreElement>('.sl-markdown-content .expressive-code pre');
-  if (blocks.length) {
-    const renderer = await import('../lib/markdown-code').catch(() => undefined);
-    if (renderer) await Promise.allSettled([...blocks].map(renderer.mountMarkdownCode));
-  }
 </script>
 
 <style>
