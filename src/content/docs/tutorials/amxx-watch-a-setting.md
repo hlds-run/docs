@@ -2,7 +2,7 @@
 title: Make a server setting report its changes
 description: Register a cvar, change it in the server console, and read the old and new values.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 Add one server setting and see a message each time it changes. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/) and use the same test server with [AMX Mod X 1.10.0.5490](../../reference/amxx/).
