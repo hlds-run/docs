@@ -195,6 +195,7 @@ async function toggleFullscreen() {
   savedOverflow = document.documentElement.style.overflow;
   expanded.value = true;
   document.documentElement.style.overflow = 'hidden';
+  await nextTick();
   fullControl.value?.focus({ preventScroll: true });
 }
 function onFullscreenKey(event) {
@@ -427,6 +428,7 @@ function download() {
 </script>
 
 <template>
+  <Teleport to="body" :disabled="!expanded">
   <div ref="editorRoot" class="hud-tool not-content" :class="{ 'hud-expanded': expanded }"
     :role="expanded ? 'dialog' : undefined" :aria-modal="expanded ? 'true' : undefined" aria-label="HUD and DHUD editor">
     <div class="hud-view-toolbar">
@@ -595,6 +597,7 @@ function download() {
     </section>
     <p class="hud-status" role="status" aria-live="polite">{{ status }}</p>
   </div>
+  </Teleport>
 </template>
 
 <style scoped>
