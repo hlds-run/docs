@@ -134,3 +134,13 @@ test('compact link uses a short binary key while preserving old links and fine v
   assert.deepEqual(readHudShareFragment('#h3=AAEA'), { kind: 'invalid' });
   assert.deepEqual(readHudShareFragment('#h2=____'), { kind: 'invalid' });
 });
+
+test('advanced classic HUD alpha bytes survive short links and Pawn but are not emitted for DHUD', () => {
+  const hud = { ...newMessage('hud', 1), alpha1: 180, alpha2: 37, effectColor: '#0f2040' };
+  const draft = { ...defaultHudDraft(), messages: [hud] };
+  assert.deepEqual(readHudShareFragment(createHudShareFragment(draft)).draft, normalizeHudDraft(draft));
+  assert.match(generatePawn([hud]), /, -1, 180, \{15, 32, 64, 37\}\);/);
+  assert.doesNotMatch(generatePawn([{ ...hud, type: 'dhud' }]), /\{15, 32, 64, 37\}/);
+  assert.equal(normalizeMessage({ ...hud, alpha1: -19, alpha2: 333 }, 1).alpha1, 0);
+  assert.equal(normalizeMessage({ ...hud, alpha1: -19, alpha2: 333 }, 1).alpha2, 255);
+});
