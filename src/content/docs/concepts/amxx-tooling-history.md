@@ -1,0 +1,32 @@
+---
+title: How AMX Mod X development tools evolved
+description: From simple text editors to Pawn language servers, repeatable builds, and AI-assisted development.
+---
+
+The first AMX Mod X lessons can be done in a plain text editor such as Windows Notepad. Save a `.sma`, run the AMX Mod X compiler, and try the resulting `.amxx` on a test server. That loop still works. Newer tools mostly shorten the time between making a change and finding out whether it was right.
+
+## Plain text, then editor assistance
+
+There was no single editor migration that every Pawn developer followed. A common kind of progression is to move from Notepad to a lightweight editor such as [AkelPad](https://akelpad.sourceforge.net/en/plugins.php). Its Coder plugin provides coloring, folding, and completion. That tells us what was available, not how many AMXX developers used it.
+
+The [AMX Mod X changelog](https://wiki.alliedmods.net/AMX_Mod_X_Changelog#Release_1.50) records AMXX-Edit in version 1.50 and its replacement by AMXX Studio in 1.55, both in 2005. Editor setups evolved in parallel: an [AMXX keyword thread](https://forums.alliedmods.net/archive/index.php/t-86974.html) documents keyword lists, Notepad++ syntax rules and function hints, plus a compile shortcut. The [Notepad++ AlliedModders Edition discussion](https://forums.alliedmods.net/archive/index.php/t-172128.html) shows those features bundled as a community configuration. They made editing quicker without changing what the server loads.
+
+## Extensible editors and language services
+
+Sublime Text had a community [AmxxPawn syntax package](https://packagecontrol.io/packages/AmxxPawn) and a [community build workflow](https://forums.alliedmods.net/archive/index.php/t-293376.html). [Atom](https://github.com/atom/atom) belongs to this broader generation of extensible editors; its archived repository is a reason to treat it as historical, not a current setup recommendation. These tools coexisted rather than replacing one another in order.
+
+[VS Code language extensions](https://code.visualstudio.com/api/language-extensions/overview) can do more than color syntax: they can find which include defines a native, show its arguments, jump to a definition, and report errors as you type. A language server is one way to provide these features. A build command can start the real compiler without leaving the editor. It is still useful to run that same command manually when diagnosing an editor-specific problem.
+
+Community feedback shaped these tools. [KliPPy's AMXXPawn thread](https://forums.alliedmods.net/archive/index.php/t-300661.html) records changes to highlighting, automatic detection, and compiler commands. On GitHub, [wopox1337 proposed environment-variable expansion for KliPPy's extension](https://github.com/rsKliPPy/amxxpawn-language/issues/16), [requested AMXXPawn support in Sarrus's project](https://github.com/Sarrus1/sourcepawn-studio/issues/280), and [commented on the compiler-selection issue](https://github.com/Sarrus1/sourcepawn-studio/issues/334). These are examples of community involvement, not claims that the requests shipped or that the contributor maintained either project.
+
+## Project builds and AI help are separate layers
+
+In a multi-file project, [AMXXPack](../../guides/amxxpack-guide/) moves build and packaging decisions out of one developer's editor settings so a terminal or CI can use the same recipe. A [debugger](../../guides/amxx-debugger-guide/) answers a different question: what a plugin does after a server loads it.
+
+A model can now draft or explain Pawn code from a terminal or chat, without an IDE. It can also confuse AMXX Pawn with SourcePawn or suggest an API missing from your target version. Give it the right version and docs, then compile and test the result. See [Develop AMX Mod X plugins with an AI assistant](../amxx-ai-assisted-workflow/) for the Markdown exports and a verification loop.
+
+:::note[Advanced: Pawn lineage is not a compatibility guarantee]
+[AlliedModders' SourcePawn history](https://github.com/alliedmodders/sourcepawn#history) traces AMX Mod X to the Pawn 3.0 branch and explains how SourcePawn took a separate path from upstream 3.2. [CompuPhase Pawn](https://github.com/compuphase/pawn) is a separate upstream project. This is a distinction between toolchains, not a claim that the AMXX compiler stopped changing at version 3.0. Use the compiler and includes shipped for the AMX Mod X version you run.
+:::
+
+See the [tooling comparison](../amxx-tooling-survey/) to choose a current setup or understand a legacy one.

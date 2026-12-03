@@ -2,7 +2,7 @@
 title: Your first Metamod plugin
 discussion: docs/guides/metamod-first-plugin
 sidebar:
-  order: 5
+  order: 6
 description: Build the Metamod stub plugin and add an exported initialization function.
 ---
 

@@ -15,4 +15,15 @@ These how-to guides solve specific problems in a plugin you are already building
 - [Close and free a dynamic AMX Mod X menu](./amxx-menu-handle-lifetime/) on exit, timeout, replacement, or disconnect.
 - [Check an HTTP health endpoint from an AMX Mod X plugin](./amxx-check-http-response/) and distinguish transport, HTTP, and payload failures.
 
+- [Return a REST POST result to the right player](./amxx-easy-http-post-to-player/) with a synthetic JSON request and a session-safe callback.
+
+## Development tools and migration
+
+- [Try AMX Mod X Pawn in the browser with Spider](./amxx-spider-online-compiler/) for a quick first compile.
+- [Choose VS Code language support for AMX Mod X](./amxx-vscode-extensions/) without changing compilers.
+- [Set up MrCatOff's AmxModX Language extension](./amxx-mrcatoff-extension/) and verify include discovery.
+- [Build an AMX Mod X project with AMXXPack](./amxxpack-guide/) for repeatable project builds.
+- [Debug a Pawn plugin in VS Code with Garey27's debugger](./amxx-debugger-guide/) on an isolated test server.
+- [Port an AMX Mod X 1.8.2 plugin to 1.10](./amxx-migrate-182-to-110/) and verify its original behavior.
+
 Look up exact declarations in the [API Reference](../reference/).

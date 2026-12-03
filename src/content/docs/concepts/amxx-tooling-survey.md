@@ -1,0 +1,52 @@
+---
+title: Choose tools for AMX Mod X development
+description: Compare AMXX Pawn editors, build tools, and debuggers using release, adoption, and issue history.
+---
+
+Start with **VS Code, one AMXX Pawn extension, and the same compiler and includes you used for your first plugin**. The editor helps you write code, the compiler decides whether it builds, and a test server tells you what it does in the game. A project builder and a debugger solve other problems. Add them when you need them.
+
+## Compare editor options
+
+These are documented capabilities, not results from an independent feature or speed benchmark. Marketplace figures and public GitHub trackers were checked on **December 3, 2026**.
+
+| Tool | Documented capabilities | Version and adoption | When to consider it |
+| --- | --- | --- | --- |
+| [MrCatOff's AmxModX Language](https://marketplace.visualstudio.com/items?itemName=MrCatOff.amxmodx-language) | Completion, navigation, diagnostics, and one-file compilation via your own compiler. Recognizes AMXXPack include paths. | 1.1.0, July 21, 2026; 47 installs. | Try it when you already use AMXXPack or want explicit control over your compiler. |
+| [Faktor's AMXX Pawn All-In](https://marketplace.visualstudio.com/items?itemName=Faktor.amxx-pawn-all-in) | Semantic hover, include-aware analysis, live validation, scoped rename and compiler commands. Its AMXX Builder integration is not AMXXPack. | 1.13.0, July 19, 2026; 466 installs. | Start here if you want richer editing assistance. Check diagnostics against the compiler. |
+| [PawnForge](https://github.com/NiceFeatures/pawnforge-vscode) ([forum announcement](https://forums.alliedmods.net/showthread.php?t=352481)) | KliPPy-derived language tools with include navigation and documented classic and Nova compiler integration. | GitHub 1.5.9, September 23, 2026; 4 stars. Its upstream Marketplace link did not return a listing in this check. | Try it if you need to compare compiler variants or nested include layouts. Verify your distribution and update path. |
+| [Sarrus's AMXXPawn vscode](https://marketplace.visualstudio.com/items?itemName=Sarrus.amxxpawn-vscode) | Publisher documents Pawn highlighting and completion. | 0.2.0, July 24, 2023; 1,639 installs. Its dedicated repo is archived. | Useful for understanding an existing setup. Do not equate SourcePawn Studio activity with a newer AMXX release. |
+| [KliPPy's AMXXPawn Language](https://marketplace.visualstudio.com/items?itemName=KliPPy.amxxpawn-language) | Early AMXX-specific highlighting, completion and compiler integration, documented in the [author's thread](https://forums.alliedmods.net/archive/index.php/t-300661.html). | 0.7.5, October 26, 2018; 17,269 installs, the highest count in this set. | A historical option worth recognizing. Test your exact VS Code and AMXX combination before depending on its old release. |
+| [Visual Studio Code AMXX-Editor on GameBanana](https://gamebanana.com/mods/602556) | A community download page, not another verified Marketplace extension ID. | No comparable install count or package contents verified here. | Useful for research, not a default installation recommendation. |
+
+:::note[Adoption is not maintenance]
+Marketplace installs are not active users. GitHub stars measure interest, not installs. npm counts package downloads, including automated ones. A repository push, a default-branch commit, and a published release are also different signals. None of these figures proves current compatibility.
+:::
+
+## Add a builder or debugger when you need one
+
+| Tool | Role | Activity and adoption |
+| --- | --- | --- |
+| [AMXXPack](../../guides/amxxpack-guide/) | A Node.js CLI that builds and packages Pawn projects. It is not a language extension or a server runtime. | [npm 1.5.3](https://registry.npmjs.org/amxxpack/1.5.3) was published March 28, 2026; repository push March 29; 27 GitHub stars and [230 npm downloads](https://api.npmjs.org/downloads/point/2026-11-02:2026-12-01/amxxpack) November 2–December 1, 2026. |
+| [Garey27's AMXXPawn Remote Debugger](../../guides/amxx-debugger-guide/) | A VS Code adapter plus a native server module, not a compiler. Use logs first; only try this on an isolated test server. | [Marketplace](https://marketplace.visualstudio.com/items?itemName=Garey27.amxxpawn-remote-debug) 0.1.0, December 11, 2019; 2,564 installs. Adapter repo last push April 2024; server's latest release is the October 2020 prerelease. |
+
+## What the public issue trackers show
+
+Counts exclude pull requests. A closed issue may be fixed, moved, or closed with a workaround. A report that remains open is not proof every release is broken. These examples show what each status actually means.
+
+| Repository | Open / closed | What is useful to know |
+| --- | ---: | --- |
+| [MrCatOff](https://github.com/MrCatOff/amxmodx-vs-extension/issues) | 0 / 0 | Its [1.1.0 release](https://github.com/MrCatOff/amxmodx-vs-extension/releases/tag/1.1.0) gives an activity signal, but there is no public issue response history to assess. |
+| [Faktor](https://github.com/droads/VSC-Amxx-Pawn-All-IN/issues) | 6 / 6 | Open [#11](https://github.com/droads/VSC-Amxx-Pawn-All-IN/issues/11) reports a false missing-return warning on 1.12.5; latest behavior was not retested here. In closed [#5](https://github.com/droads/VSC-Amxx-Pawn-All-IN/issues/5), the maintainer linked a macro-loop diagnostic fix in 1.9.2. |
+| [PawnForge](https://github.com/NiceFeatures/pawnforge-vscode/issues) | 0 / 1 | In closed [#1](https://github.com/NiceFeatures/pawnforge-vscode/issues/1), a maintainer build and a reporter reply confirmed cross-include Go to References worked in that case. |
+| [KliPPy](https://github.com/rsKliPPy/amxxpawn-language/issues) | 11 / 5 | The [environment-path proposal #16](https://github.com/rsKliPPy/amxxpawn-language/issues/16) remains open. Closed [#3](https://github.com/rsKliPPy/amxxpawn-language/issues/3) records a Go to Definition fix; closed [#24](https://github.com/rsKliPPy/amxxpawn-language/issues/24) was a Marketplace discovery workaround. A later repository push does not change the default branch's [October 2018 latest commit](https://github.com/rsKliPPy/amxxpawn-language/commit/1157067b353e1e5317816c4c4ba5db22e6611f18). |
+| [Sarrus's AMXX repository](https://github.com/Sarrus1/amxxpawn-vscode/issues) | 0 / 2 | Both [#1](https://github.com/Sarrus1/amxxpawn-vscode/issues/1) and [#2](https://github.com/Sarrus1/amxxpawn-vscode/issues/2) were closed when work moved, not because both issues were proven fixed. |
+| [Sarrus's successor tracker](https://github.com/Sarrus1/sourcepawn-studio/issues) | 34 / 243 across languages | The [AMXX compiler selection report #334](https://github.com/Sarrus1/sourcepawn-studio/issues/334) is open. The [AMXX support request #280](https://github.com/Sarrus1/sourcepawn-studio/issues/280) closed when it was moved. This tracker also serves SourcePawn, so its counts do not measure AMXX alone. |
+| [AMXXPack](https://github.com/hedgefog/node-amxxpack/issues?q=is%3Aissue) | 0 / 9 | Issues [#21](https://github.com/hedgefog/node-amxxpack/issues/21) and [#22](https://github.com/hedgefog/node-amxxpack/issues/22) document maintainer work on include-dependent rebuilds and direct-file dependencies. The stable package contains those code paths; verify their behavior in your own project. |
+| [Garey27's VS Code adapter](https://github.com/Garey27/vscode-amxx-debug/issues?q=is%3Aissue) | 2 / 0 | The maintainer answered the breakpoint question in [#1](https://github.com/Garey27/vscode-amxx-debug/issues/1); [#2](https://github.com/Garey27/vscode-amxx-debug/issues/2) asks about reading globals without pausing. Both remain open. |
+| [Garey27's native server module](https://github.com/Garey27/amxx-debugger-server/issues?q=is%3Aissue) | 3 / 0 | Open [#3](https://github.com/Garey27/amxx-debugger-server/issues/3) reports a Linux startup crash. It was not reproduced here and is a reason to require an isolated test, not to assume the module is universally broken. |
+
+## Choose a starting point
+
+For a single plugin, use the [VS Code tutorial](../../tutorials/amxx-vscode-workflow/) and compare language support on a known-good source before replacing your build command. For multiple plugins or repeatable packaging use AMXXPack. For an existing legacy plugin, start with the [1.8.2 to 1.10 migration guide](../../guides/amxx-migrate-182-to-110/). You don't need a new editor to get reliable compiler output.
+
+Read [how AMX Mod X development tools evolved](../amxx-tooling-history/) for the historical context, or [develop without an IDE](../amxx-ai-assisted-workflow/) if you want to work from a terminal or chat.

@@ -15,4 +15,11 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
 
+## Tooling and languages
+
+- [Choose tools for AMX Mod X development](./amxx-tooling-survey/)
+- [How AMX Mod X development tools evolved](./amxx-tooling-history/)
+- [Develop AMX Mod X plugins with an AI assistant](./amxx-ai-assisted-workflow/)
+- [GoldSrc plugin languages beyond Pawn](./goldsrc-alternative-plugin-languages/)
+
 To learn by building, see [Tutorials](../tutorials/). To apply a pattern, see [Guides](../guides/).

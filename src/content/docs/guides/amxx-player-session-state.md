@@ -57,6 +57,10 @@ The timer reproduces the problem without a network service or a database. In a r
 
 The user ID identifies a connection, not a persistent account. Use the account's identifier to fetch or save persistent data; use the connection's user ID to decide whether to apply the result in-game. See [Client slots, connections, and account identity](../../concepts/amxx-client-identity/).
 
+## Try the same pattern with a REST POST
+
+The [Easy HTTP POST example](../amxx-easy-http-post-to-player/) sends a fake user's JSON to a public test API, then reads the returned post ID and echoed text from the response body. The engine's `userid` is saved separately in local request context, never sent to the public API. If the original player is gone when the reply arrives, the new occupant of the slot gets nothing.
+
 ## Check with two clients
 
 1. Join and stay for ten seconds. Expect one message.
