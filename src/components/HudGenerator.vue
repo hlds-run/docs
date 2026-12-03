@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import HudTimeline from './HudTimeline.vue';
+import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
 import {
   bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, maxHudLayers,
   maxHudShareLength, newMessage, normalizeHudDraft, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
@@ -24,6 +25,9 @@ const editorRoot = ref(null);
 const fullControl = ref(null);
 const previewControl = ref(null);
 const previewExit = ref(null);
+const confirmDialog = ref(null);
+const confirmChange = ref(null);
+let confirmReturnFocus;
 const previewOnly = ref(false);
 const previewFit = ref('fit');
 const previewScope = ref('selected');
@@ -35,6 +39,14 @@ let savedOverflow = '';
 const output = ref(null);
 const codeHost = ref(null);
 const codeReady = ref(false);
+const editingCode = ref(false);
+const codeDraft = ref('');
+const codeError = ref('');
+let importSelectionId = null;
+const editHost = ref(null);
+const editFallback = ref(null);
+const draftReady = ref(false);
+let draftViewer;
 let codeViewer;
 let codeExtensions;
 let codeTooling;
@@ -243,7 +255,7 @@ async function closePreviewMode() {
   else await nextTick(() => previewControl.value?.focus({ preventScroll: true }));
 }
 function onFullscreenKey(event) {
-  if (!expanded.value || !editorRoot.value) return;
+  if (!expanded.value || !editorRoot.value || confirmDialog.value?.open) return;
   if (event.key === 'Escape') {
     event.preventDefault();
     void (previewOnly.value ? closePreviewMode() : toggleFullscreen());
@@ -304,6 +316,7 @@ onUnmounted(() => {
   cancelAnimationFrame(request);
   watchSize?.disconnect();
   codeViewer?.destroy();
+  draftViewer?.destroy();
   if (screenshot.value) URL.revokeObjectURL(screenshot.value);
 });
 
@@ -315,11 +328,53 @@ function add(type, from) {
   messages.value.push(item);
   selected.value = id;
 }
-function remove() {
-  const index = messages.value.findIndex(item => item.id === selected.value);
+function removeMessage(id) {
+  const index = messages.value.findIndex(item => item.id === id);
   if (index < 0) return;
   messages.value.splice(index, 1);
-  selected.value = messages.value[Math.min(index, messages.value.length - 1)]?.id ?? null;
+  if (selected.value === id) selected.value = messages.value[Math.min(index, messages.value.length - 1)]?.id ?? null;
+}
+async function requestConfirmation(action, event) {
+  confirmReturnFocus = event?.currentTarget;
+  confirmChange.value = action;
+  await nextTick();
+  if (confirmDialog.value?.showModal) confirmDialog.value.showModal();
+  else if (window.confirm(action.kind === 'reset' ? 'Reset this setup to defaults?' : 'Remove this message?')) applyConfirmation();
+  else finishConfirmation();
+}
+function finishConfirmation() {
+  confirmChange.value = null;
+  void nextTick(() => {
+    const target = confirmReturnFocus?.isConnected ? confirmReturnFocus : editorRoot.value?.querySelector('.hud-layer-header .hud-add');
+    target?.focus({ preventScroll: true });
+    confirmReturnFocus = undefined;
+  });
+}
+function applyConfirmation() {
+  const action = confirmChange.value;
+  if (!action) return;
+  if (action.kind === 'delete') removeMessage(action.id);
+  else {
+    stop();
+    if (editingCode.value) closeCodeEditing();
+    applyDraft(defaultHudDraft());
+    clearScreenshot();
+    playbackRate.value = 1;
+    loopPlayback.value = false;
+    previewFit.value = 'fit';
+    previewScope.value = 'selected';
+    manualLink.value = '';
+    if (shared.value) {
+      // Reset the current shared view, not the recipient's local draft.
+      history.replaceState(history.state, '', location.pathname + location.search);
+      shareStatus.value = 'Shared view reset. Your local draft is unchanged.';
+    } else {
+      shareStatus.value = '';
+      persistLocal();
+    }
+    status.value = 'Setup reset to defaults.';
+  }
+  if (confirmDialog.value?.open) confirmDialog.value.close(); else finishConfirmation();
 }
 function moveLayer(delta) {
   const index = messages.value.findIndex(item => item.id === selected.value);
@@ -443,7 +498,7 @@ function clearScreenshot() {
   screenshot.value = '';
 }
 function updateCodeViewer() {
-  if (!codeTooling || !codeHost.value) return;
+  if (!codeTooling || !codeHost.value || editingCode.value) return;
   const scroll = codeViewer?.scrollDOM.scrollTop ?? 0;
   codeViewer?.destroy();
   codeViewer = undefined;
@@ -453,6 +508,61 @@ function updateCodeViewer() {
   // its read-only state when the generated program changes.
   codeViewer = codeTooling.createCodeViewer(codeHost.value, code.value, 'Generated Pawn code', codeExtensions);
   codeViewer.scrollDOM.scrollTop = scroll;
+}
+async function openCodeEditing() {
+  importSelectionId = scope.value === 'selected' ? selected.value : null;
+  codeDraft.value = code.value;
+  codeError.value = '';
+  editingCode.value = true;
+  await nextTick();
+  if (codeTooling && editHost.value) {
+    // The full documentation viewer's fold cache is for fixed source files.
+    // These first two extensions are just Pawn parsing and token highlighting.
+    draftViewer = codeTooling.createCodeViewer(editHost.value, codeDraft.value, 'Editable Pawn code',
+      codeExtensions.slice(0, 2), undefined, { editable: true, onChange: text => { codeDraft.value = text; } });
+    draftReady.value = true;
+    await nextTick();
+    draftViewer.focus();
+  } else editFallback.value?.focus();
+}
+function closeCodeEditing() {
+  draftViewer?.destroy();
+  draftViewer = undefined;
+  draftReady.value = false;
+  editingCode.value = false;
+  codeError.value = '';
+  void nextTick(updateCodeViewer);
+}
+function applyCodeEditing() {
+  try {
+    const imported = parseHudPawn(codeDraft.value);
+    const previous = messages.value;
+    if (importSelectionId != null) {
+      const index = previous.findIndex(item => item.id === importSelectionId);
+      if (index < 0 || !imported.messages.length || imported.messages.length !== 1) {
+        throw new Error('Selected-only editing needs one set/show pair and the original message. Switch Output Messages to All layers to import multiple messages.');
+      }
+      const updated = imported.messages[0], old = previous[index];
+      const next = [...previous];
+      next[index] = { ...updated, id: old.id, x: updated.centerX ? old.x : updated.x, y: updated.centerY ? old.y : updated.y };
+      messages.value = next;
+      selected.value = old.id;
+    } else {
+      const oldIndex = Math.max(0, previous.findIndex(item => item.id === selected.value));
+      messages.value = imported.messages.map((item, index) => {
+        const old = previous[index];
+        return { ...item, id: nextId++, x: item.centerX && old ? old.x : item.x, y: item.centerY && old ? old.y : item.y };
+      });
+      selected.value = messages.value[Math.min(messages.value.length - 1, oldIndex)]?.id ?? null;
+    }
+    broadcast.value = imported.broadcast;
+    fullPlugin.value = imported.fullPlugin;
+    stop();
+    closeCodeEditing();
+    status.value = 'Pawn changes applied to the preview.';
+  } catch (error) {
+    codeError.value = error instanceof Error ? error.message : 'Could not read the edited Pawn code.';
+  }
 }
 function selectGeneratedCode() {
   if (codeViewer) {
@@ -572,14 +682,19 @@ function download() {
             <div class="hud-buttons">
               <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('hud')">+ HUD</button>
               <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('dhud')">+ DHUD</button>
+              <button type="button" class="hud-reset" :disabled="!visible" @click="requestConfirmation({kind:'reset'}, $event)">Reset</button>
             </div>
           </div>
           <ol v-if="messages.length" class="hud-layers" aria-label="Message layers">
             <li v-for="(item, index) in messages" :key="item.id">
-              <button type="button" :aria-pressed="item.id === selected" @click="selected = item.id">
+              <button type="button" class="hud-layer-select" :aria-pressed="item.id === selected" @click="selected = item.id">
                 <span class="hud-dot" :style="{background: item.color}" aria-hidden="true"></span>
                 <strong>{{ item.type.toUpperCase() }}</strong>
                 <span class="hud-name">{{ item.text.replace(/\s+/g,' ').trim() || 'Untitled ' + (index + 1) }}</span>
+              </button>
+              <button type="button" class="hud-layer-delete" :aria-label="`Remove message ${index + 1}`" title="Remove message"
+                @click="requestConfirmation({kind:'delete', id:item.id, index:index + 1}, $event)">
+                <span aria-hidden="true">×</span>
               </button>
             </li>
           </ol>
@@ -657,7 +772,6 @@ function download() {
               <button type="button" :disabled="messages.length >= maxHudLayers" @click="add(current.type, current)">Duplicate</button>
               <button type="button" aria-label="Move layer earlier" :disabled="messages[0]?.id === selected" @click="moveLayer(-1)">↑</button>
               <button type="button" aria-label="Move layer later" :disabled="messages.at(-1)?.id === selected" @click="moveLayer(1)">↓</button>
-              <button type="button" class="hud-remove" @click="remove">Remove</button>
             </div>
           </div>
           <p class="hud-layer-limit">In game: four HUD channels or eight stacked DHUD messages. You can arrange more layers here.</p>
@@ -679,22 +793,52 @@ function download() {
       <header class="hud-panel-head">
         <div><p class="hud-kicker">02 · EXPORT</p><h2 id="hud-code-title">AMX Mod X code</h2></div>
         <div class="hud-buttons">
-          <button type="button" class="hud-primary" :disabled="!visible || !code" @click="copyCode">Copy Pawn</button>
-          <button type="button" :disabled="!visible || !code" @click="download">{{ fullPlugin ? 'Download .sma' : 'Download snippet' }}</button>
+          <template v-if="editingCode">
+            <button type="button" @click="closeCodeEditing">Cancel code edit</button>
+            <button type="button" class="hud-primary" @click="applyCodeEditing">Apply to preview</button>
+          </template>
+          <template v-else>
+            <button type="button" :disabled="!visible || !code" @click="openCodeEditing">Edit Pawn</button>
+            <button type="button" class="hud-primary" :disabled="!visible || !code" @click="copyCode">Copy Pawn</button>
+            <button type="button" :disabled="!visible || !code" @click="download">{{ fullPlugin ? 'Download .sma' : 'Download snippet' }}</button>
+          </template>
         </div>
       </header>
-      <div class="hud-toolbar">
+      <div v-show="!editingCode" class="hud-toolbar">
         <label>Output<select v-model="fullPlugin"><option :value="false">Code snippet</option><option :value="true">Complete plugin (.sma)</option></select></label>
         <label>Messages<select v-model="scope"><option value="all">All layers</option><option value="selected">Selected only</option></select></label>
         <label>Recipient<select v-model="broadcast"><option :value="false">One player (id)</option><option :value="true">All players (0)</option></select></label>
       </div>
-      <p class="hud-export-help">
+      <p v-show="!editingCode" class="hud-export-help">
         {{ fullPlugin ? 'Compile with AMX Mod X 1.10, install on a test server, and type /hudpreview in chat.' : 'Paste inside a callback. For one player, pass a valid connected player index as id.' }}
       </p>
-      <div v-show="codeReady" ref="codeHost" class="hud-code-output source-viewer"></div>
-      <textarea v-show="!codeReady" ref="output" class="hud-code" aria-label="Generated Pawn code" readonly spellcheck="false" :value="code" rows="9" placeholder="Add a non-empty message to generate code."></textarea>
+      <div v-show="!editingCode && codeReady" ref="codeHost" class="hud-code-output source-viewer"></div>
+      <textarea v-show="!editingCode && !codeReady" ref="output" class="hud-code" aria-label="Generated Pawn code" readonly spellcheck="false" :value="code" rows="9" placeholder="Add a non-empty message to generate code."></textarea>
+      <div v-if="editingCode" class="hud-code-edit">
+        <p class="hud-export-help">
+          Edit the generated set/show calls using literal values. The code is parsed, not executed.
+          {{ importSelectionId != null ? 'Applies to the selected message.' : 'Applying replaces the current message layers.' }}
+        </p>
+        <div v-show="draftReady" ref="editHost" class="hud-code-output source-viewer"></div>
+        <textarea v-show="!draftReady" ref="editFallback" v-model="codeDraft" rows="9" class="hud-code" aria-label="Editable Pawn code" spellcheck="false"></textarea>
+        <p v-if="codeError" class="hud-code-error" role="alert">{{ codeError }} No settings were changed.</p>
+      </div>
     </section>
     <p v-show="!previewOnly" class="hud-status" role="status" aria-live="polite">{{ status }}</p>
+    <dialog ref="confirmDialog" class="hud-confirm" aria-labelledby="hud-confirm-title" @close="finishConfirmation">
+      <div v-if="confirmChange">
+        <h2 id="hud-confirm-title">{{ confirmChange.kind === 'reset' ? 'Reset to defaults?' : `Remove message ${confirmChange.index}?` }}</h2>
+        <p v-if="confirmChange.kind === 'reset'">
+          This resets the messages, settings and local screenshot in this view.
+          {{ shared ? 'Your saved local draft is unchanged.' : '' }}
+        </p>
+        <p v-else>This removes only the chosen message.</p>
+        <div class="hud-buttons">
+          <button type="button" autofocus @click="confirmDialog.close()">Cancel</button>
+          <button type="button" class="hud-confirm-action" @click="applyConfirmation">{{ confirmChange.kind === 'reset' ? 'Reset setup' : 'Remove message' }}</button>
+        </div>
+      </div>
+    </dialog>
   </div>
   </Teleport>
 </template>
@@ -772,8 +916,8 @@ function download() {
 .hud-layer-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; }
 .hud-layer-header h3 { margin:0; font-size:.93rem; color:var(--editor-ink); }
 .hud-layers { margin:0; list-style:none; display:flex; gap:.3rem; overflow-x:auto; padding:.15rem .1rem .25rem; }
-.hud-layers li { flex:0 0 auto; max-width:min(18rem,75%); }
-.hud-position-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; border-block-start:1px solid var(--border); padding:.48rem 1rem; }
+.hud-layers li { display:flex; flex:0 0 auto; max-width:min(19rem,85%); }
+.hud-position-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem .7rem; border-block-start:1px solid var(--border); padding:.48rem 1rem; }
 .hud-position-bar strong { font-size:.82rem; }
 .hud-position-bar label:not(.hud-check) { display:flex; align-items:center; gap:.3rem; }
 .hud-position-bar input[type="number"] { width:4.7rem; }
@@ -787,7 +931,10 @@ function download() {
 .hud-advanced p { margin:0; color:var(--sl-color-gray-2); font-size:.76rem; }
 .hud-message-settings .hud-layer-limit,.hud-message-settings .hud-callout { margin-inline:0; }
 @media(max-width:38rem) { .hud-message-settings .hud-form { grid-template-columns:minmax(0,1fr); } }
-.hud-layers button { display: flex; align-items: center; text-align: left; gap: .43rem; width: 100%; }
+ .hud-layers button.hud-layer-select { display:flex; align-items:center; text-align:left; gap:.43rem; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0; }
+.hud-layers button.hud-layer-delete { display:grid; place-items:center; flex:none; margin-inline-start:-1px; border-top-left-radius:0; border-bottom-left-radius:0; padding-inline:.55rem; }
+.hud-layers button.hud-layer-delete span { font-size:1.04rem; line-height:1; }
+.hud-tool button.hud-layer-delete:hover { color:light-dark(#912d35,#ffbec2); background:light-dark(#fff0ef,#41272b); }
 .hud-layers button[aria-pressed="true"] { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
 .hud-dot { width: .63rem; height: .63rem; border-radius: 50%; flex: none; }
 .hud-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sl-color-gray-2); }
@@ -805,7 +952,7 @@ function download() {
 @media (forced-colors: active) { .hud-tool select.hud-compact-select { appearance:auto; background-image:none; } }
 .hud-layer-actions { margin-block-start: .2rem; }
 .hud-tool button.hud-add { background: light-dark(#eaf6ed,#183929); color: light-dark(#205635,#bff0ce); border-color: light-dark(#79aa87,#4c8662); }
-.hud-tool button.hud-remove { margin-inline-start: auto; background: light-dark(#fff0ef,#41272b); color: light-dark(#912d35,#ffbec2); border-color: light-dark(#cf8a90,#a25b63); }
+.hud-tool button.hud-confirm-action { background: light-dark(#fff0ef,#41272b); color: light-dark(#912d35,#ffbec2); border-color: light-dark(#cf8a90,#a25b63); }
 .hud-layer-limit { margin: .15rem 1rem .7rem; color: var(--sl-color-gray-3); font-size: .75rem; }
 .hud-callout { color: var(--sl-color-text); background: var(--sl-color-orange-low); border-inline-start: 2px solid var(--sl-color-orange); padding: .45rem .7rem; margin: .25rem 1rem 1rem; font-size: .78rem; }
 .hud-empty { padding: .65rem 1rem 1rem; }
@@ -817,6 +964,7 @@ function download() {
 @media (max-width: 49.999rem) {
   .hud-code-output :deep(.cm-editor) { box-shadow: inset 0 3px 8px light-dark(rgb(23 32 51 / 18%), rgb(0 0 0 / 55%)); }
 }
+.hud-code-error { color:light-dark(#912d35,#ffbec2); margin:0 1rem .75rem; font-size:.84rem; }
 .hud-status { margin: -.7rem 0 0; min-height: 1.5rem; color: var(--sl-color-gray-2); font-size: .82rem; }
 @media(max-width: 56rem) {
   .hud-preview-jump { display: inline-flex; }
@@ -826,4 +974,9 @@ function download() {
   .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file, select, input:not([type="checkbox"],[type="range"])) { min-block-size: 2.6rem; }
   .hud-marker.is-selected { padding-block: 7px; }
 }
+.hud-confirm { width:min(calc(100vw - 2rem),25rem); padding:1rem; border:1px solid var(--border); border-radius:.6rem; color:var(--sl-color-text); background:var(--sl-color-bg-nav); }
+.hud-confirm::backdrop { background:#0008; }
+.hud-confirm h2 { font-size:1.15rem; color:var(--sl-color-white); margin:0; }
+.hud-confirm p { color:var(--sl-color-gray-2); margin:.5rem 0 1rem; }
+.hud-confirm .hud-buttons { justify-content:flex-end; }
 </style>

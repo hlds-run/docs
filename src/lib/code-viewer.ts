@@ -1,4 +1,4 @@
-import { standardKeymap } from '@codemirror/commands';
+import { history, historyKeymap, standardKeymap } from '@codemirror/commands';
 import { foldGutter, foldKeymap } from '@codemirror/language';
 import { search, searchKeymap } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
@@ -6,16 +6,21 @@ import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view
 
 export { codeHighlighting } from './source-highlighting';
 
-export function createCodeViewer(parent: HTMLElement, doc: string, label: string, extensions: Extension[], lineGutter = lineNumbers()) {
+export function createCodeViewer(parent: HTMLElement, doc: string, label: string, extensions: Extension[],
+  lineGutter = lineNumbers(), options: { editable?: boolean; onChange?: (text: string) => void } = {}) {
+  const editable = options.editable === true;
   return new EditorView({
     parent,
     state: EditorState.create({
       doc,
       extensions: [
         extensions, lineGutter, foldGutter(), search({ top: true }),
-        EditorState.readOnly.of(true), EditorView.editable.of(false),
-        drawSelection(), keymap.of([...searchKeymap, ...foldKeymap, ...standardKeymap]),
-        EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label, 'aria-readonly': 'true' }),
+        EditorState.readOnly.of(!editable), EditorView.editable.of(editable),
+        ...(editable ? [history(), EditorView.updateListener.of(update => {
+          if (update.docChanged) options.onChange?.(update.state.doc.toString());
+        })] : []),
+        drawSelection(), keymap.of([...searchKeymap, ...foldKeymap, ...(editable ? historyKeymap : []), ...standardKeymap]),
+        EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label, 'aria-readonly': String(!editable) }),
         EditorView.theme({
           '&': { border: '1px solid var(--sl-color-gray-5)', borderRadius: '0.5rem', overflow: 'hidden' },
           '.cm-scroller': {
