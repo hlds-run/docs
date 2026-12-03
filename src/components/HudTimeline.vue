@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { hudTimelinePhases, previewEnd } from '../lib/hud-generator.mjs';
+import { hudMotions, minMotionTime, maxMotionTime, normalizeMotionTime } from '../lib/hud-motion.mjs';
 
 const props = defineProps({
   playhead: { type: Number, default: 0 },
@@ -18,14 +19,18 @@ const icons = {
   sunset: 'M3 14h18M6 11a6 6 0 0 1 12 0M12 17v4m-2-2 2 2 2-2',
   stop: 'M5 5h14v14H5z',
   type: 'M4 20 9 4l5 16m-8-6h6m5 1h4m-2-2v4',
+  move: 'M4 17h4l6-10h6m-4-4 4 4-4 4',
   blend: 'M4 6h16M4 12h16M4 18h16M7 4v4m5 2v4m5 2v4',
 };
 const tracks = computed(() => props.layers.map((item, index) => ({
   item, index, parts: hudTimelinePhases(item),
 })));
 const phases = computed(() => props.layers.find(layer => layer.id === props.selectedId));
-const mode = computed(() => ['Fade', 'Flicker', 'Typewriter'][Number(phases.value?.effect)] ?? '');
+const motion = computed(() => phases.value?.motion && phases.value.motion !== 'none' ? phases.value.motion : null);
+const mode = computed(() => motion.value ? hudMotions.find(([key]) => key === motion.value)?.[1]
+  : ['Fade', 'Flicker', 'Typewriter'][Number(phases.value?.effect)] ?? '');
 const effectNote = computed(() => {
+  if (motion.value) return 'Travel is shown in 0.1-second steps. The message holds still after Motion ends.';
   if (mode.value === 'Flicker') return phases.value?.type === 'dhud'
     ? 'Flicker uses the same timing as Fade. DHUD carries only one color.'
     : 'Flicker can flash the second color while the message is drawn. It has no separate timed key.';
@@ -58,10 +63,13 @@ const ticks = computed(() => {
   for (let t = step; t <= scale.value - step * .45; t += step) labels.push(t);
   return [...labels, scale.value];
 });
-const maxKey = part => part.start + part.multiplier * 120;
+const durationMax = part => part.key === 'motionTime' ? maxMotionTime : 120;
+const durationMin = part => part.key === 'motionTime' ? minMotionTime : 0;
+const timeStep = part => part.key === 'motionTime' ? .1 : .001;
+const maxKey = part => part.start + part.multiplier * durationMax(part);
 const minimumKeyGap = .001;
 function minKey(layerId, part) {
-  if (part.key !== 'fadeOut') return part.start;
+  if (part.key !== 'fadeOut') return part.start + durationMin(part);
   const hold = tracks.value.find(track => track.item.id === layerId)?.parts.find(phase => phase.key === 'hold');
   return hold ? hold.start + minimumKeyGap : part.start;
 }
@@ -78,17 +86,18 @@ function change(layerId, part, value, originalStart = part.start) {
     });
     return;
   }
-  const duration = clamp((value - part.start) / part.multiplier, 0, 120);
-  emit('change-phase', layerId, part.key, Math.round(duration * 1000) / 1000);
+  const duration = clamp((value - part.start) / part.multiplier, durationMin(part), durationMax(part));
+  emit('change-phase', layerId, part.key, part.key === 'motionTime' ? normalizeMotionTime(duration) : Math.round(duration * 1000) / 1000);
 }
 function fieldName(part) {
   if (part.key === 'fadeIn') return mode.value === 'Typewriter' ? 'Per letter (s)' : 'Fade in (s)';
-  return { hold: 'Hold (s)', fadeOut: 'Fade out (s)', fx: 'Color blend (s)' }[part.key];
+  return { motionTime: 'Travel (s)', hold: 'Hold (s)', fadeOut: 'Fade out (s)', fx: 'Color blend (s)' }[part.key];
 }
 function editDuration(event, part) {
   const field = event.currentTarget;
   const raw = field.valueAsNumber;
-  const duration = Number.isFinite(raw) ? Math.round(number(raw) * 1000) / 1000 : number(phases.value?.[part.key]);
+  const value = Number.isFinite(raw) ? raw : phases.value?.[part.key];
+  const duration = part.key === 'motionTime' ? normalizeMotionTime(value) : Math.round(number(value) * 1000) / 1000;
   field.value = String(duration);
   if (phases.value) emit('change-phase', phases.value.id, part.key, duration);
 }
@@ -96,8 +105,9 @@ function editTime(event, part) {
   const field = event.currentTarget;
   const raw = field.valueAsNumber;
   const value = Number.isFinite(raw) ? clamp(raw, minKey(phases.value.id, part), maxKey(part)) : part.end;
-  field.value = formatted(value);
-  if (phases.value) change(phases.value.id, part, value);
+  const time = part.key === 'motionTime' ? part.start + normalizeMotionTime(value - part.start) : value;
+  field.value = formatted(time);
+  if (phases.value) change(phases.value.id, part, time);
 }
 function chooseKey(layerId, part) {
   selectedKey.value = part.key;
@@ -109,7 +119,7 @@ function onKey(event, layerId, part) {
   event.preventDefault();
   chooseKey(layerId, part);
   const target = event.key === 'Home' ? minKey(layerId, part) : event.key === 'End' ? Math.min(axisEnd.value, maxKey(part))
-    : clamp(part.end + increments[event.key] * (event.altKey ? .001 : event.shiftKey ? .1 : .01) * part.multiplier, minKey(layerId, part), maxKey(part));
+    : clamp(part.end + increments[event.key] * Math.max(timeStep(part), event.altKey ? .001 : event.shiftKey ? .1 : .01) * part.multiplier, minKey(layerId, part), maxKey(part));
   change(layerId, part, target);
 }
 function startDrag(event, layerId, part) {
@@ -124,7 +134,7 @@ function startDrag(event, layerId, part) {
 function moveDrag(event, layerId, part) {
   const drag = gesture.value;
   if (!drag || drag.id !== event.pointerId || drag.layerId !== layerId || drag.key !== part.key) return;
-  change(layerId, part, clamp(drag.original + (event.clientX - drag.downX) / drag.width * drag.scale, minKey(layerId, part), Math.min(axisEnd.value, drag.originalStart + part.multiplier * 120)), drag.originalStart);
+  change(layerId, part, clamp(drag.original + (event.clientX - drag.downX) / drag.width * drag.scale, minKey(layerId, part), Math.min(axisEnd.value, drag.originalStart + part.multiplier * durationMax(part))), drag.originalStart);
 }
 function shiftLayer(layer, value) {
   emit('select-layer', layer.id);
@@ -248,12 +258,12 @@ function endDrag(event) {
             :value="formatted(phases.delay)" @change="editDelay" />
         </label>
         <label>Key time (s)
-          <input :key="selectedPart.key" type="number" step="0.001" inputmode="decimal"
+          <input :key="selectedPart.key" type="number" :step="timeStep(selectedPart)" inputmode="decimal"
             :value="formatted(selectedPart.end)" :min="Math.min(selectedPart.end, minKey(phases.id, selectedPart))" :max="maxKey(selectedPart)"
             :disabled="!selectedPart.multiplier" @change="editTime($event, selectedPart)" />
         </label>
         <label>{{ fieldName(selectedPart) }}
-          <input :key="selectedPart.key" type="number" min="0" max="120" step="0.001" inputmode="decimal"
+          <input :key="selectedPart.key" type="number" :min="durationMin(selectedPart)" :max="durationMax(selectedPart)" :step="timeStep(selectedPart)" inputmode="decimal"
             :value="number(phases[selectedPart.key])" :disabled="!selectedPart.multiplier" @change="editDuration($event, selectedPart)" />
         </label>
       </div>
@@ -301,6 +311,7 @@ function endDrag(event) {
 .hud-time-rail.is-current-track::before { background:var(--sl-color-gray-4); }
 .hud-time-rail::before { content:''; inset-inline:0; background:var(--sl-color-gray-5); }
 .hud-time-segment { background:var(--sl-color-gray-3); }
+.hud-time-segment.motionTime { background: light-dark(#155ca1,#86c6ff); opacity:.8; }
 .hud-time-segment.hold { background:var(--sl-color-accent-high); opacity:.75; }
 .hud-time-cursor { position:absolute; inset-block:0; border-inline-start:1px solid var(--sl-color-text-accent); pointer-events:none; z-index:1; }
 .hud-key-time { position:absolute; bottom:calc(100% - var(--track-y) + .52rem); left:clamp(min(7.1rem, 50%), var(--label-position), max(calc(100% - 7.1rem), 50%)); transform:translateX(-50%); color:var(--sl-color-white); background:var(--sl-color-bg-nav);
@@ -312,6 +323,7 @@ function endDrag(event) {
 .hud-timeline button.hud-track-handle::after { content:''; width:min(1rem, 55%); border-block:1px solid var(--sl-color-gray-2); height:.23rem; }
 .hud-timeline .is-current-track button.hud-track-handle { background:var(--sl-color-accent-low); }
 .hud-timeline button.hud-track-handle:active { cursor:grabbing; }
+.hud-time-key.motionTime,.hud-time-label.motionTime { --phase-color: light-dark(#155ca1,#86c6ff); }
 .hud-time-key.fadeIn,.hud-time-label.fadeIn { --phase-color: light-dark(#087680,#79e6eb); }
 .hud-time-key.hold,.hud-time-label.hold { --phase-color: light-dark(#855310,#ffd17c); }
 .hud-time-key.fadeOut,.hud-time-label.fadeOut { --phase-color: light-dark(#a53852,#ff9cb2); }
