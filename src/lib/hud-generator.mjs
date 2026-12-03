@@ -60,7 +60,7 @@ export function normalizeMessage(input, id) {
   const number = (key, min, max) => bounded(input?.[key], min, max, base[key]);
   const hex = key => /^#[0-9a-f]{6}$/i.test(input?.[key]) ? input[key] : base[key];
   return {
-    id, type, text: typeof input?.text === 'string' ? input.text.slice(0, 1200) : base.text,
+    id, type, ...(type === 'hud' && input?.sync === true ? { sync: true } : {}), text: typeof input?.text === 'string' ? input.text.slice(0, 1200) : base.text,
     x: number('x', 0, 1), y: number('y', 0, 1),
     centerX: typeof input?.centerX === 'boolean' ? input.centerX : base.centerX,
     centerY: typeof input?.centerY === 'boolean' ? input.centerY : base.centerY,
@@ -73,6 +73,9 @@ export function normalizeMessage(input, id) {
 }
 
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+export const hudTriggers = Object.freeze(['command', 'join', 'round', 'interval']);
+export const normalizeHudTrigger = value => hudTriggers.includes(value) ? value : 'command';
+export const normalizeHudInterval = value => Math.round(bounded(value, 5, 600, 30));
 export const maxHudLayers = 24;
 export const maxHudShareLength = 8000;
 const legacySharePrefix = '#hud-v1=';
@@ -103,6 +106,8 @@ export function normalizeHudDraft(input) {
     fullPlugin: input.fullPlugin === true,
     broadcast: input.broadcast === true,
     scope: input.scope === 'selected' ? 'selected' : 'all',
+    ...(normalizeHudTrigger(input.trigger) !== 'command' ? { trigger: input.trigger } : {}),
+    ...(normalizeHudTrigger(input.trigger) === 'interval' ? { interval: normalizeHudInterval(input.interval) } : {}),
   };
 }
 
@@ -152,13 +157,15 @@ export function createHudShareFragment(input) {
   const flags = (resolutionIndex < 0 ? 3 : resolutionIndex) | (wireZoom.indexOf(draft.zoom) << 2)
     | (Number(draft.showGrid) << 4) | (wireGrid.indexOf(draft.gridStep) << 5)
     | (Number(draft.stretch) << 7) | (Number(draft.fullPlugin) << 8)
-    | (Number(draft.broadcast) << 9) | (Number(draft.scope === 'selected') << 10);
+    | (Number(draft.broadcast) << 9) | (Number(draft.scope === 'selected') << 10)
+    | (hudTriggers.indexOf(draft.trigger ?? 'command') << 11);
   pushUnsigned(bytes, flags);
+  if (draft.trigger === 'interval') pushUnsigned(bytes, draft.interval);
   if (resolutionIndex < 0) pushUnsigned(bytes, extraWireResolutions.indexOf(draft.resolution));
   pushUnsigned(bytes, draft.messages.length | (Math.max(0, draft.selectedIndex) << 5));
   for (const layer of draft.messages) {
     const defaults = v2Layer(layer.type);
-    let mask = layer.type === 'dhud' ? 1 : 0;
+    let mask = (layer.type === 'dhud' ? 1 : 0) | (layer.sync ? 65536 : 0);
     for (const [index, key] of wireFields.entries()) if (layer[key] !== defaults[key]) mask |= 2 << index;
     pushUnsigned(bytes, mask);
     for (const [index, key] of wireFields.entries()) {
@@ -217,15 +224,20 @@ function readV2Draft(bytes) {
     if (!Number.isFinite(value) || value < 0 || value > max) fail();
     return value;
   }
-  const flags = unsigned(2047), position = flags & 3;
+  const flags = unsigned(8191), position = flags & 3;
+  const trigger = hudTriggers[flags >> 11];
+  const interval = trigger === 'interval' ? unsigned(600) : undefined;
+  if (interval !== undefined && interval < 5) fail();
   const resolution = position === 3 ? extraWireResolutions[unsigned(extraWireResolutions.length - 1)] : wireResolutions[position];
   const packing = unsigned(1023), zoom = wireZoom[(flags >> 2) & 3];
   const count = packing & 31, selectedIndex = packing >> 5;
   if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
   const messages = [];
   for (let layerIndex = 0; layerIndex < count; layerIndex++) {
-    const mask = unsigned(65535);
+    const mask = unsigned(131071);
+    if ((mask & 65537) === 65537) fail();
     const layer = v2Layer(mask & 1 ? 'dhud' : 'hud');
+    if (mask & 65536) layer.sync = true;
     for (const [index, key] of wireFields.entries()) {
       if (!(mask & (2 << index))) continue;
       if (key === 'text') {
@@ -251,7 +263,7 @@ function readV2Draft(bytes) {
   if (offset !== bytes.length) fail();
   return { messages, selectedIndex, resolution, zoom,
     gridStep: wireGrid[(flags >> 5) & 3], showGrid: Boolean(flags & 16), stretch: Boolean(flags & 128),
-    fullPlugin: Boolean(flags & 256), broadcast: Boolean(flags & 512), scope: flags & 1024 ? 'selected' : 'all' };
+    trigger, interval, fullPlugin: Boolean(flags & 256), broadcast: Boolean(flags & 512), scope: flags & 1024 ? 'selected' : 'all' };
 }
 
 function readLegacyShare(bytes) {
@@ -287,23 +299,58 @@ export function pawnText(text, type) {
   return limitText(text, type).replaceAll('^', '^^').replaceAll('"', '^"').replaceAll('\n', '^n');
 }
 
-export function generatePawn(messages, { full = false, broadcast = false, selectedId } = {}) {
+export const hudDeliveryBoundary = '    // HUD Studio: message calls\n';
+
+export function generatePawn(messages, { full = false, broadcast = false, selectedId, trigger: rawTrigger, interval } = {}) {
   const entries = messages.filter(message => selectedId == null || selectedId === message.id)
     .map(message => normalizeMessage(message, message.id))
     .filter(message => limitText(message.text, message.type).trim());
-  const target = broadcast ? '0' : 'id';
-  const body = entries.map(message => {
+  const trigger = full ? normalizeHudTrigger(rawTrigger) : 'command';
+  const sendAll = trigger === 'round' || trigger === 'interval' || (trigger === 'command' && broadcast);
+  const target = sendAll ? '0' : 'id';
+  const syncIds = entries.flatMap((message, index) => full && message.sync ? [index + 1] : []);
+  const body = entries.map((message, index) => {
     const { type, color, effectColor, x, y, centerX, centerY, effect, fx, hold, fadeIn, fadeOut, channel, alpha1, alpha2, text } = message;
     const args = [...rgb(color), float(centerX ? -1 : x), float(centerY ? -1 : y), effect,
       float(fx), float(hold), float(fadeIn), float(fadeOut)];
     if (type === 'hud') {
-      args.push(channel);
+      args.push(full && message.sync ? -1 : channel);
       if (effect === 1 || effect === 2 || alpha1 || alpha2) args.push(alpha1, '{' + [...rgb(effectColor), alpha2].join(', ') + '}');
     }
-    return `set_${type}message(${args.join(', ')});\nshow_${type}message(${target}, "%s", "${pawnText(text, type)}");`;
+    const show = full && message.sync ? `ShowSyncHudMsg(${target}, g_HudSync${index + 1}` : `show_${type}message(${target}`;
+    return `set_${type}message(${args.join(', ')});\n${show}, "%s", "${pawnText(text, type)}");`;
   }).join('\n\n');
   if (!body) return '';
   if (!full) return body + '\n';
+  if (trigger !== 'command' || syncIds.length) {
+    const declarations = syncIds.map(index => `new g_HudSync${index};\n`).join('');
+    const init = syncIds.map(index => `    g_HudSync${index} = CreateHudSyncObj();\n`).join('');
+    const registration = {
+      command: '    register_clcmd("say /hudpreview", "CommandHudPreview");\n',
+      join: '',
+      round: '    register_logevent("RoundStarted", 2, "1=Round_Start");\n',
+      interval: `    set_task(${float(normalizeHudInterval(interval))}, "RepeatHudMessage", 0, "", 0, "b");\n`,
+    }[trigger];
+    const callback = {
+      command: `CommandHudPreview(${sendAll ? '' : 'id'})`, join: 'client_putinserver(id)',
+      round: 'RoundStarted()', interval: 'RepeatHudMessage()',
+    }[trigger];
+    return `#include <amxmodx>
+
+public stock const PluginName[] = "HUD Preview";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+
+${declarations ? declarations + '\n' : ''}public plugin_init()
+{
+${registration}${init}}
+
+public ${callback}
+{
+${hudDeliveryBoundary}${body.split('\n').map(line => line && '    ' + line).join('\n')}
+${hudDeliveryBoundary}${trigger === 'command' ? '    return PLUGIN_HANDLED;\n' : ''}}
+`;
+  }
   return `#include <amxmodx>
 
 public stock const PluginName[] = "HUD Preview";

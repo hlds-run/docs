@@ -1,4 +1,4 @@
-import { byteLength, cleanText, hudByteLimit, maxHudLayers, newMessage } from './hud-generator.mjs';
+import { byteLength, cleanText, generatePawn, hudDeliveryBoundary, hudByteLimit, maxHudLayers, newMessage } from './hud-generator.mjs';
 
 const sourceLimit = 48 * 1024;
 const encoder = new TextEncoder();
@@ -95,7 +95,7 @@ function wrapperStart(p) {
   return broadcast;
 }
 
-function readPair(p, id, fn) {
+function readPair(p, id, fn, advanced = false) {
   const type = fn === 'set_hudmessage' ? 'hud' : 'dhud';
   p.symbol('(');
   const comma = () => p.symbol(',');
@@ -130,17 +130,24 @@ function readPair(p, id, fn) {
     }
   }
   p.symbol(')'); p.symbol(';');
-  p.word(`show_${type}message`); p.symbol('(');
+  const show = advanced ? p.word() : p.word(`show_${type}message`);
+  const sync = advanced && type === 'hud' && show === 'ShowSyncHudMsg';
+  if (!sync && show !== `show_${type}message`) p.fail(`expected show_${type}message.`);
+  p.symbol('(');
   const broadcast = p.peek() === '0';
   if (broadcast) p.literalNumber('broadcast target', 0, 0);
   else p.word('id');
+  if (sync) {
+    if (channel !== -1) p.fail('Sync HUD requires automatic channel (-1).');
+    comma(); p.word(`g_HudSync${id}`);
+  }
   comma(); p.exactString('%s'); comma();
   const text = p.string();
   p.symbol(')'); p.symbol(';');
   if (text !== cleanText(text)) p.fail('message contains text the editor cannot represent.');
   if (!text.trim()) p.fail('each imported message must contain some non-blank text.');
   if (byteLength(text) > hudByteLimit(type)) p.fail(`${type.toUpperCase()} text exceeds ${hudByteLimit(type)} UTF-8 bytes.`);
-  return { broadcast, message: { ...base, text, color: colors([red, green, blue]), effectColor,
+  return { broadcast, message: { ...base, ...(sync ? { sync: true } : {}), text, color: colors([red, green, blue]), effectColor,
     x: x === -1 ? base.x : x, y: y === -1 ? base.y : y, centerX: x === -1, centerY: y === -1,
     effect, fx, hold, fadeIn, fadeOut, channel, alpha1, alpha2 } };
 }
@@ -149,6 +156,24 @@ export function parseHudPawn(source) {
   if (typeof source !== 'string' || source.length > sourceLimit || encoder.encode(source).length > sourceLimit) {
     throw new RangeError('Pawn code must be a text snippet or generated plugin no larger than 48 KiB.');
   }
+  const parts = source.replaceAll('\r\n', '\n').split(hudDeliveryBoundary);
+  if (parts.length === 3 && parts[0].startsWith('#include <amxmodx>\n')) {
+    const [header, body, footer] = parts;
+    const trigger = header.endsWith('public client_putinserver(id)\n{\n') ? 'join'
+      : header.endsWith('public RoundStarted()\n{\n') ? 'round'
+      : header.endsWith('public RepeatHudMessage()\n{\n') ? 'interval' : 'command';
+    const interval = trigger === 'interval' ? Number(header.match(/set_task\((\d+)\.0, "RepeatHudMessage"/)?.[1]) : undefined;
+    const parsed = readProgram(body, true);
+    const expected = generatePawn(parsed.messages, { full: true, broadcast: parsed.broadcast, trigger, interval }).split(hudDeliveryBoundary);
+    if (expected.length !== 3 || header !== expected[0] || footer.trimEnd() !== expected[2].trimEnd()) {
+      throw new SyntaxError('Edit only the set/show calls in an advanced HUD Studio plugin. Use the export settings to change the event or interval.');
+    }
+    return { ...parsed, fullPlugin: true, trigger, interval };
+  }
+  return readProgram(source);
+}
+
+function readProgram(source, advanced = false) {
   const p = reader(source);
   const fullPlugin = p.peek() === '#';
   let broadcast = fullPlugin ? wrapperStart(p) : undefined;
@@ -163,7 +188,7 @@ export function parseHudPawn(source) {
     }
     if (fn !== 'set_hudmessage' && fn !== 'set_dhudmessage') p.fail('expected a set_hudmessage or set_dhudmessage call followed by its matching show call.');
     if (messages.length >= maxHudLayers) p.fail(`import supports at most ${maxHudLayers} messages.`);
-    const pair = readPair(p, messages.length + 1, fn);
+    const pair = readPair(p, messages.length + 1, fn, advanced);
     if (broadcast === undefined) broadcast = pair.broadcast;
     else if (broadcast !== pair.broadcast) p.fail('all messages and the generated callback must agree on one recipient: id or 0.');
     messages.push(pair.message);
