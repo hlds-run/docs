@@ -27,6 +27,7 @@ const previewExit = ref(null);
 const previewOnly = ref(false);
 const previewFit = ref('fit');
 const previewScope = ref('selected');
+const editPreviewPositions = ref(false);
 let returnToEditorFullscreen = false;
 const isFullscreen = ref(false);
 const expanded = ref(false);
@@ -47,6 +48,8 @@ const previewPanel = ref(null);
 const exportPanel = ref(null);
 const elapsed = ref(null);
 const playing = ref(false);
+const playbackRate = ref(1);
+const loopPlayback = ref(false);
 const stageWidth = ref(680);
 const measuredStageHeight = ref(0);
 const visible = ref(false);
@@ -59,6 +62,8 @@ let localDraft = defaultHudDraft();
 
 const current = computed(() => messages.value.find(item => item.id === selected.value));
 const screen = computed(() => resolutions[resolution.value]);
+const canPosition = computed(() => !previewOnly.value || editPreviewPositions.value);
+const gridActive = computed(() => previewOnly.value ? editPreviewPositions.value : showGrid.value);
 const stretched = computed(() => !previewOnly.value && screen.value.stretched && stretch.value);
 const stageRatio = computed(() => stretched.value ? 16 / 9 : screen.value.width / screen.value.height);
 const stageHeight = computed(() => measuredStageHeight.value || stageWidth.value / stageRatio.value);
@@ -227,6 +232,7 @@ async function enterPreviewMode() {
 }
 function resetPreviewMode() {
   previewOnly.value = false;
+  editPreviewPositions.value = false;
   returnToEditorFullscreen = false;
   stop();
 }
@@ -345,20 +351,27 @@ function play() {
     scrubTimeline(elapsed.value ?? 0);
     return;
   }
-  const duration = projectDuration.value;
-  if (!duration) return;
-  const from = elapsed.value != null && elapsed.value < duration ? elapsed.value : 0;
-  const start = performance.now();
+  if (!projectDuration.value) return;
+  elapsed.value = elapsed.value != null && elapsed.value < projectDuration.value ? elapsed.value : 0;
+  let previousFrame = performance.now();
   playing.value = true;
   function tick(now) {
-    elapsed.value = Math.min(duration, from + (now - start) / 1000);
-    if (elapsed.value < duration) request = requestAnimationFrame(tick);
-    else playing.value = false;
+    const duration = projectDuration.value;
+    if (!duration) return stop();
+    const next = elapsed.value + Math.max(0, now - previousFrame) * playbackRate.value / 1000;
+    previousFrame = now;
+    if (next >= duration && !loopPlayback.value) {
+      elapsed.value = duration;
+      playing.value = false;
+      return;
+    }
+    elapsed.value = loopPlayback.value ? next % duration : next;
+    request = requestAnimationFrame(tick);
   }
   request = requestAnimationFrame(tick);
 }
 function startDrag(event, item) {
-  if (event.button !== 0 || !preview.value) return;
+  if (event.button !== 0 || !preview.value || !canPosition.value) return;
   selected.value = item.id;
   stop();
   event.currentTarget.setPointerCapture(event.pointerId);
@@ -367,7 +380,7 @@ function startDrag(event, item) {
     x: item.centerX ? .5 : item.x, y: item.centerY ? .5 : item.y, moved: false };
 }
 function shiftTo(item, axis, value) {
-  item[axis] = snapPosition(value, showGrid.value ? gridStep.value : 0);
+  item[axis] = snapPosition(value, gridActive.value ? gridStep.value : 0);
   item[axis === 'x' ? 'centerX' : 'centerY'] = false;
 }
 function dragMove(event) {
@@ -382,7 +395,7 @@ function dragMove(event) {
 }
 function nudge(event, id) {
   const match = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', -1], ArrowDown: ['y', 1] }[event.key];
-  if (!match) return;
+  if (!match || !canPosition.value) return;
   const item = messages.value.find(message => message.id === id);
   if (!item) return;
   event.preventDefault();
@@ -390,7 +403,7 @@ function nudge(event, id) {
   const [axis, direction] = match;
   const normalized = normalizeMessage(item, item.id);
   const centered = axis === 'x' ? item.centerX : item.centerY;
-  const step = showGrid.value ? gridStep.value : .01;
+  const step = gridActive.value ? gridStep.value : .01;
   shiftTo(item, axis, (centered ? .5 : normalized[axis]) + direction * step * (event.shiftKey ? 5 : 1));
 }
 
@@ -471,7 +484,7 @@ function download() {
 
 <template>
   <Teleport to="body" :disabled="!expanded">
-  <div ref="editorRoot" class="hud-tool not-content" :class="{ 'hud-expanded': expanded, 'hud-preview-only': previewOnly, 'hud-preview-fill': previewOnly && previewFit === 'stretch' }"
+  <div ref="editorRoot" class="hud-tool not-content" :class="{ 'hud-expanded': expanded, 'hud-preview-only': previewOnly, 'hud-preview-fill': previewOnly && previewFit === 'stretch', 'hud-preview-arranging': previewOnly && editPreviewPositions }"
     :role="expanded ? 'dialog' : undefined" :aria-modal="expanded ? 'true' : undefined" :aria-label="previewOnly ? 'Fullscreen game preview' : 'HUD and DHUD editor'">
     <noscript>Enable JavaScript to edit HUD messages and generate AMX Mod X code.</noscript>
     <div class="hud-workspace">
@@ -498,12 +511,6 @@ function download() {
                 <path :d="expanded || isFullscreen ? 'M2 5h3V2m6 0v3h3M2 11h3v3m6 0v-3h3' : 'M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4'" />
               </svg>
             </button>
-            <button type="button" class="hud-primary hud-replay" :disabled="!visible || !code" @click="play">
-              <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
-                <path :d="playing ? 'M4 3h3v10H4zm5 0h3v10H9z' : 'M3 2l11 6-11 6z'" />
-              </svg> {{ playing ? 'Pause' : 'Play effects' }}
-            </button>
-            <button v-if="elapsed !== null" type="button" @click="stop">Edit layout</button>
           </div>
         </header>
         <div v-if="previewOnly" class="hud-preview-controls" role="group" aria-label="Fullscreen preview controls">
@@ -519,6 +526,14 @@ function download() {
           <label v-if="messages.length > 1">Preview messages
             <select v-model="previewScope" @change="stop"><option value="selected">Selected only</option><option value="all">All layers</option></select>
           </label>
+          <label class="hud-check"><input v-model="editPreviewPositions" type="checkbox" @change="stop" /> Edit positions</label>
+          <label v-if="editPreviewPositions">Grid step
+            <select v-model.number="gridStep"><option v-for="step in gridSteps" :key="step" :value="step">{{ step.toFixed(step === .025 ? 3 : 2) }}</option></select>
+          </label>
+          <label>Playback speed
+            <select v-model.number="playbackRate"><option :value=".25">0.25×</option><option :value=".5">0.5×</option><option :value="1">1×</option></select>
+          </label>
+          <label class="hud-check"><input v-model="loopPlayback" type="checkbox" /> Loop</label>
           <button type="button" class="hud-primary" :disabled="!projectDuration" @click="play">{{ playing ? 'Pause' : 'Play effects' }}</button>
           <button v-if="elapsed !== null" type="button" @click="stop">Show static</button>
         </div>
@@ -571,7 +586,7 @@ function download() {
           <p v-else class="hud-empty">Add a HUD or DHUD message to start.</p>
         </div>
         <div class="hud-scroll" tabindex="0" aria-label="Scrollable preview">
-          <div ref="preview" class="hud-screen" :class="{ 'has-grid': showGrid && !previewOnly, 'is-wide-stretch': stretched }" :style="{ ...stageFont }">
+          <div ref="preview" class="hud-screen" :class="{ 'has-grid': gridActive, 'is-wide-stretch': stretched }" :style="{ ...stageFont }">
             <img class="hud-backdrop" :src="screenshot || backdrop" alt="" draggable="false" />
             <template v-if="!screenshot">
               <span class="hud-cross" aria-hidden="true"></span>
@@ -579,8 +594,8 @@ function download() {
             </template>
             <button v-for="(item, index) in previewLayers" v-show="item.frame.text.trim() && (item.frame.opacity > 0 || elapsed === null)"
               :key="item.id" type="button" class="hud-marker"
-              :class="[item.type, { 'is-selected': !previewOnly && item.id === selected && elapsed === null, 'is-stretched': stretched || previewOnly }]"
-              :aria-label="`Move ${item.type.toUpperCase()} message ${index + 1}`" :tabindex="previewOnly ? -1 : undefined" :style="styleOf(item)"
+              :class="[item.type, { 'is-selected': canPosition && item.id === selected && elapsed === null, 'is-stretched': stretched || previewOnly }]"
+              :aria-label="`Move ${item.type.toUpperCase()} message ${index + 1}`" :tabindex="canPosition ? undefined : -1" :style="styleOf(item)"
               @focus="selected = item.id" @click="selected = item.id" @keydown="nudge($event, item.id)"
               @pointerdown="startDrag($event, item)" @pointermove="dragMove"
               @pointerup="drag = null" @pointercancel="drag = null" @lostpointercapture="drag = null"
@@ -595,7 +610,20 @@ function download() {
           <label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label>
         </div>
         <HudTimeline v-show="!previewOnly" :playhead="elapsed ?? 0" :project-duration="projectDuration"
-          :phases="current" @seek="scrubTimeline" @change-phase="changeTimeline" />
+          :phases="current" @seek="scrubTimeline" @change-phase="changeTimeline">
+          <div class="hud-timeline-transport" role="group" aria-label="Timeline playback">
+            <button type="button" class="hud-primary hud-replay" :disabled="!visible || !projectDuration" @click="play">
+              <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
+                <path :d="playing ? 'M4 3h3v10H4zm5 0h3v10H9z' : 'M3 2l11 6-11 6z'" />
+              </svg> {{ playing ? 'Pause' : 'Play effects' }}
+            </button>
+            <label>Playback speed
+              <select v-model.number="playbackRate"><option :value=".25">0.25×</option><option :value=".5">0.5×</option><option :value="1">1×</option></select>
+            </label>
+            <label class="hud-check"><input v-model="loopPlayback" type="checkbox" /> Loop</label>
+            <button v-if="elapsed !== null" type="button" @click="stop">Edit layout</button>
+          </div>
+        </HudTimeline>
         <details v-if="current" v-show="!previewOnly" open class="hud-message-settings">
           <summary>Text &amp; appearance</summary>
           <div class="hud-form">
@@ -685,7 +713,7 @@ function download() {
 .hud-preview-controls label { max-width: 100%; }
 .hud-preview-only .hud-scroll { min-height: 0; max-block-size: none; overflow: hidden; display: grid; place-items: center; container-type: size; background: #111; }
 .hud-preview-only .hud-screen { width: min(100cqw, calc(100cqh * var(--stage-ratio))); }
-.hud-preview-only .hud-marker { pointer-events: none; }
+.hud-preview-only:not(.hud-preview-arranging) .hud-marker { pointer-events: none; }
 .hud-preview-fill .hud-screen { width: 100%; height: 100%; aspect-ratio: auto; }
 .hud-preview-fill .hud-backdrop { object-fit: fill; }
 .hud-workspace { min-width:0; }
@@ -706,6 +734,7 @@ function download() {
 .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file) { cursor: pointer; min-block-size: 2.15rem; padding: .33rem .56rem; font-size: .82rem; font-weight: 600; }
 .hud-tool :is(button, input, select, textarea, .hud-file):focus-visible, .hud-scroll:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
 .hud-tool button:disabled, .hud-tool input:disabled { opacity: .48; cursor: default; }
+.hud-timeline-transport { display:flex; flex-wrap:wrap; align-items:end; gap:.3rem .6rem; }
 .hud-replay { display: inline-flex; align-items: center; gap: .3rem; }
 .hud-tool button.hud-primary { background: var(--sl-color-accent-low); border-color: var(--sl-color-accent); color: var(--sl-color-accent-high); }
 .hud-tool button:not(.hud-marker,.hud-time-key):not(:disabled):hover, .hud-file:hover { border-color: var(--sl-color-text-accent); }
@@ -725,8 +754,13 @@ function download() {
 .hud-marker { z-index: 2; position: absolute; display: block; max-width: 100%; padding: 3px 4px; background: transparent; border: 1px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; cursor: grab; touch-action: none; line-height: 1.15; font-family: Verdana, sans-serif; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 .hud-tool button.hud-marker.hud { font: 700 var(--hud-font)/1.16 Verdana, sans-serif; }
 .hud-tool button.hud-marker.dhud { font: 700 var(--dhud-font)/1.16 Arial, sans-serif; }
-.hud-marker.is-selected { z-index: 3; border-color: #ffdf8199; border-radius: 3px; background: #16130e49; }
-.hud-marker.is-stretched .hud-marker-text { display: inline-block; transform: scaleX(var(--glyph-stretch, 1)); }
+.hud-marker.is-selected { z-index: 3; }
+/* Keep the selection outline on the same transformed box as the text. */
+.hud-marker-text { display: inline-block; max-inline-size: 100%; }
+.hud-marker.is-selected .hud-marker-text {
+  outline: 1px solid #ffdf8199; outline-offset: 3px; border-radius: 2px; background: #16130e49;
+}
+.hud-marker.is-stretched .hud-marker-text { transform: scaleX(var(--glyph-stretch, 1)); }
 .hud-marker:active { cursor: grabbing; }
 .hud-not-yet { visibility: hidden; }
 .hud-preview-foot { display: grid; gap: .55rem; padding: .66rem 1rem; }

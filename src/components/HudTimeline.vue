@@ -91,6 +91,7 @@ function endDrag(event) {
 <template>
   <section class="hud-timeline" aria-label="Animation timeline">
     <div class="hud-time-heading"><h3>Timeline <span v-if="mode" class="hud-time-mode">{{ mode }}</span></h3><output>{{ seconds(cursor) }}</output></div>
+    <slot />
     <label class="hud-scrub"><span>Playhead</span>
       <input type="range" min="0" :max="scale" step="0.01" :value="cursor"
         :aria-valuetext="seconds(cursor)" :disabled="!projectDuration && !phases"
