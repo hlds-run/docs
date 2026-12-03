@@ -32,11 +32,10 @@ const stack = [
 <div class="docs-landing not-content">
   <div class="border-spotlight" data-border-spotlight aria-hidden="true" hidden></div>
   <section class="atlas-hero" aria-labelledby="_top">
-    <picture class="hero-gameplay" aria-hidden="true">
-      <source media="(min-width: 62rem)" type="image/webp" srcset={href('goldsrc-hero.webp')} />
-      <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-        alt="" width="1536" height="544" loading="lazy" decoding="async" fetchpriority="low" />
-    </picture>
+    <div class="hero-gameplay" aria-hidden="true" data-hero-gameplay>
+      <img alt="" width="1536" height="544" loading="lazy" decoding="async" fetchpriority="low"
+        data-wide-src={href('goldsrc-hero.webp')} data-compact-src={href('goldsrc-scene-counterstrike.webp')} />
+    </div>
     <div class="hero-spotlight" aria-hidden="true"></div>
     <div class="hero-copy">
       <p class="eyebrow"><span aria-hidden="true"></span> HLDS.run Docs <span class="divider" aria-hidden="true">/</span> COMMUNITY DOCUMENTATION</p>
@@ -154,6 +153,35 @@ const stack = [
   </section>
 </div>
 )}
+
+<script is:inline>
+  (() => {
+    const art = document.querySelector('[data-hero-gameplay]');
+    const image = art?.querySelector('img');
+    if (!image) return;
+    const forcedColors = matchMedia('(forced-colors: active)');
+    const lowData = matchMedia('(prefers-reduced-data: reduce)');
+
+    function loadArt() {
+      if (image.hasAttribute('src') || !matchMedia('screen').matches ||
+          forcedColors.matches || lowData.matches || navigator.connection?.saveData) return;
+      const wide = matchMedia('(min-width: 62rem)').matches;
+      art.dataset.crop = wide ? 'wide' : 'compact';
+      image.src = wide ? image.dataset.wideSrc : image.dataset.compactSrc;
+    }
+
+    function deferArt() {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(loadArt, { timeout: 1250 });
+      else window.setTimeout(loadArt, 0);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', deferArt, { once: true });
+    } else deferArt();
+    forcedColors.addEventListener('change', deferArt);
+    lowData.addEventListener('change', deferArt);
+  })();
+</script>
 
 <script>
   import type { EditorView } from '@codemirror/view';
@@ -401,8 +429,19 @@ const stack = [
   }
   :global([data-theme="light"]) .hero-gameplay { opacity: .24; }
   .hero-gameplay img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-  @media (min-width: 62rem) { .hero-gameplay { display: block; } }
-  @media print, (forced-colors: active) { .hero-gameplay { display: none; } }
+  .hero-gameplay[data-crop] { display: block; }
+  .hero-gameplay[data-crop='compact'] {
+    inset: 0 0 auto auto;
+    inline-size: min(67%, 25rem);
+    block-size: clamp(14rem, 39vw, 22rem);
+    opacity: .34;
+    mask-image: radial-gradient(ellipse at 86% 41%, #000 7%, #000a 42%, transparent 77%);
+  }
+  .hero-gameplay[data-crop='compact'] img { object-position: 55% 53%; }
+  :global([data-theme="light"]) .hero-gameplay[data-crop='compact'] { opacity: .29; }
+  @media print, (forced-colors: active), (prefers-reduced-data: reduce) {
+    .hero-gameplay[data-crop] { display: none; }
+  }
   .hero-spotlight {
     position: absolute;
     inset: 0;
