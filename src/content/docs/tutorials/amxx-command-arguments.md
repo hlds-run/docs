@@ -9,14 +9,18 @@ Build a greeting command, try it without an argument, then supply a name. Start 
 
 ## Add the command
 
-Save as `tutorial_greet.sma`. [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). [`read_argc`](../../reference/amxx/amxmodx/read_argc/) includes the command itself, so a count of one means nothing followed it.
+Save as `tutorial_greet.sma`. [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) uses [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) to set the plugin metadata and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/) to add the command. The three `#define` lines are the traditional way to keep the name, version, and author together at the top of the file. The Pawn preprocessor substitutes the string literals when compiling; the macros don’t register anything on their own. [`read_argc`](../../reference/amxx/amxmodx/read_argc/) includes the command itself, so a count of one means nothing followed it.
 
 ~~~pawn
 #include <amxmodx>
 
+#define PLUGIN_NAME "Greeting lesson"
+#define PLUGIN_VERSION "1.0"
+#define PLUGIN_AUTHOR "HLDS.run"
+
 public plugin_init()
 {
-    register_plugin("Greeting lesson", "1.0", "HLDS.run");
+    register_plugin(PLUGIN_NAME, PLUGIN_VERSION, PLUGIN_AUTHOR);
     register_clcmd("lesson_greet", "greet");
 }
 
@@ -44,4 +48,4 @@ public greet(id)
 3. Enter `lesson_greet Gordon`. You should see **Hello, Gordon!**.
 4. Enter `lesson_greet "Gordon Freeman"`. The quotes keep both words in one argument; you should see **Hello, Gordon Freeman!**.
 
-You handled both missing and present input. Next, [listen to a game event](../amxx-count-death-messages/).
+You handled both missing and present input. In the [next lesson](../amxx-count-death-messages/), you’ll listen to a game event and switch to metadata that AMX Mod X 1.10 reads automatically.
