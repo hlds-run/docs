@@ -54,6 +54,8 @@ public json_demo()
 
 [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) to register the command; [`server_print`](../../reference/amxx/amxmodx/server_print/) shows its output and [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) finishes it. The fixed fixture has a known shape. When parsing external data, use [`json_object_has_value`](../../reference/amxx/json/json_object_has_value/) and validate types before reading. [`json_object_get_number`](../../reference/amxx/json/json_object_get_number/) returns a value, not another handle. A failed parse returns [`Invalid_JSON`](../../reference/amxx/json/JSON/#invalid_json) and needs no release. A valid root with a missing child still needs to be freed.
 
+The [upstream JSON test suite](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/testsuite/json_test.sma#L345-L403) frees temporary wrapper handles as it traverses a document. When removing or replacing a child, release any wrapper that references the old value before that change.
+
 ## Easy HTTP: options, request, and response JSON are three lifetimes
 
 - **Options:** In Easy HTTP 1.5.0, [`ezhttp_create_options`](../../reference/amxxeasyhttp/easy_http/ezhttp_create_options/) can arrange automatic release for dispatched requests. That doesn't clean up options you make but never dispatch. An explicit alternative is to pass `false` and call [`ezhttp_destroy_options`](../../reference/amxxeasyhttp/easy_http/ezhttp_destroy_options/) yourself after dispatch or on failure. In this version the request copies the options; see the [REST POST example](../amxx-easy-http-post-to-player/).
@@ -64,7 +66,7 @@ public json_demo()
 The [Easy HTTP session cache](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/easy_http/session_cache/CprSessionCache.cpp#L54-L119) can keep reusable connections after a request. Unbounded pending work is another problem: add a timeout and limit requests in flight, then check whether the number of live, owned resources comes back toward its usual baseline once the work finishes.
 :::
 
-## Sockets: close on success, refusal, timeout, or shutdown as appropriate
+## Sockets: release each descriptor you actually own
 
 When [`socket_open`](../../reference/amxx/sockets/socket_open/) succeeds, the caller owns the descriptor. Hold it under one owner and use [`socket_close`](../../reference/amxx/sockets/socket_close/) on each terminal path for that **owned** connection: completion, timeout, cancellation, or shutdown. Cancel pending polls before releasing the socket and invalidate the saved descriptor. A reused descriptor can point to an unrelated connection; never close an old copy twice.
 
