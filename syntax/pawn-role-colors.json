@@ -1,0 +1,27 @@
+{
+  "public": {
+    "scope": "storage.modifier.access.pawn",
+    "light": "#6436a3",
+    "dark": "#d6afff"
+  },
+  "stock": {
+    "scope": "storage.modifier.stock.pawn",
+    "light": "#075498",
+    "dark": "#8bc9ff"
+  },
+  "const": {
+    "scope": "storage.modifier.const.pawn",
+    "light": "#8c4103",
+    "dark": "#ffd089"
+  },
+  "declaration": {
+    "scope": "storage.type.declaration.pawn",
+    "light": "#a3122c",
+    "dark": "#ff8b87"
+  },
+  "typeTag": {
+    "scope": "entity.name.type.tag.pawn",
+    "light": "#075d54",
+    "dark": "#79e2ce"
+  }
+}

@@ -1,12 +1,18 @@
 import { HighlightStyle, StreamLanguage, foldService, syntaxHighlighting } from '@codemirror/language';
 import { StateField, type Text } from '@codemirror/state';
 import { highlightCode, tagHighlighter, Tag, tags } from '@lezer/highlight';
+import pawnRoleColors from '../../syntax/pawn-role-colors.json' with { type: 'json' };
 
 const docTag = /^\s*(?:\/\*\*\s*|\*+\s*)?(@[a-z][\w-]*)/i;
 const pawnString = /"(?:\^[^\r\n]|[^"^\r\n])*"?|'(?:\^[^\r\n]|[^'^\r\n])*'?/;
 const pawnFormat = /%[-0]*\d*(?:\.\d*)?[abcdfilnNsuxXL]/;
 const formatSpecifier = Tag.define(tags.string);
 const deprecatedTag = Tag.define(tags.annotation);
+const pawnPublicModifier = Tag.define(tags.keyword);
+const pawnStockModifier = Tag.define(tags.keyword);
+const pawnConstModifier = Tag.define(tags.keyword);
+const pawnDeclaration = Tag.define(tags.keyword);
+const pawnTypeTag = Tag.define(tags.typeName);
 const pawnStructure = new RegExp([
   /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/.source,
   pawnString.source,
@@ -15,7 +21,7 @@ const pawnStructure = new RegExp([
 
 const pawn = StreamLanguage.define({
   startState: (): { comment: 'doc' | 'block' | null; stringEnd: number } => ({ comment: null, stringEnd: 0 }),
-  tokenTable: { formatSpecifier, deprecatedTag },
+  tokenTable: { formatSpecifier, deprecatedTag, pawnPublicModifier, pawnStockModifier, pawnConstModifier, pawnDeclaration, pawnTypeTag },
   token(stream, state) {
     if (state.stringEnd) {
       const escaped = stream.match(/%%|\^[^\r\n]/);
@@ -70,9 +76,13 @@ const pawn = StreamLanguage.define({
     if (stream.match(/(?:0x[\da-f]+|0b[01]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)/i)) return 'number';
     if (stream.match(/[a-z_@][\w@]*/i)) {
       const word = stream.current();
-      if (/^(?:break|case|const|continue|default|do|else|enum|for|forward|if|native|new|public|return|sizeof|static|stock|switch|while)$/.test(word)) return 'keyword';
+      if (word === 'public') return 'pawnPublicModifier';
+      if (word === 'stock') return 'pawnStockModifier';
+      if (word === 'const') return 'pawnConstModifier';
+      if (word === 'new') return 'pawnDeclaration';
+      if (/^(?:break|case|continue|default|do|else|enum|for|forward|if|native|return|sizeof|static|switch|while)$/.test(word)) return 'keyword';
       if (/^(?:true|false)$/.test(word)) return 'bool';
-      if (stream.peek() === ':') return 'typeName';
+      if (stream.peek() === ':') return 'pawnTypeTag';
       if (stream.match(/\s*\(/, false)) return 'variableName.function';
       return null;
     }
@@ -109,7 +119,13 @@ const pawnFoldRanges = StateField.define({
   create: state => findPawnFoldRanges(state.doc),
   update: (ranges, transaction) => transaction.docChanged ? findPawnFoldRanges(transaction.newDoc) : ranges,
 });
+const roleColor = ({ light, dark }: { light: string; dark: string }) => `light-dark(${light}, ${dark})`;
 const colorRules = [
+  { tag: pawnPublicModifier, color: roleColor(pawnRoleColors.public) },
+  { tag: pawnStockModifier, color: roleColor(pawnRoleColors.stock) },
+  { tag: pawnConstModifier, color: roleColor(pawnRoleColors.const) },
+  { tag: pawnDeclaration, color: roleColor(pawnRoleColors.declaration) },
+  { tag: pawnTypeTag, color: roleColor(pawnRoleColors.typeTag) },
   { tag: tags.comment, color: 'light-dark(#59636e, #a0a8b3)' },
   { tag: [tags.keyword, tags.operatorKeyword, tags.meta, tags.processingInstruction], color: 'light-dark(#a3122c, #ff8b87)' },
   { tag: [tags.string, tags.character], color: 'light-dark(#075837, #9ae6bd)' },

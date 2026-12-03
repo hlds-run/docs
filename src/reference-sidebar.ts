@@ -64,6 +64,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'Start here': [
       ['goldsrc-server-plugin-layers', 'GoldSrc server layers'],
       ['amxx-glossary', 'AMX Mod X glossary'],
+      ['amxx-pawn-declarations-and-tags', 'Pawn declarations & tags'],
       ['amxx-pawn-format-strings', 'Pawn format strings'],
       ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
     ],
