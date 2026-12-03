@@ -5,7 +5,7 @@ import { analyticsPath, clickAction, startDocsAnalytics } from '../public/docs-a
 const origin = 'https://hlds-run.github.io';
 const hud = origin + '/docs/tools/cs16-hud-generator/';
 
-function fixture(href = hud, { stored, gpc } = {}) {
+function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMode = false, storageBlocked = false } = {}) {
   const values = new Map(stored ? [['hlds-docs.analytics-consent.v1', stored]] : []);
   const events = new Map();
   const elements = [];
@@ -27,11 +27,11 @@ function fixture(href = hud, { stored, gpc } = {}) {
   const win = {
     navigator: { globalPrivacyControl: gpc },
     location: { href, reload() { this.reloaded = true; } },
-    localStorage: { getItem: key => values.get(key), setItem: (key, val) => values.set(key, val) },
+    localStorage: { getItem: key => { if(storageBlocked) throw Error('disabled'); return values.get(key) ?? null; }, setItem: (key, val) => values.set(key, val) },
     addEventListener(name, callback) { events.set(name, callback); },
   };
-  startDocsAnalytics(win, doc);
-  return { win, doc, click: text => elements.find(el => el.textContent === text).click(),
+  startDocsAnalytics(win, doc, defaultMode ? undefined : { promptOnFirstVisit });
+  return { win, doc, panel: elements.find(el => el.id === 'docs-analytics-preferences'), click: text => elements.find(el => el.textContent === text).click(),
     emit: (name, data) => events.get(name)?.(data) };
 }
 
@@ -110,4 +110,37 @@ test('navigation, search, code and forms emit fixed action names without DOM con
   assert.deepEqual(googleEvents.map(args => args[1]), ['page_view', ...expected]);
   assert.ok(!JSON.stringify(googleEvents).includes('private'));
   assert.ok(!JSON.stringify(x.win.ym.a).includes('private'));
+});
+
+test('default-on does not show a banner, fabricate an opt-in, or ignore a prior choice', () => {
+  const x = fixture(hud, { defaultMode: true });
+  assert.equal(x.panel.hidden, true);
+  assert.equal(x.doc.head.children.length, 2);
+  assert.equal(x.win.localStorage.getItem('hlds-docs.analytics-consent.v1'), null);
+  const [, , settings] = [...x.win.dataLayer.find(args => args[0] === 'consent')];
+  assert.equal(settings.analytics_storage, undefined);
+  assert.equal(settings.ad_storage, 'denied');
+
+  x.click('Analytics preferences');
+  assert.equal(x.panel.hidden, false);
+  x.click('Disable analytics');
+  assert.equal(x.win.localStorage.getItem('hlds-docs.analytics-consent.v1'), 'deny');
+  for (const flags of [{ stored: 'deny' }, { gpc: true }, { storageBlocked: true }]) {
+    const blocked = fixture(hud, { defaultMode: true, ...flags });
+    assert.equal(blocked.doc.head.children.length, 0);
+  }
+});
+
+test('enabling the first-visit prompt requires a real opt-in from new visitors', () => {
+  const first = fixture(hud, { promptOnFirstVisit: true });
+  assert.equal(first.panel.hidden, false);
+  assert.equal(first.doc.head.children.length, 0);
+  first.click('Allow analytics');
+  assert.equal(first.panel.hidden, true);
+  assert.equal(first.doc.head.children.length, 2);
+  for (const stored of ['allow', 'deny']) {
+    const saved = fixture(hud, { stored, promptOnFirstVisit: true });
+    assert.equal(saved.panel.hidden, true);
+    assert.equal(saved.doc.head.children.length, stored === 'allow' ? 2 : 0);
+  }
 });

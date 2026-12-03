@@ -5,6 +5,8 @@ const GA_DENIED = {
   ad_user_data: 'denied', ad_personalization: 'denied',
 };
 const STORAGE_KEY = 'hlds-docs.analytics-consent.v1';
+// In prompt mode, new visitors must opt in. In default-on mode, prior opt-outs still apply.
+const PROMPT_ON_FIRST_VISIT = false;
 const DOCS_ORIGIN = 'https://hlds-run.github.io';
 const HUD_GOALS = new Set(['hud_copy_pawn', 'hud_download_pawn', 'hud_share_setup']);
 const CLICK_ACTIONS = [
@@ -59,16 +61,17 @@ function safeReferrer(raw) {
   }
 }
 
-export function startDocsAnalytics(win, doc) {
+export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FIRST_VISIT } = {}) {
   const { navigator, location } = win;
   if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || win.doNotTrack === '1') return;
   const page = analyticsPath(location.href);
   if (!page) return;
 
   const stored = () => {
-    try { return win.localStorage.getItem(STORAGE_KEY); } catch { return null; }
+    try { return win.localStorage.getItem(STORAGE_KEY); } catch { return undefined; }
   };
   let consent = stored();
+  const permitsAnalytics = () => consent === 'allow' || (consent === null && !promptOnFirstVisit);
   let active = false;
   const lastActions = new Map();
 
@@ -81,7 +84,7 @@ export function startDocsAnalytics(win, doc) {
   }
 
   function enable() {
-    if (active || consent !== 'allow' || analyticsPath(location.href) !== page) return;
+    if (active || !permitsAnalytics() || analyticsPath(location.href) !== page) return;
     if (typeof win.ym !== 'function') {
       win.ym = (...args) => { (win.ym.a ||= []).push(args); };
       win.ym.l = Date.now();
@@ -103,7 +106,9 @@ export function startDocsAnalytics(win, doc) {
     win.dataLayer ||= [];
     if (typeof win.gtag !== 'function') win.gtag = function () { win.dataLayer.push(arguments); };
     win[`ga-disable-${GA_ID}`] = false;
-    win.gtag('consent', 'default', { ...GA_DENIED, analytics_storage: 'granted' });
+    const privacy = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+    // Default-on is a site setting, not a stored user opt-in.
+    win.gtag('consent', 'default', consent === 'allow' ? { ...privacy, analytics_storage: 'granted' } : privacy);
     win.gtag('js', new Date());
     win.gtag('config', GA_ID, {
       send_page_view: false,
@@ -127,7 +132,7 @@ export function startDocsAnalytics(win, doc) {
   }
 
   function track(name, dedupe = true) {
-    if (!active || consent !== 'allow' || analyticsPath(location.href) !== page) return;
+    if (!active || !permitsAnalytics() || analyticsPath(location.href) !== page) return;
     const now = Date.now();
     if (dedupe && now - (lastActions.get(name) ?? -Infinity) < DEBOUNCE_MS) return;
     lastActions.set(name, now);
@@ -145,21 +150,30 @@ export function startDocsAnalytics(win, doc) {
   const panel = doc.createElement('section');
   panel.className = 'docs-analytics-panel';
   panel.setAttribute('aria-label', 'Analytics preferences');
-  panel.hidden = consent === 'allow' || consent === 'deny';
+  panel.hidden = !promptOnFirstVisit || consent !== null;
   const notice = doc.createElement('p');
-  notice.textContent = 'Allow optional analytics from Yandex Metrica and Google Analytics? It measures visits and site actions. It does not record sessions, searches, form values, or HUD content.';
+  const noticeText = 'Yandex Metrica and Google Analytics measure visits and site actions. They do not record sessions, search text, form values, or HUD content.';
+  function updateNotice() {
+    notice.textContent = permitsAnalytics() ? noticeText + ' Analytics is enabled.' : 'Allow optional analytics? ' + noticeText;
+  }
+  updateNotice();
   const actions = doc.createElement('div');
   actions.className = 'docs-analytics-actions';
   const settings = button('Analytics preferences', () => {
     panel.hidden = !panel.hidden;
+    settings.setAttribute('aria-expanded', String(!panel.hidden));
     if (!panel.hidden) reject.focus();
   });
   settings.className = 'docs-analytics-settings';
   settings.setAttribute('aria-controls', 'docs-analytics-preferences');
+  settings.setAttribute('aria-expanded', String(!panel.hidden));
   panel.id = 'docs-analytics-preferences';
   const accept = button('Allow analytics', () => changeConsent('allow'));
   const reject = button('Decline', () => changeConsent('deny'));
-  if (active || consent === 'allow') reject.textContent = 'Disable analytics';
+  if (permitsAnalytics()) {
+    reject.textContent = 'Disable analytics';
+    accept.textContent = 'Keep analytics enabled';
+  }
 
   function changeConsent(next) {
     const wasActive = active;
@@ -170,8 +184,11 @@ export function startDocsAnalytics(win, doc) {
       if (next === 'allow') consent = 'deny';
     }
     panel.hidden = true;
+    settings.setAttribute('aria-expanded', 'false');
     settings.focus();
-    reject.textContent = consent === 'allow' ? 'Disable analytics' : 'Decline';
+    reject.textContent = permitsAnalytics() ? 'Disable analytics' : 'Decline';
+    accept.textContent = permitsAnalytics() ? 'Keep analytics enabled' : 'Allow analytics';
+    updateNotice();
     if (next === 'deny' && wasActive) {
       disable();
       if (stored() === 'deny') location.reload();
@@ -213,6 +230,8 @@ export function startDocsAnalytics(win, doc) {
     disable();
     consent = event.newValue;
     reject.textContent = 'Decline';
+    accept.textContent = 'Allow analytics';
+    updateNotice();
   });
   enable();
 }

@@ -1,9 +1,14 @@
 # Documentation analytics
 
 Yandex Metrica counter: `114862825`. Google Analytics 4 web stream:
-`G-YZLLF6RPBH`. Neither vendor's script loads until a visitor chooses **Allow
-analytics**. Visitors can turn both off under **Analytics preferences**.
-The site also honors Global Privacy Control and Do Not Track.
+`G-YZLLF6RPBH`. By default, the site does not show a first-visit panel and
+starts both counters on eligible pages. This default does not save an opt-in.
+Visitors can disable the counters under **Analytics preferences**; the site
+honors previous declines, Global Privacy Control, and Do Not Track.
+
+For deployments that need an explicit first-visit choice, set
+`PROMPT_ON_FIRST_VISIT = true` in `public/docs-analytics.mjs` and deploy. In that
+mode neither vendor’s script loads for a new visitor until they allow analytics.
 
 The tags use a manual pageview at the clean, public documentation URL.
 Entries with a query or a fragment and the full search page are intentionally
