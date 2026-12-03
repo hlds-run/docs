@@ -8,12 +8,10 @@ import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = Astro.url.pathname.replace(/\/$/, '');
-const startPath = `${base}/tutorials/amxx-before-your-first-plugin`;
 const searchPath = `${base}/search`;
-const isStartPage = path === startPath;
 const isSearchPage = path === searchPath;
 const currentSection = getDocsSection(path, base);
-const overflowSections = docsSections.filter(({ slug }) => slug === 'tutorials' || slug === 'concepts');
+const overflowSections = docsSections.filter(({ slug }) => slug === 'concepts');
 const otherLinks = [
   { href: `${base}/tools`, label: 'Tools' },
   { href: `${base}/blog`, label: 'Blog' },
@@ -29,10 +27,9 @@ const currentLink = (url: string) => path === url ? 'page' : path.startsWith(url
     {isSearchPage ? <span class="search-current" aria-current="page"><Icon name="magnifier" size="1rem" /> Search</span> : <Search />}
   </div>
   <nav class="docs-sections print:hidden" aria-label="Documentation sections">
-    <a class="start-link" href={startPath + '/'} aria-current={isStartPage ? 'page' : undefined}>Start here</a>
     {docsSections.map(section => {
       const href = `${base}/${section.slug}`;
-      const current = !isStartPage && currentSection === section;
+      const current = currentSection === section;
       return (
         <a href={href + '/'} class:list={{ 'hide-on-small': overflowSections.includes(section) }}
           aria-label={section.slug === 'reference' ? section.label : undefined}
@@ -46,13 +43,13 @@ const currentLink = (url: string) => path === url ? 'page' : path.startsWith(url
     })}
     <details class="docs-more" data-docs-more>
       <summary class:list={{ 'with-current': otherLinks.some(({ href }) => href !== searchPath && currentLink(href)),
-        'with-mobile-current': !isStartPage && currentSection && overflowSections.includes(currentSection) }}>
+        'with-mobile-current': currentSection && overflowSections.includes(currentSection) }}>
         More <Icon name="down-caret" size=".8rem" />
       </summary>
       <ul class="more-links">
         {overflowSections.map(section => (
           <li class="show-on-small">
-            <a href={`${base}/${section.slug}/`} aria-current={!isStartPage && currentSection === section ? currentLink(`${base}/${section.slug}`) : undefined}>{section.label}</a>
+            <a href={`${base}/${section.slug}/`} aria-current={currentSection === section ? currentLink(`${base}/${section.slug}`) : undefined}>{section.label}</a>
           </li>
         ))}
         {otherLinks.map(({ href, label }) => <li><a href={href + '/'} aria-current={currentLink(href)}>{label}</a></li>)}
@@ -121,14 +118,6 @@ const currentLink = (url: string) => path === url ? 'page' : path.startsWith(url
     background: var(--hlds-selection);
     box-shadow: inset 0 -2px var(--hlds-link);
   }
-  .docs-sections a.start-link {
-    color: var(--hlds-primary-ink);
-    background: var(--hlds-primary);
-    font-weight: 650;
-  }
-  .docs-sections a.start-link:hover { background: var(--hlds-primary-hover); }
-  .docs-sections a.start-link[aria-current] { outline: 1px solid var(--sl-color-text-accent); outline-offset: 2px; }
-
   .docs-more { position: relative; }
   .docs-more summary { cursor: pointer; list-style: none; }
   .docs-more summary::-webkit-details-marker { display: none; }
