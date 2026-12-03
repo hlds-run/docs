@@ -429,41 +429,25 @@ function download() {
   <Teleport to="body" :disabled="!expanded">
   <div ref="editorRoot" class="hud-tool not-content" :class="{ 'hud-expanded': expanded }"
     :role="expanded ? 'dialog' : undefined" :aria-modal="expanded ? 'true' : undefined" aria-label="HUD and DHUD editor">
-    <div class="hud-view-toolbar">
-      <span>HUD studio</span>
-      <button ref="fullControl" type="button" class="hud-fullscreen" :aria-pressed="expanded || isFullscreen"
-        :disabled="!visible" @click="toggleFullscreen">
-        <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path :d="expanded || isFullscreen ? 'M2 5h3V2m6 0v3h3M2 11h3v3m6 0v-3h3' : 'M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4'" />
-        </svg> {{ expanded || isFullscreen ? 'Exit fullscreen' : 'Fullscreen' }}
-      </button>
-    </div>
     <noscript>Enable JavaScript to edit HUD messages and generate AMX Mod X code.</noscript>
-    <section class="hud-share" aria-labelledby="hud-share-title">
-      <div>
-        <h2 id="hud-share-title">Share this setup</h2>
-        <p id="hud-share-note">Anyone with the link can read your message text and restore these settings. Screenshots are never included.</p>
-      </div>
-      <button type="button" class="hud-primary" :disabled="!visible" aria-describedby="hud-share-note" @click="shareSetup">Copy setup link</button>
-      <div v-if="shared" class="hud-share-loaded">
-        <p>You're editing a shared setup. Changes here don't overwrite your local draft.</p>
-        <div class="hud-buttons">
-          <button type="button" @click="returnToLocal">Back to my draft</button>
-          <button type="button" @click="replaceLocal">Replace my local draft</button>
-        </div>
-      </div>
-      <label v-if="manualLink" class="hud-share-manual">Setup link<input ref="shareField" :value="manualLink" type="text" readonly @focus="$event.target.select()" /></label>
-      <p v-if="shareStatus" role="status" class="hud-share-status">{{ shareStatus }}</p>
-    </section>
-    <div class="hud-jumps hud-buttons" aria-label="Editor shortcuts" role="group">
-      <button type="button" @click="jumpTo(layersPanel)">Edit messages</button>
-      <button type="button" @click="jumpTo(exportPanel)">Pawn export</button>
-    </div>
     <div class="hud-workspace">
       <section ref="previewPanel" tabindex="-1" class="hud-panel" aria-labelledby="hud-preview-title">
         <header class="hud-panel-head">
           <div><p class="hud-kicker">01 · POSITION</p><h2 id="hud-preview-title">Game preview</h2></div>
           <div class="hud-buttons">
+            <button type="button" class="hud-icon-button" :disabled="!visible" aria-label="Copy setup link"
+              aria-description="The link includes the message text and settings, but not the screenshot."
+              title="Copy setup link (message text included)" @click="shareSetup">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5 14 9.5m-6 7.5-1.5 1.5a3.5 3.5 0 0 1-5-5L5 10a3.5 3.5 0 0 1 5 0m4 4a3.5 3.5 0 0 0 5 0l3.5-3.5a3.5 3.5 0 0 0-5-5L16 7" /></svg>
+            </button>
+            <button ref="fullControl" type="button" class="hud-icon-button" :aria-pressed="expanded || isFullscreen"
+              :aria-label="expanded || isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
+              :title="expanded || isFullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen'"
+              :disabled="!visible" @click="toggleFullscreen">
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path :d="expanded || isFullscreen ? 'M2 5h3V2m6 0v3h3M2 11h3v3m6 0v-3h3' : 'M6 2H2v4m8-4h4v4M2 10v4h4m8-4v4h-4'" />
+              </svg>
+            </button>
             <button type="button" class="hud-primary hud-replay" :disabled="!visible || !code" @click="play">
               <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
                 <path :d="playing ? 'M4 3h3v10H4zm5 0h3v10H9z' : 'M3 2l11 6-11 6z'" />
@@ -472,6 +456,17 @@ function download() {
             <button v-if="elapsed !== null" type="button" @click="stop">Edit layout</button>
           </div>
         </header>
+        <div v-if="shared || manualLink || shareStatus" class="hud-share-feedback">
+          <div v-if="shared" class="hud-share-loaded">
+            <p>Shared setup. Your local draft is unchanged.</p>
+            <div class="hud-buttons">
+              <button type="button" @click="returnToLocal">Back to my draft</button>
+              <button type="button" @click="replaceLocal">Replace my local draft</button>
+            </div>
+          </div>
+          <label v-if="manualLink">Setup link<input ref="shareField" :value="manualLink" type="text" readonly @focus="$event.target.select()" /></label>
+          <p v-if="shareStatus" role="status">{{ shareStatus }}</p>
+        </div>
         <div class="hud-toolbar">
           <label>Resolution
             <select v-model="resolution">
@@ -515,6 +510,8 @@ function download() {
           <div class="hud-buttons">
             <label class="hud-file">Use your screenshot<input type="file" accept="image/png,image/jpeg,image/webp" @change="loadScreenshot" /></label>
             <button v-if="screenshot" type="button" @click="clearScreenshot">Use demo scene</button>
+            <button type="button" class="hud-preview-jump" @click="jumpTo(layersPanel)">Edit messages</button>
+            <button type="button" class="hud-preview-jump" @click="jumpTo(exportPanel)">Pawn export</button>
           </div>
         </div>
       </section>
@@ -602,19 +599,17 @@ function download() {
 
 <style scoped>
 .hud-tool { --border: var(--sl-color-gray-5); --surface: var(--sl-color-bg-nav); --editor-ink: var(--sl-color-white); display: grid; gap: 1.2rem; }
-.hud-view-toolbar { display:flex; align-items:center; justify-content:space-between; gap:.7rem; }
-.hud-view-toolbar span { color:var(--sl-color-gray-3); font:600 .77rem/1.3 var(--sl-font-mono); letter-spacing:.08em; text-transform:uppercase; }
-.hud-fullscreen { display:inline-flex; align-items:center; gap:.35rem; }
+.hud-tool button.hud-icon-button { display: inline-grid; place-items: center; padding-inline: .45rem; }
+.hud-icon-button svg { width: .95rem; height: .95rem; }
 .hud-tool:is(:fullscreen,.hud-expanded) { width:100%; height:100%; padding:clamp(.65rem,2vw,1.4rem); background:var(--sl-color-bg);
   overflow:auto; overscroll-behavior:contain; align-content:start; }
 .hud-tool.hud-expanded { position:fixed; z-index:9999; inset:0; }
 .hud-workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr); align-items: start; gap: 1rem; }
-.hud-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .55rem .85rem; padding: .8rem 1rem; border: 1px solid var(--border); background: var(--surface); border-radius: .65rem; }
-.hud-share h2 { font-size: 1rem; margin: 0 0 .2rem; }
-.hud-share p { margin: 0; color: var(--sl-color-gray-2); font-size: .79rem; }
-.hud-share-loaded, .hud-share-manual, .hud-share-status { grid-column: 1 / -1; }
-.hud-share-loaded { display: grid; gap: .45rem; border-top: 1px solid var(--border); padding-top: .55rem; }
-.hud-jumps.hud-buttons, .hud-back-preview { display: none; }
+.hud-share-feedback { display: grid; gap: .35rem; padding: 0 1rem .5rem; }
+.hud-share-feedback p { margin: 0; color: var(--sl-color-gray-2); font-size: .79rem; }
+.hud-share-loaded { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
+.hud-preview-jump, .hud-back-preview { display: none; }
+.hud-tool:is(:fullscreen,.hud-expanded) .hud-panel { scroll-margin-block-start: .5rem; }
 .hud-panel:focus { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
 .hud-panel { scroll-margin-block-start: 7rem; min-width: 0; border: 1px solid var(--border); background: var(--surface); border-radius: .65rem; overflow: hidden; }
 .hud-panel-head { padding: .8rem 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
@@ -686,12 +681,10 @@ function download() {
 .hud-status { margin: -.7rem 0 0; min-height: 1.5rem; color: var(--sl-color-gray-2); font-size: .82rem; }
 @media(max-width: 56rem) {
   .hud-workspace { grid-template-columns: minmax(0, 1fr); }
-  .hud-jumps.hud-buttons { display: flex; }
+  .hud-preview-jump { display: inline-flex; }
   .hud-back-preview { display: block; flex-basis: 100%; }
 }
 @media(max-width: 31rem) {
-  .hud-share { grid-template-columns: minmax(0, 1fr); }
-  .hud-share > button { justify-self: start; }
   .hud-panel-head, .hud-toolbar, .hud-form, .hud-layers, .hud-preview-foot { padding-inline: .65rem; }
   .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file, select, input:not([type="checkbox"],[type="range"])) { min-block-size: 2.6rem; }
   .hud-marker.is-selected { padding-block: 7px; }
