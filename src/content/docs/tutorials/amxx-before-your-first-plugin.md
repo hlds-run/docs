@@ -14,18 +14,26 @@ You don't need to install VS Code to start. A plain text editor such as Notepad 
 
 ## Save a source file in Windows Notepad
 
-1. Open Notepad. Create a blank file or paste the code from [the first plugin lesson](../amxx-first-plugin/). Do not use a word processor or save as rich text.
-2. Choose **File → Save As**. Under **Save as type**, select **All files**. Enter `announce_ready.sma` as the file name. Use UTF-8 if the dialog offers an encoding choice. The next lesson shows where this file goes in the compiler's scripting folder.
-3. In Windows 11 File Explorer, use **View → Show → File name extensions**. In Windows 10, check **File name extensions** on the **View** tab. See [Microsoft's File Explorer help](https://support.microsoft.com/en-gb/windows/experience/fileexplorer/file-explorer-in-windows).
+Use **Notepad**, the app that comes with Windows. You do not need Word, WordPad, or any special editor for this step.
 
-Check the full name before building:
+1. Open **Start**, type **Notepad**, and open the app. Copy the code from [the first plugin lesson](../amxx-first-plugin/#write-and-compile-the-plugin) and paste it into Notepad.
+2. In Notepad, choose **File → Save as**. Pick a folder you can find again, such as **Documents**. If you have already unpacked AMX Mod X, you can save directly in its `addons/amxmodx/scripting` folder.
+3. In the save window, set **Save as type** to **All files (`*.*`)**, not **Text documents (`*.txt`)**. In **File name**, type `announce_ready.sma`. Leave **Encoding** on **UTF-8** if you see that setting, then click **Save**.
+
+### Check that Windows did not add .txt
+
+Open the folder in **File Explorer** and turn on full file names. On Windows 11, choose **View → Show → File name extensions**. On Windows 10, open **View** and tick **File name extensions**. That option only shows the end of each file name; it does not change any files.
+
+[![Windows 11 File Explorer with View, Show and File name extensions highlighted](https://support.microsoft.com/en-us/windows/media/filenameextensions.png)](https://support.microsoft.com/en-us/windows/media/filenameextensions.png)
+
+*Where to find the switch in Windows 11. [Screenshot and steps from Microsoft](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows).*
 
 ~~~text
-announce_ready.sma      correct: Pawn source
-announce_ready.sma.txt  wrong: Notepad added .txt
+announce_ready.sma      correct
+announce_ready.sma.txt  Windows saved it as a .txt file
 ~~~
 
-If you see the second name, save again as **All files**, or rename the plain text file and remove only the final `.txt`. Don't rename an already compiled file to change what it is: `.sma` is the editable source and `.amxx` is the compiler output.
+If you see `.sma.txt`, go back to Notepad and save again with **All files** selected. The next lesson shows where to put your `.sma` and how to compile it into a separate `.amxx` file.
 
 On Linux, use any plain text editor. On macOS, if using TextEdit, choose [Format → Make Plain Text](https://support.apple.com/guide/textedit/txtee6663a0e/mac) first and check it did not append `.txt`. Writing source anywhere doesn't mean the pinned compiler runs natively on that system. Use a supported Windows or Linux environment for the local build.
 
