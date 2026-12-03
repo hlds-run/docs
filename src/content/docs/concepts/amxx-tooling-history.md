@@ -41,6 +41,12 @@ A model can now draft or explain Pawn code from a terminal or chat, without an I
 
 ***Editing, building and AI assistance in one window.** This [NexStudio AMXX project screenshot](https://nexstudio-amxx.com/) shows the Pawn editor, the Compile button and compiler output, plus a separate Pawn AI Chat tab. The assistant and the compiler are still different parts of the workflow. Click the image to enlarge it.*
 
+:::caution[Illustration, not a recommendation]
+NexStudio AMXX is a third-party commercial product with free and paid plans, not an official AMX Mod X tool. The screenshot illustrates a workflow; HLDS.run has not independently evaluated the product's reliability or the quality of its generated plugins. You do not need an account or paid IDE to learn Pawn: start with [a plain editor and the AMX Mod X compiler](../../tutorials/amxx-first-plugin/).
+
+Before paying for any such tool or uploading a project, read the vendor's [terms](https://nexstudio-amxx.com/terminos.php) and check what data leaves your computer. Do not upload secrets or private code without approval. Treat generated code as a draft: read the changes, build with the compiler and includes for your server, and test on a private server before deployment.
+:::
+
 :::note[Advanced: Pawn lineage is not a compatibility guarantee]
 [AlliedModders' SourcePawn history](https://github.com/alliedmodders/sourcepawn#history) traces AMX Mod X to the Pawn 3.0 branch and explains how SourcePawn took a separate path from upstream 3.2. [CompuPhase Pawn](https://github.com/compuphase/pawn) is a separate upstream project. This is a distinction between toolchains, not a claim that the AMXX compiler stopped changing at version 3.0. Use the compiler and includes shipped for the AMX Mod X version you run.
 :::
