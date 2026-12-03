@@ -3,11 +3,19 @@ import { foldGutter, foldKeymap } from '@codemirror/language';
 import { search, searchKeymap } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view';
+import { codeReferenceTheme, codeSymbolReferences, type CodeSymbolReference } from './code-symbol-references';
+export type { CodeSymbolReference } from './code-symbol-references';
+
+interface CodeViewerOptions {
+  editable?: boolean;
+  onChange?: (text: string) => void;
+  symbolReferences?: readonly CodeSymbolReference[];
+}
 
 export { codeHighlighting } from './source-highlighting';
 
 export function createCodeViewer(parent: HTMLElement, doc: string, label: string, extensions: Extension[],
-  lineGutter = lineNumbers(), options: { editable?: boolean; onChange?: (text: string) => void } = {}) {
+  lineGutter = lineNumbers(), options: CodeViewerOptions = {}) {
   const editable = options.editable === true;
   return new EditorView({
     parent,
@@ -15,6 +23,7 @@ export function createCodeViewer(parent: HTMLElement, doc: string, label: string
       doc,
       extensions: [
         extensions, lineGutter, foldGutter(), search({ top: true }),
+        ...(options.symbolReferences?.length ? [codeSymbolReferences(options.symbolReferences), codeReferenceTheme] : []),
         EditorState.readOnly.of(!editable), EditorView.editable.of(editable),
         ...(editable ? [history(), EditorView.updateListener.of(update => {
           if (update.docChanged) options.onChange?.(update.state.doc.toString());
