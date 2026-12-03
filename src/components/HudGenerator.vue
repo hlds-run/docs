@@ -607,17 +607,17 @@ function download() {
           </p>
           <div class="hud-form-grid">
             <div class="hud-input-pair">
-              <label>Type<select class="hud-compact-select hud-select-type" v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
+              <label>Type<select class="hud-compact-select" v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
               <label class="hud-color">Text color <input v-model="current.color" type="color" /></label>
             </div>
             <div class="hud-axis"><label>X <input v-model.number="current.x" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerX" /></label><label class="hud-check"><input v-model="current.centerX" type="checkbox" /> Center X</label></div>
             <div class="hud-axis"><label>Y <input v-model.number="current.y" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerY" /></label><label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label></div>
             <div class="hud-input-pair">
-              <label>Effect<select class="hud-compact-select hud-select-effect" v-model.number="current.effect">
+              <label>Effect<select class="hud-compact-select" v-model.number="current.effect">
                 <option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option>
               </select></label>
               <label v-if="current.type === 'hud'">HUD channel
-                <select class="hud-compact-select hud-select-channel" v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
+                <select class="hud-compact-select" v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
               </label>
             </div>
             <div class="hud-timing-fields">
@@ -740,19 +740,17 @@ function download() {
 .hud-form textarea { width: 100%; resize: vertical; }
 .hud-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .48rem .7rem; }
 .hud-form-grid > label, .hud-timing-fields label { min-width: 0; align-self: end; }
-.hud-input-pair { grid-column: 1 / -1; display:flex; flex-wrap:wrap; align-items:end; gap:.4rem .65rem; }
+.hud-input-pair { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:.4rem .7rem; }
+.hud-input-pair > label { min-width: 0; }
 .hud-tool select.hud-compact-select {
-  appearance:none; padding-inline-end:1.35rem;
+  width:100%; appearance:none; padding-inline-end:1.35rem;
   background-image:linear-gradient(45deg,transparent 50%,var(--sl-color-gray-3) 50%),
     linear-gradient(135deg,var(--sl-color-gray-3) 50%,transparent 50%);
-  background-position:calc(100% - .65rem) 53%,calc(100% - .42rem) 53%;
+  background-position:calc(100% - .96rem) 53%,calc(100% - .73rem) 53%;
   background-size:.24rem .24rem; background-repeat:no-repeat;
 }
-.hud-select-type { width:4.85rem; }
-.hud-select-effect { width:7.3rem; }
-.hud-select-channel { width:7.3rem; }
 @media (forced-colors: active) { .hud-tool select.hud-compact-select { appearance:auto; background-image:none; } }
-.hud-form-grid .hud-color input[type="color"] { width: 4.75rem; max-width: 100%; }
+.hud-input-pair .hud-color input[type="color"] { width: 100%; }
 .hud-timing-fields { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
 .hud-timing-fields input { width:100%; }
 .hud-axis { display: grid; gap: .2rem; }
