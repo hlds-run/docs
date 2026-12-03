@@ -10,6 +10,8 @@ Write repository content, branch names, commits, and pull requests in English. F
 
 Render guides, navigation, and API reference pages as static HTML with Astro and Starlight. Use Vue islands only for widgets that require browser interaction. Respect the configured Astro base path when building page and asset links.
 
+Explain why a code example takes a particular approach: ownership, timing, edge cases, and how to verify the result. Do not annotate obvious syntax line by line. Keep API links where they help readers inspect the relevant contract.
+
 Use Shiki at build time for signatures and code examples. For the planned read-only source viewer, hydrate CodeMirror 6 inside the viewer island. Pass the SDK, version, file path, and optional line to the island. Resolve that key through a registry of lazy Vite `?raw` imports and load only the requested file when the viewer opens. Keep complete source text out of serialized HTML props and the initial JavaScript bundle.
 
 ## API sources and content ownership
