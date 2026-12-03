@@ -44,6 +44,7 @@ export const articleTopics = {
   'concepts/amxx-glossary': ['Getting started', 'Pawn', 'Documentation'],
   'concepts/amxx-map-config-lifecycle': ['ConVars', 'Lifecycle'],
   'concepts/amxx-native-providers': ['Pawn', 'Lifecycle', 'Diagnostics'],
+  'concepts/amxx-pawn-declarations-and-tags': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-format-strings': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-declarations-and-tags': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-and-native-performance': ['Performance', 'Pawn', 'Metamod'],
@@ -59,6 +60,81 @@ export const articleTopics = {
 
   'contributing': ['Documentation', 'Open source', 'Community'],
 };
+
+// Rate the prerequisites, not the section or the length of the article.
+export const articleDifficulty = {
+  Beginner: [
+    'tutorials/amxx-before-your-first-plugin',
+    'tutorials/amxx-command-arguments',
+    'tutorials/amxx-count-death-messages',
+    'tutorials/amxx-first-map-plugin',
+    'tutorials/amxx-first-plugin',
+    'tutorials/amxx-vscode-workflow',
+    'tutorials/amxx-watch-a-setting',
+    'guides/amxx-plugin-wont-load',
+    'guides/amxx-spider-online-compiler',
+    'guides/amxx-vscode-extensions',
+    'concepts/amxx-client-identity',
+    'concepts/amxx-glossary',
+    'concepts/amxx-pawn-declarations-and-tags',
+    'concepts/amxx-pawn-format-strings',
+    'concepts/amxx-tooling-history',
+    'concepts/goldsrc-server-plugin-layers',
+  ],
+  Intermediate: [
+    'tutorials/metamod-cpp-setup',
+    'tutorials/metamod-first-plugin',
+    'guides/amxx-check-http-response',
+    'guides/amxx-close-file-handles',
+    'guides/amxx-find-entity-under-crosshair',
+    'guides/amxx-menu-handle-lifetime',
+    'guides/amxx-migrate-182-to-110',
+    'guides/amxx-mrcatoff-extension',
+    'guides/amxx-player-session-state',
+    'guides/amxx-read-cvars-after-configs',
+    'guides/amxx-restrict-admin-commands',
+    'guides/amxxpack-guide',
+    'guides/goldsrc-compare-client-traffic',
+    'concepts/amxx-ai-assisted-workflow',
+    'concepts/amxx-cvar-reading-and-binding',
+    'concepts/amxx-cvars-or-config-files',
+    'concepts/amxx-events-and-message-hooks',
+    'concepts/amxx-forward-lifecycle',
+    'concepts/amxx-map-config-lifecycle',
+    'concepts/amxx-native-providers',
+    'concepts/amxx-resource-ownership',
+    'concepts/amxx-tooling-survey',
+    'concepts/goldsrc-alternative-plugin-languages',
+    'concepts/goldsrc-callbacks-and-deferred-work',
+    'concepts/metamod-sdk-and-module-choices',
+  ],
+  Advanced: [
+    'guides/amxx-cache-hot-hook-inputs',
+    'guides/amxx-debugger-guide',
+    'guides/amxx-easy-http-post-to-player',
+    'guides/amxx-flush-round-stats',
+    'guides/amxx-module-resource-cleanup',
+    'guides/goldsrc-measure-server-frame-stability',
+    'guides/metamod-plugin-wont-load',
+    'concepts/amxx-compilation-pipeline',
+    'concepts/amxx-pawn-and-native-performance',
+    'concepts/goldsrc-call-path-into-pawn',
+    'concepts/goldsrc-server-frame-budget',
+  ],
+};
+
+export const difficultyLevels = Object.keys(articleDifficulty);
+const difficultiesById = new Map(
+  Object.entries(articleDifficulty).flatMap(([level, ids]) => ids.map((id) => [id, level])),
+);
+
+export function difficultyForArticle(id) {
+  return difficultiesById.get(id);
+}
+
+export function isDifficulty(label) {
+  return Object.hasOwn(articleDifficulty, label);
+}
 
 export const topicSections = {
   tutorials: 'Tutorials',
@@ -89,7 +165,11 @@ export function collectTopics(entries) {
   /** @type {Map<string, { slug: string, label: string, entries: Set<Entry> }>} */
   const topics = new Map();
   for (const entry of entries) {
-    const labels = entry.id.startsWith('blog/') ? entry.data.tags ?? [] : topicsForArticle(entry.id);
+    const difficulty = difficultyForArticle(entry.id);
+    const labels = entry.id.startsWith('blog/') ? entry.data.tags ?? [] : [
+      ...topicsForArticle(entry.id),
+      ...(difficulty ? [difficulty] : []),
+    ];
     for (const label of labels) {
       const slug = topicSlug(label);
       if (!slug) continue;

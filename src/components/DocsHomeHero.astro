@@ -30,6 +30,7 @@ const stack = [
 
 {!isHome ? <StarlightHero /> : (
 <div class="docs-landing not-content">
+  <div class="border-spotlight" data-border-spotlight aria-hidden="true" hidden></div>
   <section class="atlas-hero" aria-labelledby="_top">
     <div class="hero-spotlight" aria-hidden="true"></div>
     <div class="hero-copy">
@@ -154,7 +155,13 @@ const stack = [
   import type { CodeSymbolReference } from '../lib/code-viewer';
 
   function mountSpotlight(hero: HTMLElement, signal: AbortSignal) {
+    const landing = hero.closest<HTMLElement>('.docs-landing');
+    const overlay = landing?.querySelector<HTMLElement>('[data-border-spotlight]');
+    if (!landing || !overlay) return;
+
+    const borderTargets = '.action, .workbench, .copy, .console input, .route-card, .stack a, .landing-search input, .landing-search button, .export-links a';
     const preference = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    const canMaskBorder = CSS.supports('mask-composite', 'exclude');
     let pointerEvents: AbortController | undefined;
     let frame: number | undefined;
     let clientX = 0, clientY = 0;
@@ -162,6 +169,7 @@ const stack = [
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
       delete hero.dataset.spotlight;
+      overlay.hidden = true;
     };
     const sync = () => {
       pointerEvents?.abort();
@@ -169,22 +177,47 @@ const stack = [
       if (!preference.matches) return;
       pointerEvents = new AbortController();
       const options = { passive: true, signal: pointerEvents.signal };
-      hero.addEventListener('pointermove', event => {
+      const move = (event: PointerEvent) => {
         if (event.pointerType === 'touch') return;
         clientX = event.clientX;
         clientY = event.clientY;
         if (frame !== undefined) return;
         frame = requestAnimationFrame(() => {
           frame = undefined;
-          const rect = hero.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          hero.style.setProperty('--spot-x', (100 * (clientX - rect.left) / rect.width).toFixed(2) + '%');
-          hero.style.setProperty('--spot-y', (100 * (clientY - rect.top) / rect.height).toFixed(2) + '%');
-          hero.dataset.spotlight = '';
+          const hovered = document.elementFromPoint(clientX, clientY);
+          if (hovered && hero.contains(hovered)) {
+            const rect = hero.getBoundingClientRect();
+            hero.style.setProperty('--spot-x', (100 * (clientX - rect.left) / rect.width).toFixed(2) + '%');
+            hero.style.setProperty('--spot-y', (100 * (clientY - rect.top) / rect.height).toFixed(2) + '%');
+            hero.dataset.spotlight = '';
+          } else {
+            delete hero.dataset.spotlight;
+          }
+
+          const border = canMaskBorder ? hovered?.closest<HTMLElement>(borderTargets) : null;
+          if (!border || !landing.contains(border)) {
+            overlay.hidden = true;
+            return;
+          }
+          const rect = border.getBoundingClientRect();
+          const origin = landing.getBoundingClientRect();
+          const { style } = overlay;
+          style.left = `${rect.left - origin.left - landing.clientLeft}px`;
+          style.top = `${rect.top - origin.top - landing.clientTop}px`;
+          style.width = `${rect.width}px`;
+          style.height = `${rect.height}px`;
+          style.borderRadius = getComputedStyle(border).borderRadius;
+          style.setProperty('--border-x', `${clientX - rect.left}px`);
+          style.setProperty('--border-y', `${clientY - rect.top}px`);
+          overlay.hidden = false;
         });
-      }, options);
-      hero.addEventListener('pointerleave', reset, options);
-      hero.addEventListener('pointercancel', reset, options);
+      };
+      landing.addEventListener('pointerover', move, options);
+      landing.addEventListener('pointermove', move, options);
+      landing.addEventListener('pointerleave', reset, options);
+      landing.addEventListener('pointercancel', reset, options);
+      window.addEventListener('scroll', reset, options);
+      window.addEventListener('resize', reset, options);
     };
     preference.addEventListener('change', sync, { signal });
     signal.addEventListener('abort', () => { pointerEvents?.abort(); reset(); }, { once: true });
@@ -309,6 +342,7 @@ const stack = [
   :global(.main-pane:has(.docs-landing)) { --sl-content-width: 88rem; }
   :global(.main-pane .sl-container:has(.docs-landing)) { max-width: min(100%, 88rem); }
   .docs-landing {
+    position: relative;
     --ink: var(--hlds-fg);
     --muted: var(--hlds-muted);
     --link: var(--hlds-link);
@@ -364,13 +398,20 @@ const stack = [
     background-size: 2rem 2rem, 2rem 2rem, auto;
     mask-image: radial-gradient(ellipse 20rem 14rem at var(--spot-x, 50%) var(--spot-y, 45%), #000 0, transparent 100%);
   }
+  .border-spotlight {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    padding: 1.5px;
+    background: radial-gradient(circle 3.75rem at var(--border-x) var(--border-y),
+      color-mix(in srgb, var(--hlds-link) 84%, var(--hlds-fg)),
+      color-mix(in srgb, var(--hlds-link) 42%, transparent) 55%, transparent);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .hero-spotlight { transition: opacity .16s ease-out; }
     .atlas-hero[data-spotlight] .hero-spotlight { opacity: .8; }
-    .atlas-hero .workbench { transition: border-color .16s ease-out; }
-    .atlas-hero[data-spotlight] .workbench:hover {
-      border-color: color-mix(in srgb, var(--hlds-field-border) 54%, var(--hlds-link));
-    }
   }
   .eyebrow,.section-label { color: var(--link); font-size: .73rem; font-weight: 650; letter-spacing: .075em; }
   .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
