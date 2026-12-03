@@ -2,7 +2,7 @@
 title: Count a game event on a test server
 description: Hook a Counter-Strike game message, read one field, and watch a counter grow.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 Listen to a game message and print what your plugin received. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/), then use a **Counter-Strike 1.6 test server** with [AMX Mod X 1.10.0.5490](../../reference/amxx/) and two test players. No game-specific AMX Mod X module is needed.
