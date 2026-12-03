@@ -15,7 +15,7 @@ Waiting is therefore a shared cost. An HTTP request might return quickly in test
 The extension queues the I/O in a [worker queue](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/easy_http/EasyHttp.cpp#L196-L216), then [invokes the completion callback](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/easy_http/EasyHttp.cpp#L280-L304) from a [server frame](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/module.cpp#L1260-L1267). You don’t need to read these C++ files to use the callback.
 :::
 
-## Public callbacks and names starting with @
+## Public callbacks and at-sign names
 
 When AMX Mod X must find a function by name, export it as a **public** function. The usual spelling in these lessons is `public ShowReady()`. In some plugins you may instead see `@ShowReady()`, without the `public` keyword. Pawn treats that spelling as public too, and the `@` stays part of the name. There is no separate API for it: pass the exact name to the same registration function, such as [`set_task`](../../reference/amxx/amxmodx/set_task/).
 
