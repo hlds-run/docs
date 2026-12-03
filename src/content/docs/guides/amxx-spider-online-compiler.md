@@ -33,4 +33,10 @@ To see what a compile error looks like, remove the closing parenthesis from the 
 The browser tool's AMX Mod X compiler reported `1.8.3-manual` in this check. Newer APIs and includes can differ from [AMX Mod X 1.10.0.5490](../../reference/amxx/). If the browser fails or gives a surprising result, rerun the same code and includes locally before changing your plugin. Don't use this browser build as proof of deployment compatibility.
 :::
 
-[The Spider repository](https://github.com/asherkin/spider) documents the bundled compiler; its [issue tracker](https://github.com/asherkin/spider/issues) is a place to check browser-specific problems. When you're ready to see the in-game result, follow [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/). For a repeatable editor build, see [the VS Code tutorial](../../tutorials/amxx-vscode-workflow/).
+## If you need a 1.10 API online
+
+No updated public Spider deployment was verified. The AMX Mod X compiler file in the default branches of the [20 public direct forks checked](https://github.com/asherkin/spider/forks) matched the one served by Spider. This does not rule out a separate project, an unpublished build, or changes on other branches.
+
+[NGZ's web compiler](https://amx.ngz.ro/) is a separate service, not a verified Spider fork. Its `AMX Mod X 1.10` option compiled a minimal [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) example; a diagnostic reported **1.10.0.5474** in the December 3, 2026 check. That's newer than Spider, but older than the 5490 build used in these docs. Use hosted compilers with public, disposable examples only. Do not paste private code or credentials.
+
+[Spider's source](https://github.com/asherkin/spider) documents the bundled compiler, and its [issue tracker](https://github.com/asherkin/spider/issues) records browser-specific reports. For final builds or game checks, use [the local compiler and a test server](../../tutorials/amxx-first-plugin/). For a repeatable editor build, see [the VS Code tutorial](../../tutorials/amxx-vscode-workflow/).
