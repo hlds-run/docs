@@ -1,6 +1,6 @@
 ---
 import StarlightHero from '@astrojs/starlight/components/Hero.astro';
-import { Icon } from '@astrojs/starlight/components';
+import { Code, Icon } from '@astrojs/starlight/components';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const isHome = Astro.url.pathname.replace(/\/$/, '') === base;
@@ -13,6 +13,7 @@ const repo = 'https://github.com/hlds-run/docs';
 const greeting = 'Hello World';
 const sourceBefore = '#include <amxmodx>\n\npublic stock const PluginName[] = "Hello World";\npublic stock const PluginVersion[] = "1.0";\npublic stock const PluginAuthor[] = "HLDS.run";\n\npublic plugin_init()\n{\n    server_print("%s", "';
 const sourceAfter = '");\n}\n';
+const source = sourceBefore + greeting + sourceAfter;
 const routes = [
   { type: 'Tutorials', title: 'Start from scratch', text: 'Write, compile, and load a small Pawn plugin. Each step shows you what to check.', url: 'tutorials/', icon: 'open-book' },
   { type: 'Guides', title: 'Fix a server problem', text: 'Find a recipe for a task you have now, from loading plugins to handling player state.', url: 'guides/', icon: 'setting' },
@@ -41,13 +42,16 @@ const stack = [
       <p class="hero-help">New to Pawn? <a href={href(prep)}>Set up your first <code>.sma</code> file</a></p>
     </div>
 
-    <hlds-hello-preview class="workbench" aria-label="Hello World Pawn example">
+    <hlds-hello-preview class="workbench" aria-label="Hello World Pawn example"
+      data-source-before={sourceBefore} data-source-after={sourceAfter}>
       <div class="workbench-head">
         <span class="example-file"><span aria-hidden="true" class="file-dot"></span> hello.sma</span>
         <span class="language">PAWN</span>
         <button type="button" class="copy" data-copy hidden>Copy code</button>
       </div>
-      <pre class="source" tabindex="0" aria-label="hello.sma source code"><code data-source><span class="source-directive">#include</span>{' <amxmodx>\n\n'}<span class="source-directive">public stock const</span>{' PluginName[] = '}<span class="source-string">"Hello World"</span>{';\n'}<span class="source-directive">public stock const</span>{' PluginVersion[] = '}<span class="source-string">"1.0"</span>{';\n'}<span class="source-directive">public stock const</span>{' PluginAuthor[] = '}<span class="source-string">"HLDS.run"</span>{';\n\n'}<span class="source-directive">public</span>{' '}<a class="source-symbol" href={href('reference/amxx/amxmodx/plugin_init/')}>plugin_init</a>{'()\n{\n    '}<a class="source-symbol" href={href('reference/amxx/amxmodx/server_print/')}>server_print</a>{'("%s", '}<span class="source-string">"<span data-literal>{greeting}</span>"</span>{');\n}\n'}</code></pre>
+      <div class="source" data-source>
+        <Code lang="pawn" code={source} meta="frame=none wrap" />
+      </div>
       <div class="console">
         <p>EXPECTED SERVER CONSOLE OUTPUT</p>
         <div class="console-line"><span aria-hidden="true">&gt;</span><code data-result>{greeting}</code></div>
@@ -55,8 +59,10 @@ const stack = [
           <input type="text" data-input value={greeting} maxlength="64" spellcheck="false" aria-describedby="hello-preview-note" />
         </label>
         <p id="hello-preview-note" class="console-note">Preview only. Build and run the plugin on your server.</p>
+        <p class="console-note">API: <a href={href('reference/amxx/amxmodx/plugin_init/')}>plugin_init</a> ·
+          <a href={href('reference/amxx/amxmodx/server_print/')}>server_print</a></p>
         <p class="copy-status" data-status role="status"></p>
-        <textarea data-copy-text class="copy-text" aria-label="Pawn source to copy" readonly hidden>{sourceBefore + greeting + sourceAfter}</textarea>
+        <textarea data-copy-text class="copy-text" aria-label="Pawn source to copy" readonly hidden>{source}</textarea>
       </div>
     </hlds-hello-preview>
   </section>
@@ -141,27 +147,40 @@ const stack = [
       if (this.dataset.ready) return;
       const input = this.querySelector<HTMLInputElement>('[data-input]');
       const controls = this.querySelector<HTMLElement>('[data-controls]');
-      const literal = this.querySelector<HTMLElement>('[data-literal]');
       const result = this.querySelector<HTMLElement>('[data-result]');
       const source = this.querySelector<HTMLElement>('[data-source]');
       const copy = this.querySelector<HTMLButtonElement>('[data-copy]');
       const fallback = this.querySelector<HTMLTextAreaElement>('[data-copy-text]');
       const status = this.querySelector<HTMLElement>('[data-status]');
-      if (!input || !controls || !literal || !result || !source || !copy || !fallback || !status) return;
+      const { sourceBefore, sourceAfter } = this.dataset;
+      if (!input || !controls || !result || !source || !copy || !fallback || !status || !sourceBefore || !sourceAfter) return;
+      const greeting = input.defaultValue;
+      const line = Array.from(source.querySelectorAll('.ec-line .code')).find(element =>
+        element.textContent?.includes('server_print('));
+      if (!line) return;
+      // Replace only the text inside the string token, leaving Shiki's styles intact.
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      let literal = walker.nextNode() as Text | null;
+      while (literal && !literal.data.includes(greeting)) literal = walker.nextNode() as Text | null;
+      if (!literal) return;
+      const offset = literal.data.indexOf(greeting);
+      const literalBefore = literal.data.slice(0, offset);
+      const literalAfter = literal.data.slice(offset + greeting.length);
       this.dataset.ready = 'true';
       controls.hidden = false;
       copy.hidden = false;
       const update = () => {
         const value = input.value;
         // Format strings are special in server_print; use a fixed %s format.
-        literal.textContent = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('^', '^^').replaceAll('"', '^"');
+        const escaped = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('^', '^^').replaceAll('"', '^"');
+        literal.data = literalBefore + escaped + literalAfter;
         result.textContent = value;
-        fallback.value = source.textContent ?? '';
+        fallback.value = sourceBefore + escaped + sourceAfter;
         status.textContent = '';
       };
       input.addEventListener('input', update);
       copy.addEventListener('click', async () => {
-        const text = source.textContent ?? '';
+        const text = fallback.value;
         try {
           await navigator.clipboard.writeText(text);
           fallback.hidden = true;
@@ -183,18 +202,15 @@ const stack = [
 <style>
   :global(.main-pane:has(.docs-landing)) { --sl-content-width: 77rem; }
   .docs-landing {
-    --ink: #f3efff;
-    --muted: #c1b9d8;
-    --violet: #cfc0ff;
-    --lavender: #a895f1;
-    --amber: #ffce8b;
-    --field: #191626;
-    --line: #52466f;
-    --panel: #20192f;
+    --ink: var(--hlds-fg);
+    --muted: var(--hlds-muted);
+    --link: var(--hlds-link);
+    --line: var(--hlds-border);
+    --panel: var(--hlds-panel);
     color: var(--ink);
-    background: #13101e;
+    background: var(--hlds-page);
     border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-radius: var(--hlds-radius);
     overflow: clip;
     font-size: .96rem;
     line-height: 1.6;
@@ -202,9 +218,9 @@ const stack = [
   .docs-landing * { box-sizing: border-box; }
   .docs-landing h1,.docs-landing h2,.docs-landing h3,.docs-landing p { margin: 0; }
   .docs-landing h1,.docs-landing h2,.docs-landing h3 { color: var(--ink); }
-  .docs-landing a { color: var(--violet); text-underline-offset: .2em; }
-  .docs-landing a:hover { color: white; }
-  .docs-landing :is(a,button,input,pre):focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+  .docs-landing a { color: var(--link); text-underline-offset: .2em; }
+  .docs-landing a:hover { color: var(--sl-color-accent-high); text-decoration: underline; }
+  .docs-landing :is(a,button,input,pre):focus-visible { outline: 2px solid var(--hlds-secondary); outline-offset: 3px; }
   .docs-landing button { cursor: pointer; }
   .docs-landing [hidden] { display: none !important; }
   .docs-landing code,.eyebrow,.section-label,.quick-path > span,.stack-no,.language { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
@@ -216,91 +232,89 @@ const stack = [
     gap: clamp(2rem, 5vw, 4.75rem);
     align-items: center;
     padding: clamp(1.7rem, 5.4vw, 5rem) clamp(1.35rem, 5vw, 4.75rem);
-    background:
-      radial-gradient(ellipse at 68% 0, #5737877a 0, transparent 62%),
-      linear-gradient(135deg, #26173d, #171024 55%, #1b142c);
+    background: var(--hlds-panel);
   }
   .atlas-hero::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: linear-gradient(#c0abff15 1px, transparent 1px), linear-gradient(90deg, #c0abff15 1px, transparent 1px);
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
     background-size: 2rem 2rem;
     mask-image: radial-gradient(ellipse at 70% 20%, #0009, transparent 76%);
     pointer-events: none;
   }
-  .eyebrow,.section-label { color: var(--violet); font-size: .73rem; font-weight: 650; letter-spacing: .075em; }
+  .eyebrow,.section-label { color: var(--link); font-size: .73rem; font-weight: 650; letter-spacing: .075em; }
   .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-  .eyebrow > span:first-child,.file-dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--amber); }
-  .divider { color: var(--lavender); }
+  .eyebrow > span:first-child,.file-dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--hlds-secondary); }
+  .divider { color: var(--hlds-link); }
   .hero-copy h1 { margin-block: 1rem; font-size: clamp(2.6rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -.057em; }
   .hero-copy .game-name { white-space: nowrap; }
-  .hero-copy h1 em { color: var(--violet); font-style: normal; }
+  .hero-copy h1 em { color: var(--link); font-style: normal; }
   .hero-copy .lede { max-width: 41ch; color: var(--muted); font-size: clamp(.98rem, 1.55vw, 1.2rem); }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
   .hero-copy .actions { margin-block: 1.65rem .8rem; }
   .docs-landing .action {
     display: inline-flex; gap: .55rem; align-items: center; justify-content: center;
     min-height: 2.85rem; padding: .5rem .85rem;
-    border: 1px solid transparent; border-radius: .45rem; font-weight: 700; text-decoration: none; white-space: normal;
+    border: 1px solid transparent; border-radius: var(--hlds-control-radius); font-weight: 700; text-decoration: none; white-space: normal;
   }
-  .docs-landing .primary { color: #1d1333; background: var(--violet); }
-  .docs-landing .primary:hover { color: #1d1333; background: #e8deff; }
-  .docs-landing .secondary { color: var(--ink); border-color: #796a9d; background: #191428a8; }
-  .docs-landing .secondary:hover { border-color: var(--violet); background: #32284a; }
+  .docs-landing .primary { color: var(--hlds-primary-ink); background: var(--hlds-primary); }
+  .docs-landing .primary:hover { color: var(--hlds-primary-ink); background: var(--hlds-primary-hover); }
+  .docs-landing .secondary { color: var(--ink); border-color: var(--hlds-field-border); background: var(--hlds-inset); }
+  .docs-landing .secondary:hover { border-color: var(--link); background: var(--hlds-hover); }
   .hero-help,.project-note,.search-examples { color: var(--muted); font-size: .87rem; }
-  .workbench { display: block; min-width: 0; background: #171322; border: 1px solid #6f5c99; border-radius: .68rem; box-shadow: 0 1.35rem 3.25rem #0805128c; }
-  .workbench-head { display: flex; align-items: center; gap: .75rem; min-height: 3.1rem; padding: .45rem .8rem; border-bottom: 1px solid var(--line); background: #272037; border-radius: .65rem .65rem 0 0; }
+  .workbench { display: block; min-width: 0; background: var(--hlds-inset); border: 1px solid var(--hlds-field-border); border-radius: var(--hlds-radius); overflow: clip; }
+  .workbench-head { display: flex; align-items: center; gap: .75rem; min-height: 3.1rem; padding: .45rem .8rem; border-bottom: 1px solid var(--line); background: var(--hlds-panel);  }
   .example-file { display: flex; align-items: center; gap: .5rem; font-family: var(--sl-font-mono); font-weight: 670; }
   .file-dot { width: .42rem; height: .42rem; }
   .language { margin-left: auto; font-size: .7rem; color: var(--muted); }
-  .copy { color: var(--violet); font: inherit; font-size: .78rem; min-height: 2rem; background: #352a4b; border: 1px solid #6f5c99; border-radius: .3rem; padding: .24rem .46rem; }
-  .docs-landing .source { margin: 0; padding: .9rem clamp(.68rem, 1.9vw, 1.2rem); font: .8rem/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; overflow: auto; color: var(--ink); background: transparent; }
-  .source-directive { color: var(--violet); }
-  .source-string,.console-line span { color: var(--amber); }
-  .docs-landing .source-symbol { color: #dfcfff; }
-  .console { padding: .75rem .85rem .86rem; border-top: 1px solid var(--line); background: #1c1829; border-radius: 0 0 .65rem .65rem; }
+  .copy { color: var(--link); font: inherit; font-size: .78rem; min-height: 2rem; background: var(--hlds-selection); border: 1px solid var(--hlds-field-border); border-radius: var(--hlds-control-radius); padding: .24rem .46rem; }
+  .source { min-width: 0; }
+  .source :global(.expressive-code .copy) { display: none; }
+  .source :global(.expressive-code pre) { border: 0; border-radius: 0; }
+  .console-line span { color: var(--hlds-secondary); }
+  .console { padding: .75rem .85rem .86rem; border-top: 1px solid var(--line); background: var(--hlds-inset);  }
   .console p:first-child { color: var(--muted); font: .67rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .04em; }
   .console-line { margin: .38rem 0; display: flex; gap: .55rem; align-items: baseline; overflow-wrap: anywhere; min-height: 1.4rem; }
   .console label { display: flex; flex-wrap: wrap; column-gap: .55rem; row-gap: .3rem; align-items: center; color: var(--muted); font-size: .79rem; }
-  .console input,.landing-search input,.copy-text { min-width: 0; border: 1px solid #6f5c99; border-radius: .35rem; padding: .4rem .55rem; background: var(--field); color: var(--ink); font: inherit; }
+  .console input,.landing-search input,.copy-text { min-width: 0; border: 1px solid var(--hlds-field-border); border-radius: var(--hlds-control-radius); padding: .4rem .55rem; background: var(--hlds-panel); color: var(--ink); font: inherit; }
   .console input { flex: 1 1 9rem; }
   .docs-landing .console-note,.copy-status { margin-top: .42rem; color: var(--muted); font-size: .72rem; }
   .copy-status:empty { margin: 0; }
   .copy-text { width: 100%; min-height: 5rem; margin-top: .5rem; }
-  .quick-path { display: flex; flex-wrap: wrap; gap: .65rem 1.35rem; align-items: center; padding: .8rem clamp(1.35rem, 5vw, 4.75rem); border-block: 1px solid var(--line); background: #211a32; font-size: .84rem; }
+  .quick-path { display: flex; flex-wrap: wrap; gap: .65rem 1.35rem; align-items: center; padding: .8rem clamp(1.35rem, 5vw, 4.75rem); border-block: 1px solid var(--line); background: var(--hlds-inset); font-size: .84rem; }
   .quick-path > span { color: var(--muted); font-size: .69rem; letter-spacing: .075em; font-weight: 650; }
   .quick-path a,.inline-links a { display: inline-flex; gap: .27rem; align-items: center; }
-  .landing-section { padding: clamp(1.6rem, 3.6vw, 3.15rem) clamp(1.35rem, 5vw, 4.75rem); border-bottom: 1px solid #372c4e; }
+  .landing-section { padding: clamp(1.6rem, 3.6vw, 3.15rem) clamp(1.35rem, 5vw, 4.75rem); border-bottom: 1px solid var(--line); }
   .landing-section:last-child { border-bottom: 0; }
   .docs-landing .landing-section h2 { margin: .32rem 0 .7rem; font-size: clamp(1.6rem, 3vw, 2.7rem); line-height: 1.13; letter-spacing: -.035em; }
   .section-lead { max-width: 67ch; color: var(--muted); }
   .route-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .72rem; margin-top: 1.15rem; }
-  .docs-landing .route-card { position: relative; display: grid; gap: .45rem; min-width: 0; text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: .52rem; padding: .95rem 2.1rem .95rem .95rem; }
-  .docs-landing .route-card:is(:hover,:focus-visible) { background: #2a203b; border-color: var(--lavender); }
-  .route-label { display: flex; align-items: center; gap: .45rem; font-size: .77rem; font-weight: 650; color: var(--violet); }
+  .docs-landing .route-card { position: relative; display: grid; gap: .45rem; min-width: 0; text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--hlds-radius); padding: .95rem 2.1rem .95rem .95rem; }
+  .docs-landing .route-card:is(:hover,:focus-visible) { background: var(--hlds-hover); border-color: var(--hlds-link); }
+  .route-label { display: flex; align-items: center; gap: .45rem; font-size: .77rem; font-weight: 650; color: var(--link); }
   .route-card h3 { font-size: 1.15rem; letter-spacing: -.015em; line-height: 1.25; }
   .route-card p { color: var(--muted); font-size: .88rem; }
   .card-arrow { position: absolute; inset: .96rem .9rem auto auto; }
   .stack { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; margin: 1rem 0; padding: 0; }
   .stack li { position: relative; }
-  .stack li:not(:last-child)::after { content: ''; pointer-events: none; position: absolute; width: .66rem; height: 1px; right: -.65rem; top: 50%; background: var(--lavender); }
-  .stack a { height: 100%; display: grid; gap: .18rem; padding: .72rem; text-decoration: none; border: 1px solid var(--line); border-radius: .44rem; background: var(--panel); }
-  .stack a:hover { border-color: var(--lavender); }
-  .stack-no { color: var(--amber); font-size: .72rem; }
+  .stack li:not(:last-child)::after { content: ''; pointer-events: none; position: absolute; width: .66rem; height: 1px; right: -.65rem; top: 50%; background: var(--hlds-link); }
+  .stack a { height: 100%; display: grid; gap: .18rem; padding: .72rem; text-decoration: none; border: 1px solid var(--line); border-radius: var(--hlds-radius); background: var(--panel); }
+  .stack a:hover { border-color: var(--hlds-link); }
+  .stack-no { color: var(--hlds-secondary); font-size: .72rem; }
   .stack a span:last-child { color: var(--muted); font-size: .75rem; }
   .inline-links,.project-note { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1rem; font-size: .87rem; }
   .search-panel,.contribute { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr); gap: 1.05rem 2rem; align-items: center; }
   .landing-search { display: flex; gap: .4rem; margin: .72rem 0 .4rem; }
   .landing-search input { width: 100%; }
-  .landing-search input::placeholder { color: #bfb4d5; }
-  .landing-search button { border: 1px solid #8e78bc; border-radius: .35rem; color: var(--ink); background: #33274d; padding: .4rem .65rem; font: inherit; font-weight: 650; }
+  .landing-search input::placeholder { color: var(--muted); }
+  .landing-search button { border: 1px solid var(--hlds-field-border); border-radius: var(--hlds-control-radius); color: var(--ink); background: var(--hlds-selection); padding: .4rem .65rem; font: inherit; font-weight: 650; }
   .export-links { display: grid; gap: .45rem; margin: 0; list-style: none; padding: 0; }
-  .export-links a { display: grid; gap: .16rem; padding: .6rem .72rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--panel); text-decoration: none; }
-  .export-links a:hover { border-color: var(--lavender); }
+  .export-links a { display: grid; gap: .16rem; padding: .6rem .72rem; border: 1px solid var(--line); border-radius: var(--hlds-control-radius); background: var(--panel); text-decoration: none; }
+  .export-links a:hover { border-color: var(--hlds-link); }
   .export-links span { font-size: .79rem; color: var(--muted); }
-  .contribute { background: #211830; }
+  .contribute { background: var(--hlds-inset); }
   .contribute .actions { justify-content: flex-end; }
   .contribute .project-note { margin-top: .68rem; gap: .28rem .48rem; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -316,6 +330,5 @@ const stack = [
     .stack li:nth-child(2)::after { display: none; }
     .hero-copy h1 { font-size: clamp(2.25rem, 10.1vw, 3.4rem); }
     .atlas-hero,.landing-section,.quick-path { padding-inline: 1rem; }
-    .docs-landing .source { white-space: pre-wrap; overflow-wrap: anywhere; }
   }
 </style>
