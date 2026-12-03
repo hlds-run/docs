@@ -13,6 +13,8 @@ This catalog answers three questions: when does the game send a message, who rec
 
 Field positions start at **1**. The registration size is a byte count, not the number of fields. [The message registrations](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/client.cpp#L143-L169) use `0` for the empty message and `-1` for the variable-length ones. In AMX Mod X, resolve the message ID by name with [`get_user_msgid`](../amxx/amxmodx/get_user_msgid/) instead of hard-coding a number.
 
+**How to check both sides:** Compare the server’s write calls with the client handler’s reads, in order. The client links below are from [FWGS CS16Client](https://github.com/FWGS/cs16-client), a reconstruction of the Counter-Strike 1.6 client, not Valve’s original client source. They show what this implementation reads or does, not what all client builds support.
+
 ## DeathMsg
 
 The game broadcasts the death notice. The first four fields are:
@@ -26,6 +28,8 @@ The game broadcasts the death notice. The first four fields are:
 
 **Example:** To count deaths, read field 2 even when field 1 is zero. The [death counter tutorial](../../tutorials/amxx-count-death-messages/) shows how to name those field positions in an enum.
 
+**Client side:** The [FWGS death-notice handler](https://github.com/FWGS/cs16-client/blob/421af6520f669753699546e49cb9ad81f0e86454/cl_dll/death.cpp#L165-L177) reads three bytes and then a string, in the same order as the server’s first four writes. This handler does not read the optional ReGameDLL fields below; the matching base fields do not establish support for that extension.
+
 :::note[Advanced: variable-length extension]
 In [the pinned sender](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5388-L5420), when the `REGAMEDLL_ADD` extension is enabled and extra flags are nonzero, a `long` flag word follows field 4. Selected fields can follow in this order: three `coord` values for position, a `byte` for the assister, and a `long` for rarity. In a message hook, use [`get_msg_args`](../amxx/messages/get_msg_args/) to check the available field count, then interpret the flags before reading optional fields. See [the upstream change](https://github.com/rehlds/ReGameDLL_CS/pull/858).
 :::
@@ -36,6 +40,8 @@ The game sends this to one client with **no payload**. The [HUD update path](htt
 
 **Example:** In a [`register_message`](../amxx/messages/register_message/) callback, inspect the recipient to see whose HUD is being reset. There is no field 1 to read, and a HUD reset does not prove that the player just spawned.
 
+**Client side:** The [FWGS HUD reset handler](https://github.com/FWGS/cs16-client/blob/421af6520f669753699546e49cb9ad81f0e86454/cl_dll/hud_msg.cpp#L41-L88) resets local HUD state without reading any fields from the incoming buffer.
+
 ## TeamInfo
 
 | Field | Wire type | Meaning |
@@ -44,6 +50,8 @@ The game sends this to one client with **no payload**. The [HUD update path](htt
 | 2 | `string` | Team name written to the message |
 
 **Example:** When the server [reports a player's team to one client](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/player.cpp#L6702-L6706), the recipient and field 1 can be different players. The game also [broadcasts team information](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/player.cpp#L6015-L6020). Do not count every `TeamInfo` as a team change.
+
+**Client side:** The [FWGS scoreboard handler](https://github.com/FWGS/cs16-client/blob/421af6520f669753699546e49cb9ad81f0e86454/cl_dll/hud/scoreboard.cpp#L647-L667) reads the player slot first and, if it is valid, reads the team name. That slot identifies the player whose team should be updated in the scoreboard, not necessarily the client receiving the message.
 
 ## Generated registry
 
