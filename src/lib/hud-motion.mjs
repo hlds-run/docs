@@ -167,12 +167,37 @@ function profilePosition({ curve, start }, { x, y }, progress, strength, math) {
   };
 }
 
+// Keep preset-specific geometry and optional travel timing independent.
+export const hudMotionEasings = Object.freeze([
+  ['linear', 'Preset timing (no extra easing)'], ['ease-in', 'Ease in'],
+  ['ease-out', 'Ease out'], ['ease-in-out', 'Ease in and out'],
+]);
+export const normalizeMotionEasing = value => hudMotionEasings.some(([id]) => id === value) ? value : 'linear';
+export const normalizeMotionFadeIn = value => clamp(Math.round((Number(value) || 0) * 10) / 10, 0, 120);
+const easingFormulas = {
+  'ease-in': 't * t',
+  'ease-out': '1.0 - (1.0 - t) * (1.0 - t)',
+  'ease-in-out': 't * t * (3.0 - 2.0 * t)',
+};
+
+function easeTravel(progress, easing) {
+  if (easing === 'ease-in') return progress * progress;
+  if (easing === 'ease-out') return 1 - (1 - progress) ** 2;
+  if (easing === 'ease-in-out') return progress * progress * (3 - 2 * progress);
+  return progress;
+}
+
+export function pawnMotionEasing(layer) {
+  const formula = easingFormulas[normalizeMotionEasing(layer.motionEasing)];
+  return formula ? `    progress = ${formula.replaceAll('t', 'progress')};\n` : '';
+}
+
 /** A moving layer uses absolute left/top coordinates, never the centering sentinel. */
 export function hudMotionPosition(layer, elapsed) {
   if (layer.motion === 'none' || !layer.motion || elapsed == null) return { x: layer.x, y: layer.y };
-  const time = Math.max(0, elapsed - layer.delay);
+  const time = Math.max(0, elapsed - layer.delay - normalizeMotionFadeIn(layer.motionFadeIn));
   if (time + 1e-8 >= layer.motionTime) return { x: layer.x, y: layer.y };
-  const progress = clamp(Math.floor((time + 1e-8) / motionRefresh) * motionRefresh / layer.motionTime, 0, 1);
+  const progress = easeTravel(clamp(Math.floor((time + 1e-8) / motionRefresh) * motionRefresh / layer.motionTime, 0, 1), layer.motionEasing);
   const strength = normalizeMotionStrength(layer.motionStrength) / 100;
   const profile = motionProfiles.get(layer.motion);
   if (profile) {
