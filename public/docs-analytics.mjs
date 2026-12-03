@@ -5,6 +5,8 @@ const GA_DENIED = {
   ad_user_data: 'denied', ad_personalization: 'denied',
 };
 const STORAGE_KEY = 'hlds-docs.analytics-consent.v1';
+// Flip this to show the choice on the first visit instead of only in preferences.
+const PROMPT_ON_FIRST_VISIT = false;
 const DOCS_ORIGIN = 'https://hlds-run.github.io';
 const HUD_GOALS = new Set(['hud_copy_pawn', 'hud_download_pawn', 'hud_share_setup']);
 const CLICK_ACTIONS = [
@@ -59,7 +61,7 @@ function safeReferrer(raw) {
   }
 }
 
-export function startDocsAnalytics(win, doc) {
+export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FIRST_VISIT } = {}) {
   const { navigator, location } = win;
   if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || win.doNotTrack === '1') return;
   const page = analyticsPath(location.href);
@@ -145,17 +147,19 @@ export function startDocsAnalytics(win, doc) {
   const panel = doc.createElement('section');
   panel.className = 'docs-analytics-panel';
   panel.setAttribute('aria-label', 'Analytics preferences');
-  panel.hidden = consent === 'allow' || consent === 'deny';
+  panel.hidden = !promptOnFirstVisit || consent === 'allow' || consent === 'deny';
   const notice = doc.createElement('p');
   notice.textContent = 'Allow optional analytics from Yandex Metrica and Google Analytics? It measures visits and site actions. It does not record sessions, searches, form values, or HUD content.';
   const actions = doc.createElement('div');
   actions.className = 'docs-analytics-actions';
   const settings = button('Analytics preferences', () => {
     panel.hidden = !panel.hidden;
+    settings.setAttribute('aria-expanded', String(!panel.hidden));
     if (!panel.hidden) reject.focus();
   });
   settings.className = 'docs-analytics-settings';
   settings.setAttribute('aria-controls', 'docs-analytics-preferences');
+  settings.setAttribute('aria-expanded', String(!panel.hidden));
   panel.id = 'docs-analytics-preferences';
   const accept = button('Allow analytics', () => changeConsent('allow'));
   const reject = button('Decline', () => changeConsent('deny'));
@@ -170,6 +174,7 @@ export function startDocsAnalytics(win, doc) {
       if (next === 'allow') consent = 'deny';
     }
     panel.hidden = true;
+    settings.setAttribute('aria-expanded', 'false');
     settings.focus();
     reject.textContent = consent === 'allow' ? 'Disable analytics' : 'Decline';
     if (next === 'deny' && wasActive) {
