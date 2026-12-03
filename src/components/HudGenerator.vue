@@ -44,7 +44,6 @@ const shared = ref(false);
 const manualLink = ref('');
 const shareField = ref(null);
 const previewPanel = ref(null);
-const layersPanel = ref(null);
 const exportPanel = ref(null);
 const elapsed = ref(null);
 const playing = ref(false);
@@ -68,6 +67,7 @@ const glyphStretch = computed(() => previewOnly.value
   : stretched.value ? 4 / 3 : 1);
 const stageFont = computed(() => ({
   '--stage-ratio': stageRatio.value,
+  '--stage-zoom': zoom.value,
   '--glyph-stretch': glyphStretch.value,
   '--hud-font': `${stageHeight.value * 15 / screen.value.height}px`,
   '--dhud-font': `${stageHeight.value * 27 / 768}px`,
@@ -552,8 +552,27 @@ function download() {
           </label>
           <label v-if="screen.stretched" class="hud-check"><input v-model="stretch" type="checkbox" /> Stretch 4:3 to 16:9</label>
         </div>
+        <div v-show="!previewOnly" class="hud-layer-strip">
+          <div class="hud-layer-header">
+            <h3>Messages <span class="hud-count">{{ messages.length }}</span></h3>
+            <div class="hud-buttons">
+              <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('hud')">+ HUD</button>
+              <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('dhud')">+ DHUD</button>
+            </div>
+          </div>
+          <ol v-if="messages.length" class="hud-layers" aria-label="Message layers">
+            <li v-for="(item, index) in messages" :key="item.id">
+              <button type="button" :aria-pressed="item.id === selected" @click="selected = item.id">
+                <span class="hud-dot" :style="{background: item.color}" aria-hidden="true"></span>
+                <strong>{{ item.type.toUpperCase() }}</strong>
+                <span class="hud-name">{{ item.text.replace(/\s+/g,' ').trim() || 'Untitled ' + (index + 1) }}</span>
+              </button>
+            </li>
+          </ol>
+          <p v-else class="hud-empty">Add a HUD or DHUD message to start.</p>
+        </div>
         <div class="hud-scroll" tabindex="0" aria-label="Scrollable preview">
-          <div ref="preview" class="hud-screen" :class="{ 'has-grid': showGrid && !previewOnly, 'is-wide-stretch': stretched && !(previewOnly && previewFit === 'stretch') }" :style="{ width: previewOnly ? undefined : zoom * 100 + '%', ...stageFont }">
+          <div ref="preview" class="hud-screen" :class="{ 'has-grid': showGrid && !previewOnly, 'is-wide-stretch': stretched && !(previewOnly && previewFit === 'stretch') }" :style="{ ...stageFont }">
             <img class="hud-backdrop" :src="screenshot || backdrop" alt="" draggable="false" />
             <template v-if="!screenshot">
               <span class="hud-cross" aria-hidden="true"></span>
@@ -569,85 +588,69 @@ function download() {
             ><span class="hud-marker-text"><span v-for="(part, partIndex) in item.parts.visible" :key="partIndex" :style="{ color: part.color }">{{ part.text }}</span><span class="hud-not-yet">{{ item.parts.hidden }}</span></span></button>
           </div>
         </div>
+        <div v-if="current" v-show="!previewOnly" class="hud-position-bar" role="group" aria-label="Message position">
+          <strong>Position</strong>
+          <label>X <input v-model.number="current.x" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerX" /></label>
+          <label class="hud-check"><input v-model="current.centerX" type="checkbox" /> Center X</label>
+          <label>Y <input v-model.number="current.y" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerY" /></label>
+          <label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label>
+        </div>
         <HudTimeline v-show="!previewOnly" :playhead="elapsed ?? 0" :project-duration="projectDuration"
           :phases="current" @seek="scrubTimeline" @change-phase="changeTimeline" />
-        <div v-show="!previewOnly" class="hud-preview-foot">
-          <p>Drag a message or focus it and use the arrow keys. Grid &amp; snap aligns positions to the chosen step. This is a layout preview, not a pixel match for the game client.</p>
-          <div class="hud-buttons">
-            <label class="hud-file">Use your screenshot<input type="file" accept="image/png,image/jpeg,image/webp" @change="loadScreenshot" /></label>
-            <button v-if="screenshot" type="button" @click="clearScreenshot">Use demo scene</button>
-            <button type="button" class="hud-preview-jump" @click="jumpTo(layersPanel)">Edit messages</button>
-            <button type="button" class="hud-preview-jump" @click="jumpTo(exportPanel)">Pawn export</button>
-          </div>
-        </div>
-      </section>
-
-      <section v-show="!previewOnly" ref="layersPanel" tabindex="-1" class="hud-panel" aria-labelledby="hud-layers-title">
-        <header class="hud-panel-head">
-          <div><p class="hud-kicker">02 · EDIT</p><h2 id="hud-layers-title">Messages <span class="hud-count">{{ messages.length }}</span></h2></div>
-          <div class="hud-buttons">
-            <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('hud')">+ HUD</button>
-            <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('dhud')">+ DHUD</button>
-          </div>
-        </header>
-        <ol v-if="messages.length" class="hud-layers" aria-label="Message layers">
-          <li v-for="(item, index) in messages" :key="item.id">
-            <button type="button" :aria-pressed="item.id === selected" @click="selected = item.id">
-              <span class="hud-dot" :style="{background: item.color}" aria-hidden="true"></span>
-              <strong>{{ item.type.toUpperCase() }}</strong>
-              <span class="hud-name">{{ item.text.replace(/\s+/g,' ').trim() || 'Untitled ' + (index + 1) }}</span>
-            </button>
-          </li>
-        </ol>
-        <div v-if="current" class="hud-form">
-          <label>Message text<textarea v-model="current.text" rows="2" maxlength="1200" spellcheck="false"></textarea></label>
-          <p class="hud-bytes" :class="{ 'hud-warning': byteLength(current.text) > hudByteLimit(current.type) }">
-            {{ byteLength(current.text) }} / {{ hudByteLimit(current.type) }} UTF-8 bytes
-            <span v-if="byteLength(current.text) > hudByteLimit(current.type)">· Export trims the excess.</span>
-          </p>
-          <div class="hud-form-grid">
-            <div class="hud-input-pair">
-              <label>Type<select class="hud-compact-select" v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
-              <label class="hud-color">Text color <input v-model="current.color" type="color" /></label>
+        <details v-if="current" v-show="!previewOnly" open class="hud-message-settings">
+          <summary>Text &amp; appearance</summary>
+          <div class="hud-form">
+            <div class="hud-text-field">
+              <label>Message text<textarea v-model="current.text" rows="2" maxlength="1200" spellcheck="false"></textarea></label>
+              <p class="hud-bytes" :class="{ 'hud-warning': byteLength(current.text) > hudByteLimit(current.type) }">
+                {{ byteLength(current.text) }} / {{ hudByteLimit(current.type) }} UTF-8 bytes
+                <span v-if="byteLength(current.text) > hudByteLimit(current.type)">· Export trims the excess.</span>
+              </p>
             </div>
-            <div class="hud-axis"><label>X <input v-model.number="current.x" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerX" /></label><label class="hud-check"><input v-model="current.centerX" type="checkbox" /> Center X</label></div>
-            <div class="hud-axis"><label>Y <input v-model.number="current.y" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerY" /></label><label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label></div>
-            <div class="hud-input-pair">
+            <div class="hud-form-grid">
+              <label>Type<select class="hud-compact-select" v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
+              <label>Text color <input v-model="current.color" type="color" /></label>
               <label>Effect<select class="hud-compact-select" v-model.number="current.effect">
                 <option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option>
               </select></label>
               <label v-if="current.type === 'hud'">HUD channel
                 <select class="hud-compact-select" v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
               </label>
+              <label v-if="current.type === 'hud' && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
             </div>
-            <div class="hud-timing-fields">
-            <label>Hold (s)<input v-model.number="current.hold" type="number" min="0" max="120" step="0.01" /></label>
-            <label>{{ current.effect === 2 ? 'Per letter (s)' : 'Fade in (s)' }}<input v-model.number="current.fadeIn" type="number" min="0" max="120" step="0.01" /></label>
-            <label>Fade out (s)<input v-model.number="current.fadeOut" type="number" min="0" max="120" step="0.01" /></label>
+            <details v-if="current.type === 'hud'" class="hud-advanced">
+              <summary>Advanced HUD color</summary>
+              <div class="hud-form-grid">
+                <label>Primary alpha byte <input v-model.number="current.alpha1" type="number" inputmode="numeric" min="0" max="255" step="1" /></label>
+                <label>Secondary alpha byte <input v-model.number="current.alpha2" type="number" inputmode="numeric" min="0" max="255" step="1" /></label>
+              </div>
+              <p>These are raw AMX Mod X values. The reference renderer does not use them for opacity, so they are sent in Pawn but not simulated here.</p>
+            </details>
+            <div class="hud-buttons hud-layer-actions">
+              <button type="button" :disabled="messages.length >= maxHudLayers" @click="add(current.type, current)">Duplicate</button>
+              <button type="button" aria-label="Move layer earlier" :disabled="messages[0]?.id === selected" @click="moveLayer(-1)">↑</button>
+              <button type="button" aria-label="Move layer later" :disabled="messages.at(-1)?.id === selected" @click="moveLayer(1)">↓</button>
+              <button type="button" class="hud-remove" @click="remove">Remove</button>
             </div>
-            <label v-if="current.type === 'hud' && current.effect === 2">Color blend (s)<input v-model.number="current.fx" type="number" min="0" max="120" step="0.01" /></label>
-            <label v-if="current.type === 'hud' && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
           </div>
-          <p class="hud-channel-note">{{ current.type === 'hud'
-            ? 'HUD has four channels. Reusing a fixed channel replaces its message.'
-            : 'DHUD has no channel selector: up to eight messages are stacked.' }}</p>
-          <div class="hud-buttons hud-layer-actions">
-            <button type="button" :disabled="messages.length >= maxHudLayers" @click="add(current.type, current)">Duplicate</button>
-            <button type="button" aria-label="Move layer earlier" :disabled="messages[0]?.id === selected" @click="moveLayer(-1)">↑</button>
-            <button type="button" aria-label="Move layer later" :disabled="messages.at(-1)?.id === selected" @click="moveLayer(1)">↓</button>
-            <button type="button" class="hud-remove" @click="remove">Remove</button>
-            <button type="button" class="hud-back-preview" @click="jumpTo(previewPanel)">Back to preview</button>
+          <p class="hud-layer-limit">In game: four HUD channels or eight stacked DHUD messages. You can arrange more layers here.</p>
+          <p v-if="warning" class="hud-callout">{{ warning }}</p>
+        </details>
+        <div v-show="!previewOnly" class="hud-preview-foot">
+          <p>Drag a message or focus it and use the arrow keys. Grid &amp; snap aligns positions to the chosen step. This is a layout preview, not a pixel match for the game client.</p>
+          <div class="hud-buttons">
+            <label class="hud-file">Use your screenshot<input type="file" accept="image/png,image/jpeg,image/webp" @change="loadScreenshot" /></label>
+            <button v-if="screenshot" type="button" @click="clearScreenshot">Use demo scene</button>
+            <button type="button" class="hud-preview-jump" @click="jumpTo(exportPanel)">Pawn export</button>
           </div>
         </div>
-        <p v-else class="hud-empty">Add a HUD or DHUD message to start.</p>
-        <p class="hud-layer-limit">In game: 4 HUD channels and up to 8 stacked DHUD messages. You can arrange more layers here.</p>
-        <p v-if="warning" class="hud-callout">{{ warning }} The editor shows all layers so you can arrange them.</p>
       </section>
+
     </div>
 
     <section v-show="!previewOnly" ref="exportPanel" tabindex="-1" class="hud-panel hud-export" aria-labelledby="hud-code-title">
       <header class="hud-panel-head">
-        <div><p class="hud-kicker">03 · EXPORT</p><h2 id="hud-code-title">AMX Mod X code</h2></div>
+        <div><p class="hud-kicker">02 · EXPORT</p><h2 id="hud-code-title">AMX Mod X code</h2></div>
         <div class="hud-buttons">
           <button type="button" class="hud-primary" :disabled="!visible || !code" @click="copyCode">Copy Pawn</button>
           <button type="button" :disabled="!visible || !code" @click="download">{{ fullPlugin ? 'Download .sma' : 'Download snippet' }}</button>
@@ -686,11 +689,11 @@ function download() {
 .hud-preview-only .hud-marker { pointer-events: none; }
 .hud-preview-fill .hud-screen { width: 100%; height: 100%; aspect-ratio: auto; }
 .hud-preview-fill .hud-backdrop { object-fit: fill; }
-.hud-workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr); align-items: start; gap: 1rem; }
+.hud-workspace { min-width:0; }
 .hud-share-feedback { display: grid; gap: .35rem; padding: 0 1rem .5rem; }
 .hud-share-feedback p { margin: 0; color: var(--sl-color-gray-2); font-size: .79rem; }
 .hud-share-loaded { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
-.hud-preview-jump, .hud-back-preview { display: none; }
+.hud-preview-jump { display:none; }
 .hud-tool:is(:fullscreen,.hud-expanded) .hud-panel { scroll-margin-block-start: .5rem; }
 .hud-panel:focus { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
 .hud-panel { scroll-margin-block-start: 7rem; min-width: 0; border: 1px solid var(--border); background: var(--surface); border-radius: .65rem; overflow: hidden; }
@@ -713,7 +716,7 @@ function download() {
 .hud-tool :is(select, input:not([type="checkbox"],[type="range"]), textarea) { min-width: 0; max-width: 100%; padding: .3rem .44rem; min-block-size: 2rem; }
 .hud-tool input[type="color"] { padding: .11rem .25rem; width: 100%; cursor: pointer; }
 .hud-scroll { overflow: auto; max-block-size: min(73vh, 58rem); background: #181915; }
-.hud-screen { position: relative; overflow: hidden; aspect-ratio: var(--stage-ratio); isolation: isolate; color: #ffd05c; user-select: none; }
+.hud-screen { position: relative; overflow: hidden; width: calc(min(100%, 64vh * var(--stage-ratio)) * var(--stage-zoom)); margin-inline:auto; aspect-ratio: var(--stage-ratio); isolation: isolate; color: #ffd05c; user-select: none; }
 .hud-screen.has-grid::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(to right,#ffffff40 1px,transparent 1px),linear-gradient(to bottom,#ffffff40 1px,transparent 1px),linear-gradient(to right,#ffffff14 1px,transparent 1px),linear-gradient(to bottom,#ffffff14 1px,transparent 1px); background-size: 10% 10%,10% 10%,var(--grid-step) var(--grid-step),var(--grid-step) var(--grid-step); }
 .hud-backdrop { position: absolute; display: block; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .hud-screen.is-wide-stretch .hud-backdrop { left:12.5%; width:75%; transform:scaleX(1.333333); }
@@ -731,7 +734,25 @@ function download() {
 .hud-tool label.hud-file { display: inline-flex; position: relative; align-items: center; }
 .hud-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .hud-file:focus-within { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
-.hud-layers { padding: .65rem 1rem; margin: 0; list-style: none; display: grid; gap: .3rem; max-block-size: 9.8rem; overflow: auto; border-block: 1px solid var(--border); }
+.hud-layer-strip { padding:.45rem 1rem; display:grid; gap:.3rem; }
+.hud-layer-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; }
+.hud-layer-header h3 { margin:0; font-size:.93rem; color:var(--editor-ink); }
+.hud-layers { margin:0; list-style:none; display:flex; gap:.3rem; overflow-x:auto; padding:.15rem .1rem .25rem; }
+.hud-layers li { flex:0 0 auto; max-width:min(18rem,75%); }
+.hud-position-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; border-block-start:1px solid var(--border); padding:.48rem 1rem; }
+.hud-position-bar strong { font-size:.82rem; }
+.hud-position-bar label:not(.hud-check) { display:flex; align-items:center; gap:.3rem; }
+.hud-position-bar input[type="number"] { width:4.7rem; }
+.hud-message-settings { border-block:1px solid var(--border); padding:.45rem 1rem; }
+.hud-message-settings summary { cursor:pointer; font-weight:650; color:var(--editor-ink); font-size:.9rem; }
+.hud-message-settings .hud-form { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); padding:.55rem 0; align-items:start; gap:.45rem 1rem; }
+.hud-message-settings .hud-layer-actions, .hud-advanced { grid-column:1 / -1; }
+.hud-advanced { min-width:0; border-top:1px solid var(--border); padding-top:.35rem; }
+.hud-advanced summary { font-size:.8rem; }
+.hud-advanced .hud-form-grid { max-width:32rem; margin-block:.45rem; }
+.hud-advanced p { margin:0; color:var(--sl-color-gray-2); font-size:.76rem; }
+.hud-message-settings .hud-layer-limit,.hud-message-settings .hud-callout { margin-inline:0; }
+@media(max-width:38rem) { .hud-message-settings .hud-form { grid-template-columns:minmax(0,1fr); } }
 .hud-layers button { display: flex; align-items: center; text-align: left; gap: .43rem; width: 100%; }
 .hud-layers button[aria-pressed="true"] { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
 .hud-dot { width: .63rem; height: .63rem; border-radius: 50%; flex: none; }
@@ -740,8 +761,6 @@ function download() {
 .hud-form textarea { width: 100%; resize: vertical; }
 .hud-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .48rem .7rem; }
 .hud-form-grid > label, .hud-timing-fields label { min-width: 0; align-self: end; }
-.hud-input-pair { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:.4rem .7rem; }
-.hud-input-pair > label { min-width: 0; }
 .hud-tool select.hud-compact-select {
   width:100%; appearance:none; padding-inline-end:1.35rem;
   background-image:linear-gradient(45deg,transparent 50%,var(--sl-color-gray-3) 50%),
@@ -750,11 +769,6 @@ function download() {
   background-size:.24rem .24rem; background-repeat:no-repeat;
 }
 @media (forced-colors: active) { .hud-tool select.hud-compact-select { appearance:auto; background-image:none; } }
-.hud-input-pair .hud-color input[type="color"] { width: 100%; }
-.hud-timing-fields { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
-.hud-timing-fields input { width:100%; }
-.hud-axis { display: grid; gap: .2rem; }
-@media (max-width: 21rem) { .hud-timing-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .hud-layer-actions { margin-block-start: .2rem; }
 .hud-tool button.hud-add { background: light-dark(#eaf6ed,#183929); color: light-dark(#205635,#bff0ce); border-color: light-dark(#79aa87,#4c8662); }
 .hud-tool button.hud-remove { margin-inline-start: auto; background: light-dark(#fff0ef,#41272b); color: light-dark(#912d35,#ffbec2); border-color: light-dark(#cf8a90,#a25b63); }
@@ -771,9 +785,7 @@ function download() {
 }
 .hud-status { margin: -.7rem 0 0; min-height: 1.5rem; color: var(--sl-color-gray-2); font-size: .82rem; }
 @media(max-width: 56rem) {
-  .hud-workspace { grid-template-columns: minmax(0, 1fr); }
   .hud-preview-jump { display: inline-flex; }
-  .hud-back-preview { display: block; flex-basis: 100%; }
 }
 @media(max-width: 31rem) {
   .hud-panel-head, .hud-toolbar, .hud-form, .hud-layers, .hud-preview-foot { padding-inline: .65rem; }

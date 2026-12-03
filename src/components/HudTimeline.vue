@@ -51,6 +51,17 @@ function change(part, value) {
   const duration = clamp((value - part.start) / part.multiplier, 0, 120);
   emit('change-phase', part.key, Math.round(duration * 100) / 100);
 }
+function fieldName(part) {
+  if (part.key === 'fadeIn') return mode.value === 'Typewriter' ? 'Per letter (s)' : 'Fade in (s)';
+  return { hold: 'Hold (s)', fadeOut: 'Fade out (s)', fx: 'Color blend (s)' }[part.key];
+}
+function editDuration(event, part) {
+  const field = event.currentTarget;
+  const raw = field.valueAsNumber;
+  const duration = Number.isFinite(raw) ? Math.min(120, Math.max(0, raw)) : number(props.phases?.[part.key]);
+  field.value = String(duration);
+  emit('change-phase', part.key, duration);
+}
 function onKey(event, part) {
   const increments = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 };
   if (event.key !== 'Home' && event.key !== 'End' && !Object.hasOwn(increments, event.key)) return;
@@ -90,6 +101,7 @@ function endDrag(event) {
       <div ref="plot" class="hud-ticks" aria-hidden="true">
         <span v-for="(tick, idx) in ticks" :key="idx" :style="{left: size(tick)}">{{ formatted(tick) }}</span>
       </div>
+      <span class="hud-time-unit" aria-hidden="true">{{ phases ? 'Duration (s)' : '' }}</span>
       <template v-if="phases">
         <template v-for="part in segments" :key="part.key">
           <span class="hud-time-label">
@@ -111,11 +123,14 @@ function endDrag(event) {
               @pointermove="moveDrag($event, part)" @pointerup="endDrag"
               @pointercancel="endDrag" @lostpointercapture="endDrag"><span aria-hidden="true"></span></button>
           </div>
+          <input class="hud-time-value" type="number" min="0" max="120" step="0.01"
+            inputmode="decimal" :value="number(phases[part.key])" :aria-label="fieldName(part)" :title="fieldName(part)"
+            :disabled="!part.multiplier" @change="editDuration($event, part)" />
         </template>
       </template>
     </div>
     <p v-if="effectNote" class="hud-time-note">{{ effectNote }}</p>
-    <p v-if="phases">Scrub all layers with the playhead. Drag or use arrow keys to change timing for the selected layer.</p>
+    <p v-if="phases">Drag the keys or type exact durations in seconds for the selected message.</p>
   </section>
 </template>
 
@@ -125,14 +140,16 @@ function endDrag(event) {
 .hud-timeline h3 { margin:0; font-size:.92rem; color:var(--sl-color-white); }
 .hud-time-mode { color:var(--sl-color-gray-3); font-weight:500; margin-inline-start:.35rem; font-size:.72rem; }
 .hud-timeline output { font:.78rem var(--sl-font-mono); color:var(--sl-color-white); }
-.hud-scrub { grid-template-columns:7rem minmax(0,1fr); font-size:.8rem; color:var(--sl-color-gray-2); }
+.hud-scrub { grid-template-columns:7rem minmax(0,1fr) 4.25rem; font-size:.8rem; color:var(--sl-color-gray-2); }
 .hud-timeline .hud-scrub input[type="range"] { display:block; width:100%; margin:0; border:0; padding:0; background:transparent; accent-color:var(--sl-color-text-accent); min-height:1.7rem; }
-.hud-time-chart { display:grid; grid-template-columns:7rem minmax(0,1fr); align-items:center; column-gap:.6rem; }
+.hud-time-chart { display:grid; grid-template-columns:7rem minmax(0,1fr) 4.25rem; align-items:center; column-gap:.6rem; }
 .hud-ticks { position:relative; margin-inline:.5rem; height:1.15rem; color:var(--sl-color-gray-3); font:.65rem var(--sl-font-mono); }
 .hud-ticks span { position:absolute; transform:translateX(-50%); }
 .hud-ticks span:first-child { transform:none; }
 .hud-ticks span:last-child { transform:translateX(-100%); }
 .hud-time-label { display:flex; align-items:center; gap:.3rem; font-size:.75rem; line-height:1.2; color:var(--sl-color-gray-2); }
+.hud-time-unit { font-size:.65rem; color:var(--sl-color-gray-3); text-align:center; }
+.hud-time-value { width:100%; min-width:0; text-align:end; font-size:.8rem; }
 .hud-time-label svg { width:.95rem; height:.95rem; flex:none; color:var(--sl-color-text-accent); }
 .hud-time-rail { position:relative; margin-inline:.5rem; height:1.9rem; isolation:isolate; }
 .hud-time-rail::before,.hud-time-segment { position:absolute; top:calc(50% - .125rem); height:.25rem; border-radius:.2rem; }
@@ -149,7 +166,7 @@ function endDrag(event) {
 .hud-timeline p { margin:0; color:var(--sl-color-gray-2); font-size:.75rem; }
 @media(max-width:31rem) {
   .hud-timeline { padding-inline:.65rem; }
-  .hud-scrub,.hud-time-chart { grid-template-columns:6rem minmax(0,1fr); }
+  .hud-scrub,.hud-time-chart { grid-template-columns:5.6rem minmax(0,1fr) 3.65rem; column-gap:.3rem; }
   .hud-time-rail,.hud-timeline button.hud-time-key { height:2.5rem; }
   .hud-timeline button.hud-time-key { width:2rem; }
 }
