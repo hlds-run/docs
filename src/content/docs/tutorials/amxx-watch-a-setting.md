@@ -13,7 +13,7 @@ Save as `tutorial_setting.sma`. Use the public metadata from the [previous lesso
 
 In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`create_cvar`](../../reference/amxx/cvars/create_cvar/) registers the setting and returns its pointer. Pass it to [`bind_pcvar_num`](../../reference/amxx/cvars/bind_pcvar_num/) to initialize a Pawn variable and keep it in sync when the ConVar changes. Give the same pointer to [`hook_cvar_change`](../../reference/amxx/cvars/hook_cvar_change/) if you also need to react to a change and read the old and new values. The binding is for reading; the hook is for reacting. [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the result to the server console.
 
-~~~pawn
+~~~pawn title="tutorial_setting.sma"
 #include <amxmodx>
 
 public stock const PluginName[] = "Setting change lesson";

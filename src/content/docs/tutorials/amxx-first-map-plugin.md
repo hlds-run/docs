@@ -15,7 +15,7 @@ Use AMX Mod X 1.10.0.5490 on a **test Counter-Strike 1.6 server** with both maps
 2. In `cstrike/addons/amxmodx/configs/`, create a directory called `maps` if it doesn't exist.
 3. Save a plain-text file named `plugins-de_dust2.ini` in that directory. Check that the name doesn't end in `.ini.txt`. Add one line:
 
-~~~ini
+~~~ini title="plugins-de_dust2.ini"
 announce_ready.amxx
 ~~~
 
@@ -43,7 +43,7 @@ Rename `plugins-de_dust2.ini` to `plugins-de.ini`, with no underscore after `de`
 
 To exclude one map from the family, leave `plugins-de.ini` in place and add a separate `plugins-de_dust2.ini` containing only:
 
-~~~ini
+~~~ini title="plugins-de_dust2.ini"
 announce_ready.amxx disabled
 ~~~
 
