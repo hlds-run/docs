@@ -36,9 +36,15 @@ stock · [xs.inc line 569](../../../../source/amxx/xs/#L569) · [Upstream declar
 
 ## Parameters
 
-- `vec` — The vector to be divided.
-- `scalar` — The scalar value to divide the vector with.
-- `out` — The output vector. Can be the same as the input vector.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec</code></th><td>The vector to be divided.</td></tr>
+<tr><th scope="row"><code>scalar</code></th><td>The scalar value to divide the vector with.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The output vector. Can be the same as the input vector.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

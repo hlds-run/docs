@@ -38,14 +38,14 @@ native · [reapi_engine.inc line 460](../../../../source/reapi/reapi_engine/#L46
 
 ## Parameters
 
-- `type` — The type of the data to check for modification This can be one of the following:
-  - MsgAny:      Check if any part of the message has been modified
-  - MsgDest:     Check if the destination has been modified
-  - MsgIndex:    Check if the message ID has been modified
-  - MsgOrigin:   Check if the origin has been modified
-  - MsgTargetId: Check if the index of the recipient client has been modified
-  - MsgArg:      Check if a specific argument of the message has been modified
-- `number` — The number of the argument to check for modification (used only when type is MsgDataType:MsgArg) Default value is -1, which means the argument number is not applicable
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>type</code></th><td>The type of the data to check for modification This can be one of the following:<br />- MsgAny:      Check if any part of the message has been modified<br />- MsgDest:     Check if the destination has been modified<br />- MsgIndex:    Check if the message ID has been modified<br />- MsgOrigin:   Check if the origin has been modified<br />- MsgTargetId: Check if the index of the recipient client has been modified<br />- MsgArg:      Check if a specific argument of the message has been modified</td></tr>
+<tr><th scope="row"><code>number</code></th><td>The number of the argument to check for modification (used only when type is MsgDataType:MsgArg) Default value is -1, which means the argument number is not applicable</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

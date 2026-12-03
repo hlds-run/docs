@@ -36,8 +36,14 @@ native · [fun.inc line 121](../../../../source/amxx/fun/#L121) · [Upstream dec
 
 ## Parameters
 
-- `index` — Client index
-- `origin` — Origin to move a player to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>Origin to move a player to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

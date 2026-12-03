@@ -36,12 +36,18 @@ native · [engine.inc line 897](../../../../source/amxx/engine/#L897) · [Upstre
 
 ## Parameters
 
-- `szClassName` — Buffer to copy classname to
-- `sizea` — Maximum size of classname buffer
-- `szKeyName` — Buffer to copy keyname to
-- `sizeb` — Maximum size of keyname buffer
-- `szValue`
-- `sizec` — Maximum size of value buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>szClassName</code></th><td>Buffer to copy classname to</td></tr>
+<tr><th scope="row"><code>sizea</code></th><td>Maximum size of classname buffer</td></tr>
+<tr><th scope="row"><code>szKeyName</code></th><td>Buffer to copy keyname to</td></tr>
+<tr><th scope="row"><code>sizeb</code></th><td>Maximum size of keyname buffer</td></tr>
+<tr><th scope="row"><code>szValue</code></th><td>—</td></tr>
+<tr><th scope="row"><code>sizec</code></th><td>Maximum size of value buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

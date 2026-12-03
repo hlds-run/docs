@@ -36,9 +36,15 @@ native · [cellstack.inc line 88](../../../../source/amxx/cellstack/#L88) · [Up
 
 ## Parameters
 
-- `handle` — Stack handle
-- `values` — Block of values to copy
-- `size` — If not set, the number of elements copied from the array will be equal to the blocksize, if set higher than the blocksize, the operation will be truncated,
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Stack handle</td></tr>
+<tr><th scope="row"><code>values</code></th><td>Block of values to copy</td></tr>
+<tr><th scope="row"><code>size</code></th><td>If not set, the number of elements copied from the array will be equal to the blocksize, if set higher than the blocksize, the operation will be truncated,</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

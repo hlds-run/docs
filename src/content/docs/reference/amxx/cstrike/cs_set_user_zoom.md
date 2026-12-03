@@ -36,9 +36,15 @@ native · [cstrike.inc line 789](../../../../source/amxx/cstrike/#L789) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `type` — Zoom type
-- `mode` — If zero (blocking) the client will be forced to use the zoom type set and won't be able to change it until it is reset with CS_RESET_ZOOM, otherwise the user can restore back to normal as usual
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Zoom type</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>If zero (blocking) the client will be forced to use the zoom type set and won't be able to change it until it is reset with CS_RESET_ZOOM, otherwise the user can restore back to normal as usual</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

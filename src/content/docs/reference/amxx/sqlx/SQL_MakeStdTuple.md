@@ -36,7 +36,13 @@ stock · [sqlx.inc line 555](../../../../source/amxx/sqlx/#L555) · [Upstream de
 
 ## Parameters
 
-- `timeout` — Specifies how long connections should wait before giving up. If 0, the value is read from "amx_sql_timeout" cvar.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>timeout</code></th><td>Specifies how long connections should wait before giving up. If 0, the value is read from "amx_sql_timeout" cvar.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [file.inc line 462](../../../../source/amxx/file/#L462) · [Upstream d
 
 ## Parameters
 
-- `filename` — Path to the file
-- `...` — Variable number of format parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>filename</code></th><td>Path to the file</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of format parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ forward · [ns.inc line 46](../../../../source/amxx/ns/#L46) · [Upstream declar
 
 ## Parameters
 
-- `idPlayer` — The player index who triggered the building.
-- `idStructure` — The structure index that was created.
-- `type` — The type of structure that was built (1 for marine, 2 for alien).
-- `impulse` — The impulse command that was issued to build this structure.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idPlayer</code></th><td>The player index who triggered the building.</td></tr>
+<tr><th scope="row"><code>idStructure</code></th><td>The structure index that was created.</td></tr>
+<tr><th scope="row"><code>type</code></th><td>The type of structure that was built (1 for marine, 2 for alien).</td></tr>
+<tr><th scope="row"><code>impulse</code></th><td>The impulse command that was issued to build this structure.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

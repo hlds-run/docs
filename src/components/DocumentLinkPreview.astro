@@ -1,6 +1,12 @@
 <div id="document-link-preview" popover="manual" role="tooltip" data-pagefind-ignore>
   <div class="detail" data-preview-detail></div>
-  <strong data-preview-title></strong>
+  <div class="heading">
+    <strong data-preview-title></strong>
+    <span class="kind" data-preview-kind hidden>
+      <span data-preview-kind-icon aria-hidden="true"></span>
+      <span data-preview-kind-label></span>
+    </span>
+  </div>
   <p data-preview-summary hidden></p>
   <code data-preview-declaration hidden></code>
 </div>
@@ -32,6 +38,20 @@
     color: var(--sl-color-gray-2);
     font-size: var(--sl-text-xs);
   }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.625rem;
+  }
+  .kind:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+  }
   strong {
     color: var(--sl-color-white);
   }
@@ -44,6 +64,7 @@
     border-radius: 0.25rem;
     background: var(--sl-color-bg-sidebar);
     font-size: var(--sl-text-xs);
+    white-space: pre-wrap;
   }
   :is(p, code):not([hidden]) {
     display: -webkit-box;

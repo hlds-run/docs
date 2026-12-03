@@ -36,9 +36,15 @@ native · [cvars.inc line 400](../../../../source/amxx/cvars/#L400) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar to retrieve value from
-- `string` — Buffer to copy cvar value to
-- `maxlen` — Maximum size of the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar to retrieve value from</td></tr>
+<tr><th scope="row"><code>string</code></th><td>Buffer to copy cvar value to</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

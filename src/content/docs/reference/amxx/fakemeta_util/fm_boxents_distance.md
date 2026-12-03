@@ -35,7 +35,13 @@ stock · [fakemeta_util.inc line 610](../../../../source/amxx/fakemeta_util/#L61
 
 ## Parameters
 
-- `boxent1`
-- `boxent2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>boxent1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>boxent2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

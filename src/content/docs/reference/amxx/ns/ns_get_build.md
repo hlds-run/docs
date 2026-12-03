@@ -36,8 +36,14 @@ native · [ns.inc line 165](../../../../source/amxx/ns/#L165) · [Upstream decla
 
 ## Parameters
 
-- `classname`
-- `builtOnly`
-- `Number`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>classname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>builtOnly</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Number</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

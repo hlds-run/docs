@@ -36,9 +36,15 @@ native · [engine.inc line 600](../../../../source/amxx/engine/#L600) · [Upstre
 
 ## Parameters
 
-- `iIndex` — Entity index
-- `iKey` — Entry to write to
-- `iVal` — Value to set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>iKey</code></th><td>Entry to write to</td></tr>
+<tr><th scope="row"><code>iVal</code></th><td>Value to set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,12 +36,18 @@ stock · [engine_stocks.inc line 145](../../../../source/amxx/engine_stocks/#L14
 
 ## Parameters
 
-- `index`
-- `fx`
-- `r`
-- `g`
-- `b`
-- `render`
-- `amount`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>fx</code></th><td>—</td></tr>
+<tr><th scope="row"><code>r</code></th><td>—</td></tr>
+<tr><th scope="row"><code>g</code></th><td>—</td></tr>
+<tr><th scope="row"><code>b</code></th><td>—</td></tr>
+<tr><th scope="row"><code>render</code></th><td>—</td></tr>
+<tr><th scope="row"><code>amount</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,10 +36,16 @@ native · [engine.inc line 1074](../../../../source/amxx/engine/#L1074) · [Upst
 
 ## Parameters
 
-- `id` — Owner entity index to match
-- `model` — Buffer to copy grenade model to
-- `len` — Maximum length of buffer
-- `grenadeid` — Entity index to start searching from
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Owner entity index to match</td></tr>
+<tr><th scope="row"><code>model</code></th><td>Buffer to copy grenade model to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum length of buffer</td></tr>
+<tr><th scope="row"><code>grenadeid</code></th><td>Entity index to start searching from</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

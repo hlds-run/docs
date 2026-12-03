@@ -36,17 +36,19 @@ native · [amxmodx.inc line 1793](../../../../source/amxx/amxmodx/#L1793) · [Up
 
 ## Parameters
 
-- `time` — Time interval to assign
-- `function` — Function to execute
-- `id` — Task id to assign
-- `parameter` — Data to pass through to callback
-- `len` — Size of data
-- `flags` — Optional set of flags:<br />
-  "a" - repeat timer a set amount of times<br />
-  "b" - loop indefinitely until timer is stopped<br />
-  "c" - time interval is treated as absolute time after map start<br />
-  "d" - time interval is treated as absolute time before map change
-- `repeat` — If the "a" flag is set, the task will be repeated this many times
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>time</code></th><td>Time interval to assign</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Function to execute</td></tr>
+<tr><th scope="row"><code>id</code></th><td>Task id to assign</td></tr>
+<tr><th scope="row"><code>parameter</code></th><td>Data to pass through to callback</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Size of data</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Optional set of flags:<br />"a" - repeat timer a set amount of times<br />"b" - loop indefinitely until timer is stopped<br />"c" - time interval is treated as absolute time after map start<br />"d" - time interval is treated as absolute time before map change</td></tr>
+<tr><th scope="row"><code>repeat</code></th><td>If the "a" flag is set, the task will be repeated this many times</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -35,8 +35,14 @@ stock · [fakemeta_stocks.inc line 63](../../../../source/amxx/fakemeta_stocks/#
 
 ## Parameters
 
-- `STARTSEARCHAFTER`
-- `FIELD`
-- `VALUE`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>STARTSEARCHAFTER</code></th><td>—</td></tr>
+<tr><th scope="row"><code>FIELD</code></th><td>—</td></tr>
+<tr><th scope="row"><code>VALUE</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,8 +36,14 @@ native · [cstrike.inc line 967](../../../../source/amxx/cstrike/#L967) · [Upst
 
 ## Parameters
 
-- `index` — C4 entity
-- `value` — New explosion time
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>C4 entity</td></tr>
+<tr><th scope="row"><code>value</code></th><td>New explosion time</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

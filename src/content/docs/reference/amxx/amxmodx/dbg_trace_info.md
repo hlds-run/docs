@@ -36,12 +36,18 @@ native · [amxmodx.inc line 2966](../../../../source/amxx/amxmodx/#L2966) · [Up
 
 ## Parameters
 
-- `trace` — Trace handle
-- `line` — Variable to set line at which plugin failed to
-- `function` — Buffer to copy function to
-- `maxLength1` — Maximum function buffer size
-- `file` — Buffer to copy filename to
-- `maxLength2` — Maximum filename buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>trace</code></th><td>Trace handle</td></tr>
+<tr><th scope="row"><code>line</code></th><td>Variable to set line at which plugin failed to</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Buffer to copy function to</td></tr>
+<tr><th scope="row"><code>maxLength1</code></th><td>Maximum function buffer size</td></tr>
+<tr><th scope="row"><code>file</code></th><td>Buffer to copy filename to</td></tr>
+<tr><th scope="row"><code>maxLength2</code></th><td>Maximum filename buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [datapack.inc line 48](../../../../source/amxx/datapack/#L48) · [Upst
 
 ## Parameters
 
-- `pack` — Datapack handle
-- `cell` — Cell value to pack
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pack</code></th><td>Datapack handle</td></tr>
+<tr><th scope="row"><code>cell</code></th><td>Cell value to pack</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

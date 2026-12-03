@@ -36,9 +36,15 @@ native · [cstrike.inc line 458](../../../../source/amxx/cstrike/#L458) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `tk` — Team kill status
-- `subtract` — Amount of frags to subtract, negative values add frags
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>tk</code></th><td>Team kill status</td></tr>
+<tr><th scope="row"><code>subtract</code></th><td>Amount of frags to subtract, negative values add frags</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

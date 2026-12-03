@@ -36,10 +36,16 @@ native · [file.inc line 489](../../../../source/amxx/file/#L489) · [Upstream d
 
 ## Parameters
 
-- `dirname`
-- `mode` — Permissions (default is o=rx,g=rx,u=rwx).  Note that folders must have the execute bit set on Linux.  On Windows, the mode is ignored.
-- `use_valve_fs` — If true, the Valve file system will be used instead This can be used to create folders in the game's Valve search paths, rather than directly in the gamedir.
-- `valve_path_id` — If use_valve_fs, a search path from gameinfo or NULL_STRING for default In this case, mode is ignored
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>dirname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>Permissions (default is o=rx,g=rx,u=rwx).  Note that folders must have the execute bit set on Linux.  On Windows, the mode is ignored.</td></tr>
+<tr><th scope="row"><code>use_valve_fs</code></th><td>If true, the Valve file system will be used instead This can be used to create folders in the game's Valve search paths, rather than directly in the gamedir.</td></tr>
+<tr><th scope="row"><code>valve_path_id</code></th><td>If use_valve_fs, a search path from gameinfo or NULL_STRING for default In this case, mode is ignored</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [ns.inc line 395](../../../../source/amxx/ns/#L395) · [Upstream decla
 
 ## Parameters
 
-- `idWeapon` — The entity index of the weapon to set.
-- `range` — The maximum range this weapon will have.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idWeapon</code></th><td>The entity index of the weapon to set.</td></tr>
+<tr><th scope="row"><code>range</code></th><td>The maximum range this weapon will have.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

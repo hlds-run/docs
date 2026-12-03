@@ -36,8 +36,14 @@ stock · [amxmisc.inc line 104](../../../../source/amxx/amxmisc/#L104) · [Upstr
 
 ## Parameters
 
-- `id` — Client index
-- `level` — Required admin flags
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>level</code></th><td>Required admin flags</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

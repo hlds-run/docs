@@ -36,8 +36,14 @@ native · [amxmodx.inc line 1330](../../../../source/amxx/amxmodx/#L1330) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `flag` — If nonzero, the death will not affect the client's score
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>flag</code></th><td>If nonzero, the death will not affect the client's score</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

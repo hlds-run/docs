@@ -36,8 +36,14 @@ native · [engine.inc line 289](../../../../source/amxx/engine/#L289) · [Upstre
 
 ## Parameters
 
-- `variable` — Entry to retrieve from
-- `vector` — Array to store vector in
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>variable</code></th><td>Entry to retrieve from</td></tr>
+<tr><th scope="row"><code>vector</code></th><td>Array to store vector in</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

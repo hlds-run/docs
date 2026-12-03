@@ -36,8 +36,14 @@ native · [ns.inc line 456](../../../../source/amxx/ns/#L456) · [Upstream decla
 
 ## Parameters
 
-- `idPlayer` — The player to get the score for.
-- `score` — What to set the player's score as.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idPlayer</code></th><td>The player to get the score for.</td></tr>
+<tr><th scope="row"><code>score</code></th><td>What to set the player's score as.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [reapi_engine.inc line 355](../../../../source/reapi/reapi_engine/#L35
 
 ## Parameters
 
-- `handle` — The handle of the message hook to unregister.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>The handle of the message hook to unregister.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

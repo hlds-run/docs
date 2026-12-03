@@ -36,9 +36,15 @@ native · [core.inc line 131](../../../../source/amxx/core/#L131) · [Upstream d
 
 ## Parameters
 
-- `value` — Value to clamp
-- `min` — Lower bound
-- `max` — Upper bound
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Value to clamp</td></tr>
+<tr><th scope="row"><code>min</code></th><td>Lower bound</td></tr>
+<tr><th scope="row"><code>max</code></th><td>Upper bound</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

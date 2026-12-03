@@ -36,11 +36,17 @@ native · [newmenus.inc line 158](../../../../source/amxx/newmenus/#L158) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `name` — Item text to display.
-- `info` — Item info string for internal information.
-- `paccess` — Access required by the player viewing the menu.
-- `callback` — If set to a valid ID from menu_makecallback(), the callback will be invoked before drawing the item.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Item text to display.</td></tr>
+<tr><th scope="row"><code>info</code></th><td>Item info string for internal information.</td></tr>
+<tr><th scope="row"><code>paccess</code></th><td>Access required by the player viewing the menu.</td></tr>
+<tr><th scope="row"><code>callback</code></th><td>If set to a valid ID from menu_makecallback(), the callback will be invoked before drawing the item.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

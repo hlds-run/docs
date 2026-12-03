@@ -36,10 +36,16 @@ native · [amxmodx.inc line 3372](../../../../source/amxx/amxmodx/#L3372) · [Up
 
 ## Parameters
 
-- `num` — Admin storage index
-- `Property` — Admin property to retrieve
-- `Buffer` — Buffer to copy property information to, if AdminProp_Auth or AdminProp_Password is specified
-- `BufferSize` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num</code></th><td>Admin storage index</td></tr>
+<tr><th scope="row"><code>Property</code></th><td>Admin property to retrieve</td></tr>
+<tr><th scope="row"><code>Buffer</code></th><td>Buffer to copy property information to, if AdminProp_Auth or AdminProp_Password is specified</td></tr>
+<tr><th scope="row"><code>BufferSize</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

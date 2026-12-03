@@ -36,7 +36,13 @@ native · [cstrike.inc line 680](../../../../source/amxx/cstrike/#L680) · [Upst
 
 ## Parameters
 
-- `noknives` — If nonzero enable "no knives" mode, disable otherwise
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>noknives</code></th><td>If nonzero enable "no knives" mode, disable otherwise</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

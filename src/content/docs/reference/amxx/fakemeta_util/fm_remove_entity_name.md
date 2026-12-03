@@ -35,6 +35,12 @@ stock · [fakemeta_util.inc line 318](../../../../source/amxx/fakemeta_util/#L31
 
 ## Parameters
 
-- `classname`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>classname</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

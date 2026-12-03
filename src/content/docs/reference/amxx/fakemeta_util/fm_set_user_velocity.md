@@ -36,7 +36,13 @@ stock · [fakemeta_util.inc line 375](../../../../source/amxx/fakemeta_util/#L37
 
 ## Parameters
 
-- `entity`
-- `vector`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vector</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

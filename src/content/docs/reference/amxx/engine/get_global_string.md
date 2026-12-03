@@ -36,9 +36,15 @@ native · [engine.inc line 275](../../../../source/amxx/engine/#L275) · [Upstre
 
 ## Parameters
 
-- `variable` — Entry to retrieve from
-- `string` — Buffer to copy value to
-- `maxlen` — Maximum size of buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>variable</code></th><td>Entry to retrieve from</td></tr>
+<tr><th scope="row"><code>string</code></th><td>Buffer to copy value to</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

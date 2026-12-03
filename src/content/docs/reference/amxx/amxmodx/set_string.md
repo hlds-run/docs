@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2786](../../../../source/amxx/amxmodx/#L2786) · [Up
 
 ## Parameters
 
-- `param` — Argument to set, starting from 1
-- `dest` — Buffer to copy string from
-- `maxlen` — Maximum size of buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>param</code></th><td>Argument to set, starting from 1</td></tr>
+<tr><th scope="row"><code>dest</code></th><td>Buffer to copy string from</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

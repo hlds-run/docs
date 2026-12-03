@@ -36,9 +36,15 @@ native · [amxmodx.inc line 3297](../../../../source/amxx/amxmodx/#L3297) · [Up
 
 ## Parameters
 
-- `forward_handle` — Forward handle
-- `ret` — Optional variable to store return value in
-- `...` — Variable number of parameters to pass through
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>forward_handle</code></th><td>Forward handle</td></tr>
+<tr><th scope="row"><code>ret</code></th><td>Optional variable to store return value in</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of parameters to pass through</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

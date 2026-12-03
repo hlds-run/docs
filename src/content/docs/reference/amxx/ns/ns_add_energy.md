@@ -36,8 +36,14 @@ native · [ns.inc line 238](../../../../source/amxx/ns/#L238) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player to add the energy to.
-- `amount` — The amount of energy to add to the player.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player to add the energy to.</td></tr>
+<tr><th scope="row"><code>amount</code></th><td>The amount of energy to add to the player.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

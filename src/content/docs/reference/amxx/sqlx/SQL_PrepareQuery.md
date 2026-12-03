@@ -36,9 +36,15 @@ native · [sqlx.inc line 110](../../../../source/amxx/sqlx/#L110) · [Upstream d
 
 ## Parameters
 
-- `db` — Connection handle, returned from SQL_Connect().
-- `fmt` — Query string. Can be formated with format specifiers.
-- `...` — Additional format specifiers used to format the query.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>db</code></th><td>Connection handle, returned from SQL_Connect().</td></tr>
+<tr><th scope="row"><code>fmt</code></th><td>Query string. Can be formated with format specifiers.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Additional format specifiers used to format the query.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

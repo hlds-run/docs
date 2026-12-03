@@ -36,13 +36,16 @@ native · [geoip.inc line 160](../../../../source/amxx/geoip/#L160) · [Upstream
 
 ## Parameters
 
-- `ip` — The IP address to look up.
-- `result` — The result of the geoip look up.
-- `len` — The maximum length of the result buffer.
-- `id` — An optional player's index in order to return the result in the player's language, if supported.<br />
-  -1: the default language, which is english.<br />
-  0: the server language. You can use LANG_SERVER define.<br />
-  &gt;=1: the player's language.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ip</code></th><td>The IP address to look up.</td></tr>
+<tr><th scope="row"><code>result</code></th><td>The result of the geoip look up.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>The maximum length of the result buffer.</td></tr>
+<tr><th scope="row"><code>id</code></th><td>An optional player's index in order to return the result in the player's language, if supported.<br />-1: the default language, which is english.<br />0: the server language. You can use LANG_SERVER define.<br />&gt;=1: the player's language.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

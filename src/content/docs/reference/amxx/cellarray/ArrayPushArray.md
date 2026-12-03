@@ -36,9 +36,15 @@ native · [cellarray.inc line 239](../../../../source/amxx/cellarray/#L239) · [
 
 ## Parameters
 
-- `which` — Array handle
-- `input` — Array to copy to the cellarray
-- `size` — If not set, assumes the buffer size is equal to the cellsize. Otherwise, the specified size is used.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>which</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>input</code></th><td>Array to copy to the cellarray</td></tr>
+<tr><th scope="row"><code>size</code></th><td>If not set, assumes the buffer size is equal to the cellsize. Otherwise, the specified size is used.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

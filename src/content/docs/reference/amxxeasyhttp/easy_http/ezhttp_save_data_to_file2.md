@@ -36,8 +36,14 @@ native · [easy_http.inc line 513](../../../../source/amxxeasyhttp/easy_http/#L5
 
 ## Parameters
 
-- `request_id` — The request identifier.
-- `file_handle` — The file handle to write to. Must be opened via fopen with write permissions.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>The request identifier.</td></tr>
+<tr><th scope="row"><code>file_handle</code></th><td>The file handle to write to. Must be opened via fopen with write permissions.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

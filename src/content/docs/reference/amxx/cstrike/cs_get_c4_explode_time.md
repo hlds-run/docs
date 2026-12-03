@@ -36,7 +36,13 @@ native · [cstrike.inc line 955](../../../../source/amxx/cstrike/#L955) · [Upst
 
 ## Parameters
 
-- `index` — C4 entity
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>C4 entity</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

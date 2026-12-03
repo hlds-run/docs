@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2534](../../../../source/amxx/amxmodx/#L2534) · [Up
 
 ## Parameters
 
-- `VALUE` — Array to push
-- `array_size` — Size of the array
-- `copyback` — If true, any changes made in the called function will be copied back to the calling plugin
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>VALUE</code></th><td>Array to push</td></tr>
+<tr><th scope="row"><code>array_size</code></th><td>Size of the array</td></tr>
+<tr><th scope="row"><code>copyback</code></th><td>If true, any changes made in the called function will be copied back to the calling plugin</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

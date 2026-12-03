@@ -36,8 +36,14 @@ native · [hamsandwich.inc line 113](../../../../source/amxx/hamsandwich/#L113) 
 
 ## Parameters
 
-- `function` — The function to call.
-- `this`
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>function</code></th><td>The function to call.</td></tr>
+<tr><th scope="row"><code>this</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

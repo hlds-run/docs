@@ -36,9 +36,15 @@ native · [amxmodx.inc line 3319](../../../../source/amxx/amxmodx/#L3319) · [Up
 
 ## Parameters
 
-- `array` — Array to modify
-- `value` — Value to set each element to
-- `size` — Size of array
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array to modify</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Value to set each element to</td></tr>
+<tr><th scope="row"><code>size</code></th><td>Size of array</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

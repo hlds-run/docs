@@ -36,7 +36,13 @@ native · [ns.inc line 487](../../../../source/amxx/ns/#L487) · [Upstream decla
 
 ## Parameters
 
-- `idPlayer`
-- `_fov`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idPlayer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_fov</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

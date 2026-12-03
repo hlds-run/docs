@@ -36,8 +36,14 @@ native · [fakemeta.inc line 418](../../../../source/amxx/fakemeta/#L418) · [Up
 
 ## Parameters
 
-- `_forwardType`
-- `registerId`
-- `post`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_forwardType</code></th><td>—</td></tr>
+<tr><th scope="row"><code>registerId</code></th><td>—</td></tr>
+<tr><th scope="row"><code>post</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1291](../../../../source/amxx/amxmodx/#L1291) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `authid` — Buffer to copy auth to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>authid</code></th><td>Buffer to copy auth to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

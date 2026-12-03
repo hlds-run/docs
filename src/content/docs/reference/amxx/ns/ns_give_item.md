@@ -36,8 +36,14 @@ native · [ns.inc line 496](../../../../source/amxx/ns/#L496) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player to give the item to.
-- `class` — The map-classname of the entity to give to the player.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player to give the item to.</td></tr>
+<tr><th scope="row"><code>class</code></th><td>The map-classname of the entity to give to the player.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

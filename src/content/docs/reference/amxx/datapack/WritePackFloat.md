@@ -36,8 +36,14 @@ native · [datapack.inc line 59](../../../../source/amxx/datapack/#L59) · [Upst
 
 ## Parameters
 
-- `pack` — Datapack handle
-- `val` — Float value to pack
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pack</code></th><td>Datapack handle</td></tr>
+<tr><th scope="row"><code>val</code></th><td>Float value to pack</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

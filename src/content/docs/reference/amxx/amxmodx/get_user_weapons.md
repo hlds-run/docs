@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1255](../../../../source/amxx/amxmodx/#L1255) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `weapons` — Array to store weapon indexes in
-- `num` — Variable to store number of weapons in the inventory to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>weapons</code></th><td>Array to store weapon indexes in</td></tr>
+<tr><th scope="row"><code>num</code></th><td>Variable to store number of weapons in the inventory to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

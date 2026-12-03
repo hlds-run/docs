@@ -35,9 +35,15 @@ native · [tsfun.inc line 80](../../../../source/amxx/tsfun/#L80) · [Upstream d
 
 ## Parameters
 
-- `index`
-- `weapon`
-- `clips`
-- `extra`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>weapon</code></th><td>—</td></tr>
+<tr><th scope="row"><code>clips</code></th><td>—</td></tr>
+<tr><th scope="row"><code>extra</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

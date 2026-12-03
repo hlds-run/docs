@@ -36,9 +36,15 @@ forward · [ns.inc line 517](../../../../source/amxx/ns/#L517) · [Upstream decl
 
 ## Parameters
 
-- `id` — The id of the client.
-- `newteam` — The team number of the new team.
-- `oldteam` — The team number of the old team.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The id of the client.</td></tr>
+<tr><th scope="row"><code>newteam</code></th><td>The team number of the new team.</td></tr>
+<tr><th scope="row"><code>oldteam</code></th><td>The team number of the old team.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

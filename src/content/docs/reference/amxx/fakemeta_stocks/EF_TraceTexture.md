@@ -35,8 +35,14 @@ stock · [fakemeta_stocks.inc line 133](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `TEXTURE_ENTITY`
-- `V1`
-- `V2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>TEXTURE_ENTITY</code></th><td>—</td></tr>
+<tr><th scope="row"><code>V1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>V2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,8 +36,14 @@ native · [cstrike.inc line 898](../../../../source/amxx/cstrike/#L898) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `value` — New amount of hostages killed
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>value</code></th><td>New amount of hostages killed</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

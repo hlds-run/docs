@@ -36,7 +36,13 @@ forward · [engine.inc line 1328](../../../../source/amxx/engine/#L1328) · [Ups
 
 ## Parameters
 
-- `entid` — Entity index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entid</code></th><td>Entity index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

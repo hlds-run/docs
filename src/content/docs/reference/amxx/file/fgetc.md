@@ -36,7 +36,13 @@ native · [file.inc line 423](../../../../source/amxx/file/#L423) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

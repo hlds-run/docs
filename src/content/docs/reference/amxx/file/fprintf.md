@@ -36,9 +36,15 @@ native · [file.inc line 394](../../../../source/amxx/file/#L394) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file
-- `fmt`
-- `...` — Variable number of format parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file</td></tr>
+<tr><th scope="row"><code>fmt</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of format parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1194](../../../../source/amxx/amxmodx/#L1194) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `team` — Buffer to copy team name to
-- `len` — Maximum size of buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>team</code></th><td>Buffer to copy team name to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum size of buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

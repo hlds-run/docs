@@ -36,11 +36,17 @@ stock · [string_stocks.inc line 110](../../../../source/amxx/string_stocks/#L11
 
 ## Parameters
 
-- `text` — Source input string.
-- `left` — Buffer to store string left part.
-- `leftlen` — Maximum length of the string part buffer.
-- `right` — Buffer to store string right part.
-- `rightlen` — Maximum length of the string part buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>Source input string.</td></tr>
+<tr><th scope="row"><code>left</code></th><td>Buffer to store string left part.</td></tr>
+<tr><th scope="row"><code>leftlen</code></th><td>Maximum length of the string part buffer.</td></tr>
+<tr><th scope="row"><code>right</code></th><td>Buffer to store string right part.</td></tr>
+<tr><th scope="row"><code>rightlen</code></th><td>Maximum length of the string part buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

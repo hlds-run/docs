@@ -36,8 +36,14 @@ native · [messages.inc line 422](../../../../source/amxx/messages/#L422) · [Up
 
 ## Parameters
 
-- `iMessage` — Message id
-- `iMessageFlags` — BLOCK_* constant
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iMessage</code></th><td>Message id</td></tr>
+<tr><th scope="row"><code>iMessageFlags</code></th><td>BLOCK_* constant</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

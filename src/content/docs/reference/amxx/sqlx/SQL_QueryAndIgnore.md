@@ -36,9 +36,15 @@ stock · [sqlx.inc line 525](../../../../source/amxx/sqlx/#L525) · [Upstream de
 
 ## Parameters
 
-- `db` — A connection handle returned from SQL_Connect().
-- `queryfmt` — The query string that can be formated with format specifiers.
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>db</code></th><td>A connection handle returned from SQL_Connect().</td></tr>
+<tr><th scope="row"><code>queryfmt</code></th><td>The query string that can be formated with format specifiers.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

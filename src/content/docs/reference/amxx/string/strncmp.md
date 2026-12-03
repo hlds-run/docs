@@ -36,10 +36,16 @@ native · [string.inc line 732](../../../../source/amxx/string/#L732) · [Upstre
 
 ## Parameters
 
-- `string1` — First string (left).
-- `string2` — Second string (right).
-- `num` — Number of characters to compare.
-- `ignorecase` — If true, comparison is case insensitive. If false (default), comparison is case sensitive.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string1</code></th><td>First string (left).</td></tr>
+<tr><th scope="row"><code>string2</code></th><td>Second string (right).</td></tr>
+<tr><th scope="row"><code>num</code></th><td>Number of characters to compare.</td></tr>
+<tr><th scope="row"><code>ignorecase</code></th><td>If true, comparison is case insensitive. If false (default), comparison is case sensitive.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

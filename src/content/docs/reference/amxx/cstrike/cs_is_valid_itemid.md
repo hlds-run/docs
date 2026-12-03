@@ -36,8 +36,14 @@ stock · [cstrike.inc line 1225](../../../../source/amxx/cstrike/#L1225) · [Ups
 
 ## Parameters
 
-- `id` — Item id (CSI_* constants)
-- `weapon_only` — If true, only the real weapon ids will be checked, including shield as well
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Item id (CSI_* constants)</td></tr>
+<tr><th scope="row"><code>weapon_only</code></th><td>If true, only the real weapon ids will be checked, including shield as well</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

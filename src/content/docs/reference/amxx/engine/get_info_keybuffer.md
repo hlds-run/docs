@@ -36,9 +36,15 @@ native · [engine.inc line 221](../../../../source/amxx/engine/#L221) · [Upstre
 
 ## Parameters
 
-- `id` — Server/client index
-- `buffer` — Buffer to copy keybuffer to
-- `length` — Maximum size of buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Server/client index</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy keybuffer to</td></tr>
+<tr><th scope="row"><code>length</code></th><td>Maximum size of buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

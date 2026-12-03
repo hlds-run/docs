@@ -40,8 +40,14 @@ native · [amxmodx.inc line 2595](../../../../source/amxx/amxmodx/#L2595) · [Up
 
 ## Parameters
 
-- `file` — Path to file to calculate keysum of
-- `md5buffer` — Buffer to copy the MD5 hash to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Path to file to calculate keysum of</td></tr>
+<tr><th scope="row"><code>md5buffer</code></th><td>Buffer to copy the MD5 hash to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

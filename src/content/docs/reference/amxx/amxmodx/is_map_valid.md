@@ -36,7 +36,13 @@ native · [amxmodx.inc line 908](../../../../source/amxx/amxmodx/#L908) · [Upst
 
 ## Parameters
 
-- `mapname` — Name of the map
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>mapname</code></th><td>Name of the map</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

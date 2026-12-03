@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2742](../../../../source/amxx/amxmodx/#L2742) · [Up
 
 ## Parameters
 
-- `error` — Error number
-- `fmt` — Formatting rules
-- `...` — Variable number of formatting parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>error</code></th><td>Error number</td></tr>
+<tr><th scope="row"><code>fmt</code></th><td>Formatting rules</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of formatting parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [messages.inc line 461](../../../../source/amxx/messages/#L461) · [Up
 
 ## Parameters
 
-- `iMsgId` — Message id
-- `szFunction` — Function that will be called
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iMsgId</code></th><td>Message id</td></tr>
+<tr><th scope="row"><code>szFunction</code></th><td>Function that will be called</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

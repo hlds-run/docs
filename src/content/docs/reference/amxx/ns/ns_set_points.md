@@ -36,8 +36,14 @@ native · [ns.inc line 348](../../../../source/amxx/ns/#L348) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player to set this on.
-- `points` — The amount to set this to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player to set this on.</td></tr>
+<tr><th scope="row"><code>points</code></th><td>The amount to set this to.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

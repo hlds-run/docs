@@ -36,7 +36,13 @@ native · [cstrike.inc line 1136](../../../../source/amxx/cstrike/#L1136) · [Up
 
 ## Parameters
 
-- `playerIndex` — Player index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>playerIndex</code></th><td>Player index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

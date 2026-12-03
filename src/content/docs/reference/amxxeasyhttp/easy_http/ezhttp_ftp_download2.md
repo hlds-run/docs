@@ -42,12 +42,17 @@ native · [easy_http.inc line 715](../../../../source/amxxeasyhttp/easy_http/#L7
 
 ## Parameters
 
-- `uri` — The URI to download from. Supports wildcard matching in the remote file name, for example ftp://user:password@127.0.0.1/demos/hltv_demo_*.dem
-- `local_file` — The local file to save to. If the URI uses wildcard matching or this argument points to a directory, downloaded files keep their remote names.
-- `on_complete` — The function to call when the download is complete.<br />
-  Signature: public on_complete(EzHttpRequest:request_id)
-- `security` — Member of EzHttpFtpSecurity. The security strategy use for the FTP connection. Passing any other value raises a native error.
-- `options_id` — The options to use for the request.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>uri</code></th><td>The URI to download from. Supports wildcard matching in the remote file name, for example ftp://user:password@127.0.0.1/demos/hltv_demo_*.dem</td></tr>
+<tr><th scope="row"><code>local_file</code></th><td>The local file to save to. If the URI uses wildcard matching or this argument points to a directory, downloaded files keep their remote names.</td></tr>
+<tr><th scope="row"><code>on_complete</code></th><td>The function to call when the download is complete.<br />Signature: public on_complete(EzHttpRequest:request_id)</td></tr>
+<tr><th scope="row"><code>security</code></th><td>Member of EzHttpFtpSecurity. The security strategy use for the FTP connection. Passing any other value raises a native error.</td></tr>
+<tr><th scope="row"><code>options_id</code></th><td>The options to use for the request.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

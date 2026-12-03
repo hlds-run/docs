@@ -36,8 +36,14 @@ stock · [amxmisc.inc line 789](../../../../source/amxx/amxmisc/#L789) · [Upstr
 
 ## Parameters
 
-- `id` — Client index
-- `flags` — Flag string
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Flag string</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

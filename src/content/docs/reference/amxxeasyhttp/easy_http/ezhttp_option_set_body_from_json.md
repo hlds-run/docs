@@ -36,9 +36,15 @@ native · [easy_http.inc line 134](../../../../source/amxxeasyhttp/easy_http/#L1
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `json` — EzJSON handle.
-- `pretty` — True to format pretty JSON string, false to not.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>json</code></th><td>EzJSON handle.</td></tr>
+<tr><th scope="row"><code>pretty</code></th><td>True to format pretty JSON string, false to not.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

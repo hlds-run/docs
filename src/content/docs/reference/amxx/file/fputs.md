@@ -36,9 +36,15 @@ native · [file.inc line 383](../../../../source/amxx/file/#L383) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file
-- `text` — String to write
-- `null_term` — True to append NULL terminator, false otherwise
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file</td></tr>
+<tr><th scope="row"><code>text</code></th><td>String to write</td></tr>
+<tr><th scope="row"><code>null_term</code></th><td>True to append NULL terminator, false otherwise</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -40,7 +40,13 @@ native · [sockets.inc line 151](../../../../source/amxx/sockets/#L151) · [Upst
 
 ## Parameters
 
-- `_socket`
-- `_timeout`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_socket</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_timeout</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

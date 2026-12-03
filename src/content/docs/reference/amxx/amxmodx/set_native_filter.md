@@ -36,7 +36,13 @@ native · [amxmodx.inc line 3011](../../../../source/amxx/amxmodx/#L3011) · [Up
 
 ## Parameters
 
-- `handler` — Function name to call
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handler</code></th><td>Function name to call</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

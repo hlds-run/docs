@@ -35,7 +35,13 @@ stock · [xs.inc line 100](../../../../source/amxx/xs/#L100) · [Upstream declar
 
 ## Parameters
 
-- `logtype`
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>logtype</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

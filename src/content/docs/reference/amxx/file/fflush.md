@@ -36,7 +36,13 @@ native · [file.inc line 452](../../../../source/amxx/file/#L452) · [Upstream d
 
 ## Parameters
 
-- `file` — File handle, or 0 for all open streams
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>File handle, or 0 for all open streams</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

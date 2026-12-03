@@ -36,9 +36,15 @@ native · [engine.inc line 1207](../../../../source/amxx/engine/#L1207) · [Upst
 
 ## Parameters
 
-- `_string` — String table index
-- `_returnString` — Buffer to copy string to
-- `_len` — Maximum size of buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_string</code></th><td>String table index</td></tr>
+<tr><th scope="row"><code>_returnString</code></th><td>Buffer to copy string to</td></tr>
+<tr><th scope="row"><code>_len</code></th><td>Maximum size of buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

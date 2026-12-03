@@ -36,8 +36,14 @@ forward · [dodx.inc line 76](../../../../source/amxx/dodx/#L76) · [Upstream de
 
 ## Parameters
 
-- `id`
-- `wpnew`
-- `wpnold`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wpnew</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wpnold</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

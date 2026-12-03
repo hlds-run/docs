@@ -35,7 +35,13 @@ native · [tsfun.inc line 198](../../../../source/amxx/tsfun/#L198) · [Upstream
 
 ## Parameters
 
-- `id`
-- `PWUP_TYPE`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>PWUP_TYPE</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

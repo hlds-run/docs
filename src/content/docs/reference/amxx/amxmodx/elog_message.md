@@ -36,8 +36,14 @@ native · [amxmodx.inc line 1368](../../../../source/amxx/amxmodx/#L1368) · [Up
 
 ## Parameters
 
-- `message`
-- `...` — Variable number of formatting parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>message</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of formatting parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

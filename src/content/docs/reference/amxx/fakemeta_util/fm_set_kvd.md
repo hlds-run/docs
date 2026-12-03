@@ -35,9 +35,15 @@ stock · [fakemeta_util.inc line 533](../../../../source/amxx/fakemeta_util/#L53
 
 ## Parameters
 
-- `entity`
-- `key`
-- `value`
-- `classname`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>key</code></th><td>—</td></tr>
+<tr><th scope="row"><code>value</code></th><td>—</td></tr>
+<tr><th scope="row"><code>classname</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

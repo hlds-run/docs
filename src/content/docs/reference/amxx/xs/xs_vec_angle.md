@@ -36,8 +36,14 @@ stock · [xs.inc line 745](../../../../source/amxx/xs/#L745) · [Upstream declar
 
 ## Parameters
 
-- `vec1` — The first vector.
-- `vec2` — The second vector.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec1</code></th><td>The first vector.</td></tr>
+<tr><th scope="row"><code>vec2</code></th><td>The second vector.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

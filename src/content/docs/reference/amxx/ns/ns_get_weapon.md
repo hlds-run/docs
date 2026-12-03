@@ -35,8 +35,14 @@ native · [ns.inc line 580](../../../../source/amxx/ns/#L580) · [Upstream decla
 
 ## Parameters
 
-- `idPlayer`
-- `weaponid`
-- `weapontype`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idPlayer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>weaponid</code></th><td>—</td></tr>
+<tr><th scope="row"><code>weapontype</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

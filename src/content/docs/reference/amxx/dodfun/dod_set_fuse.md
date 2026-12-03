@@ -36,9 +36,15 @@ native · [dodfun.inc line 38](../../../../source/amxx/dodfun/#L38) · [Upstream
 
 ## Parameters
 
-- `index`
-- `set`
-- `newFuse`
-- `Type`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>set</code></th><td>—</td></tr>
+<tr><th scope="row"><code>newFuse</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Type</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,10 +36,16 @@ forward · [dodx.inc line 45](../../../../source/amxx/dodx/#L45) · [Upstream de
 
 ## Parameters
 
-- `killer`
-- `victim`
-- `wpnindex`
-- `hitplace`
-- `TK`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>killer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>victim</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wpnindex</code></th><td>—</td></tr>
+<tr><th scope="row"><code>hitplace</code></th><td>—</td></tr>
+<tr><th scope="row"><code>TK</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

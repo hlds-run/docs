@@ -36,7 +36,13 @@ native · [regex.inc line 208](../../../../source/amxx/regex/#L208) · [Upstream
 
 ## Parameters
 
-- `id` — The regex handle to free.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The regex handle to free.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

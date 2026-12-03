@@ -36,10 +36,16 @@ native · [messages.inc line 267](../../../../source/amxx/messages/#L267) · [Up
 
 ## Parameters
 
-- `dest` — Destination type (see MSG_* constants in messages_const.inc)
-- `msg_type` — Message id
-- `origin` — Message origin
-- `player` — Client index receiving the message or 0 for all clients
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>dest</code></th><td>Destination type (see MSG_* constants in messages_const.inc)</td></tr>
+<tr><th scope="row"><code>msg_type</code></th><td>Message id</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>Message origin</td></tr>
+<tr><th scope="row"><code>player</code></th><td>Client index receiving the message or 0 for all clients</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

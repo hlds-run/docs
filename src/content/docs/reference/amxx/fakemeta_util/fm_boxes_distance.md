@@ -35,9 +35,15 @@ stock · [fakemeta_util.inc line 587](../../../../source/amxx/fakemeta_util/#L58
 
 ## Parameters
 
-- `mins1`
-- `maxs1`
-- `mins2`
-- `maxs2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>mins1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>maxs1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>mins2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>maxs2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

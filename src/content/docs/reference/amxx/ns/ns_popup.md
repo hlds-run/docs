@@ -36,9 +36,15 @@ native · [ns.inc line 85](../../../../source/amxx/ns/#L85) · [Upstream declara
 
 ## Parameters
 
-- `target` — The client to receive the message.  Set to 0 to send to everybody.
-- `szMsg` — The message to send, 180 characters max.
-- `ah` — Whether to only display the message on clients who have the cvar "cl_autohelp" set to 1.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>target</code></th><td>The client to receive the message.  Set to 0 to send to everybody.</td></tr>
+<tr><th scope="row"><code>szMsg</code></th><td>The message to send, 180 characters max.</td></tr>
+<tr><th scope="row"><code>ah</code></th><td>Whether to only display the message on clients who have the cvar "cl_autohelp" set to 1.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

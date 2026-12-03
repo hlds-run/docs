@@ -36,9 +36,15 @@ native · [cstrike.inc line 246](../../../../source/amxx/cstrike/#L246) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `model` — Model name
-- `update_index` — If true, the modelindex is updated as well
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>model</code></th><td>Model name</td></tr>
+<tr><th scope="row"><code>update_index</code></th><td>If true, the modelindex is updated as well</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

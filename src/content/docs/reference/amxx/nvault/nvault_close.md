@@ -36,7 +36,13 @@ native · [nvault.inc line 128](../../../../source/amxx/nvault/#L128) · [Upstre
 
 ## Parameters
 
-- `vault` — A vault handle returned from nvault_open()
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vault</code></th><td>A vault handle returned from nvault_open()</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

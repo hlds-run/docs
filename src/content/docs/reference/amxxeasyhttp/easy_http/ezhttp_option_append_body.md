@@ -36,8 +36,14 @@ native · [easy_http.inc line 144](../../../../source/amxxeasyhttp/easy_http/#L1
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `body` — The body to append.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>body</code></th><td>The body to append.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

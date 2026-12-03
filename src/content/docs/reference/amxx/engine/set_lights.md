@@ -36,7 +36,13 @@ native · [engine.inc line 1098](../../../../source/amxx/engine/#L1098) · [Upst
 
 ## Parameters
 
-- `Lighting` — Map lighting level (described by a character a-z), #OFF to reset
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Lighting</code></th><td>Map lighting level (described by a character a-z), #OFF to reset</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

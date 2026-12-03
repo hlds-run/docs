@@ -40,8 +40,14 @@ native · [amxmodx.inc line 2583](../../../../source/amxx/amxmodx/#L2583) · [Up
 
 ## Parameters
 
-- `szString` — String to calculate keysum of
-- `md5buffer` — Buffer to copy the MD5 hash to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>szString</code></th><td>String to calculate keysum of</td></tr>
+<tr><th scope="row"><code>md5buffer</code></th><td>Buffer to copy the MD5 hash to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

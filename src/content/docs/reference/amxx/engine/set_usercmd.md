@@ -36,11 +36,14 @@ native · [engine.inc line 1196](../../../../source/amxx/engine/#L1196) · [Upst
 
 ## Parameters
 
-- `type` — Entry to write to
-- `...` — Depending on the entry type a different additional parameter should be provided:<br />
-  int      - Second parameter should be an integer variable<br />
-  float    - Second parameter should be a float variable<br />
-  vector   - Second parameter should be a Float:array[3]
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>type</code></th><td>Entry to write to</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Depending on the entry type a different additional parameter should be provided:<br />int      - Second parameter should be an integer variable<br />float    - Second parameter should be a float variable<br />vector   - Second parameter should be a Float:array[3]</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

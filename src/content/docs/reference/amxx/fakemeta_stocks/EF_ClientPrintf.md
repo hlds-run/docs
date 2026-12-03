@@ -35,8 +35,14 @@ stock · [fakemeta_stocks.inc line 277](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `ENTITY`
-- `printType`
-- `MESSAGE`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ENTITY</code></th><td>—</td></tr>
+<tr><th scope="row"><code>printType</code></th><td>—</td></tr>
+<tr><th scope="row"><code>MESSAGE</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

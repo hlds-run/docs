@@ -35,9 +35,15 @@ function · [CSPlayer.h line 87](../../../../source/regamedll/CSPlayer/#L87) · 
 
 ## Parameters
 
-- `cmd`
-- `arg1`
-- `arg2`
-- `arg3`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cmd</code></th><td>—</td></tr>
+<tr><th scope="row"><code>arg1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>arg2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>arg3</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

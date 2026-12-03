@@ -36,7 +36,13 @@ stock · [cstrike.inc line 1161](../../../../source/amxx/cstrike/#L1161) · [Ups
 
 ## Parameters
 
-- `weapon_id` — Weapon id (CSI_* constants)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>weapon_id</code></th><td>Weapon id (CSI_* constants)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [easy_http.inc line 67](../../../../source/amxxeasyhttp/easy_http/#L67
 
 ## Parameters
 
-- `auto_destroy` — When true, the handle is released automatically after it becomes idle. Set to false when you want to keep reusing the same handle across multiple request lifecycles and destroy it manually later.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>auto_destroy</code></th><td>When true, the handle is released automatically after it becomes idle. Set to false when you want to keep reusing the same handle across multiple request lifecycles and destroy it manually later.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

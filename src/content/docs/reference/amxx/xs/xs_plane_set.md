@@ -36,11 +36,17 @@ stock · [xs.inc line 816](../../../../source/amxx/xs/#L816) · [Upstream declar
 
 ## Parameters
 
-- `plane` — The plane to set the values to. It's a 4D vector.
-- `a` — The first component of a plane to be set.
-- `b` — The second component of a plane to be set.
-- `c` — The third component of a plane to be set.
-- `d` — The fouth component of a plane to be set.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plane</code></th><td>The plane to set the values to. It's a 4D vector.</td></tr>
+<tr><th scope="row"><code>a</code></th><td>The first component of a plane to be set.</td></tr>
+<tr><th scope="row"><code>b</code></th><td>The second component of a plane to be set.</td></tr>
+<tr><th scope="row"><code>c</code></th><td>The third component of a plane to be set.</td></tr>
+<tr><th scope="row"><code>d</code></th><td>The fouth component of a plane to be set.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [amxmodx.inc line 3236](../../../../source/amxx/amxmodx/#L3236) · [Up
 
 ## Parameters
 
-- `addr` — Variable address
-- `val` — Value to set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>addr</code></th><td>Variable address</td></tr>
+<tr><th scope="row"><code>val</code></th><td>Value to set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [string.inc line 641](../../../../source/amxx/string/#L641) · [Upstre
 
 ## Parameters
 
-- `ch` — Character to test.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ch</code></th><td>Character to test.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

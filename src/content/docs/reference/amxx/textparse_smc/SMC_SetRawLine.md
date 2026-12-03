@@ -36,8 +36,14 @@ native · [textparse_smc.inc line 247](../../../../source/amxx/textparse_smc/#L2
 
 ## Parameters
 
-- `handle` — Handle to an SMC Parse structure.
-- `func` — A RawLine callback.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Handle to an SMC Parse structure.</td></tr>
+<tr><th scope="row"><code>func</code></th><td>A RawLine callback.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

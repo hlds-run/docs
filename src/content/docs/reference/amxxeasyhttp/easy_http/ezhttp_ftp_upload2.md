@@ -42,12 +42,17 @@ native · [easy_http.inc line 664](../../../../source/amxxeasyhttp/easy_http/#L6
 
 ## Parameters
 
-- `uri` — The URI to upload to.
-- `local_file` — The local file to upload.
-- `on_complete` — The function to call when the upload is complete.<br />
-  Signature: public on_complete(EzHttpRequest:request_id)
-- `security` — Member of EzHttpFtpSecurity. The security strategy use for the FTP connection. Passing any other value raises a native error.
-- `options_id` — The options to use for the request.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>uri</code></th><td>The URI to upload to.</td></tr>
+<tr><th scope="row"><code>local_file</code></th><td>The local file to upload.</td></tr>
+<tr><th scope="row"><code>on_complete</code></th><td>The function to call when the upload is complete.<br />Signature: public on_complete(EzHttpRequest:request_id)</td></tr>
+<tr><th scope="row"><code>security</code></th><td>Member of EzHttpFtpSecurity. The security strategy use for the FTP connection. Passing any other value raises a native error.</td></tr>
+<tr><th scope="row"><code>options_id</code></th><td>The options to use for the request.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

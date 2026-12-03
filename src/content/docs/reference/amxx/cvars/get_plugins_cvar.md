@@ -36,14 +36,20 @@ native · [cvars.inc line 520](../../../../source/amxx/cvars/#L520) · [Upstream
 
 ## Parameters
 
-- `num` — Index to retrieve
-- `name` — Buffer to copy cvar name to
-- `namelen` — Maximum buffer size
-- `flags` — Variable to store cvar flags to
-- `plugin_id` — Variable to store id of the registering plugin to
-- `pcvar_handle` — Variable to store cvar pointer to
-- `description` — Variable to store cvar description to
-- `desc_len` — Maximum length of string buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num</code></th><td>Index to retrieve</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to copy cvar name to</td></tr>
+<tr><th scope="row"><code>namelen</code></th><td>Maximum buffer size</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Variable to store cvar flags to</td></tr>
+<tr><th scope="row"><code>plugin_id</code></th><td>Variable to store id of the registering plugin to</td></tr>
+<tr><th scope="row"><code>pcvar_handle</code></th><td>Variable to store cvar pointer to</td></tr>
+<tr><th scope="row"><code>description</code></th><td>Variable to store cvar description to</td></tr>
+<tr><th scope="row"><code>desc_len</code></th><td>Maximum length of string buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

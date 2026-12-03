@@ -36,11 +36,17 @@ native · [amxmodx.inc line 1951](../../../../source/amxx/amxmodx/#L1951) · [Up
 
 ## Parameters
 
-- `server_cmd`
-- `function` — Callback function
-- `flags` — Admin privilege flags required
-- `info` — Command description
-- `info_ml` — If true, the parameter "info" will be looked up as multilingual key
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>server_cmd</code></th><td>—</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Callback function</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Admin privilege flags required</td></tr>
+<tr><th scope="row"><code>info</code></th><td>Command description</td></tr>
+<tr><th scope="row"><code>info_ml</code></th><td>If true, the parameter "info" will be looked up as multilingual key</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

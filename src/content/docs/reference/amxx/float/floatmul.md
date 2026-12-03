@@ -36,7 +36,13 @@ native · [float.inc line 264](../../../../source/amxx/float/#L264) · [Upstream
 
 ## Parameters
 
-- `oper1`
-- `oper2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>oper1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>oper2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

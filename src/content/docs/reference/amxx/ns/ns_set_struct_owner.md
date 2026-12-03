@@ -36,7 +36,13 @@ native · [ns.inc line 478](../../../../source/amxx/ns/#L478) · [Upstream decla
 
 ## Parameters
 
-- `idStructure`
-- `indexOwner`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idStructure</code></th><td>—</td></tr>
+<tr><th scope="row"><code>indexOwner</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

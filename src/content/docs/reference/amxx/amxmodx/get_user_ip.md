@@ -36,10 +36,16 @@ native · [amxmodx.inc line 1121](../../../../source/amxx/amxmodx/#L1121) · [Up
 
 ## Parameters
 
-- `index` — Client index, use 0 to retrieve the server IP
-- `ip` — Buffer to copy IP to
-- `len` — Maximum buffer size
-- `without_port` — Remove the port from the IP if nonzero
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index, use 0 to retrieve the server IP</td></tr>
+<tr><th scope="row"><code>ip</code></th><td>Buffer to copy IP to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+<tr><th scope="row"><code>without_port</code></th><td>Remove the port from the IP if nonzero</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

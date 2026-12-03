@@ -36,7 +36,13 @@ native · [sqlx.inc line 392](../../../../source/amxx/sqlx/#L392) · [Upstream d
 
 ## Parameters
 
-- `driver` — The name of a driver to use.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>driver</code></th><td>The name of a driver to use.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [fakemeta.inc line 492](../../../../source/amxx/fakemeta/#L492) · [Up
 
 ## Parameters
 
-- `kvd_handle` — KeyValueData handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>kvd_handle</code></th><td>KeyValueData handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [ns.inc line 75](../../../../source/amxx/ns/#L75) · [Upstream declara
 
 ## Parameters
 
-- `id` — Player id.
-- `buff` — Buffer to store team name in.
-- `len` — Buffer length.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Player id.</td></tr>
+<tr><th scope="row"><code>buff</code></th><td>Buffer to store team name in.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Buffer length.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

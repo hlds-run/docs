@@ -36,8 +36,14 @@ stock · [float.inc line 373](../../../../source/amxx/float/#L373) · [Upstream 
 
 ## Parameters
 
-- `ValueA` — The first value
-- `ValueB` — The second value
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ValueA</code></th><td>The first value</td></tr>
+<tr><th scope="row"><code>ValueB</code></th><td>The second value</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

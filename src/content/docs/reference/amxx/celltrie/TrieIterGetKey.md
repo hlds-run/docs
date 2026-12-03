@@ -36,9 +36,15 @@ native · [celltrie.inc line 341](../../../../source/amxx/celltrie/#L341) · [Up
 
 ## Parameters
 
-- `handle` — Iterator handle.
-- `key` — Buffer to store the current key in.
-- `outputsize` — Maximum size of string buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Iterator handle.</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Buffer to store the current key in.</td></tr>
+<tr><th scope="row"><code>outputsize</code></th><td>Maximum size of string buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

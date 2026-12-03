@@ -36,9 +36,15 @@ native · [string.inc line 685](../../../../source/amxx/string/#L685) · [Upstre
 
 ## Parameters
 
-- `dest` — String to append to.
-- `source` — Source string to concatenate.
-- `maxlength` — Maximum length of entire buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>dest</code></th><td>String to append to.</td></tr>
+<tr><th scope="row"><code>source</code></th><td>Source string to concatenate.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum length of entire buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

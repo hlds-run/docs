@@ -35,10 +35,16 @@ native · [geoip.inc line 218](../../../../source/amxx/geoip/#L218) · [Upstream
 
 ## Parameters
 
-- `lat1`
-- `lon1`
-- `lat2`
-- `lon2`
-- `system`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>lat1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lon1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lat2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lon2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>system</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,9 +36,15 @@ native · [cstrike.inc line 1152](../../../../source/amxx/cstrike/#L1152) · [Up
 
 ## Parameters
 
-- `playerIndex` — Player index
-- `clip` — Optional variable to store clip ammo to
-- `ammo` — Optional variable to store backpack ammo to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>playerIndex</code></th><td>Player index</td></tr>
+<tr><th scope="row"><code>clip</code></th><td>Optional variable to store clip ammo to</td></tr>
+<tr><th scope="row"><code>ammo</code></th><td>Optional variable to store backpack ammo to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

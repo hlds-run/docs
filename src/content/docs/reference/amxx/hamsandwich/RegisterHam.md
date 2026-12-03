@@ -36,11 +36,17 @@ native · [hamsandwich.inc line 47](../../../../source/amxx/hamsandwich/#L47) ·
 
 ## Parameters
 
-- `function` — The function to hook.
-- `EntityClass` — The entity classname to hook.
-- `Callback`
-- `Post`
-- `specialbot` — Whether or not to enable support for bot without "player" classname.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>function</code></th><td>The function to hook.</td></tr>
+<tr><th scope="row"><code>EntityClass</code></th><td>The entity classname to hook.</td></tr>
+<tr><th scope="row"><code>Callback</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Post</code></th><td>—</td></tr>
+<tr><th scope="row"><code>specialbot</code></th><td>Whether or not to enable support for bot without "player" classname.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

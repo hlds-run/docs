@@ -36,8 +36,14 @@ stock · [xs.inc line 730](../../../../source/amxx/xs/#L730) · [Upstream declar
 
 ## Parameters
 
-- `vecIn` — The vector to copy.
-- `vecOut` — The output vector where to copy the input vector.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vecIn</code></th><td>The vector to copy.</td></tr>
+<tr><th scope="row"><code>vecOut</code></th><td>The output vector where to copy the input vector.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

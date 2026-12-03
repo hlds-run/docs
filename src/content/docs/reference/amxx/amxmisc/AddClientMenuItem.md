@@ -36,10 +36,16 @@ stock · [amxmisc.inc line 671](../../../../source/amxx/amxmisc/#L671) · [Upstr
 
 ## Parameters
 
-- `MENU_TEXT` — Item text that will be displayed in the menu
-- `MENU_CMD` — Command that will be executed on the client
-- `MENU_ACCESS` — Admin access required for menu command
-- `MENU_PLUGIN` — Case-insensitive name or filename of plugin providing the menu command
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>MENU_TEXT</code></th><td>Item text that will be displayed in the menu</td></tr>
+<tr><th scope="row"><code>MENU_CMD</code></th><td>Command that will be executed on the client</td></tr>
+<tr><th scope="row"><code>MENU_ACCESS</code></th><td>Admin access required for menu command</td></tr>
+<tr><th scope="row"><code>MENU_PLUGIN</code></th><td>Case-insensitive name or filename of plugin providing the menu command</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,11 +36,17 @@ native · [csx.inc line 171](../../../../source/amxx/csx/#L171) · [Upstream dec
 
 ## Parameters
 
-- `weapon` — Custom weapon id
-- `att` — Attacker client index
-- `vic` — Victim client index
-- `damage` — Damage dealt
-- `hitplace` — Optional body hitplace
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>weapon</code></th><td>Custom weapon id</td></tr>
+<tr><th scope="row"><code>att</code></th><td>Attacker client index</td></tr>
+<tr><th scope="row"><code>vic</code></th><td>Victim client index</td></tr>
+<tr><th scope="row"><code>damage</code></th><td>Damage dealt</td></tr>
+<tr><th scope="row"><code>hitplace</code></th><td>Optional body hitplace</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

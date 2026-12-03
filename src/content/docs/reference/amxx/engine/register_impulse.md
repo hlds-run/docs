@@ -36,8 +36,14 @@ native · [engine.inc line 75](../../../../source/amxx/engine/#L75) · [Upstream
 
 ## Parameters
 
-- `impulse` — Impulse to hook
-- `function` — Name of callback function
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>impulse</code></th><td>Impulse to hook</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Name of callback function</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

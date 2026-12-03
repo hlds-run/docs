@@ -36,11 +36,17 @@ native · [cstrike.inc line 1099](../../../../source/amxx/cstrike/#L1099) · [Up
 
 ## Parameters
 
-- `itemid` — Item id (CSI_* constants)
-- `name` — Buffer to store alias name to
-- `name_maxlen` — Maximum buffer size
-- `altname` — Optional buffer to store if available alternative alias name to
-- `altname_maxlen` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>itemid</code></th><td>Item id (CSI_* constants)</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to store alias name to</td></tr>
+<tr><th scope="row"><code>name_maxlen</code></th><td>Maximum buffer size</td></tr>
+<tr><th scope="row"><code>altname</code></th><td>Optional buffer to store if available alternative alias name to</td></tr>
+<tr><th scope="row"><code>altname_maxlen</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

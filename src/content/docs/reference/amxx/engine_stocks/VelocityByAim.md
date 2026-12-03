@@ -36,8 +36,14 @@ stock · [engine_stocks.inc line 208](../../../../source/amxx/engine_stocks/#L20
 
 ## Parameters
 
-- `iIndex`
-- `iVelocity`
-- `vRetValue`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iVelocity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vRetValue</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

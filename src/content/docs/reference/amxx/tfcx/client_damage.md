@@ -36,11 +36,17 @@ forward · [tfcx.inc line 40](../../../../source/amxx/tfcx/#L40) · [Upstream de
 
 ## Parameters
 
-- `attacker`
-- `victim`
-- `damage`
-- `wpnindex`
-- `hitplace`
-- `TA`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>attacker</code></th><td>—</td></tr>
+<tr><th scope="row"><code>victim</code></th><td>—</td></tr>
+<tr><th scope="row"><code>damage</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wpnindex</code></th><td>—</td></tr>
+<tr><th scope="row"><code>hitplace</code></th><td>—</td></tr>
+<tr><th scope="row"><code>TA</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

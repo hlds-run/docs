@@ -36,14 +36,20 @@ native · [amxmodx.inc line 2004](../../../../source/amxx/amxmodx/#L2004) · [Up
 
 ## Parameters
 
-- `index` — Command index
-- `server_cmd`
-- `len1` — Maximum name buffer size
-- `flags` — Variable to store privilege flags to
-- `info` — Buffer to copy command description to
-- `len2` — Maximum description buffer size
-- `flag` — Only considers commands that can be accessed with the specified privilege flags
-- `info_ml` — Variable to store whether the parameter "info" is a multilingual key
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Command index</td></tr>
+<tr><th scope="row"><code>server_cmd</code></th><td>—</td></tr>
+<tr><th scope="row"><code>len1</code></th><td>Maximum name buffer size</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Variable to store privilege flags to</td></tr>
+<tr><th scope="row"><code>info</code></th><td>Buffer to copy command description to</td></tr>
+<tr><th scope="row"><code>len2</code></th><td>Maximum description buffer size</td></tr>
+<tr><th scope="row"><code>flag</code></th><td>Only considers commands that can be accessed with the specified privilege flags</td></tr>
+<tr><th scope="row"><code>info_ml</code></th><td>Variable to store whether the parameter "info" is a multilingual key</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

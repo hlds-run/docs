@@ -36,10 +36,16 @@ native · [easy_http_json.inc line 686](../../../../source/amxxeasyhttp/easy_htt
 
 ## Parameters
 
-- `object` — Object handle
-- `name` — Key name
-- `boolean` — Boolean value to set
-- `dot_not` — True to use dot notation, false to not
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>object</code></th><td>Object handle</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Key name</td></tr>
+<tr><th scope="row"><code>boolean</code></th><td>Boolean value to set</td></tr>
+<tr><th scope="row"><code>dot_not</code></th><td>True to use dot notation, false to not</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

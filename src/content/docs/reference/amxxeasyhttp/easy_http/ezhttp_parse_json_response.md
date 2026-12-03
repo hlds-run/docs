@@ -36,8 +36,14 @@ native · [easy_http.inc line 482](../../../../source/amxxeasyhttp/easy_http/#L4
 
 ## Parameters
 
-- `request_id` — request_id
-- `with_comments` — True if parsing JSON includes comments (it will ignore them), false otherwise
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>request_id</td></tr>
+<tr><th scope="row"><code>with_comments</code></th><td>True if parsing JSON includes comments (it will ignore them), false otherwise</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

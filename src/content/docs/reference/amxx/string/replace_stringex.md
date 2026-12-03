@@ -36,13 +36,19 @@ native · [string.inc line 121](../../../../source/amxx/string/#L121) · [Upstre
 
 ## Parameters
 
-- `text` — String to perform search and replacements on.
-- `maxlength` — Maximum length of the string buffer.
-- `search` — String to search for.
-- `replace` — String to replace the search string with.
-- `searchLen` — If higher than -1, its value will be used instead of a strlen() call on the search parameter.
-- `replaceLen` — If higher than -1, its value will be used instead of a strlen() call on the replace parameter.
-- `caseSensitive` — If true (default), search is case sensitive.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to perform search and replacements on.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum length of the string buffer.</td></tr>
+<tr><th scope="row"><code>search</code></th><td>String to search for.</td></tr>
+<tr><th scope="row"><code>replace</code></th><td>String to replace the search string with.</td></tr>
+<tr><th scope="row"><code>searchLen</code></th><td>If higher than -1, its value will be used instead of a strlen() call on the search parameter.</td></tr>
+<tr><th scope="row"><code>replaceLen</code></th><td>If higher than -1, its value will be used instead of a strlen() call on the replace parameter.</td></tr>
+<tr><th scope="row"><code>caseSensitive</code></th><td>If true (default), search is case sensitive.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

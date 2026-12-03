@@ -35,9 +35,15 @@ stock · [fakemeta_util.inc line 159](../../../../source/amxx/fakemeta_util/#L15
 
 ## Parameters
 
-- `origin`
-- `hull`
-- `ignoredent`
-- `ignoremonsters`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>origin</code></th><td>—</td></tr>
+<tr><th scope="row"><code>hull</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ignoredent</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ignoremonsters</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

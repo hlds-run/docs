@@ -36,8 +36,14 @@ native · [easy_http_json.inc line 67](../../../../source/amxxeasyhttp/easy_http
 
 ## Parameters
 
-- `value1` — EzJSON handle
-- `value2` — EzJSON handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value1</code></th><td>EzJSON handle</td></tr>
+<tr><th scope="row"><code>value2</code></th><td>EzJSON handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [easy_http_json.inc line 339](../../../../source/amxxeasyhttp/easy_htt
 
 ## Parameters
 
-- `array` — Array handle
-- `index` — Position in the array to be replaced
-- `string` — String to copy
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Position in the array to be replaced</td></tr>
+<tr><th scope="row"><code>string</code></th><td>String to copy</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

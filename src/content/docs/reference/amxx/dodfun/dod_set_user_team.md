@@ -36,8 +36,14 @@ native · [dodfun.inc line 44](../../../../source/amxx/dodfun/#L44) · [Upstream
 
 ## Parameters
 
-- `index`
-- `teamId`
-- `refresh`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>teamId</code></th><td>—</td></tr>
+<tr><th scope="row"><code>refresh</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

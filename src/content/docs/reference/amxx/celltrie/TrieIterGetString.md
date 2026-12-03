@@ -36,10 +36,16 @@ native · [celltrie.inc line 386](../../../../source/amxx/celltrie/#L386) · [Up
 
 ## Parameters
 
-- `handle` — Iterator handle
-- `buffer` — Buffer to store the string in
-- `outputsize` — Maximum size of string buffer
-- `size` — Optional parameter to store the number of bytes written to the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Iterator handle</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to store the string in</td></tr>
+<tr><th scope="row"><code>outputsize</code></th><td>Maximum size of string buffer</td></tr>
+<tr><th scope="row"><code>size</code></th><td>Optional parameter to store the number of bytes written to the buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

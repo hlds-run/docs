@@ -36,8 +36,14 @@ native · [dodx.inc line 108](../../../../source/amxx/dodx/#L108) · [Upstream d
 
 ## Parameters
 
-- `wpnname`
-- `melee`
-- `logname`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>wpnname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>melee</code></th><td>—</td></tr>
+<tr><th scope="row"><code>logname</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

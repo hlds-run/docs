@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2871](../../../../source/amxx/amxmodx/#L2871) · [Up
 
 ## Parameters
 
-- `param` — Argument to retrieve, starting from 1
-- `dest` — Buffer to copy array to
-- `size`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>param</code></th><td>Argument to retrieve, starting from 1</td></tr>
+<tr><th scope="row"><code>dest</code></th><td>Buffer to copy array to</td></tr>
+<tr><th scope="row"><code>size</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

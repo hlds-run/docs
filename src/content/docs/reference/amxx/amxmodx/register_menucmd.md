@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2096](../../../../source/amxx/amxmodx/#L2096) · [Up
 
 ## Parameters
 
-- `menuid` — Menu id
-- `keys` — Key flags
-- `function` — Callback function
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menuid</code></th><td>Menu id</td></tr>
+<tr><th scope="row"><code>keys</code></th><td>Key flags</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Callback function</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

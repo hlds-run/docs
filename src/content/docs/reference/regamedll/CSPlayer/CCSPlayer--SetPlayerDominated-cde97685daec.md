@@ -35,7 +35,13 @@ function · [CSPlayer.h line 124](../../../../source/regamedll/CSPlayer/#L124) �
 
 ## Parameters
 
-- `pPlayer`
-- `bDominated`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pPlayer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bDominated</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

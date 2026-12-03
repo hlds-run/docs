@@ -36,8 +36,14 @@ native · [reapi_gamedll.inc line 1198](../../../../source/reapi/reapi_gamedll/#
 
 ## Parameters
 
-- `player`
-- `bReverse`
-- `name`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>player</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bReverse</code></th><td>—</td></tr>
+<tr><th scope="row"><code>name</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

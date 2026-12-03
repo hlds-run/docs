@@ -36,10 +36,16 @@ stock · [xs.inc line 834](../../../../source/amxx/xs/#L834) · [Upstream declar
 
 ## Parameters
 
-- `plane` — The output plane to store the newly created plane.
-- `p1` — The first point of a plane.
-- `p2` — The second point of a plane.
-- `p3` — The third point of a plane.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plane</code></th><td>The output plane to store the newly created plane.</td></tr>
+<tr><th scope="row"><code>p1</code></th><td>The first point of a plane.</td></tr>
+<tr><th scope="row"><code>p2</code></th><td>The second point of a plane.</td></tr>
+<tr><th scope="row"><code>p3</code></th><td>The third point of a plane.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

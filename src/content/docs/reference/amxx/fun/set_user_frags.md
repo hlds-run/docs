@@ -36,8 +36,14 @@ native · [fun.inc line 333](../../../../source/amxx/fun/#L333) · [Upstream dec
 
 ## Parameters
 
-- `index` — Client index
-- `frags` — The amount of frags to set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>frags</code></th><td>The amount of frags to set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

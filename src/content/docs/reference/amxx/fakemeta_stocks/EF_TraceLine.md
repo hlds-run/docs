@@ -35,9 +35,15 @@ stock · [fakemeta_stocks.inc line 117](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `V1`
-- `V2`
-- `fNoMonsters`
-- `ENT_TO_SKIP`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>V1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>V2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>fNoMonsters</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ENT_TO_SKIP</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

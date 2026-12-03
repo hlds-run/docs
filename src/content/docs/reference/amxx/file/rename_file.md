@@ -36,9 +36,15 @@ native · [file.inc line 182](../../../../source/amxx/file/#L182) · [Upstream d
 
 ## Parameters
 
-- `oldname` — New path to the file
-- `newname` — Path to the existing file
-- `relative` — If true, native  will act like other natives which use the moddir as a base directory. Otherwise, the current directory is undefined (but assumed to be hlds).
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>oldname</code></th><td>New path to the file</td></tr>
+<tr><th scope="row"><code>newname</code></th><td>Path to the existing file</td></tr>
+<tr><th scope="row"><code>relative</code></th><td>If true, native  will act like other natives which use the moddir as a base directory. Otherwise, the current directory is undefined (but assumed to be hlds).</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

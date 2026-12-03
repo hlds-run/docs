@@ -36,8 +36,14 @@ forward · [dodfun.inc line 30](../../../../source/amxx/dodfun/#L30) · [Upstrea
 
 ## Parameters
 
-- `index`
-- `rocketindex`
-- `wId`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>rocketindex</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wId</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

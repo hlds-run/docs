@@ -50,10 +50,16 @@ native · [sorting.inc line 76](../../../../source/amxx/sorting/#L76) · [Upstre
 
 ## Parameters
 
-- `array`
-- `array_size`
-- `comparefunc`
-- `data`
-- `data_size`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>—</td></tr>
+<tr><th scope="row"><code>array_size</code></th><td>—</td></tr>
+<tr><th scope="row"><code>comparefunc</code></th><td>—</td></tr>
+<tr><th scope="row"><code>data</code></th><td>—</td></tr>
+<tr><th scope="row"><code>data_size</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

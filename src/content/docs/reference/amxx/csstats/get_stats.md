@@ -36,13 +36,19 @@ native · [csstats.inc line 246](../../../../source/amxx/csstats/#L246) · [Upst
 
 ## Parameters
 
-- `index` — Rank index
-- `stats` — Buffer to copy statistics to
-- `bodyhits` — Buffer to copy body hits to
-- `name` — Buffer to copy client name to
-- `len` — Maximum name buffer size
-- `authid` — Buffer to copy client auth id to
-- `authidlen` — Maximum authid buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Rank index</td></tr>
+<tr><th scope="row"><code>stats</code></th><td>Buffer to copy statistics to</td></tr>
+<tr><th scope="row"><code>bodyhits</code></th><td>Buffer to copy body hits to</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to copy client name to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum name buffer size</td></tr>
+<tr><th scope="row"><code>authid</code></th><td>Buffer to copy client auth id to</td></tr>
+<tr><th scope="row"><code>authidlen</code></th><td>Maximum authid buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

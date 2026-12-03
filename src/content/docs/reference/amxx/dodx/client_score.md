@@ -36,8 +36,14 @@ forward · [dodx.inc line 48](../../../../source/amxx/dodx/#L48) · [Upstream de
 
 ## Parameters
 
-- `id`
-- `score`
-- `total`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>score</code></th><td>—</td></tr>
+<tr><th scope="row"><code>total</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

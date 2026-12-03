@@ -36,8 +36,14 @@ native · [file.inc line 571](../../../../source/amxx/file/#L571) · [Upstream d
 
 ## Parameters
 
-- `file` — File name
-- `tmode` — Time mode, see FileTime_* constants
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>File name</td></tr>
+<tr><th scope="row"><code>tmode</code></th><td>Time mode, see FileTime_* constants</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

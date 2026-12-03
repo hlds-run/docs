@@ -36,9 +36,15 @@ native · [fakemeta.inc line 558](../../../../source/amxx/fakemeta/#L558) · [Up
 
 ## Parameters
 
-- `entity` — The entity id to set the value on.
-- `controller` — Which controller to set (0 through 3).
-- `value` — The value to set it to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>The entity id to set the value on.</td></tr>
+<tr><th scope="row"><code>controller</code></th><td>Which controller to set (0 through 3).</td></tr>
+<tr><th scope="row"><code>value</code></th><td>The value to set it to.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

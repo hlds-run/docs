@@ -36,15 +36,21 @@ native · [engine.inc line 1060](../../../../source/amxx/engine/#L1060) · [Upst
 
 ## Parameters
 
-- `start` — Starting origin
-- `angle` — Trace line direction
-- `give` — Units that a trace line can be longer than the shortest trace line to still be considered hitting the same obstacle
-- `ignoreEnt` — Entity index that traces will ignore, -1 if traces should not ignore any entities
-- `hitX` — Variable to store X axis value of shortest trace line endpoint in
-- `hitY` — Variable to store Y axis value of shortest trace line endpoint in
-- `shortestDistance` — Variable to store length of shortest trace line in
-- `shortestDistLow` — Variable to store Z axis offset of shortest trace line in
-- `shortestDistHigh` — Variable to store Z axis offset of highest trace line that satisfies "give" condition in
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>start</code></th><td>Starting origin</td></tr>
+<tr><th scope="row"><code>angle</code></th><td>Trace line direction</td></tr>
+<tr><th scope="row"><code>give</code></th><td>Units that a trace line can be longer than the shortest trace line to still be considered hitting the same obstacle</td></tr>
+<tr><th scope="row"><code>ignoreEnt</code></th><td>Entity index that traces will ignore, -1 if traces should not ignore any entities</td></tr>
+<tr><th scope="row"><code>hitX</code></th><td>Variable to store X axis value of shortest trace line endpoint in</td></tr>
+<tr><th scope="row"><code>hitY</code></th><td>Variable to store Y axis value of shortest trace line endpoint in</td></tr>
+<tr><th scope="row"><code>shortestDistance</code></th><td>Variable to store length of shortest trace line in</td></tr>
+<tr><th scope="row"><code>shortestDistLow</code></th><td>Variable to store Z axis offset of shortest trace line in</td></tr>
+<tr><th scope="row"><code>shortestDistHigh</code></th><td>Variable to store Z axis offset of highest trace line that satisfies "give" condition in</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

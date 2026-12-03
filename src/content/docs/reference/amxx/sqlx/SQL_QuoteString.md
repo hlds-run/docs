@@ -36,10 +36,16 @@ native · [sqlx.inc line 127](../../../../source/amxx/sqlx/#L127) · [Upstream d
 
 ## Parameters
 
-- `db` — Database handle for localization, or Empty_Handle for when a handle is not available.
-- `buffer` — Buffer to copy to.
-- `buflen` — Maximum size of the buffer.
-- `string` — String to backquote (should not overlap buffer).
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>db</code></th><td>Database handle for localization, or Empty_Handle for when a handle is not available.</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy to.</td></tr>
+<tr><th scope="row"><code>buflen</code></th><td>Maximum size of the buffer.</td></tr>
+<tr><th scope="row"><code>string</code></th><td>String to backquote (should not overlap buffer).</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

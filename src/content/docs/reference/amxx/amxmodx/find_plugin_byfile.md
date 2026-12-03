@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2677](../../../../source/amxx/amxmodx/#L2677) · [Up
 
 ## Parameters
 
-- `filename` — Filename to match
-- `ignoreCase` — If nonzero matches case insensitively, case sensitively otherwise
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>filename</code></th><td>Filename to match</td></tr>
+<tr><th scope="row"><code>ignoreCase</code></th><td>If nonzero matches case insensitively, case sensitively otherwise</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

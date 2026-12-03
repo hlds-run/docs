@@ -36,8 +36,14 @@ native · [ns.inc line 682](../../../../source/amxx/ns/#L682) · [Upstream decla
 
 ## Parameters
 
-- `idPlayer`
-- `upgrade`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idPlayer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>upgrade</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [messages.inc line 290](../../../../source/amxx/messages/#L290) · [Up
 
 ## Parameters
 
-- `x` — Byte to write
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>x</code></th><td>Byte to write</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

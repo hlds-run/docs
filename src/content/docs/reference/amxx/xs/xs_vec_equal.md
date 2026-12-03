@@ -36,8 +36,14 @@ stock · [xs.inc line 523](../../../../source/amxx/xs/#L523) · [Upstream declar
 
 ## Parameters
 
-- `vec1` — The first input vector to check.
-- `vec2` — The second input vector to check.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec1</code></th><td>The first input vector to check.</td></tr>
+<tr><th scope="row"><code>vec2</code></th><td>The second input vector to check.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

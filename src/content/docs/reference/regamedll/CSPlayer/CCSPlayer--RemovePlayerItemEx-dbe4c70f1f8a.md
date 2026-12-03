@@ -35,7 +35,13 @@ function · [CSPlayer.h line 113](../../../../source/regamedll/CSPlayer/#L113) �
 
 ## Parameters
 
-- `pszItemName`
-- `bRemoveAmmo`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pszItemName</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bRemoveAmmo</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

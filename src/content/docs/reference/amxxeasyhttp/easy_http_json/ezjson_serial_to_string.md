@@ -36,10 +36,16 @@ native · [easy_http_json.inc line 752](../../../../source/amxxeasyhttp/easy_htt
 
 ## Parameters
 
-- `value` — EzJSON handle
-- `buffer` — Buffer to copy string to
-- `maxlen` — Maximum size of the buffer
-- `pretty` — True to format pretty JSON string, false to not
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>EzJSON handle</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy string to</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of the buffer</td></tr>
+<tr><th scope="row"><code>pretty</code></th><td>True to format pretty JSON string, false to not</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -37,8 +37,14 @@ function · [meta_api.h line 134](../../../../source/metamod/meta_api/#L134) · 
 
 ## Parameters
 
-- `interfaceVersion`
-- `plinfo`
-- `pMetaUtilFuncs`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>interfaceVersion</code></th><td>—</td></tr>
+<tr><th scope="row"><code>plinfo</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pMetaUtilFuncs</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

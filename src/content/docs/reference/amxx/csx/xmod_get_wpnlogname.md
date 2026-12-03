@@ -36,9 +36,15 @@ native · [csx.inc line 232](../../../../source/amxx/csx/#L232) · [Upstream dec
 
 ## Parameters
 
-- `wpnindex` — Weapon id
-- `name` — Buffer to copy weapon log name to
-- `len` — Maximmum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>wpnindex</code></th><td>Weapon id</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to copy weapon log name to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximmum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -39,10 +39,14 @@ native · [easy_http.inc line 279](../../../../source/amxxeasyhttp/easy_http/#L2
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `plugin_end_behaviour` — Member of EzHttpPluginEndBehaviour. The plugin end behaviour to set. Valid values are:
-  * EZH_CANCEL_REQUEST to cancel the request;
-  * EZH_FORGET_REQUEST to complete the request, but ignore its result (callback will not be called). Passing any other value raises a native error.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>plugin_end_behaviour</code></th><td>Member of EzHttpPluginEndBehaviour. The plugin end behaviour to set. Valid values are:<br />* EZH_CANCEL_REQUEST to cancel the request;<br />* EZH_FORGET_REQUEST to complete the request, but ignore its result (callback will not be called). Passing any other value raises a native error.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

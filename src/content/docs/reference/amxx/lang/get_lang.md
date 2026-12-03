@@ -36,8 +36,14 @@ native · [lang.inc line 34](../../../../source/amxx/lang/#L34) · [Upstream dec
 
 ## Parameters
 
-- `id` — Language index, starting at 0
-- `name` — Buffer to store the name in
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Language index, starting at 0</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to store the name in</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

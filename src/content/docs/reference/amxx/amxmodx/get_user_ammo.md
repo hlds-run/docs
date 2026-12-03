@@ -36,10 +36,16 @@ native · [amxmodx.inc line 1164](../../../../source/amxx/amxmodx/#L1164) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `weapon` — Weapon index
-- `clip` — Variable to store clip ammo to
-- `ammo` — Variable to store backpack ammo to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>weapon</code></th><td>Weapon index</td></tr>
+<tr><th scope="row"><code>clip</code></th><td>Variable to store clip ammo to</td></tr>
+<tr><th scope="row"><code>ammo</code></th><td>Variable to store backpack ammo to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

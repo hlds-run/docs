@@ -36,10 +36,16 @@ native · [regex.inc line 192](../../../../source/amxx/regex/#L192) · [Upstream
 
 ## Parameters
 
-- `id` — The regex handle to extract data from.
-- `str_id` — The index of the expression to get - starts at 0, and ends at ret - 1.
-- `buffer` — The buffer to set to the matching substring.
-- `maxLen` — The maximum string length of the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The regex handle to extract data from.</td></tr>
+<tr><th scope="row"><code>str_id</code></th><td>The index of the expression to get - starts at 0, and ends at ret - 1.</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>The buffer to set to the matching substring.</td></tr>
+<tr><th scope="row"><code>maxLen</code></th><td>The maximum string length of the buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

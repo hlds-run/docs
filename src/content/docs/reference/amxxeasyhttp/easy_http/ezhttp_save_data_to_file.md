@@ -36,8 +36,14 @@ native · [easy_http.inc line 503](../../../../source/amxxeasyhttp/easy_http/#L5
 
 ## Parameters
 
-- `request_id` — The request identifier.
-- `file_path` — The path to the file to save to. Must be relative to the mod directory.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>The request identifier.</td></tr>
+<tr><th scope="row"><code>file_path</code></th><td>The path to the file to save to. Must be relative to the mod directory.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2419](../../../../source/amxx/amxmodx/#L2419) · [Up
 
 ## Parameters
 
-- `func` — Function name
-- `plugin` — Plugin filename, if empty the calling plugin is targeted The filename has to be the full exact name (e.g. stats.amxx)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>func</code></th><td>Function name</td></tr>
+<tr><th scope="row"><code>plugin</code></th><td>Plugin filename, if empty the calling plugin is targeted The filename has to be the full exact name (e.g. stats.amxx)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

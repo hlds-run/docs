@@ -36,9 +36,15 @@ native · [nvault.inc line 102](../../../../source/amxx/nvault/#L102) · [Upstre
 
 ## Parameters
 
-- `vault` — A vault handle returned from nvault_open()
-- `key` — A key to set the permanent value for
-- `value` — A permanent value to set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vault</code></th><td>A vault handle returned from nvault_open()</td></tr>
+<tr><th scope="row"><code>key</code></th><td>A key to set the permanent value for</td></tr>
+<tr><th scope="row"><code>value</code></th><td>A permanent value to set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

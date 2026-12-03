@@ -36,10 +36,16 @@ native · [string.inc line 397](../../../../source/amxx/string/#L397) · [Upstre
 
 ## Parameters
 
-- `dest` — Destination string buffer to copy to.
-- `len` — Destination buffer length.
-- `src` — Source string buffer to copy from.
-- `ch` — Character to search for.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>dest</code></th><td>Destination string buffer to copy to.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Destination buffer length.</td></tr>
+<tr><th scope="row"><code>src</code></th><td>Source string buffer to copy from.</td></tr>
+<tr><th scope="row"><code>ch</code></th><td>Character to search for.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

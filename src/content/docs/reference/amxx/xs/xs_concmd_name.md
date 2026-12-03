@@ -36,9 +36,15 @@ stock · [xs.inc line 1289](../../../../source/amxx/xs/#L1289) · [Upstream decl
 
 ## Parameters
 
-- `cid` — The command ID.
-- `namestr` — The buffer where to store command's name.
-- `namelen` — The maximum size of the output buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cid</code></th><td>The command ID.</td></tr>
+<tr><th scope="row"><code>namestr</code></th><td>The buffer where to store command's name.</td></tr>
+<tr><th scope="row"><code>namelen</code></th><td>The maximum size of the output buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

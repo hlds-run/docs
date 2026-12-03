@@ -36,11 +36,17 @@ native · [reapi_gamedll.inc line 404](../../../../source/reapi/reapi_gamedll/#L
 
 ## Parameters
 
-- `tmDelay`
-- `st`
-- `event`
-- `message`
-- `sentence`
-- `trigger`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>tmDelay</code></th><td>—</td></tr>
+<tr><th scope="row"><code>st</code></th><td>—</td></tr>
+<tr><th scope="row"><code>event</code></th><td>—</td></tr>
+<tr><th scope="row"><code>message</code></th><td>—</td></tr>
+<tr><th scope="row"><code>sentence</code></th><td>—</td></tr>
+<tr><th scope="row"><code>trigger</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

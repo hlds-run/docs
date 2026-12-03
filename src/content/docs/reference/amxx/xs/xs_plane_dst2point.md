@@ -36,8 +36,14 @@ stock · [xs.inc line 911](../../../../source/amxx/xs/#L911) · [Upstream declar
 
 ## Parameters
 
-- `plane` — The plane to check the distance from.
-- `point` — The point to check the distance to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plane</code></th><td>The plane to check the distance from.</td></tr>
+<tr><th scope="row"><code>point</code></th><td>The point to check the distance to.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

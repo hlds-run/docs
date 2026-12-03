@@ -36,9 +36,15 @@ native · [fun.inc line 62](../../../../source/amxx/fun/#L62) · [Upstream decla
 
 ## Parameters
 
-- `receiver` — Receiver
-- `sender` — Sender
-- `listen` — 1 if receiver should be able to hear sender, 0 if not
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>receiver</code></th><td>Receiver</td></tr>
+<tr><th scope="row"><code>sender</code></th><td>Sender</td></tr>
+<tr><th scope="row"><code>listen</code></th><td>1 if receiver should be able to hear sender, 0 if not</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [cstrike.inc line 50](../../../../source/amxx/cstrike/#L50) · [Upstre
 
 ## Parameters
 
-- `index` — Client index
-- `newdeaths` — New value to set
-- `scoreboard` — If true the scoreboard will be updated to reflect the new value.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>newdeaths</code></th><td>New value to set</td></tr>
+<tr><th scope="row"><code>scoreboard</code></th><td>If true the scoreboard will be updated to reflect the new value.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

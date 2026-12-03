@@ -35,6 +35,12 @@ stock · [xs.inc line 1365](../../../../source/amxx/xs/#L1365) · [Upstream decl
 
 ## Parameters
 
-- `msgid`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>msgid</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

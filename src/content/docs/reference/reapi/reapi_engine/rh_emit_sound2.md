@@ -36,15 +36,21 @@ native · [reapi_engine.inc line 240](../../../../source/reapi/reapi_engine/#L24
 
 ## Parameters
 
-- `entity`
-- `recipient`
-- `channel`
-- `sample`
-- `vol`
-- `attn`
-- `flags`
-- `pitch`
-- `emitFlags`
-- `origin`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>recipient</code></th><td>—</td></tr>
+<tr><th scope="row"><code>channel</code></th><td>—</td></tr>
+<tr><th scope="row"><code>sample</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vol</code></th><td>—</td></tr>
+<tr><th scope="row"><code>attn</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pitch</code></th><td>—</td></tr>
+<tr><th scope="row"><code>emitFlags</code></th><td>—</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

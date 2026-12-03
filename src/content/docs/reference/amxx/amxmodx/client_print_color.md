@@ -36,10 +36,16 @@ native · [amxmodx.inc line 451](../../../../source/amxx/amxmodx/#L451) · [Upst
 
 ## Parameters
 
-- `index` — Client index, use 0 to display to all clients
-- `sender` — Client index used as the message sender
-- `message`
-- `...` — Variable number of formatting parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index, use 0 to display to all clients</td></tr>
+<tr><th scope="row"><code>sender</code></th><td>Client index used as the message sender</td></tr>
+<tr><th scope="row"><code>message</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of formatting parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

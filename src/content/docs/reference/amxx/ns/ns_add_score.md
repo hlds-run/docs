@@ -36,7 +36,13 @@ native · [ns.inc line 461](../../../../source/amxx/ns/#L461) · [Upstream decla
 
 ## Parameters
 
-- `idPlayer`
-- `score`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idPlayer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>score</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

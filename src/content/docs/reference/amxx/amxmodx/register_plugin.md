@@ -39,11 +39,17 @@ native · [amxmodx.inc line 251](../../../../source/amxx/amxmodx/#L251) · [Upst
 
 ## Parameters
 
-- `plugin_name` — Name of the plugin
-- `version` — Version of the plugin
-- `author` — Author of the plugin
-- `url` — URL of the plugin
-- `description` — Description of the plugin
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plugin_name</code></th><td>Name of the plugin</td></tr>
+<tr><th scope="row"><code>version</code></th><td>Version of the plugin</td></tr>
+<tr><th scope="row"><code>author</code></th><td>Author of the plugin</td></tr>
+<tr><th scope="row"><code>url</code></th><td>URL of the plugin</td></tr>
+<tr><th scope="row"><code>description</code></th><td>Description of the plugin</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

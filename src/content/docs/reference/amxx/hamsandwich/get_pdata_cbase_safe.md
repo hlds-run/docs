@@ -36,10 +36,16 @@ native · [hamsandwich.inc line 407](../../../../source/amxx/hamsandwich/#L407) 
 
 ## Parameters
 
-- `id` — Entry to examine the private data.
-- `offset` — The windows offset of the data.
-- `linuxdiff` — The linux difference of the data.
-- `macdiff` — The mac os x difference of the data.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Entry to examine the private data.</td></tr>
+<tr><th scope="row"><code>offset</code></th><td>The windows offset of the data.</td></tr>
+<tr><th scope="row"><code>linuxdiff</code></th><td>The linux difference of the data.</td></tr>
+<tr><th scope="row"><code>macdiff</code></th><td>The mac os x difference of the data.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

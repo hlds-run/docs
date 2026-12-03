@@ -36,10 +36,16 @@ stock · [xs.inc line 929](../../../../source/amxx/xs/#L929) · [Upstream declar
 
 ## Parameters
 
-- `plane` — The plane to check intersection with.
-- `rayStart` — The starting point of the ray.
-- `rayDir` — Direction in which the ray is going.
-- `out` — The vector to copy the intersection point to, if it exists.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plane</code></th><td>The plane to check intersection with.</td></tr>
+<tr><th scope="row"><code>rayStart</code></th><td>The starting point of the ray.</td></tr>
+<tr><th scope="row"><code>rayDir</code></th><td>Direction in which the ray is going.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The vector to copy the intersection point to, if it exists.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

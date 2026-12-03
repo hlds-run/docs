@@ -36,11 +36,17 @@ native · [file.inc line 126](../../../../source/amxx/file/#L126) · [Upstream d
 
 ## Parameters
 
-- `file` — Path to open
-- `line` — Index of the line, starting to 0
-- `text` — String buffer to hold line read
-- `len` — Maximum size of string buffer
-- `txtlen` — Number of characters written to the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Path to open</td></tr>
+<tr><th scope="row"><code>line</code></th><td>Index of the line, starting to 0</td></tr>
+<tr><th scope="row"><code>text</code></th><td>String buffer to hold line read</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum size of string buffer</td></tr>
+<tr><th scope="row"><code>txtlen</code></th><td>Number of characters written to the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

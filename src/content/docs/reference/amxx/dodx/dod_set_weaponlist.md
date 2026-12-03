@@ -36,10 +36,16 @@ native · [dodx.inc line 95](../../../../source/amxx/dodx/#L95) · [Upstream dec
 
 ## Parameters
 
-- `id`
-- `wpnID`
-- `slot`
-- `dropslot`
-- `totalrds`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wpnID</code></th><td>—</td></tr>
+<tr><th scope="row"><code>slot</code></th><td>—</td></tr>
+<tr><th scope="row"><code>dropslot</code></th><td>—</td></tr>
+<tr><th scope="row"><code>totalrds</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

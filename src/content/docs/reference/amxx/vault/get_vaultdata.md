@@ -36,9 +36,15 @@ native · [vault.inc line 31](../../../../source/amxx/vault/#L31) · [Upstream d
 
 ## Parameters
 
-- `key` — Key to get the value from
-- `data` — Buffer to copy the value to
-- `len` — Buffer size. If len is set to 0 then the function will return the value as a number
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>key</code></th><td>Key to get the value from</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Buffer to copy the value to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Buffer size. If len is set to 0 then the function will return the value as a number</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

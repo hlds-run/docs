@@ -36,7 +36,13 @@ stock · [xs.inc line 370](../../../../source/amxx/xs/#L370) · [Upstream declar
 
 ## Parameters
 
-- `seed`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>seed</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

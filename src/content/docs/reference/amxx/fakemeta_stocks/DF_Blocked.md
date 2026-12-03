@@ -35,7 +35,13 @@ stock · [fakemeta_stocks.inc line 301](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `ENT_Blocked`
-- `ENT_Other`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ENT_Blocked</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ENT_Other</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

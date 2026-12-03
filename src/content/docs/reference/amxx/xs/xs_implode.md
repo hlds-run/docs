@@ -36,11 +36,17 @@ stock · [xs.inc line 1183](../../../../source/amxx/xs/#L1183) · [Upstream decl
 
 ## Parameters
 
-- `output` — The string to store the impoded string into.
-- `outsize` — The size of the output buffer.
-- `delimiter`
-- `input` — The array of strings to implode.
-- `elemsnum` — The number of strings in the input array.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>output</code></th><td>The string to store the impoded string into.</td></tr>
+<tr><th scope="row"><code>outsize</code></th><td>The size of the output buffer.</td></tr>
+<tr><th scope="row"><code>delimiter</code></th><td>—</td></tr>
+<tr><th scope="row"><code>input</code></th><td>The array of strings to implode.</td></tr>
+<tr><th scope="row"><code>elemsnum</code></th><td>The number of strings in the input array.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

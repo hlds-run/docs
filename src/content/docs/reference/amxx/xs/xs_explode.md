@@ -36,11 +36,17 @@ stock · [xs.inc line 1144](../../../../source/amxx/xs/#L1144) · [Upstream decl
 
 ## Parameters
 
-- `input` — The input string to be exploded.
-- `output` — The output array of string where exploded string will be stored.
-- `delimiter`
-- `maxelems` — Maximum amount of elements in @output.
-- `elemsize` — Maximum size of each string in the @output array.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>input</code></th><td>The input string to be exploded.</td></tr>
+<tr><th scope="row"><code>output</code></th><td>The output array of string where exploded string will be stored.</td></tr>
+<tr><th scope="row"><code>delimiter</code></th><td>—</td></tr>
+<tr><th scope="row"><code>maxelems</code></th><td>Maximum amount of elements in @output.</td></tr>
+<tr><th scope="row"><code>elemsize</code></th><td>Maximum size of each string in the @output array.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

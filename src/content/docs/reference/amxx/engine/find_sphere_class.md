@@ -36,12 +36,18 @@ native · [engine.inc line 743](../../../../source/amxx/engine/#L743) · [Upstre
 
 ## Parameters
 
-- `aroundent` — Entity index to center sphere around, &lt; 1 to use origin
-- `_lookforclassname` — Classname to match
-- `radius` — Sphere radius
-- `entlist` — Array to store entities in
-- `maxents` — Maximum size of array
-- `origin` — Center of sphere, used if aroundent &lt; 1
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>aroundent</code></th><td>Entity index to center sphere around, &lt; 1 to use origin</td></tr>
+<tr><th scope="row"><code>_lookforclassname</code></th><td>Classname to match</td></tr>
+<tr><th scope="row"><code>radius</code></th><td>Sphere radius</td></tr>
+<tr><th scope="row"><code>entlist</code></th><td>Array to store entities in</td></tr>
+<tr><th scope="row"><code>maxents</code></th><td>Maximum size of array</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>Center of sphere, used if aroundent &lt; 1</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ native · [cstrike.inc line 423](../../../../source/amxx/cstrike/#L423) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `vip` — If nonzero the client will be made a VIP, otherwise the VIP status will be removed
-- `model` — If nonzero the client's model will be changed to the VIP model, otherwise a random CT model will be selected
-- `scoreboard` — If nonzero the scoreboard will be updated to reflect the new VIP status
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>vip</code></th><td>If nonzero the client will be made a VIP, otherwise the VIP status will be removed</td></tr>
+<tr><th scope="row"><code>model</code></th><td>If nonzero the client's model will be changed to the VIP model, otherwise a random CT model will be selected</td></tr>
+<tr><th scope="row"><code>scoreboard</code></th><td>If nonzero the scoreboard will be updated to reflect the new VIP status</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

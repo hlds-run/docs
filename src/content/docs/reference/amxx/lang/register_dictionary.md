@@ -36,7 +36,13 @@ native · [lang.inc line 49](../../../../source/amxx/lang/#L49) · [Upstream dec
 
 ## Parameters
 
-- `filename` — Dictionary file name
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>filename</code></th><td>Dictionary file name</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [string.inc line 675](../../../../source/amxx/string/#L675) · [Upstre
 
 ## Parameters
 
-- `source` — Source input string.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>source</code></th><td>Source input string.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

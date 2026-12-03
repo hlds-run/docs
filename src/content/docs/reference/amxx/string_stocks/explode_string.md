@@ -36,12 +36,18 @@ stock · [string_stocks.inc line 259](../../../../source/amxx/string_stocks/#L25
 
 ## Parameters
 
-- `text` — The string to split.
-- `split` — The string to use as a split delimiter.
-- `buffers` — An array of string buffers (2D array).
-- `maxStrings` — Number of string buffers (first dimension size).
-- `maxStringLength` — Maximum length of each string buffer.
-- `copyRemainder` — False (default) discard excess pieces, true to ignore delimiters after last piece.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>The string to split.</td></tr>
+<tr><th scope="row"><code>split</code></th><td>The string to use as a split delimiter.</td></tr>
+<tr><th scope="row"><code>buffers</code></th><td>An array of string buffers (2D array).</td></tr>
+<tr><th scope="row"><code>maxStrings</code></th><td>Number of string buffers (first dimension size).</td></tr>
+<tr><th scope="row"><code>maxStringLength</code></th><td>Maximum length of each string buffer.</td></tr>
+<tr><th scope="row"><code>copyRemainder</code></th><td>False (default) discard excess pieces, true to ignore delimiters after last piece.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

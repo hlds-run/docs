@@ -35,7 +35,13 @@ stock · [engine_stocks.inc line 191](../../../../source/amxx/engine_stocks/#L19
 
 ## Parameters
 
-- `entity`
-- `vec`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vec</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

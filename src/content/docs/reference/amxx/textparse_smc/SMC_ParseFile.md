@@ -36,11 +36,17 @@ native · [textparse_smc.inc line 130](../../../../source/amxx/textparse_smc/#L1
 
 ## Parameters
 
-- `handle` — A handle to an SMC Parse structure.
-- `file` — A string containing the file path.
-- `line` — An optional by reference cell to store the last line number read.
-- `col` — An optional by reference cell to store the last column number read.
-- `data` — An optional handle or value to pass through to callback functions
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>A handle to an SMC Parse structure.</td></tr>
+<tr><th scope="row"><code>file</code></th><td>A string containing the file path.</td></tr>
+<tr><th scope="row"><code>line</code></th><td>An optional by reference cell to store the last line number read.</td></tr>
+<tr><th scope="row"><code>col</code></th><td>An optional by reference cell to store the last column number read.</td></tr>
+<tr><th scope="row"><code>data</code></th><td>An optional handle or value to pass through to callback functions</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

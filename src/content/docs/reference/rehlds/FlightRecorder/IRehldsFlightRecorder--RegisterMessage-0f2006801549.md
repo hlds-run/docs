@@ -35,9 +35,15 @@ function · [FlightRecorder.h line 37](../../../../source/rehlds/FlightRecorder/
 
 ## Parameters
 
-- `module`
-- `message`
-- `version`
-- `inOut`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>module</code></th><td>—</td></tr>
+<tr><th scope="row"><code>message</code></th><td>—</td></tr>
+<tr><th scope="row"><code>version</code></th><td>—</td></tr>
+<tr><th scope="row"><code>inOut</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

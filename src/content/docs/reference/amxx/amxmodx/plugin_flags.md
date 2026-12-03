@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2631](../../../../source/amxx/amxmodx/#L2631) · [Up
 
 ## Parameters
 
-- `hdr` — If nonzero, the function will return the pcode rather than state flags
-- `plid` — Plugin id, -1 to target calling plugin
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>hdr</code></th><td>If nonzero, the function will return the pcode rather than state flags</td></tr>
+<tr><th scope="row"><code>plid</code></th><td>Plugin id, -1 to target calling plugin</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

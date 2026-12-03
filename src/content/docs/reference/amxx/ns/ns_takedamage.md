@@ -40,11 +40,17 @@ native · [ns.inc line 541](../../../../source/amxx/ns/#L541) · [Upstream decla
 
 ## Parameters
 
-- `IDVictim` — The victim that is taking the damage.
-- `IDInflictor` — The entity that is causing the damage (weapon, etc).
-- `IDAttacker` — The attacker who is triggering the damage (person shooting).
-- `Damage` — The amount of damage being done.
-- `DamageType` — The damage type being done (bitmask).
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>IDVictim</code></th><td>The victim that is taking the damage.</td></tr>
+<tr><th scope="row"><code>IDInflictor</code></th><td>The entity that is causing the damage (weapon, etc).</td></tr>
+<tr><th scope="row"><code>IDAttacker</code></th><td>The attacker who is triggering the damage (person shooting).</td></tr>
+<tr><th scope="row"><code>Damage</code></th><td>The amount of damage being done.</td></tr>
+<tr><th scope="row"><code>DamageType</code></th><td>The damage type being done (bitmask).</td></tr>
+</tbody>
+</table>
+
 
 ## Notes
 

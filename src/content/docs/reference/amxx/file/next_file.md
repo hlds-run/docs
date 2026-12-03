@@ -36,10 +36,16 @@ native · [file.inc line 537](../../../../source/amxx/file/#L537) · [Upstream d
 
 ## Parameters
 
-- `dirh` — Handle to a directory
-- `buffer` — String buffer to hold directory name
-- `length` — Maximum size of string buffer
-- `type` — Optional variable to store the file type. FileType_* constants
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>dirh</code></th><td>Handle to a directory</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>String buffer to hold directory name</td></tr>
+<tr><th scope="row"><code>length</code></th><td>Maximum size of string buffer</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Optional variable to store the file type. FileType_* constants</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

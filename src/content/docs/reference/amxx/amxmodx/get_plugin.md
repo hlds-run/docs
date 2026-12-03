@@ -36,21 +36,27 @@ native · [amxmodx.inc line 2351](../../../../source/amxx/amxmodx/#L2351) · [Up
 
 ## Parameters
 
-- `index` — Plugin index, -1 to target calling plugin
-- `filename` — Buffer to copy plugin filename to
-- `len1` — Maximum filename buffer size
-- `name` — Buffer to copy plugin name to
-- `len2` — Maximum name buffer size
-- `version` — Buffer to copy plugin version to
-- `len3` — Maximum version buffer size
-- `author` — Buffer to copy plugin author to
-- `len4` — Maximum author buffer size
-- `status` — Buffer to copy plugin status flags to
-- `len5` — Maximum status buffer size
-- `url` — Buffer to copy plugin url to
-- `len6` — Maximum url buffer size
-- `desc` — Buffer to copy plugin description to
-- `len7` — Maximum description buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Plugin index, -1 to target calling plugin</td></tr>
+<tr><th scope="row"><code>filename</code></th><td>Buffer to copy plugin filename to</td></tr>
+<tr><th scope="row"><code>len1</code></th><td>Maximum filename buffer size</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to copy plugin name to</td></tr>
+<tr><th scope="row"><code>len2</code></th><td>Maximum name buffer size</td></tr>
+<tr><th scope="row"><code>version</code></th><td>Buffer to copy plugin version to</td></tr>
+<tr><th scope="row"><code>len3</code></th><td>Maximum version buffer size</td></tr>
+<tr><th scope="row"><code>author</code></th><td>Buffer to copy plugin author to</td></tr>
+<tr><th scope="row"><code>len4</code></th><td>Maximum author buffer size</td></tr>
+<tr><th scope="row"><code>status</code></th><td>Buffer to copy plugin status flags to</td></tr>
+<tr><th scope="row"><code>len5</code></th><td>Maximum status buffer size</td></tr>
+<tr><th scope="row"><code>url</code></th><td>Buffer to copy plugin url to</td></tr>
+<tr><th scope="row"><code>len6</code></th><td>Maximum url buffer size</td></tr>
+<tr><th scope="row"><code>desc</code></th><td>Buffer to copy plugin description to</td></tr>
+<tr><th scope="row"><code>len7</code></th><td>Maximum description buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

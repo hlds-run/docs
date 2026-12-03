@@ -38,10 +38,16 @@ native · [newmenus.inc line 197](../../../../source/amxx/newmenus/#L197) · [Up
 
 ## Parameters
 
-- `id` — Client index.
-- `menu` — Menu resource identifier.
-- `page` — Page to start from (starting from 0).
-- `time` — If &gt;=0 menu will timeout after this many seconds
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index.</td></tr>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>page</code></th><td>Page to start from (starting from 0).</td></tr>
+<tr><th scope="row"><code>time</code></th><td>If &gt;=0 menu will timeout after this many seconds</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

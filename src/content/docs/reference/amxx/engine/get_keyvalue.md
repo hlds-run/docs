@@ -36,10 +36,16 @@ native · [engine.inc line 880](../../../../source/amxx/engine/#L880) · [Upstre
 
 ## Parameters
 
-- `entity` — Entity index
-- `szKey` — Key to retrieve value of
-- `value` — Buffer to copy value to
-- `maxLength` — Maximum size of buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>szKey</code></th><td>Key to retrieve value of</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Buffer to copy value to</td></tr>
+<tr><th scope="row"><code>maxLength</code></th><td>Maximum size of buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

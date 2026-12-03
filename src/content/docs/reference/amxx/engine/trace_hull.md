@@ -36,11 +36,17 @@ native · [engine.inc line 1022](../../../../source/amxx/engine/#L1022) · [Upst
 
 ## Parameters
 
-- `origin` — Trace start point (and end point if not specified)
-- `hull` — Hull type
-- `ignoredent` — Entity index that trace will ignore
-- `ignoremonsters` — Entity ignore type
-- `end` — Trace end point, pass NULL_VECTOR to use start point
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>origin</code></th><td>Trace start point (and end point if not specified)</td></tr>
+<tr><th scope="row"><code>hull</code></th><td>Hull type</td></tr>
+<tr><th scope="row"><code>ignoredent</code></th><td>Entity index that trace will ignore</td></tr>
+<tr><th scope="row"><code>ignoremonsters</code></th><td>Entity ignore type</td></tr>
+<tr><th scope="row"><code>end</code></th><td>Trace end point, pass NULL_VECTOR to use start point</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

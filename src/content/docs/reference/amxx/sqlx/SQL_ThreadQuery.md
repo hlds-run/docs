@@ -36,11 +36,17 @@ native · [sqlx.inc line 181](../../../../source/amxx/sqlx/#L181) · [Upstream d
 
 ## Parameters
 
-- `db_tuple` — Tuple handle, returned from SQL_MakeDbTuple().
-- `handler` — A function to be called when the query finishes. It has to be public.
-- `query` — The query string.
-- `data` — Additional data array that will be passed to the handler function.
-- `dataSize` — The size of the additional data array.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>db_tuple</code></th><td>Tuple handle, returned from SQL_MakeDbTuple().</td></tr>
+<tr><th scope="row"><code>handler</code></th><td>A function to be called when the query finishes. It has to be public.</td></tr>
+<tr><th scope="row"><code>query</code></th><td>The query string.</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Additional data array that will be passed to the handler function.</td></tr>
+<tr><th scope="row"><code>dataSize</code></th><td>The size of the additional data array.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

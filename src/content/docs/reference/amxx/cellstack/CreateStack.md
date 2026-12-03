@@ -36,7 +36,13 @@ native · [cellstack.inc line 44](../../../../source/amxx/cellstack/#L44) · [Up
 
 ## Parameters
 
-- `blocksize` — The number of cells each entry in the stack can hold
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>blocksize</code></th><td>The number of cells each entry in the stack can hold</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

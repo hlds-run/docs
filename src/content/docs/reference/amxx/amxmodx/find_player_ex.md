@@ -36,21 +36,14 @@ native · [amxmodx.inc line 1551](../../../../source/amxx/amxmodx/#L1551) · [Up
 
 ## Parameters
 
-- `flags` — Filtering flags (enum FindPlayerFlags); valid flags are:<br />
-  FindPlayer_MatchName - match with name<br />
-  FindPlayer_MatchNameSubstring - match with name substring<br />
-  FindPlayer_MatchAuthId - match with authid<br />
-  FindPlayer_MatchIP - match with ip<br />
-  FindPlayer_MatchTeam - match with team name<br />
-  FindPlayer_ExcludeDead - do not include dead clients<br />
-  FindPlayer_ExcludeAlive - do not include alive clients<br />
-  FindPlayer_ExcludeBots - do not include bots<br />
-  FindPlayer_ExcludeHuman - do not include human clients<br />
-  FindPlayer_LastMatched - return last matched client instead of the first<br />
-  FindPlayer_MatchUserId - match with userid<br />
-  FindPlayer_CaseInsensitive - match case insensitively<br />
-  FindPlayer_IncludeConnecting - include connecting clients
-- `...` — String to match against (integer if FindPlayer_MatchUserId is specified)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flags</code></th><td>Filtering flags (enum FindPlayerFlags); valid flags are:<br />FindPlayer_MatchName - match with name<br />FindPlayer_MatchNameSubstring - match with name substring<br />FindPlayer_MatchAuthId - match with authid<br />FindPlayer_MatchIP - match with ip<br />FindPlayer_MatchTeam - match with team name<br />FindPlayer_ExcludeDead - do not include dead clients<br />FindPlayer_ExcludeAlive - do not include alive clients<br />FindPlayer_ExcludeBots - do not include bots<br />FindPlayer_ExcludeHuman - do not include human clients<br />FindPlayer_LastMatched - return last matched client instead of the first<br />FindPlayer_MatchUserId - match with userid<br />FindPlayer_CaseInsensitive - match case insensitively<br />FindPlayer_IncludeConnecting - include connecting clients</td></tr>
+<tr><th scope="row"><code>...</code></th><td>String to match against (integer if FindPlayer_MatchUserId is specified)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

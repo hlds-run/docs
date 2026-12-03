@@ -35,9 +35,15 @@ stock · [fakemeta_stocks.inc line 175](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `ENTITY`
-- `iAttachment`
-- `origin`
-- `angles`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ENTITY</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iAttachment</code></th><td>—</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>—</td></tr>
+<tr><th scope="row"><code>angles</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

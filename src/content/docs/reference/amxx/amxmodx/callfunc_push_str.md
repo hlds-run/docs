@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2517](../../../../source/amxx/amxmodx/#L2517) · [Up
 
 ## Parameters
 
-- `VALUE` — String to push
-- `copyback` — If true, any changes made in the called function will be copied back to the calling plugin
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>VALUE</code></th><td>String to push</td></tr>
+<tr><th scope="row"><code>copyback</code></th><td>If true, any changes made in the called function will be copied back to the calling plugin</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

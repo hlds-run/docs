@@ -36,7 +36,13 @@ native · [engine.inc line 247](../../../../source/amxx/engine/#L247) · [Upstre
 
 ## Parameters
 
-- `variable` — Entry to retrieve from
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>variable</code></th><td>Entry to retrieve from</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

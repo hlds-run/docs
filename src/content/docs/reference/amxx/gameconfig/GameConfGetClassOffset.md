@@ -36,9 +36,15 @@ native · [gameconfig.inc line 57](../../../../source/amxx/gameconfig/#L57) · [
 
 ## Parameters
 
-- `handle` — Game config handle
-- `classname` — Class name to match from the offset section
-- `key` — Key to retrieve from the offset section
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Game config handle</td></tr>
+<tr><th scope="row"><code>classname</code></th><td>Class name to match from the offset section</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Key to retrieve from the offset section</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

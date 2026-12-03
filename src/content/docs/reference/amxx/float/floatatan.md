@@ -36,8 +36,14 @@ native · [float.inc line 221](../../../../source/amxx/float/#L221) · [Upstream
 
 ## Parameters
 
-- `angle`
-- `radix`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>angle</code></th><td>—</td></tr>
+<tr><th scope="row"><code>radix</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

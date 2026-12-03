@@ -36,11 +36,14 @@ native · [amxmodx.inc line 815](../../../../source/amxx/amxmodx/#L815) · [Upst
 
 ## Parameters
 
-- `value` — Argument number to retrieve value from
-- `...` — Changes the native's behavior depending on how many additional parameters are provided:<br />
-  0 - Return the argument integer value directly<br />
-  1 - Store the argument float value in the variable passed as the second parameter<br />
-  2 - Copy the argument string value to the buffer provided in the second parameter, using the third as the maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Argument number to retrieve value from</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Changes the native's behavior depending on how many additional parameters are provided:<br />0 - Return the argument integer value directly<br />1 - Store the argument float value in the variable passed as the second parameter<br />2 - Copy the argument string value to the buffer provided in the second parameter, using the third as the maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

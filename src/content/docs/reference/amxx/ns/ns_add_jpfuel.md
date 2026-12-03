@@ -36,8 +36,14 @@ native · [ns.inc line 212](../../../../source/amxx/ns/#L212) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player to add fuel to.
-- `amount` — The amount of fuel to add, as a percentage (0.0 through 100.0)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player to add fuel to.</td></tr>
+<tr><th scope="row"><code>amount</code></th><td>The amount of fuel to add, as a percentage (0.0 through 100.0)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

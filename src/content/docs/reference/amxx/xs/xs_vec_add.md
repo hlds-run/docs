@@ -36,9 +36,15 @@ stock · [xs.inc line 455](../../../../source/amxx/xs/#L455) · [Upstream declar
 
 ## Parameters
 
-- `in1` — The first vector to add.
-- `in2` — The second vector to add.
-- `out` — The output vector. Can be one of the input vectors.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>in1</code></th><td>The first vector to add.</td></tr>
+<tr><th scope="row"><code>in2</code></th><td>The second vector to add.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The output vector. Can be one of the input vectors.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

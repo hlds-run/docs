@@ -36,10 +36,16 @@ stock · [xs.inc line 488](../../../../source/amxx/xs/#L488) · [Upstream declar
 
 ## Parameters
 
-- `in1` — Vector to add to.
-- `in2` — Vector to scale and add.
-- `scalar` — Scalar to scale the second vector with.
-- `out` — The output vector. Can be one of the input vectors.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>in1</code></th><td>Vector to add to.</td></tr>
+<tr><th scope="row"><code>in2</code></th><td>Vector to scale and add.</td></tr>
+<tr><th scope="row"><code>scalar</code></th><td>Scalar to scale the second vector with.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The output vector. Can be one of the input vectors.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

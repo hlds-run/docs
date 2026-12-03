@@ -36,7 +36,13 @@ native · [nvault.inc line 37](../../../../source/amxx/nvault/#L37) · [Upstream
 
 ## Parameters
 
-- `name` — Name of the vault. The vault will be created in ${amxx_datadir}/vault directory.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Name of the vault. The vault will be created in ${amxx_datadir}/vault directory.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

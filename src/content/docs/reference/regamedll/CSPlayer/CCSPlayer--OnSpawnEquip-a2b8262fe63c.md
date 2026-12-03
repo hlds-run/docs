@@ -35,7 +35,13 @@ function · [CSPlayer.h line 118](../../../../source/regamedll/CSPlayer/#L118) �
 
 ## Parameters
 
-- `addDefault`
-- `equipGame`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>addDefault</code></th><td>—</td></tr>
+<tr><th scope="row"><code>equipGame</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

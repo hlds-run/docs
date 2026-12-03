@@ -36,9 +36,15 @@ native · [cstrike.inc line 1057](../../../../source/amxx/cstrike/#L1057) · [Up
 
 ## Parameters
 
-- `start_index` — Entity index to start searching from. -1 to start from the first entity
-- `classname` — Classname to search for
-- `owner` — Entity index to search for entity's owner
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>start_index</code></th><td>Entity index to start searching from. -1 to start from the first entity</td></tr>
+<tr><th scope="row"><code>classname</code></th><td>Classname to search for</td></tr>
+<tr><th scope="row"><code>owner</code></th><td>Entity index to search for entity's owner</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

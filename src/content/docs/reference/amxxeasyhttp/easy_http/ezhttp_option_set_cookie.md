@@ -36,9 +36,15 @@ native · [easy_http.inc line 197](../../../../source/amxxeasyhttp/easy_http/#L1
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `key` — The key of the cookie.
-- `value` — The value of the cookie.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>key</code></th><td>The key of the cookie.</td></tr>
+<tr><th scope="row"><code>value</code></th><td>The value of the cookie.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

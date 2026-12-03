@@ -36,11 +36,17 @@ native · [fakemeta.inc line 548](../../../../source/amxx/fakemeta/#L548) · [Up
 
 ## Parameters
 
-- `entity` — The entity id to lookup.
-- `name` — The sequence name to lookup, case insensitive. ("JUMP" would match "jump")
-- `framerate` — The framerate of the sequence, if found.
-- `loops` — Whether or not the sequence loops.
-- `groundspeed` — The groundspeed setting of the sequence.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>The entity id to lookup.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>The sequence name to lookup, case insensitive. ("JUMP" would match "jump")</td></tr>
+<tr><th scope="row"><code>framerate</code></th><td>The framerate of the sequence, if found.</td></tr>
+<tr><th scope="row"><code>loops</code></th><td>Whether or not the sequence loops.</td></tr>
+<tr><th scope="row"><code>groundspeed</code></th><td>The groundspeed setting of the sequence.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

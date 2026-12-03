@@ -36,9 +36,15 @@ native · [cstrike.inc line 608](../../../../source/amxx/cstrike/#L608) · [Upst
 
 ## Parameters
 
-- `index` — Weapon entity index
-- `silence` — If nonzero the weapon will be put into silenced mode, otherwise the silenced mode will be removed
-- `draw_animation` — If 1 and the weapon is currently held by a client, the appropriate weapon animation will be played If 2, same as 1 but follows game behavior by playing the associated player's model sequence and disallowing firing while animation is playing.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Weapon entity index</td></tr>
+<tr><th scope="row"><code>silence</code></th><td>If nonzero the weapon will be put into silenced mode, otherwise the silenced mode will be removed</td></tr>
+<tr><th scope="row"><code>draw_animation</code></th><td>If 1 and the weapon is currently held by a client, the appropriate weapon animation will be played If 2, same as 1 but follows game behavior by playing the associated player's model sequence and disallowing firing while animation is playing.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

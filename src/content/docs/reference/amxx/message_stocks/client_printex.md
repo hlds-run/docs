@@ -36,13 +36,19 @@ stock · [message_stocks.inc line 121](../../../../source/amxx/message_stocks/#L
 
 ## Parameters
 
-- `index` — Index of the player, use 0 to send to all players.
-- `type` — The message destination. See print_* constants.
-- `msg_name` — The custom or predefined message to send.
-- `msg_param1` — Optional message argument.
-- `msg_param2` — Optional message argument.
-- `msg_param3` — Optional message argument.
-- `msg_param4` — Optional message argument.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Index of the player, use 0 to send to all players.</td></tr>
+<tr><th scope="row"><code>type</code></th><td>The message destination. See print_* constants.</td></tr>
+<tr><th scope="row"><code>msg_name</code></th><td>The custom or predefined message to send.</td></tr>
+<tr><th scope="row"><code>msg_param1</code></th><td>Optional message argument.</td></tr>
+<tr><th scope="row"><code>msg_param2</code></th><td>Optional message argument.</td></tr>
+<tr><th scope="row"><code>msg_param3</code></th><td>Optional message argument.</td></tr>
+<tr><th scope="row"><code>msg_param4</code></th><td>Optional message argument.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [cvars.inc line 302](../../../../source/amxx/cvars/#L302) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar to retrieve flags from
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar to retrieve flags from</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

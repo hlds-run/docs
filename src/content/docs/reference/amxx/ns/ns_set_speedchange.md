@@ -36,8 +36,14 @@ native · [ns.inc line 129](../../../../source/amxx/ns/#L129) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player id to change.
-- `speedchange` — The speed to modify the player speed by.  Set to 0 to revert to default speed.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player id to change.</td></tr>
+<tr><th scope="row"><code>speedchange</code></th><td>The speed to modify the player speed by.  Set to 0 to revert to default speed.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

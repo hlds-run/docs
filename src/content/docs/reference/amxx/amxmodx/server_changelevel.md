@@ -36,7 +36,13 @@ forward · [amxmodx.inc line 76](../../../../source/amxx/amxmodx/#L76) · [Upstr
 
 ## Parameters
 
-- `map` — Map that the mod tries to change to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>map</code></th><td>Map that the mod tries to change to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

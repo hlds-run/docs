@@ -36,7 +36,13 @@ native · [fakemeta.inc line 465](../../../../source/amxx/fakemeta/#L465) · [Up
 
 ## Parameters
 
-- `tr_handle` — TraceResult handle created via create_tr2().
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>tr_handle</code></th><td>TraceResult handle created via create_tr2().</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

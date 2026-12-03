@@ -36,9 +36,15 @@ stock · [fakemeta.inc line 1056](../../../../source/amxx/fakemeta/#L1056) · [U
 
 ## Parameters
 
-- `type` — Class member type (FIELD_* constants)
-- `type_name` — Optional buffer to store base type name in
-- `maxlen` — Maximum size of the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>type</code></th><td>Class member type (FIELD_* constants)</td></tr>
+<tr><th scope="row"><code>type_name</code></th><td>Optional buffer to store base type name in</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

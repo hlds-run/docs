@@ -35,7 +35,13 @@ function · [hookchains.h line 78](../../../../source/regamedll/hookchains/#L78)
 
 ## Parameters
 
-- `hook`
-- `priority`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>hook</code></th><td>—</td></tr>
+<tr><th scope="row"><code>priority</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

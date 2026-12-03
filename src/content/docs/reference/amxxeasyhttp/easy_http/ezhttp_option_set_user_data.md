@@ -36,9 +36,15 @@ native · [easy_http.inc line 264](../../../../source/amxxeasyhttp/easy_http/#L2
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `data` — The user data to set.
-- `len` — The length of the user data.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>data</code></th><td>The user data to set.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>The length of the user data.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

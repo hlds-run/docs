@@ -36,12 +36,18 @@ native · [fakemeta.inc line 784](../../../../source/amxx/fakemeta/#L784) · [Up
 
 ## Parameters
 
-- `entity` — Entity index
-- `class` — Class name
-- `member` — Member name
-- `value` — Buffer to store data in
-- `maxlen` — Maximum size of the buffer
-- `element` — Element to retrieve (starting from 0) if member is an array
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>class</code></th><td>Class name</td></tr>
+<tr><th scope="row"><code>member</code></th><td>Member name</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Buffer to store data in</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of the buffer</td></tr>
+<tr><th scope="row"><code>element</code></th><td>Element to retrieve (starting from 0) if member is an array</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

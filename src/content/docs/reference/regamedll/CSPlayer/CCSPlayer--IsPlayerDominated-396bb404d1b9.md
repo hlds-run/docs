@@ -35,6 +35,12 @@ function · [CSPlayer.h line 123](../../../../source/regamedll/CSPlayer/#L123) �
 
 ## Parameters
 
-- `iPlayerIndex`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iPlayerIndex</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

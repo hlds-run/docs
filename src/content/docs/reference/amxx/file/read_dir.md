@@ -36,11 +36,17 @@ native · [file.inc line 109](../../../../source/amxx/file/#L109) · [Upstream d
 
 ## Parameters
 
-- `dirname` — Path to open
-- `pos` — Index the element
-- `output` — String buffer to hold content
-- `len` — Maximum size of string buffer
-- `outlen` — Number of characters written to the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>dirname</code></th><td>Path to open</td></tr>
+<tr><th scope="row"><code>pos</code></th><td>Index the element</td></tr>
+<tr><th scope="row"><code>output</code></th><td>String buffer to hold content</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum size of string buffer</td></tr>
+<tr><th scope="row"><code>outlen</code></th><td>Number of characters written to the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

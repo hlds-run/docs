@@ -36,7 +36,13 @@ stock · [core.inc line 199](../../../../source/amxx/core/#L199) · [Upstream de
 
 ## Parameters
 
-- `x` — Integral value
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>x</code></th><td>Integral value</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

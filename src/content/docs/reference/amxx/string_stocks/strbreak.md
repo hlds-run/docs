@@ -40,10 +40,16 @@ stock · [string_stocks.inc line 92](../../../../source/amxx/string_stocks/#L92)
 
 ## Parameters
 
-- `text`
-- `Left`
-- `leftLen`
-- `Right`
-- `rightLen`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Left</code></th><td>—</td></tr>
+<tr><th scope="row"><code>leftLen</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Right</code></th><td>—</td></tr>
+<tr><th scope="row"><code>rightLen</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

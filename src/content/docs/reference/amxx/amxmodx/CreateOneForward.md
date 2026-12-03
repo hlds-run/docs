@@ -36,9 +36,15 @@ native · [amxmodx.inc line 3268](../../../../source/amxx/amxmodx/#L3268) · [Up
 
 ## Parameters
 
-- `plugin_id` — Plugin to call forward in. The plugin id can be retrieved using find_plugin_byfile()
-- `name` — Function name to call
-- `...` — List of parameter types
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plugin_id</code></th><td>Plugin to call forward in. The plugin id can be retrieved using find_plugin_byfile()</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Function name to call</td></tr>
+<tr><th scope="row"><code>...</code></th><td>List of parameter types</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

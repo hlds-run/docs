@@ -36,9 +36,15 @@ native · [reapi_engine.inc line 346](../../../../source/reapi/reapi_engine/#L34
 
 ## Parameters
 
-- `msg_id` — The ID of the message to register the callback for.
-- `callback` — The name of the callback function.
-- `post` — Whether the callback should be invoked before or after processing the message. (optional)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>msg_id</code></th><td>The ID of the message to register the callback for.</td></tr>
+<tr><th scope="row"><code>callback</code></th><td>The name of the callback function.</td></tr>
+<tr><th scope="row"><code>post</code></th><td>Whether the callback should be invoked before or after processing the message. (optional)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

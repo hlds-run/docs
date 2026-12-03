@@ -36,10 +36,16 @@ native · [string.inc line 700](../../../../source/amxx/string/#L700) · [Upstre
 
 ## Parameters
 
-- `string` — String to search in.
-- `sub` — Substring to find inside the original string.
-- `ignorecase` — If true, search is case insensitive. If false (default), search is case sensitive.
-- `pos` — Start position to search from.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string</code></th><td>String to search in.</td></tr>
+<tr><th scope="row"><code>sub</code></th><td>Substring to find inside the original string.</td></tr>
+<tr><th scope="row"><code>ignorecase</code></th><td>If true, search is case insensitive. If false (default), search is case sensitive.</td></tr>
+<tr><th scope="row"><code>pos</code></th><td>Start position to search from.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

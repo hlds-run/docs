@@ -36,10 +36,16 @@ native · [cvars.inc line 87](../../../../source/amxx/cvars/#L87) · [Upstream d
 
 ## Parameters
 
-- `name` — Cvar name
-- `string` — Default cvar value
-- `flags` — Optional bitsum of flags specifying cvar behavior
-- `fvalue` — Unused
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Cvar name</td></tr>
+<tr><th scope="row"><code>string</code></th><td>Default cvar value</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Optional bitsum of flags specifying cvar behavior</td></tr>
+<tr><th scope="row"><code>fvalue</code></th><td>Unused</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

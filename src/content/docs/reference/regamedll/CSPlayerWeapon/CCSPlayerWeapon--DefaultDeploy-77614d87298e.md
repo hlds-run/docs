@@ -35,10 +35,16 @@ function · [CSPlayerWeapon.h line 47](../../../../source/regamedll/CSPlayerWeap
 
 ## Parameters
 
-- `szViewModel`
-- `szWeaponModel`
-- `iAnim`
-- `szAnimExt`
-- `skiplocal`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>szViewModel</code></th><td>—</td></tr>
+<tr><th scope="row"><code>szWeaponModel</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iAnim</code></th><td>—</td></tr>
+<tr><th scope="row"><code>szAnimExt</code></th><td>—</td></tr>
+<tr><th scope="row"><code>skiplocal</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

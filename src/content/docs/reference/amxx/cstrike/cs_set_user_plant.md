@@ -36,9 +36,15 @@ native · [cstrike.inc line 353](../../../../source/amxx/cstrike/#L353) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `plant` — If nonzero the client will be able to plant the bomb, otherwise he will be unable to
-- `showbombicon` — If nonzero the green C4 icon will be displayed on the client's hud, otherwise it will be hidden
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>plant</code></th><td>If nonzero the client will be able to plant the bomb, otherwise he will be unable to</td></tr>
+<tr><th scope="row"><code>showbombicon</code></th><td>If nonzero the green C4 icon will be displayed on the client's hud, otherwise it will be hidden</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

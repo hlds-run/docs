@@ -36,10 +36,16 @@ native · [celltrie.inc line 403](../../../../source/amxx/celltrie/#L403) · [Up
 
 ## Parameters
 
-- `handle` — Iterator handle
-- `array`
-- `outputsize` — Maximum size of buffer
-- `size` — Optional parameter to store the number of bytes written to the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Iterator handle</td></tr>
+<tr><th scope="row"><code>array</code></th><td>—</td></tr>
+<tr><th scope="row"><code>outputsize</code></th><td>Maximum size of buffer</td></tr>
+<tr><th scope="row"><code>size</code></th><td>Optional parameter to store the number of bytes written to the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

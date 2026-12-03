@@ -36,11 +36,17 @@ native · [amxmodx.inc line 787](../../../../source/amxx/amxmodx/#L787) · [Upst
 
 ## Parameters
 
-- `index` — Client to display menu to, use 0 to display to all clients
-- `keys` — Enabled keys
-- `menu` — Menu body
-- `time` — Menu timeout in seconds, -1 to disable
-- `title` — Name of the menu for internal tracking purposes
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client to display menu to, use 0 to display to all clients</td></tr>
+<tr><th scope="row"><code>keys</code></th><td>Enabled keys</td></tr>
+<tr><th scope="row"><code>menu</code></th><td>Menu body</td></tr>
+<tr><th scope="row"><code>time</code></th><td>Menu timeout in seconds, -1 to disable</td></tr>
+<tr><th scope="row"><code>title</code></th><td>Name of the menu for internal tracking purposes</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

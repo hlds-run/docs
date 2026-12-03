@@ -36,9 +36,15 @@ native · [core.inc line 59](../../../../source/amxx/core/#L59) · [Upstream dec
 
 ## Parameters
 
-- `arg` — Argument index
-- `index` — Index to set in the argument (for arrays and strings)
-- `value`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>arg</code></th><td>Argument index</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Index to set in the argument (for arrays and strings)</td></tr>
+<tr><th scope="row"><code>value</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Notes
 

@@ -36,8 +36,14 @@ native · [messages.inc line 590](../../../../source/amxx/messages/#L590) · [Up
 
 ## Parameters
 
-- `argn` — Argument number
-- `szString` — Argument value
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>argn</code></th><td>Argument number</td></tr>
+<tr><th scope="row"><code>szString</code></th><td>Argument value</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

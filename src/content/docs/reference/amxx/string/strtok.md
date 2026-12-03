@@ -36,13 +36,19 @@ native · [string.inc line 448](../../../../source/amxx/string/#L448) · [Upstre
 
 ## Parameters
 
-- `text` — String to tokenize
-- `Left` — Buffer to store left half
-- `leftLen` — Size of left buffer
-- `Right` — Buffer to store right half
-- `rightLen` — Size of right buffer
-- `token` — Token to split by
-- `trimSpaces` — Whether spaces are trimmed.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to tokenize</td></tr>
+<tr><th scope="row"><code>Left</code></th><td>Buffer to store left half</td></tr>
+<tr><th scope="row"><code>leftLen</code></th><td>Size of left buffer</td></tr>
+<tr><th scope="row"><code>Right</code></th><td>Buffer to store right half</td></tr>
+<tr><th scope="row"><code>rightLen</code></th><td>Size of right buffer</td></tr>
+<tr><th scope="row"><code>token</code></th><td>Token to split by</td></tr>
+<tr><th scope="row"><code>trimSpaces</code></th><td>Whether spaces are trimmed.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

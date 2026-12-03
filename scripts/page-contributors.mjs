@@ -39,30 +39,32 @@ function readHistory() {
   return { authors, pages };
 }
 
-async function githubLogin(email, sha) {
-  const noreply = /^(?:\d+\+)?([a-z0-9-]+)@users\.noreply\.github\.com$/i.exec(email);
-  if (noreply) return noreply[1];
-  if (!sha) return;
+async function githubData(path) {
   try {
     const headers = { Accept: 'application/vnd.github+json' };
     if (process.env.GITHUB_TOKEN) headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
-    const response = await fetch(`https://api.github.com/repos/${repository}/commits/${sha}`, {
-      headers,
-      signal: AbortSignal.timeout(3000),
-    });
-    if (response.ok) return (await response.json()).author?.login;
+    const response = await fetch('https://api.github.com' + path, { headers, signal: AbortSignal.timeout(3000) });
+    if (response.ok) return await response.json();
   } catch {
-    // Authors without a GitHub account or network lookup still get a name and a commit link.
+    // Authors without a GitHub account or network lookup still get their Git author name.
   }
+}
+
+async function githubLogin(email, sha) {
+  const noreply = /^(?:\d+\+)?([a-z0-9-]+)@users\.noreply\.github\.com$/i.exec(email);
+  if (noreply) return noreply[1];
+  if (sha) return (await githubData(`/repos/${repository}/commits/${sha}`))?.author?.login;
 }
 
 async function contributorData() {
   const { authors, pages } = readHistory();
+  const users = new Map();
   const profiles = new Map(await Promise.all([...authors].map(async ([email, { name, sha, authorCommit }]) => {
     const login = await githubLogin(email, authorCommit);
-    return [email, login
-      ? { name: login, href: `https://github.com/${login}`, avatar: `https://github.com/${login}.png?size=64` }
-      : { name, href: `https://github.com/${repository}/commit/${sha}` }];
+    if (!login) return [email, { name, href: `https://github.com/${repository}/commit/${sha}` }];
+    if (!users.has(login)) users.set(login, githubData(`/users/${login}`));
+    const displayName = (await users.get(login))?.name?.trim() || name;
+    return [email, { name: displayName, login, href: `https://github.com/${login}`, avatar: `https://github.com/${login}.png?size=64` }];
   })));
   return Object.fromEntries([...pages].map(([path, authors]) => [
     path,

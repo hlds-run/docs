@@ -36,8 +36,14 @@ native · [float.inc line 184](../../../../source/amxx/float/#L184) · [Upstream
 
 ## Parameters
 
-- `angle`
-- `mode` — What unit of measurement is the angle specified in Defaults to radians
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>angle</code></th><td>—</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>What unit of measurement is the angle specified in Defaults to radians</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

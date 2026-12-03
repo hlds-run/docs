@@ -36,7 +36,13 @@ native · [sqlx.inc line 62](../../../../source/amxx/sqlx/#L62) · [Upstream dec
 
 ## Parameters
 
-- `h` — Handle to be freed.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>h</code></th><td>Handle to be freed.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

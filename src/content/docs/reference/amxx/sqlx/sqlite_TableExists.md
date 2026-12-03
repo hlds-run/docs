@@ -36,8 +36,14 @@ stock · [sqlx.inc line 432](../../../../source/amxx/sqlx/#L432) · [Upstream de
 
 ## Parameters
 
-- `db` — Connection handle returned from SQL_Connect().
-- `table` — The table name to check for.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>db</code></th><td>Connection handle returned from SQL_Connect().</td></tr>
+<tr><th scope="row"><code>table</code></th><td>The table name to check for.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [easy_http.inc line 88](../../../../source/amxxeasyhttp/easy_http/#L88
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `user_agent` — User-agent string.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>user_agent</code></th><td>User-agent string.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [string.inc line 189](../../../../source/amxx/string/#L189) · [Upstre
 
 ## Parameters
 
-- `format` — Formatting rules.
-- `...` — Variable number of format parameters.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>format</code></th><td>Formatting rules.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of format parameters.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

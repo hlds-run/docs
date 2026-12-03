@@ -36,9 +36,15 @@ native · [ns.inc line 554](../../../../source/amxx/ns/#L554) · [Upstream decla
 
 ## Parameters
 
-- `id` — Player to unstick.
-- `StartDistance` — Distance to start from the player to check for a new location.
-- `MaxAttempts` — How many attempts to try to find a new spot before giving up.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Player to unstick.</td></tr>
+<tr><th scope="row"><code>StartDistance</code></th><td>Distance to start from the player to check for a new location.</td></tr>
+<tr><th scope="row"><code>MaxAttempts</code></th><td>How many attempts to try to find a new spot before giving up.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

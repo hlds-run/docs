@@ -36,9 +36,15 @@ native · [easy_http.inc line 454](../../../../source/amxxeasyhttp/easy_http/#L4
 
 ## Parameters
 
-- `request_id` — The request identifier.
-- `buffer` — The buffer to store the data in.
-- `max_len` — The maximum length of the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>The request identifier.</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>The buffer to store the data in.</td></tr>
+<tr><th scope="row"><code>max_len</code></th><td>The maximum length of the buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [vault.inc line 42](../../../../source/amxx/vault/#L42) · [Upstream d
 
 ## Parameters
 
-- `key` — Key to set the value for
-- `data` — Data to set for the given key
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>key</code></th><td>Key to set the value for</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Data to set for the given key</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

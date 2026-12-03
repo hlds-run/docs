@@ -36,13 +36,15 @@ native · [amxmodx.inc line 634](../../../../source/amxx/amxmodx/#L634) · [Upst
 
 ## Parameters
 
-- `function` — Name of callback function
-- `argsnum` — Number of arguments of the log event
-- `...` — Any number of conditions used for filtering events A condition string is built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;string&gt;" Argument number is the argument position to be filtered The comparison operator may be:
-  - "=" for equality comparison
-  - "&amp;" for substring comparison
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>function</code></th><td>Name of callback function</td></tr>
+<tr><th scope="row"><code>argsnum</code></th><td>Number of arguments of the log event</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Any number of conditions used for filtering events A condition string is built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;string&gt;" Argument number is the argument position to be filtered The comparison operator may be:<br />- "=" for equality comparison<br />- "&amp;" for substring comparison<br /><br />The argument is compared to the specified string accordingly</td></tr>
+</tbody>
+</table>
 
-  The argument is compared to the specified string accordingly
 
 ## Return value
 

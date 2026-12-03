@@ -36,9 +36,15 @@ native · [newmenus.inc line 236](../../../../source/amxx/newmenus/#L236) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `item` — Item identifier.
-- `name` — New item display text.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>item</code></th><td>Item identifier.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>New item display text.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

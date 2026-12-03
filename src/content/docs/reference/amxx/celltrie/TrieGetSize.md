@@ -36,7 +36,13 @@ native · [celltrie.inc line 220](../../../../source/amxx/celltrie/#L220) · [Up
 
 ## Parameters
 
-- `handle` — Map handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Map handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

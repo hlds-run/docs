@@ -36,7 +36,13 @@ native · [reapi.inc line 256](../../../../source/reapi/reapi/#L256) · [Upstrea
 
 ## Parameters
 
-- `index`
-- `viewEntity`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>viewEntity</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

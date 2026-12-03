@@ -36,9 +36,15 @@ native · [cstrike.inc line 224](../../../../source/amxx/cstrike/#L224) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `model` — Buffer to copy model to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>model</code></th><td>Buffer to copy model to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

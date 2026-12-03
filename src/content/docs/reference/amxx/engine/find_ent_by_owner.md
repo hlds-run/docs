@@ -36,13 +36,16 @@ native · [engine.inc line 675](../../../../source/amxx/engine/#L675) · [Upstre
 
 ## Parameters
 
-- `iIndex` — Entity index to start from
-- `szClass` — String to match
-- `iOwner` — Owner entity index to match
-- `iJghgType` — Entity field to match string against:<br />
-  0 - Classname<br />
-  1 - Target<br />
-  2 - Targetname
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>Entity index to start from</td></tr>
+<tr><th scope="row"><code>szClass</code></th><td>String to match</td></tr>
+<tr><th scope="row"><code>iOwner</code></th><td>Owner entity index to match</td></tr>
+<tr><th scope="row"><code>iJghgType</code></th><td>Entity field to match string against:<br />0 - Classname<br />1 - Target<br />2 - Targetname</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

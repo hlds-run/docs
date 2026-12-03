@@ -36,18 +36,14 @@ stock · [amxmisc.inc line 897](../../../../source/amxx/amxmisc/#L897) · [Upstr
 
 ## Parameters
 
-- `flags` — Optional filtering flags (enum GetPlayersFlags); valid flags are:<br />
-  GetPlayers_None - No filter (Default)<br />
-  GetPlayers_ExcludeDead - do not include dead clients<br />
-  GetPlayers_ExcludeAlive - do not include alive clients<br />
-  GetPlayers_ExcludeBots - do not include bots<br />
-  GetPlayers_ExcludeHuman - do not include human clients<br />
-  GetPlayers_MatchTeam - match with team<br />
-  GetPlayers_MatchNameSubstring - match with part of name<br />
-  GetPlayers_CaseInsensitive - match case insensitive<br />
-  GetPlayers_ExcludeHLTV - do not include HLTV proxies<br />
-  GetPlayers_IncludeConnecting - include connecting clients
-- `team` — String to match against if the GetPlayers_MatchTeam or GetPlayers_MatchNameSubstring flag is specified
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flags</code></th><td>Optional filtering flags (enum GetPlayersFlags); valid flags are:<br />GetPlayers_None - No filter (Default)<br />GetPlayers_ExcludeDead - do not include dead clients<br />GetPlayers_ExcludeAlive - do not include alive clients<br />GetPlayers_ExcludeBots - do not include bots<br />GetPlayers_ExcludeHuman - do not include human clients<br />GetPlayers_MatchTeam - match with team<br />GetPlayers_MatchNameSubstring - match with part of name<br />GetPlayers_CaseInsensitive - match case insensitive<br />GetPlayers_ExcludeHLTV - do not include HLTV proxies<br />GetPlayers_IncludeConnecting - include connecting clients</td></tr>
+<tr><th scope="row"><code>team</code></th><td>String to match against if the GetPlayers_MatchTeam or GetPlayers_MatchNameSubstring flag is specified</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

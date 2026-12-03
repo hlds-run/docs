@@ -36,9 +36,15 @@ native · [amxmodx.inc line 378](../../../../source/amxx/amxmodx/#L378) · [Upst
 
 ## Parameters
 
-- `info` — Info key
-- `output` — Buffer to copy value to
-- `len` — Maximum size of the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>info</code></th><td>Info key</td></tr>
+<tr><th scope="row"><code>output</code></th><td>Buffer to copy value to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum size of the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

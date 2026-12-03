@@ -35,12 +35,18 @@ native · [fakemeta.inc line 521](../../../../source/amxx/fakemeta/#L521) · [Up
 
 ## Parameters
 
-- `entity`
-- `offset`
-- `dest`
-- `maxlength`
-- `byref`
-- `linux`
-- `mac`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>offset</code></th><td>—</td></tr>
+<tr><th scope="row"><code>dest</code></th><td>—</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>—</td></tr>
+<tr><th scope="row"><code>byref</code></th><td>—</td></tr>
+<tr><th scope="row"><code>linux</code></th><td>—</td></tr>
+<tr><th scope="row"><code>mac</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -35,10 +35,16 @@ stock · [xs.inc line 1427](../../../../source/amxx/xs/#L1427) · [Upstream decl
 
 ## Parameters
 
-- `interval`
-- `func`
-- `id`
-- `flags`
-- `repeat`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>interval</code></th><td>—</td></tr>
+<tr><th scope="row"><code>func</code></th><td>—</td></tr>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>—</td></tr>
+<tr><th scope="row"><code>repeat</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

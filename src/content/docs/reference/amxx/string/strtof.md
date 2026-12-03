@@ -42,8 +42,14 @@ native · [string.inc line 328](../../../../source/amxx/string/#L328) · [Upstre
 
 ## Parameters
 
-- `string` — The string to parse.
-- `endPos` — The position of the first character following the number. On success and when containing only numbers, position is at the end of string, meaning equal to 'string' length. On failure, position is sets always to 0.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string</code></th><td>The string to parse.</td></tr>
+<tr><th scope="row"><code>endPos</code></th><td>The position of the first character following the number. On success and when containing only numbers, position is at the end of string, meaning equal to 'string' length. On failure, position is sets always to 0.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

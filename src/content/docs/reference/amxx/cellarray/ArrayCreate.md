@@ -36,8 +36,14 @@ native · [cellarray.inc line 70](../../../../source/amxx/cellarray/#L70) · [Up
 
 ## Parameters
 
-- `cellsize` — Size of each array entry in cells
-- `reserved` — Pre-allocates space in the array for the specified number of items. The items are not valid to read or set until they have actually been pushed into the array.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cellsize</code></th><td>Size of each array entry in cells</td></tr>
+<tr><th scope="row"><code>reserved</code></th><td>Pre-allocates space in the array for the specified number of items. The items are not valid to read or set until they have actually been pushed into the array.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

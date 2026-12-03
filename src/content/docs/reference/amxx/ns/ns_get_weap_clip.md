@@ -36,7 +36,13 @@ native · [ns.inc line 404](../../../../source/amxx/ns/#L404) · [Upstream decla
 
 ## Parameters
 
-- `idWeapon` — The weapon to get the clip ammo from.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idWeapon</code></th><td>The weapon to get the clip ammo from.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

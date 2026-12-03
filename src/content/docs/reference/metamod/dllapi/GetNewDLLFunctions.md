@@ -36,7 +36,13 @@ function · [dllapi.h line 55](../../../../source/metamod/dllapi/#L55) · [Upstr
 
 ## Parameters
 
-- `pNewFunctionTable`
-- `interfaceVersion`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pNewFunctionTable</code></th><td>—</td></tr>
+<tr><th scope="row"><code>interfaceVersion</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

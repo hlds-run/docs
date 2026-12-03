@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2083](../../../../source/amxx/amxmodx/#L2083) · [Up
 
 ## Parameters
 
-- `menu` — Menu name
-- `outside` — Catch menus outside the calling plugin
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu name</td></tr>
+<tr><th scope="row"><code>outside</code></th><td>Catch menus outside the calling plugin</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

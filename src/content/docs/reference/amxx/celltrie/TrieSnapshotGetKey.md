@@ -36,10 +36,16 @@ native · [celltrie.inc line 274](../../../../source/amxx/celltrie/#L274) · [Up
 
 ## Parameters
 
-- `handle` — Map snapshot handle
-- `index` — Key index (starting from 0)
-- `buffer` — String buffer
-- `maxlength` — Maximum buffer length
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Map snapshot handle</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Key index (starting from 0)</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>String buffer</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum buffer length</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

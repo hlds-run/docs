@@ -36,8 +36,14 @@ native · [fun.inc line 276](../../../../source/amxx/fun/#L276) · [Upstream dec
 
 ## Parameters
 
-- `index` — Client index
-- `noclip` — 1 to enable noclip, 0 to disable
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>noclip</code></th><td>1 to enable noclip, 0 to disable</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

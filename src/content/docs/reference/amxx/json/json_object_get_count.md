@@ -36,7 +36,13 @@ native · [json.inc line 575](../../../../source/amxx/json/#L575) · [Upstream d
 
 ## Parameters
 
-- `object` — Object handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>object</code></th><td>Object handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

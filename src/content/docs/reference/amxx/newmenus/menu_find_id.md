@@ -36,9 +36,15 @@ native · [newmenus.inc line 209](../../../../source/amxx/newmenus/#L209) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `page` — Page on the menu.
-- `key` — Key pressed (from 1 to 10).
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>page</code></th><td>Page on the menu.</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Key pressed (from 1 to 10).</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

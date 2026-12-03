@@ -36,7 +36,13 @@ native · [messages.inc line 329](../../../../source/amxx/messages/#L329) · [Up
 
 ## Parameters
 
-- `x` — Number to write
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>x</code></th><td>Number to write</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

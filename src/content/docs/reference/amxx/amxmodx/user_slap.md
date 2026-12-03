@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1319](../../../../source/amxx/amxmodx/#L1319) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `power` — Power of the slap
-- `rnddir` — If set to zero the player will be slapped along it's aim vector, otherwise the direction will be randomized
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>power</code></th><td>Power of the slap</td></tr>
+<tr><th scope="row"><code>rnddir</code></th><td>If set to zero the player will be slapped along it's aim vector, otherwise the direction will be randomized</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

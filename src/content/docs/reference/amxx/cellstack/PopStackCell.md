@@ -36,10 +36,16 @@ native · [cellstack.inc line 103](../../../../source/amxx/cellstack/#L103) · [
 
 ## Parameters
 
-- `handle` — Stack handle
-- `value` — Variable to store the value in
-- `block` — Optionally specify which block to read from (useful if the blocksize is &gt; 0)
-- `asChar` — Optionally read as a byte instead of a cell
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Stack handle</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Variable to store the value in</td></tr>
+<tr><th scope="row"><code>block</code></th><td>Optionally specify which block to read from (useful if the blocksize is &gt; 0)</td></tr>
+<tr><th scope="row"><code>asChar</code></th><td>Optionally read as a byte instead of a cell</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

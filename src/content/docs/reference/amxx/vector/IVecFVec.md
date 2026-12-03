@@ -36,8 +36,14 @@ stock · [vector.inc line 107](../../../../source/amxx/vector/#L107) · [Upstrea
 
 ## Parameters
 
-- `IVec` — Input integer vector
-- `FVec` — Output float vector
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>IVec</code></th><td>Input integer vector</td></tr>
+<tr><th scope="row"><code>FVec</code></th><td>Output float vector</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

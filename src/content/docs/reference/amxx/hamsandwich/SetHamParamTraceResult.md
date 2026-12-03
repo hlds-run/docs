@@ -36,7 +36,13 @@ native · [hamsandwich.inc line 303](../../../../source/amxx/hamsandwich/#L303) 
 
 ## Parameters
 
-- `which` — Which parameter to change.  Starts at 1, and works up from the left to right.  1 is always "this".
-- `tr_handle` — The value to change it to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>which</code></th><td>Which parameter to change.  Starts at 1, and works up from the left to right.  1 is always "this".</td></tr>
+<tr><th scope="row"><code>tr_handle</code></th><td>The value to change it to.</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,8 +36,14 @@ forward · [dodx.inc line 54](../../../../source/amxx/dodx/#L54) · [Upstream de
 
 ## Parameters
 
-- `id`
-- `class`
-- `oldclass`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>class</code></th><td>—</td></tr>
+<tr><th scope="row"><code>oldclass</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

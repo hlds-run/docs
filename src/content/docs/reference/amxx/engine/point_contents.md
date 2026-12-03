@@ -36,7 +36,13 @@ native · [engine.inc line 929](../../../../source/amxx/engine/#L929) · [Upstre
 
 ## Parameters
 
-- `fCheckAt` — Origin to retrieve contents of
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>fCheckAt</code></th><td>Origin to retrieve contents of</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

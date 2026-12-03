@@ -35,9 +35,15 @@ stock · [fakemeta_stocks.inc line 82](../../../../source/amxx/fakemeta_stocks/#
 
 ## Parameters
 
-- `VECTOR`
-- `forward_`
-- `right`
-- `up`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>VECTOR</code></th><td>—</td></tr>
+<tr><th scope="row"><code>forward_</code></th><td>—</td></tr>
+<tr><th scope="row"><code>right</code></th><td>—</td></tr>
+<tr><th scope="row"><code>up</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

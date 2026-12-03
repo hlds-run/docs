@@ -36,11 +36,17 @@ forward · [csx.inc line 72](../../../../source/amxx/csx/#L72) · [Upstream decl
 
 ## Parameters
 
-- `killer`
-- `victim` — Victim client index
-- `wpnindex` — Weapon id
-- `hitplace` — Body hitplace
-- `TK`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>killer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>victim</code></th><td>Victim client index</td></tr>
+<tr><th scope="row"><code>wpnindex</code></th><td>Weapon id</td></tr>
+<tr><th scope="row"><code>hitplace</code></th><td>Body hitplace</td></tr>
+<tr><th scope="row"><code>TK</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

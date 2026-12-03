@@ -36,14 +36,20 @@ native · [newmenus.inc line 225](../../../../source/amxx/newmenus/#L225) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `item` — Item identifier.
-- `access` — Variable to store access value.
-- `info` — Buffer to store item info.
-- `infolen` — Item info buffer length.
-- `name` — Buffer to store item display text.
-- `namelen` — Item name buffer length.
-- `callback` — Callback ID.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>item</code></th><td>Item identifier.</td></tr>
+<tr><th scope="row"><code>access</code></th><td>Variable to store access value.</td></tr>
+<tr><th scope="row"><code>info</code></th><td>Buffer to store item info.</td></tr>
+<tr><th scope="row"><code>infolen</code></th><td>Item info buffer length.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to store item display text.</td></tr>
+<tr><th scope="row"><code>namelen</code></th><td>Item name buffer length.</td></tr>
+<tr><th scope="row"><code>callback</code></th><td>Callback ID.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

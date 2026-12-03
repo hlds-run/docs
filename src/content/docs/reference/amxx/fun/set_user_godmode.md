@@ -36,8 +36,14 @@ native · [fun.inc line 74](../../../../source/amxx/fun/#L74) · [Upstream decla
 
 ## Parameters
 
-- `index` — Client index
-- `godmode` — 1 to enable godmode, 0 to disable
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>godmode</code></th><td>1 to enable godmode, 0 to disable</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

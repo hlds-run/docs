@@ -36,10 +36,16 @@ stock · [xs.inc line 1266](../../../../source/amxx/xs/#L1266) · [Upstream decl
 
 ## Parameters
 
-- `text` — The text to search in.
-- `len` — The maximum size of the @text buffer.
-- `what` — What character to search for.
-- `with` — What charactear to replace occurencies with.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>The text to search in.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>The maximum size of the @text buffer.</td></tr>
+<tr><th scope="row"><code>what</code></th><td>What character to search for.</td></tr>
+<tr><th scope="row"><code>with</code></th><td>What charactear to replace occurencies with.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

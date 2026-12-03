@@ -36,13 +36,19 @@ native · [fun.inc line 161](../../../../source/amxx/fun/#L161) · [Upstream dec
 
 ## Parameters
 
-- `index` — Client index
-- `fx` — Variable to store the rendering effect
-- `r` — Variable to store the amount of red color
-- `g` — Variable to store the amount of green color
-- `b` — Variable to store the amount of blue color
-- `render` — Variable to store the render mode
-- `amount` — Variable to store the render amount
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>fx</code></th><td>Variable to store the rendering effect</td></tr>
+<tr><th scope="row"><code>r</code></th><td>Variable to store the amount of red color</td></tr>
+<tr><th scope="row"><code>g</code></th><td>Variable to store the amount of green color</td></tr>
+<tr><th scope="row"><code>b</code></th><td>Variable to store the amount of blue color</td></tr>
+<tr><th scope="row"><code>render</code></th><td>Variable to store the render mode</td></tr>
+<tr><th scope="row"><code>amount</code></th><td>Variable to store the render amount</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

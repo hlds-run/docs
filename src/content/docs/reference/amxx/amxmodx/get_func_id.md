@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2451](../../../../source/amxx/amxmodx/#L2451) · [Up
 
 ## Parameters
 
-- `funcName` — Function name
-- `pluginId` — Plugin id, if -1 the calling plugin is targeted The plugin id can be retrieved using find_plugin_byfile()
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>funcName</code></th><td>Function name</td></tr>
+<tr><th scope="row"><code>pluginId</code></th><td>Plugin id, if -1 the calling plugin is targeted The plugin id can be retrieved using find_plugin_byfile()</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

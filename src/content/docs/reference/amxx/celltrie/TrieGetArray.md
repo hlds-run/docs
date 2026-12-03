@@ -36,11 +36,17 @@ native · [celltrie.inc line 173](../../../../source/amxx/celltrie/#L173) · [Up
 
 ## Parameters
 
-- `handle` — Map handle
-- `key` — Key string
-- `output` — Array to copy the value to
-- `outputsize` — Maximum size of array
-- `size` — Optional variable to store the number of cells written to the array in
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Map handle</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Key string</td></tr>
+<tr><th scope="row"><code>output</code></th><td>Array to copy the value to</td></tr>
+<tr><th scope="row"><code>outputsize</code></th><td>Maximum size of array</td></tr>
+<tr><th scope="row"><code>size</code></th><td>Optional variable to store the number of cells written to the array in</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [easy_http.inc line 161](../../../../source/amxxeasyhttp/easy_http/#L1
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `data` — Buffer holding the body bytes, one byte per cell.
-- `len` — Number of bytes to read from the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Buffer holding the body bytes, one byte per cell.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Number of bytes to read from the buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

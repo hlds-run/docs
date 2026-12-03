@@ -35,6 +35,12 @@ function · [CSPlayer.h line 106](../../../../source/regamedll/CSPlayer/#L106) �
 
 ## Parameters
 
-- `weaponID`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>weaponID</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

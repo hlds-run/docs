@@ -36,9 +36,15 @@ native · [newmenus.inc line 258](../../../../source/amxx/newmenus/#L258) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `item` — Item identifier.
-- `callback` — New callback from menu_makecallback(), or -1 to clear.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>item</code></th><td>Item identifier.</td></tr>
+<tr><th scope="row"><code>callback</code></th><td>New callback from menu_makecallback(), or -1 to clear.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

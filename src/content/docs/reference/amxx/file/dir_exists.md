@@ -36,8 +36,14 @@ native · [file.inc line 195](../../../../source/amxx/file/#L195) · [Upstream d
 
 ## Parameters
 
-- `dir` — Path to the directory
-- `use_valve_fs` — If true, the Valve file system will be used instead. This can be used to find files existing in any of the Valve search paths, rather than solely files existing directly in the gamedir.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>dir</code></th><td>Path to the directory</td></tr>
+<tr><th scope="row"><code>use_valve_fs</code></th><td>If true, the Valve file system will be used instead. This can be used to find files existing in any of the Valve search paths, rather than solely files existing directly in the gamedir.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

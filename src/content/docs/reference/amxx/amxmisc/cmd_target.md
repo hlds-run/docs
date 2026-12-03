@@ -36,9 +36,15 @@ stock · [amxmisc.inc line 148](../../../../source/amxx/amxmisc/#L148) · [Upstr
 
 ## Parameters
 
-- `id` — Client index of admin performing an action
-- `arg` — Target pattern
-- `flags` — Filtering flags, see CMDTARGET_* constants above
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index of admin performing an action</td></tr>
+<tr><th scope="row"><code>arg</code></th><td>Target pattern</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Filtering flags, see CMDTARGET_* constants above</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

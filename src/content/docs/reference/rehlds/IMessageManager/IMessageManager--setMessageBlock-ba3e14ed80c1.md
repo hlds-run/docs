@@ -35,7 +35,13 @@ function · [IMessageManager.h line 321](../../../../source/rehlds/IMessageManag
 
 ## Parameters
 
-- `msg_id`
-- `blockType`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>msg_id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>blockType</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

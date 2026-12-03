@@ -1,6 +1,6 @@
 import { HighlightStyle, StreamLanguage, foldService, syntaxHighlighting } from '@codemirror/language';
 import { StateField } from '@codemirror/state';
-import { Tag, tags } from '@lezer/highlight';
+import { highlightCode, tagHighlighter, Tag, tags } from '@lezer/highlight';
 
 const docTag = /^\s*(?:\/\*\*\s*|\*+\s*)?(@[a-z][\w-]*)/i;
 const pawnString = /"(?:\^[^\r\n]|[^"^\r\n])*"?|'(?:\^[^\r\n]|[^'^\r\n])*'?/;
@@ -109,7 +109,7 @@ const pawnFoldRanges = StateField.define({
   update: ranges => ranges,
 });
 
-const colors = HighlightStyle.define([
+const colorRules = [
   { tag: tags.comment, color: 'light-dark(#59636e, #a0a8b3)' },
   { tag: [tags.keyword, tags.operatorKeyword, tags.meta, tags.processingInstruction], color: 'light-dark(#a3122c, #ff8b87)' },
   { tag: [tags.string, tags.character], color: 'light-dark(#075837, #9ae6bd)' },
@@ -117,7 +117,28 @@ const colors = HighlightStyle.define([
   { tag: [tags.annotation, tags.function(tags.variableName)], color: 'light-dark(#6436a3, #d6afff)' },
   { tag: formatSpecifier, color: 'light-dark(#8c4103, #ffd089)', fontWeight: '600' },
   { tag: deprecatedTag, color: 'light-dark(#9a1a28, #ffc0c4)', backgroundColor: 'light-dark(#fce3e6, #53272e)', fontWeight: '700' },
-]);
+];
+const colors = HighlightStyle.define(colorRules);
+const tokenColors = tagHighlighter(colorRules.map(({ tag }, index) => ({ tag, class: String(index) })));
+
+export async function highlightedSnippet(code: string, language: 'pawn' | 'cpp') {
+  const languageParser = language === 'pawn' ? pawn.parser : (await import('@codemirror/lang-cpp')).cpp().language.parser;
+  const fragment = document.createDocumentFragment();
+  highlightCode(code, languageParser.parse(code), tokenColors, (value, classes) => {
+    const rule = classes && colorRules[Number(classes.split(' ')[0])];
+    if (!rule) {
+      fragment.append(value);
+      return;
+    }
+    const token = document.createElement('span');
+    token.style.color = rule.color;
+    if (rule.fontWeight) token.style.fontWeight = rule.fontWeight;
+    if (rule.backgroundColor) token.style.backgroundColor = rule.backgroundColor;
+    token.textContent = value;
+    fragment.append(token);
+  }, () => fragment.append('\n'));
+  return fragment;
+}
 
 export async function codeHighlighting(language: 'pawn' | 'cpp') {
   if (language === 'cpp') {

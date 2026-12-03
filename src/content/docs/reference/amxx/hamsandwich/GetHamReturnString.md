@@ -36,7 +36,13 @@ native · [hamsandwich.inc line 157](../../../../source/amxx/hamsandwich/#L157) 
 
 ## Parameters
 
-- `output` — The buffer to store the string in.
-- `size` — The string size of the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>output</code></th><td>The buffer to store the string in.</td></tr>
+<tr><th scope="row"><code>size</code></th><td>The string size of the buffer.</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

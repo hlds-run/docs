@@ -36,7 +36,13 @@ native · [easy_http.inc line 418](../../../../source/amxxeasyhttp/easy_http/#L4
 
 ## Parameters
 
-- `request_id` — Request identifier.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>Request identifier.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

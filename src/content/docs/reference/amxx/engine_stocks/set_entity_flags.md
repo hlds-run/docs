@@ -36,8 +36,14 @@ stock · [engine_stocks.inc line 160](../../../../source/amxx/engine_stocks/#L16
 
 ## Parameters
 
-- `ent`
-- `flag`
-- `onoff`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ent</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flag</code></th><td>—</td></tr>
+<tr><th scope="row"><code>onoff</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

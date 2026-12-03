@@ -36,9 +36,15 @@ native · [file.inc line 324](../../../../source/amxx/file/#L324) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file
-- `data` — Item to write
-- `mode` — Size of each item in the array in bytes Valid sizes are 1, 2, or 4. See BLOCK_* constants
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Item to write</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>Size of each item in the array in bytes Valid sizes are 1, 2, or 4. See BLOCK_* constants</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

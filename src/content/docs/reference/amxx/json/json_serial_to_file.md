@@ -36,9 +36,15 @@ native · [json.inc line 777](../../../../source/amxx/json/#L777) · [Upstream d
 
 ## Parameters
 
-- `value` — JSON handle
-- `file` — Path to the file
-- `pretty` — True to format pretty JSON string, false to not
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>JSON handle</td></tr>
+<tr><th scope="row"><code>file</code></th><td>Path to the file</td></tr>
+<tr><th scope="row"><code>pretty</code></th><td>True to format pretty JSON string, false to not</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

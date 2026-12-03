@@ -36,13 +36,19 @@ native · [fun.inc line 141](../../../../source/amxx/fun/#L141) · [Upstream dec
 
 ## Parameters
 
-- `index` — Client index
-- `fx` — Rendering effects. One of kRenderFx* constants
-- `r` — The amount of red color (0 to 255)
-- `g` — The amount of green color (0 to 255)
-- `b` — The amount of blue color (0 to 255)
-- `render` — Render mode. One of kRender* constants
-- `amount` — Render amount (0 to 255)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>fx</code></th><td>Rendering effects. One of kRenderFx* constants</td></tr>
+<tr><th scope="row"><code>r</code></th><td>The amount of red color (0 to 255)</td></tr>
+<tr><th scope="row"><code>g</code></th><td>The amount of green color (0 to 255)</td></tr>
+<tr><th scope="row"><code>b</code></th><td>The amount of blue color (0 to 255)</td></tr>
+<tr><th scope="row"><code>render</code></th><td>Render mode. One of kRender* constants</td></tr>
+<tr><th scope="row"><code>amount</code></th><td>Render amount (0 to 255)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

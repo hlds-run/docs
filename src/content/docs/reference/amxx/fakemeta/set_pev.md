@@ -36,9 +36,15 @@ native · [fakemeta.inc line 55](../../../../source/amxx/fakemeta/#L55) · [Upst
 
 ## Parameters
 
-- `_index` — The entity index to set the value on.
-- `_value` — The pev field to set, (look in fakemeta_const.inc)
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_index</code></th><td>The entity index to set the value on.</td></tr>
+<tr><th scope="row"><code>_value</code></th><td>The pev field to set, (look in fakemeta_const.inc)</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Notes
 

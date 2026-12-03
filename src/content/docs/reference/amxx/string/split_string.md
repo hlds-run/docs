@@ -36,10 +36,16 @@ native · [string.inc line 782](../../../../source/amxx/string/#L782) · [Upstre
 
 ## Parameters
 
-- `source` — Source input string.
-- `split` — A string which specifies a search point to break at.
-- `part` — Buffer to store string part.
-- `partLen` — Maximum length of the string part buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>source</code></th><td>Source input string.</td></tr>
+<tr><th scope="row"><code>split</code></th><td>A string which specifies a search point to break at.</td></tr>
+<tr><th scope="row"><code>part</code></th><td>Buffer to store string part.</td></tr>
+<tr><th scope="row"><code>partLen</code></th><td>Maximum length of the string part buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

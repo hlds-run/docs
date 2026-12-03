@@ -36,10 +36,16 @@ native · [engine.inc line 549](../../../../source/amxx/engine/#L549) · [Upstre
 
 ## Parameters
 
-- `iIndex` — Entity index
-- `iKey` — Entry to retrieve from
-- `szReturn` — Buffer to copy value to
-- `iRetLen` — Maximum size of buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>iKey</code></th><td>Entry to retrieve from</td></tr>
+<tr><th scope="row"><code>szReturn</code></th><td>Buffer to copy value to</td></tr>
+<tr><th scope="row"><code>iRetLen</code></th><td>Maximum size of buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

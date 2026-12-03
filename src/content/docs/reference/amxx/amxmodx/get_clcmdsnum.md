@@ -36,7 +36,13 @@ native · [amxmodx.inc line 1984](../../../../source/amxx/amxmodx/#L1984) · [Up
 
 ## Parameters
 
-- `flag` — Only considers commands that can be accessed with the specified privilege flags
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flag</code></th><td>Only considers commands that can be accessed with the specified privilege flags</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [float.inc line 75](../../../../source/amxx/float/#L75) · [Upstream d
 
 ## Parameters
 
-- `value` — Floating point value to be rounded
-- `method` — Rounding method
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Floating point value to be rounded</td></tr>
+<tr><th scope="row"><code>method</code></th><td>Rounding method</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [ns.inc line 258](../../../../source/amxx/ns/#L258) · [Upstream decla
 
 ## Parameters
 
-- `id` — The id of the player to set.
-- `res` — Amount of resources to set on this player.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The id of the player to set.</td></tr>
+<tr><th scope="row"><code>res</code></th><td>Amount of resources to set on this player.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

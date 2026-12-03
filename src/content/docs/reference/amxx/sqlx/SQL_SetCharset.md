@@ -36,8 +36,14 @@ native · [sqlx.inc line 95](../../../../source/amxx/sqlx/#L95) · [Upstream dec
 
 ## Parameters
 
-- `h` — Database or connection tuple Handle.
-- `charset` — The character set string to change to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>h</code></th><td>Database or connection tuple Handle.</td></tr>
+<tr><th scope="row"><code>charset</code></th><td>The character set string to change to.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

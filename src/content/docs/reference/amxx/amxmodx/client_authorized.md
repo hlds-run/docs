@@ -36,8 +36,14 @@ forward · [amxmodx.inc line 173](../../../../source/amxx/amxmodx/#L173) · [Ups
 
 ## Parameters
 
-- `id` — Client index
-- `authid` — Client auth
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>authid</code></th><td>Client auth</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

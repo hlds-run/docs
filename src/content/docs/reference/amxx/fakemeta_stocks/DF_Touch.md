@@ -35,7 +35,13 @@ stock · [fakemeta_stocks.inc line 297](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `ENT_Touched`
-- `ENT_Toucher`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ENT_Touched</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ENT_Toucher</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

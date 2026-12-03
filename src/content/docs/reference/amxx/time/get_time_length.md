@@ -36,11 +36,17 @@ stock · [time.inc line 52](../../../../source/amxx/time/#L52) · [Upstream decl
 
 ## Parameters
 
-- `id` — The player whose language the length should be translated to
-- `unitCnt` — The number of time units you want translated into verbose text
-- `type` — The type of unit (i.e. seconds, minutes, hours, days, weeks, months, years) that you are passing in
-- `output` — The variable you want the verbose text to be placed in
-- `outputLen` — The length of the output variable
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player whose language the length should be translated to</td></tr>
+<tr><th scope="row"><code>unitCnt</code></th><td>The number of time units you want translated into verbose text</td></tr>
+<tr><th scope="row"><code>type</code></th><td>The type of unit (i.e. seconds, minutes, hours, days, weeks, months, years) that you are passing in</td></tr>
+<tr><th scope="row"><code>output</code></th><td>The variable you want the verbose text to be placed in</td></tr>
+<tr><th scope="row"><code>outputLen</code></th><td>The length of the output variable</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

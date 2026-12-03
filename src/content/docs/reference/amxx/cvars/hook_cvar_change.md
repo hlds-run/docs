@@ -36,8 +36,14 @@ native · [cvars.inc line 134](../../../../source/amxx/cvars/#L134) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar
-- `callback` — Name of callback function
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar</td></tr>
+<tr><th scope="row"><code>callback</code></th><td>Name of callback function</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

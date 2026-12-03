@@ -36,7 +36,13 @@ native · [easy_http_json.inc line 140](../../../../source/amxxeasyhttp/easy_htt
 
 ## Parameters
 
-- `value` — String that the handle will be initialized with
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>String that the handle will be initialized with</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,13 +36,19 @@ native · [reapi_gamedll.inc line 1041](../../../../source/reapi/reapi_gamedll/#
 
 ## Parameters
 
-- `pItem`
-- `pPlayerOwner`
-- `modelName`
-- `origin`
-- `angles`
-- `velocity`
-- `lifeTime`
-- `packAmmo`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pItem</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pPlayerOwner</code></th><td>—</td></tr>
+<tr><th scope="row"><code>modelName</code></th><td>—</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>—</td></tr>
+<tr><th scope="row"><code>angles</code></th><td>—</td></tr>
+<tr><th scope="row"><code>velocity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lifeTime</code></th><td>—</td></tr>
+<tr><th scope="row"><code>packAmmo</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

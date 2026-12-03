@@ -36,18 +36,24 @@ forward · [engine.inc line 1316](../../../../source/amxx/engine/#L1316) · [Ups
 
 ## Parameters
 
-- `flags` — Event flags
-- `entid` — Index of entity to invoke event on
-- `eventid` — Index of event in the precache table
-- `delay` — Time until the event is played
-- `Origin` — Origin to play event from
-- `Angles` — Angles to play event with
-- `fparam1` — Float parameter 1 to pass along into/with the event
-- `fparam2` — Float parameter 2 to pass along into/with the event
-- `iparam1` — Integer parameter 1 to pass along into/with the event
-- `iparam2` — Integer parameter 2 to pass along into/with the event
-- `bparam1` — Boolean parameter 1 to pass along into/with the event
-- `bparam2` — Boolean parameter 2 to pass along into/with the event
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flags</code></th><td>Event flags</td></tr>
+<tr><th scope="row"><code>entid</code></th><td>Index of entity to invoke event on</td></tr>
+<tr><th scope="row"><code>eventid</code></th><td>Index of event in the precache table</td></tr>
+<tr><th scope="row"><code>delay</code></th><td>Time until the event is played</td></tr>
+<tr><th scope="row"><code>Origin</code></th><td>Origin to play event from</td></tr>
+<tr><th scope="row"><code>Angles</code></th><td>Angles to play event with</td></tr>
+<tr><th scope="row"><code>fparam1</code></th><td>Float parameter 1 to pass along into/with the event</td></tr>
+<tr><th scope="row"><code>fparam2</code></th><td>Float parameter 2 to pass along into/with the event</td></tr>
+<tr><th scope="row"><code>iparam1</code></th><td>Integer parameter 1 to pass along into/with the event</td></tr>
+<tr><th scope="row"><code>iparam2</code></th><td>Integer parameter 2 to pass along into/with the event</td></tr>
+<tr><th scope="row"><code>bparam1</code></th><td>Boolean parameter 1 to pass along into/with the event</td></tr>
+<tr><th scope="row"><code>bparam2</code></th><td>Boolean parameter 2 to pass along into/with the event</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [cstrike.inc line 566](../../../../source/amxx/cstrike/#L566) · [Upst
 
 ## Parameters
 
-- `index` — Weapon entity index
-- `burstmode` — If nonzero the weapon will be put into burstmode, otherwise the burst mode will be removed
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Weapon entity index</td></tr>
+<tr><th scope="row"><code>burstmode</code></th><td>If nonzero the weapon will be put into burstmode, otherwise the burst mode will be removed</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

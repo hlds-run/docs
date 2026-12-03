@@ -36,10 +36,16 @@ native · [amxmodx.inc line 1629](../../../../source/amxx/amxmodx/#L1629) · [Up
 
 ## Parameters
 
-- `index` — Client index, use 0 to execute from all clients
-- `command` — Client command to execute on
-- `arg1` — Optional command arguments
-- `arg2` — Optional command arguments
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index, use 0 to execute from all clients</td></tr>
+<tr><th scope="row"><code>command</code></th><td>Client command to execute on</td></tr>
+<tr><th scope="row"><code>arg1</code></th><td>Optional command arguments</td></tr>
+<tr><th scope="row"><code>arg2</code></th><td>Optional command arguments</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ native · [cstrike.inc line 372](../../../../source/amxx/cstrike/#L372) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `team` — Team id
-- `model` — Internal model id, if CS_DONTCHANGE the game will choose the model or if CS_NORESET the game will not update it.
-- `send_teaminfo` — If true, a TeamInfo message will be sent
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>team</code></th><td>Team id</td></tr>
+<tr><th scope="row"><code>model</code></th><td>Internal model id, if CS_DONTCHANGE the game will choose the model or if CS_NORESET the game will not update it.</td></tr>
+<tr><th scope="row"><code>send_teaminfo</code></th><td>If true, a TeamInfo message will be sent</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ native · [easy_http.inc line 564](../../../../source/amxxeasyhttp/easy_http/#L5
 
 ## Parameters
 
-- `request_id` — The request identifier.
-- `key` — The name of the cookie to retrieve.
-- `value` — The buffer to store the value.
-- `max_len` — The maximum length of the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>The request identifier.</td></tr>
+<tr><th scope="row"><code>key</code></th><td>The name of the cookie to retrieve.</td></tr>
+<tr><th scope="row"><code>value</code></th><td>The buffer to store the value.</td></tr>
+<tr><th scope="row"><code>max_len</code></th><td>The maximum length of the buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

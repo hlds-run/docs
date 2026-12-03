@@ -36,7 +36,13 @@ native · [engine.inc line 615](../../../../source/amxx/engine/#L615) · [Upstre
 
 ## Parameters
 
-- `szClassname` — Entity classname
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>szClassname</code></th><td>Entity classname</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

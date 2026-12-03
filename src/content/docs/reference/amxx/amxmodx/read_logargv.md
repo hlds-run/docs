@@ -36,9 +36,15 @@ native · [amxmodx.inc line 867](../../../../source/amxx/amxmodx/#L867) · [Upst
 
 ## Parameters
 
-- `id` — Argument index, starting from 0
-- `output` — Buffer to copy log argument to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Argument index, starting from 0</td></tr>
+<tr><th scope="row"><code>output</code></th><td>Buffer to copy log argument to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

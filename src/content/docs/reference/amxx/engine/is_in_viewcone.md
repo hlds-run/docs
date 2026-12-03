@@ -36,9 +36,15 @@ native · [engine.inc line 944](../../../../source/amxx/engine/#L944) · [Upstre
 
 ## Parameters
 
-- `entity` — Entity index
-- `origin` — Origin
-- `use3d` — If zero the calculation will ignore the z axis (height), if nonzero it is done in 3D
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>Origin</td></tr>
+<tr><th scope="row"><code>use3d</code></th><td>If zero the calculation will ignore the z axis (height), if nonzero it is done in 3D</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

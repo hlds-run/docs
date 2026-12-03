@@ -35,7 +35,13 @@ stock · [fakemeta_stocks.inc line 241](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `receiver`
-- `sender`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>receiver</code></th><td>—</td></tr>
+<tr><th scope="row"><code>sender</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

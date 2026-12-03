@@ -36,8 +36,14 @@ native · [sockets.inc line 183](../../../../source/amxx/sockets/#L183) · [Upst
 
 ## Parameters
 
-- `_socket` — Socket descriptor
-- `_timeout` — Amount of time to block the call waiting for the socket to be marked as writable or for the timeout to expire, in µSeconds (1 sec = 1000000 µsec)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_socket</code></th><td>Socket descriptor</td></tr>
+<tr><th scope="row"><code>_timeout</code></th><td>Amount of time to block the call waiting for the socket to be marked as writable or for the timeout to expire, in µSeconds (1 sec = 1000000 µsec)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

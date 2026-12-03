@@ -36,8 +36,14 @@ native · [ns.inc line 507](../../../../source/amxx/ns/#L507) · [Upstream decla
 
 ## Parameters
 
-- `idPlayer` — The player index to look up.
-- `ability` — The ability number to check, set to 0 to get number of active hives.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idPlayer</code></th><td>The player index to look up.</td></tr>
+<tr><th scope="row"><code>ability</code></th><td>The ability number to check, set to 0 to get number of active hives.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [nvault.inc line 118](../../../../source/amxx/nvault/#L118) · [Upstre
 
 ## Parameters
 
-- `vault` — A vault handle returned from nvault_open()
-- `start` — The timestamp to start erasing from
-- `end` — The timestamp to erase to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vault</code></th><td>A vault handle returned from nvault_open()</td></tr>
+<tr><th scope="row"><code>start</code></th><td>The timestamp to start erasing from</td></tr>
+<tr><th scope="row"><code>end</code></th><td>The timestamp to erase to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

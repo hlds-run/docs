@@ -36,6 +36,12 @@ native · [dodx.inc line 149](../../../../source/amxx/dodx/#L149) · [Upstream d
 
 ## Parameters
 
-- `teamId`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>teamId</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

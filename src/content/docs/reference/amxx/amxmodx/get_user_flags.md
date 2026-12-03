@@ -36,8 +36,14 @@ native · [amxmodx.inc line 1861](../../../../source/amxx/amxmodx/#L1861) · [Up
 
 ## Parameters
 
-- `index` — Client index, 0 to get flags of server
-- `id` — Flag set id, ranging from 0 to 31
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index, 0 to get flags of server</td></tr>
+<tr><th scope="row"><code>id</code></th><td>Flag set id, ranging from 0 to 31</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

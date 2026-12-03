@@ -36,8 +36,14 @@ native · [cstrike.inc line 836](../../../../source/amxx/cstrike/#L836) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `value` — If nonzero the submodel is set, otherwise it is removed
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>value</code></th><td>If nonzero the submodel is set, otherwise it is removed</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

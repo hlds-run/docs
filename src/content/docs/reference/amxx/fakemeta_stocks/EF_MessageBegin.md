@@ -35,9 +35,15 @@ stock · [fakemeta_stocks.inc line 248](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `msg_dest`
-- `msg_type`
-- `ORIGIN`
-- `ED`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>msg_dest</code></th><td>—</td></tr>
+<tr><th scope="row"><code>msg_type</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ORIGIN</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ED</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,7 +36,13 @@ native · [amxmodx.inc line 3308](../../../../source/amxx/amxmodx/#L3308) · [Up
 
 ## Parameters
 
-- `forward_handle` — Forward handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>forward_handle</code></th><td>Forward handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

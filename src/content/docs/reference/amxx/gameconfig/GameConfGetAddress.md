@@ -36,8 +36,14 @@ native · [gameconfig.inc line 81](../../../../source/amxx/gameconfig/#L81) · [
 
 ## Parameters
 
-- `handle` — Game config handle
-- `name` — Name of the property to find
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Game config handle</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Name of the property to find</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

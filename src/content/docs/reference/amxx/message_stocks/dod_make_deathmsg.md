@@ -36,9 +36,15 @@ stock · [message_stocks.inc line 28](../../../../source/amxx/message_stocks/#L2
 
 ## Parameters
 
-- `killer` — Killer id
-- `victim` — Victim id
-- `weaponNUM` — Weapon index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>killer</code></th><td>Killer id</td></tr>
+<tr><th scope="row"><code>victim</code></th><td>Victim id</td></tr>
+<tr><th scope="row"><code>weaponNUM</code></th><td>Weapon index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

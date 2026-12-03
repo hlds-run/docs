@@ -36,8 +36,14 @@ native · [cstrike.inc line 1086](../../../../source/amxx/cstrike/#L1086) · [Up
 
 ## Parameters
 
-- `name` — Alias or classname
-- `classid` — If item is a weapon, variable to store the associated weapon class id in (CS_WEAPONCLASS_* constants)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Alias or classname</td></tr>
+<tr><th scope="row"><code>classid</code></th><td>If item is a weapon, variable to store the associated weapon class id in (CS_WEAPONCLASS_* constants)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

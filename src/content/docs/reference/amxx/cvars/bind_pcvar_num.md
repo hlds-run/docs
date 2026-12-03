@@ -36,8 +36,14 @@ native · [cvars.inc line 457](../../../../source/amxx/cvars/#L457) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar
-- `var` — Global variable to keep updated
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar</td></tr>
+<tr><th scope="row"><code>var</code></th><td>Global variable to keep updated</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

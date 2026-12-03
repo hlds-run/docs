@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2858](../../../../source/amxx/amxmodx/#L2858) · [Up
 
 ## Parameters
 
-- `param` — Argument to set, starting from 1
-- `value` — Value to set parameter to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>param</code></th><td>Argument to set, starting from 1</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Value to set parameter to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

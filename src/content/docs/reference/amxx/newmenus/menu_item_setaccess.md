@@ -36,9 +36,15 @@ native · [newmenus.inc line 269](../../../../source/amxx/newmenus/#L269) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `item` — Item identifier.
-- `access` — New access required by the player for access to the item.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>item</code></th><td>Item identifier.</td></tr>
+<tr><th scope="row"><code>access</code></th><td>New access required by the player for access to the item.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -35,7 +35,13 @@ native · [ns.inc line 746](../../../../source/amxx/ns/#L746) · [Upstream decla
 
 ## Parameters
 
-- `system`
-- `lifetime`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>system</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lifetime</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

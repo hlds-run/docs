@@ -36,11 +36,14 @@ native · [engine.inc line 1177](../../../../source/amxx/engine/#L1177) · [Upst
 
 ## Parameters
 
-- `type` — Entry to retrieve from
-- `...` — Depending on the entry type a different number of additional parameters should be provided:<br />
-  int      - Returns the entry integer value directly, no additional parameters required<br />
-  float    - Stores the entry float value into the variable provided as the second parameter<br />
-  vector   - Copies the entry vector to the Float:array[3] provided in the second parameter
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>type</code></th><td>Entry to retrieve from</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Depending on the entry type a different number of additional parameters should be provided:<br />int      - Returns the entry integer value directly, no additional parameters required<br />float    - Stores the entry float value into the variable provided as the second parameter<br />vector   - Copies the entry vector to the Float:array[3] provided in the second parameter</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

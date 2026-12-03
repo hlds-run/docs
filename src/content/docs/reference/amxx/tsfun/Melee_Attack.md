@@ -36,9 +36,15 @@ forward · [tsfun.inc line 42](../../../../source/amxx/tsfun/#L42) · [Upstream 
 
 ## Parameters
 
-- `id`
-- `time`
-- `damage`
-- `UNAVAILABLE`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>time</code></th><td>—</td></tr>
+<tr><th scope="row"><code>damage</code></th><td>—</td></tr>
+<tr><th scope="row"><code>UNAVAILABLE</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,8 +36,14 @@ native · [sqlx.inc line 367](../../../../source/amxx/sqlx/#L367) · [Upstream d
 
 ## Parameters
 
-- `driver` — Buffer to store the driver name in.
-- `maxlen` — Maximum length of the output buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>driver</code></th><td>Buffer to store the driver name in.</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum length of the output buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

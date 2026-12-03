@@ -36,8 +36,14 @@ native · [cstrike.inc line 1124](../../../../source/amxx/cstrike/#L1124) · [Up
 
 ## Parameters
 
-- `weapon_id` — Weapon id, see CSW_* constants
-- `type` — Info type, see CS_WEAPONINFO_* constants
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>weapon_id</code></th><td>Weapon id, see CSW_* constants</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Info type, see CS_WEAPONINFO_* constants</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

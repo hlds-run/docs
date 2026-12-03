@@ -36,10 +36,16 @@ stock · [amxmisc.inc line 213](../../../../source/amxx/amxmisc/#L213) · [Upstr
 
 ## Parameters
 
-- `id` — Client index performing the action
-- `name` — Name of client performing the action
-- `fmt` — Formatting rules
-- `...` — Variable number of formatting parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index performing the action</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Name of client performing the action</td></tr>
+<tr><th scope="row"><code>fmt</code></th><td>Formatting rules</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of formatting parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

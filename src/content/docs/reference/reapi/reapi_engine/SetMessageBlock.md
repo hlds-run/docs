@@ -36,8 +36,14 @@ native · [reapi_engine.inc line 429](../../../../source/reapi/reapi_engine/#L42
 
 ## Parameters
 
-- `msgid` — The ID of the message to set the block type for.
-- `type` — The type of block to set for the message, look at the enum MsgBlockType
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>msgid</code></th><td>The ID of the message to set the block type for.</td></tr>
+<tr><th scope="row"><code>type</code></th><td>The type of block to set for the message, look at the enum MsgBlockType</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

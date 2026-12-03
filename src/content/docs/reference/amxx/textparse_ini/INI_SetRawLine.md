@@ -36,8 +36,14 @@ native · [textparse_ini.inc line 214](../../../../source/amxx/textparse_ini/#L2
 
 ## Parameters
 
-- `handle` — The INI Parse handle.
-- `func` — A RawLine callback.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>The INI Parse handle.</td></tr>
+<tr><th scope="row"><code>func</code></th><td>A RawLine callback.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

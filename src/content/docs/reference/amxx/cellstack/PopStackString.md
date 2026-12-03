@@ -36,10 +36,16 @@ native · [cellstack.inc line 116](../../../../source/amxx/cellstack/#L116) · [
 
 ## Parameters
 
-- `handle` — Stack handle
-- `buffer` — Buffer to copy string to
-- `maxlength` — Maximum size of the buffer
-- `written` — Variable to store number of characters copied to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Stack handle</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy string to</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum size of the buffer</td></tr>
+<tr><th scope="row"><code>written</code></th><td>Variable to store number of characters copied to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ native · [file.inc line 352](../../../../source/amxx/file/#L352) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file.
-- `stream` — Array of items to write.  The data is written directly. That is, in 1 or 2-byte mode, the lower byte(s) in each cell are used directly, rather than performing any casts from a 4-byte number to a smaller number.
-- `blocks` — Size of each item in the array in bytes.
-- `mode` — Number of items in the array.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file.</td></tr>
+<tr><th scope="row"><code>stream</code></th><td>Array of items to write.  The data is written directly. That is, in 1 or 2-byte mode, the lower byte(s) in each cell are used directly, rather than performing any casts from a 4-byte number to a smaller number.</td></tr>
+<tr><th scope="row"><code>blocks</code></th><td>Size of each item in the array in bytes.</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>Number of items in the array.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

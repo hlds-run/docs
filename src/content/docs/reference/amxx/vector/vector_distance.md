@@ -36,8 +36,14 @@ native · [vector.inc line 97](../../../../source/amxx/vector/#L97) · [Upstream
 
 ## Parameters
 
-- `vVector` — The first vector
-- `vVector2` — The second vector
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vVector</code></th><td>The first vector</td></tr>
+<tr><th scope="row"><code>vVector2</code></th><td>The second vector</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

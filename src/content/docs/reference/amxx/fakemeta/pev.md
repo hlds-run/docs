@@ -36,9 +36,15 @@ native · [fakemeta.inc line 43](../../../../source/amxx/fakemeta/#L43) · [Upst
 
 ## Parameters
 
-- `_index` — The entity index to lookup.
-- `_value` — The pev field to lookup (look in fakemeta_const.inc)
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_index</code></th><td>The entity index to lookup.</td></tr>
+<tr><th scope="row"><code>_value</code></th><td>The pev field to lookup (look in fakemeta_const.inc)</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Notes
 

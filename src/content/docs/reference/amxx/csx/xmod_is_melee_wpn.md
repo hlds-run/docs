@@ -36,7 +36,13 @@ native · [csx.inc line 198](../../../../source/amxx/csx/#L198) · [Upstream dec
 
 ## Parameters
 
-- `wpnindex` — Weapon id
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>wpnindex</code></th><td>Weapon id</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

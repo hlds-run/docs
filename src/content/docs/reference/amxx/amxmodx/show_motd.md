@@ -36,9 +36,15 @@ native · [amxmodx.inc line 391](../../../../source/amxx/amxmodx/#L391) · [Upst
 
 ## Parameters
 
-- `player` — Client index, use 0 to display to all clients
-- `message` — Message to display inside the MOTD window, if this is a filename the contents of this file will be displayed
-- `header` — Text for the MOTD header, if empty the servers hostname will be displayed instead
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>player</code></th><td>Client index, use 0 to display to all clients</td></tr>
+<tr><th scope="row"><code>message</code></th><td>Message to display inside the MOTD window, if this is a filename the contents of this file will be displayed</td></tr>
+<tr><th scope="row"><code>header</code></th><td>Text for the MOTD header, if empty the servers hostname will be displayed instead</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ forward · [csx.inc line 131](../../../../source/amxx/csx/#L131) · [Upstream de
 
 ## Parameters
 
-- `defuser` — Defuser client index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>defuser</code></th><td>Defuser client index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

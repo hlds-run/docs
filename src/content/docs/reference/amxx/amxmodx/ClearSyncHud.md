@@ -36,8 +36,14 @@ native · [amxmodx.inc line 3167](../../../../source/amxx/amxmodx/#L3167) · [Up
 
 ## Parameters
 
-- `target` — Client index, use 0 to display to all clients
-- `syncObj` — HUD sync object handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>target</code></th><td>Client index, use 0 to display to all clients</td></tr>
+<tr><th scope="row"><code>syncObj</code></th><td>HUD sync object handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

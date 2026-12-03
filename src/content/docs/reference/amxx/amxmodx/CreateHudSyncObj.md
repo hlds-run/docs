@@ -36,8 +36,14 @@ native · [amxmodx.inc line 3122](../../../../source/amxx/amxmodx/#L3122) · [Up
 
 ## Parameters
 
-- `num` — Unused and ignored
-- `...` — Unused and ignored
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num</code></th><td>Unused and ignored</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Unused and ignored</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ native · [hamsandwich.inc line 392](../../../../source/amxx/hamsandwich/#L392) 
 
 ## Parameters
 
-- `id` — The entity to examine the private data.
-- `offset` — The windows offset of the data.
-- `value` — The index to store, -1 for invalid
-- `linuxdiff` — The linux difference of the data.
-- `macdiff` — The mac os x difference of the data.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The entity to examine the private data.</td></tr>
+<tr><th scope="row"><code>offset</code></th><td>The windows offset of the data.</td></tr>
+<tr><th scope="row"><code>value</code></th><td>The index to store, -1 for invalid</td></tr>
+<tr><th scope="row"><code>linuxdiff</code></th><td>The linux difference of the data.</td></tr>
+<tr><th scope="row"><code>macdiff</code></th><td>The mac os x difference of the data.</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

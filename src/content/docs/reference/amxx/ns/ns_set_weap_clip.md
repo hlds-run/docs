@@ -36,8 +36,14 @@ native · [ns.inc line 414](../../../../source/amxx/ns/#L414) · [Upstream decla
 
 ## Parameters
 
-- `idWeapon` — The weapon to set the clip ammo on.
-- `clipsize` — The amount of ammunition to set in the weapon's clip.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idWeapon</code></th><td>The weapon to set the clip ammo on.</td></tr>
+<tr><th scope="row"><code>clipsize</code></th><td>The amount of ammunition to set in the weapon's clip.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

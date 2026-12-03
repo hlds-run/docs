@@ -36,8 +36,14 @@ native · [cellarray.inc line 426](../../../../source/amxx/cellarray/#L426) · [
 
 ## Parameters
 
-- `which` — Array handle
-- `item` — Item to retrieve handle of
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>which</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>item</code></th><td>Item to retrieve handle of</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

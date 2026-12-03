@@ -36,8 +36,14 @@ native · [amxmodx.inc line 1023](../../../../source/amxx/amxmodx/#L1023) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `...` — If provided, the attacker weapon will be stored in an optional second parameter, and the body hit place will be stored in an optional third parameter
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>...</code></th><td>If provided, the attacker weapon will be stored in an optional second parameter, and the body hit place will be stored in an optional third parameter</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

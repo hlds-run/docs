@@ -36,8 +36,14 @@ native · [datapack.inc line 116](../../../../source/amxx/datapack/#L116) · [Up
 
 ## Parameters
 
-- `pack` — Datapack handle
-- `clear` — If true, clears the contained data
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pack</code></th><td>Datapack handle</td></tr>
+<tr><th scope="row"><code>clear</code></th><td>If true, clears the contained data</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

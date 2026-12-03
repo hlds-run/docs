@@ -36,7 +36,13 @@ native · [messages.inc line 433](../../../../source/amxx/messages/#L433) · [Up
 
 ## Parameters
 
-- `iMessage` — Message id
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iMessage</code></th><td>Message id</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

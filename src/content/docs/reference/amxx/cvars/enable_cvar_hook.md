@@ -36,7 +36,13 @@ native · [cvars.inc line 156](../../../../source/amxx/cvars/#L156) · [Upstream
 
 ## Parameters
 
-- `handle` — Forward to enable
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Forward to enable</td></tr>
+</tbody>
+</table>
+
 
 ## Notes
 

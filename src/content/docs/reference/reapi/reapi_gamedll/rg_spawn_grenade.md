@@ -36,12 +36,18 @@ native · [reapi_gamedll.inc line 1025](../../../../source/reapi/reapi_gamedll/#
 
 ## Parameters
 
-- `weaponId`
-- `pevOwner`
-- `vecSrc`
-- `vecThrow`
-- `time`
-- `iTeam`
-- `usEvent`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>weaponId</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pevOwner</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecSrc</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecThrow</code></th><td>—</td></tr>
+<tr><th scope="row"><code>time</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iTeam</code></th><td>—</td></tr>
+<tr><th scope="row"><code>usEvent</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,10 +36,16 @@ native · [sqlx.inc line 320](../../../../source/amxx/sqlx/#L320) · [Upstream d
 
 ## Parameters
 
-- `query` — Handle of a query.
-- `num` — The number (index) of a column to retrieve the name from.
-- `name` — Buffer where to store the column's name.
-- `maxlength` — Maximum length of the output buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>query</code></th><td>Handle of a query.</td></tr>
+<tr><th scope="row"><code>num</code></th><td>The number (index) of a column to retrieve the name from.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer where to store the column's name.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum length of the output buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

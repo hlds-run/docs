@@ -35,7 +35,13 @@ native · [ns.inc line 666](../../../../source/amxx/ns/#L666) · [Upstream decla
 
 ## Parameters
 
-- `idObs`
-- `value`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idObs</code></th><td>—</td></tr>
+<tr><th scope="row"><code>value</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,9 +36,15 @@ native · [cstrike.inc line 530](../../../../source/amxx/cstrike/#L530) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `armorvalue` — Amount of armor to set
-- `armortype` — CS armor type
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>armorvalue</code></th><td>Amount of armor to set</td></tr>
+<tr><th scope="row"><code>armortype</code></th><td>CS armor type</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

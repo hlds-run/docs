@@ -36,7 +36,13 @@ native · [amxmodx.inc line 2797](../../../../source/amxx/amxmodx/#L2797) · [Up
 
 ## Parameters
 
-- `param` — Argument to retrieve, starting from 1
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>param</code></th><td>Argument to retrieve, starting from 1</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

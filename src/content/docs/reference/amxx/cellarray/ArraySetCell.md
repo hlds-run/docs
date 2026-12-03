@@ -36,11 +36,17 @@ native · [cellarray.inc line 203](../../../../source/amxx/cellarray/#L203) · [
 
 ## Parameters
 
-- `which` — Array handle
-- `item` — Item index in the array
-- `input` — Value to set
-- `block` — If the array has a cellsize &gt;1 this optionally specifies which block to write to
-- `asChar` — If true writes the value as a byte instead of a cell
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>which</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>item</code></th><td>Item index in the array</td></tr>
+<tr><th scope="row"><code>input</code></th><td>Value to set</td></tr>
+<tr><th scope="row"><code>block</code></th><td>If the array has a cellsize &gt;1 this optionally specifies which block to write to</td></tr>
+<tr><th scope="row"><code>asChar</code></th><td>If true writes the value as a byte instead of a cell</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

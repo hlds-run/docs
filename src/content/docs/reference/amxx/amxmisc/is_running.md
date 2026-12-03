@@ -36,7 +36,13 @@ stock · [amxmisc.inc line 556](../../../../source/amxx/amxmisc/#L556) · [Upstr
 
 ## Parameters
 
-- `mod` — Mod name to check for
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>mod</code></th><td>Mod name to check for</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

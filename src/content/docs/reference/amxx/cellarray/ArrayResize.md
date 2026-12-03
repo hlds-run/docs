@@ -36,8 +36,14 @@ native · [cellarray.inc line 117](../../../../source/amxx/cellarray/#L117) · [
 
 ## Parameters
 
-- `which` — Array handle
-- `newsize` — New size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>which</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>newsize</code></th><td>New size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

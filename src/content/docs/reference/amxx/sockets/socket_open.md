@@ -36,11 +36,17 @@ native · [sockets.inc line 82](../../../../source/amxx/sockets/#L82) · [Upstre
 
 ## Parameters
 
-- `_hostname` — Node to connect to
-- `_port` — Service to connect to
-- `_protocol` — Connect via SOCKET_TCP or SOCKET_UDP
-- `_error` — Set an error code here if anything goes wrong
-- `_flags` — Optional bit flags that change the behaviour of the function
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_hostname</code></th><td>Node to connect to</td></tr>
+<tr><th scope="row"><code>_port</code></th><td>Service to connect to</td></tr>
+<tr><th scope="row"><code>_protocol</code></th><td>Connect via SOCKET_TCP or SOCKET_UDP</td></tr>
+<tr><th scope="row"><code>_error</code></th><td>Set an error code here if anything goes wrong</td></tr>
+<tr><th scope="row"><code>_flags</code></th><td>Optional bit flags that change the behaviour of the function</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

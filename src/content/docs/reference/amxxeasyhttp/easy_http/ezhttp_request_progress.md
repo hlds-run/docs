@@ -36,8 +36,14 @@ native · [easy_http.inc line 430](../../../../source/amxxeasyhttp/easy_http/#L4
 
 ## Parameters
 
-- `request_id` — Request identifier.
-- `progress` — Array to store the progress values in.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>Request identifier.</td></tr>
+<tr><th scope="row"><code>progress</code></th><td>Array to store the progress values in.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

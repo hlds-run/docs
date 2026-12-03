@@ -35,11 +35,17 @@ stock · [fakemeta_stocks.inc line 393](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `PLAYER`
-- `eIndex`
-- `baseline`
-- `playerModelIndex`
-- `playerMins`
-- `playerMaxs`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>PLAYER</code></th><td>—</td></tr>
+<tr><th scope="row"><code>eIndex</code></th><td>—</td></tr>
+<tr><th scope="row"><code>baseline</code></th><td>—</td></tr>
+<tr><th scope="row"><code>playerModelIndex</code></th><td>—</td></tr>
+<tr><th scope="row"><code>playerMins</code></th><td>—</td></tr>
+<tr><th scope="row"><code>playerMaxs</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

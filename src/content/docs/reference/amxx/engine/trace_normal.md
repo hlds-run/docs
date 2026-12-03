@@ -36,10 +36,16 @@ native · [engine.inc line 1001](../../../../source/amxx/engine/#L1001) · [Upst
 
 ## Parameters
 
-- `iIgnoreEnt` — Entity index that trace will ignore, -1 if trace should not ignore any entities
-- `fStart` — Trace starting point
-- `fEnd` — Trace target point
-- `vReturn` — Vector to copy trace normal to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIgnoreEnt</code></th><td>Entity index that trace will ignore, -1 if trace should not ignore any entities</td></tr>
+<tr><th scope="row"><code>fStart</code></th><td>Trace starting point</td></tr>
+<tr><th scope="row"><code>fEnd</code></th><td>Trace target point</td></tr>
+<tr><th scope="row"><code>vReturn</code></th><td>Vector to copy trace normal to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

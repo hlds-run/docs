@@ -36,7 +36,13 @@ native · [file.inc line 473](../../../../source/amxx/file/#L473) · [Upstream d
 
 ## Parameters
 
-- `path` — Path to the directory
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>path</code></th><td>Path to the directory</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

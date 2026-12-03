@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2978](../../../../source/amxx/amxmodx/#L2978) · [Up
 
 ## Parameters
 
-- `buffer` — Buffer to copy error message to
-- `maxLength` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy error message to</td></tr>
+<tr><th scope="row"><code>maxLength</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

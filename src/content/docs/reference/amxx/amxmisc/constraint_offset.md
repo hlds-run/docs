@@ -36,10 +36,16 @@ stock · [amxmisc.inc line 755](../../../../source/amxx/amxmisc/#L755) · [Upstr
 
 ## Parameters
 
-- `low` — Lower bound
-- `high` — Higher bound
-- `seed` — Base value
-- `offset` — Offset to move
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>low</code></th><td>Lower bound</td></tr>
+<tr><th scope="row"><code>high</code></th><td>Higher bound</td></tr>
+<tr><th scope="row"><code>seed</code></th><td>Base value</td></tr>
+<tr><th scope="row"><code>offset</code></th><td>Offset to move</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

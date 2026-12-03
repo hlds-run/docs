@@ -36,8 +36,14 @@ native · [nvault.inc line 139](../../../../source/amxx/nvault/#L139) · [Upstre
 
 ## Parameters
 
-- `vault` — A vault handle returned from nvault_open()
-- `key` — The key to remove from the vault
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vault</code></th><td>A vault handle returned from nvault_open()</td></tr>
+<tr><th scope="row"><code>key</code></th><td>The key to remove from the vault</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

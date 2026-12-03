@@ -36,9 +36,15 @@ native · [file.inc line 405](../../../../source/amxx/file/#L405) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file
-- `position` — Position relative to what is specified in whence
-- `start` — SEEK_ constant value of where to see from
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file</td></tr>
+<tr><th scope="row"><code>position</code></th><td>Position relative to what is specified in whence</td></tr>
+<tr><th scope="row"><code>start</code></th><td>SEEK_ constant value of where to see from</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

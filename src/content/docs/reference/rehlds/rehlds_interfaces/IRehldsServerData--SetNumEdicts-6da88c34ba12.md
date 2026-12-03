@@ -35,6 +35,12 @@ function · [rehlds_interfaces.h line 318](../../../../source/rehlds/rehlds_inte
 
 ## Parameters
 
-- `num_edicts`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num_edicts</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

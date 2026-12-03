@@ -36,9 +36,15 @@ native · [engine.inc line 917](../../../../source/amxx/engine/#L917) · [Upstre
 
 ## Parameters
 
-- `fExplodeAt` — Center origin of sphere
-- `iDamageMultiplier` — Damage multiplier
-- `iRadiusMultiplier` — Sphere radius
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>fExplodeAt</code></th><td>Center origin of sphere</td></tr>
+<tr><th scope="row"><code>iDamageMultiplier</code></th><td>Damage multiplier</td></tr>
+<tr><th scope="row"><code>iRadiusMultiplier</code></th><td>Sphere radius</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

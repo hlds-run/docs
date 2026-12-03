@@ -36,10 +36,16 @@ native · [fakemeta.inc line 1127](../../../../source/amxx/fakemeta/#L1127) · [
 
 ## Parameters
 
-- `entity` — The entity index to use.
-- `mins` — The local negative bounding box distance.
-- `maxs` — The local positive bounding box distance.
-- `sequence` — The animation sequence to retrieve. Model_DefaultSize retrieves ideal moevement hull size. Model_CurrentSequence retrieves hull size of the current sequence. Values &gt;= 0 will specify which sequence to retrieve size from.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>The entity index to use.</td></tr>
+<tr><th scope="row"><code>mins</code></th><td>The local negative bounding box distance.</td></tr>
+<tr><th scope="row"><code>maxs</code></th><td>The local positive bounding box distance.</td></tr>
+<tr><th scope="row"><code>sequence</code></th><td>The animation sequence to retrieve. Model_DefaultSize retrieves ideal moevement hull size. Model_CurrentSequence retrieves hull size of the current sequence. Values &gt;= 0 will specify which sequence to retrieve size from.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

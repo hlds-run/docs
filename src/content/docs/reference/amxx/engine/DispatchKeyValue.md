@@ -36,14 +36,13 @@ native · [engine.inc line 865](../../../../source/amxx/engine/#L865) · [Upstre
 
 ## Parameters
 
-- `...` — (1) To fire a new keyvalue struct, three parameters should be provided in the following manner:<br />
-  DispatchKeyValue(entity, "KeyName", "Value");
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>...</code></th><td>(1) To fire a new keyvalue struct, three parameters should be provided in the following manner:<br />DispatchKeyValue(entity, "KeyName", "Value");<br /><br />The "szClassName" value will automatically use the classname of the specified entity, "fHandled" will be set to 0.<br />(2) Inside the pfn_keyvalue() forward this native can be used to modify the keyvalue struct inline, two parameters should be provided in the following manner:<br />DispatchKeyValue("KeyName", "Value");<br /><br />The "szClassName" or "fHandled" values can not be changed.</td></tr>
+</tbody>
+</table>
 
-  The "szClassName" value will automatically use the classname of the specified entity, "fHandled" will be set to 0.<br />
-  (2) Inside the pfn_keyvalue() forward this native can be used to modify the keyvalue struct inline, two parameters should be provided in the following manner:<br />
-  DispatchKeyValue("KeyName", "Value");
-
-  The "szClassName" or "fHandled" values can not be changed.
 
 ## Return value
 

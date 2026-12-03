@@ -36,11 +36,17 @@ stock · [xs.inc line 1113](../../../../source/amxx/xs/#L1113) · [Upstream decl
 
 ## Parameters
 
-- `oldmsg` — The string to copy from.
-- `newmsg` — The string to copy to.
-- `start` — Starting position of the @oldmsg string to copy from.
-- `end` — Ending position of the @oldmsg string to copy from.
-- `outlen` — If positive, specifies the maximum number of characters to be copied. Otherwise, the function assumes that newmsg is at least @end - @start + 1 characters long.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>oldmsg</code></th><td>The string to copy from.</td></tr>
+<tr><th scope="row"><code>newmsg</code></th><td>The string to copy to.</td></tr>
+<tr><th scope="row"><code>start</code></th><td>Starting position of the @oldmsg string to copy from.</td></tr>
+<tr><th scope="row"><code>end</code></th><td>Ending position of the @oldmsg string to copy from.</td></tr>
+<tr><th scope="row"><code>outlen</code></th><td>If positive, specifies the maximum number of characters to be copied. Otherwise, the function assumes that newmsg is at least @end - @start + 1 characters long.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

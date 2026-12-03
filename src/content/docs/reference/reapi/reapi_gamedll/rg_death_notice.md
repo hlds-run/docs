@@ -36,8 +36,14 @@ native · [reapi_gamedll.inc line 1209](../../../../source/reapi/reapi_gamedll/#
 
 ## Parameters
 
-- `pVictim`
-- `pKiller`
-- `pevInflictor`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pVictim</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pKiller</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pevInflictor</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,10 +36,16 @@ native · [gameconfig.inc line 70](../../../../source/amxx/gameconfig/#L70) · [
 
 ## Parameters
 
-- `handle` — Game config handle
-- `key` — Key to retrieve from the Keys section
-- `buffer` — Destination string buffer
-- `maxlen` — Maximum length of output string buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Game config handle</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Key to retrieve from the Keys section</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Destination string buffer</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum length of output string buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

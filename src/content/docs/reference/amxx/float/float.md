@@ -36,7 +36,13 @@ native · [float.inc line 44](../../../../source/amxx/float/#L44) · [Upstream d
 
 ## Parameters
 
-- `value` — Value to be converted
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Value to be converted</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

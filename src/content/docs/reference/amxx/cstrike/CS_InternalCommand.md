@@ -36,8 +36,14 @@ forward · [cstrike.inc line 1257](../../../../source/amxx/cstrike/#L1257) · [U
 
 ## Parameters
 
-- `id` — Client index
-- `cmd` — Command string
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>cmd</code></th><td>Command string</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

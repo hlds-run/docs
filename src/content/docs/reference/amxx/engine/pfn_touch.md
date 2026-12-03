@@ -36,8 +36,14 @@ forward · [engine.inc line 1221](../../../../source/amxx/engine/#L1221) · [Ups
 
 ## Parameters
 
-- `ptr` — Index of entity being touched
-- `ptd` — Index of entity touching
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ptr</code></th><td>Index of entity being touched</td></tr>
+<tr><th scope="row"><code>ptd</code></th><td>Index of entity touching</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

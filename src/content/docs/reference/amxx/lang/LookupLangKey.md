@@ -36,10 +36,16 @@ native · [lang.inc line 106](../../../../source/amxx/lang/#L106) · [Upstream d
 
 ## Parameters
 
-- `Output` — Buffer to store the output in
-- `OutputSize` — Maximum buffer size
-- `Key` — Language key
-- `id` — Client index or LANG_SERVER
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Output</code></th><td>Buffer to store the output in</td></tr>
+<tr><th scope="row"><code>OutputSize</code></th><td>Maximum buffer size</td></tr>
+<tr><th scope="row"><code>Key</code></th><td>Language key</td></tr>
+<tr><th scope="row"><code>id</code></th><td>Client index or LANG_SERVER</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

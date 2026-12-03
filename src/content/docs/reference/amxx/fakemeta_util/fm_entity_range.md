@@ -36,7 +36,13 @@ stock · [fakemeta_util.inc line 55](../../../../source/amxx/fakemeta_util/#L55)
 
 ## Parameters
 
-- `ent1`
-- `ent2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ent1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ent2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

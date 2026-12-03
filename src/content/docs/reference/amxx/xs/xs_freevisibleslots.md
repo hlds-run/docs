@@ -36,7 +36,13 @@ stock · [xs.inc line 1303](../../../../source/amxx/xs/#L1303) · [Upstream decl
 
 ## Parameters
 
-- `num` — The number of slots to check.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num</code></th><td>The number of slots to check.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

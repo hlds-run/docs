@@ -36,25 +36,17 @@ native · [amxmodx.inc line 587](../../../../source/amxx/amxmodx/#L587) · [Upst
 
 ## Parameters
 
-- `event` — Name of event that should be hooked
-- `function` — Name of callback function
-- `flags` — Flags used for filtering events (enum RegisterEventFlags); the valid flags are:<br />
-  RegisterEvent_Global - Global event (sent to every client)<br />
-  RegisterEvent_Single - Event sent to single client<br />
-  RegisterEvent_OnceForMultiple - Call only once when repeated to multiple clients<br />
-  RegisterEvent_OnlyDead - Call only if sent to dead client<br />
-  RegisterEvent_OnlyAlive - Call only if sent to alive client<br />
-  RegisterEvent_OnlyHuman - Call only if sent to human client (RegisterEvent_Single required)<br />
-  RegisterEvent_OnlyBots - Call only if sent to bot (RegisterEvent_Single required)
-- `cond` — Condition string used for filtering events, built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;value&gt;" Argument number is the argument position to be filtered The comparison operator may be:<br />
-  "=" for equality comparison (all argument types)<br />
-  "!" for inequality comparison (all argument types)<br />
-  "&amp;" for bitwise and (int argument) or substring comparison (string argument)<br />
-  "&lt;" for less than comparison (int/float arguments)<br />
-  "&gt;" for greater than comparison (int/float arguments)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>event</code></th><td>Name of event that should be hooked</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Name of callback function</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Flags used for filtering events (enum RegisterEventFlags); the valid flags are:<br />RegisterEvent_Global - Global event (sent to every client)<br />RegisterEvent_Single - Event sent to single client<br />RegisterEvent_OnceForMultiple - Call only once when repeated to multiple clients<br />RegisterEvent_OnlyDead - Call only if sent to dead client<br />RegisterEvent_OnlyAlive - Call only if sent to alive client<br />RegisterEvent_OnlyHuman - Call only if sent to human client (RegisterEvent_Single required)<br />RegisterEvent_OnlyBots - Call only if sent to bot (RegisterEvent_Single required)</td></tr>
+<tr><th scope="row"><code>cond</code></th><td>Condition string used for filtering events, built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;value&gt;" Argument number is the argument position to be filtered The comparison operator may be:<br />"=" for equality comparison (all argument types)<br />"!" for inequality comparison (all argument types)<br />"&amp;" for bitwise and (int argument) or substring comparison (string argument)<br />"&lt;" for less than comparison (int/float arguments)<br />"&gt;" for greater than comparison (int/float arguments)<br /><br />The argument is compared to the specified value accordingly</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Any number of additional conditions</td></tr>
+</tbody>
+</table>
 
-  The argument is compared to the specified value accordingly
-- `...` — Any number of additional conditions
 
 ## Return value
 

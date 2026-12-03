@@ -36,10 +36,16 @@ native · [sqlx.inc line 77](../../../../source/amxx/sqlx/#L77) · [Upstream dec
 
 ## Parameters
 
-- `cn_tuple` — Tuple handle, returned from SQL_MakeDbTuple().
-- `errcode` — An error code set by reference.
-- `error` — String where error string will be stored.
-- `maxlength` — Maximum length of the error buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cn_tuple</code></th><td>Tuple handle, returned from SQL_MakeDbTuple().</td></tr>
+<tr><th scope="row"><code>errcode</code></th><td>An error code set by reference.</td></tr>
+<tr><th scope="row"><code>error</code></th><td>String where error string will be stored.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum length of the error buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

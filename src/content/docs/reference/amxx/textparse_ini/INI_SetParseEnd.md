@@ -36,8 +36,14 @@ native · [textparse_ini.inc line 144](../../../../source/amxx/textparse_ini/#L1
 
 ## Parameters
 
-- `handle` — A handle to an INI Parse structure.
-- `func` — A ParseEnd callback.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>A handle to an INI Parse structure.</td></tr>
+<tr><th scope="row"><code>func</code></th><td>A ParseEnd callback.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

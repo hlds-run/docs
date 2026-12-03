@@ -36,8 +36,14 @@ native · [messages.inc line 477](../../../../source/amxx/messages/#L477) · [Up
 
 ## Parameters
 
-- `iMsgId` — Message id
-- `registeredmsg` — Registered message id
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iMsgId</code></th><td>Message id</td></tr>
+<tr><th scope="row"><code>registeredmsg</code></th><td>Registered message id</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

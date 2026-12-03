@@ -36,9 +36,15 @@ native · [engine.inc line 336](../../../../source/amxx/engine/#L336) · [Upstre
 
 ## Parameters
 
-- `index` — Entity index
-- `mins` — Vector containing the minimum point relative to the origin
-- `maxs` — Vector containing the maximum point relative to the origin
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>mins</code></th><td>Vector containing the minimum point relative to the origin</td></tr>
+<tr><th scope="row"><code>maxs</code></th><td>Vector containing the maximum point relative to the origin</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

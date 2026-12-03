@@ -36,8 +36,14 @@ native · [dbi.inc line 85](../../../../source/amxx/dbi/#L85) · [Upstream decla
 
 ## Parameters
 
-- `_result`
-- `_fieldnum`
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_result</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_fieldnum</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

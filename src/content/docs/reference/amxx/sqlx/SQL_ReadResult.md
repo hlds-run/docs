@@ -36,9 +36,15 @@ native · [sqlx.inc line 258](../../../../source/amxx/sqlx/#L258) · [Upstream d
 
 ## Parameters
 
-- `query` — Handle of a query to read results from.
-- `column` — Which column to get the value from.
-- `...` — Passing no extra arguments - returns an integer. Passing one extra argument - returns a float in the first extra argument Passing two extra params - returns a string in the first argument with a maximum string length in the second argument.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>query</code></th><td>Handle of a query to read results from.</td></tr>
+<tr><th scope="row"><code>column</code></th><td>Which column to get the value from.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Passing no extra arguments - returns an integer. Passing one extra argument - returns a float in the first extra argument Passing two extra params - returns a string in the first argument with a maximum string length in the second argument.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

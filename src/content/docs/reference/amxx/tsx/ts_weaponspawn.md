@@ -36,10 +36,16 @@ stock · [tsx.inc line 76](../../../../source/amxx/tsx/#L76) · [Upstream declar
 
 ## Parameters
 
-- `weaponid`
-- `duration`
-- `extraclip`
-- `spawnflags`
-- `Origin`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>weaponid</code></th><td>—</td></tr>
+<tr><th scope="row"><code>duration</code></th><td>—</td></tr>
+<tr><th scope="row"><code>extraclip</code></th><td>—</td></tr>
+<tr><th scope="row"><code>spawnflags</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Origin</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

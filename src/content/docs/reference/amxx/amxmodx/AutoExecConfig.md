@@ -36,9 +36,15 @@ native · [amxmodx.inc line 3431](../../../../source/amxx/amxmodx/#L3431) · [Up
 
 ## Parameters
 
-- `autoCreate` — If true, and the config file does not exist, such a config file will be automatically created and populated with information from the plugin's registered cvars.
-- `name` — Name of the config file, excluding the .cfg extension. If empty, &lt;plugin.filename.cfg&gt; is assumed.
-- `folder` — Folder under plugins/ to use.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>autoCreate</code></th><td>If true, and the config file does not exist, such a config file will be automatically created and populated with information from the plugin's registered cvars.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Name of the config file, excluding the .cfg extension. If empty, &lt;plugin.filename.cfg&gt; is assumed.</td></tr>
+<tr><th scope="row"><code>folder</code></th><td>Folder under plugins/ to use.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

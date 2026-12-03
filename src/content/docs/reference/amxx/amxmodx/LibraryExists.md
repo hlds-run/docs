@@ -36,8 +36,14 @@ native · [amxmodx.inc line 3088](../../../../source/amxx/amxmodx/#L3088) · [Up
 
 ## Parameters
 
-- `library` — Library/Class shortname
-- `type` — Type to search for
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>library</code></th><td>Library/Class shortname</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Type to search for</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

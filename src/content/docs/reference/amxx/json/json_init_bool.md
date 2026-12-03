@@ -36,7 +36,13 @@ native · [json.inc line 186](../../../../source/amxx/json/#L186) · [Upstream d
 
 ## Parameters
 
-- `value` — Boolean value that the handle will be initialized with
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Boolean value that the handle will be initialized with</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [sqlx.inc line 404](../../../../source/amxx/sqlx/#L404) · [Upstream d
 
 ## Parameters
 
-- `query` — Handle of a query.
-- `buffer` — Buffer where to put the query string in.
-- `maxlength` — The maximum length of the output buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>query</code></th><td>Handle of a query.</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer where to put the query string in.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>The maximum length of the output buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ stock · [fakemeta_util.inc line 115](../../../../source/amxx/fakemeta_util/#L11
 
 ## Parameters
 
-- `index`
-- `origin`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

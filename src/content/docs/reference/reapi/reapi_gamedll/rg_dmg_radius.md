@@ -36,12 +36,18 @@ native · [reapi_gamedll.inc line 296](../../../../source/reapi/reapi_gamedll/#L
 
 ## Parameters
 
-- `vecSrc`
-- `inflictor`
-- `attacker`
-- `flDamage`
-- `flRadius`
-- `iClassIgnore`
-- `bitsDamageType`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vecSrc</code></th><td>—</td></tr>
+<tr><th scope="row"><code>inflictor</code></th><td>—</td></tr>
+<tr><th scope="row"><code>attacker</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flDamage</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flRadius</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iClassIgnore</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bitsDamageType</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

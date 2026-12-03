@@ -36,8 +36,14 @@ native · [easy_http.inc line 622](../../../../source/amxxeasyhttp/easy_http/#L6
 
 ## Parameters
 
-- `request_id` — The request identifier.
-- `data` — The buffer to store the user data.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>request_id</code></th><td>The request identifier.</td></tr>
+<tr><th scope="row"><code>data</code></th><td>The buffer to store the user data.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

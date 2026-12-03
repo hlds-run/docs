@@ -36,9 +36,15 @@ native · [amxmodx.inc line 497](../../../../source/amxx/amxmodx/#L497) · [Upst
 
 ## Parameters
 
-- `id` — Client index, or 0 to execute from the server console
-- `cmd` — Formatting rules
-- `...` — Variable number of formatting parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index, or 0 to execute from the server console</td></tr>
+<tr><th scope="row"><code>cmd</code></th><td>Formatting rules</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of formatting parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [sqlx.inc line 195](../../../../source/amxx/sqlx/#L195) · [Upstream d
 
 ## Parameters
 
-- `query` — Handle of a prepared query to be executed.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>query</code></th><td>Handle of a prepared query to be executed.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

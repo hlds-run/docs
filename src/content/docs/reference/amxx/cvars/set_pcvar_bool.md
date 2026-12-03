@@ -36,8 +36,14 @@ native · [cvars.inc line 364](../../../../source/amxx/cvars/#L364) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar to set value of
-- `num` — Value to set cvar to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar to set value of</td></tr>
+<tr><th scope="row"><code>num</code></th><td>Value to set cvar to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

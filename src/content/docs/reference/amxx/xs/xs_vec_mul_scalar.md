@@ -36,9 +36,15 @@ stock · [xs.inc line 553](../../../../source/amxx/xs/#L553) · [Upstream declar
 
 ## Parameters
 
-- `vec` — The vector to be multiplied.
-- `scalar` — The scalar value to multiply the vector with.
-- `out` — The output vector. Can be the same as the input vector.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec</code></th><td>The vector to be multiplied.</td></tr>
+<tr><th scope="row"><code>scalar</code></th><td>The scalar value to multiply the vector with.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The output vector. Can be the same as the input vector.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

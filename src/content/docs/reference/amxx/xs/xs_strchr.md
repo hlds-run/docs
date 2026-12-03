@@ -36,8 +36,14 @@ stock · [xs.inc line 1053](../../../../source/amxx/xs/#L1053) · [Upstream decl
 
 ## Parameters
 
-- `str` — The string to search in.
-- `chr` — The character to search for in the string.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>str</code></th><td>The string to search in.</td></tr>
+<tr><th scope="row"><code>chr</code></th><td>The character to search for in the string.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

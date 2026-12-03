@@ -36,11 +36,17 @@ native · [json.inc line 520](../../../../source/amxx/json/#L520) · [Upstream d
 
 ## Parameters
 
-- `object` — Object handle
-- `name` — Key name
-- `buffer` — Buffer to copy string to
-- `maxlen` — Maximum size of the buffer
-- `dot_not` — True to use dot notation, false to not
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>object</code></th><td>Object handle</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Key name</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy string to</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of the buffer</td></tr>
+<tr><th scope="row"><code>dot_not</code></th><td>True to use dot notation, false to not</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

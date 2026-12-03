@@ -36,9 +36,15 @@ native · [lang.inc line 90](../../../../source/amxx/lang/#L90) · [Upstream dec
 
 ## Parameters
 
-- `lang` — Two-letter language name
-- `key` — Language key
-- `phrase` — Translated text
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>lang</code></th><td>Two-letter language name</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Language key</td></tr>
+<tr><th scope="row"><code>phrase</code></th><td>Translated text</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

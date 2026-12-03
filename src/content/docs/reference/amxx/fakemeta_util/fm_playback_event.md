@@ -36,17 +36,23 @@ stock · [fakemeta_util.inc line 202](../../../../source/amxx/fakemeta_util/#L20
 
 ## Parameters
 
-- `flags`
-- `invoker`
-- `eventindex`
-- `delay`
-- `origin`
-- `angles`
-- `fparam1`
-- `fparam2`
-- `iparam1`
-- `iparam2`
-- `bparam1`
-- `bparam2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flags</code></th><td>—</td></tr>
+<tr><th scope="row"><code>invoker</code></th><td>—</td></tr>
+<tr><th scope="row"><code>eventindex</code></th><td>—</td></tr>
+<tr><th scope="row"><code>delay</code></th><td>—</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>—</td></tr>
+<tr><th scope="row"><code>angles</code></th><td>—</td></tr>
+<tr><th scope="row"><code>fparam1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>fparam2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iparam1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iparam2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bparam1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bparam2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

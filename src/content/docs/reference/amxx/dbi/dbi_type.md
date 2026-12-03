@@ -36,7 +36,13 @@ native · [dbi.inc line 117](../../../../source/amxx/dbi/#L117) · [Upstream dec
 
 ## Parameters
 
-- `_type`
-- `_len`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_type</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_len</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

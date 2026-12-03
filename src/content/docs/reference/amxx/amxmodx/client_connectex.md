@@ -36,10 +36,16 @@ forward · [amxmodx.inc line 160](../../../../source/amxx/amxmodx/#L160) · [Ups
 
 ## Parameters
 
-- `id` — Client index
-- `name` — Client name
-- `ip` — Client ip address with port
-- `reason` — A reason that will be displayed when player gets rejected (can be overwritten)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Client name</td></tr>
+<tr><th scope="row"><code>ip</code></th><td>Client ip address with port</td></tr>
+<tr><th scope="row"><code>reason</code></th><td>A reason that will be displayed when player gets rejected (can be overwritten)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

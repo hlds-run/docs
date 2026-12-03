@@ -36,7 +36,13 @@ native · [cellarray.inc line 439](../../../../source/amxx/cellarray/#L439) · [
 
 ## Parameters
 
-- `which` — Array to destroy
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>which</code></th><td>Array to destroy</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

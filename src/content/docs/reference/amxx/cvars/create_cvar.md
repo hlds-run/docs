@@ -36,14 +36,20 @@ native · [cvars.inc line 67](../../../../source/amxx/cvars/#L67) · [Upstream d
 
 ## Parameters
 
-- `name` — Cvar name
-- `string` — Default cvar value
-- `flags` — Optional bitsum of flags specifying cvar behavior
-- `description` — Optional description of the cvar
-- `has_min` — Optional boolean that specifies if the cvar has a minimum value
-- `min_val` — Minimum floating point value
-- `has_max` — Optional boolean that specifies if the cvar has a maximum value
-- `max_val` — Maximum floating point value
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Cvar name</td></tr>
+<tr><th scope="row"><code>string</code></th><td>Default cvar value</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Optional bitsum of flags specifying cvar behavior</td></tr>
+<tr><th scope="row"><code>description</code></th><td>Optional description of the cvar</td></tr>
+<tr><th scope="row"><code>has_min</code></th><td>Optional boolean that specifies if the cvar has a minimum value</td></tr>
+<tr><th scope="row"><code>min_val</code></th><td>Minimum floating point value</td></tr>
+<tr><th scope="row"><code>has_max</code></th><td>Optional boolean that specifies if the cvar has a maximum value</td></tr>
+<tr><th scope="row"><code>max_val</code></th><td>Maximum floating point value</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

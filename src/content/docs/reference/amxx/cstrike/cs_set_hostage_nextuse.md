@@ -36,8 +36,14 @@ native · [cstrike.inc line 944](../../../../source/amxx/cstrike/#L944) · [Upst
 
 ## Parameters
 
-- `index` — Hostage entity
-- `value` — New next use time
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Hostage entity</td></tr>
+<tr><th scope="row"><code>value</code></th><td>New next use time</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

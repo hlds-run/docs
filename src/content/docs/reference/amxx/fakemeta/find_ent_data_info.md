@@ -36,11 +36,17 @@ native · [fakemeta.inc line 836](../../../../source/amxx/fakemeta/#L836) · [Up
 
 ## Parameters
 
-- `class` — Class name
-- `member` — Member name
-- `type` — Optional variable to store member type in (FIELD_* constants)
-- `arraysize` — Optional variable to store array size in, if member is an array
-- `unsigned` — Optional variable to store whether member is unsigned (short and char types only)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>class</code></th><td>Class name</td></tr>
+<tr><th scope="row"><code>member</code></th><td>Member name</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Optional variable to store member type in (FIELD_* constants)</td></tr>
+<tr><th scope="row"><code>arraysize</code></th><td>Optional variable to store array size in, if member is an array</td></tr>
+<tr><th scope="row"><code>unsigned</code></th><td>Optional variable to store whether member is unsigned (short and char types only)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [engine.inc line 234](../../../../source/amxx/engine/#L234) · [Upstre
 
 ## Parameters
 
-- `entUsed` — Index of entity being used
-- `entUser` — Index of entity using
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entUsed</code></th><td>Index of entity being used</td></tr>
+<tr><th scope="row"><code>entUser</code></th><td>Index of entity using</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

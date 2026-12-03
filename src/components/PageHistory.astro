@@ -11,9 +11,9 @@ const contributors = contributorsByPath[entry.filePath ?? ''] ?? [];
     <LastUpdated />
     {contributors.length > 0 && (
       <ul class="contributors" aria-label="Page contributors" role="list">
-        {contributors.map(({ name, href, avatar }) => (
+        {contributors.map(({ name, login, href, avatar }) => (
           <li>
-            <a href={href} aria-label={name} title={name}>
+            <a href={href} aria-label={name} title={name} data-link-preview-detail={login && `GitHub · @${login}`}>
               <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
               {avatar && <img src={avatar} alt="" width="24" height="24" loading="lazy" decoding="async" />}
             </a>

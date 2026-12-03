@@ -36,9 +36,15 @@ native · [amxmodx.inc line 3251](../../../../source/amxx/amxmodx/#L3251) · [Up
 
 ## Parameters
 
-- `name` — Function name to call
-- `stop_type` — Treatment of the plugin return values
-- `...` — List of parameter types
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Function name to call</td></tr>
+<tr><th scope="row"><code>stop_type</code></th><td>Treatment of the plugin return values</td></tr>
+<tr><th scope="row"><code>...</code></th><td>List of parameter types</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

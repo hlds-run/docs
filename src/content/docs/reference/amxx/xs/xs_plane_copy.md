@@ -36,8 +36,14 @@ stock · [xs.inc line 994](../../../../source/amxx/xs/#L994) · [Upstream declar
 
 ## Parameters
 
-- `planeIn` — The plane to copy.
-- `planeOut` — The plane to store the copy into.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>planeIn</code></th><td>The plane to copy.</td></tr>
+<tr><th scope="row"><code>planeOut</code></th><td>The plane to store the copy into.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

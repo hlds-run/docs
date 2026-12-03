@@ -36,10 +36,16 @@ native · [file.inc line 214](../../../../source/amxx/file/#L214) · [Upstream d
 
 ## Parameters
 
-- `file` — Path to the file
-- `flag` — Flag options, see FSOPT_* constants
-- `use_valve_fs` — If true, the Valve file system will be used instead. This can be used to find files existing in any of the Valve search paths, rather than solely files existing directly in the gamedir. If used, flag option is ignored.
-- `valve_path_id` — If use_valve_fs, a search path from gameinfo or NULL_STRING for all search paths
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Path to the file</td></tr>
+<tr><th scope="row"><code>flag</code></th><td>Flag options, see FSOPT_* constants</td></tr>
+<tr><th scope="row"><code>use_valve_fs</code></th><td>If true, the Valve file system will be used instead. This can be used to find files existing in any of the Valve search paths, rather than solely files existing directly in the gamedir. If used, flag option is ignored.</td></tr>
+<tr><th scope="row"><code>valve_path_id</code></th><td>If use_valve_fs, a search path from gameinfo or NULL_STRING for all search paths</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

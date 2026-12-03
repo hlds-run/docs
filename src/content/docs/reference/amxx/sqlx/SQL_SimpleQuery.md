@@ -36,11 +36,17 @@ stock · [sqlx.inc line 461](../../../../source/amxx/sqlx/#L461) · [Upstream de
 
 ## Parameters
 
-- `db` — Connection handle returned from SQL_Connect().
-- `query` — The query string.
-- `error` — If an error occurs, it will be placed into this buffer.
-- `maxlength` — Maximum length of the error buffer.
-- `rows` — Optional. If put, retrieves the number of rows the query returned.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>db</code></th><td>Connection handle returned from SQL_Connect().</td></tr>
+<tr><th scope="row"><code>query</code></th><td>The query string.</td></tr>
+<tr><th scope="row"><code>error</code></th><td>If an error occurs, it will be placed into this buffer.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum length of the error buffer.</td></tr>
+<tr><th scope="row"><code>rows</code></th><td>Optional. If put, retrieves the number of rows the query returned.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

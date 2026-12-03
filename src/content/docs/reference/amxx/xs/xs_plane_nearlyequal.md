@@ -36,8 +36,14 @@ stock · [xs.inc line 893](../../../../source/amxx/xs/#L893) · [Upstream declar
 
 ## Parameters
 
-- `plane1` — The first plane to check.
-- `plane2` — The second plane to check.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plane1</code></th><td>The first plane to check.</td></tr>
+<tr><th scope="row"><code>plane2</code></th><td>The second plane to check.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

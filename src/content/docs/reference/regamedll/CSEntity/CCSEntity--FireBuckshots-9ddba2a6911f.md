@@ -35,13 +35,19 @@ function · [CSEntity.h line 44](../../../../source/regamedll/CSEntity/#L44) · 
 
 ## Parameters
 
-- `cShots`
-- `vecSrc`
-- `vecDirShooting`
-- `vecSpread`
-- `flDistance`
-- `iTracerFreq`
-- `iDamage`
-- `pevAttacker`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cShots</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecSrc</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecDirShooting</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecSpread</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flDistance</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iTracerFreq</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iDamage</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pevAttacker</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

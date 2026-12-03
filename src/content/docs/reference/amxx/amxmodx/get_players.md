@@ -36,19 +36,16 @@ native · [amxmodx.inc line 1414](../../../../source/amxx/amxmodx/#L1414) · [Up
 
 ## Parameters
 
-- `players` — Array to store indexes to
-- `num` — Variable to store number of indexes to
-- `flags` — Optional list of filtering flags:<br />
-  "a" - do not include dead clients<br />
-  "b" - do not include alive clients<br />
-  "c" - do not include bots<br />
-  "d" - do not include human clients<br />
-  "e" - match with team<br />
-  "f" - match with part of name<br />
-  "g" - match case insensitive<br />
-  "h" - do not include HLTV proxies<br />
-  "i" - include connecting clients
-- `team` — String to match against if the "e" or "f" flag is specified
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>players</code></th><td>Array to store indexes to</td></tr>
+<tr><th scope="row"><code>num</code></th><td>Variable to store number of indexes to</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Optional list of filtering flags:<br />"a" - do not include dead clients<br />"b" - do not include alive clients<br />"c" - do not include bots<br />"d" - do not include human clients<br />"e" - match with team<br />"f" - match with part of name<br />"g" - match case insensitive<br />"h" - do not include HLTV proxies<br />"i" - include connecting clients</td></tr>
+<tr><th scope="row"><code>team</code></th><td>String to match against if the "e" or "f" flag is specified</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

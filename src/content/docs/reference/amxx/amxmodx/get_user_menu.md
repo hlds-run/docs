@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2113](../../../../source/amxx/amxmodx/#L2113) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `id` — Variable to store menu id to
-- `keys` — Variable to store menu keys to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>id</code></th><td>Variable to store menu id to</td></tr>
+<tr><th scope="row"><code>keys</code></th><td>Variable to store menu keys to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

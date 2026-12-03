@@ -35,9 +35,15 @@ stock · [engine_stocks.inc line 28](../../../../source/amxx/engine_stocks/#L28)
 
 ## Parameters
 
-- `idvictim`
-- `szClassname`
-- `takedmgdamage`
-- `damagetype`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idvictim</code></th><td>—</td></tr>
+<tr><th scope="row"><code>szClassname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>takedmgdamage</code></th><td>—</td></tr>
+<tr><th scope="row"><code>damagetype</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

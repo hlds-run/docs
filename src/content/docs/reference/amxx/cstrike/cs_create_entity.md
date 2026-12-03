@@ -36,7 +36,13 @@ native · [cstrike.inc line 1018](../../../../source/amxx/cstrike/#L1018) · [Up
 
 ## Parameters
 
-- `classname` — Entity class name
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>classname</code></th><td>Entity class name</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

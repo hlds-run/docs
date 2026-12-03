@@ -36,9 +36,15 @@ native · [amxmodx.inc line 3281](../../../../source/amxx/amxmodx/#L3281) · [Up
 
 ## Parameters
 
-- `array` — Array to prepare
-- `size` — Size of array
-- `copyback` — If nonzero, modifications made by the called plugin(s) will be copied back to the caller
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array to prepare</td></tr>
+<tr><th scope="row"><code>size</code></th><td>Size of array</td></tr>
+<tr><th scope="row"><code>copyback</code></th><td>If nonzero, modifications made by the called plugin(s) will be copied back to the caller</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [dodfun.inc line 83](../../../../source/amxx/dodfun/#L83) · [Upstream
 
 ## Parameters
 
-- `index`
-- `wid`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wid</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

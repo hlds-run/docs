@@ -36,9 +36,15 @@ native · [regex.inc line 144](../../../../source/amxx/regex/#L144) · [Upstream
 
 ## Parameters
 
-- `string` — The string to check.
-- `pattern` — The regular expression pattern.
-- `ret` — Error code, if applicable, or number of results on success. See REGEX_ERROR_* defines.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string</code></th><td>The string to check.</td></tr>
+<tr><th scope="row"><code>pattern</code></th><td>The regular expression pattern.</td></tr>
+<tr><th scope="row"><code>ret</code></th><td>Error code, if applicable, or number of results on success. See REGEX_ERROR_* defines.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

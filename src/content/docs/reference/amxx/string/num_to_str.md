@@ -36,9 +36,15 @@ native · [string.inc line 254](../../../../source/amxx/string/#L254) · [Upstre
 
 ## Parameters
 
-- `num` — Integer to convert.
-- `string` — Buffer to store string in.
-- `len` — Maximum length of string buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num</code></th><td>Integer to convert.</td></tr>
+<tr><th scope="row"><code>string</code></th><td>Buffer to store string in.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum length of string buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

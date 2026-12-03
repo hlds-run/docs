@@ -36,10 +36,16 @@ native · [string.inc line 172](../../../../source/amxx/string/#L172) · [Upstre
 
 ## Parameters
 
-- `output` — Destination string buffer.
-- `len` — Maximum length of output string buffer.
-- `format` — Formatting rules.
-- `...` — Variable number of format parameters.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>output</code></th><td>Destination string buffer.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum length of output string buffer.</td></tr>
+<tr><th scope="row"><code>format</code></th><td>Formatting rules.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of format parameters.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

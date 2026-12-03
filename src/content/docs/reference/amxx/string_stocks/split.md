@@ -36,12 +36,18 @@ stock · [string_stocks.inc line 143](../../../../source/amxx/string_stocks/#L14
 
 ## Parameters
 
-- `szInput` — Source input string.
-- `szLeft` — Buffer to store left string part.
-- `pL_Max` — Maximum length of the string part buffer.
-- `szRight` — Buffer to store right string part.
-- `pR_Max` — Maximum length of the string part buffer.
-- `szDelim` — A string which specifies a search point to break at.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>szInput</code></th><td>Source input string.</td></tr>
+<tr><th scope="row"><code>szLeft</code></th><td>Buffer to store left string part.</td></tr>
+<tr><th scope="row"><code>pL_Max</code></th><td>Maximum length of the string part buffer.</td></tr>
+<tr><th scope="row"><code>szRight</code></th><td>Buffer to store right string part.</td></tr>
+<tr><th scope="row"><code>pR_Max</code></th><td>Maximum length of the string part buffer.</td></tr>
+<tr><th scope="row"><code>szDelim</code></th><td>A string which specifies a search point to break at.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

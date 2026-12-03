@@ -36,7 +36,13 @@ native · [easy_http.inc line 78](../../../../source/amxxeasyhttp/easy_http/#L78
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

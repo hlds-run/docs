@@ -36,7 +36,13 @@ forward · [csx.inc line 94](../../../../source/amxx/csx/#L94) · [Upstream decl
 
 ## Parameters
 
-- `planter` — Planter client index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>planter</code></th><td>Planter client index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

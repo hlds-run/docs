@@ -36,8 +36,14 @@ native · [cellstack.inc line 59](../../../../source/amxx/cellstack/#L59) · [Up
 
 ## Parameters
 
-- `handle` — Stack handle
-- `value` — Value to push
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Stack handle</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Value to push</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

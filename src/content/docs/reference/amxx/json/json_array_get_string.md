@@ -36,10 +36,16 @@ native · [json.inc line 285](../../../../source/amxx/json/#L285) · [Upstream d
 
 ## Parameters
 
-- `array` — Array handle
-- `index` — Position in the array (starting from 0)
-- `buffer` — Buffer to copy string to
-- `maxlen` — Maximum size of the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Position in the array (starting from 0)</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy string to</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum size of the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

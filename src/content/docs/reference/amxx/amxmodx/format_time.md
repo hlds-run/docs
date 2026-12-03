@@ -36,10 +36,16 @@ native · [amxmodx.inc line 1729](../../../../source/amxx/amxmodx/#L1729) · [Up
 
 ## Parameters
 
-- `output` — Buffer to copy formatted time string to
-- `len` — Maximum size of buffer
-- `format` — Format string
-- `time` — Unix timestamp, use -1 to use the current time
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>output</code></th><td>Buffer to copy formatted time string to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum size of buffer</td></tr>
+<tr><th scope="row"><code>format</code></th><td>Format string</td></tr>
+<tr><th scope="row"><code>time</code></th><td>Unix timestamp, use -1 to use the current time</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

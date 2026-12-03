@@ -36,7 +36,13 @@ native · [engine.inc line 152](../../../../source/amxx/engine/#L152) · [Upstre
 
 ## Parameters
 
-- `registerid` — Think forward id
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>registerid</code></th><td>Think forward id</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

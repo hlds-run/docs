@@ -36,9 +36,15 @@ stock · [xs.inc line 759](../../../../source/amxx/xs/#L759) · [Upstream declar
 
 ## Parameters
 
-- `vec` — The vector to be reflected.
-- `normal` — The normal vector about which to reflect.
-- `out` — The output reflected vector.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec</code></th><td>The vector to be reflected.</td></tr>
+<tr><th scope="row"><code>normal</code></th><td>The normal vector about which to reflect.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The output reflected vector.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

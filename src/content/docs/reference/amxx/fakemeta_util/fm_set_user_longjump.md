@@ -35,8 +35,14 @@ stock · [fakemeta_util.inc line 764](../../../../source/amxx/fakemeta_util/#L76
 
 ## Parameters
 
-- `index`
-- `longjump`
-- `tempicon`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>longjump</code></th><td>—</td></tr>
+<tr><th scope="row"><code>tempicon</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

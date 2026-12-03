@@ -36,8 +36,14 @@ stock · [xs.inc line 789](../../../../source/amxx/xs/#L789) · [Upstream declar
 
 ## Parameters
 
-- `vec` — A 3D vector to turn into a 2D vector.
-- `out` — The output 2D vector.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec</code></th><td>A 3D vector to turn into a 2D vector.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The output 2D vector.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

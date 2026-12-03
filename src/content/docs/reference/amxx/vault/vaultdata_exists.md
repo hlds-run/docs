@@ -36,7 +36,13 @@ native · [vault.inc line 60](../../../../source/amxx/vault/#L60) · [Upstream d
 
 ## Parameters
 
-- `key` — Key to check
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>key</code></th><td>Key to check</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -35,9 +35,15 @@ stock · [fakemeta_util.inc line 687](../../../../source/amxx/fakemeta_util/#L68
 
 ## Parameters
 
-- `index1`
-- `index2`
-- `wid`
-- `wname`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>index2</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wid</code></th><td>—</td></tr>
+<tr><th scope="row"><code>wname</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

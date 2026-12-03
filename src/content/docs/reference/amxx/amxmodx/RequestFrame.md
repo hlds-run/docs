@@ -36,8 +36,14 @@ native · [amxmodx.inc line 3444](../../../../source/amxx/amxmodx/#L3444) · [Up
 
 ## Parameters
 
-- `callback` — Function to be executed on the next frame.
-- `data` — Optional data to be passed to the callback function.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>callback</code></th><td>Function to be executed on the next frame.</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Optional data to be passed to the callback function.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

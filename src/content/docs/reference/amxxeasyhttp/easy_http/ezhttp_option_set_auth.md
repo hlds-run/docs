@@ -36,9 +36,15 @@ native · [easy_http.inc line 252](../../../../source/amxxeasyhttp/easy_http/#L2
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `user` — The user name for the authentication.
-- `password` — The password for the authentication.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>user</code></th><td>The user name for the authentication.</td></tr>
+<tr><th scope="row"><code>password</code></th><td>The password for the authentication.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

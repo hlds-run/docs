@@ -36,9 +36,15 @@ native · [cvars.inc line 221](../../../../source/amxx/cvars/#L221) · [Upstream
 
 ## Parameters
 
-- `cvarname`
-- `output` — Buffer to copy cvar value to
-- `iLen` — Maximum size of the buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cvarname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>output</code></th><td>Buffer to copy cvar value to</td></tr>
+<tr><th scope="row"><code>iLen</code></th><td>Maximum size of the buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

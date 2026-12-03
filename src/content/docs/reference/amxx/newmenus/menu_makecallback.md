@@ -36,7 +36,13 @@ native · [newmenus.inc line 144](../../../../source/amxx/newmenus/#L144) · [Up
 
 ## Parameters
 
-- `function` — Function name.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>function</code></th><td>Function name.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

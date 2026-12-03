@@ -36,9 +36,15 @@ native · [messages.inc line 543](../../../../source/amxx/messages/#L543) · [Up
 
 ## Parameters
 
-- `argn` — Argument number
-- `szReturn` — Buffer to store the value in
-- `iLength` — Maximum buffer length
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>argn</code></th><td>Argument number</td></tr>
+<tr><th scope="row"><code>szReturn</code></th><td>Buffer to store the value in</td></tr>
+<tr><th scope="row"><code>iLength</code></th><td>Maximum buffer length</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

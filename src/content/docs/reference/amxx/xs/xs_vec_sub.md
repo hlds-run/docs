@@ -36,9 +36,15 @@ stock · [xs.inc line 471](../../../../source/amxx/xs/#L471) · [Upstream declar
 
 ## Parameters
 
-- `in1` — Vector to subtract from.
-- `in2` — Vector to subtract from the first one.
-- `out` — The output vector. Can be one of the input vectors.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>in1</code></th><td>Vector to subtract from.</td></tr>
+<tr><th scope="row"><code>in2</code></th><td>Vector to subtract from the first one.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The output vector. Can be one of the input vectors.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

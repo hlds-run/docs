@@ -36,9 +36,15 @@ native · [file.inc line 142](../../../../source/amxx/file/#L142) · [Upstream d
 
 ## Parameters
 
-- `file` — Path to open
-- `text` — String to write to
-- `line` — Index of the line, starting to 0 If &lt; 0, content will be appended
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Path to open</td></tr>
+<tr><th scope="row"><code>text</code></th><td>String to write to</td></tr>
+<tr><th scope="row"><code>line</code></th><td>Index of the line, starting to 0 If &lt; 0, content will be appended</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

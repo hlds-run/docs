@@ -36,8 +36,14 @@ native · [cstrike.inc line 990](../../../../source/amxx/cstrike/#L990) · [Upst
 
 ## Parameters
 
-- `c4index` — C4 entity
-- `defusing` — True if the bomb should be defused, false otherwise
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>c4index</code></th><td>C4 entity</td></tr>
+<tr><th scope="row"><code>defusing</code></th><td>True if the bomb should be defused, false otherwise</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

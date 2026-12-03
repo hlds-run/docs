@@ -35,7 +35,13 @@ native · [ns.inc line 744](../../../../source/amxx/ns/#L744) · [Upstream decla
 
 ## Parameters
 
-- `system`
-- `params`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>system</code></th><td>—</td></tr>
+<tr><th scope="row"><code>params</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,9 +36,15 @@ native · [cvars.inc line 425](../../../../source/amxx/cvars/#L425) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar
-- `type` — Type of boundary to retrieve
-- `value` — Variable to store the specified boundary to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Type of boundary to retrieve</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Variable to store the specified boundary to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

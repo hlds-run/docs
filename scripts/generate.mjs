@@ -143,7 +143,10 @@ function renderSymbol(record, alternatives) {
     }
   }
   if (params.length) content.push('', '## Parameters', '',
-    ...params.map(p => listItem('`' + p.name + '`' + (p.description ? ' — ' + upstreamText(p.description) : ''))));
+    ...table(['Parameter', 'Description'], params.map(({ name, description }) =>
+      '<tr><th scope="row">' + code(name) + '</th><td>' +
+      (description ? escapeText(description).replaceAll('\n', '<br />') : '—') + '</td></tr>'),
+    ' class="api-table parameter-table"'));
   if (returns || noReturn) content.push('', '## Return value', '', upstreamText(returns) ?? 'No return value.');
   if (notes?.length) {
     for (const [kind, entries] of Object.entries(Object.groupBy(notes, note => note.tag))) {

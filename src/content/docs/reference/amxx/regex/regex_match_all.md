@@ -36,12 +36,18 @@ native · [regex.inc line 280](../../../../source/amxx/regex/#L280) · [Upstream
 
 ## Parameters
 
-- `string` — The string to check.
-- `pattern` — The regular expression pattern.
-- `flags` — General flags for the regular expression, see PCRE_* defines.
-- `error` — Error message encountered, if applicable.
-- `maxLen` — Maximum string length of the error buffer.
-- `errcode` — Regex type error code encountered, if applicable. See REGEX_ERROR_* defines.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string</code></th><td>The string to check.</td></tr>
+<tr><th scope="row"><code>pattern</code></th><td>The regular expression pattern.</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>General flags for the regular expression, see PCRE_* defines.</td></tr>
+<tr><th scope="row"><code>error</code></th><td>Error message encountered, if applicable.</td></tr>
+<tr><th scope="row"><code>maxLen</code></th><td>Maximum string length of the error buffer.</td></tr>
+<tr><th scope="row"><code>errcode</code></th><td>Regex type error code encountered, if applicable. See REGEX_ERROR_* defines.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [lang.inc line 70](../../../../source/amxx/lang/#L70) · [Upstream dec
 
 ## Parameters
 
-- `key` — Key to create or find
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>key</code></th><td>Key to create or find</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,14 @@ native · [newmenus.inc line 319](../../../../source/amxx/newmenus/#L319) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `slot` — 1 (default) if the line should shift the numbering down.<br />
-  0 if the line should be a visual shift only.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>slot</code></th><td>1 (default) if the line should shift the numbering down.<br />0 if the line should be a visual shift only.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

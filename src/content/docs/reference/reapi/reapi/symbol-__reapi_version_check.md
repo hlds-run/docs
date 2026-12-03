@@ -36,7 +36,13 @@ public · [reapi.inc line 314](../../../../source/reapi/reapi/#L314) · [Upstrea
 
 ## Parameters
 
-- `majorVersion`
-- `minorVersion`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>majorVersion</code></th><td>—</td></tr>
+<tr><th scope="row"><code>minorVersion</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

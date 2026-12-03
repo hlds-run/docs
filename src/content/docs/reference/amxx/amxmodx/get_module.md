@@ -36,14 +36,20 @@ native · [amxmodx.inc line 2302](../../../../source/amxx/amxmodx/#L2302) · [Up
 
 ## Parameters
 
-- `id` — Module id
-- `name` — Buffer to copy module name to
-- `nameLen` — Maximum name buffer size
-- `author` — Buffer to copy module author to
-- `authorLen` — Maximum author buffer size
-- `version` — Buffer to copy module version to
-- `versionLen` — Maximum version buffer size
-- `status` — Variable to store module status to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Module id</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to copy module name to</td></tr>
+<tr><th scope="row"><code>nameLen</code></th><td>Maximum name buffer size</td></tr>
+<tr><th scope="row"><code>author</code></th><td>Buffer to copy module author to</td></tr>
+<tr><th scope="row"><code>authorLen</code></th><td>Maximum author buffer size</td></tr>
+<tr><th scope="row"><code>version</code></th><td>Buffer to copy module version to</td></tr>
+<tr><th scope="row"><code>versionLen</code></th><td>Maximum version buffer size</td></tr>
+<tr><th scope="row"><code>status</code></th><td>Variable to store module status to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

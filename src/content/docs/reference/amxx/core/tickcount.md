@@ -36,7 +36,13 @@ native · [core.inc line 190](../../../../source/amxx/core/#L190) · [Upstream d
 
 ## Parameters
 
-- `granularity` — Unused
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>granularity</code></th><td>Unused</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

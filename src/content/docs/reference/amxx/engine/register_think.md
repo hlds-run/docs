@@ -36,8 +36,14 @@ native · [engine.inc line 125](../../../../source/amxx/engine/#L125) · [Upstre
 
 ## Parameters
 
-- `Classname` — Entity classname to hook
-- `function` — Name of callback function
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Classname</code></th><td>Entity classname to hook</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Name of callback function</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

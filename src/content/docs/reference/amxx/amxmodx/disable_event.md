@@ -36,7 +36,13 @@ native · [amxmodx.inc line 607](../../../../source/amxx/amxmodx/#L607) · [Upst
 
 ## Parameters
 
-- `handle` — Value returned from register_event() or register_event_ex()
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Value returned from register_event() or register_event_ex()</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

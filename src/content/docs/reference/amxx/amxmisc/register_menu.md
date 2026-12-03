@@ -36,10 +36,16 @@ stock · [amxmisc.inc line 618](../../../../source/amxx/amxmisc/#L618) · [Upstr
 
 ## Parameters
 
-- `title` — Menu name
-- `keys` — Key flags
-- `function` — Callback function
-- `outside` — Catch menus outside the calling plugin
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>title</code></th><td>Menu name</td></tr>
+<tr><th scope="row"><code>keys</code></th><td>Key flags</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Callback function</td></tr>
+<tr><th scope="row"><code>outside</code></th><td>Catch menus outside the calling plugin</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

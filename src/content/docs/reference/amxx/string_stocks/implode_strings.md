@@ -36,11 +36,17 @@ stock · [string_stocks.inc line 297](../../../../source/amxx/string_stocks/#L29
 
 ## Parameters
 
-- `strings` — An array of strings.
-- `numStrings` — Number of strings in the array.
-- `join` — The join string to insert between each string.
-- `buffer` — Output buffer to write the joined string to.
-- `maxLength` — Maximum length of the output buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>strings</code></th><td>An array of strings.</td></tr>
+<tr><th scope="row"><code>numStrings</code></th><td>Number of strings in the array.</td></tr>
+<tr><th scope="row"><code>join</code></th><td>The join string to insert between each string.</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Output buffer to write the joined string to.</td></tr>
+<tr><th scope="row"><code>maxLength</code></th><td>Maximum length of the output buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [messages.inc line 513](../../../../source/amxx/messages/#L513) · [Up
 
 ## Parameters
 
-- `argn` — Argument number
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>argn</code></th><td>Argument number</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

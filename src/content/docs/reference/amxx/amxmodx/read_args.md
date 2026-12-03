@@ -36,8 +36,14 @@ native · [amxmodx.inc line 1461](../../../../source/amxx/amxmodx/#L1461) · [Up
 
 ## Parameters
 
-- `output` — Buffer to copy command line to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>output</code></th><td>Buffer to copy command line to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

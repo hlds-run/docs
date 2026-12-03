@@ -36,13 +36,19 @@ native · [engine.inc line 799](../../../../source/amxx/engine/#L799) · [Upstre
 
 ## Parameters
 
-- `index` — Entity index
-- `fx` — Rendering effect
-- `r` — Red component of rendering color
-- `g` — Green component of rendering color
-- `b` — Blue component of rendering color
-- `render` — Rendering mode
-- `amount` — Rendering amount
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>fx</code></th><td>Rendering effect</td></tr>
+<tr><th scope="row"><code>r</code></th><td>Red component of rendering color</td></tr>
+<tr><th scope="row"><code>g</code></th><td>Green component of rendering color</td></tr>
+<tr><th scope="row"><code>b</code></th><td>Blue component of rendering color</td></tr>
+<tr><th scope="row"><code>render</code></th><td>Rendering mode</td></tr>
+<tr><th scope="row"><code>amount</code></th><td>Rendering amount</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,16 +36,18 @@ native · [regex.inc line 177](../../../../source/amxx/regex/#L177) · [Upstream
 
 ## Parameters
 
-- `string` — The string to check.
-- `pattern` — The regular expression pattern.
-- `ret` — Error code, or result state of the match.
-- `error` — Error message, if applicable.
-- `maxLen` — Maximum length of the error buffer.
-- `flags` — General flags for the regular expression.<br />
-  i = Ignore case<br />
-  m = Multilines (affects ^ and $ so that they match the start/end of a line rather than matching the start/end of the string).<br />
-  s = Single line (affects . so that it matches any character, even new line characters).<br />
-  x = Pattern extension (ignore whitespace and # comments).
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string</code></th><td>The string to check.</td></tr>
+<tr><th scope="row"><code>pattern</code></th><td>The regular expression pattern.</td></tr>
+<tr><th scope="row"><code>ret</code></th><td>Error code, or result state of the match.</td></tr>
+<tr><th scope="row"><code>error</code></th><td>Error message, if applicable.</td></tr>
+<tr><th scope="row"><code>maxLen</code></th><td>Maximum length of the error buffer.</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>General flags for the regular expression.<br />i = Ignore case<br />m = Multilines (affects ^ and $ so that they match the start/end of a line rather than matching the start/end of the string).<br />s = Single line (affects . so that it matches any character, even new line characters).<br />x = Pattern extension (ignore whitespace and # comments).</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

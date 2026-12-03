@@ -18,6 +18,7 @@ const symbol = area === 'api' && kind && /^[a-z_]\w*$/i.test(name)
   {area === 'api' && sdk && <span data-pagefind-filter="sdk[data-sdk]" data-sdk={sdk} hidden />}
   {file && <span data-pagefind-filter="file[data-file]" data-file={file} hidden />}
   {symbol && <span data-pagefind-filter="symbol[data-symbol]" data-symbol={symbol} hidden />}
+  {kind && sourceFile && <span data-declaration-file={sourceFile} data-declaration-location={entry.data.sidebar.attrs['data-symbol-location']} hidden />}
   <slot />
 </DefaultMarkdownContent>
 <DocumentLinkPreview />

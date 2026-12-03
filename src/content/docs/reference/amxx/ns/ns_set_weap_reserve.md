@@ -36,9 +36,15 @@ native · [ns.inc line 437](../../../../source/amxx/ns/#L437) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player id to set ammo count on.
-- `weapon` — The weapon type to set ammo count for.
-- `ammo` — The ammunition count to set.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player id to set ammo count on.</td></tr>
+<tr><th scope="row"><code>weapon</code></th><td>The weapon type to set ammo count for.</td></tr>
+<tr><th scope="row"><code>ammo</code></th><td>The ammunition count to set.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

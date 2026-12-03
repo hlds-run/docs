@@ -36,8 +36,14 @@ native · [ns.inc line 107](../../../../source/amxx/ns/#L107) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player id to change.
-- `skin` — The skin number to change to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player id to change.</td></tr>
+<tr><th scope="row"><code>skin</code></th><td>The skin number to change to.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

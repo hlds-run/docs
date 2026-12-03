@@ -36,7 +36,13 @@ native · [amxmodx.inc line 1567](../../../../source/amxx/amxmodx/#L1567) · [Up
 
 ## Parameters
 
-- `text` — String to remove double-quotes from
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to remove double-quotes from</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

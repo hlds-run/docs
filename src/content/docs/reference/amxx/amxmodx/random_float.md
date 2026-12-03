@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2154](../../../../source/amxx/amxmodx/#L2154) · [Up
 
 ## Parameters
 
-- `a` — Minimum value (inclusive)
-- `b` — Maximum value (inclusive)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>a</code></th><td>Minimum value (inclusive)</td></tr>
+<tr><th scope="row"><code>b</code></th><td>Maximum value (inclusive)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

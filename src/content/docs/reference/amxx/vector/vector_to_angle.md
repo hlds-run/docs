@@ -36,8 +36,14 @@ native · [vector.inc line 67](../../../../source/amxx/vector/#L67) · [Upstream
 
 ## Parameters
 
-- `fVector` — Input vector
-- `vReturn` — Output angle vector
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>fVector</code></th><td>Input vector</td></tr>
+<tr><th scope="row"><code>vReturn</code></th><td>Output angle vector</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [amxmodx.inc line 1824](../../../../source/amxx/amxmodx/#L1824) · [Up
 
 ## Parameters
 
-- `id` — Task id to search for
-- `outside` — Search for tasks set by other plugins if nonzero
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Task id to search for</td></tr>
+<tr><th scope="row"><code>outside</code></th><td>Search for tasks set by other plugins if nonzero</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

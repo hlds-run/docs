@@ -35,7 +35,13 @@ function · [engine_api.h line 251](../../../../source/metamod/engine_api/#L251)
 
 ## Parameters
 
-- `classname`
-- `baseline`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>classname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>baseline</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

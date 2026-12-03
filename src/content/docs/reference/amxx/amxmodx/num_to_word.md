@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1181](../../../../source/amxx/amxmodx/#L1181) · [Up
 
 ## Parameters
 
-- `num` — Integer to convert
-- `output` — Buffer to copy string to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num</code></th><td>Integer to convert</td></tr>
+<tr><th scope="row"><code>output</code></th><td>Buffer to copy string to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

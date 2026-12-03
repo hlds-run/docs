@@ -36,9 +36,15 @@ native · [sockets.inc line 111](../../../../source/amxx/sockets/#L111) · [Upst
 
 ## Parameters
 
-- `_socket` — Socket descriptor
-- `_data` — Array to save the data
-- `_length` — Length of the array
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_socket</code></th><td>Socket descriptor</td></tr>
+<tr><th scope="row"><code>_data</code></th><td>Array to save the data</td></tr>
+<tr><th scope="row"><code>_length</code></th><td>Length of the array</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [core.inc line 99](../../../../source/amxx/core/#L99) · [Upstream dec
 
 ## Parameters
 
-- `max` — Exclusive upper bound
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>max</code></th><td>Exclusive upper bound</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

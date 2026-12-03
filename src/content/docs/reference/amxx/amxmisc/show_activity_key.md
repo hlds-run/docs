@@ -40,10 +40,16 @@ stock · [amxmisc.inc line 391](../../../../source/amxx/amxmisc/#L391) · [Upstr
 
 ## Parameters
 
-- `KeyWithoutName` — The language key that does not have the name field.
-- `KeyWithName` — The language key that does have the name field.
-- `___AdminName`
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>KeyWithoutName</code></th><td>The language key that does not have the name field.</td></tr>
+<tr><th scope="row"><code>KeyWithName</code></th><td>The language key that does have the name field.</td></tr>
+<tr><th scope="row"><code>___AdminName</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

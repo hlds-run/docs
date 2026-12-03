@@ -35,6 +35,12 @@ function · [rehlds_interfaces.h line 150](../../../../source/rehlds/rehlds_inte
 
 ## Parameters
 
-- `time_interval`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>time_interval</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

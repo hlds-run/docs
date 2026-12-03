@@ -36,8 +36,14 @@ native · [fun.inc line 176](../../../../source/amxx/fun/#L176) · [Upstream dec
 
 ## Parameters
 
-- `index` — Client index
-- `item` — Classname of the item to give. Should start with either "weapon_", "ammo_", "item_" or "tf_weapon_"
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>item</code></th><td>Classname of the item to give. Should start with either "weapon_", "ammo_", "item_" or "tf_weapon_"</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

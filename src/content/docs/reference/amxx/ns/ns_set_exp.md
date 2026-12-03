@@ -36,8 +36,14 @@ native · [ns.inc line 321](../../../../source/amxx/ns/#L321) · [Upstream decla
 
 ## Parameters
 
-- `id` — The player to set experience value on.
-- `exp` — The amount of experience this player will have.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player to set experience value on.</td></tr>
+<tr><th scope="row"><code>exp</code></th><td>The amount of experience this player will have.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

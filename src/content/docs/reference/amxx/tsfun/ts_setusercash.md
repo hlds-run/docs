@@ -35,7 +35,13 @@ native · [tsfun.inc line 67](../../../../source/amxx/tsfun/#L67) · [Upstream d
 
 ## Parameters
 
-- `index`
-- `money`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>money</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

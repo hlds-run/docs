@@ -36,12 +36,18 @@ stock · [sqlx.inc line 494](../../../../source/amxx/sqlx/#L494) · [Upstream de
 
 ## Parameters
 
-- `db` — Connection handle returned from SQL_Connect().
-- `error` — If an error occurs, it will be placed into this buffer.
-- `maxlength` — The maximum length of the error buffer.
-- `rows` — Optional. If put, retrieves the number of rows the query returned.
-- `fmt` — The query string that can be formated with format specifiers.
-- `...` — Additional arguments for formating the query.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>db</code></th><td>Connection handle returned from SQL_Connect().</td></tr>
+<tr><th scope="row"><code>error</code></th><td>If an error occurs, it will be placed into this buffer.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>The maximum length of the error buffer.</td></tr>
+<tr><th scope="row"><code>rows</code></th><td>Optional. If put, retrieves the number of rows the query returned.</td></tr>
+<tr><th scope="row"><code>fmt</code></th><td>The query string that can be formated with format specifiers.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Additional arguments for formating the query.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

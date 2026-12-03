@@ -36,9 +36,15 @@ stock · [fakemeta_util.inc line 150](../../../../source/amxx/fakemeta_util/#L15
 
 ## Parameters
 
-- `ignoreent`
-- `start`
-- `end`
-- `ret`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ignoreent</code></th><td>—</td></tr>
+<tr><th scope="row"><code>start</code></th><td>—</td></tr>
+<tr><th scope="row"><code>end</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ret</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

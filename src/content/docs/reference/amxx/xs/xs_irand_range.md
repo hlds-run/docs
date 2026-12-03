@@ -36,8 +36,14 @@ stock · [xs.inc line 416](../../../../source/amxx/xs/#L416) · [Upstream declar
 
 ## Parameters
 
-- `pmin` — The minimum value.
-- `pmax` — The maximum value.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pmin</code></th><td>The minimum value.</td></tr>
+<tr><th scope="row"><code>pmax</code></th><td>The maximum value.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

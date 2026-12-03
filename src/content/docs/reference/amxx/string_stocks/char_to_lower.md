@@ -36,7 +36,13 @@ stock · [string_stocks.inc line 77](../../../../source/amxx/string_stocks/#L77)
 
 ## Parameters
 
-- `chr` — Characer to convert.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>chr</code></th><td>Characer to convert.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

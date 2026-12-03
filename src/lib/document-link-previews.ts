@@ -1,4 +1,16 @@
-type LinkPreview = { title: string; detail: string; summary?: string; declaration?: string };
+import { symbolKinds } from '../../scripts/symbol-kinds.mjs';
+
+type SymbolKind = keyof typeof symbolKinds;
+type LinkPreview = {
+  title: string;
+  detail: string;
+  summary?: string;
+  declaration?: string;
+  kind?: SymbolKind;
+  language?: 'pawn' | 'cpp';
+};
+const kinds = Object.entries(symbolKinds) as [SymbolKind, typeof symbolKinds[SymbolKind]][];
+const kindFromLabel = (label?: string) => kinds.find(([, kind]) => kind.label === label)?.[0];
 
 const links = 'main a[href], .right-sidebar-panel a[href]';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -41,6 +53,8 @@ function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPre
   const target = fragment ? root.querySelector('#' + CSS.escape(fragment)) : null;
   const sectionName = url.pathname.slice(base.length).split('/').filter(Boolean)[0];
   const section = ({ reference: 'API reference', tutorials: 'Tutorial', guides: 'Guide', concepts: 'Concept', blog: 'Blog' } as Record<string, string>)[sectionName] ?? 'Documentation';
+  const source = root.querySelector('[data-pagefind-filter="file[data-file]"]')?.getAttribute('data-file');
+  const language = source?.endsWith('.inc') ? 'pawn' : 'cpp';
   const pageDescription = root.querySelector('meta[name="description"]')?.getAttribute('content')?.trim();
 
   if (target instanceof HTMLTableRowElement) {
@@ -50,7 +64,9 @@ function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPre
     const [label, kind] = (target.dataset.pagefindTitle ?? '').split(' · ');
     return {
       title: label || text(cells[0]) || fallback.title,
-      detail: kind ? kind + ' · ' + title : title,
+      detail: title,
+      kind: kindFromLabel(kind),
+      language,
       summary: column('Description'),
       declaration: column('Declaration'),
     };
@@ -60,25 +76,81 @@ function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPre
     return { title, detail: fragment ? 'Source · ' + fragment : 'Source', summary: pageDescription || undefined };
   }
 
+  const kindLabel = root.querySelector('meta[data-pagefind-meta="title[content]"]')?.getAttribute('content')?.split(' · ')[1];
+  const kind = kindFromLabel(kindLabel);
+  const inlineType = target?.matches('span[id^="type-"]');
   const heading = target?.matches('h2, h3, h4, h5, h6') ? target
-    : target?.matches('span[id^="type-"]') ? target.parentElement?.nextElementSibling?.querySelector('h3') : null;
+    : inlineType ? target.parentElement?.nextElementSibling?.querySelector('h3') ?? target.nextElementSibling?.querySelector('h3') : null;
+  let code = kind && sectionName === 'reference' ? root.querySelector('main .sl-markdown-content pre code') : null;
+  let headingSummary;
+  let targetKind = kind;
   if (heading) {
-    let next = (heading.closest('.sl-heading-wrapper') ?? heading).nextElementSibling;
-    while (next && !next.matches('p, .sl-heading-wrapper, h2, h3, h4, h5, h6')) next = next.nextElementSibling;
-    return { title: text(heading), detail: title === text(heading) ? section : title, summary: next?.matches('p') ? text(next) : undefined };
+    for (let next = (heading.closest('.sl-heading-wrapper') ?? heading).nextElementSibling;
+      next && !next.matches('.sl-heading-wrapper, h2, h3, h4, h5, h6'); next = next.nextElementSibling) {
+      if (next.matches('p') && !headingSummary) headingSummary = text(next);
+      if (inlineType) targetKind ??= kindFromLabel((next.matches('[data-kind]') ? next : next.querySelector('[data-kind]'))?.getAttribute('data-kind') ?? '');
+      if (inlineType && next.matches('.expressive-code')) {
+        code = next.querySelector('pre code');
+        break;
+      }
+    }
   }
 
-  const kind = root.querySelector('meta[data-pagefind-meta="title[content]"]')?.getAttribute('content')?.split(' · ')[1];
-  const code = kind && sectionName === 'reference' ? root.querySelector('main .sl-markdown-content pre code') : null;
   const lines = code?.querySelectorAll('.ec-line .code');
-  const declaration = lines?.length ? [...lines].map(text).join(' ').trim() : text(code);
-  return { title, detail: kind ? section + ' · ' + kind : section, summary: pageDescription || fallback.summary, declaration };
+  const declaration = lines?.length ? [...lines].map(line => line.textContent?.replace(/\n$/, '') ?? '').join('\n').trimEnd() : text(code);
+  const blockLanguage = code?.closest('pre')?.getAttribute('data-language');
+  return {
+    title: text(heading) || title,
+    detail: heading && text(heading) !== title ? title : section,
+    summary: headingSummary || pageDescription || fallback.summary,
+    declaration,
+    kind: targetKind,
+    language: blockLanguage === 'pawn' || blockLanguage === 'cpp' ? blockLanguage : language,
+  };
+}
+
+async function readSourcePreview(root: ParentNode, url: URL, link: HTMLAnchorElement, fallback: LinkPreview): Promise<LinkPreview> {
+  const preview = readPreview(root, url, fallback);
+  const target = /^L(\d+)(?:-L(\d+))?$/i.exec(cleanHash(url.hash));
+  const source = root.querySelector<HTMLElement>('[data-preview-source-path]');
+  const { previewSourceSdk: sdk, previewSourceVersion: version, previewSourcePath: path } = source?.dataset ?? {};
+  if (!target || !sdk || !version || !path) return preview;
+
+  const first = Number(target[1]);
+  const last = Number(target[2] ?? target[1]);
+  if (first < 1 || last < first || !Number.isSafeInteger(last)) return preview;
+  const file = path.split('/').at(-1) ?? path;
+  const detail = file + (last === first ? ':' + first : ':' + first + '–' + last);
+  const context = document.querySelector<HTMLElement>('[data-declaration-file]');
+  const row = link.closest<HTMLTableRowElement>('.api-table tr[id][data-pagefind-title]');
+  if (row) {
+    const currentUrl = new URL(location.href);
+    currentUrl.hash = row.id;
+    Object.assign(preview, readPreview(document, currentUrl, fallback));
+  } else if (context?.dataset.declarationFile === path &&
+    /:(\d+)(?:–\d+)?$/.exec(context.dataset.declarationLocation ?? '')?.[1] === target[1]) {
+    const currentUrl = new URL(location.href);
+    currentUrl.hash = '';
+    Object.assign(preview, readPreview(document, currentUrl, fallback));
+  }
+
+  try {
+    const { loadSource } = await import('./source');
+    const lines = (await loadSource({ sdk, version, path })).split(/\r?\n/);
+    const excerpt = lines.slice(first - 1, Math.min(last, first + 3)).join('\n').trimEnd();
+    return { ...preview, detail, declaration: excerpt || preview.declaration, language: path.endsWith('.inc') ? 'pawn' : 'cpp' };
+  } catch {
+    return { ...preview, detail };
+  }
 }
 
 export function mountDocumentLinkPreviews(preview: HTMLElement) {
   if (typeof preview.showPopover !== 'function') return;
   const title = preview.querySelector<HTMLElement>('[data-preview-title]')!;
   const detail = preview.querySelector<HTMLElement>('[data-preview-detail]')!;
+  const badge = preview.querySelector<HTMLElement>('[data-preview-kind]')!;
+  const badgeIcon = preview.querySelector<HTMLElement>('[data-preview-kind-icon]')!;
+  const badgeLabel = preview.querySelector<HTMLElement>('[data-preview-kind-label]')!;
   const summary = preview.querySelector<HTMLElement>('[data-preview-summary]')!;
   const declaration = preview.querySelector<HTMLElement>('[data-preview-declaration]')!;
   let active: HTMLAnchorElement | undefined;
@@ -105,12 +177,28 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
   function render(link: HTMLAnchorElement, data: LinkPreview) {
     title.textContent = data.title;
     detail.textContent = data.detail;
+    const kind = data.kind && symbolKinds[data.kind];
+    badge.hidden = !kind;
+    badgeIcon.textContent = kind ? kind.letter : '';
+    badgeIcon.className = kind ? 'symbol-kind symbol-kind--' + data.kind : '';
+    badgeLabel.textContent = kind ? kind.label : '';
     summary.textContent = data.summary ?? '';
     summary.hidden = !data.summary || data.summary === data.title;
     declaration.textContent = data.declaration ?? '';
     declaration.hidden = !data.declaration;
     if (!preview.matches(':popover-open')) preview.showPopover();
     position(link);
+
+    if (data.declaration && data.language) {
+      const current = version;
+      const { declaration: code, language } = data;
+      void import('./source-highlighting').then(({ highlightedSnippet }) => highlightedSnippet(code, language))
+        .then(fragment => {
+          if (current !== version || active !== link) return;
+          declaration.replaceChildren(fragment);
+          position(link);
+        }).catch(() => undefined);
+    }
   }
 
   function position(link: HTMLAnchorElement) {
@@ -129,8 +217,8 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
     const url = new URL(link.href);
     const local = isLocalPage(url);
     const fallback = {
-      title: text(link) || link.getAttribute('aria-label') || link.querySelector('img')?.alt || url.hostname,
-      detail: local ? 'Documentation' : url.hostname,
+      title: link.getAttribute('aria-label') || text(link) || link.querySelector('img')?.alt || url.hostname,
+      detail: link.dataset.linkPreviewDetail || (local ? 'Documentation' : url.hostname),
       summary: elementTitle(link),
     };
     active = link;
@@ -142,7 +230,10 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
       return;
     }
     const root = await linkedPage(url);
-    if (current === version && active === link) render(link, root ? readPreview(root, url, fallback) : fallback);
+    if (current !== version || active !== link) return;
+    const source = url.pathname.startsWith(base + '/source/');
+    const data = root ? (source ? await readSourcePreview(root, url, link, fallback) : readPreview(root, url, fallback)) : fallback;
+    if (current === version && active === link) render(link, data);
   }
 
   function dismissSoon() {
@@ -155,8 +246,11 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
   document.addEventListener('pointerover', event => {
     const link = linkAt(event.target);
     if (!link || event.pointerType === 'touch' || link === linkAt(event.relatedTarget)) return;
+    if (active && active !== link) dismiss();
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => void show(link), 280);
+    timer = window.setTimeout(() => {
+      if (link.matches(':hover')) void show(link);
+    }, 280);
   });
   document.addEventListener('pointerout', event => {
     const link = linkAt(event.target);
@@ -178,7 +272,7 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
     if (event.target === preview) return;
     if (active?.matches(':focus-visible')) {
       if (preview.matches(':popover-open')) position(active);
-    } else dismiss();
+    } else if (active) dismiss();
   }, { capture: true, passive: true });
   window.addEventListener('resize', dismiss, { passive: true });
 }

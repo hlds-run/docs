@@ -36,11 +36,17 @@ native · [dbi.inc line 57](../../../../source/amxx/dbi/#L57) · [Upstream decla
 
 ## Parameters
 
-- `_host`
-- `_user`
-- `_pass`
-- `_dbname`
-- `_error`
-- `_maxlength`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_host</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_user</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_pass</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_dbname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_error</code></th><td>—</td></tr>
+<tr><th scope="row"><code>_maxlength</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

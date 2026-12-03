@@ -36,7 +36,13 @@ stock · [xs.inc line 269](../../../../source/amxx/xs/#L269) · [Upstream declar
 
 ## Parameters
 
-- `x` — The input value.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>x</code></th><td>The input value.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

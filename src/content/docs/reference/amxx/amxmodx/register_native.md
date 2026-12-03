@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2711](../../../../source/amxx/amxmodx/#L2711) · [Up
 
 ## Parameters
 
-- `name` — Native name
-- `handler` — Callback function
-- `style` — Native style
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Native name</td></tr>
+<tr><th scope="row"><code>handler</code></th><td>Callback function</td></tr>
+<tr><th scope="row"><code>style</code></th><td>Native style</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

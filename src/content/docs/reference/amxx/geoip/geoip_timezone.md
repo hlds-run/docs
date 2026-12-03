@@ -36,9 +36,15 @@ native · [geoip.inc line 175](../../../../source/amxx/geoip/#L175) · [Upstream
 
 ## Parameters
 
-- `ip` — The IP address to look up.
-- `result` — The result of the geoip look up.
-- `len` — The maximum length of the result buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ip</code></th><td>The IP address to look up.</td></tr>
+<tr><th scope="row"><code>result</code></th><td>The result of the geoip look up.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>The maximum length of the result buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

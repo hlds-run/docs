@@ -36,14 +36,20 @@ native · [amxmodx.inc line 889](../../../../source/amxx/amxmodx/#L889) · [Upst
 
 ## Parameters
 
-- `text` — String to process
-- `name` — Buffer to copy client name to
-- `nlen` — Maximum name buffer size
-- `userid` — Variable to store userid in
-- `authid` — Buffer to copy client authid to
-- `alen` — Maximum auth buffer size
-- `team` — Buffer to copy client team to
-- `tlen` — Maximum team buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to process</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to copy client name to</td></tr>
+<tr><th scope="row"><code>nlen</code></th><td>Maximum name buffer size</td></tr>
+<tr><th scope="row"><code>userid</code></th><td>Variable to store userid in</td></tr>
+<tr><th scope="row"><code>authid</code></th><td>Buffer to copy client authid to</td></tr>
+<tr><th scope="row"><code>alen</code></th><td>Maximum auth buffer size</td></tr>
+<tr><th scope="row"><code>team</code></th><td>Buffer to copy client team to</td></tr>
+<tr><th scope="row"><code>tlen</code></th><td>Maximum team buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

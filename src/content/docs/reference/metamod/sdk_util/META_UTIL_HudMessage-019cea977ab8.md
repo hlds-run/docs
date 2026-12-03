@@ -35,8 +35,14 @@ function · [sdk_util.h line 113](../../../../source/metamod/sdk_util/#L113) · 
 
 ## Parameters
 
-- `pEntity`
-- `textparms`
-- `pMessage`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pEntity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>textparms</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pMessage</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

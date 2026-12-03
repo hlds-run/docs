@@ -36,8 +36,14 @@ native · [csx.inc line 183](../../../../source/amxx/csx/#L183) · [Upstream dec
 
 ## Parameters
 
-- `weapon` — Custom weapon id
-- `index` — Client index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>weapon</code></th><td>Custom weapon id</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [engine.inc line 720](../../../../source/amxx/engine/#L720) · [Upstre
 
 ## Parameters
 
-- `start_from_ent` — Entity index to start from
-- `origin` — Center of sphere
-- `radius` — Sphere radius
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>start_from_ent</code></th><td>Entity index to start from</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>Center of sphere</td></tr>
+<tr><th scope="row"><code>radius</code></th><td>Sphere radius</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

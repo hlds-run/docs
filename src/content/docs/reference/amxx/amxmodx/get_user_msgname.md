@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2191](../../../../source/amxx/amxmodx/#L2191) · [Up
 
 ## Parameters
 
-- `msgid` — Client message id
-- `name` — Buffer to copy message name to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>msgid</code></th><td>Client message id</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Buffer to copy message name to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

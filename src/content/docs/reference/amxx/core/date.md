@@ -36,9 +36,15 @@ native · [core.inc line 176](../../../../source/amxx/core/#L176) · [Upstream d
 
 ## Parameters
 
-- `year` — Variable to store year in
-- `month` — Variable to store month in
-- `day` — Variable to store day in
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>year</code></th><td>Variable to store year in</td></tr>
+<tr><th scope="row"><code>month</code></th><td>Variable to store month in</td></tr>
+<tr><th scope="row"><code>day</code></th><td>Variable to store day in</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [cstrike.inc line 716](../../../../source/amxx/cstrike/#L716) · [Upst
 
 ## Parameters
 
-- `index` — Armoury entity index
-- `count` — Optional variable to store in the number of times that an item can be retrieved from the same entity before being hidden
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Armoury entity index</td></tr>
+<tr><th scope="row"><code>count</code></th><td>Optional variable to store in the number of times that an item can be retrieved from the same entity before being hidden</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

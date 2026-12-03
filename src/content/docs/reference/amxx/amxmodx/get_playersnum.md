@@ -36,7 +36,13 @@ native · [amxmodx.inc line 1389](../../../../source/amxx/amxmodx/#L1389) · [Up
 
 ## Parameters
 
-- `flag` — Count clients still in the connecting process if nonzero
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flag</code></th><td>Count clients still in the connecting process if nonzero</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ stock · [xs.inc line 439](../../../../source/amxx/xs/#L439) · [Upstream declar
 
 ## Parameters
 
-- `vec` — The vector to set values to.
-- `x` — The X component to be set.
-- `y` — The Y component to be set.
-- `z` — The Z component to be set.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec</code></th><td>The vector to set values to.</td></tr>
+<tr><th scope="row"><code>x</code></th><td>The X component to be set.</td></tr>
+<tr><th scope="row"><code>y</code></th><td>The Y component to be set.</td></tr>
+<tr><th scope="row"><code>z</code></th><td>The Z component to be set.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

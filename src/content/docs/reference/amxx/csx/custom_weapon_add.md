@@ -36,9 +36,15 @@ native · [csx.inc line 150](../../../../source/amxx/csx/#L150) · [Upstream dec
 
 ## Parameters
 
-- `wpnname` — Full weapon name
-- `melee` — If nonzero the weapon will be considered a melee weapon
-- `logname` — Weapon short name
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>wpnname</code></th><td>Full weapon name</td></tr>
+<tr><th scope="row"><code>melee</code></th><td>If nonzero the weapon will be considered a melee weapon</td></tr>
+<tr><th scope="row"><code>logname</code></th><td>Weapon short name</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

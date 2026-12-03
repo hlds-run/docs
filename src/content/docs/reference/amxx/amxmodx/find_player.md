@@ -36,21 +36,14 @@ native · [amxmodx.inc line 1525](../../../../source/amxx/amxmodx/#L1525) · [Up
 
 ## Parameters
 
-- `flags` — List of filtering flags:<br />
-  "a" - match with name<br />
-  "b" - match with name substring<br />
-  "c" - match with authid<br />
-  "d" - match with ip<br />
-  "e" - match with team name<br />
-  "f" - do not include dead clients<br />
-  "g" - do not include alive clients<br />
-  "h" - do not include bots<br />
-  "i" - do not include human clients<br />
-  "j" - return last matched client instead of the first<br />
-  "k" - match with userid<br />
-  "l" - match case insensitively<br />
-  "m" - include connecting clients
-- `...` — String to match against (integer if "k" flag is specified)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flags</code></th><td>List of filtering flags:<br />"a" - match with name<br />"b" - match with name substring<br />"c" - match with authid<br />"d" - match with ip<br />"e" - match with team name<br />"f" - do not include dead clients<br />"g" - do not include alive clients<br />"h" - do not include bots<br />"i" - do not include human clients<br />"j" - return last matched client instead of the first<br />"k" - match with userid<br />"l" - match case insensitively<br />"m" - include connecting clients</td></tr>
+<tr><th scope="row"><code>...</code></th><td>String to match against (integer if "k" flag is specified)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

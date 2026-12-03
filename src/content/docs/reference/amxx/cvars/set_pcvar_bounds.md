@@ -36,10 +36,16 @@ native · [cvars.inc line 440](../../../../source/amxx/cvars/#L440) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar
-- `type` — Type of boundary to set
-- `set` — If true the cvar boundary will be set, otherwise it will be removed (value is ignored)
-- `value` — Floating point value to use as the boundary
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Type of boundary to set</td></tr>
+<tr><th scope="row"><code>set</code></th><td>If true the cvar boundary will be set, otherwise it will be removed (value is ignored)</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Floating point value to use as the boundary</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

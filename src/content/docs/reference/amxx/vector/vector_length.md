@@ -36,7 +36,13 @@ native · [vector.inc line 87](../../../../source/amxx/vector/#L87) · [Upstream
 
 ## Parameters
 
-- `vVector` — Input vector
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vVector</code></th><td>Input vector</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

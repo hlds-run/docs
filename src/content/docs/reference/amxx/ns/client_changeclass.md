@@ -36,9 +36,15 @@ forward · [ns.inc line 35](../../../../source/amxx/ns/#L35) · [Upstream declar
 
 ## Parameters
 
-- `id` — The index of the player who changed.
-- `newclass` — The class the client changed to.  Check the class enum in ns_const.inc.
-- `oldclass` — The class the client changed from.  Check the class enum in ns_const.inc.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The index of the player who changed.</td></tr>
+<tr><th scope="row"><code>newclass</code></th><td>The class the client changed to.  Check the class enum in ns_const.inc.</td></tr>
+<tr><th scope="row"><code>oldclass</code></th><td>The class the client changed from.  Check the class enum in ns_const.inc.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

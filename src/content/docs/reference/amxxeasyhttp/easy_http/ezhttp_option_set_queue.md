@@ -36,8 +36,14 @@ native · [easy_http.inc line 293](../../../../source/amxxeasyhttp/easy_http/#L2
 
 ## Parameters
 
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `queue_id` — The queue to for the request.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>queue_id</code></th><td>The queue to for the request.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

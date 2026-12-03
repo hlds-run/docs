@@ -36,11 +36,17 @@ native · [celltrie.inc line 125](../../../../source/amxx/celltrie/#L125) · [Up
 
 ## Parameters
 
-- `handle` — Map handle
-- `key` — Key string
-- `buffer` — Array to store
-- `size` — Array size
-- `replace` — If false the operation will fail if the key is already set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Map handle</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Key string</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Array to store</td></tr>
+<tr><th scope="row"><code>size</code></th><td>Array size</td></tr>
+<tr><th scope="row"><code>replace</code></th><td>If false the operation will fail if the key is already set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

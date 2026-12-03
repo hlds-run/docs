@@ -36,9 +36,15 @@ native · [engine.inc line 566](../../../../source/amxx/engine/#L566) · [Upstre
 
 ## Parameters
 
-- `iIndex` — Entity index
-- `iKey` — Entry to retrieve from
-- `szNewVal` — String to copy to the entity
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>iKey</code></th><td>Entry to retrieve from</td></tr>
+<tr><th scope="row"><code>szNewVal</code></th><td>String to copy to the entity</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

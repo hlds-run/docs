@@ -35,8 +35,14 @@ stock · [xs.inc line 1559](../../../../source/amxx/xs/#L1559) · [Upstream decl
 
 ## Parameters
 
-- `paramid`
-- `out`
-- `maxlen`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>paramid</code></th><td>—</td></tr>
+<tr><th scope="row"><code>out</code></th><td>—</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

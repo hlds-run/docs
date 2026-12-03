@@ -36,10 +36,16 @@ native · [string.inc line 590](../../../../source/amxx/string/#L590) · [Upstre
 
 ## Parameters
 
-- `input` — The string to check
-- `input_size` — Size of the string, use 1 to check one character regardless its size
-- `flags` — Requested category, see UTF8C_* flags
-- `output_size` — Number of bytes in the input that conform to the specified category flags
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>input</code></th><td>The string to check</td></tr>
+<tr><th scope="row"><code>input_size</code></th><td>Size of the string, use 1 to check one character regardless its size</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Requested category, see UTF8C_* flags</td></tr>
+<tr><th scope="row"><code>output_size</code></th><td>Number of bytes in the input that conform to the specified category flags</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

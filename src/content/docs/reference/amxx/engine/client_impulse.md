@@ -36,7 +36,13 @@ forward · [engine.inc line 1275](../../../../source/amxx/engine/#L1275) · [Ups
 
 ## Parameters
 
-- `id` — Client index
-- `impulse` — Impulse triggered by client
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>impulse</code></th><td>Impulse triggered by client</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,8 +36,14 @@ native · [cellarray.inc line 268](../../../../source/amxx/cellarray/#L268) · [
 
 ## Parameters
 
-- `which` — Array handle
-- `input` — String to copy to the array
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>which</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>input</code></th><td>String to copy to the array</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

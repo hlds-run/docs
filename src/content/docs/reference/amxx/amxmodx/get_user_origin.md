@@ -36,14 +36,15 @@ native · [amxmodx.inc line 1238](../../../../source/amxx/amxmodx/#L1238) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `origin` — Array to store origin in
-- `mode` — What type of origin to retrieve:<br />
-  Origin_Client - current position<br />
-  Origin_Eyes - position of eyes (and weapon)<br />
-  Origin_AimEndClient - aim end position from client position<br />
-  Origin_AimEndEyes - aim end position from eyes (hit point for weapon)<br />
-  Origin_CS_LastBullet - position of last bullet hit (only for Counter-Strike)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>origin</code></th><td>Array to store origin in</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>What type of origin to retrieve:<br />Origin_Client - current position<br />Origin_Eyes - position of eyes (and weapon)<br />Origin_AimEndClient - aim end position from client position<br />Origin_AimEndEyes - aim end position from eyes (hit point for weapon)<br />Origin_CS_LastBullet - position of last bullet hit (only for Counter-Strike)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

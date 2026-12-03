@@ -36,10 +36,16 @@ native · [json.inc line 614](../../../../source/amxx/json/#L614) · [Upstream d
 
 ## Parameters
 
-- `object` — Object handle
-- `name` — Key name
-- `type` — Type of value, if JSONError type will not be checked
-- `dot_not` — True to use dot notation, false to not
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>object</code></th><td>Object handle</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Key name</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Type of value, if JSONError type will not be checked</td></tr>
+<tr><th scope="row"><code>dot_not</code></th><td>True to use dot notation, false to not</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

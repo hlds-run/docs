@@ -35,7 +35,13 @@ function · [FlightRecorder.h line 59](../../../../source/rehlds/FlightRecorder/
 
 ## Parameters
 
-- `data`
-- `len`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>data</code></th><td>—</td></tr>
+<tr><th scope="row"><code>len</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

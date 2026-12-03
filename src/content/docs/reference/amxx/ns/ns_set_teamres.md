@@ -36,8 +36,14 @@ native · [ns.inc line 289](../../../../source/amxx/ns/#L289) · [Upstream decla
 
 ## Parameters
 
-- `Team` — 1 for teama, 2 for teamb. (eg: in MvA maps, 1 is marines, 2 is aliens.  In mvm, 1 is marine1, 2 is marine2)
-- `value` — The amount to set the resources to set to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Team</code></th><td>1 for teama, 2 for teamb. (eg: in MvA maps, 1 is marines, 2 is aliens.  In mvm, 1 is marine1, 2 is marine2)</td></tr>
+<tr><th scope="row"><code>value</code></th><td>The amount to set the resources to set to.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

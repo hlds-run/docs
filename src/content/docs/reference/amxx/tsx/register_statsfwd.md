@@ -36,6 +36,12 @@ native · [tsx.inc line 37](../../../../source/amxx/tsx/#L37) · [Upstream decla
 
 ## Parameters
 
-- `ftype`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ftype</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

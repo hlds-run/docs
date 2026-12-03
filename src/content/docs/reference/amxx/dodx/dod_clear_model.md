@@ -36,6 +36,12 @@ native · [dodx.inc line 104](../../../../source/amxx/dodx/#L104) · [Upstream d
 
 ## Parameters
 
-- `id`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2073](../../../../source/amxx/amxmodx/#L2073) · [Up
 
 ## Parameters
 
-- `flag` — Only considers commands that can be accessed with the specified privilege flags
-- `id` — If set to 0 only server commands will be considered, positive will only consider client commands, otherwise all console commands will be considered
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flag</code></th><td>Only considers commands that can be accessed with the specified privilege flags</td></tr>
+<tr><th scope="row"><code>id</code></th><td>If set to 0 only server commands will be considered, positive will only consider client commands, otherwise all console commands will be considered</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

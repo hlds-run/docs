@@ -36,10 +36,16 @@ native · [amxmodx.inc line 3347](../../../../source/amxx/amxmodx/#L3347) · [Up
 
 ## Parameters
 
-- `AuthData` — Auth information to set (can be name, IP or SteamID)
-- `Password` — Password to set
-- `Access` — Admin access flags
-- `Flags` — Auth behavior flags
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>AuthData</code></th><td>Auth information to set (can be name, IP or SteamID)</td></tr>
+<tr><th scope="row"><code>Password</code></th><td>Password to set</td></tr>
+<tr><th scope="row"><code>Access</code></th><td>Admin access flags</td></tr>
+<tr><th scope="row"><code>Flags</code></th><td>Auth behavior flags</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

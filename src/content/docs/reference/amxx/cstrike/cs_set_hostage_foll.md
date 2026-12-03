@@ -36,8 +36,14 @@ native · [cstrike.inc line 79](../../../../source/amxx/cstrike/#L79) · [Upstre
 
 ## Parameters
 
-- `index` — Hostage entity index
-- `followedindex` — New entity to follow
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Hostage entity index</td></tr>
+<tr><th scope="row"><code>followedindex</code></th><td>New entity to follow</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

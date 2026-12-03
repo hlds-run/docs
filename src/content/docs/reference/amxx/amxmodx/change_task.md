@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1814](../../../../source/amxx/amxmodx/#L1814) · [Up
 
 ## Parameters
 
-- `id` — Task id to search for
-- `newTime` — New time interval to set
-- `outside` — Will affect tasks set by other plugins if nonzero
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Task id to search for</td></tr>
+<tr><th scope="row"><code>newTime</code></th><td>New time interval to set</td></tr>
+<tr><th scope="row"><code>outside</code></th><td>Will affect tasks set by other plugins if nonzero</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

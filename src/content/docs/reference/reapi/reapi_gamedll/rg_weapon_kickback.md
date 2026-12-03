@@ -36,13 +36,19 @@ native · [reapi_gamedll.inc line 1155](../../../../source/reapi/reapi_gamedll/#
 
 ## Parameters
 
-- `entity`
-- `up_base`
-- `lateral_base`
-- `up_modifier`
-- `lateral_modifier`
-- `up_max`
-- `lateral_max`
-- `direction_change`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>up_base</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lateral_base</code></th><td>—</td></tr>
+<tr><th scope="row"><code>up_modifier</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lateral_modifier</code></th><td>—</td></tr>
+<tr><th scope="row"><code>up_max</code></th><td>—</td></tr>
+<tr><th scope="row"><code>lateral_max</code></th><td>—</td></tr>
+<tr><th scope="row"><code>direction_change</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -35,6 +35,12 @@ function · [CSPlayer.h line 99](../../../../source/regamedll/CSPlayer/#L99) · 
 
 ## Parameters
 
-- `team`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>team</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

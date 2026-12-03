@@ -36,8 +36,14 @@ native · [cvars.inc line 206](../../../../source/amxx/cvars/#L206) · [Upstream
 
 ## Parameters
 
-- `cvar` — Cvar name to remove flags from
-- `flags` — Bitflag sum of flags to remove
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cvar</code></th><td>Cvar name to remove flags from</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Bitflag sum of flags to remove</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,12 +36,18 @@ native · [reapi_gamedll.inc line 1276](../../../../source/reapi/reapi_gamedll/#
 
 ## Parameters
 
-- `vecStart`
-- `vecEnd`
-- `ignoreMonsters`
-- `hullNumber`
-- `ignoreEntity`
-- `ptr`
-- `traceFlags`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vecStart</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecEnd</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ignoreMonsters</code></th><td>—</td></tr>
+<tr><th scope="row"><code>hullNumber</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ignoreEntity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ptr</code></th><td>—</td></tr>
+<tr><th scope="row"><code>traceFlags</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

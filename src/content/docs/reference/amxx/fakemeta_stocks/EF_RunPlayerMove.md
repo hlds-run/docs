@@ -35,13 +35,19 @@ stock · [fakemeta_stocks.inc line 197](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `FAKECLIENT`
-- `VIEWANGLES`
-- `forwardmove`
-- `sidemove`
-- `upmove`
-- `buttons`
-- `impulse`
-- `msec`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>FAKECLIENT</code></th><td>—</td></tr>
+<tr><th scope="row"><code>VIEWANGLES</code></th><td>—</td></tr>
+<tr><th scope="row"><code>forwardmove</code></th><td>—</td></tr>
+<tr><th scope="row"><code>sidemove</code></th><td>—</td></tr>
+<tr><th scope="row"><code>upmove</code></th><td>—</td></tr>
+<tr><th scope="row"><code>buttons</code></th><td>—</td></tr>
+<tr><th scope="row"><code>impulse</code></th><td>—</td></tr>
+<tr><th scope="row"><code>msec</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

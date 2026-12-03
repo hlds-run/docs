@@ -36,9 +36,15 @@ native · [cstrike.inc line 153](../../../../source/amxx/cstrike/#L153) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `weapon` — Weapon id
-- `amount` — New backpack ammo amount to set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>weapon</code></th><td>Weapon id</td></tr>
+<tr><th scope="row"><code>amount</code></th><td>New backpack ammo amount to set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ forward · [ns.inc line 576](../../../../source/amxx/ns/#L576) · [Upstream decl
 
 ## Parameters
 
-- `roundtime` — The length of the round in seconds.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>roundtime</code></th><td>The length of the round in seconds.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -35,7 +35,13 @@ native · [esf.inc line 46](../../../../source/amxx/esf/#L46) · [Upstream decla
 
 ## Parameters
 
-- `Client`
-- `Enable`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Client</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Enable</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

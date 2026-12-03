@@ -36,8 +36,14 @@ native · [engine.inc line 832](../../../../source/amxx/engine/#L832) · [Upstre
 
 ## Parameters
 
-- `entTouched` — Index of entity being touched
-- `entToucher` — Index of entity touching
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entTouched</code></th><td>Index of entity being touched</td></tr>
+<tr><th scope="row"><code>entToucher</code></th><td>Index of entity touching</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

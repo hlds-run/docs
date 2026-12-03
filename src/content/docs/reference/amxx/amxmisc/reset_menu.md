@@ -36,7 +36,13 @@ stock · [amxmisc.inc line 804](../../../../source/amxx/amxmisc/#L804) · [Upstr
 
 ## Parameters
 
-- `index` — Client to reset menu of, 0 to reset all clients
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client to reset menu of, 0 to reset all clients</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

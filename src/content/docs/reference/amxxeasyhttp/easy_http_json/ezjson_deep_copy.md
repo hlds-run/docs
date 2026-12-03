@@ -36,7 +36,13 @@ native · [easy_http_json.inc line 194](../../../../source/amxxeasyhttp/easy_htt
 
 ## Parameters
 
-- `value` — EzJSON handle to be copied
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>EzJSON handle to be copied</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

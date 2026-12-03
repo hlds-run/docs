@@ -36,12 +36,17 @@ native · [string.inc line 232](../../../../source/amxx/string/#L232) · [Upstre
 
 ## Parameters
 
-- `buffer` — Destination string buffer.
-- `len` — Maximum length of output string buffer.
-- `fmt_arg` — Argument number which contains the format.
-- `vararg` — Argument number which contains the '...' symbol.<br />
-  Note: Arguments start at 1.
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>buffer</code></th><td>Destination string buffer.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum length of output string buffer.</td></tr>
+<tr><th scope="row"><code>fmt_arg</code></th><td>Argument number which contains the format.</td></tr>
+<tr><th scope="row"><code>vararg</code></th><td>Argument number which contains the '...' symbol.<br />Note: Arguments start at 1.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

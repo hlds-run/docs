@@ -36,8 +36,14 @@ native · [float.inc line 132](../../../../source/amxx/float/#L132) · [Upstream
 
 ## Parameters
 
-- `value` — The angle to calculate the sine from
-- `mode` — What unit of measurement is the angle specified in Defaults to radians
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>The angle to calculate the sine from</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>What unit of measurement is the angle specified in Defaults to radians</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

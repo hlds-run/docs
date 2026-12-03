@@ -36,8 +36,14 @@ native · [celltrie.inc line 260](../../../../source/amxx/celltrie/#L260) · [Up
 
 ## Parameters
 
-- `handle` — Map snapshot handle
-- `index` — Key index (starting from 0)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Map snapshot handle</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Key index (starting from 0)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

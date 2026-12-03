@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1427](../../../../source/amxx/amxmodx/#L1427) · [Up
 
 ## Parameters
 
-- `id` — Argument index starting from 1, 0 returns the command itself
-- `output` — Buffer to copy command argument to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Argument index starting from 1, 0 returns the command itself</td></tr>
+<tr><th scope="row"><code>output</code></th><td>Buffer to copy command argument to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [json.inc line 340](../../../../source/amxx/json/#L340) · [Upstream d
 
 ## Parameters
 
-- `array` — Array handle
-- `index` — Position in the array to be replaced
-- `value` — JSON handle to set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Position in the array to be replaced</td></tr>
+<tr><th scope="row"><code>value</code></th><td>JSON handle to set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

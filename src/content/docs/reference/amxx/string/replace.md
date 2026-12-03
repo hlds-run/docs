@@ -36,10 +36,16 @@ native · [string.inc line 71](../../../../source/amxx/string/#L71) · [Upstream
 
 ## Parameters
 
-- `text` — String to perform search and replacements on.
-- `len` — Maximum length of the string buffer.
-- `what` — String to search for.
-- `with` — String to replace the search string with.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to perform search and replacements on.</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum length of the string buffer.</td></tr>
+<tr><th scope="row"><code>what</code></th><td>String to search for.</td></tr>
+<tr><th scope="row"><code>with</code></th><td>String to replace the search string with.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

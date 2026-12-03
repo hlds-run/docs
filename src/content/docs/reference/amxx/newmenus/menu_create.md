@@ -36,9 +36,15 @@ native · [newmenus.inc line 127](../../../../source/amxx/newmenus/#L127) · [Up
 
 ## Parameters
 
-- `title` — Title the menu should use.
-- `handler` — Name of the handler function.  The function will be invoked once and only once to every menu_display() call.
-- `ml` — If true, the menu title and items will be looked up as multilingual keys when the menu displays.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>title</code></th><td>Title the menu should use.</td></tr>
+<tr><th scope="row"><code>handler</code></th><td>Name of the handler function.  The function will be invoked once and only once to every menu_display() call.</td></tr>
+<tr><th scope="row"><code>ml</code></th><td>If true, the menu title and items will be looked up as multilingual keys when the menu displays.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

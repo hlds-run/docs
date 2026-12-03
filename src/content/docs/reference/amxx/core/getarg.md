@@ -36,8 +36,14 @@ native · [core.inc line 49](../../../../source/amxx/core/#L49) · [Upstream dec
 
 ## Parameters
 
-- `arg` — Argument index
-- `index` — Index to retrieve from the argument (for arrays and strings)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>arg</code></th><td>Argument index</td></tr>
+<tr><th scope="row"><code>index</code></th><td>Index to retrieve from the argument (for arrays and strings)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

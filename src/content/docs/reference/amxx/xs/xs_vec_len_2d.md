@@ -36,7 +36,13 @@ stock · [xs.inc line 596](../../../../source/amxx/xs/#L596) · [Upstream declar
 
 ## Parameters
 
-- `vec` — The vector to compute the length of.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec</code></th><td>The vector to compute the length of.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

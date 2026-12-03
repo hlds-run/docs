@@ -36,9 +36,15 @@ native · [amxmodx.inc line 2057](../../../../source/amxx/amxmodx/#L2057) · [Up
 
 ## Parameters
 
-- `cid` — Command index
-- `flag_mask` — Only considers commands that can be accessed with the specified privilege flags.
-- `id_type` — If set to 0 only server commands will be considered, positive will only consider client commands, otherwise all console commands will be considered.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cid</code></th><td>Command index</td></tr>
+<tr><th scope="row"><code>flag_mask</code></th><td>Only considers commands that can be accessed with the specified privilege flags.</td></tr>
+<tr><th scope="row"><code>id_type</code></th><td>If set to 0 only server commands will be considered, positive will only consider client commands, otherwise all console commands will be considered.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,17 +36,23 @@ native · [reapi_gamedll.inc line 389](../../../../source/reapi/reapi_gamedll/#L
 
 ## Parameters
 
-- `inflictor`
-- `attacker`
-- `vecSrc`
-- `vecDirShooting`
-- `vecSpread`
-- `flDistance`
-- `iPenetration`
-- `iBulletType`
-- `iDamage`
-- `flRangeModifier`
-- `bPistol`
-- `shared_rand`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>inflictor</code></th><td>—</td></tr>
+<tr><th scope="row"><code>attacker</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecSrc</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecDirShooting</code></th><td>—</td></tr>
+<tr><th scope="row"><code>vecSpread</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flDistance</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iPenetration</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iBulletType</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iDamage</code></th><td>—</td></tr>
+<tr><th scope="row"><code>flRangeModifier</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bPistol</code></th><td>—</td></tr>
+<tr><th scope="row"><code>shared_rand</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

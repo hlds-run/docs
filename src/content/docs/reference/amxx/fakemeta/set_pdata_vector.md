@@ -42,11 +42,17 @@ native · [fakemeta.inc line 365](../../../../source/amxx/fakemeta/#L365) · [Up
 
 ## Parameters
 
-- `_index` — Entity index.
-- `_offset` — Offset to search.
-- `_origin` — Value to set.
-- `_linuxdiff` — Linux difference.
-- `_macdiff` — Mac OS X difference.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_index</code></th><td>Entity index.</td></tr>
+<tr><th scope="row"><code>_offset</code></th><td>Offset to search.</td></tr>
+<tr><th scope="row"><code>_origin</code></th><td>Value to set.</td></tr>
+<tr><th scope="row"><code>_linuxdiff</code></th><td>Linux difference.</td></tr>
+<tr><th scope="row"><code>_macdiff</code></th><td>Mac OS X difference.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

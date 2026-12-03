@@ -36,25 +36,17 @@ native · [amxmodx.inc line 543](../../../../source/amxx/amxmodx/#L543) · [Upst
 
 ## Parameters
 
-- `event` — Name of event that should be hooked
-- `function` — Name of callback function
-- `flags` — Flags used for filtering events, the valid flags are:<br />
-  "a" - Global event (sent to every client)<br />
-  "b" - Event sent to single client<br />
-  "c" - Call only once when repeated to multiple clients<br />
-  "d" - Call only if sent to dead client<br />
-  "e" - Call only if sent to alive client<br />
-  "f" - Call only if sent to human client ("b" flag required)<br />
-  "g" - Call only if sent to bot ("b" flag required)
-- `cond` — Condition string used for filtering events, built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;value&gt;" Argument number is the argument position to be filtered The comparison operator may be:
-  - "=" for equality comparison (all argument types)
-  - "!" for inequality comparison (all argument types)
-  - "&amp;" for bitwise and (int argument) or substring comparison (string argument)
-  - "&lt;" for less than comparison (int/float arguments)
-  - "&gt;" for greater than comparison (int/float arguments)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>event</code></th><td>Name of event that should be hooked</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Name of callback function</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Flags used for filtering events, the valid flags are:<br />"a" - Global event (sent to every client)<br />"b" - Event sent to single client<br />"c" - Call only once when repeated to multiple clients<br />"d" - Call only if sent to dead client<br />"e" - Call only if sent to alive client<br />"f" - Call only if sent to human client ("b" flag required)<br />"g" - Call only if sent to bot ("b" flag required)</td></tr>
+<tr><th scope="row"><code>cond</code></th><td>Condition string used for filtering events, built as: "&lt;argument number&gt;&lt;comparison operator&gt;&lt;value&gt;" Argument number is the argument position to be filtered The comparison operator may be:<br />- "=" for equality comparison (all argument types)<br />- "!" for inequality comparison (all argument types)<br />- "&amp;" for bitwise and (int argument) or substring comparison (string argument)<br />- "&lt;" for less than comparison (int/float arguments)<br />- "&gt;" for greater than comparison (int/float arguments)<br /><br />The argument is compared to the specified value accordingly</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Any number of additional conditions</td></tr>
+</tbody>
+</table>
 
-  The argument is compared to the specified value accordingly
-- `...` — Any number of additional conditions
 
 ## Return value
 

@@ -35,7 +35,13 @@ stock · [fakemeta_stocks.inc line 121](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `ENTITY`
-- `ENTITY_TO_IGNORE`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ENTITY</code></th><td>—</td></tr>
+<tr><th scope="row"><code>ENTITY_TO_IGNORE</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

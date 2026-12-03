@@ -36,9 +36,15 @@ native · [celltrie.inc line 139](../../../../source/amxx/celltrie/#L139) · [Up
 
 ## Parameters
 
-- `handle` — Map handle
-- `key` — Key string
-- `value` — Variable to store value to
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>Map handle</td></tr>
+<tr><th scope="row"><code>key</code></th><td>Key string</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Variable to store value to</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

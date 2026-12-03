@@ -36,13 +36,19 @@ native · [tfcx.inc line 105](../../../../source/amxx/tfcx/#L105) · [Upstream d
 
 ## Parameters
 
-- `timer`
-- `sentrygun`
-- `shells`
-- `bullets`
-- `cells`
-- `rockets`
-- `nade1`
-- `nade2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>timer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>sentrygun</code></th><td>—</td></tr>
+<tr><th scope="row"><code>shells</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bullets</code></th><td>—</td></tr>
+<tr><th scope="row"><code>cells</code></th><td>—</td></tr>
+<tr><th scope="row"><code>rockets</code></th><td>—</td></tr>
+<tr><th scope="row"><code>nade1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>nade2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

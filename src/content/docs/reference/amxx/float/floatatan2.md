@@ -36,9 +36,15 @@ native · [float.inc line 259](../../../../source/amxx/float/#L259) · [Upstream
 
 ## Parameters
 
-- `x` — Value representing the proportion of the x-coordinate.
-- `y` — Value representing the proportion of the x-coordinate.
-- `radix`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>x</code></th><td>Value representing the proportion of the x-coordinate.</td></tr>
+<tr><th scope="row"><code>y</code></th><td>Value representing the proportion of the x-coordinate.</td></tr>
+<tr><th scope="row"><code>radix</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,7 +36,13 @@ native · [string.inc line 505](../../../../source/amxx/string/#L505) · [Upstre
 
 ## Parameters
 
-- `string` — The string to convert.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string</code></th><td>The string to convert.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

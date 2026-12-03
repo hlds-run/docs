@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1135](../../../../source/amxx/amxmodx/#L1135) · [Up
 
 ## Parameters
 
-- `index` — Client index
-- `weapon` — Weapon index
-- `setweapon` — If zero the weapon bit will be removed from the client's inventory, if 1 it will be set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>weapon</code></th><td>Weapon index</td></tr>
+<tr><th scope="row"><code>setweapon</code></th><td>If zero the weapon bit will be removed from the client's inventory, if 1 it will be set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

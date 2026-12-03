@@ -36,9 +36,15 @@ native · [textparse_smc.inc line 261](../../../../source/amxx/textparse_smc/#L2
 
 ## Parameters
 
-- `error` — The SMCParseError code.
-- `buffer` — A string buffer for the error (contents undefined on failure).
-- `buf_max` — The maximum size of the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>error</code></th><td>The SMCParseError code.</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>A string buffer for the error (contents undefined on failure).</td></tr>
+<tr><th scope="row"><code>buf_max</code></th><td>The maximum size of the buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

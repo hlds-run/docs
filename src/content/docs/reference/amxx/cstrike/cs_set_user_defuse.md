@@ -36,13 +36,19 @@ native · [cstrike.inc line 185](../../../../source/amxx/cstrike/#L185) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `defusekit` — If nonzero the client will have a defusekit, otherwise it will be removed
-- `r` — Red component of icon color
-- `g` — Green component of icon color
-- `b` — Blue component of icon color
-- `icon` — HUD sprite to use as icon
-- `flash` — If nonzero the icon will flash red
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>defusekit</code></th><td>If nonzero the client will have a defusekit, otherwise it will be removed</td></tr>
+<tr><th scope="row"><code>r</code></th><td>Red component of icon color</td></tr>
+<tr><th scope="row"><code>g</code></th><td>Green component of icon color</td></tr>
+<tr><th scope="row"><code>b</code></th><td>Blue component of icon color</td></tr>
+<tr><th scope="row"><code>icon</code></th><td>HUD sprite to use as icon</td></tr>
+<tr><th scope="row"><code>flash</code></th><td>If nonzero the icon will flash red</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

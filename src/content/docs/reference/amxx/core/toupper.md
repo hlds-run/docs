@@ -36,7 +36,13 @@ native · [core.inc line 81](../../../../source/amxx/core/#L81) · [Upstream dec
 
 ## Parameters
 
-- `c` — Character to convert
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>c</code></th><td>Character to convert</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

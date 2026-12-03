@@ -36,7 +36,13 @@ native · [amxmodx.inc line 3222](../../../../source/amxx/amxmodx/#L3222) · [Up
 
 ## Parameters
 
-- `addr` — Variable address
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>addr</code></th><td>Variable address</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

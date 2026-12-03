@@ -36,7 +36,13 @@ stock · [xs.inc line 223](../../../../source/amxx/xs/#L223) · [Upstream declar
 
 ## Parameters
 
-- `x` — Input radians.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>x</code></th><td>Input radians.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

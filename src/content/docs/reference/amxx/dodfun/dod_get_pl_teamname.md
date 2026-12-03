@@ -36,8 +36,14 @@ native · [dodfun.inc line 74](../../../../source/amxx/dodfun/#L74) · [Upstream
 
 ## Parameters
 
-- `index`
-- `szName`
-- `len`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>szName</code></th><td>—</td></tr>
+<tr><th scope="row"><code>len</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

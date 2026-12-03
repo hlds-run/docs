@@ -36,8 +36,14 @@ native · [sqlx.inc line 333](../../../../source/amxx/sqlx/#L333) · [Upstream d
 
 ## Parameters
 
-- `query` — Handle of a query.
-- `name` — Name to search for.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>query</code></th><td>Handle of a query.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Name to search for.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

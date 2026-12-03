@@ -36,10 +36,16 @@ native · [amxmodx.inc line 473](../../../../source/amxx/amxmodx/#L473) · [Upst
 
 ## Parameters
 
-- `player` — Client index, use 0 to display to all clients
-- `type` — Message type, see engprint_* destination constants in amxconst.inc
-- `message` — Formatting rules
-- `...` — Variable number of formatting parameters
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>player</code></th><td>Client index, use 0 to display to all clients</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Message type, see engprint_* destination constants in amxconst.inc</td></tr>
+<tr><th scope="row"><code>message</code></th><td>Formatting rules</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of formatting parameters</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [reapi_engine.inc line 294](../../../../source/reapi/reapi_engine/#L29
 
 ## Parameters
 
-- `host`
-- `entity`
-- `frame`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>host</code></th><td>—</td></tr>
+<tr><th scope="row"><code>entity</code></th><td>—</td></tr>
+<tr><th scope="row"><code>frame</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

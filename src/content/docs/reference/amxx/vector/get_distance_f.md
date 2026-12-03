@@ -36,8 +36,14 @@ native · [vector.inc line 44](../../../../source/amxx/vector/#L44) · [Upstream
 
 ## Parameters
 
-- `Origin1`
-- `Origin2`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Origin1</code></th><td>—</td></tr>
+<tr><th scope="row"><code>Origin2</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

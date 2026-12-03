@@ -36,9 +36,15 @@ forward · [amxmodx.inc line 211](../../../../source/amxx/amxmodx/#L211) · [Ups
 
 ## Parameters
 
-- `id` — Client index
-- `drop` — If true, the game has explicitly dropped the client
-- `message` — If drop is true, contains the disconnect info message
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>drop</code></th><td>If true, the game has explicitly dropped the client</td></tr>
+<tr><th scope="row"><code>message</code></th><td>If drop is true, contains the disconnect info message</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

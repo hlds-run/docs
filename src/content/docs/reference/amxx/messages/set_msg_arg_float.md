@@ -36,9 +36,15 @@ native · [messages.inc line 575](../../../../source/amxx/messages/#L575) · [Up
 
 ## Parameters
 
-- `argn` — Argument number
-- `argtype` — Argument type (see ARG_* constants in message_const.inc)
-- `fValue` — Argument value
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>argn</code></th><td>Argument number</td></tr>
+<tr><th scope="row"><code>argtype</code></th><td>Argument type (see ARG_* constants in message_const.inc)</td></tr>
+<tr><th scope="row"><code>fValue</code></th><td>Argument value</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

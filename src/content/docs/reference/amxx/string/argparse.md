@@ -36,10 +36,16 @@ native · [string.inc line 766](../../../../source/amxx/string/#L766) · [Upstre
 
 ## Parameters
 
-- `text` — String to tokenize.
-- `pos` — Position to start parsing from.
-- `argbuffer` — Buffer to store first argument.
-- `maxlen` — Size of the buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to tokenize.</td></tr>
+<tr><th scope="row"><code>pos</code></th><td>Position to start parsing from.</td></tr>
+<tr><th scope="row"><code>argbuffer</code></th><td>Buffer to store first argument.</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Size of the buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

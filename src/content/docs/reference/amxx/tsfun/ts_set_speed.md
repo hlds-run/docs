@@ -36,9 +36,15 @@ native · [tsfun.inc line 186](../../../../source/amxx/tsfun/#L186) · [Upstream
 
 ## Parameters
 
-- `id`
-- `speed`
-- `auradist`
-- `time`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>speed</code></th><td>—</td></tr>
+<tr><th scope="row"><code>auradist</code></th><td>—</td></tr>
+<tr><th scope="row"><code>time</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

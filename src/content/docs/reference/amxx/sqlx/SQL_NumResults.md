@@ -36,7 +36,13 @@ native · [sqlx.inc line 292](../../../../source/amxx/sqlx/#L292) · [Upstream d
 
 ## Parameters
 
-- `query` — Handle of a query to check.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>query</code></th><td>Handle of a query to check.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

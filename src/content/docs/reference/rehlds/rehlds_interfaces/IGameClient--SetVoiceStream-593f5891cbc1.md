@@ -35,7 +35,13 @@ function · [rehlds_interfaces.h line 219](../../../../source/rehlds/rehlds_inte
 
 ## Parameters
 
-- `stream_id`
-- `value`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>stream_id</code></th><td>—</td></tr>
+<tr><th scope="row"><code>value</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,7 +36,13 @@ native · [fakemeta.inc line 101](../../../../source/amxx/fakemeta/#L101) · [Up
 
 ## Parameters
 
-- `_value`
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_value</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

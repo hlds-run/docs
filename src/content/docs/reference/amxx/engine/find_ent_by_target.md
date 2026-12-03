@@ -36,8 +36,14 @@ native · [engine.inc line 686](../../../../source/amxx/engine/#L686) · [Upstre
 
 ## Parameters
 
-- `iIndex` — Entity index to start from
-- `szClass` — Target to match
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>Entity index to start from</td></tr>
+<tr><th scope="row"><code>szClass</code></th><td>Target to match</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

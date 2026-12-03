@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1266](../../../../source/amxx/amxmodx/#L1266) · [Up
 
 ## Parameters
 
-- `id` — Weapon index
-- `weapon` — Buffer to copy name to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Weapon index</td></tr>
+<tr><th scope="row"><code>weapon</code></th><td>Buffer to copy name to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

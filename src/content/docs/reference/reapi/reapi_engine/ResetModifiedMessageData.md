@@ -36,14 +36,14 @@ native · [reapi_engine.inc line 479](../../../../source/reapi/reapi_engine/#L47
 
 ## Parameters
 
-- `type` — The type of the data to check for modification This can be one of the following:
-  - MsgAny:      Reset all modified message data to its original values
-  - MsgDest:     Reset the destination to its original value
-  - MsgIndex:    Reset the message ID to its original value
-  - MsgOrigin:   Reset the origin to its original value
-  - MsgTargetId: Reset the index of the recipient client to its original value
-  - MsgArg:      Reset a specific argument of the message to its original value
-- `number` — The number of the argument to reset (used only when type is MsgDataType:MsgArg) Default value is -1, which means all arguments will be reset.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>type</code></th><td>The type of the data to check for modification This can be one of the following:<br />- MsgAny:      Reset all modified message data to its original values<br />- MsgDest:     Reset the destination to its original value<br />- MsgIndex:    Reset the message ID to its original value<br />- MsgOrigin:   Reset the origin to its original value<br />- MsgTargetId: Reset the index of the recipient client to its original value<br />- MsgArg:      Reset a specific argument of the message to its original value</td></tr>
+<tr><th scope="row"><code>number</code></th><td>The number of the argument to reset (used only when type is MsgDataType:MsgArg) Default value is -1, which means all arguments will be reset.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

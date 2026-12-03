@@ -40,7 +40,13 @@ native · [amxmodx.inc line 2654](../../../../source/amxx/amxmodx/#L2654) · [Up
 
 ## Parameters
 
-- `module`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>module</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,8 +36,14 @@ native · [float.inc line 87](../../../../source/amxx/float/#L87) · [Upstream d
 
 ## Parameters
 
-- `fOne` — First value to be compared
-- `fTwo` — Second value to be compared
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>fOne</code></th><td>First value to be compared</td></tr>
+<tr><th scope="row"><code>fTwo</code></th><td>Second value to be compared</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

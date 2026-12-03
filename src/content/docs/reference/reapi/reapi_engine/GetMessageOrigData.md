@@ -36,8 +36,14 @@ native · [reapi_engine.inc line 403](../../../../source/reapi/reapi_engine/#L40
 
 ## Parameters
 
-- `type` — The type of message data that can be get
-- `...` — Additional args depending on the type of the message argument being retrieved (For more details, look at the enum MsgArgType)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>type</code></th><td>The type of message data that can be get</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Additional args depending on the type of the message argument being retrieved (For more details, look at the enum MsgArgType)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

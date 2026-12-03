@@ -36,9 +36,15 @@ native · [vector.inc line 57](../../../../source/amxx/vector/#L57) · [Upstream
 
 ## Parameters
 
-- `iIndex` — Client index
-- `iVelocity` — Multiply vRetValue length by this much
-- `vRetValue` — Store the calculated velocity in this vector.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>iVelocity</code></th><td>Multiply vRetValue length by this much</td></tr>
+<tr><th scope="row"><code>vRetValue</code></th><td>Store the calculated velocity in this vector.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

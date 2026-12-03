@@ -35,7 +35,13 @@ function · [sdk_util.h line 108](../../../../source/metamod/sdk_util/#L108) · 
 
 ## Parameters
 
-- `value`
-- `scale`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>—</td></tr>
+<tr><th scope="row"><code>scale</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

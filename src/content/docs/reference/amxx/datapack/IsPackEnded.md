@@ -36,7 +36,13 @@ native · [datapack.inc line 152](../../../../source/amxx/datapack/#L152) · [Up
 
 ## Parameters
 
-- `pack` — Datapack handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pack</code></th><td>Datapack handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

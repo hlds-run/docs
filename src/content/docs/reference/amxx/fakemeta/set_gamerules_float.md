@@ -36,10 +36,16 @@ native · [fakemeta.inc line 909](../../../../source/amxx/fakemeta/#L909) · [Up
 
 ## Parameters
 
-- `class` — Class name
-- `member` — Member name
-- `value` — Value to set
-- `element` — Element to set (starting from 0) if member is an array
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>class</code></th><td>Class name</td></tr>
+<tr><th scope="row"><code>member</code></th><td>Member name</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Value to set</td></tr>
+<tr><th scope="row"><code>element</code></th><td>Element to set (starting from 0) if member is an array</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

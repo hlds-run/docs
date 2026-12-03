@@ -36,7 +36,13 @@ native · [cvars.inc line 96](../../../../source/amxx/cvars/#L96) · [Upstream d
 
 ## Parameters
 
-- `cvar` — Cvar name to check
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>cvar</code></th><td>Cvar name to check</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

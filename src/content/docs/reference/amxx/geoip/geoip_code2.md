@@ -40,8 +40,14 @@ native · [geoip.inc line 63](../../../../source/amxx/geoip/#L63) · [Upstream d
 
 ## Parameters
 
-- `ip` — The IP address to lookup.
-- `ccode`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ip</code></th><td>The IP address to lookup.</td></tr>
+<tr><th scope="row"><code>ccode</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

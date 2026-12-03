@@ -36,9 +36,15 @@ native · [cvars.inc line 492](../../../../source/amxx/cvars/#L492) · [Upstream
 
 ## Parameters
 
-- `pcvar` — Pointer to cvar
-- `var` — Global array to keep updated
-- `varlen` — Maximum length of string array
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pcvar</code></th><td>Pointer to cvar</td></tr>
+<tr><th scope="row"><code>var</code></th><td>Global array to keep updated</td></tr>
+<tr><th scope="row"><code>varlen</code></th><td>Maximum length of string array</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

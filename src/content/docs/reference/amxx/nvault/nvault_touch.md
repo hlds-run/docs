@@ -36,9 +36,15 @@ native · [nvault.inc line 154](../../../../source/amxx/nvault/#L154) · [Upstre
 
 ## Parameters
 
-- `vault` — A vault handle returned from nvault_open()
-- `key` — The key to search for
-- `timestamp` — Update an entry's timestamp to this one. Default is -1.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vault</code></th><td>A vault handle returned from nvault_open()</td></tr>
+<tr><th scope="row"><code>key</code></th><td>The key to search for</td></tr>
+<tr><th scope="row"><code>timestamp</code></th><td>Update an entry's timestamp to this one. Default is -1.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

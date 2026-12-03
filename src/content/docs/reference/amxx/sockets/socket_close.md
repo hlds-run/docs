@@ -36,7 +36,13 @@ native · [sockets.inc line 92](../../../../source/amxx/sockets/#L92) · [Upstre
 
 ## Parameters
 
-- `_socket` — Socket descriptor
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>_socket</code></th><td>Socket descriptor</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

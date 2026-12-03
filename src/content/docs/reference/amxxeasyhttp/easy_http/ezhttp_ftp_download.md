@@ -45,15 +45,20 @@ native · [easy_http.inc line 689](../../../../source/amxxeasyhttp/easy_http/#L6
 
 ## Parameters
 
-- `user` — The user name to use for the FTP connection.
-- `password` — The password to use for the FTP connection.
-- `host` — The host to connect to.
-- `remote_file` — The remote file to download.
-- `local_file` — The local file to save to. If the remote path uses wildcard matching or this argument points to a directory, downloaded files keep their remote names.
-- `on_complete` — The function to call when the download is complete.<br />
-  Signature: public on_complete(EzHttpRequest:request_id)
-- `security` — Member of EzHttpFtpSecurity. The security strategy use for the FTP connection. Passing any other value raises a native error.
-- `options_id` — The options to use for the request.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>user</code></th><td>The user name to use for the FTP connection.</td></tr>
+<tr><th scope="row"><code>password</code></th><td>The password to use for the FTP connection.</td></tr>
+<tr><th scope="row"><code>host</code></th><td>The host to connect to.</td></tr>
+<tr><th scope="row"><code>remote_file</code></th><td>The remote file to download.</td></tr>
+<tr><th scope="row"><code>local_file</code></th><td>The local file to save to. If the remote path uses wildcard matching or this argument points to a directory, downloaded files keep their remote names.</td></tr>
+<tr><th scope="row"><code>on_complete</code></th><td>The function to call when the download is complete.<br />Signature: public on_complete(EzHttpRequest:request_id)</td></tr>
+<tr><th scope="row"><code>security</code></th><td>Member of EzHttpFtpSecurity. The security strategy use for the FTP connection. Passing any other value raises a native error.</td></tr>
+<tr><th scope="row"><code>options_id</code></th><td>The options to use for the request.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,11 +36,14 @@ native · [engine.inc line 52](../../../../source/amxx/engine/#L52) · [Upstream
 
 ## Parameters
 
-- `type` — Result to retrieve
-- `...` — Depending on the result type a different number of additional parameters should be provided:<br />
-  int      - Returns the result integer value directly, no additional parameters required<br />
-  float    - Stores the result float value into the variable provided as the second parameter<br />
-  vector   - Copies the result vector to the Float:array[3] provided in the second parameter
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>type</code></th><td>Result to retrieve</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Depending on the result type a different number of additional parameters should be provided:<br />int      - Returns the result integer value directly, no additional parameters required<br />float    - Stores the result float value into the variable provided as the second parameter<br />vector   - Copies the result vector to the Float:array[3] provided in the second parameter</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

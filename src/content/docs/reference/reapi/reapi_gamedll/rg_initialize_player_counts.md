@@ -36,9 +36,15 @@ native · [reapi_gamedll.inc line 961](../../../../source/reapi/reapi_gamedll/#L
 
 ## Parameters
 
-- `num_alive_terrorist`
-- `num_alive_ct`
-- `num_dead_terrorist`
-- `num_dead_ct`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>num_alive_terrorist</code></th><td>—</td></tr>
+<tr><th scope="row"><code>num_alive_ct</code></th><td>—</td></tr>
+<tr><th scope="row"><code>num_dead_terrorist</code></th><td>—</td></tr>
+<tr><th scope="row"><code>num_dead_ct</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

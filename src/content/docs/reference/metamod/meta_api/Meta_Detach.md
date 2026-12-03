@@ -35,7 +35,13 @@ function · [meta_api.h line 153](../../../../source/metamod/meta_api/#L153) · 
 
 ## Parameters
 
-- `now`
-- `reason`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>now</code></th><td>—</td></tr>
+<tr><th scope="row"><code>reason</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

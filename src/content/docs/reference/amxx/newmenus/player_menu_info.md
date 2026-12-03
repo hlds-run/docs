@@ -36,10 +36,16 @@ native · [newmenus.inc line 305](../../../../source/amxx/newmenus/#L305) · [Up
 
 ## Parameters
 
-- `id` — Client index.
-- `menu` — Variable to store old menu id.  If none, then &lt;1 will be stored.
-- `newmenu` — Variable to store new menu id.  If none, then -1 will be stored.
-- `menupage` — Variable to store current page of the new menu, if any.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index.</td></tr>
+<tr><th scope="row"><code>menu</code></th><td>Variable to store old menu id.  If none, then &lt;1 will be stored.</td></tr>
+<tr><th scope="row"><code>newmenu</code></th><td>Variable to store new menu id.  If none, then -1 will be stored.</td></tr>
+<tr><th scope="row"><code>menupage</code></th><td>Variable to store current page of the new menu, if any.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

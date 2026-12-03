@@ -36,9 +36,15 @@ native · [textparse_ini.inc line 190](../../../../source/amxx/textparse_ini/#L1
 
 ## Parameters
 
-- `smc`
-- `kvFunc`
-- `nsFunc`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>smc</code></th><td>—</td></tr>
+<tr><th scope="row"><code>kvFunc</code></th><td>—</td></tr>
+<tr><th scope="row"><code>nsFunc</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

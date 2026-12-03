@@ -36,12 +36,18 @@ native · [csstats.inc line 200](../../../../source/amxx/csstats/#L200) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `wpnindex` — Attacker client index, or 0 to retrieve the statistics from all attackers
-- `stats` — Buffer to copy statistics to
-- `bodyhits` — Buffer to copy body hits to
-- `wpnname` — Optional buffer to copy last used weapon name to
-- `len` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>wpnindex</code></th><td>Attacker client index, or 0 to retrieve the statistics from all attackers</td></tr>
+<tr><th scope="row"><code>stats</code></th><td>Buffer to copy statistics to</td></tr>
+<tr><th scope="row"><code>bodyhits</code></th><td>Buffer to copy body hits to</td></tr>
+<tr><th scope="row"><code>wpnname</code></th><td>Optional buffer to copy last used weapon name to</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

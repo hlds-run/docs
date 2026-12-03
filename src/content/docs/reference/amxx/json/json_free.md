@@ -36,7 +36,13 @@ native · [json.inc line 217](../../../../source/amxx/json/#L217) · [Upstream d
 
 ## Parameters
 
-- `handle` — JSON handle to be freed
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>handle</code></th><td>JSON handle to be freed</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

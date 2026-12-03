@@ -36,7 +36,13 @@ native · [amxmodx.inc line 264](../../../../source/amxx/amxmodx/#L264) · [Upst
 
 ## Parameters
 
-- `name` — Path to the model file
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Path to the model file</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

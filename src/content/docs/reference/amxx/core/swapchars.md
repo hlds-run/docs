@@ -36,7 +36,13 @@ native · [core.inc line 90](../../../../source/amxx/core/#L90) · [Upstream dec
 
 ## Parameters
 
-- `c` — Value to swap
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>c</code></th><td>Value to swap</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

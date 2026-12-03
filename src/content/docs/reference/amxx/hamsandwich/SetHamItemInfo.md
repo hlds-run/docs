@@ -36,8 +36,14 @@ native · [hamsandwich.inc line 331](../../../../source/amxx/hamsandwich/#L331) 
 
 ## Parameters
 
-- `iteminfo_handle` — Item info handle.
-- `type` — Item info type. See HamItemInfo_ constants.
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iteminfo_handle</code></th><td>Item info handle.</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Item info type. See HamItemInfo_ constants.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

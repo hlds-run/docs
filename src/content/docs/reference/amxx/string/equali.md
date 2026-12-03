@@ -36,9 +36,15 @@ native · [string.inc line 371](../../../../source/amxx/string/#L371) · [Upstre
 
 ## Parameters
 
-- `a` — First string (left).
-- `b` — Second string (right).
-- `c` — Number of characters to compare.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>a</code></th><td>First string (left).</td></tr>
+<tr><th scope="row"><code>b</code></th><td>Second string (right).</td></tr>
+<tr><th scope="row"><code>c</code></th><td>Number of characters to compare.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

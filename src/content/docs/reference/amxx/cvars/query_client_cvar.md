@@ -36,11 +36,17 @@ native · [cvars.inc line 547](../../../../source/amxx/cvars/#L547) · [Upstream
 
 ## Parameters
 
-- `id` — Client index
-- `cvar` — Cvar to query
-- `resultFunc` — Callback function
-- `paramlen` — Size of extra data
-- `params` — Extra data to pass through to callback
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>cvar</code></th><td>Cvar to query</td></tr>
+<tr><th scope="row"><code>resultFunc</code></th><td>Callback function</td></tr>
+<tr><th scope="row"><code>paramlen</code></th><td>Size of extra data</td></tr>
+<tr><th scope="row"><code>params</code></th><td>Extra data to pass through to callback</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

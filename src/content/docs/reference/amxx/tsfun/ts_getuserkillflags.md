@@ -35,6 +35,12 @@ native · [tsfun.inc line 76](../../../../source/amxx/tsfun/#L76) · [Upstream d
 
 ## Parameters
 
-- `killer`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>killer</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

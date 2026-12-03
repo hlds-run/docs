@@ -36,9 +36,15 @@ native · [json.inc line 69](../../../../source/amxx/json/#L69) · [Upstream dec
 
 ## Parameters
 
-- `string` — String to parse
-- `is_file` — True to treat string param as filename, false otherwise
-- `with_comments` — True if parsing JSON includes comments (it will ignore them), false otherwise
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>string</code></th><td>String to parse</td></tr>
+<tr><th scope="row"><code>is_file</code></th><td>True to treat string param as filename, false otherwise</td></tr>
+<tr><th scope="row"><code>with_comments</code></th><td>True if parsing JSON includes comments (it will ignore them), false otherwise</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

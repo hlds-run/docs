@@ -36,7 +36,13 @@ native · [amxmodx.inc line 3102](../../../../source/amxx/amxmodx/#L3102) · [Up
 
 ## Parameters
 
-- `player` — Client index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>player</code></th><td>Client index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

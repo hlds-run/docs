@@ -36,7 +36,13 @@ native · [easy_http_json.inc line 474](../../../../source/amxxeasyhttp/easy_htt
 
 ## Parameters
 
-- `array` — Array handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

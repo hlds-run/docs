@@ -36,6 +36,12 @@ native · [ns.inc line 481](../../../../source/amxx/ns/#L481) · [Upstream decla
 
 ## Parameters
 
-- `idHive`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>idHive</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

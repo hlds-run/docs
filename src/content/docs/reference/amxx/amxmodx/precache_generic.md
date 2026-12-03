@@ -36,7 +36,13 @@ native · [amxmodx.inc line 296](../../../../source/amxx/amxmodx/#L296) · [Upst
 
 ## Parameters
 
-- `szFile` — Path to the file
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>szFile</code></th><td>Path to the file</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [cstrike.inc line 740](../../../../source/amxx/cstrike/#L740) · [Upst
 
 ## Parameters
 
-- `index` — Armoury entity index
-- `type` — Weapon id
-- `count` — Number of times that an item can be retrieved from the same entity before being hidden If zero, the entity is hidden If below zero, nothing is set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Armoury entity index</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Weapon id</td></tr>
+<tr><th scope="row"><code>count</code></th><td>Number of times that an item can be retrieved from the same entity before being hidden If zero, the entity is hidden If below zero, nothing is set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,6 +36,12 @@ native · [tfcx.inc line 141](../../../../source/amxx/tfcx/#L141) · [Upstream d
 
 ## Parameters
 
-- `index`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

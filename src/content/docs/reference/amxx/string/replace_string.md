@@ -36,11 +36,17 @@ native · [string.inc line 93](../../../../source/amxx/string/#L93) · [Upstream
 
 ## Parameters
 
-- `text` — String to perform search and replacements on.
-- `maxlength` — Maximum length of the string buffer.
-- `search` — String to search for.
-- `replace` — String to replace the search string with.
-- `caseSensitive` — If true (default), search is case sensitive.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to perform search and replacements on.</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum length of the string buffer.</td></tr>
+<tr><th scope="row"><code>search</code></th><td>String to search for.</td></tr>
+<tr><th scope="row"><code>replace</code></th><td>String to replace the search string with.</td></tr>
+<tr><th scope="row"><code>caseSensitive</code></th><td>If true (default), search is case sensitive.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

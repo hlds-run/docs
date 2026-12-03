@@ -35,7 +35,13 @@ stock · [fakemeta_util.inc line 403](../../../../source/amxx/fakemeta_util/#L40
 
 ## Parameters
 
-- `index`
-- `godmode`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>godmode</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

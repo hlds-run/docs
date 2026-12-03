@@ -36,9 +36,15 @@ stock · [xs.inc line 977](../../../../source/amxx/xs/#L977) · [Upstream declar
 
 ## Parameters
 
-- `plane` — The plane to project the point onto.
-- `point` — The point to project onto the plane.
-- `out` — The vector to copy the projected point into.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plane</code></th><td>The plane to project the point onto.</td></tr>
+<tr><th scope="row"><code>point</code></th><td>The point to project onto the plane.</td></tr>
+<tr><th scope="row"><code>out</code></th><td>The vector to copy the projected point into.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

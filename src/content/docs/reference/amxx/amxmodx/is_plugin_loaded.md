@@ -36,8 +36,14 @@ native · [amxmodx.inc line 2327](../../../../source/amxx/amxmodx/#L2327) · [Up
 
 ## Parameters
 
-- `name` — Plugin name or filename
-- `usefilename` — If true searches for plugin filename, false searches for plugin name
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>name</code></th><td>Plugin name or filename</td></tr>
+<tr><th scope="row"><code>usefilename</code></th><td>If true searches for plugin filename, false searches for plugin name</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

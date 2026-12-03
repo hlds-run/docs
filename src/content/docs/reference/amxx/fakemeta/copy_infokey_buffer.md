@@ -35,8 +35,14 @@ native · [fakemeta.inc line 535](../../../../source/amxx/fakemeta/#L535) · [Up
 
 ## Parameters
 
-- `infoBuffer`
-- `out`
-- `maxlen`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>infoBuffer</code></th><td>—</td></tr>
+<tr><th scope="row"><code>out</code></th><td>—</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

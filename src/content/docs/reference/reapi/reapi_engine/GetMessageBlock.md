@@ -36,7 +36,13 @@ native · [reapi_engine.inc line 438](../../../../source/reapi/reapi_engine/#L43
 
 ## Parameters
 
-- `msgid` — The ID of the message to retrieve the block type for.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>msgid</code></th><td>The ID of the message to retrieve the block type for.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

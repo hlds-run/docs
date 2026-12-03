@@ -36,7 +36,13 @@ native · [float.inc line 98](../../../../source/amxx/float/#L98) · [Upstream d
 
 ## Parameters
 
-- `value` — Floating point value to get square root from
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Floating point value to get square root from</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -35,7 +35,13 @@ stock · [fakemeta_stocks.inc line 146](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `style`
-- `val`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>style</code></th><td>—</td></tr>
+<tr><th scope="row"><code>val</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

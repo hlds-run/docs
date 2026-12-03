@@ -36,10 +36,16 @@ stock · [xs.inc line 1019](../../../../source/amxx/xs/#L1019) · [Upstream decl
 
 ## Parameters
 
-- `angles` — Angles to compute vectors from.
-- `fwd` — The vector to store the forward vector into.
-- `right` — The vector to store the right vector into.
-- `up` — The vector to store the up vector into.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>angles</code></th><td>Angles to compute vectors from.</td></tr>
+<tr><th scope="row"><code>fwd</code></th><td>The vector to store the forward vector into.</td></tr>
+<tr><th scope="row"><code>right</code></th><td>The vector to store the right vector into.</td></tr>
+<tr><th scope="row"><code>up</code></th><td>The vector to store the up vector into.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

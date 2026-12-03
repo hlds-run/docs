@@ -36,10 +36,16 @@ native · [amxmodx.inc line 2620](../../../../source/amxx/amxmodx/#L2620) · [Up
 
 ## Parameters
 
-- `fileName` — Path of file to be hashed.
-- `type` — Type of selected hashing algorithm. See Hash_* constants in amxconst.inc file.
-- `output` — Output string to store hash in.
-- `outputSize` — The maximum size of the output string to store hash in.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>fileName</code></th><td>Path of file to be hashed.</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Type of selected hashing algorithm. See Hash_* constants in amxconst.inc file.</td></tr>
+<tr><th scope="row"><code>output</code></th><td>Output string to store hash in.</td></tr>
+<tr><th scope="row"><code>outputSize</code></th><td>The maximum size of the output string to store hash in.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -35,6 +35,12 @@ function · [hookchains.h line 79](../../../../source/regamedll/hookchains/#L79)
 
 ## Parameters
 
-- `hook`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>hook</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

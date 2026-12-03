@@ -36,8 +36,14 @@ native · [amxmodx.inc line 1005](../../../../source/amxx/amxmodx/#L1005) · [Up
 
 ## Parameters
 
-- `buffer` — Buffer to copy version to
-- `length` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to copy version to</td></tr>
+<tr><th scope="row"><code>length</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

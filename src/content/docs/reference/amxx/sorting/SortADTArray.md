@@ -36,9 +36,15 @@ native · [sorting.inc line 107](../../../../source/amxx/sorting/#L107) · [Upst
 
 ## Parameters
 
-- `array` — Array Handle to sort
-- `order` — Sort order to use, same as other sorts.
-- `type` — Data type stored in the ADT Array
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array Handle to sort</td></tr>
+<tr><th scope="row"><code>order</code></th><td>Sort order to use, same as other sorts.</td></tr>
+<tr><th scope="row"><code>type</code></th><td>Data type stored in the ADT Array</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

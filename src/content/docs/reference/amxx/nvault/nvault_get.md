@@ -36,9 +36,15 @@ native · [nvault.inc line 59](../../../../source/amxx/nvault/#L59) · [Upstream
 
 ## Parameters
 
-- `vault` — A vault handle returned from nvault_open()
-- `key` — A key to get the value from
-- `...` — If three argument are given, gets a float value and puts it in the third argument by reference. If four arguments are given, gets a string from the vault and copies it to the third argument, up to 4th argument characters.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vault</code></th><td>A vault handle returned from nvault_open()</td></tr>
+<tr><th scope="row"><code>key</code></th><td>A key to get the value from</td></tr>
+<tr><th scope="row"><code>...</code></th><td>If three argument are given, gets a float value and puts it in the third argument by reference. If four arguments are given, gets a string from the vault and copies it to the third argument, up to 4th argument characters.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

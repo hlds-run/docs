@@ -35,9 +35,15 @@ stock · [fakemeta_stocks.inc line 143](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `ORIGIN`
-- `DIRECTION`
-- `color`
-- `count`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ORIGIN</code></th><td>—</td></tr>
+<tr><th scope="row"><code>DIRECTION</code></th><td>—</td></tr>
+<tr><th scope="row"><code>color</code></th><td>—</td></tr>
+<tr><th scope="row"><code>count</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,13 +36,19 @@ native · [amxmodx.inc line 2144](../../../../source/amxx/amxmodx/#L2144) · [Up
 
 ## Parameters
 
-- `index` — Entity index, use 0 to emit from all clients
-- `channel` — Channel to emit from
-- `sample` — Sound file to emit
-- `vol` — Volume in percent
-- `att` — Sound attenuation
-- `flags` — Emit flags
-- `pitch` — Sound pitch
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Entity index, use 0 to emit from all clients</td></tr>
+<tr><th scope="row"><code>channel</code></th><td>Channel to emit from</td></tr>
+<tr><th scope="row"><code>sample</code></th><td>Sound file to emit</td></tr>
+<tr><th scope="row"><code>vol</code></th><td>Volume in percent</td></tr>
+<tr><th scope="row"><code>att</code></th><td>Sound attenuation</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Emit flags</td></tr>
+<tr><th scope="row"><code>pitch</code></th><td>Sound pitch</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

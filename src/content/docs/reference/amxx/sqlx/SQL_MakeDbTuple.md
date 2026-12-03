@@ -36,11 +36,17 @@ native · [sqlx.inc line 49](../../../../source/amxx/sqlx/#L49) · [Upstream dec
 
 ## Parameters
 
-- `host` — Database host
-- `user` — Database user
-- `pass` — Database password
-- `db` — Database name to use
-- `timeout` — Specifies how long connections should wait before giving up. If &lt;= 0, the default of 60s is used.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>host</code></th><td>Database host</td></tr>
+<tr><th scope="row"><code>user</code></th><td>Database user</td></tr>
+<tr><th scope="row"><code>pass</code></th><td>Database password</td></tr>
+<tr><th scope="row"><code>db</code></th><td>Database name to use</td></tr>
+<tr><th scope="row"><code>timeout</code></th><td>Specifies how long connections should wait before giving up. If &lt;= 0, the default of 60s is used.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

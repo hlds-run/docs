@@ -36,10 +36,16 @@ native · [amxmodx.inc line 1041](../../../../source/amxx/amxmodx/#L1041) · [Up
 
 ## Parameters
 
-- `index` — Client index to trace aim from
-- `id` — Variable to store hit client index (if applicable)
-- `body` — Variable to store hit client body part (if applicable)
-- `dist` — Maximum distance of the trace
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index to trace aim from</td></tr>
+<tr><th scope="row"><code>id</code></th><td>Variable to store hit client index (if applicable)</td></tr>
+<tr><th scope="row"><code>body</code></th><td>Variable to store hit client body part (if applicable)</td></tr>
+<tr><th scope="row"><code>dist</code></th><td>Maximum distance of the trace</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

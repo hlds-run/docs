@@ -36,12 +36,15 @@ native · [amxmodx.inc line 2378](../../../../source/amxx/amxmodx/#L2378) · [Up
 
 ## Parameters
 
-- `flag` — Pause flags<br />
-  "a" - pause plugin<br />
-  "c" - search for other plugins using param1<br />
-  "d" - stop plugin, making it unavailable to unpause
-- `param1` — Plugin filename
-- `param2` — Unused and ignored
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flag</code></th><td>Pause flags<br />"a" - pause plugin<br />"c" - search for other plugins using param1<br />"d" - stop plugin, making it unavailable to unpause</td></tr>
+<tr><th scope="row"><code>param1</code></th><td>Plugin filename</td></tr>
+<tr><th scope="row"><code>param2</code></th><td>Unused and ignored</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

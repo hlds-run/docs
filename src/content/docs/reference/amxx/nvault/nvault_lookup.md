@@ -36,11 +36,17 @@ native · [nvault.inc line 73](../../../../source/amxx/nvault/#L73) · [Upstream
 
 ## Parameters
 
-- `vault` — A vault handle returned from nvault_open()
-- `key` — A key to get information from
-- `value` — A string where the value should be stored
-- `maxlen` — Maximum length of the @value string
-- `timestamp` — The timestamp of the entry
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vault</code></th><td>A vault handle returned from nvault_open()</td></tr>
+<tr><th scope="row"><code>key</code></th><td>A key to get information from</td></tr>
+<tr><th scope="row"><code>value</code></th><td>A string where the value should be stored</td></tr>
+<tr><th scope="row"><code>maxlen</code></th><td>Maximum length of the @value string</td></tr>
+<tr><th scope="row"><code>timestamp</code></th><td>The timestamp of the entry</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

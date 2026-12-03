@@ -36,8 +36,14 @@ native · [ns.inc line 96](../../../../source/amxx/ns/#L96) · [Upstream declara
 
 ## Parameters
 
-- `id` — The player id to change.
-- `szModel` — The model to change to.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>The player id to change.</td></tr>
+<tr><th scope="row"><code>szModel</code></th><td>The model to change to.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

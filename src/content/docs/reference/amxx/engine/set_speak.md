@@ -36,8 +36,14 @@ native · [engine.inc line 168](../../../../source/amxx/engine/#L168) · [Upstre
 
 ## Parameters
 
-- `iIndex` — Client index
-- `iSpeakFlags` — New flags to set
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>iIndex</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>iSpeakFlags</code></th><td>New flags to set</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

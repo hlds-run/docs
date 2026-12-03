@@ -36,9 +36,15 @@ native · [file.inc line 372](../../../../source/amxx/file/#L372) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file.
-- `buffer` — String buffer to hold the line
-- `maxlength` — Maximum size of string buffer
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file.</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>String buffer to hold the line</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum size of string buffer</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

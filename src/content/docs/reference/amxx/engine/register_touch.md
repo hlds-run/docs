@@ -36,9 +36,15 @@ native · [engine.inc line 101](../../../../source/amxx/engine/#L101) · [Upstre
 
 ## Parameters
 
-- `Touched` — Entity classname being touched, "*" or "" for any class
-- `Toucher` — Entity classname touching, "*" or "" for any class
-- `function` — Name of callback function
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Touched</code></th><td>Entity classname being touched, "*" or "" for any class</td></tr>
+<tr><th scope="row"><code>Toucher</code></th><td>Entity classname touching, "*" or "" for any class</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Name of callback function</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

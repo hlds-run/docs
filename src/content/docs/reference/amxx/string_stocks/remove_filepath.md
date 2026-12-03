@@ -36,9 +36,15 @@ stock · [string_stocks.inc line 174](../../../../source/amxx/string_stocks/#L17
 
 ## Parameters
 
-- `szFilePath` — String to perform search and replacements on.
-- `szFile` — Buffer to store file name.
-- `pMax` — Maximum length of the string buffer.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>szFilePath</code></th><td>String to perform search and replacements on.</td></tr>
+<tr><th scope="row"><code>szFile</code></th><td>Buffer to store file name.</td></tr>
+<tr><th scope="row"><code>pMax</code></th><td>Maximum length of the string buffer.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

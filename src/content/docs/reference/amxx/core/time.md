@@ -36,9 +36,15 @@ native · [core.inc line 165](../../../../source/amxx/core/#L165) · [Upstream d
 
 ## Parameters
 
-- `hour` — Variable to store hours in
-- `minute` — Variable to store minutes in
-- `second` — Variable to store seconds in
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>hour</code></th><td>Variable to store hours in</td></tr>
+<tr><th scope="row"><code>minute</code></th><td>Variable to store minutes in</td></tr>
+<tr><th scope="row"><code>second</code></th><td>Variable to store seconds in</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ native · [file.inc line 312](../../../../source/amxx/file/#L312) · [Upstream d
 
 ## Parameters
 
-- `file` — Handle to the file
-- `stream` — Array to store each item read
-- `blocksize` — Number of items to read into the array
-- `blocks` — Size of each element, in bytes. The data is read directly. That is, in 1 or 2-byte mode, the lower byte(s) in each cell are used directly, rather than performing any casts from a 4-byte number to a smaller number.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>Handle to the file</td></tr>
+<tr><th scope="row"><code>stream</code></th><td>Array to store each item read</td></tr>
+<tr><th scope="row"><code>blocksize</code></th><td>Number of items to read into the array</td></tr>
+<tr><th scope="row"><code>blocks</code></th><td>Size of each element, in bytes. The data is read directly. That is, in 1 or 2-byte mode, the lower byte(s) in each cell are used directly, rather than performing any casts from a 4-byte number to a smaller number.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

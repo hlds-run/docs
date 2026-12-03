@@ -36,8 +36,14 @@ stock · [xs.inc line 702](../../../../source/amxx/xs/#L702) · [Upstream declar
 
 ## Parameters
 
-- `vec1` — The first vector operand of the dot operation.
-- `vec2` — The second vector operand of the dot operation.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>vec1</code></th><td>The first vector operand of the dot operation.</td></tr>
+<tr><th scope="row"><code>vec2</code></th><td>The second vector operand of the dot operation.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

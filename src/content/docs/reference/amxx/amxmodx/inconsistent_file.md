@@ -36,9 +36,15 @@ forward · [amxmodx.inc line 2556](../../../../source/amxx/amxmodx/#L2556) · [U
 
 ## Parameters
 
-- `id` — Client index
-- `filename` — Detected file
-- `reason` — Buffer storing the disconnect reason (can be overwritten)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>filename</code></th><td>Detected file</td></tr>
+<tr><th scope="row"><code>reason</code></th><td>Buffer storing the disconnect reason (can be overwritten)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

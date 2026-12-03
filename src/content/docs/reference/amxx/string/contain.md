@@ -36,8 +36,14 @@ native · [string.inc line 45](../../../../source/amxx/string/#L45) · [Upstream
 
 ## Parameters
 
-- `source` — String to search in.
-- `string` — Substring to find inside the original string.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>source</code></th><td>String to search in.</td></tr>
+<tr><th scope="row"><code>string</code></th><td>Substring to find inside the original string.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

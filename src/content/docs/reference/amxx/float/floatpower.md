@@ -36,8 +36,14 @@ native · [float.inc line 108](../../../../source/amxx/float/#L108) · [Upstream
 
 ## Parameters
 
-- `value` — Floating point value to be raised
-- `exponent` — The exponent
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Floating point value to be raised</td></tr>
+<tr><th scope="row"><code>exponent</code></th><td>The exponent</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

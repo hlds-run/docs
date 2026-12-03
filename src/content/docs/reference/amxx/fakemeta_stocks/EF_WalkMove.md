@@ -35,9 +35,15 @@ stock · [fakemeta_stocks.inc line 105](../../../../source/amxx/fakemeta_stocks/
 
 ## Parameters
 
-- `ENTITY`
-- `yaw`
-- `distance`
-- `iMode`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ENTITY</code></th><td>—</td></tr>
+<tr><th scope="row"><code>yaw</code></th><td>—</td></tr>
+<tr><th scope="row"><code>distance</code></th><td>—</td></tr>
+<tr><th scope="row"><code>iMode</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

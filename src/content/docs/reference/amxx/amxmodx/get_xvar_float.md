@@ -36,7 +36,13 @@ native · [amxmodx.inc line 2242](../../../../source/amxx/amxmodx/#L2242) · [Up
 
 ## Parameters
 
-- `id` — Xvar id, an xvar id can be retrieved using get_xvar_id()
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>id</code></th><td>Xvar id, an xvar id can be retrieved using get_xvar_id()</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

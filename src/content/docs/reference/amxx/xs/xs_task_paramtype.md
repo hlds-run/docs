@@ -35,6 +35,12 @@ stock · [xs.inc line 1528](../../../../source/amxx/xs/#L1528) · [Upstream decl
 
 ## Parameters
 
-- `paramid`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>paramid</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

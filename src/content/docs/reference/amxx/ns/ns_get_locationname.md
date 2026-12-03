@@ -36,10 +36,16 @@ native · [ns.inc line 594](../../../../source/amxx/ns/#L594) · [Upstream decla
 
 ## Parameters
 
-- `x`
-- `y`
-- `name`
-- `len`
-- `titlelookup`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>x</code></th><td>—</td></tr>
+<tr><th scope="row"><code>y</code></th><td>—</td></tr>
+<tr><th scope="row"><code>name</code></th><td>—</td></tr>
+<tr><th scope="row"><code>len</code></th><td>—</td></tr>
+<tr><th scope="row"><code>titlelookup</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

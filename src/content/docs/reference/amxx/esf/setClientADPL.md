@@ -35,7 +35,13 @@ native · [esf.inc line 22](../../../../source/amxx/esf/#L22) · [Upstream decla
 
 ## Parameters
 
-- `Client`
-- `AfterDeathPowerLevel`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Client</code></th><td>—</td></tr>
+<tr><th scope="row"><code>AfterDeathPowerLevel</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

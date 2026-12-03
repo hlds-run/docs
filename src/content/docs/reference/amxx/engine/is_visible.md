@@ -36,8 +36,14 @@ native · [engine.inc line 963](../../../../source/amxx/engine/#L963) · [Upstre
 
 ## Parameters
 
-- `entity` — Entity index
-- `target` — Target entity index
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>entity</code></th><td>Entity index</td></tr>
+<tr><th scope="row"><code>target</code></th><td>Target entity index</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

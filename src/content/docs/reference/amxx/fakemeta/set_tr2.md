@@ -35,8 +35,14 @@ native · [fakemeta.inc line 445](../../../../source/amxx/fakemeta/#L445) · [Up
 
 ## Parameters
 
-- `tr_handle`
-- `tr_member`
-- `...`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>tr_handle</code></th><td>—</td></tr>
+<tr><th scope="row"><code>tr_member</code></th><td>—</td></tr>
+<tr><th scope="row"><code>...</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

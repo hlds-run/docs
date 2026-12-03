@@ -35,7 +35,13 @@ stock · [xs.inc line 316](../../../../source/amxx/xs/#L316) · [Upstream declar
 
 ## Parameters
 
-- `pa`
-- `pb`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pa</code></th><td>—</td></tr>
+<tr><th scope="row"><code>pb</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,9 +36,15 @@ stock · [fakemeta_util.inc line 255](../../../../source/amxx/fakemeta_util/#L25
 
 ## Parameters
 
-- `victim`
-- `classname`
-- `takedmgdamage`
-- `damagetype`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>victim</code></th><td>—</td></tr>
+<tr><th scope="row"><code>classname</code></th><td>—</td></tr>
+<tr><th scope="row"><code>takedmgdamage</code></th><td>—</td></tr>
+<tr><th scope="row"><code>damagetype</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

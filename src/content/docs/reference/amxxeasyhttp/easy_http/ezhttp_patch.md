@@ -42,12 +42,17 @@ native · [easy_http.inc line 374](../../../../source/amxxeasyhttp/easy_http/#L3
 
 ## Parameters
 
-- `url` — URL to send the request to.
-- `on_complete` — Function to call when the request is complete.<br />
-  Signature: public on_complete(EzHttpRequest:request_id)
-- `options_id` — Options identifier created via ezhttp_create_options().
-- `data` — Data to send with the request.
-- `data_len` — Length of the data.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>url</code></th><td>URL to send the request to.</td></tr>
+<tr><th scope="row"><code>on_complete</code></th><td>Function to call when the request is complete.<br />Signature: public on_complete(EzHttpRequest:request_id)</td></tr>
+<tr><th scope="row"><code>options_id</code></th><td>Options identifier created via ezhttp_create_options().</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Data to send with the request.</td></tr>
+<tr><th scope="row"><code>data_len</code></th><td>Length of the data.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

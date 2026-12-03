@@ -36,6 +36,12 @@ native · [hamsandwich.inc line 185](../../../../source/amxx/hamsandwich/#L185) 
 
 ## Parameters
 
-- `output` — The variable to store the value in. -1 on null.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>output</code></th><td>The variable to store the value in. -1 on null.</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

@@ -36,9 +36,15 @@ stock · [float.inc line 410](../../../../source/amxx/float/#L410) · [Upstream 
 
 ## Parameters
 
-- `Value` — The value to be clamped
-- `MinValue` — Minimum value
-- `MaxValue` — Maximum value
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>Value</code></th><td>The value to be clamped</td></tr>
+<tr><th scope="row"><code>MinValue</code></th><td>Minimum value</td></tr>
+<tr><th scope="row"><code>MaxValue</code></th><td>Maximum value</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,9 +36,15 @@ native · [cstrike.inc line 287](../../../../source/amxx/cstrike/#L287) · [Upst
 
 ## Parameters
 
-- `index` — Client index
-- `money` — New amount to set
-- `flash` — If nonzero the HUD will flash the difference between new and old amount in red or green
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>money</code></th><td>New amount to set</td></tr>
+<tr><th scope="row"><code>flash</code></th><td>If nonzero the HUD will flash the difference between new and old amount in red or green</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

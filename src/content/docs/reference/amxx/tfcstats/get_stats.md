@@ -36,10 +36,16 @@ native · [tfcstats.inc line 59](../../../../source/amxx/tfcstats/#L59) · [Upst
 
 ## Parameters
 
-- `index`
-- `stats`
-- `bodyhits`
-- `name`
-- `len`
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>—</td></tr>
+<tr><th scope="row"><code>stats</code></th><td>—</td></tr>
+<tr><th scope="row"><code>bodyhits</code></th><td>—</td></tr>
+<tr><th scope="row"><code>name</code></th><td>—</td></tr>
+<tr><th scope="row"><code>len</code></th><td>—</td></tr>
+</tbody>
+</table>
+
 
 [API reference overview](../../../)

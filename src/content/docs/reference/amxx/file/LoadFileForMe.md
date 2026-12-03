@@ -38,10 +38,16 @@ native · [file.inc line 561](../../../../source/amxx/file/#L561) · [Upstream d
 
 ## Parameters
 
-- `file` — File to load (may be a file from the GCF)
-- `buffer` — Buffer to store file contents
-- `maxlength` — Maximum size of the file buffer
-- `length` — Variable to store the file length.  This may return a number larger than the buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>file</code></th><td>File to load (may be a file from the GCF)</td></tr>
+<tr><th scope="row"><code>buffer</code></th><td>Buffer to store file contents</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum size of the file buffer</td></tr>
+<tr><th scope="row"><code>length</code></th><td>Variable to store the file length.  This may return a number larger than the buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

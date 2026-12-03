@@ -36,8 +36,14 @@ stock · [xs.inc line 963](../../../../source/amxx/xs/#L963) · [Upstream declar
 
 ## Parameters
 
-- `plane` — The plane to check.
-- `point` — The point to check.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>plane</code></th><td>The plane to check.</td></tr>
+<tr><th scope="row"><code>point</code></th><td>The point to check.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

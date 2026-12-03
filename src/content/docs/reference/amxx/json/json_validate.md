@@ -36,8 +36,14 @@ native · [json.inc line 103](../../../../source/amxx/json/#L103) · [Upstream d
 
 ## Parameters
 
-- `schema` — JSON handle
-- `value` — JSON handle
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>schema</code></th><td>JSON handle</td></tr>
+<tr><th scope="row"><code>value</code></th><td>JSON handle</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

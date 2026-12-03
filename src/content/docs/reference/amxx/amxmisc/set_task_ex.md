@@ -36,18 +36,19 @@ stock · [amxmisc.inc line 839](../../../../source/amxx/amxmisc/#L839) · [Upstr
 
 ## Parameters
 
-- `time` — Time interval to assign
-- `function` — Function to execute
-- `id` — Task id to assign
-- `parameter` — Data to pass through to callback
-- `len` — Size of data
-- `flags` — Optional flags (enum SetTaskFlags); valid flags are:<br />
-  SetTask_Once - Execute callback once (Default)<br />
-  SetTask_RepeatTimes - repeat timer a set amount of times<br />
-  SetTask_Repeat - loop indefinitely until timer is stopped<br />
-  SetTask_AfterMapStart - time interval is treated as absolute time after map start<br />
-  SetTask_BeforeMapChange - time interval is treated as absolute time before map change
-- `repeat` — If the SetTask_RepeatTimes flag is set, the task will be repeated this many times
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>time</code></th><td>Time interval to assign</td></tr>
+<tr><th scope="row"><code>function</code></th><td>Function to execute</td></tr>
+<tr><th scope="row"><code>id</code></th><td>Task id to assign</td></tr>
+<tr><th scope="row"><code>parameter</code></th><td>Data to pass through to callback</td></tr>
+<tr><th scope="row"><code>len</code></th><td>Size of data</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>Optional flags (enum SetTaskFlags); valid flags are:<br />SetTask_Once - Execute callback once (Default)<br />SetTask_RepeatTimes - repeat timer a set amount of times<br />SetTask_Repeat - loop indefinitely until timer is stopped<br />SetTask_AfterMapStart - time interval is treated as absolute time after map start<br />SetTask_BeforeMapChange - time interval is treated as absolute time before map change</td></tr>
+<tr><th scope="row"><code>repeat</code></th><td>If the SetTask_RepeatTimes flag is set, the task will be repeated this many times</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

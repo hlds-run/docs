@@ -36,7 +36,13 @@ native · [amxmodx.inc line 2487](../../../../source/amxx/amxmodx/#L2487) · [Up
 
 ## Parameters
 
-- `value` — Int value to push
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>value</code></th><td>Int value to push</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

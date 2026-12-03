@@ -36,7 +36,13 @@ native · [amxmodx.inc line 3209](../../../../source/amxx/amxmodx/#L3209) · [Up
 
 ## Parameters
 
-- `...` — Variable to retrieve address from
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>...</code></th><td>Variable to retrieve address from</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

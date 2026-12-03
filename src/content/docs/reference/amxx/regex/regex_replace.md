@@ -48,12 +48,18 @@ native · [regex.inc line 348](../../../../source/amxx/regex/#L348) · [Upstream
 
 ## Parameters
 
-- `pattern` — The regular expression pattern.
-- `string` — The string to check.
-- `maxLen` — Maximum length of the error buffer.
-- `replace` — The string will be used to replace any matches. See above for format specifiers.
-- `flags` — General flags to control how the string is replaced. See REGEX_FORMAT_* defines.
-- `errcode` — Regex type error code encountered, if applicable. See REGEX_ERROR_* defines.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pattern</code></th><td>The regular expression pattern.</td></tr>
+<tr><th scope="row"><code>string</code></th><td>The string to check.</td></tr>
+<tr><th scope="row"><code>maxLen</code></th><td>Maximum length of the error buffer.</td></tr>
+<tr><th scope="row"><code>replace</code></th><td>The string will be used to replace any matches. See above for format specifiers.</td></tr>
+<tr><th scope="row"><code>flags</code></th><td>General flags to control how the string is replaced. See REGEX_FORMAT_* defines.</td></tr>
+<tr><th scope="row"><code>errcode</code></th><td>Regex type error code encountered, if applicable. See REGEX_ERROR_* defines.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,16 +36,22 @@ native · [amxmodx.inc line 735](../../../../source/amxx/amxmodx/#L735) · [Upst
 
 ## Parameters
 
-- `red` — Red component of hudmessage color
-- `green` — Green component of hudmessage color
-- `blue` — Blue component of hudmessage color
-- `x` — Location of the message on the x axis in percent
-- `y` — Location of the message on the y axis in percent
-- `effects` — Display effect
-- `fxtime` — Duration of the effect
-- `holdtime` — Time the message stays on screen
-- `fadeintime` — Time it takes the message to fully appear (fade-in)
-- `fadeouttime` — Time it takes the message to fully disappear (fade-out)
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>red</code></th><td>Red component of hudmessage color</td></tr>
+<tr><th scope="row"><code>green</code></th><td>Green component of hudmessage color</td></tr>
+<tr><th scope="row"><code>blue</code></th><td>Blue component of hudmessage color</td></tr>
+<tr><th scope="row"><code>x</code></th><td>Location of the message on the x axis in percent</td></tr>
+<tr><th scope="row"><code>y</code></th><td>Location of the message on the y axis in percent</td></tr>
+<tr><th scope="row"><code>effects</code></th><td>Display effect</td></tr>
+<tr><th scope="row"><code>fxtime</code></th><td>Duration of the effect</td></tr>
+<tr><th scope="row"><code>holdtime</code></th><td>Time the message stays on screen</td></tr>
+<tr><th scope="row"><code>fadeintime</code></th><td>Time it takes the message to fully appear (fade-in)</td></tr>
+<tr><th scope="row"><code>fadeouttime</code></th><td>Time it takes the message to fully disappear (fade-out)</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

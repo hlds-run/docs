@@ -36,9 +36,15 @@ native · [amxmodx.inc line 1759](../../../../source/amxx/amxmodx/#L1759) · [Up
 
 ## Parameters
 
-- `input` — Time string to convert
-- `format` — Formatting information for conversion
-- `time` — If different from -1, the converted time will be added to this time stamp
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>input</code></th><td>Time string to convert</td></tr>
+<tr><th scope="row"><code>format</code></th><td>Formatting information for conversion</td></tr>
+<tr><th scope="row"><code>time</code></th><td>If different from -1, the converted time will be added to this time stamp</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

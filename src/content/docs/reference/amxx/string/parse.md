@@ -36,8 +36,14 @@ native · [string.inc line 423](../../../../source/amxx/string/#L423) · [Upstre
 
 ## Parameters
 
-- `text` — String to parse.
-- `...` — Variable number of format parameters.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>text</code></th><td>String to parse.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Variable number of format parameters.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

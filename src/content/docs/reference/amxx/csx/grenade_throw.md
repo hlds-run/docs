@@ -36,9 +36,15 @@ forward · [csx.inc line 85](../../../../source/amxx/csx/#L85) · [Upstream decl
 
 ## Parameters
 
-- `index` — Client index
-- `greindex` — Grenade entity index
-- `wId` — Weapon id
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>index</code></th><td>Client index</td></tr>
+<tr><th scope="row"><code>greindex</code></th><td>Grenade entity index</td></tr>
+<tr><th scope="row"><code>wId</code></th><td>Weapon id</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

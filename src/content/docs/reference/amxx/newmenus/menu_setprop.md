@@ -36,9 +36,15 @@ native · [newmenus.inc line 376](../../../../source/amxx/newmenus/#L376) · [Up
 
 ## Parameters
 
-- `menu` — Menu resource identifier.
-- `prop` — MPROP_ constant.
-- `...` — Property parameters.
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>menu</code></th><td>Menu resource identifier.</td></tr>
+<tr><th scope="row"><code>prop</code></th><td>MPROP_ constant.</td></tr>
+<tr><th scope="row"><code>...</code></th><td>Property parameters.</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

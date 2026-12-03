@@ -36,7 +36,13 @@ native · [amxmodx.inc line 1484](../../../../source/amxx/amxmodx/#L1484) · [Up
 
 ## Parameters
 
-- `flags` — Flag string to convert
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>flags</code></th><td>Flag string to convert</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

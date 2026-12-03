@@ -36,9 +36,15 @@ native · [cstrike.inc line 1113](../../../../source/amxx/cstrike/#L1113) · [Up
 
 ## Parameters
 
-- `alias` — Alias name
-- `itemname` — Buffer to store item name to
-- `maxlength` — Maximum buffer size
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>alias</code></th><td>Alias name</td></tr>
+<tr><th scope="row"><code>itemname</code></th><td>Buffer to store item name to</td></tr>
+<tr><th scope="row"><code>maxlength</code></th><td>Maximum buffer size</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 

@@ -36,10 +36,16 @@ native · [cellarray.inc line 525](../../../../source/amxx/cellarray/#L525) · [
 
 ## Parameters
 
-- `array` — Array handle
-- `comparefunc` — Callback function used for comparison
-- `data` — Extra data that is passed through to the callback
-- `data_size` — Size of extra data
+<table class="api-table parameter-table">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>array</code></th><td>Array handle</td></tr>
+<tr><th scope="row"><code>comparefunc</code></th><td>Callback function used for comparison</td></tr>
+<tr><th scope="row"><code>data</code></th><td>Extra data that is passed through to the callback</td></tr>
+<tr><th scope="row"><code>data_size</code></th><td>Size of extra data</td></tr>
+</tbody>
+</table>
+
 
 ## Return value
 
