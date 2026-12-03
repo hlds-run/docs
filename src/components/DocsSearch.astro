@@ -68,6 +68,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     --sl-search-cancel-space: 0rem;
     --search-mobile-cancel-space: 0rem;
     min-inline-size: 0;
+    /* Keep the footer below the initial viewport while Pagefind restores a shared query. */
+    min-block-size: calc(100svh - var(--sl-nav-height));
   }
   .search-page-results :global(.pagefind-ui__form) {
     display: grid;
@@ -88,6 +90,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .search-page-results :global(.pagefind-ui__drawer) {
     flex-flow: column nowrap;
     gap: 0;
+  }
+  /* Pagefind first paints provisional filters while the results are loading.
+     Keep that temporary layout out of view, but still show its loading message. */
+  .search-page-results :global(.pagefind-ui__drawer:not(:has(.pagefind-ui__results))) {
+    position: relative;
+    visibility: hidden;
+  }
+  .search-page-results :global(.pagefind-ui__drawer:not(:has(.pagefind-ui__results)) .pagefind-ui__message) {
+    position: absolute;
+    inset-block-start: 1.5rem;
+    inset-inline-start: 0;
+    visibility: visible;
   }
   .search-page-results :global(.pagefind-ui__filter-panel) {
     flex: none;
