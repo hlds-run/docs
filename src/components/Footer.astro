@@ -1,23 +1,95 @@
 ---
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
 import PageDiscussion from './PageDiscussion.astro';
+
 const { id, entry } = Astro.locals.starlightRoute;
 const mode = Astro.locals.starlightViewModes.modes.find(({ isCurrent }) => isCurrent)?.name;
 const discussionId = mode === 'zen-mode' ? id.replace(/^zen-mode\//, '') : id;
 const term = entry.data.discussion ?? `docs/${discussionId}`;
 const discussionsHidden = !discussionId || ['index', 'search'].includes(discussionId) || entry.id === '404';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/hlds-run/docs';
+const groups = [
+  { title: 'Learn', links: [
+    ['Start here', `${base}/tutorials/amxx-before-your-first-plugin/`],
+    ['Guides', `${base}/guides/`],
+    ['Concepts', `${base}/concepts/`],
+    ['API reference', `${base}/reference/`],
+  ] },
+  { title: 'Explore', links: [
+    ['Tools', `${base}/tools/`],
+    ['Blog', `${base}/blog/`],
+    ['Search the docs', `${base}/search/`],
+    ['Study with an AI assistant', `${base}/llms.txt`],
+  ] },
+  { title: 'Get involved', links: [
+    ['HLDS.run forum', 'https://hlds.run/'],
+    ['Contributing guide', `${base}/contributing/`],
+    ['Report a docs issue', `${repo}/issues/new/choose`],
+    ['Source on GitHub', repo],
+  ] },
+];
 ---
 <DefaultFooter />
 {mode !== 'presentation-mode' && !discussionsHidden && <PageDiscussion {term} />}
-<nav class="community-links" aria-label="Community">
-  <a href="https://hlds.run/">HLDS.run community</a>
-  <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/contributing/'}>Contribute</a>
-</nav>
+{mode !== 'presentation-mode' && (
+  <div class="docs-footer-size">
+    <nav class="docs-footer" aria-label="More from HLDS.run Docs">
+      <div class="docs-footer-intro">
+        <a class="docs-footer-brand" href={`${base}/`}>HLDS.run Docs</a>
+        <p>Open documentation for GoldSrc plugin development and server administration.</p>
+      </div>
+      {groups.map(({ title, links }) => (
+        <div class="docs-footer-group">
+          <p>{title}</p>
+          <ul role="list">
+            {links.map(([label, url]) => <li><a href={url}>{label}</a></li>)}
+          </ul>
+        </div>
+      ))}
+      <div class="docs-footer-base">
+        <a href={`${repo}/blob/main/LICENSE`}>Project license</a>
+        <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+      </div>
+    </nav>
+  </div>
+)}
 
 <style>
-  .community-links {
+  .docs-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem clamp(.8rem, 3vw, 2rem);
+    padding: clamp(1rem, 3vw, 1.6rem);
+    margin-block-start: 1.65rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: var(--hlds-radius, .625rem);
+    background: var(--hlds-inset, var(--sl-color-bg-nav));
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  .docs-footer-intro, .docs-footer-base { grid-column: 1 / -1; }
+  .docs-footer :is(a, p, ul) { margin: 0; }
+  .docs-footer a { text-decoration: none; text-underline-offset: .2em; }
+  .docs-footer a:hover { color: var(--sl-color-text-accent); text-decoration: underline; }
+  .docs-footer-intro p { margin-block-start: .45rem; max-inline-size: 30ch; }
+  .docs-footer-brand { color: var(--sl-color-white); font-size: 1.05rem; font-weight: 720; }
+  .docs-footer-group p { color: var(--sl-color-white); font-weight: 670; }
+  .docs-footer-group ul { list-style: none; padding: 0; margin-block-start: .35rem; }
+  .docs-footer-group a { display: inline-block; padding-block: .2rem; }
+  .docs-footer-base {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1rem;
+    justify-content: space-between;
+    align-items: center;
+    gap: .4rem 1rem;
+    border-block-start: 1px solid var(--sl-color-hairline);
+    padding-block-start: .65rem;
+    color: var(--sl-color-gray-3);
   }
+  @container docs-footer-layout (min-width: 46rem) {
+    .docs-footer { grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); }
+    .docs-footer-intro { grid-column: auto; }
+  }
+  .docs-footer-size { container: docs-footer-layout / inline-size; }
 </style>
