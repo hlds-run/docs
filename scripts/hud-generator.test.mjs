@@ -50,7 +50,7 @@ test('share fragment restores Unicode, ordered layers, focused layer, preview an
     screenshot: 'blob:http://localhost/example',
   };
   const shared = createHudShareFragment(local);
-  assert.match(shared, /^#hud-v1=[A-Za-z0-9_-]+$/);
+  assert.match(shared, /^#h2=[A-Za-z0-9_-]+$/);
   assert.deepEqual(readHudShareFragment(shared), { kind: 'share', draft: normalizeHudDraft(local) });
   assert(!('screenshot' in readHudShareFragment(shared).draft));
   const empty = { ...defaultHudDraft(), messages: [], selectedIndex: -1 };
@@ -119,4 +119,18 @@ test('timeline phases follow the effect and do not invent a flicker or DHUD blen
   assert.deepEqual(typing.at(-1), {key:'fx',name:'First letter blend ends',icon:'blend',start:.25,end:.65,multiplier:1,visibleEnd:1.75});
   assert.equal(hudTimelinePhases({ ...ordinary, type:'dhud', effect:2 }).length, 3);
   assert.equal(hudTimelinePhases({ ...ordinary, text:'', effect:2 })[0].multiplier, 0);
+});
+
+test('compact link uses a short binary key while preserving old links and fine values', () => {
+  const compact = createHudShareFragment(defaultHudDraft());
+  assert.equal(compact, '#h2=AAEA');
+  assert(compact.length < 16);
+  const preset = { ...defaultHudDraft(), resolution: '1920', zoom: 2, showGrid: true, gridStep: .025,
+    messages: [{ ...newMessage('hud', 8), x: .123456, y: .125, color: '#AbcDEF', centerX: false, hold: .1234 }] };
+  assert.deepEqual(readHudShareFragment(createHudShareFragment(preset)).draft, normalizeHudDraft(preset));
+  const legacy = '#hud-v1=' + Buffer.from(JSON.stringify({ messages: [{ type: 'hud', text: 'Old ✓' }], zoom: 2 })).toString('base64url');
+  assert.equal(readHudShareFragment(legacy).draft.messages[0].text, 'Old ✓');
+  assert.deepEqual(readHudShareFragment(compact + 'AA'), { kind: 'invalid' });
+  assert.deepEqual(readHudShareFragment('#h3=AAEA'), { kind: 'invalid' });
+  assert.deepEqual(readHudShareFragment('#h2=____'), { kind: 'invalid' });
 });
