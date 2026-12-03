@@ -14,6 +14,14 @@ description: Choose between observing a GoldSrc user message and intercepting it
 [`RegisterEvent_OnceForMultiple`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_onceformultiple) can suppress repeated event callbacks. AMX Mod X [compares engine timestamps for that registration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CEvent.cpp#L260-L264); it doesn't identify which messages came from the same gameplay action. It doesn't change how often the message hook runs.
 :::
 
+~~~mermaid
+flowchart TD
+    accTitle: Event observers and message hooks solve different problems
+    A["The game produces a DeathMsg"] --> B["Event observer: react to the notification"]
+    A --> C["Message hook: intercept delivery"]
+    C --> D["Send as-is, change, or suppress"]
+~~~
+
 ## Three names, two jobs
 
 | API | Arguments you pass when registering | What the callback receives |
