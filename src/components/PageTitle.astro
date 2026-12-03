@@ -9,7 +9,9 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
 
 {showActions ? (
   <div class:list={['page-title-row', { 'blog-title-row': isBlogPost }] }>
-    <ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>
+    <div class="page-title-text">
+      <ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>
+    </div>
     <div class="page-export" data-pagefind-ignore><PageActions /></div>
   </div>
 ) : <ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>}
