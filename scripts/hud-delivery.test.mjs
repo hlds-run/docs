@@ -31,3 +31,34 @@ test('share links remain compact by default and preserve delivery settings when 
   assert.equal(shared.draft.messages[0].sync, true);
   assert.doesNotMatch(generatePawn(layers), /CreateHudSyncObj|ShowSyncHudMsg/);
 });
+
+test('timed exports round-trip all event triggers, recipients and Sync HUD', () => {
+  const timed = [{ ...layers[0], delay: 2.71 }, { ...layers[1], delay: .001 }, newMessage('hud', 3)];
+  for (const trigger of ['command', 'join', 'round', 'interval']) {
+    for (const broadcast of [false, true]) {
+      const expectedBroadcast = ['round', 'interval'].includes(trigger) || (trigger === 'command' && broadcast);
+      const code = generatePawn(timed, { trigger, broadcast, interval: 45 });
+      assert.match(code, /#include <amxmisc>/);
+      if (trigger === 'interval') assert.match(code, /set_task_ex\(45\.0, "RepeatHudMessage", \.flags = SetTask_Repeat\);/);
+      assert.match(code, /nonzero set_task_ex delays below 0.1 seconds to 0.1/);
+      assert.match(code, /CreateHudSyncObj\(\)/);
+      assert.equal(code.includes('get_user_userid(id)'), !expectedBroadcast);
+      assert.equal(code.includes('find_player_ex(FindPlayer_MatchUserId, player[0])'), !expectedBroadcast);
+      assert.ok(code.indexOf('set_task_ex(0.001, "HudLayer2"') < code.indexOf('set_task_ex(2.71, "HudLayer1"'));
+      assert.match(code, expectedBroadcast ? /HudLayer3\(\);/ : /HudLayer3\(id\);/);
+      const parsed = parseHudPawn(code);
+      assert.equal(parsed.fullPlugin, true);
+      assert.equal(parsed.trigger, trigger);
+      assert.equal(parsed.broadcast, expectedBroadcast);
+      assert.deepEqual(parsed.messages.map(({delay}) => delay), [2.71, .001, 0]);
+      const edited = parseHudPawn(code.replace('Hello %n and %s', 'Ready!'));
+      assert.equal(edited.messages[0].text, 'Ready!');
+      assert.equal(edited.messages[0].sync, true);
+      if (trigger === 'interval') assert.equal(parsed.interval, 45);
+      assert.throws(() => parseHudPawn(code.replace('set_task_ex(2.71', 'set_task_ex(123.0')));
+      assert.throws(() => parseHudPawn(code.replace('    // HUD Studio: timed message', '    pause("ad");\n    // HUD Studio: timed message')));
+      assert.throws(() => parseHudPawn(code.replace('0.001', '0.0001')));
+    }
+  }
+  assert.doesNotMatch(generatePawn(timed, { selectedId: 3 }), /plugin_init|HudLayer/);
+});
