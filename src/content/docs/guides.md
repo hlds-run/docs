@@ -15,6 +15,8 @@ These how-to guides solve specific problems in a plugin you are already building
 - [Close and free a dynamic AMX Mod X menu](./amxx-menu-handle-lifetime/) on exit, timeout, replacement, or disconnect.
 - [Check an HTTP health endpoint from an AMX Mod X plugin](./amxx-check-http-response/) and distinguish transport, HTTP, and payload failures.
 
+- [Return a REST POST result to the right player](./amxx-easy-http-post-to-player/) with a synthetic JSON request and a session-safe callback.
+
 ## Development tools and migration
 
 - [Try AMX Mod X Pawn in the browser with Spider](./amxx-spider-online-compiler/) for a quick first compile.
