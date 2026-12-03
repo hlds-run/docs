@@ -40,8 +40,6 @@ Run the compiler from the scripting directory so it can find the packaged includ
 
 On Windows, use `amxxpc.exe announce_ready.sma` from the same directory. The [upstream compilation guide](https://wiki.alliedmods.net/Compiling_Plugins_%28AMX_Mod_X%29) covers batch compilation as well.
 
-Before you load it, [search for client_print](../../search/?q=client_print&scope=sdk%2Famxx). In the [API result](../../reference/amxx/amxmodx/client_print/), find the argument that selects where the message appears. That's what lets this example send a message to chat instead of the console.
-
 ## Load and check the plugin
 
 1. Copy `announce_ready.amxx` into the server mod's `addons/amxmodx/plugins` directory.

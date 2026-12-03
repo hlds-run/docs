@@ -41,8 +41,6 @@ public greet(id)
 
 [`read_argv`](../../reference/amxx/amxmodx/read_argv/) copies argument 1; argument 0 is the command. [`charsmax`](../../reference/amxx/string_const/charsmax/) reserves room for the string terminator. [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_console`](../../reference/amxx/amxconst/enum-L277/#print_console) writes back to the caller. [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command.
 
-[Search for read_argv](../../search/?q=read_argv&scope=sdk%2Famxx). Open the [native's reference](../../reference/amxx/amxmodx/read_argv/) and find the three inputs: argument position, destination buffer, and maximum length. Compare them with the call in the example.
-
 ## Verify the plugin metadata
 
 [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins` and find the row for this plugin. The example below shows only the relevant columns:
