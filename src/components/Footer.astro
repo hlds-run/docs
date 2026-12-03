@@ -1,5 +1,4 @@
 ---
-import GoldSrcPageBackdrop from './GoldSrcPageBackdrop.astro';
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
 import PageDiscussion from './PageDiscussion.astro';
 
@@ -36,7 +35,6 @@ const groups = [
 {mode !== 'presentation-mode' && (
   <div class="docs-footer-size">
     <nav class="docs-footer" aria-label="More from HLDS.run Docs">
-      <GoldSrcPageBackdrop placement="footer" />
       <div class="docs-footer-intro">
         <a class="docs-footer-brand" href={`${base}/`}>HLDS.run Docs</a>
         <p>Open documentation for GoldSrc plugin development and server administration.</p>

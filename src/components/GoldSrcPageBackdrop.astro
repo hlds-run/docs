@@ -2,7 +2,7 @@
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = Astro.url.pathname.slice(base.length).replace(/^\/|\/$/g, '');
 const [section] = path.split('/');
-const { placement = 'title' } = Astro.props as { placement?: 'title' | 'footer' };
+const { placement = 'title' } = Astro.props as { placement?: 'title' | 'intro' };
 const blogListing = /^blog(?:\/\d+)?$/.test(path);
 const styles: Record<string, { scene: string; tone: string }> = {
   tutorials: { scene: 'halflife', tone: 'blue' },
@@ -17,30 +17,35 @@ const styles: Record<string, { scene: string; tone: string }> = {
   contributing: { scene: 'counterstrike', tone: 'slate' },
 };
 const composition = styles[section];
-const showBackdrop = composition && path !== 'tools/cs16-hud-generator' && placement === (blogListing ? 'footer' : 'title');
-const chromeOnly = placement === 'title' && path === 'tools/cs16-hud-generator';
+const showBackdrop = composition && placement === (blogListing ? 'intro' : 'title');
 ---
 
-{chromeOnly && <span hidden data-goldsrc-chrome aria-hidden="true"></span>}
 {showBackdrop && (
   <picture class="goldsrc-page-backdrop" data-goldsrc-scene={composition.scene} data-section={section} data-placement={placement} data-tone={composition.tone} aria-hidden="true">
-    <source media="(min-width: 62rem)" type="image/webp" data-srcset={`${base}/goldsrc-scene-${composition.scene}.webp`} />
-    <img alt="" width="360" height="420" loading="lazy" decoding="async" fetchpriority="low" />
+    <img alt="" width="360" height="420" loading="lazy" decoding="async" fetchpriority="low"
+      data-scene-url={`${base}/goldsrc-scene-${composition.scene}`} />
   </picture>
 )}
 
 <script>
-  const allowedScreen = matchMedia('screen and (min-width: 62rem) and (forced-colors: none)');
+  const allowedScreen = matchMedia('screen and (forced-colors: none)');
+  const wide = matchMedia('(min-width: 62rem)');
   const reducedData = matchMedia('(prefers-reduced-data: reduce)');
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   const showArt = () => {
     if (!allowedScreen.matches || reducedData.matches || connection?.saveData) return;
-    for (const source of document.querySelectorAll<HTMLSourceElement>('.goldsrc-page-backdrop source[data-srcset]')) {
-      if (!source.srcset && source.dataset.srcset) source.srcset = source.dataset.srcset;
+    for (const image of document.querySelectorAll<HTMLImageElement>('.goldsrc-page-backdrop img[data-scene-url]')) {
+      // Keep the first suitable image even if the user later resizes this tab.
+      if (!image.hasAttribute('src') && image.dataset.sceneUrl) {
+        image.src = `${image.dataset.sceneUrl}${wide.matches ? '' : '-small'}.webp`;
+      }
     }
   };
-  if ('requestIdleCallback' in window) window.requestIdleCallback(showArt, { timeout: 1250 });
-  else if (document.readyState === 'complete') showArt();
-  else window.addEventListener('load', showArt, { once: true });
-  allowedScreen.addEventListener('change', showArt);
+  const deferArt = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(showArt, { timeout: 1250 });
+    else showArt();
+  };
+  if (document.readyState === 'complete') deferArt();
+  else window.addEventListener('load', deferArt, { once: true });
+  allowedScreen.addEventListener('change', deferArt);
 </script>
