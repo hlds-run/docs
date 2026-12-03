@@ -7,6 +7,14 @@ import {
   maxHudShareLength, newMessage, normalizeHudDraft, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
 } from '../lib/hud-generator.mjs';
 
+const presets = [
+  { label: 'Welcome banner', type: 'hud', text: 'Welcome to the server!\nHave a good game.', centerX: true, y: .18, color: '#b2ecff', hold: 4 },
+  { label: 'Round announcement', type: 'hud', text: 'New round', centerX: true, centerY: true, color: '#ffe6ad', hold: 1.8 },
+  { label: 'Warning', type: 'dhud', text: 'Check the objective', centerX: true, y: .32, color: '#ff9468', effect: 1, hold: 2 },
+  { label: 'Typewriter notice', type: 'hud', text: 'Match starting soon…', x: .04, y: .67, color: '#e1ffbf', effect: 2, hold: 2.5, fadeIn: .036, fx: .15 },
+];
+const presetChoice = ref(-1);
+const overlapPairs = ref([]);
 const props = defineProps({ backdrop: { type: String, required: true } });
 const storageKey = 'hlds-run:hud-generator:v1';
 let nextId = 2;
@@ -61,7 +69,7 @@ const exportPanel = ref(null);
 const elapsed = ref(null);
 const playing = ref(false);
 const playbackRate = ref(1);
-const loopPlayback = ref(false);
+const loopPlayback = ref(true);
 const stageWidth = ref(680);
 const measuredStageHeight = ref(0);
 const visible = ref(false);
@@ -104,16 +112,54 @@ const code = computed(() => generatePawn(messages.value, {
   full: fullPlugin.value, broadcast: broadcast.value,
   selectedId: scope.value === 'selected' ? selected.value ?? -1 : undefined,
 }));
-const warning = computed(() => {
-  const items = messages.value.filter(item => item.text.trim());
-  const hud = items.filter(item => item.type === 'hud');
-  const manual = hud.map(item => item.channel).filter(channel => channel !== -1);
-  const warnings = [];
-  if (new Set(manual).size < manual.length) warnings.push('HUD messages on the same fixed channel replace each other.');
-  if (hud.length > 4) warnings.push('Only four classic HUD channels can be visible together.');
-  if (items.length - hud.length > 8) warnings.push('The game only stacks eight DHUD messages at a time.');
-  return warnings.join(' ');
+const diagnostics = computed(() => {
+  const present = normalizedLayers.value.map((item, index) => ({ item, index })).filter(({ item }) => item.text.trim());
+  const issues = [];
+  const fixed = new Map();
+  for (const { item, index } of present) {
+    const bytes = byteLength(item.text), limit = hudByteLimit(item.type);
+    if (bytes > limit) issues.push(`Message ${index + 1}: ${bytes}/${limit} UTF-8 bytes; export trims the excess.`);
+    if (previewDuration(item) <= 0) issues.push(`Message ${index + 1} has no display time.`);
+    if (item.type === 'hud' && item.channel !== -1) {
+      if (!fixed.has(item.channel)) fixed.set(item.channel, []);
+      fixed.get(item.channel).push(index + 1);
+    }
+  }
+  for (const [channel, numbers] of fixed) {
+    if (numbers.length > 1) issues.push(`Messages ${numbers.join(', ')} share HUD channel ${channel}; later sends replace earlier ones.`);
+  }
+  const classic = present.filter(({ item }) => item.type === 'hud').length;
+  if (classic > 4) issues.push('Only four classic HUD channels can be visible together.');
+  if (present.length - classic > 8) issues.push('The game only stacks eight DHUD messages at a time.');
+  return [...issues, ...overlapPairs.value];
 });
+
+function measureOverlaps() {
+  if (!preview.value || !visible.value || previewOnly.value || elapsed.value !== null) return;
+  const stage = preview.value.getBoundingClientRect();
+  const items = [...preview.value.querySelectorAll('.hud-marker')].map((marker, index) => {
+    const item = normalizedLayers.value[index], box = marker.querySelector('.hud-marker-text');
+    if (!box || !item?.text.trim()) return null;
+    const end = previewDuration(item);
+    const start = item.effect === 2 ? Math.max(0, end - item.hold - item.fadeOut) : 0;
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const lines = [...range.getClientRects()];
+    return { index, start, end, lines };
+  }).filter(Boolean);
+  const hits = [];
+  for (let i = 0; i < items.length; i++) {
+    for (const b of items.slice(i + 1)) {
+      const a = items[i];
+      if (Math.max(a.start, b.start) >= Math.min(a.end, b.end)) continue;
+      if (a.lines.some(r => b.lines.some(s => Math.min(r.right, s.right, stage.right) - Math.max(r.left, s.left, stage.left) > 1
+        && Math.min(r.bottom, s.bottom, stage.bottom) - Math.max(r.top, s.top, stage.top) > 1))) {
+        hits.push(`Messages ${a.index + 1} and ${b.index + 1} may overlap in this preview.`);
+      }
+    }
+  }
+  overlapPairs.value = hits;
+}
 
 function snapshot() {
   return {
@@ -308,6 +354,7 @@ watch([messages, selected, resolution, zoom, showGrid, gridStep, stretch, fullPl
 
 watch(messages, () => { if (!editingTimeline) stop(); }, { deep: true, flush: 'sync' });
 watch(code, updateCodeViewer, { flush: 'post' });
+watch([normalizedLayers, stageFont, stageWidth, visible, previewOnly, () => elapsed.value === null], measureOverlaps, { flush: 'post' });
 onUnmounted(() => {
   window.removeEventListener('hashchange', applyHash);
   document.removeEventListener('fullscreenchange', syncFullscreen);
@@ -327,6 +374,13 @@ function add(type, from) {
   if (from && from.type === 'hud') item.channel = -1;
   messages.value.push(item);
   selected.value = id;
+}
+function addPreset() {
+  const preset = presets[presetChoice.value];
+  if (!preset || messages.value.length >= maxHudLayers) return;
+  const { type } = preset;
+  add(type, normalizeMessage({ ...newMessage(type, 0), ...preset }, 0));
+  presetChoice.value = -1;
 }
 function removeMessage(id) {
   const index = messages.value.findIndex(item => item.id === id);
@@ -360,7 +414,8 @@ function applyConfirmation() {
     applyDraft(defaultHudDraft());
     clearScreenshot();
     playbackRate.value = 1;
-    loopPlayback.value = false;
+    loopPlayback.value = true;
+    presetChoice.value = -1;
     previewFit.value = 'fit';
     previewScope.value = 'selected';
     manualLink.value = '';
@@ -685,6 +740,15 @@ function download() {
               <button type="button" class="hud-reset" :disabled="!visible" @click="requestConfirmation({kind:'reset'}, $event)">Reset</button>
             </div>
           </div>
+          <div class="hud-presets">
+            <label>Quick preset
+              <select v-model.number="presetChoice" :disabled="!visible || messages.length >= maxHudLayers">
+                <option :value="-1">Choose a preset</option>
+                <option v-for="(preset, index) in presets" :key="preset.label" :value="index">{{ preset.label }} · {{ preset.type.toUpperCase() }}</option>
+              </select>
+            </label>
+            <button type="button" :disabled="!visible || presetChoice < 0 || messages.length >= maxHudLayers" @click="addPreset">Add preset</button>
+          </div>
           <ol v-if="messages.length" class="hud-layers" aria-label="Message layers">
             <li v-for="(item, index) in messages" :key="item.id">
               <button type="button" class="hud-layer-select" :aria-pressed="item.id === selected" @click="selected = item.id">
@@ -727,13 +791,17 @@ function download() {
         <HudTimeline v-show="!previewOnly" :playhead="elapsed ?? 0" :project-duration="projectDuration"
           :phases="current" @seek="scrubTimeline" @change-phase="changeTimeline">
           <div class="hud-timeline-transport" role="group" aria-label="Timeline playback">
-            <button type="button" class="hud-primary hud-replay" :disabled="!visible || !projectDuration" @click="play">
+            <button type="button" class="hud-primary hud-icon-button" :aria-label="playing ? 'Pause effects' : 'Play effects'" :title="playing ? 'Pause effects' : 'Play effects'" :disabled="!visible || !projectDuration" @click="play">
               <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
                 <path :d="playing ? 'M4 3h3v10H4zm5 0h3v10H9z' : 'M3 2l11 6-11 6z'" />
-              </svg> {{ playing ? 'Pause' : 'Play effects' }}
+              </svg>
             </button>
-            <label>Playback speed
-              <select v-model.number="playbackRate"><option :value=".25">0.25×</option><option :value=".5">0.5×</option><option :value="1">1×</option></select>
+            <label class="hud-playback-speed">
+              <output aria-hidden="true">{{ playbackRate }}×</output>
+              <input aria-label="Playback speed" type="range" min="0" max="2" step="1"
+                :value="playbackRate === 1 ? 2 : playbackRate === .5 ? 1 : 0"
+                :aria-valuetext="playbackRate + '×'"
+                @input="playbackRate = [.25, .5, 1][Number($event.currentTarget.value)] ?? 1" />
             </label>
             <label class="hud-check"><input v-model="loopPlayback" type="checkbox" /> Loop</label>
             <button v-if="elapsed !== null" type="button" @click="stop">Edit layout</button>
@@ -775,7 +843,12 @@ function download() {
             </div>
           </div>
           <p class="hud-layer-limit">In game: four HUD channels or eight stacked DHUD messages. You can arrange more layers here.</p>
-          <p v-if="warning" class="hud-callout">{{ warning }}</p>
+        </details>
+        <details v-show="!previewOnly" class="hud-diagnostics" :open="diagnostics.length ? true : undefined">
+          <summary>Project checks <span class="hud-count">{{ diagnostics.length }}</span></summary>
+          <ul v-if="diagnostics.length"><li v-for="issue in diagnostics" :key="issue">{{ issue }}</li></ul>
+          <p v-else>No channel, text or preview overlap warnings.</p>
+          <p>Overlap checks use browser text bounds and assume the messages start together. They are advisory, not a GoldSrc render check.</p>
         </details>
         <div v-show="!previewOnly" class="hud-preview-foot">
           <p>Drag a message or focus it and use the arrow keys. Grid &amp; snap aligns positions to the chosen step. This is a layout preview, not a pixel match for the game client.</p>
@@ -845,6 +918,12 @@ function download() {
 
 <style scoped>
 .hud-tool { --border: var(--sl-color-gray-5); --surface: var(--sl-color-bg-nav); --editor-ink: var(--sl-color-white); display: grid; gap: 1.2rem; }
+.hud-presets { display:flex; flex-wrap:wrap; align-items:end; gap:.45rem; }
+.hud-presets label { min-width:0; }
+.hud-diagnostics { padding:.55rem .8rem; border-block-start:1px solid var(--border); font-size:.8rem; }
+.hud-diagnostics summary { cursor:pointer; }
+.hud-diagnostics p,.hud-diagnostics ul { margin:.35rem 0 0; }
+.hud-diagnostics ul { padding-inline-start:1.15rem; }
 .hud-tool button.hud-icon-button { display: inline-grid; place-items: center; padding-inline: .45rem; }
 .hud-icon-button svg { width: .95rem; height: .95rem; }
 .hud-tool:is(:fullscreen,.hud-expanded) { width:100%; height:100%; padding:clamp(.65rem,2vw,1.4rem); background:var(--sl-color-bg);
@@ -878,8 +957,10 @@ function download() {
 .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file) { cursor: pointer; min-block-size: 2.15rem; padding: .33rem .56rem; font-size: .82rem; font-weight: 600; }
 .hud-tool :is(button, input, select, textarea, .hud-file):focus-visible, .hud-scroll:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
 .hud-tool button:disabled, .hud-tool input:disabled { opacity: .48; cursor: default; }
-.hud-timeline-transport { display:flex; flex-wrap:wrap; align-items:end; gap:.3rem .6rem; }
-.hud-replay { display: inline-flex; align-items: center; gap: .3rem; }
+.hud-timeline-transport { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
+.hud-tool .hud-playback-speed { display:flex; align-items:center; gap:.3rem; font-variant-numeric:tabular-nums; }
+.hud-playback-speed output { min-width:2.5rem; }
+.hud-tool .hud-playback-speed input { width:4.5rem; margin:0; accent-color:var(--sl-color-text-accent); padding:0; background:transparent; }
 .hud-tool button.hud-primary { background: var(--sl-color-accent-low); border-color: var(--sl-color-accent); color: var(--sl-color-accent-high); }
 .hud-tool button:not(.hud-marker,.hud-time-key):not(:disabled):hover, .hud-file:hover { border-color: var(--sl-color-text-accent); }
 .hud-toolbar { display: flex; flex-wrap: wrap; gap: .45rem .8rem; align-items: end; padding: .65rem 1rem; border-block: 1px solid var(--border); }
