@@ -303,6 +303,9 @@ function replaceLocal() {
     ? 'Shared setup saved as your local draft.'
     : 'Using this setup in the current tab. The browser could not save it.';
 }
+function reportAnalyticsGoal(goal) {
+  window.dispatchEvent(new CustomEvent('hlds:analytics-goal', { detail: goal }));
+}
 async function shareSetup() {
   let link;
   try {
@@ -317,6 +320,7 @@ async function shareSetup() {
     await navigator.clipboard.writeText(link);
     shareLink.value = link;
     shareStatus.value = 'Setup link copied.';
+    reportAnalyticsGoal('hud_share_setup');
   } catch {
     shareLink.value = link;
     shareStatus.value = 'Copy the selected link to share this setup.';
@@ -770,6 +774,7 @@ async function copyCode() {
   try {
     await navigator.clipboard.writeText(code.value);
     status.value = 'Pawn code copied.';
+    reportAnalyticsGoal('hud_copy_pawn');
   } catch {
     selectGeneratedCode();
     status.value = 'Code selected. Press Ctrl+C or ⌘C to copy.';
@@ -782,6 +787,7 @@ function download() {
   link.download = fullPlugin.value ? 'hud-preview.sma' : 'hud-snippet.txt';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  reportAnalyticsGoal('hud_download_pawn');
 }
 </script>
 
