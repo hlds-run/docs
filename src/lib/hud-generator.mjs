@@ -32,7 +32,7 @@ export function newMessage(type, id, index = 0) {
     id, type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
     color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
     x: .15, y: Math.min(.25 + index * .085, .85), centerX: true, centerY: false,
-    effect: 0, fx: .25, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
+    effect: 0, fx: .25, delay: 0, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
   };
 }
 
@@ -54,6 +54,8 @@ export function limitText(value, type) {
   return result;
 }
 
+export const normalizeHudDelay = value => Math.round(bounded(value, 0, 120) * 1000) / 1000;
+
 export function normalizeMessage(input, id) {
   const type = input?.type === 'dhud' ? 'dhud' : 'hud';
   const base = newMessage(type, id);
@@ -66,6 +68,7 @@ export function normalizeMessage(input, id) {
     centerY: typeof input?.centerY === 'boolean' ? input.centerY : base.centerY,
     color: hex('color'), effectColor: hex('effectColor'),
     effect: Math.round(number('effect', 0, 2)), fx: number('fx', 0, 120),
+    delay: normalizeHudDelay(input?.delay),
     hold: number('hold', 0, 120), fadeIn: number('fadeIn', 0, 120), fadeOut: number('fadeOut', 0, 120),
     channel: [-1, 1, 2, 3, 4].includes(Number(input?.channel)) ? Number(input.channel) : -1,
     alpha1: Math.round(number('alpha1', 0, 255)), alpha2: Math.round(number('alpha2', 0, 255)),
@@ -123,12 +126,13 @@ const extraWireResolutions = ['640x480', '800x600', '1152x864', '1280x720', '128
 const wireZoom = [1, 1.5, 2];
 const wireGrid = [.01, .025, .05, .1];
 const wireChannels = [-1, 1, 2, 3, 4];
+const wireDelayFlag = 131072;
 function v2Layer(type) {
   return {
     type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
     color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
     x: .15, y: .25, centerX: true, centerY: false, effect: 0,
-    fx: .25, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
+    fx: .25, delay: 0, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
   };
 }
 
@@ -165,7 +169,7 @@ export function createHudShareFragment(input) {
   pushUnsigned(bytes, draft.messages.length | (Math.max(0, draft.selectedIndex) << 5));
   for (const layer of draft.messages) {
     const defaults = v2Layer(layer.type);
-    let mask = (layer.type === 'dhud' ? 1 : 0) | (layer.sync ? 65536 : 0);
+    let mask = (layer.type === 'dhud' ? 1 : 0) | (layer.sync ? 65536 : 0) | (layer.delay ? wireDelayFlag : 0);
     for (const [index, key] of wireFields.entries()) if (layer[key] !== defaults[key]) mask |= 2 << index;
     pushUnsigned(bytes, mask);
     for (const [index, key] of wireFields.entries()) {
@@ -183,6 +187,7 @@ export function createHudShareFragment(input) {
       else if (key === 'channel') bytes.push(wireChannels.indexOf(value));
       else if (key !== 'centerX' && key !== 'centerY') pushDecimal(bytes, value, key === 'x' || key === 'y' ? 1000 : 100);
     }
+    if (mask & wireDelayFlag) pushUnsigned(bytes, Math.round(layer.delay * 1000));
     if (bytes.length > Math.floor(maxHudShareLength * 3 / 4)) throw new RangeError('HUD share link is too long');
   }
   const base64 = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
@@ -234,7 +239,7 @@ function readV2Draft(bytes) {
   if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
   const messages = [];
   for (let layerIndex = 0; layerIndex < count; layerIndex++) {
-    const mask = unsigned(131071);
+    const mask = unsigned(2 * wireDelayFlag - 1);
     if ((mask & 65537) === 65537) fail();
     const layer = v2Layer(mask & 1 ? 'dhud' : 'hud');
     if (mask & 65536) layer.sync = true;
@@ -257,6 +262,11 @@ function readV2Draft(bytes) {
         layer[key] = wireChannels[byte()];
         if (layer[key] == null) fail();
       } else layer[key] = key === 'x' || key === 'y' ? decimal(1000, 1) : decimal(100, 120);
+    }
+    if (mask & wireDelayFlag) {
+      const ms = unsigned(120000);
+      if (!ms) fail();
+      layer.delay = ms / 1000;
     }
     messages.push(layer);
   }
@@ -300,16 +310,20 @@ export function pawnText(text, type) {
 }
 
 export const hudDeliveryBoundary = '    // HUD Studio: message calls\n';
+export const hudTimedBoundary = '    // HUD Studio: timed message\n';
+const indentPawn = body => body.split('\n').map(line => line && '    ' + line).join('\n');
 
 export function generatePawn(messages, { full = false, broadcast = false, selectedId, trigger: rawTrigger, interval } = {}) {
   const entries = messages.filter(message => selectedId == null || selectedId === message.id)
     .map(message => normalizeMessage(message, message.id))
     .filter(message => limitText(message.text, message.type).trim());
+  const timed = entries.some(({ delay }) => delay > 0);
+  full ||= timed;
   const trigger = full ? normalizeHudTrigger(rawTrigger) : 'command';
   const sendAll = trigger === 'round' || trigger === 'interval' || (trigger === 'command' && broadcast);
   const target = sendAll ? '0' : 'id';
   const syncIds = entries.flatMap((message, index) => full && message.sync ? [index + 1] : []);
-  const body = entries.map((message, index) => {
+  const pairs = entries.map((message, index) => {
     const { type, color, effectColor, x, y, centerX, centerY, effect, fx, hold, fadeIn, fadeOut, channel, alpha1, alpha2, text } = message;
     const args = [...rgb(color), float(centerX ? -1 : x), float(centerY ? -1 : y), effect,
       float(fx), float(hold), float(fadeIn), float(fadeOut)];
@@ -319,10 +333,11 @@ export function generatePawn(messages, { full = false, broadcast = false, select
     }
     const show = full && message.sync ? `ShowSyncHudMsg(${target}, g_HudSync${index + 1}` : `show_${type}message(${target}`;
     return `set_${type}message(${args.join(', ')});\n${show}, "%s", "${pawnText(text, type)}");`;
-  }).join('\n\n');
+  });
+  const body = pairs.join('\n\n');
   if (!body) return '';
   if (!full) return body + '\n';
-  if (trigger !== 'command' || syncIds.length) {
+  if (timed || trigger !== 'command' || syncIds.length) {
     const declarations = syncIds.map(index => `new g_HudSync${index};\n`).join('');
     const init = syncIds.map(index => `    g_HudSync${index} = CreateHudSyncObj();\n`).join('');
     const registration = {
@@ -335,6 +350,47 @@ export function generatePawn(messages, { full = false, broadcast = false, select
       command: `CommandHudPreview(${sendAll ? '' : 'id'})`, join: 'client_putinserver(id)',
       round: 'RoundStarted()', interval: 'RepeatHudMessage()',
     }[trigger];
+    if (timed) {
+      const send = [];
+      if (!sendAll) send.push('    new player[1];', '    player[0] = get_user_userid(id);');
+      if (entries.some(({ delay }) => delay > 0 && delay < .1)) {
+        send.push('    // AMX Mod X clamps nonzero set_task_ex delays below 0.1 seconds to 0.1.');
+      }
+      // Schedule in timeline order; entries retain source order when delays tie.
+      const schedule = entries.map(({ delay }, index) => ({ delay, index })).sort((a, b) => a.delay - b.delay);
+      for (const { delay, index } of schedule) {
+        const name = `HudLayer${index + 1}`;
+        if (!delay) send.push(`    ${name}(${sendAll ? '' : 'id'});`);
+        else send.push(`    set_task_ex(${float(delay)}, "${name}"${sendAll ? '' : ', 0, player, sizeof player'});`);
+      }
+      const helpers = entries.map(({ delay }, index) => {
+        const name = `HudLayer${index + 1}`;
+        const format = delay
+          ? `public ${name}(${sendAll ? '' : 'const player[]'})`
+          : `stock ${name}(${sendAll ? '' : 'id'})`;
+        const resolve = delay && !sendAll
+          ? '    new id = find_player_ex(FindPlayer_MatchUserId, player[0]);\n    if (!id || !is_user_connected(id))\n    {\n        return;\n    }\n\n'
+          : '';
+        return `${format}\n{\n${resolve}${hudTimedBoundary}${indentPawn(pairs[index])}\n${hudTimedBoundary}}\n`;
+      }).join('\n');
+      return `#include <amxmodx>
+#include <amxmisc>
+
+public stock const PluginName[] = "HUD Preview";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+
+${declarations ? declarations + '\n' : ''}public plugin_init()
+{
+${trigger === 'interval' ? `    set_task_ex(${float(normalizeHudInterval(interval))}, "RepeatHudMessage", .flags = SetTask_Repeat);\n` : registration}${init}}
+
+public ${callback}
+{
+${send.join('\n')}
+${trigger === 'command' ? '    return PLUGIN_HANDLED;\n' : ''}}
+
+${helpers}`;
+    }
     return `#include <amxmodx>
 
 public stock const PluginName[] = "HUD Preview";
@@ -347,7 +403,7 @@ ${registration}${init}}
 
 public ${callback}
 {
-${hudDeliveryBoundary}${body.split('\n').map(line => line && '    ' + line).join('\n')}
+${hudDeliveryBoundary}${indentPawn(body)}
 ${hudDeliveryBoundary}${trigger === 'command' ? '    return PLUGIN_HANDLED;\n' : ''}}
 `;
   }
@@ -364,7 +420,7 @@ public plugin_init()
 
 public CommandHudPreview(${broadcast ? '' : 'id'})
 {
-${body.split('\n').map(line => line && '    ' + line).join('\n')}
+${indentPawn(body)}
     return PLUGIN_HANDLED;
 }
 `;
@@ -381,24 +437,50 @@ export function previewDuration(message) {
   return message.fadeIn * steps + message.hold + message.fadeOut;
 }
 
+/** Absolute endpoint on the shared preview timeline. */
+export function previewEnd(message) {
+  return normalizeHudDelay(message.delay) + previewDuration(message);
+}
+
+/** Classify temporal intersection; callers check geometry separately. */
+export function hudOverlapKind(a, b) {
+  function window(layer) {
+    const message = normalizeMessage(layer, layer.id);
+    const text = limitText(message.text, message.type);
+    if (!text.trim()) return null;
+    const { delay, effect, fadeIn, hold, fadeOut } = message;
+    const holdStart = delay + fadeIn * (effect === 2 ? Array.from(text).length : 1);
+    const holdEnd = holdStart + hold;
+    return {
+      start: delay + (effect === 2 ? fadeIn : 0),
+      end: holdEnd + fadeOut,
+      holdStart, holdEnd,
+    };
+  }
+  const left = window(a), right = window(b);
+  const overlaps = (aStart, aEnd, bStart, bEnd) => Math.min(aEnd, bEnd) - Math.max(aStart, bStart) > 1e-8;
+  if (!left || !right || !overlaps(left.start, left.end, right.start, right.end)) return null;
+  return overlaps(left.holdStart, left.holdEnd, right.holdStart, right.holdEnd) ? 'hold' : 'transition';
+}
+
 /** Timing controls from the Valve/GoldSrc message renderer. Only the classic
  * typewriter has a separately timed color transition, measured per glyph. */
 export function hudTimelinePhases(layer) {
   if (!layer) return [];
   const message = normalizeMessage(layer, layer.id);
-  const { type, effect, text, fadeIn, hold, fadeOut, fx } = message;
+  const { type, effect, text, delay, fadeIn, hold, fadeOut, fx } = message;
   const typewriter = effect === 2;
   const glyphs = Array.from(limitText(text, type)).length;
   const multiplier = typewriter ? glyphs : 1;
-  const entry = fadeIn * multiplier, fade = entry + hold, end = fade + fadeOut;
+  const entry = delay + fadeIn * multiplier, fade = entry + hold, end = fade + fadeOut;
   const phases = [
-    { key: 'fadeIn', name: typewriter ? 'Reveal ends' : 'Fade in ends', icon: typewriter ? 'type' : 'sunrise', start: 0, end: entry, multiplier },
+    { key: 'fadeIn', name: typewriter ? 'Reveal ends' : 'Fade in ends', icon: typewriter ? 'type' : 'sunrise', start: delay, end: entry, multiplier },
     { key: 'hold', name: 'Fade out starts', icon: 'sunset', start: entry, end: fade, multiplier: 1 },
     { key: 'fadeOut', name: 'Message ends', icon: 'stop', start: fade, end, multiplier: 1 },
   ];
   if (typewriter && type === 'hud' && glyphs) {
     phases.push({ key: 'fx', name: 'First letter blend ends', icon: 'blend',
-      start: fadeIn, end: fadeIn + fx, multiplier: 1, visibleEnd: fade });
+      start: delay + fadeIn, end: delay + fadeIn + fx, multiplier: 1, visibleEnd: fade });
   }
   return phases;
 }
@@ -407,9 +489,11 @@ export function previewFrame(message, elapsed) {
   const { type, text, effect, fadeIn, hold, fadeOut } = message;
   const chars = Array.from(limitText(text, type));
   if (elapsed == null) return { text: chars.join(''), opacity: 1 };
+  elapsed -= normalizeHudDelay(message.delay);
+  if (elapsed < 0) return { text: chars.join(''), opacity: 0 };
   const entry = effect === 2 ? fadeIn * chars.length : fadeIn;
   const end = entry + hold + fadeOut;
-  if (elapsed >= end) return { text: chars.join(''), opacity: 0 };
+  if (elapsed + 1e-9 >= end) return { text: chars.join(''), opacity: 0 };
   const endFade = fadeOut > 0 ? bounded((end - elapsed) / fadeOut, 0, 1) : 1;
   const startFade = effect !== 2 && fadeIn > 0 ? bounded(elapsed / fadeIn, 0, 1) : 1;
   return {
@@ -434,16 +518,18 @@ function mix(from, to, ratio) {
 export function hudPreviewParts(message, elapsed) {
   const { text, visible, flicker } = message.frame;
   const { type, effect, color, effectColor, fadeIn, hold, fx } = message;
+  const local = elapsed == null ? null : elapsed - normalizeHudDelay(message.delay);
+  if (local != null && local < 0) return { visible: [], hidden: text };
   if (visible === undefined) {
     return { visible: [{ text, color: type === 'hud' && flicker ? effectColor : color }], hidden: '' };
   }
   const glyphs = Array.from(text);
   const primary = rgb(color);
   const secondary = rgb(effectColor);
-  const fading = elapsed > fadeIn * glyphs.length + hold;
+  const fading = local > fadeIn * glyphs.length + hold;
   const parts = [];
   for (let i = 0; i < visible; i++) {
-    const age = Math.max(0, elapsed - fadeIn * (i + 1));
+    const age = Math.max(0, local - fadeIn * (i + 1));
     const tint = type === 'hud' && effect === 2 && fx > 0 && age < fx && !fading
       ? mix(secondary, primary, age / fx) : color;
     const tail = parts.at(-1);
