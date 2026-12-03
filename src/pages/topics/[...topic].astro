@@ -1,7 +1,6 @@
 ---
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
-import { AnchorHeading } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { collectTopics, topicSections, topicUrl } from '../../lib/article-topics.mjs';
 
@@ -10,11 +9,11 @@ export async function getStaticPaths() {
   const topics = collectTopics(entries).map(({ slug, label, entries }) => ({
     slug,
     label,
-    entries: [...entries] as CollectionEntry<'docs'>[],
+    entries: [...entries].map(({ id, data: { title } }) => ({ id, title })),
   }));
   return [
-    { params: { topic: undefined }, props: { topics } },
-    ...topics.map((topic) => ({ params: { topic: topic.slug }, props: { topic } })),
+    { params: { topic: undefined }, props: { topics, topic: undefined } },
+    ...topics.map((topic) => ({ params: { topic: topic.slug }, props: { topic, topics: undefined } })),
   ];
 }
 
@@ -26,7 +25,7 @@ const description = topic ? `Tutorials, guides, concepts, and blog posts tagged 
 const groups = topic ? Object.entries(topicSections).map(([section, title]) => ({
   section, title,
   entries: topic.entries.filter(({ id }) => id.split('/')[0] === section)
-    .sort((a, b) => a.data.title.localeCompare(b.data.title, 'en')),
+    .sort((a, b) => a.title.localeCompare(b.title, 'en')),
 })).filter(({ entries }) => entries.length) : [];
 const articleUrl = (id: string) => `${base.replace(/\/$/, '')}/${id.split('/').map(encodeURIComponent).join('/')}/`;
 ---
@@ -37,8 +36,8 @@ const articleUrl = (id: string) => `${base.replace(/\/$/, '')}/${id.split('/').m
       <p><a href={topicUrl(base)}>← All topics</a></p>
       {groups.map(({ section, title, entries }) => (
         <section>
-          <AnchorHeading level={2} id={section}>{title}</AnchorHeading>
-          <ul>{entries.map(({ id, data }) => <li><a href={articleUrl(id)}>{data.title}</a></li>)}</ul>
+          <h2 id={section}>{title}</h2>
+          <ul>{entries.map(({ id, title }) => <li><a href={articleUrl(id)}>{title}</a></li>)}</ul>
         </section>
       ))}
     </>
