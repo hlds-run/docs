@@ -32,6 +32,11 @@ const stack = [
 <div class="docs-landing not-content">
   <div class="border-spotlight" data-border-spotlight aria-hidden="true" hidden></div>
   <section class="atlas-hero" aria-labelledby="_top">
+    <picture class="hero-gameplay" aria-hidden="true">
+      <source media="(min-width: 62rem)" type="image/webp" srcset={href('goldsrc-hero.webp')} />
+      <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        alt="" width="1536" height="544" loading="lazy" decoding="async" fetchpriority="low" />
+    </picture>
     <div class="hero-spotlight" aria-hidden="true"></div>
     <div class="hero-copy">
       <p class="eyebrow"><span aria-hidden="true"></span> HLDS.run Docs <span class="divider" aria-hidden="true">/</span> COMMUNITY DOCUMENTATION</p>
@@ -61,7 +66,7 @@ const stack = [
           <span aria-hidden="true">&gt;</span>
           <div class="console-message" data-console aria-live="polite" aria-atomic="true">
             <code data-result>{greeting}</code>
-            <span class="console-build" data-build hidden>Simulating compilation…</span>
+            <span class="console-build" data-build hidden>Compiling hello.sma…</span>
           </div>
         </div>
         <label data-controls hidden>Try a different message
@@ -385,6 +390,19 @@ const stack = [
     mask-image: radial-gradient(ellipse at 70% 20%, #0009, transparent 76%);
     pointer-events: none;
   }
+  .hero-gameplay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    opacity: .31;
+    mask-image: radial-gradient(ellipse at 42% 52%, transparent 32%, #0007 60%, #000 100%);
+  }
+  :global([data-theme="light"]) .hero-gameplay { opacity: .24; }
+  .hero-gameplay img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  @media (min-width: 62rem) { .hero-gameplay { display: block; } }
+  @media print, (forced-colors: active) { .hero-gameplay { display: none; } }
   .hero-spotlight {
     position: absolute;
     inset: 0;
