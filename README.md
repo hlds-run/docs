@@ -48,5 +48,5 @@ Run `npm run build` to check the production build.
 
 - [Project roadmap](https://github.com/hlds-run/docs/issues/3) — check progress and pick a task.
 - [SDK snapshots](sdk/README.md) — source selection, adding and updating releases, and mirror recovery.
-- [Contributing guide](CONTRIBUTING.md) — development commands and contribution conventions.
+- [Contributing guide](src/content/docs/contributing.md) — development commands and contribution conventions.
 - [Agent instructions](AGENTS.md) — repository workflow and Astro documentation links.
