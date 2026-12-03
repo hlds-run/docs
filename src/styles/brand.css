@@ -397,3 +397,12 @@
   color: var(--sl-color-text-accent);
   background: var(--sl-color-accent-low);
 }
+
+.sl-blog-preview .blog-read-more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-weight: 600;
+  color: var(--sl-color-text-accent);
+  text-underline-offset: 0.18em;
+}

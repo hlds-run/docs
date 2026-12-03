@@ -241,10 +241,12 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
     const current = version;
     const url = new URL(link.href);
     const local = isLocalPage(url);
+    const authorName = text(link.querySelector('.sl-blog-author-name'));
+    const authorRole = text(link.querySelector('.sl-blog-author-title'));
     const fallback = {
-      title: link.getAttribute('aria-label') || text(link) || link.querySelector('img')?.alt || url.hostname,
+      title: link.getAttribute('aria-label') || authorName || text(link) || link.querySelector('img')?.alt || url.hostname,
       detail: link.dataset.linkPreviewDetail || (local ? 'Documentation' : url.hostname),
-      summary: elementTitle(link),
+      summary: authorRole || elementTitle(link),
     };
     active = link;
     const previous = link.getAttribute('aria-describedby');
