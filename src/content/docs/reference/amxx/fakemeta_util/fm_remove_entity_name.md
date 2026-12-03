@@ -31,7 +31,7 @@ stock fm_remove_entity_name(const classname[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 318](../../../../source/amxx/fakemeta_util/#L318)
+stock · [fakemeta_util.inc line 318](../../../../source/amxx/fakemeta_util/#L318) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L318)
 
 ## Parameters
 

@@ -31,7 +31,7 @@ stock Float:xs_cos(Float:pa,Float:pb)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 316](../../../../source/amxx/xs/#L316)
+stock · [xs.inc line 316](../../../../source/amxx/xs/#L316) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L316)
 
 ## Parameters
 

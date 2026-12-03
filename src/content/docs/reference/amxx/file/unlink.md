@@ -32,7 +32,7 @@ native unlink(const filename[], bool:use_valve_fs = false, const valve_path_id[]
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [file.inc line 503](../../../../source/amxx/file/#L503)
+native · [file.inc line 503](../../../../source/amxx/file/#L503) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/file.inc#L503)
 
 ## Parameters
 

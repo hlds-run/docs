@@ -31,6 +31,6 @@ virtual ~IMessage() = default;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [IMessageManager.h line 83](../../../../source/rehlds/IMessageManager/#L83)
+function · [IMessageManager.h line 83](../../../../source/rehlds/IMessageManager/#L83) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/IMessageManager.h#L83)
 
 [API reference overview](../../../)

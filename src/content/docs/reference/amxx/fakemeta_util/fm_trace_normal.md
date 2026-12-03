@@ -31,7 +31,7 @@ stock fm_trace_normal(ignoreent, const Float:start[3], const Float:end[3], Float
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 173](../../../../source/amxx/fakemeta_util/#L173)
+stock · [fakemeta_util.inc line 173](../../../../source/amxx/fakemeta_util/#L173) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L173)
 
 ## Parameters
 

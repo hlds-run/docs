@@ -31,6 +31,6 @@ virtual void callOriginal(t_args... args) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [hookchains.h line 48](../../../../source/rehlds/hookchains/#L48)
+function · [hookchains.h line 48](../../../../source/rehlds/hookchains/#L48) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/hookchains.h#L48)
 
 [API reference overview](../../../)

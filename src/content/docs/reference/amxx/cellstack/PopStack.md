@@ -32,7 +32,7 @@ stock PopStack(Stack:handle)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [cellstack.inc line 149](../../../../source/amxx/cellstack/#L149)
+stock · [cellstack.inc line 149](../../../../source/amxx/cellstack/#L149) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellstack.inc#L149)
 
 ## Parameters
 

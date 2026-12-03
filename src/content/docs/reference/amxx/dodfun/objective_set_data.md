@@ -32,7 +32,7 @@ native objective_set_data( index, CP_VALUE:key , iValue=-1, const szValue[]="" )
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodfun.inc line 134](../../../../source/amxx/dodfun/#L134)
+native · [dodfun.inc line 134](../../../../source/amxx/dodfun/#L134) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L134)
 
 ## Parameters
 

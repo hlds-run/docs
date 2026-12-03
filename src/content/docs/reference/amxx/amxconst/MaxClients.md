@@ -32,6 +32,6 @@ public stock const MaxClients;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [amxconst.inc line 50](../../../../source/amxx/amxconst/#L50)
+constant · [amxconst.inc line 50](../../../../source/amxx/amxconst/#L50) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L50)
 
 [API reference overview](../../../)

@@ -32,7 +32,7 @@ native reset_user_wstats(index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsstats.inc line 57](../../../../source/amxx/tsstats/#L57)
+native · [tsstats.inc line 57](../../../../source/amxx/tsstats/#L57) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsstats.inc#L57)
 
 ## Parameters
 

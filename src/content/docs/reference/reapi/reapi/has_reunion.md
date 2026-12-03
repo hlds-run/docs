@@ -32,6 +32,6 @@ native bool:has_reunion();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi.inc line 293](../../../../source/reapi/reapi/#L293)
+native · [reapi.inc line 293](../../../../source/reapi/reapi/#L293) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi.inc#L293)
 
 [API reference overview](../../../)

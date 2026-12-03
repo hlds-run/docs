@@ -31,6 +31,6 @@ virtual ~IRehldsHookchains()
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 269](../../../../source/rehlds/rehlds_api/#L269)
+function · [rehlds_api.h line 269](../../../../source/rehlds/rehlds_api/#L269) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L269)
 
 [API reference overview](../../../)

@@ -32,7 +32,7 @@ native JSON:json_parse(const string[], bool:is_file = false, bool:with_comments 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 69](../../../../source/amxx/json/#L69)
+native · [json.inc line 69](../../../../source/amxx/json/#L69) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L69)
 
 ## Parameters
 

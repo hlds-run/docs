@@ -33,6 +33,6 @@ const HITZONES_DEFAULT = HITZONE_GENERIC | HITZONE_HEAD     | HITZONE_CHEST   | 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [fun.inc line 36](../../../../source/amxx/fun/#L36)
+constant · [fun.inc line 36](../../../../source/amxx/fun/#L36) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L36)
 
 [API reference overview](../../../)

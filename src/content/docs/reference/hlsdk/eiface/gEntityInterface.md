@@ -31,6 +31,6 @@ extern DLL_FUNCTIONS		gEntityInterface;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [eiface.h line 514](../../../../source/hlsdk/eiface/#L514)
+variable · [eiface.h line 514](../../../../source/hlsdk/eiface/#L514) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/eiface.h#L514)
 
 [API reference overview](../../../)

@@ -44,7 +44,7 @@ native regex_replace(Regex:pattern, string[], maxLen, const replace[], flags = R
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [regex.inc line 348](../../../../source/amxx/regex/#L348)
+native · [regex.inc line 348](../../../../source/amxx/regex/#L348) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/regex.inc#L348)
 
 ## Parameters
 

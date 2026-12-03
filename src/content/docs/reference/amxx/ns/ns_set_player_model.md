@@ -32,7 +32,7 @@ native ns_set_player_model(id, const szModel[]="");
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 96](../../../../source/amxx/ns/#L96)
+native · [ns.inc line 96](../../../../source/amxx/ns/#L96) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L96)
 
 ## Parameters
 

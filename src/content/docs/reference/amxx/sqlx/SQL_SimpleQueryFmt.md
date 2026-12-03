@@ -32,7 +32,7 @@ stock SQL_SimpleQueryFmt(Handle:db, error[]="", maxlength=0, &rows=0, const fmt[
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [sqlx.inc line 494](../../../../source/amxx/sqlx/#L494)
+stock · [sqlx.inc line 494](../../../../source/amxx/sqlx/#L494) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sqlx.inc#L494)
 
 ## Parameters
 

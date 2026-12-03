@@ -32,7 +32,7 @@ native Float:geoip_latitude(const ip[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [geoip.inc line 187](../../../../source/amxx/geoip/#L187)
+native · [geoip.inc line 187](../../../../source/amxx/geoip/#L187) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/geoip.inc#L187)
 
 ## Parameters
 

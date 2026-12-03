@@ -32,7 +32,7 @@ native area_get_data( index, CA_VALUE:key, szValue[]="", len=0 );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodfun.inc line 149](../../../../source/amxx/dodfun/#L149)
+native · [dodfun.inc line 149](../../../../source/amxx/dodfun/#L149) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L149)
 
 ## Parameters
 

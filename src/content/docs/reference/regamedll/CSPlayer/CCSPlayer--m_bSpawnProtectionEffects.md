@@ -31,6 +31,6 @@ bool m_bSpawnProtectionEffects;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Member" hidden></span>
 
-member · [CSPlayer.h line 169](../../../../source/regamedll/CSPlayer/#L169)
+member · [CSPlayer.h line 169](../../../../source/regamedll/CSPlayer/#L169) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L169)
 
 [API reference overview](../../../)

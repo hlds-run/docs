@@ -31,7 +31,7 @@ native set_pdata_string(entity, offset, const source[], realloc=2, linux, mac=ce
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 531](../../../../source/amxx/fakemeta/#L531)
+native · [fakemeta.inc line 531](../../../../source/amxx/fakemeta/#L531) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L531)
 
 ## Parameters
 

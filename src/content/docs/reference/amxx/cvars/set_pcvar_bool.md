@@ -32,7 +32,7 @@ native set_pcvar_bool(pcvar, bool:num);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 364](../../../../source/amxx/cvars/#L364)
+native · [cvars.inc line 364](../../../../source/amxx/cvars/#L364) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L364)
 
 ## Parameters
 

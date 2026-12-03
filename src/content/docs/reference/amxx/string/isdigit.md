@@ -32,7 +32,7 @@ native isdigit(ch);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 600](../../../../source/amxx/string/#L600)
+native · [string.inc line 600](../../../../source/amxx/string/#L600) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L600)
 
 ## Parameters
 

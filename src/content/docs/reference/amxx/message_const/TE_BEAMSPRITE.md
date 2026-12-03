@@ -32,7 +32,7 @@ A beam with a sprite at the end
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 409](../../../../source/amxx/message_const/#L409)
+macro · [message_const.inc line 409](../../../../source/amxx/message_const/#L409) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L409)
 
 ## Notes
 

@@ -32,7 +32,7 @@ native bool:TrieIterGetCell(TrieIter:handle, &any:value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [celltrie.inc line 369](../../../../source/amxx/celltrie/#L369)
+native · [celltrie.inc line 369](../../../../source/amxx/celltrie/#L369) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/celltrie.inc#L369)
 
 ## Parameters
 

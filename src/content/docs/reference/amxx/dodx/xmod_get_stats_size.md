@@ -32,6 +32,6 @@ native xmod_get_stats_size();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodx.inc line 129](../../../../source/amxx/dodx/#L129)
+native · [dodx.inc line 129](../../../../source/amxx/dodx/#L129) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L129)
 
 [API reference overview](../../../)

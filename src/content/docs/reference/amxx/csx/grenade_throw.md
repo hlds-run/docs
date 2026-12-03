@@ -32,7 +32,7 @@ forward grenade_throw(index, greindex, wId);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [csx.inc line 85](../../../../source/amxx/csx/#L85)
+forward · [csx.inc line 85](../../../../source/amxx/csx/#L85) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/csx.inc#L85)
 
 ## Parameters
 

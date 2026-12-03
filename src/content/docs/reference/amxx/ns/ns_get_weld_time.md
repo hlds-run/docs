@@ -32,7 +32,7 @@ native Float:ns_get_weld_time(idWeldable);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 634](../../../../source/amxx/ns/#L634)
+native · [ns.inc line 634](../../../../source/amxx/ns/#L634) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L634)
 
 ## Parameters
 

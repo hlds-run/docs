@@ -31,7 +31,7 @@ stock ts_has_slowpause(id)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [tsfun.inc line 92](../../../../source/amxx/tsfun/#L92)
+stock · [tsfun.inc line 92](../../../../source/amxx/tsfun/#L92) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L92)
 
 ## Parameters
 

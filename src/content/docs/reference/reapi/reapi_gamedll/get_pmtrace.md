@@ -32,7 +32,7 @@ native any:get_pmtrace(const tracehandle, const PMTrace:var, any:...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 197](../../../../source/reapi/reapi_gamedll/#L197)
+native · [reapi_gamedll.inc line 197](../../../../source/reapi/reapi_gamedll/#L197) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L197)
 
 ## Parameters
 

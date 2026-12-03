@@ -32,7 +32,7 @@ native entity_count();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 634](../../../../source/amxx/engine/#L634)
+native · [engine.inc line 634](../../../../source/amxx/engine/#L634) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L634)
 
 ## Return value
 

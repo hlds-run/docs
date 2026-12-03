@@ -32,7 +32,7 @@ native WritePackFloat(DataPack:pack, Float:val);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [datapack.inc line 59](../../../../source/amxx/datapack/#L59)
+native · [datapack.inc line 59](../../../../source/amxx/datapack/#L59) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/datapack.inc#L59)
 
 ## Parameters
 

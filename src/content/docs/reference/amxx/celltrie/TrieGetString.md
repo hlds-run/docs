@@ -32,7 +32,7 @@ native bool:TrieGetString(Trie:handle, const key[], output[], outputsize, &size 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [celltrie.inc line 156](../../../../source/amxx/celltrie/#L156)
+native · [celltrie.inc line 156](../../../../source/amxx/celltrie/#L156) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/celltrie.inc#L156)
 
 ## Parameters
 

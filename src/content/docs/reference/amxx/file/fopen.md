@@ -32,7 +32,7 @@ native fopen(const filename[], const mode[], bool:use_valve_fs = false, const va
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [file.inc line 265](../../../../source/amxx/file/#L265)
+native · [file.inc line 265](../../../../source/amxx/file/#L265) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/file.inc#L265)
 
 ## Parameters
 

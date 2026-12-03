@@ -31,6 +31,6 @@ class CCSAutoTrigger: public CCSDelay
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSInterfaces.h line 198](../../../../source/regamedll/CSInterfaces/#L198)
+type · [CSInterfaces.h line 198](../../../../source/regamedll/CSInterfaces/#L198) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSInterfaces.h#L198)
 
 [API reference overview](../../../)

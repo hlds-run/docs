@@ -32,7 +32,7 @@ native bool:json_array_replace_string(JSON:array, index, const string[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 352](../../../../source/amxx/json/#L352)
+native · [json.inc line 352](../../../../source/amxx/json/#L352) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L352)
 
 ## Parameters
 

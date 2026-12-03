@@ -32,7 +32,7 @@ native SetPackPosition(DataPack:pack, DataPackPos:position);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [datapack.inc line 142](../../../../source/amxx/datapack/#L142)
+native · [datapack.inc line 142](../../../../source/amxx/datapack/#L142) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/datapack.inc#L142)
 
 ## Parameters
 

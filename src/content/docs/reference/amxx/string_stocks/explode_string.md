@@ -32,7 +32,7 @@ stock explode_string(const text[], const split[], buffers[][], maxStrings, maxSt
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [string_stocks.inc line 259](../../../../source/amxx/string_stocks/#L259)
+stock · [string_stocks.inc line 259](../../../../source/amxx/string_stocks/#L259) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_stocks.inc#L259)
 
 ## Parameters
 

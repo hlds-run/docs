@@ -32,7 +32,7 @@ native cs_get_hostage_id(index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 90](../../../../source/amxx/cstrike/#L90)
+native · [cstrike.inc line 90](../../../../source/amxx/cstrike/#L90) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L90)
 
 ## Parameters
 

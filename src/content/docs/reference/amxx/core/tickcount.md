@@ -32,7 +32,7 @@ native tickcount(&granularity = 0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [core.inc line 190](../../../../source/amxx/core/#L190)
+native · [core.inc line 190](../../../../source/amxx/core/#L190) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/core.inc#L190)
 
 ## Parameters
 

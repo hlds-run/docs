@@ -31,6 +31,6 @@ typedef void (*FN_RESTOREGLOBALSTATE) ( SAVERESTOREDATA *pSaveData );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 143](../../../../source/metamod/dllapi/#L143)
+type · [dllapi.h line 143](../../../../source/metamod/dllapi/#L143) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L143)
 
 [API reference overview](../../../)

@@ -32,6 +32,6 @@ Grenades flagged with this will be triggered when the owner calls detonateSatche
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [cssdk_const.inc line 448](../../../../source/reapi/cssdk_const/#L448)
+macro · [cssdk_const.inc line 448](../../../../source/reapi/cssdk_const/#L448) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/cssdk_const.inc#L448)
 
 [API reference overview](../../../)

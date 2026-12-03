@@ -32,7 +32,7 @@ Internal AMXX buffer size for string retrieval.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 30](../../../../source/amxx/amxconst/#L30)
+macro · [amxconst.inc line 30](../../../../source/amxx/amxconst/#L30) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L30)
 
 ## Notes
 

@@ -32,7 +32,7 @@ stock get_entity_visibility(entity)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [engine_stocks.inc line 186](../../../../source/amxx/engine_stocks/#L186)
+stock · [engine_stocks.inc line 186](../../../../source/amxx/engine_stocks/#L186) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine_stocks.inc#L186)
 
 ## Parameters
 

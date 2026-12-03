@@ -31,6 +31,6 @@ class CCSMonster: public CCSToggle
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSEntity.h line 154](../../../../source/regamedll/CSEntity/#L154)
+type · [CSEntity.h line 154](../../../../source/regamedll/CSEntity/#L154) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSEntity.h#L154)
 
 [API reference overview](../../../)

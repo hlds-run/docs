@@ -31,7 +31,7 @@ native getClientATKSHOOT 		( Client );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [esf.inc line 60](../../../../source/amxx/esf/#L60)
+native · [esf.inc line 60](../../../../source/amxx/esf/#L60) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/esf.inc#L60)
 
 ## Parameters
 

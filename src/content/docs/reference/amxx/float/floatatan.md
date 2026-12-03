@@ -32,7 +32,7 @@ native Float:floatatan(Float:angle, {anglemode,_}:radix);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [float.inc line 221](../../../../source/amxx/float/#L221)
+native · [float.inc line 221](../../../../source/amxx/float/#L221) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/float.inc#L221)
 
 ## Parameters
 

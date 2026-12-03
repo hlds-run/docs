@@ -31,7 +31,7 @@ virtual void SetPlayerModel(bool bHasC4);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [CSPlayer.h line 84](../../../../source/regamedll/CSPlayer/#L84)
+function · [CSPlayer.h line 84](../../../../source/regamedll/CSPlayer/#L84) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L84)
 
 ## Parameters
 

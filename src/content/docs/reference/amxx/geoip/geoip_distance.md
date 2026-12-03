@@ -31,7 +31,7 @@ native Float:geoip_distance(Float:lat1, Float:lon1, Float:lat2, Float:lon2, syst
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [geoip.inc line 218](../../../../source/amxx/geoip/#L218)
+native · [geoip.inc line 218](../../../../source/amxx/geoip/#L218) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/geoip.inc#L218)
 
 ## Parameters
 

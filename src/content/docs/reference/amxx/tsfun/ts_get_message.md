@@ -31,7 +31,7 @@ native ts_get_message(id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsfun.inc line 127](../../../../source/amxx/tsfun/#L127)
+native · [tsfun.inc line 127](../../../../source/amxx/tsfun/#L127) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L127)
 
 ## Parameters
 

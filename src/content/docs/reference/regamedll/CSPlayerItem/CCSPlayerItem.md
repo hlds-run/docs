@@ -31,6 +31,6 @@ class CCSPlayerItem: public CCSAnimating
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSPlayerItem.h line 32](../../../../source/regamedll/CSPlayerItem/#L32)
+type · [CSPlayerItem.h line 32](../../../../source/regamedll/CSPlayerItem/#L32) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerItem.h#L32)
 
 [API reference overview](../../../)

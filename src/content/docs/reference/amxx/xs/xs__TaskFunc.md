@@ -31,6 +31,6 @@ stock xs__TaskFunc[48];
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [xs.inc line 1405](../../../../source/amxx/xs/#L1405)
+variable · [xs.inc line 1405](../../../../source/amxx/xs/#L1405) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1405)
 
 [API reference overview](../../../)

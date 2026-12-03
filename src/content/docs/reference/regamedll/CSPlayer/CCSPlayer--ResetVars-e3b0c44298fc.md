@@ -31,6 +31,6 @@ void ResetVars();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [CSPlayer.h line 126](../../../../source/regamedll/CSPlayer/#L126)
+function · [CSPlayer.h line 126](../../../../source/regamedll/CSPlayer/#L126) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L126)
 
 [API reference overview](../../../)

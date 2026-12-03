@@ -31,6 +31,6 @@ const UTF8C_CASE_MAPPED = (UTF8C_LETTER_UPPERCASE | UTF8C_LETTER_LOWERCASE | UTF
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 89](../../../../source/amxx/string_const/#L89)
+constant · [string_const.inc line 89](../../../../source/amxx/string_const/#L89) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L89)
 
 [API reference overview](../../../)

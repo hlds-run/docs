@@ -32,7 +32,7 @@ native bool:cs_get_translated_item_alias(const alias[], itemname[], maxlength);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 1113](../../../../source/amxx/cstrike/#L1113)
+native · [cstrike.inc line 1113](../../../../source/amxx/cstrike/#L1113) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L1113)
 
 ## Parameters
 

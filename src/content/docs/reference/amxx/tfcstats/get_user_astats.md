@@ -32,7 +32,7 @@ native get_user_astats(index,wpnindex,stats[STATSX_MAX_STATS],bodyhits[MAX_BODYH
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tfcstats.inc line 51](../../../../source/amxx/tfcstats/#L51)
+native · [tfcstats.inc line 51](../../../../source/amxx/tfcstats/#L51) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tfcstats.inc#L51)
 
 ## Parameters
 

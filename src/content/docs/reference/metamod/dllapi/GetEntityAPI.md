@@ -31,7 +31,7 @@ C_DLLEXPORT int GetEntityAPI( DLL_FUNCTIONS *pFunctionTable, int interfaceVersio
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [dllapi.h line 50](../../../../source/metamod/dllapi/#L50)
+function · [dllapi.h line 50](../../../../source/metamod/dllapi/#L50) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L50)
 
 ## Parameters
 

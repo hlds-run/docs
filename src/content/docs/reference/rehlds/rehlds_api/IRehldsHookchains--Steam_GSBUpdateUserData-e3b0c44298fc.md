@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_Steam_GSBUpdateUserData* Steam_GSBUpdateUserData() =
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 303](../../../../source/rehlds/rehlds_api/#L303)
+function · [rehlds_api.h line 303](../../../../source/rehlds/rehlds_api/#L303) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L303)
 
 [API reference overview](../../../)

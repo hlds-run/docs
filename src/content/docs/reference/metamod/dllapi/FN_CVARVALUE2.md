@@ -31,6 +31,6 @@ typedef void (*FN_CVARVALUE2)(const edict_t *pEnt, int requestID, const char *cv
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 190](../../../../source/metamod/dllapi/#L190)
+type · [dllapi.h line 190](../../../../source/metamod/dllapi/#L190) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L190)
 
 [API reference overview](../../../)

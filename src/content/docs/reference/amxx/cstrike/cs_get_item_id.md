@@ -32,7 +32,7 @@ native any:cs_get_item_id(const name[], &CsWeaponClassType:classid = CS_WEAPONCL
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 1086](../../../../source/amxx/cstrike/#L1086)
+native · [cstrike.inc line 1086](../../../../source/amxx/cstrike/#L1086) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L1086)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native set_member_game(CSGameRules_Members:member, any:...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 92](../../../../source/reapi/reapi_gamedll/#L92)
+native · [reapi_gamedll.inc line 92](../../../../source/reapi/reapi_gamedll/#L92) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L92)
 
 ## Parameters
 

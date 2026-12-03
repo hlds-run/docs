@@ -31,7 +31,7 @@ stock EF_TraceHull(const Float:V1[3], const Float:V2[3], fNoMonsters, hullNumber
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 127](../../../../source/amxx/fakemeta_stocks/#L127)
+stock · [fakemeta_stocks.inc line 127](../../../../source/amxx/fakemeta_stocks/#L127) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L127)
 
 ## Parameters
 

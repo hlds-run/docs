@@ -31,7 +31,7 @@ native ns_set_ps_particle_life(RawPS:system, Float:lifetime);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 747](../../../../source/amxx/ns/#L747)
+native · [ns.inc line 747](../../../../source/amxx/ns/#L747) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L747)
 
 ## Parameters
 

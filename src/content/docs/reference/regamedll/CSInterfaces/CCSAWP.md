@@ -31,6 +31,6 @@ class CCSAWP: public CCSPlayerWeapon
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSInterfaces.h line 171](../../../../source/regamedll/CSInterfaces/#L171)
+type · [CSInterfaces.h line 171](../../../../source/regamedll/CSInterfaces/#L171) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSInterfaces.h#L171)
 
 [API reference overview](../../../)

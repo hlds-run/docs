@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [fakemeta_util.inc line 381](../../../../source/amxx/fakemeta_util/#L381)
+macro · [fakemeta_util.inc line 381](../../../../source/amxx/fakemeta_util/#L381) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L381)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ double m_flDuckSpeedMultiplier;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Member" hidden></span>
 
-member · [CSPlayer.h line 173](../../../../source/regamedll/CSPlayer/#L173)
+member · [CSPlayer.h line 173](../../../../source/regamedll/CSPlayer/#L173) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L173)
 
 [API reference overview](../../../)

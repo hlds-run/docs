@@ -32,7 +32,7 @@ stock BaseFieldType:get_field_basetype(FieldType:type, type_name[] = "", maxlen 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta.inc line 1056](../../../../source/amxx/fakemeta/#L1056)
+stock · [fakemeta.inc line 1056](../../../../source/amxx/fakemeta/#L1056) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L1056)
 
 ## Parameters
 

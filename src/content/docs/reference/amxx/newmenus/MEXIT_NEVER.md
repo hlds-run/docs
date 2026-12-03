@@ -32,6 +32,6 @@ Menu will not have an exit option
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [newmenus.inc line 35](../../../../source/amxx/newmenus/#L35)
+macro · [newmenus.inc line 35](../../../../source/amxx/newmenus/#L35) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L35)
 
 [API reference overview](../../../)

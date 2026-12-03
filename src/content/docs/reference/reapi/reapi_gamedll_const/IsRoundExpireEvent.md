@@ -32,7 +32,7 @@ Returns true if round has ended by expired time
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [reapi_gamedll_const.inc line 12](../../../../source/reapi/reapi_gamedll_const/#L12)
+macro · [reapi_gamedll_const.inc line 12](../../../../source/reapi/reapi_gamedll_const/#L12) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll_const.inc#L12)
 
 ## Notes
 

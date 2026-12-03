@@ -31,6 +31,6 @@ class CCSAnimating: public CCSDelay
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSEntity.h line 138](../../../../source/regamedll/CSEntity/#L138)
+type · [CSEntity.h line 138](../../../../source/regamedll/CSEntity/#L138) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSEntity.h#L138)
 
 [API reference overview](../../../)

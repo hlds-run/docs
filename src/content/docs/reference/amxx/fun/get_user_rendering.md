@@ -32,7 +32,7 @@ native get_user_rendering(index, &fx = kRenderFxNone, &r = 0, &g = 0, &b = 0, &r
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fun.inc line 161](../../../../source/amxx/fun/#L161)
+native · [fun.inc line 161](../../../../source/amxx/fun/#L161) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L161)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native dod_is_randomclass(index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodfun.inc line 50](../../../../source/amxx/dodfun/#L50)
+native · [dodfun.inc line 50](../../../../source/amxx/dodfun/#L50) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L50)
 
 ## Parameters
 

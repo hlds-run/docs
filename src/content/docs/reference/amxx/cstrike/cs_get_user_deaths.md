@@ -32,7 +32,7 @@ native cs_get_user_deaths(index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 36](../../../../source/amxx/cstrike/#L36)
+native · [cstrike.inc line 36](../../../../source/amxx/cstrike/#L36) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L36)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ stock bool:xs_plane_rayintersect(const Float:plane[], const Float:rayStart[], co
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 929](../../../../source/amxx/xs/#L929)
+stock · [xs.inc line 929](../../../../source/amxx/xs/#L929) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L929)
 
 ## Parameters
 

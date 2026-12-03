@@ -32,7 +32,7 @@ native ArrayInsertStringBefore(Array:which, item, const input[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cellarray.inc line 358](../../../../source/amxx/cellarray/#L358)
+native · [cellarray.inc line 358](../../../../source/amxx/cellarray/#L358) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellarray.inc#L358)
 
 ## Parameters
 

@@ -31,7 +31,7 @@ stock ts_is_theone(id)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [tsfun.inc line 160](../../../../source/amxx/tsfun/#L160)
+stock · [tsfun.inc line 160](../../../../source/amxx/tsfun/#L160) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L160)
 
 ## Parameters
 

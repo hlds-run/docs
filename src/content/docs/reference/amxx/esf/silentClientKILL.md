@@ -31,7 +31,7 @@ native silentClientKILL			( Client );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [esf.inc line 70](../../../../source/amxx/esf/#L70)
+native · [esf.inc line 70](../../../../source/amxx/esf/#L70) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/esf.inc#L70)
 
 ## Parameters
 

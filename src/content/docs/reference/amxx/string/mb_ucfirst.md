@@ -32,7 +32,7 @@ native mb_ucfirst(string[], maxlength = 0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 542](../../../../source/amxx/string/#L542)
+native · [string.inc line 542](../../../../source/amxx/string/#L542) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L542)
 
 ## Parameters
 

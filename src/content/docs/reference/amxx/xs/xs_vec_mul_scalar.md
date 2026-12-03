@@ -32,7 +32,7 @@ stock xs_vec_mul_scalar(const Float:vec[], Float:scalar, Float:out[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 553](../../../../source/amxx/xs/#L553)
+stock · [xs.inc line 553](../../../../source/amxx/xs/#L553) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L553)
 
 ## Parameters
 

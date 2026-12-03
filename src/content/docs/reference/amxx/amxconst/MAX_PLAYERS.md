@@ -32,7 +32,7 @@ Maximum number of players AMX Mod X supports
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 45](../../../../source/amxx/amxconst/#L45)
+macro · [amxconst.inc line 45](../../../../source/amxx/amxconst/#L45) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L45)
 
 ## Notes
 

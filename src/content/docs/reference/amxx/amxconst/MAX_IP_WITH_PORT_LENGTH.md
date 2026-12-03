@@ -32,6 +32,6 @@ The maximum buffer size required to store a client's IP address with a port.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 80](../../../../source/amxx/amxconst/#L80)
+macro · [amxconst.inc line 80](../../../../source/amxx/amxconst/#L80) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L80)
 
 [API reference overview](../../../)

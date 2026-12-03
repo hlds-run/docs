@@ -32,6 +32,6 @@ Function to be called on Back and Next (param1 = string) public function(id, sta
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [newmenus.inc line 82](../../../../source/amxx/newmenus/#L82)
+macro · [newmenus.inc line 82](../../../../source/amxx/newmenus/#L82) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L82)
 
 [API reference overview](../../../)

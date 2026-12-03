@@ -32,7 +32,7 @@ Sprites emit from a player's bounding box (ONLY use for players!)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 993](../../../../source/amxx/message_const/#L993)
+macro · [message_const.inc line 993](../../../../source/amxx/message_const/#L993) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L993)
 
 ## Notes
 

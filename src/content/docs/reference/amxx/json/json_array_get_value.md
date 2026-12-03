@@ -32,7 +32,7 @@ native JSON:json_array_get_value(const JSON:array, index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 272](../../../../source/amxx/json/#L272)
+native · [json.inc line 272](../../../../source/amxx/json/#L272) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L272)
 
 ## Parameters
 

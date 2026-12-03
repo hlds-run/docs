@@ -31,6 +31,6 @@ class CCSNullEntity: public CCSEntity
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSInterfaces.h line 195](../../../../source/regamedll/CSInterfaces/#L195)
+type · [CSInterfaces.h line 195](../../../../source/regamedll/CSInterfaces/#L195) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSInterfaces.h#L195)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ typedef IHookChainClass<edict_t *, CBasePlayer> IReGameHook_CBasePlayer_EntSelec
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 600](../../../../source/regamedll/regamedll_api/#L600)
+type · [regamedll_api.h line 600](../../../../source/regamedll/regamedll_api/#L600) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L600)
 
 [API reference overview](../../../)

@@ -31,7 +31,7 @@ stock EF_GetAimVector(const ENTITY, Float:speed, Float:returnVector[3])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 140](../../../../source/amxx/fakemeta_stocks/#L140)
+stock · [fakemeta_stocks.inc line 140](../../../../source/amxx/fakemeta_stocks/#L140) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L140)
 
 ## Parameters
 

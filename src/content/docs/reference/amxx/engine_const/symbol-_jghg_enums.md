@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [engine_const.inc line 217](../../../../source/amxx/engine_const/#L217)
+macro · [engine_const.inc line 217](../../../../source/amxx/engine_const/#L217) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine_const.inc#L217)
 
 [API reference overview](../../../)

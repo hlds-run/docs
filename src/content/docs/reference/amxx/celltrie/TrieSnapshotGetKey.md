@@ -32,7 +32,7 @@ native TrieSnapshotGetKey(Snapshot:handle, index, buffer[], maxlength);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [celltrie.inc line 274](../../../../source/amxx/celltrie/#L274)
+native · [celltrie.inc line 274](../../../../source/amxx/celltrie/#L274) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/celltrie.inc#L274)
 
 ## Parameters
 

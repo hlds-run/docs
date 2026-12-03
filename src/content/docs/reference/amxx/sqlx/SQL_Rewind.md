@@ -32,7 +32,7 @@ native SQL_Rewind(Handle:query);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sqlx.inc line 345](../../../../source/amxx/sqlx/#L345)
+native · [sqlx.inc line 345](../../../../source/amxx/sqlx/#L345) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sqlx.inc#L345)
 
 ## Parameters
 

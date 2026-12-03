@@ -32,7 +32,7 @@ native entity_get_vector(iIndex, iKey, Float:vRetVector[3]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 453](../../../../source/amxx/engine/#L453)
+native · [engine.inc line 453](../../../../source/amxx/engine/#L453) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L453)
 
 ## Parameters
 

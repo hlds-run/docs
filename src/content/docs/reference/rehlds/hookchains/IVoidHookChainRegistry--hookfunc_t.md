@@ -31,6 +31,6 @@ typedef void(*hookfunc_t)(IVoidHookChain<t_args...>*, t_args...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [hookchains.h line 76](../../../../source/rehlds/hookchains/#L76)
+type · [hookchains.h line 76](../../../../source/rehlds/hookchains/#L76) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/hookchains.h#L76)
 
 [API reference overview](../../../)

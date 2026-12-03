@@ -32,7 +32,7 @@ native give_item(index, const item[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fun.inc line 176](../../../../source/amxx/fun/#L176)
+native · [fun.inc line 176](../../../../source/amxx/fun/#L176) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L176)
 
 ## Parameters
 

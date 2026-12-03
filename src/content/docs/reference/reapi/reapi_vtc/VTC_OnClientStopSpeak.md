@@ -32,7 +32,7 @@ forward VTC_OnClientStopSpeak(const index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [reapi_vtc.inc line 71](../../../../source/reapi/reapi_vtc/#L71)
+forward · [reapi_vtc.inc line 71](../../../../source/reapi/reapi_vtc/#L71) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_vtc.inc#L71)
 
 ## Parameters
 

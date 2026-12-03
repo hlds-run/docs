@@ -32,7 +32,7 @@ native bool:PopStackCell(Stack:handle, &any:value, block = 0, bool:asChar = fals
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cellstack.inc line 103](../../../../source/amxx/cellstack/#L103)
+native · [cellstack.inc line 103](../../../../source/amxx/cellstack/#L103) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellstack.inc#L103)
 
 ## Parameters
 

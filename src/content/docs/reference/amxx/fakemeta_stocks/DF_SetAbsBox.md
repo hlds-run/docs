@@ -31,7 +31,7 @@ stock DF_SetAbsBox(const ENTITY)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 304](../../../../source/amxx/fakemeta_stocks/#L304)
+stock · [fakemeta_stocks.inc line 304](../../../../source/amxx/fakemeta_stocks/#L304) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L304)
 
 ## Parameters
 

@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CBotManager_OnEvent *CBotManager_OnEvent() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 794](../../../../source/regamedll/regamedll_api/#L794)
+function · [regamedll_api.h line 794](../../../../source/regamedll/regamedll_api/#L794) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L794)
 
 [API reference overview](../../../)

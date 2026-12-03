@@ -32,7 +32,7 @@ forward round_end(Float:roundtime);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [ns.inc line 576](../../../../source/amxx/ns/#L576)
+forward · [ns.inc line 576](../../../../source/amxx/ns/#L576) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L576)
 
 ## Parameters
 

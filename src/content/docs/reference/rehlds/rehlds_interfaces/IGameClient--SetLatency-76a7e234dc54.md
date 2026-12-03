@@ -31,7 +31,7 @@ virtual void SetLatency(float latency) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_interfaces.h line 129](../../../../source/rehlds/rehlds_interfaces/#L129)
+function · [rehlds_interfaces.h line 129](../../../../source/rehlds/rehlds_interfaces/#L129) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_interfaces.h#L129)
 
 ## Parameters
 

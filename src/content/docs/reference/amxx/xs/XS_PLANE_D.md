@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [xs.inc line 802](../../../../source/amxx/xs/#L802)
+macro · [xs.inc line 802](../../../../source/amxx/xs/#L802) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L802)
 
 [API reference overview](../../../)

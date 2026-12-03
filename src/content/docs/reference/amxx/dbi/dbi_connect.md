@@ -32,7 +32,7 @@ native Sql:dbi_connect(_host[], _user[], _pass[], _dbname[], _error[]="", _maxle
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dbi.inc line 57](../../../../source/amxx/dbi/#L57)
+native · [dbi.inc line 57](../../../../source/amxx/dbi/#L57) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dbi.inc#L57)
 
 ## Parameters
 

@@ -31,7 +31,7 @@ native setClientADPL 			( Client, AfterDeathPowerLevel );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [esf.inc line 22](../../../../source/amxx/esf/#L22)
+native · [esf.inc line 22](../../../../source/amxx/esf/#L22) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/esf.inc#L22)
 
 ## Parameters
 

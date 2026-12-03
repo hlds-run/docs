@@ -32,6 +32,6 @@ Whether to show the page number in menu title (param1 = bool, true = default)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [newmenus.inc line 87](../../../../source/amxx/newmenus/#L87)
+macro · [newmenus.inc line 87](../../../../source/amxx/newmenus/#L87) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L87)
 
 [API reference overview](../../../)

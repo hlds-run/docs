@@ -32,6 +32,6 @@ item_suit
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [hlsdk_const.inc line 415](../../../../source/amxx/hlsdk_const/#L415)
+macro · [hlsdk_const.inc line 415](../../../../source/amxx/hlsdk_const/#L415) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hlsdk_const.inc#L415)
 
 [API reference overview](../../../)

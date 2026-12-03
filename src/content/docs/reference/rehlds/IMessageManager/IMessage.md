@@ -31,6 +31,6 @@ class IMessage
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [IMessageManager.h line 24](../../../../source/rehlds/IMessageManager/#L24)
+type · [IMessageManager.h line 24](../../../../source/rehlds/IMessageManager/#L24) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/IMessageManager.h#L24)
 
 [API reference overview](../../../)

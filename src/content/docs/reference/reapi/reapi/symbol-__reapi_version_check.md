@@ -32,7 +32,7 @@ public __reapi_version_check(const majorVersion, const minorVersion)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Public" hidden></span>
 
-public · [reapi.inc line 314](../../../../source/reapi/reapi/#L314)
+public · [reapi.inc line 314](../../../../source/reapi/reapi/#L314) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi.inc#L314)
 
 ## Parameters
 

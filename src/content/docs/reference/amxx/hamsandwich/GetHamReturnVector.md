@@ -32,7 +32,7 @@ native GetHamReturnVector(Float:output[3]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [hamsandwich.inc line 142](../../../../source/amxx/hamsandwich/#L142)
+native · [hamsandwich.inc line 142](../../../../source/amxx/hamsandwich/#L142) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hamsandwich.inc#L142)
 
 ## Parameters
 

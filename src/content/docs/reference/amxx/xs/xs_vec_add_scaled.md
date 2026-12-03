@@ -32,7 +32,7 @@ stock xs_vec_add_scaled(const Float:in1[], const Float:in2[], Float:scalar, Floa
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 488](../../../../source/amxx/xs/#L488)
+stock · [xs.inc line 488](../../../../source/amxx/xs/#L488) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L488)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native json_object_get_number(const JSON:object, const name[], bool:dot_not = fa
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 535](../../../../source/amxx/json/#L535)
+native · [json.inc line 535](../../../../source/amxx/json/#L535) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L535)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ stock regex_match_simple(const str[], const pattern[], flags = 0, error[]= "", m
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [regex.inc line 301](../../../../source/amxx/regex/#L301)
+stock · [regex.inc line 301](../../../../source/amxx/regex/#L301) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/regex.inc#L301)
 
 ## Parameters
 

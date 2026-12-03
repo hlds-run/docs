@@ -32,7 +32,7 @@ native bool:UnRegisterQueryFile(QueryFileHook:hook);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_rechecker.inc line 58](../../../../source/reapi/reapi_rechecker/#L58)
+native · [reapi_rechecker.inc line 58](../../../../source/reapi/reapi_rechecker/#L58) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_rechecker.inc#L58)
 
 ## Parameters
 

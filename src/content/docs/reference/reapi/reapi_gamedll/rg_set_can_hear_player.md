@@ -32,7 +32,7 @@ native rg_set_can_hear_player(const listener, const sender, const bool:can_hear)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 980](../../../../source/reapi/reapi_gamedll/#L980)
+native · [reapi_gamedll.inc line 980](../../../../source/reapi/reapi_gamedll/#L980) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L980)
 
 ## Parameters
 

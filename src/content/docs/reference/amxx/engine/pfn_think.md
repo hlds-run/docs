@@ -32,7 +32,7 @@ forward pfn_think(entid);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [engine.inc line 1296](../../../../source/amxx/engine/#L1296)
+forward · [engine.inc line 1296](../../../../source/amxx/engine/#L1296) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L1296)
 
 ## Parameters
 

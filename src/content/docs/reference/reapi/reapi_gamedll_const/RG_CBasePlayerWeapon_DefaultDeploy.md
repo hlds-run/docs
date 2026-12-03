@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [reapi_gamedll_const.inc line 37](../../../../source/reapi/reapi_gamedll_const/#L37)
+macro · [reapi_gamedll_const.inc line 37](../../../../source/reapi/reapi_gamedll_const/#L37) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll_const.inc#L37)
 
 [API reference overview](../../../)

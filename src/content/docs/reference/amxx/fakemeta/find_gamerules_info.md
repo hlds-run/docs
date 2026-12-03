@@ -32,7 +32,7 @@ native find_gamerules_info(const class[], const member[], &FieldType:type = FIEL
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 1041](../../../../source/amxx/fakemeta/#L1041)
+native · [fakemeta.inc line 1041](../../../../source/amxx/fakemeta/#L1041) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L1041)
 
 ## Parameters
 

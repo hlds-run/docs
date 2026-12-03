@@ -32,7 +32,7 @@ native HookChain:RegisterHookChain(ReAPIFunc:function_id, const callback[], post
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi.inc line 161](../../../../source/reapi/reapi/#L161)
+native · [reapi.inc line 161](../../../../source/reapi/reapi/#L161) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi.inc#L161)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native bool:json_free(&JSON:handle);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 217](../../../../source/amxx/json/#L217)
+native · [json.inc line 217](../../../../source/amxx/json/#L217) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L217)
 
 ## Parameters
 

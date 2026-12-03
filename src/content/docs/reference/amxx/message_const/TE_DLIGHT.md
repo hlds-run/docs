@@ -32,7 +32,7 @@ Dynamic light, effect world, minor entity effect
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 571](../../../../source/amxx/message_const/#L571)
+macro · [message_const.inc line 571](../../../../source/amxx/message_const/#L571) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L571)
 
 ## Notes
 

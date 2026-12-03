@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_SV_AllowPhysent* SV_AllowPhysent() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 325](../../../../source/rehlds/rehlds_api/#L325)
+function · [rehlds_api.h line 325](../../../../source/rehlds/rehlds_api/#L325) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L325)
 
 [API reference overview](../../../)

@@ -31,7 +31,7 @@ stock fm_trace_hull(const Float:origin[3], hull, ignoredent = 0, ignoremonsters 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 159](../../../../source/amxx/fakemeta_util/#L159)
+stock · [fakemeta_util.inc line 159](../../../../source/amxx/fakemeta_util/#L159) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L159)
 
 ## Parameters
 

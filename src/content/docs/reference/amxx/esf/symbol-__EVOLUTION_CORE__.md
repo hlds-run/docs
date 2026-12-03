@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [esf.inc line 14](../../../../source/amxx/esf/#L14)
+macro · [esf.inc line 14](../../../../source/amxx/esf/#L14) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/esf.inc#L14)
 
 [API reference overview](../../../)

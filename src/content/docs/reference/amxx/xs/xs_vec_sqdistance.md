@@ -32,7 +32,7 @@ stock Float:xs_vec_sqdistance(const Float:vec1[], const Float:vec2[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 639](../../../../source/amxx/xs/#L639)
+stock · [xs.inc line 639](../../../../source/amxx/xs/#L639) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L639)
 
 ## Parameters
 

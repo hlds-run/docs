@@ -31,6 +31,6 @@ typedef void (*FN_PROCESSTUTORMESSAGEDECAYBUFFER) (int *buffer, int bufferLength
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 458](../../../../source/metamod/engine_api/#L458)
+type · [engine_api.h line 458](../../../../source/metamod/engine_api/#L458) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L458)
 
 [API reference overview](../../../)

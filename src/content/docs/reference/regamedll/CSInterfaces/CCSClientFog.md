@@ -31,6 +31,6 @@ class CCSClientFog: public CCSEntity
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSInterfaces.h line 227](../../../../source/regamedll/CSInterfaces/#L227)
+type · [CSInterfaces.h line 227](../../../../source/regamedll/CSInterfaces/#L227) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSInterfaces.h#L227)
 
 [API reference overview](../../../)

@@ -31,7 +31,7 @@ stock DF_ClientUserInfoChanged(const IDPLAYER)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 377](../../../../source/amxx/fakemeta_stocks/#L377)
+stock · [fakemeta_stocks.inc line 377](../../../../source/amxx/fakemeta_stocks/#L377) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L377)
 
 ## Parameters
 

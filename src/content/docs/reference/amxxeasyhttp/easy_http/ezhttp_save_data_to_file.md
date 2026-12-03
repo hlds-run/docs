@@ -32,7 +32,7 @@ native ezhttp_save_data_to_file(EzHttpRequest:request_id, const file_path[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http.inc line 503](../../../../source/amxxeasyhttp/easy_http/#L503)
+native · [easy_http.inc line 503](../../../../source/amxxeasyhttp/easy_http/#L503) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http.inc#L503)
 
 ## Parameters
 

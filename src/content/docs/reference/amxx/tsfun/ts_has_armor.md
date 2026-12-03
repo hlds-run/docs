@@ -31,7 +31,7 @@ stock ts_has_armor(id)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [tsfun.inc line 108](../../../../source/amxx/tsfun/#L108)
+stock · [tsfun.inc line 108](../../../../source/amxx/tsfun/#L108) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L108)
 
 ## Parameters
 

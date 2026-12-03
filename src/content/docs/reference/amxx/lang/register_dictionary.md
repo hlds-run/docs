@@ -32,7 +32,7 @@ native register_dictionary(const filename[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [lang.inc line 49](../../../../source/amxx/lang/#L49)
+native · [lang.inc line 49](../../../../source/amxx/lang/#L49) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/lang.inc#L49)
 
 ## Parameters
 

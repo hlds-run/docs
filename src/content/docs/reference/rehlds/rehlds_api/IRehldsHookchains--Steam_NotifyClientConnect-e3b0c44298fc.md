@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_Steam_NotifyClientConnect* Steam_NotifyClientConnect
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 271](../../../../source/rehlds/rehlds_api/#L271)
+function · [rehlds_api.h line 271](../../../../source/rehlds/rehlds_api/#L271) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L271)
 
 [API reference overview](../../../)

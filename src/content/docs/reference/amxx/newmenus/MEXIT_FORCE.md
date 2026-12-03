@@ -32,6 +32,6 @@ Menu will have an exit option, even when pagination is disabled. There have to b
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [newmenus.inc line 30](../../../../source/amxx/newmenus/#L30)
+macro · [newmenus.inc line 30](../../../../source/amxx/newmenus/#L30) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L30)
 
 [API reference overview](../../../)

@@ -32,7 +32,7 @@ native get_gamerules_size(const class[], const member[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 1026](../../../../source/amxx/fakemeta/#L1026)
+native · [fakemeta.inc line 1026](../../../../source/amxx/fakemeta/#L1026) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L1026)
 
 ## Parameters
 

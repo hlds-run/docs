@@ -31,6 +31,6 @@ typedef t_ret(*hookfunc_t)(IHookChainClass<t_ret, t_class, t_args...>*, t_class 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [hookchains.h line 76](../../../../source/regamedll/hookchains/#L76)
+type · [hookchains.h line 76](../../../../source/regamedll/hookchains/#L76) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/hookchains.h#L76)
 
 [API reference overview](../../../)

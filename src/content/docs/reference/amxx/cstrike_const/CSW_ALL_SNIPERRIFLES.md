@@ -31,6 +31,6 @@ const CSW_ALL_SNIPERRIFLES = (1<<CSW_SCOUT | 1<<CSW_AWP   | 1<<CSW_G3SG1   | 1<<
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [cstrike_const.inc line 64](../../../../source/amxx/cstrike_const/#L64)
+constant · [cstrike_const.inc line 64](../../../../source/amxx/cstrike_const/#L64) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike_const.inc#L64)
 
 [API reference overview](../../../)

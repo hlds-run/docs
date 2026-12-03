@@ -31,6 +31,6 @@ class CCSTrigger: public CCSToggle
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSInterfaces.h line 202](../../../../source/regamedll/CSInterfaces/#L202)
+type · [CSInterfaces.h line 202](../../../../source/regamedll/CSInterfaces/#L202) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSInterfaces.h#L202)
 
 [API reference overview](../../../)

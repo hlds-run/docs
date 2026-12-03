@@ -32,7 +32,7 @@ Decal (with texture index &gt; 256) applied to world brush
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 932](../../../../source/amxx/message_const/#L932)
+macro · [message_const.inc line 932](../../../../source/amxx/message_const/#L932) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L932)
 
 ## Notes
 

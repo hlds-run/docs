@@ -31,7 +31,7 @@ stock xs_task_paramint(paramid)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 1537](../../../../source/amxx/xs/#L1537)
+stock · [xs.inc line 1537](../../../../source/amxx/xs/#L1537) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1537)
 
 ## Parameters
 

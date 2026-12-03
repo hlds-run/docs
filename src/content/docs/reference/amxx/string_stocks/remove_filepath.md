@@ -32,7 +32,7 @@ stock remove_filepath(const szFilePath[], szFile[], pMax)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [string_stocks.inc line 174](../../../../source/amxx/string_stocks/#L174)
+stock · [string_stocks.inc line 174](../../../../source/amxx/string_stocks/#L174) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_stocks.inc#L174)
 
 ## Parameters
 

@@ -32,6 +32,6 @@ native xmod_get_maxweapons();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsx.inc line 65](../../../../source/amxx/tsx/#L65)
+native · [tsx.inc line 65](../../../../source/amxx/tsx/#L65) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsx.inc#L65)
 
 [API reference overview](../../../)

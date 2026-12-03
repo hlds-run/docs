@@ -32,7 +32,7 @@ native Float:read_argv_float(id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 1449](../../../../source/amxx/amxmodx/#L1449)
+native · [amxmodx.inc line 1449](../../../../source/amxx/amxmodx/#L1449) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L1449)
 
 ## Parameters
 

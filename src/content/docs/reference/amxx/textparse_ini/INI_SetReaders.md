@@ -32,7 +32,7 @@ native INI_SetReaders(INIParser:smc, const kvFunc[], const nsFunc[] = "" );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [textparse_ini.inc line 190](../../../../source/amxx/textparse_ini/#L190)
+native · [textparse_ini.inc line 190](../../../../source/amxx/textparse_ini/#L190) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/textparse_ini.inc#L190)
 
 ## Parameters
 

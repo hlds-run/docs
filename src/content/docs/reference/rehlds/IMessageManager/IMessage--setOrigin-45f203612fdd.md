@@ -31,7 +31,7 @@ virtual void setOrigin(const float *origin) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [IMessageManager.h line 225](../../../../source/rehlds/IMessageManager/#L225)
+function · [IMessageManager.h line 225](../../../../source/rehlds/IMessageManager/#L225) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/IMessageManager.h#L225)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native bool:json_object_set_string(JSON:object, const name[], const string[], bo
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 648](../../../../source/amxx/json/#L648)
+native · [json.inc line 648](../../../../source/amxx/json/#L648) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L648)
 
 ## Parameters
 

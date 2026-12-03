@@ -31,6 +31,6 @@ typedef IVoidHookChainRegistry<IGameClient *, char *, size_t, sizebuf_t *, IGame
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 145](../../../../source/rehlds/rehlds_api/#L145)
+type · [rehlds_api.h line 145](../../../../source/rehlds/rehlds_api/#L145) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L145)
 
 [API reference overview](../../../)

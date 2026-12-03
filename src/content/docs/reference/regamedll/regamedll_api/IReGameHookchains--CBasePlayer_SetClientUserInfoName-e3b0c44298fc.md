@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CBasePlayer_SetClientUserInfoName *CBasePlayer_SetCl
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 678](../../../../source/regamedll/regamedll_api/#L678)
+function · [regamedll_api.h line 678](../../../../source/regamedll/regamedll_api/#L678) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L678)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ int m_iGibDamageThreshold;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Member" hidden></span>
 
-member · [CSPlayer.h line 189](../../../../source/regamedll/CSPlayer/#L189)
+member · [CSPlayer.h line 189](../../../../source/regamedll/CSPlayer/#L189) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L189)
 
 [API reference overview](../../../)

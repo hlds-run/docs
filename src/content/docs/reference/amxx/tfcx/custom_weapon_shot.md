@@ -32,7 +32,7 @@ native custom_weapon_shot( weapon,index );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tfcx.inc line 52](../../../../source/amxx/tfcx/#L52)
+native · [tfcx.inc line 52](../../../../source/amxx/tfcx/#L52) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tfcx.inc#L52)
 
 ## Parameters
 

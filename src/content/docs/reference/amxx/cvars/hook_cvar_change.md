@@ -32,7 +32,7 @@ native cvarhook:hook_cvar_change(pcvar, const callback[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 134](../../../../source/amxx/cvars/#L134)
+native · [cvars.inc line 134](../../../../source/amxx/cvars/#L134) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L134)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native bool:get_pcvar_bounds(pcvar, CvarBounds:type, &Float:value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 425](../../../../source/amxx/cvars/#L425)
+native · [cvars.inc line 425](../../../../source/amxx/cvars/#L425) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L425)
 
 ## Parameters
 

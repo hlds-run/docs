@@ -31,6 +31,6 @@ typedef struct saverestore_s SAVERESTOREDATA;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [eiface.h line 342](../../../../source/hlsdk/eiface/#L342)
+type · [eiface.h line 342](../../../../source/hlsdk/eiface/#L342) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/eiface.h#L342)
 
 [API reference overview](../../../)

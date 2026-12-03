@@ -31,7 +31,7 @@ stock DF_ClientDisconnect(const ENTITY)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 310](../../../../source/amxx/fakemeta_stocks/#L310)
+stock · [fakemeta_stocks.inc line 310](../../../../source/amxx/fakemeta_stocks/#L310) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L310)
 
 ## Parameters
 

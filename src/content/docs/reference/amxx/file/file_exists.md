@@ -32,7 +32,7 @@ native file_exists(const file[], bool:use_valve_fs = false);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [file.inc line 169](../../../../source/amxx/file/#L169)
+native · [file.inc line 169](../../../../source/amxx/file/#L169) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/file.inc#L169)
 
 ## Parameters
 

@@ -31,7 +31,7 @@ native ns_set_ps_size(RawPS:system, Float:size);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 743](../../../../source/amxx/ns/#L743)
+native · [ns.inc line 743](../../../../source/amxx/ns/#L743) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L743)
 
 ## Parameters
 

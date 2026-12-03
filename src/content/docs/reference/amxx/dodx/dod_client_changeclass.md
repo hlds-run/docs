@@ -32,7 +32,7 @@ forward dod_client_changeclass(id, class, oldclass);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodx.inc line 54](../../../../source/amxx/dodx/#L54)
+forward · [dodx.inc line 54](../../../../source/amxx/dodx/#L54) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L54)
 
 ## Parameters
 

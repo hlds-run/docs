@@ -32,7 +32,7 @@ native get_user_msgid(const name[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 2180](../../../../source/amxx/amxmodx/#L2180)
+native · [amxmodx.inc line 2180](../../../../source/amxx/amxmodx/#L2180) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2180)
 
 ## Parameters
 

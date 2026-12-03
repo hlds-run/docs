@@ -31,6 +31,6 @@ typedef void (*FN_GETBONEPOSITION) (const edict_t *pEdict, int iBone, float *rgf
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 371](../../../../source/metamod/engine_api/#L371)
+type · [engine_api.h line 371](../../../../source/metamod/engine_api/#L371) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L371)
 
 [API reference overview](../../../)

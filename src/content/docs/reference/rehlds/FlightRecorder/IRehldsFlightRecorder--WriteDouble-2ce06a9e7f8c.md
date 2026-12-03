@@ -31,7 +31,7 @@ virtual void WriteDouble(double v) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [FlightRecorder.h line 55](../../../../source/rehlds/FlightRecorder/#L55)
+function · [FlightRecorder.h line 55](../../../../source/rehlds/FlightRecorder/#L55) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/FlightRecorder.h#L55)
 
 ## Parameters
 

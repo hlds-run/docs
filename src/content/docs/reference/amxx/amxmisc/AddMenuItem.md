@@ -32,7 +32,7 @@ stock AddMenuItem(const MENU_TEXT[], const MENU_CMD[], const MENU_ACCESS, const 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [amxmisc.inc line 653](../../../../source/amxx/amxmisc/#L653)
+stock · [amxmisc.inc line 653](../../../../source/amxx/amxmisc/#L653) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmisc.inc#L653)
 
 ## Parameters
 

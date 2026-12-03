@@ -31,7 +31,7 @@ stock Float:fm_boxents_distance(boxent1, boxent2)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 610](../../../../source/amxx/fakemeta_util/#L610)
+stock · [fakemeta_util.inc line 610](../../../../source/amxx/fakemeta_util/#L610) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L610)
 
 ## Parameters
 

@@ -34,7 +34,7 @@ native CreateHamItemInfo();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [hamsandwich.inc line 341](../../../../source/amxx/hamsandwich/#L341)
+native · [hamsandwich.inc line 341](../../../../source/amxx/hamsandwich/#L341) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hamsandwich.inc#L341)
 
 ## Return value
 

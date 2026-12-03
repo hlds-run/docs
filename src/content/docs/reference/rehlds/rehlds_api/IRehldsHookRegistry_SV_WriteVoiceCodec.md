@@ -31,6 +31,6 @@ typedef IVoidHookChainRegistry<sizebuf_t *> IRehldsHookRegistry_SV_WriteVoiceCod
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 161](../../../../source/rehlds/rehlds_api/#L161)
+type · [rehlds_api.h line 161](../../../../source/rehlds/rehlds_api/#L161) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L161)
 
 [API reference overview](../../../)

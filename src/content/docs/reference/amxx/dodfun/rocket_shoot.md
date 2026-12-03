@@ -32,7 +32,7 @@ forward rocket_shoot(index,rocketindex,wId);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodfun.inc line 30](../../../../source/amxx/dodfun/#L30)
+forward · [dodfun.inc line 30](../../../../source/amxx/dodfun/#L30) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L30)
 
 ## Parameters
 

@@ -31,7 +31,7 @@ virtual void WriteBuffer(const void* data ,unsigned int len) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [FlightRecorder.h line 59](../../../../source/rehlds/FlightRecorder/#L59)
+function · [FlightRecorder.h line 59](../../../../source/rehlds/FlightRecorder/#L59) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/FlightRecorder.h#L59)
 
 ## Parameters
 

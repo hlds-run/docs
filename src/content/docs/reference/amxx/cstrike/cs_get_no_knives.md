@@ -32,7 +32,7 @@ native cs_get_no_knives();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 666](../../../../source/amxx/cstrike/#L666)
+native · [cstrike.inc line 666](../../../../source/amxx/cstrike/#L666) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L666)
 
 ## Return value
 

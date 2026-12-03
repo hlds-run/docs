@@ -31,7 +31,7 @@ virtual void StartMessage(uint16 msg, bool entrance) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [FlightRecorder.h line 39](../../../../source/rehlds/FlightRecorder/#L39)
+function · [FlightRecorder.h line 39](../../../../source/rehlds/FlightRecorder/#L39) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/FlightRecorder.h#L39)
 
 ## Parameters
 

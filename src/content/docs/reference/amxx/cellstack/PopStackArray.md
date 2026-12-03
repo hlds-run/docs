@@ -32,7 +32,7 @@ native bool:PopStackArray(Stack:handle, any:buffer[], size = -1);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cellstack.inc line 129](../../../../source/amxx/cellstack/#L129)
+native · [cellstack.inc line 129](../../../../source/amxx/cellstack/#L129) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellstack.inc#L129)
 
 ## Parameters
 

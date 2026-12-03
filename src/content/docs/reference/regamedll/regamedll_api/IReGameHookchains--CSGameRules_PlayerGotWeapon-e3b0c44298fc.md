@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CSGameRules_PlayerGotWeapon *CSGameRules_PlayerGotWe
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 793](../../../../source/regamedll/regamedll_api/#L793)
+function · [regamedll_api.h line 793](../../../../source/regamedll/regamedll_api/#L793) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L793)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ typedef void (*FN_TRACETOSS) (edict_t *pent, edict_t *pentToIgnore, TraceResult 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 321](../../../../source/metamod/engine_api/#L321)
+type · [engine_api.h line 321](../../../../source/metamod/engine_api/#L321) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L321)
 
 [API reference overview](../../../)

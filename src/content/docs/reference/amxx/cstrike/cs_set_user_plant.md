@@ -32,7 +32,7 @@ native cs_set_user_plant(index, plant = 1, showbombicon = 1);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 353](../../../../source/amxx/cstrike/#L353)
+native · [cstrike.inc line 353](../../../../source/amxx/cstrike/#L353) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L353)
 
 ## Parameters
 

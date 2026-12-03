@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CBasePlayer_HintMessageEx *CBasePlayer_HintMessageEx
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 751](../../../../source/regamedll/regamedll_api/#L751)
+function · [regamedll_api.h line 751](../../../../source/regamedll/regamedll_api/#L751) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L751)
 
 [API reference overview](../../../)

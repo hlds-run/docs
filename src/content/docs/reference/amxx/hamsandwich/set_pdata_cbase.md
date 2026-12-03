@@ -32,7 +32,7 @@ native set_pdata_cbase(id, offset, value, linuxdiff=5, macdiff=5);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [hamsandwich.inc line 392](../../../../source/amxx/hamsandwich/#L392)
+native · [hamsandwich.inc line 392](../../../../source/amxx/hamsandwich/#L392) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hamsandwich.inc#L392)
 
 ## Parameters
 

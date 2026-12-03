@@ -32,6 +32,6 @@ rwx r-x r-x (0755)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [file.inc line 92](../../../../source/amxx/file/#L92)
+macro · [file.inc line 92](../../../../source/amxx/file/#L92) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/file.inc#L92)
 
 [API reference overview](../../../)

@@ -32,7 +32,7 @@ native bool:GameConfGetKeyValue(GameConfig:handle, const key[], buffer[], maxlen
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [gameconfig.inc line 70](../../../../source/amxx/gameconfig/#L70)
+native · [gameconfig.inc line 70](../../../../source/amxx/gameconfig/#L70) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/gameconfig.inc#L70)
 
 ## Parameters
 

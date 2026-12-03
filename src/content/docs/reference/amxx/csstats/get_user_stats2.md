@@ -32,7 +32,7 @@ native get_user_stats2(index, stats[STATSX_MAX_OBJECTIVE]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [csstats.inc line 275](../../../../source/amxx/csstats/#L275)
+native · [csstats.inc line 275](../../../../source/amxx/csstats/#L275) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/csstats.inc#L275)
 
 ## Parameters
 

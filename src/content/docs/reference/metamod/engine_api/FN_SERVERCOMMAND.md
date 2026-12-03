@@ -31,6 +31,6 @@ typedef void (*FN_SERVERCOMMAND) (const char *str);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 328](../../../../source/metamod/engine_api/#L328)
+type · [engine_api.h line 328](../../../../source/metamod/engine_api/#L328) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L328)
 
 [API reference overview](../../../)

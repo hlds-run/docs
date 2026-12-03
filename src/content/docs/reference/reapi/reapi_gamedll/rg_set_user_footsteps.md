@@ -32,7 +32,7 @@ native rg_set_user_footsteps(const index, bool:silent = false);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 683](../../../../source/reapi/reapi_gamedll/#L683)
+native · [reapi_gamedll.inc line 683](../../../../source/reapi/reapi_gamedll/#L683) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L683)
 
 ## Parameters
 

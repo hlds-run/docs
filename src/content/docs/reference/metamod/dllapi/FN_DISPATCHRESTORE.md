@@ -31,6 +31,6 @@ typedef int (*FN_DISPATCHRESTORE) ( edict_t *pent, SAVERESTOREDATA *pSaveData, i
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 138](../../../../source/metamod/dllapi/#L138)
+type · [dllapi.h line 138](../../../../source/metamod/dllapi/#L138) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L138)
 
 [API reference overview](../../../)

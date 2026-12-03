@@ -31,6 +31,6 @@ typedef void (*FN_UPDATECLIENTDATA)  ( const struct edict_s *ent, int sendweapon
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 171](../../../../source/metamod/dllapi/#L171)
+type · [dllapi.h line 171](../../../../source/metamod/dllapi/#L171) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L171)
 
 [API reference overview](../../../)

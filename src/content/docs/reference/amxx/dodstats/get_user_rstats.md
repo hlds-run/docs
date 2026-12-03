@@ -32,7 +32,7 @@ native get_user_rstats(index,stats[DODX_MAX_STATS],bodyhits[MAX_BODYHITS]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodstats.inc line 45](../../../../source/amxx/dodstats/#L45)
+native · [dodstats.inc line 45](../../../../source/amxx/dodstats/#L45) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodstats.inc#L45)
 
 ## Parameters
 

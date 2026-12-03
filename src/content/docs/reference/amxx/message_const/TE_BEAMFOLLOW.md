@@ -32,7 +32,7 @@ Create a line of decaying beam segments until entity stops moving
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 500](../../../../source/amxx/message_const/#L500)
+macro · [message_const.inc line 500](../../../../source/amxx/message_const/#L500) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L500)
 
 ## Notes
 

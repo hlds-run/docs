@@ -32,7 +32,7 @@ forward dod_client_spawn(id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodx.inc line 57](../../../../source/amxx/dodx/#L57)
+forward · [dodx.inc line 57](../../../../source/amxx/dodx/#L57) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L57)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native set_ent_data_float(entity, const class[], const member[], Float:value, el
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 660](../../../../source/amxx/fakemeta/#L660)
+native · [fakemeta.inc line 660](../../../../source/amxx/fakemeta/#L660) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L660)
 
 ## Parameters
 

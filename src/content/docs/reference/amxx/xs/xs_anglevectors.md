@@ -32,7 +32,7 @@ stock xs_anglevectors(const Float:angles[3], Float:fwd[3], Float:right[3], Float
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 1019](../../../../source/amxx/xs/#L1019)
+stock · [xs.inc line 1019](../../../../source/amxx/xs/#L1019) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1019)
 
 ## Parameters
 

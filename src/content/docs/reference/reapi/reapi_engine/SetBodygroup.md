@@ -32,7 +32,7 @@ native SetBodygroup(const entity, const group, const value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_engine.inc line 150](../../../../source/reapi/reapi_engine/#L150)
+native · [reapi_engine.inc line 150](../../../../source/reapi/reapi_engine/#L150) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_engine.inc#L150)
 
 ## Parameters
 

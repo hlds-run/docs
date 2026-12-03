@@ -32,7 +32,7 @@ native bool:is_string_category(const input[], input_size, flags, &output_size = 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 590](../../../../source/amxx/string/#L590)
+native · [string.inc line 590](../../../../source/amxx/string/#L590) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L590)
 
 ## Parameters
 

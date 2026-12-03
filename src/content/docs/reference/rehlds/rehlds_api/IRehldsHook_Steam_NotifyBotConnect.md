@@ -31,6 +31,6 @@ typedef IHookChain<qboolean, IGameClient*> IRehldsHook_Steam_NotifyBotConnect;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 80](../../../../source/rehlds/rehlds_api/#L80)
+type · [rehlds_api.h line 80](../../../../source/rehlds/rehlds_api/#L80) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L80)
 
 [API reference overview](../../../)

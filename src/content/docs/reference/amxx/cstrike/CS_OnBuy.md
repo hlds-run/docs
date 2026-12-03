@@ -32,7 +32,7 @@ forward CS_OnBuy(index, item);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [cstrike.inc line 1287](../../../../source/amxx/cstrike/#L1287)
+forward · [cstrike.inc line 1287](../../../../source/amxx/cstrike/#L1287) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L1287)
 
 ## Parameters
 

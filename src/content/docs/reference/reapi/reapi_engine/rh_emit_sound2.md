@@ -32,7 +32,7 @@ native bool:rh_emit_sound2(const entity, const recipient, const channel, const s
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_engine.inc line 240](../../../../source/reapi/reapi_engine/#L240)
+native · [reapi_engine.inc line 240](../../../../source/reapi/reapi_engine/#L240) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_engine.inc#L240)
 
 ## Parameters
 

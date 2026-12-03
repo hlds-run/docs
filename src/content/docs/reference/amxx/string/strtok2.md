@@ -32,7 +32,7 @@ native strtok2(const text[], left[], const llen, right[], const rlen, const toke
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 466](../../../../source/amxx/string/#L466)
+native · [string.inc line 466](../../../../source/amxx/string/#L466) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L466)
 
 ## Parameters
 

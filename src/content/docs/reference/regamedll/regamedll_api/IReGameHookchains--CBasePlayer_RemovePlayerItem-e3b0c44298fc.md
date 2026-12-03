@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CBasePlayer_RemovePlayerItem *CBasePlayer_RemovePlay
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 659](../../../../source/regamedll/regamedll_api/#L659)
+function · [regamedll_api.h line 659](../../../../source/regamedll/regamedll_api/#L659) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L659)
 
 [API reference overview](../../../)

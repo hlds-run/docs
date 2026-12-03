@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CBasePlayer_StartDeathCam *CBasePlayer_StartDeathCam
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 732](../../../../source/regamedll/regamedll_api/#L732)
+function · [regamedll_api.h line 732](../../../../source/regamedll/regamedll_api/#L732) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L732)
 
 [API reference overview](../../../)

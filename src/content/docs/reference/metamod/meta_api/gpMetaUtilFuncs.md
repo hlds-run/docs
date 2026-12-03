@@ -31,6 +31,6 @@ extern mutil_funcs_t *gpMetaUtilFuncs;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [meta_api.h line 122](../../../../source/metamod/meta_api/#L122)
+variable · [meta_api.h line 122](../../../../source/metamod/meta_api/#L122) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L122)
 
 [API reference overview](../../../)

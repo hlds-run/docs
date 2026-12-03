@@ -31,6 +31,6 @@ virtual int GetTopColor() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_interfaces.h line 186](../../../../source/rehlds/rehlds_interfaces/#L186)
+function · [rehlds_interfaces.h line 186](../../../../source/rehlds/rehlds_interfaces/#L186) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_interfaces.h#L186)
 
 [API reference overview](../../../)

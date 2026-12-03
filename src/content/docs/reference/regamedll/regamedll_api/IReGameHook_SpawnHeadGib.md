@@ -31,6 +31,6 @@ typedef IHookChain<class CGib *, entvars_t *> IReGameHook_SpawnHeadGib;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 472](../../../../source/regamedll/regamedll_api/#L472)
+type · [regamedll_api.h line 472](../../../../source/regamedll/regamedll_api/#L472) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L472)
 
 [API reference overview](../../../)

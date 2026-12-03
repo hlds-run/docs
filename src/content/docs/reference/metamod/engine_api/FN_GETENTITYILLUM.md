@@ -31,6 +31,6 @@ typedef int (*FN_GETENTITYILLUM) (edict_t *pEnt);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 304](../../../../source/metamod/engine_api/#L304)
+type · [engine_api.h line 304](../../../../source/metamod/engine_api/#L304) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L304)
 
 [API reference overview](../../../)

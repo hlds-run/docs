@@ -31,6 +31,6 @@ ItemInfo m_ItemInfo;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Member" hidden></span>
 
-member · [CSPlayerItem.h line 46](../../../../source/regamedll/CSPlayerItem/#L46)
+member · [CSPlayerItem.h line 46](../../../../source/regamedll/CSPlayerItem/#L46) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerItem.h#L46)
 
 [API reference overview](../../../)

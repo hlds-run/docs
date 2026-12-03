@@ -32,7 +32,7 @@ native Float:floatadd(Float:dividend, Float:divisor);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [float.inc line 270](../../../../source/amxx/float/#L270)
+native · [float.inc line 270](../../../../source/amxx/float/#L270) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/float.inc#L270)
 
 ## Parameters
 

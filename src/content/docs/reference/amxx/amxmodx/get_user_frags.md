@@ -32,7 +32,7 @@ native get_user_frags(index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 1057](../../../../source/amxx/amxmodx/#L1057)
+native · [amxmodx.inc line 1057](../../../../source/amxx/amxmodx/#L1057) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L1057)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native read_data(value, any:...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 815](../../../../source/amxx/amxmodx/#L815)
+native · [amxmodx.inc line 815](../../../../source/amxx/amxmodx/#L815) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L815)
 
 ## Parameters
 

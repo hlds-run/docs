@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_BuyGunAmmo *BuyGunAmmo() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 704](../../../../source/regamedll/regamedll_api/#L704)
+function · [regamedll_api.h line 704](../../../../source/regamedll/regamedll_api/#L704) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L704)
 
 [API reference overview](../../../)

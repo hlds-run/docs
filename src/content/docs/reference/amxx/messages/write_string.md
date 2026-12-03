@@ -32,7 +32,7 @@ native write_string(const x[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [messages.inc line 207](../../../../source/amxx/messages/#L207)
+native · [messages.inc line 207](../../../../source/amxx/messages/#L207) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/messages.inc#L207)
 
 ## Parameters
 

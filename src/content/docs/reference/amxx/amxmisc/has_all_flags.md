@@ -32,7 +32,7 @@ stock has_all_flags(id, const flags[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [amxmisc.inc line 789](../../../../source/amxx/amxmisc/#L789)
+stock · [amxmisc.inc line 789](../../../../source/amxx/amxmisc/#L789) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmisc.inc#L789)
 
 ## Parameters
 

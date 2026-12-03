@@ -32,7 +32,7 @@ native trace_line(iIgnoreEnt, const Float:fStart[3], const Float:fEnd[3], Float:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 984](../../../../source/amxx/engine/#L984)
+native · [engine.inc line 984](../../../../source/amxx/engine/#L984) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L984)
 
 ## Parameters
 

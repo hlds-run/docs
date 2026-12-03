@@ -31,6 +31,6 @@ stock const AMXX_VERSION_STR[] = "1.10.0-manual";
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [amxmodx_version.inc line 17](../../../../source/amxx/amxmodx_version/#L17)
+constant · [amxmodx_version.inc line 17](../../../../source/amxx/amxmodx_version/#L17) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx_version.inc#L17)
 
 [API reference overview](../../../)

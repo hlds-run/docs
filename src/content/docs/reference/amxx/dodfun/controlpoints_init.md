@@ -32,6 +32,6 @@ forward controlpoints_init();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodfun.inc line 86](../../../../source/amxx/dodfun/#L86)
+forward · [dodfun.inc line 86](../../../../source/amxx/dodfun/#L86) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L86)
 
 [API reference overview](../../../)

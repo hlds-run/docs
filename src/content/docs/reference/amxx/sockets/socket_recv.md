@@ -32,7 +32,7 @@ native socket_recv(_socket, _data[], _length);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sockets.inc line 111](../../../../source/amxx/sockets/#L111)
+native · [sockets.inc line 111](../../../../source/amxx/sockets/#L111) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sockets.inc#L111)
 
 ## Parameters
 

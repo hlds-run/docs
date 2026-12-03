@@ -32,7 +32,7 @@ native Result:dbi_query2(Sql:_sql, &rows, _query[], any:...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dbi.inc line 71](../../../../source/amxx/dbi/#L71)
+native · [dbi.inc line 71](../../../../source/amxx/dbi/#L71) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dbi.inc#L71)
 
 ## Parameters
 

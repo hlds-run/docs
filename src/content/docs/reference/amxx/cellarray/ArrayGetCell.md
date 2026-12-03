@@ -32,7 +32,7 @@ native any:ArrayGetCell(Array:which, item, block = 0, bool:asChar = false);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cellarray.inc line 150](../../../../source/amxx/cellarray/#L150)
+native · [cellarray.inc line 150](../../../../source/amxx/cellarray/#L150) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellarray.inc#L150)
 
 ## Parameters
 

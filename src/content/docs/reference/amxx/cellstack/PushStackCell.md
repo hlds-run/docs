@@ -32,7 +32,7 @@ native PushStackCell(Stack:handle, any:value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cellstack.inc line 59](../../../../source/amxx/cellstack/#L59)
+native · [cellstack.inc line 59](../../../../source/amxx/cellstack/#L59) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellstack.inc#L59)
 
 ## Parameters
 

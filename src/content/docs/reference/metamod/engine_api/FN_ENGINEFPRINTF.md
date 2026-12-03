@@ -31,7 +31,7 @@ typedef void (*FN_ENGINEFPRINTF) (FILE *pfile, const char *szFmt, ...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 352](../../../../source/metamod/engine_api/#L352)
+type · [engine_api.h line 352](../../../../source/metamod/engine_api/#L352) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L352)
 
 ## Other declarations
 
@@ -39,7 +39,7 @@ type · [engine_api.h line 352](../../../../source/metamod/engine_api/#L352)
 typedef void (*FN_ENGINEFPRINTF) (void *pfile, const char *szFmt, ...);
 ```
 
-[Line 355](../../../../source/metamod/engine_api/#L355)
+[Line 355](../../../../source/metamod/engine_api/#L355) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L355)
 
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [rehlds_api.h line 41](../../../../source/rehlds/rehlds_api/#L41)
+macro · [rehlds_api.h line 41](../../../../source/rehlds/rehlds_api/#L41) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L41)
 
 [API reference overview](../../../)

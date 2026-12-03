@@ -31,7 +31,7 @@ virtual void SetNewPlayerModel(const char *modelName);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [CSPlayer.h line 86](../../../../source/regamedll/CSPlayer/#L86)
+function · [CSPlayer.h line 86](../../../../source/regamedll/CSPlayer/#L86) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L86)
 
 ## Parameters
 

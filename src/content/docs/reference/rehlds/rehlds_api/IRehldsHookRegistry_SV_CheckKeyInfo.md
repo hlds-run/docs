@@ -31,6 +31,6 @@ typedef IHookChainRegistry<int, netadr_t*, char*, uint16*, int*, char*, char*> I
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 69](../../../../source/rehlds/rehlds_api/#L69)
+type · [rehlds_api.h line 69](../../../../source/rehlds/rehlds_api/#L69) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L69)
 
 [API reference overview](../../../)

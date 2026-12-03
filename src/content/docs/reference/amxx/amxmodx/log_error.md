@@ -32,7 +32,7 @@ native log_error(error, const fmt[], any:...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 2742](../../../../source/amxx/amxmodx/#L2742)
+native · [amxmodx.inc line 2742](../../../../source/amxx/amxmodx/#L2742) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2742)
 
 ## Parameters
 

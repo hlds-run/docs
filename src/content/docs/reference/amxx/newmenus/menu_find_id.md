@@ -32,7 +32,7 @@ native menu_find_id(menu, page, key);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [newmenus.inc line 209](../../../../source/amxx/newmenus/#L209)
+native · [newmenus.inc line 209](../../../../source/amxx/newmenus/#L209) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L209)
 
 ## Parameters
 

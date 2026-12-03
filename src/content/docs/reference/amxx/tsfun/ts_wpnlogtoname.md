@@ -32,7 +32,7 @@ native ts_wpnlogtoname(const logname[],name[],len);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsfun.inc line 57](../../../../source/amxx/tsfun/#L57)
+native · [tsfun.inc line 57](../../../../source/amxx/tsfun/#L57) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L57)
 
 ## Parameters
 

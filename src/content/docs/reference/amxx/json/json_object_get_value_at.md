@@ -32,7 +32,7 @@ native JSON:json_object_get_value_at(const JSON:object, index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 601](../../../../source/amxx/json/#L601)
+native · [json.inc line 601](../../../../source/amxx/json/#L601) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L601)
 
 ## Parameters
 

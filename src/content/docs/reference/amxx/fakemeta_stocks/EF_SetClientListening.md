@@ -31,7 +31,7 @@ stock EF_SetClientListening(receiver, sender, bool:listen)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 244](../../../../source/amxx/fakemeta_stocks/#L244)
+stock · [fakemeta_stocks.inc line 244](../../../../source/amxx/fakemeta_stocks/#L244) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L244)
 
 ## Parameters
 

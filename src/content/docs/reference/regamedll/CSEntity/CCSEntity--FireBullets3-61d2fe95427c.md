@@ -31,7 +31,7 @@ virtual Vector FireBullets3(Vector &vecSrc, Vector &vecDirShooting, float vecSpr
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [CSEntity.h line 45](../../../../source/regamedll/CSEntity/#L45)
+function · [CSEntity.h line 45](../../../../source/regamedll/CSEntity/#L45) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSEntity.h#L45)
 
 ## Parameters
 

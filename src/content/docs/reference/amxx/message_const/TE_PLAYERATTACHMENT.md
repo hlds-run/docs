@@ -32,7 +32,7 @@ Attaches a TENT to a player (this is a high-priority tent)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 1041](../../../../source/amxx/message_const/#L1041)
+macro · [message_const.inc line 1041](../../../../source/amxx/message_const/#L1041) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L1041)
 
 ## Notes
 

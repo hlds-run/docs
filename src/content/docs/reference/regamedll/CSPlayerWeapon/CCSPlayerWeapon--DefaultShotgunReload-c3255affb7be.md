@@ -31,7 +31,7 @@ virtual bool DefaultShotgunReload(int iAnim, int iStartAnim, float fDelay, float
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [CSPlayerWeapon.h line 49](../../../../source/regamedll/CSPlayerWeapon/#L49)
+function · [CSPlayerWeapon.h line 49](../../../../source/regamedll/CSPlayerWeapon/#L49) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerWeapon.h#L49)
 
 ## Parameters
 

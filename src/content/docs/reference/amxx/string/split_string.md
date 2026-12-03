@@ -32,7 +32,7 @@ native split_string(const source[], const split[], part[], partLen);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 782](../../../../source/amxx/string/#L782)
+native · [string.inc line 782](../../../../source/amxx/string/#L782) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L782)
 
 ## Parameters
 

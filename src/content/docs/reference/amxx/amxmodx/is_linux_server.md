@@ -32,7 +32,7 @@ native is_linux_server();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 988](../../../../source/amxx/amxmodx/#L988)
+native · [amxmodx.inc line 988](../../../../source/amxx/amxmodx/#L988) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L988)
 
 ## Return value
 

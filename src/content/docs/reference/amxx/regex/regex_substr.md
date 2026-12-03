@@ -32,7 +32,7 @@ native regex_substr(Regex:id, str_id, buffer[], maxLen);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [regex.inc line 192](../../../../source/amxx/regex/#L192)
+native · [regex.inc line 192](../../../../source/amxx/regex/#L192) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/regex.inc#L192)
 
 ## Parameters
 

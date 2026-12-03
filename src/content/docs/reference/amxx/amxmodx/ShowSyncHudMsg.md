@@ -32,7 +32,7 @@ native ShowSyncHudMsg(target, syncObj, const fmt[], any:...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 3149](../../../../source/amxx/amxmodx/#L3149)
+native · [amxmodx.inc line 3149](../../../../source/amxx/amxmodx/#L3149) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L3149)
 
 ## Parameters
 

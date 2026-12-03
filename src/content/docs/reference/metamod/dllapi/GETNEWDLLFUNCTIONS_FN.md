@@ -31,6 +31,6 @@ typedef int (*GETNEWDLLFUNCTIONS_FN) (NEW_DLL_FUNCTIONS *pFunctionTable, int *in
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 47](../../../../source/metamod/dllapi/#L47)
+type · [dllapi.h line 47](../../../../source/metamod/dllapi/#L47) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L47)
 
 [API reference overview](../../../)

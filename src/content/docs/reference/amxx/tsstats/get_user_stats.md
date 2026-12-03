@@ -32,7 +32,7 @@ native get_user_stats(index,stats[STATSX_MAX_STATS],bodyhits[MAX_BODYHITS]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsstats.inc line 41](../../../../source/amxx/tsstats/#L41)
+native · [tsstats.inc line 41](../../../../source/amxx/tsstats/#L41) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsstats.inc#L41)
 
 ## Parameters
 

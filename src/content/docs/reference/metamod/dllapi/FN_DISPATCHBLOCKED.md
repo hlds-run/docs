@@ -31,6 +31,6 @@ typedef void (*FN_DISPATCHBLOCKED) ( edict_t *pentBlocked, edict_t *pentOther );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 135](../../../../source/metamod/dllapi/#L135)
+type · [dllapi.h line 135](../../../../source/metamod/dllapi/#L135) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L135)
 
 [API reference overview](../../../)

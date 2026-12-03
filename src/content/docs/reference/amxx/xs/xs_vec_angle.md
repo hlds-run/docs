@@ -32,7 +32,7 @@ stock Float:xs_vec_angle(const Float:vec1[], const Float:vec2[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 745](../../../../source/amxx/xs/#L745)
+stock · [xs.inc line 745](../../../../source/amxx/xs/#L745) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L745)
 
 ## Parameters
 

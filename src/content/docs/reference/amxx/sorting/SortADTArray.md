@@ -32,7 +32,7 @@ native SortADTArray(Array:array, SortMethod:order, SortType:type);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sorting.inc line 107](../../../../source/amxx/sorting/#L107)
+native · [sorting.inc line 107](../../../../source/amxx/sorting/#L107) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sorting.inc#L107)
 
 ## Parameters
 

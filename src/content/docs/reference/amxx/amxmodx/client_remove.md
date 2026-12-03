@@ -32,7 +32,7 @@ forward client_remove(id, bool:drop, const message[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [amxmodx.inc line 211](../../../../source/amxx/amxmodx/#L211)
+forward · [amxmodx.inc line 211](../../../../source/amxx/amxmodx/#L211) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L211)
 
 ## Parameters
 

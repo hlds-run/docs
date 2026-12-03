@@ -32,7 +32,7 @@ native Regex:regex_compile_ex(const pattern[], flags = 0, error[]= "", maxLen = 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [regex.inc line 231](../../../../source/amxx/regex/#L231)
+native · [regex.inc line 231](../../../../source/amxx/regex/#L231) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/regex.inc#L231)
 
 ## Parameters
 

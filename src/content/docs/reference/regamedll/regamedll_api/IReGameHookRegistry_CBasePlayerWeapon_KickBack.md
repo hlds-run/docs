@@ -31,6 +31,6 @@ typedef IHookChainRegistryClass<void, CBasePlayerWeapon, float, float, float, fl
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 609](../../../../source/regamedll/regamedll_api/#L609)
+type · [regamedll_api.h line 609](../../../../source/regamedll/regamedll_api/#L609) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L609)
 
 [API reference overview](../../../)

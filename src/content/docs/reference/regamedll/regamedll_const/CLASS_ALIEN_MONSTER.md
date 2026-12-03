@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [regamedll_const.h line 55](../../../../source/regamedll/regamedll_const/#L55)
+macro · [regamedll_const.h line 55](../../../../source/regamedll/regamedll_const/#L55) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_const.h#L55)
 
 [API reference overview](../../../)

@@ -32,6 +32,6 @@ class IHookChain
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [hookchains.h line 30](../../../../source/rehlds/hookchains/#L30-L31)
+type · [hookchains.h line 30](../../../../source/rehlds/hookchains/#L30-L31) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/hookchains.h#L30-L31)
 
 [API reference overview](../../../)

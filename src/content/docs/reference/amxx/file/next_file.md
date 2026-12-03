@@ -32,7 +32,7 @@ native next_file(dirh, buffer[], length, &FileType:type = FileType_Unknown);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [file.inc line 537](../../../../source/amxx/file/#L537)
+native · [file.inc line 537](../../../../source/amxx/file/#L537) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/file.inc#L537)
 
 ## Parameters
 

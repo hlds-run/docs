@@ -32,7 +32,7 @@ forward client_changeteam(id, newteam, oldteam);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [ns.inc line 517](../../../../source/amxx/ns/#L517)
+forward · [ns.inc line 517](../../../../source/amxx/ns/#L517) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L517)
 
 ## Parameters
 

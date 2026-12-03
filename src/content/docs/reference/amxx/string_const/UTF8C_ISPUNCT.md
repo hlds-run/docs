@@ -31,6 +31,6 @@ const UTF8C_ISPUNCT  = (UTF8C_COMPATIBILITY | UTF8C_PUNCTUATION | UTF8C_SYMBOL);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 147](../../../../source/amxx/string_const/#L147)
+constant · [string_const.inc line 147](../../../../source/amxx/string_const/#L147) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L147)
 
 [API reference overview](../../../)

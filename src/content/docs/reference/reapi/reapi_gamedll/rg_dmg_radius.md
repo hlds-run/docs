@@ -32,7 +32,7 @@ native rg_dmg_radius(Float:vecSrc[3], const inflictor, const attacker, const Flo
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 296](../../../../source/reapi/reapi_gamedll/#L296)
+native · [reapi_gamedll.inc line 296](../../../../source/reapi/reapi_gamedll/#L296) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L296)
 
 ## Parameters
 

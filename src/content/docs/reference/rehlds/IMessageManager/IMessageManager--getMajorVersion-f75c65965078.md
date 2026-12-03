@@ -31,6 +31,6 @@ virtual int getMajorVersion() const = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [IMessageManager.h line 301](../../../../source/rehlds/IMessageManager/#L301)
+function · [IMessageManager.h line 301](../../../../source/rehlds/IMessageManager/#L301) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/IMessageManager.h#L301)
 
 [API reference overview](../../../)

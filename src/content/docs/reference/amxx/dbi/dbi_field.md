@@ -32,7 +32,7 @@ native dbi_field(Result:_result, _fieldnum, any:... );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dbi.inc line 85](../../../../source/amxx/dbi/#L85)
+native · [dbi.inc line 85](../../../../source/amxx/dbi/#L85) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dbi.inc#L85)
 
 ## Parameters
 

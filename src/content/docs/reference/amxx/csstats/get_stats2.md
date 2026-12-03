@@ -32,7 +32,7 @@ native get_stats2(index, stats[STATSX_MAX_OBJECTIVE], authid[] = "", authidlen =
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [csstats.inc line 298](../../../../source/amxx/csstats/#L298)
+native · [csstats.inc line 298](../../../../source/amxx/csstats/#L298) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/csstats.inc#L298)
 
 ## Parameters
 

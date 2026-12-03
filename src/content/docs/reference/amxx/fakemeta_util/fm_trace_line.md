@@ -32,7 +32,7 @@ stock fm_trace_line(ignoreent, const Float:start[3], const Float:end[3], Float:r
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 150](../../../../source/amxx/fakemeta_util/#L150)
+stock · [fakemeta_util.inc line 150](../../../../source/amxx/fakemeta_util/#L150) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L150)
 
 ## Parameters
 

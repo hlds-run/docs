@@ -32,7 +32,7 @@ Spherical shower of models, picks from set
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 777](../../../../source/amxx/message_const/#L777)
+macro · [message_const.inc line 777](../../../../source/amxx/message_const/#L777) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L777)
 
 ## Notes
 

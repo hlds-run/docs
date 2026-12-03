@@ -31,6 +31,6 @@ virtual int GetChokeCount() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_interfaces.h line 109](../../../../source/rehlds/rehlds_interfaces/#L109)
+function · [rehlds_interfaces.h line 109](../../../../source/rehlds/rehlds_interfaces/#L109) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_interfaces.h#L109)
 
 [API reference overview](../../../)

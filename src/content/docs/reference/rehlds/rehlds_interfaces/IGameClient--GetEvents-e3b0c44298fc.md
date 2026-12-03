@@ -31,6 +31,6 @@ virtual struct event_state_s *GetEvents() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_interfaces.h line 169](../../../../source/rehlds/rehlds_interfaces/#L169)
+function · [rehlds_interfaces.h line 169](../../../../source/rehlds/rehlds_interfaces/#L169) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_interfaces.h#L169)
 
 [API reference overview](../../../)

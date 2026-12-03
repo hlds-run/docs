@@ -32,7 +32,7 @@ native get_user_vstats(index, victim, stats[STATSX_MAX_STATS], bodyhits[MAX_BODY
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [csstats.inc line 168](../../../../source/amxx/csstats/#L168)
+native · [csstats.inc line 168](../../../../source/amxx/csstats/#L168) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/csstats.inc#L168)
 
 ## Parameters
 

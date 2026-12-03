@@ -31,6 +31,6 @@ typedef IHookChain<int, netadr_t*, int> IRehldsHook_SV_CheckIPRestrictions;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 72](../../../../source/rehlds/rehlds_api/#L72)
+type · [rehlds_api.h line 72](../../../../source/rehlds/rehlds_api/#L72) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L72)
 
 [API reference overview](../../../)

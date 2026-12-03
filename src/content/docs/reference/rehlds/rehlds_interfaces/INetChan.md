@@ -31,6 +31,6 @@ class INetChan
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_interfaces.h line 233](../../../../source/rehlds/rehlds_interfaces/#L233)
+type · [rehlds_interfaces.h line 233](../../../../source/rehlds/rehlds_interfaces/#L233) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_interfaces.h#L233)
 
 [API reference overview](../../../)

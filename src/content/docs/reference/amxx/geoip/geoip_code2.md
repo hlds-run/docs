@@ -36,7 +36,7 @@ native geoip_code2(const ip[], ccode[3]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [geoip.inc line 63](../../../../source/amxx/geoip/#L63)
+native · [geoip.inc line 63](../../../../source/amxx/geoip/#L63) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/geoip.inc#L63)
 
 ## Parameters
 

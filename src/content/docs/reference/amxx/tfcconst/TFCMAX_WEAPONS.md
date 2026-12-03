@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [tfcconst.inc line 20](../../../../source/amxx/tfcconst/#L20)
+macro · [tfcconst.inc line 20](../../../../source/amxx/tfcconst/#L20) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tfcconst.inc#L20)
 
 [API reference overview](../../../)

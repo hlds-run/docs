@@ -31,6 +31,6 @@ typedef IVoidHookChain<edict_t *, int, const char *, float, float, int, int, int
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 140](../../../../source/rehlds/rehlds_api/#L140)
+type · [rehlds_api.h line 140](../../../../source/rehlds/rehlds_api/#L140) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L140)
 
 [API reference overview](../../../)

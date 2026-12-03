@@ -32,6 +32,6 @@ class IHookChainRegistry
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [hookchains.h line 63](../../../../source/regamedll/hookchains/#L63-L64)
+type · [hookchains.h line 63](../../../../source/regamedll/hookchains/#L63-L64) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/hookchains.h#L63-L64)
 
 [API reference overview](../../../)

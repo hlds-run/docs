@@ -32,7 +32,7 @@ Larger message than the standard tracer, but allows some customization.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 1091](../../../../source/amxx/message_const/#L1091)
+macro · [message_const.inc line 1091](../../../../source/amxx/message_const/#L1091) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L1091)
 
 ## Notes
 

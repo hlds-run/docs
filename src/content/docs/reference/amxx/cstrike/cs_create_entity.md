@@ -32,7 +32,7 @@ native cs_create_entity(const classname[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 1018](../../../../source/amxx/cstrike/#L1018)
+native · [cstrike.inc line 1018](../../../../source/amxx/cstrike/#L1018) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L1018)
 
 ## Parameters
 

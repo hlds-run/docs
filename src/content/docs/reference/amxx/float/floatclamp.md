@@ -32,7 +32,7 @@ stock Float:floatclamp(Float:Value, Float:MinValue, Float:MaxValue)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [float.inc line 410](../../../../source/amxx/float/#L410)
+stock · [float.inc line 410](../../../../source/amxx/float/#L410) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/float.inc#L410)
 
 ## Parameters
 

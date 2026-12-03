@@ -31,6 +31,6 @@ typedef IVoidHookChain<> IRehldsHook_SV_Frame;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 204](../../../../source/rehlds/rehlds_api/#L204)
+type · [rehlds_api.h line 204](../../../../source/rehlds/rehlds_api/#L204) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L204)
 
 [API reference overview](../../../)

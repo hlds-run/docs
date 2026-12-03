@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [vers_meta.h line 52](../../../../source/metamod/vers_meta/#L52)
+macro · [vers_meta.h line 52](../../../../source/metamod/vers_meta/#L52) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/vers_meta.h#L52)
 
 [API reference overview](../../../)

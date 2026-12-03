@@ -32,7 +32,7 @@ native Array:ArrayClone(Array:which);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cellarray.inc line 81](../../../../source/amxx/cellarray/#L81)
+native · [cellarray.inc line 81](../../../../source/amxx/cellarray/#L81) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellarray.inc#L81)
 
 ## Parameters
 

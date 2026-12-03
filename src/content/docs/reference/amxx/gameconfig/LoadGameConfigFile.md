@@ -32,7 +32,7 @@ native GameConfig:LoadGameConfigFile(const file[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [gameconfig.inc line 34](../../../../source/amxx/gameconfig/#L34)
+native · [gameconfig.inc line 34](../../../../source/amxx/gameconfig/#L34) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/gameconfig.inc#L34)
 
 ## Parameters
 

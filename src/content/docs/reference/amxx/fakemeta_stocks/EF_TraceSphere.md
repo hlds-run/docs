@@ -31,7 +31,7 @@ stock EF_TraceSphere(const Float:V1[3], const Float:V2[3], fNoMonsters, Float:ra
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 137](../../../../source/amxx/fakemeta_stocks/#L137)
+stock · [fakemeta_stocks.inc line 137](../../../../source/amxx/fakemeta_stocks/#L137) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L137)
 
 ## Parameters
 

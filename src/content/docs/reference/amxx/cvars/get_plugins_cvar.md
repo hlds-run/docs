@@ -32,7 +32,7 @@ native get_plugins_cvar(num, name[], namelen, &flags = 0, &plugin_id = 0, &pcvar
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 520](../../../../source/amxx/cvars/#L520)
+native · [cvars.inc line 520](../../../../source/amxx/cvars/#L520) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L520)
 
 ## Parameters
 

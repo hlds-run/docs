@@ -31,6 +31,6 @@ float m_flBaseDamage;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Member" hidden></span>
 
-member · [CSPlayerWeapon.h line 57](../../../../source/regamedll/CSPlayerWeapon/#L57)
+member · [CSPlayerWeapon.h line 57](../../../../source/regamedll/CSPlayerWeapon/#L57) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerWeapon.h#L57)
 
 [API reference overview](../../../)

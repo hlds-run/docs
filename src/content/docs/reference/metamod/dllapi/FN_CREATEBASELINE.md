@@ -31,6 +31,6 @@ typedef void (*FN_CREATEBASELINE) ( int player, int eindex, struct entity_state_
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 173](../../../../source/metamod/dllapi/#L173)
+type · [dllapi.h line 173](../../../../source/metamod/dllapi/#L173) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L173)
 
 [API reference overview](../../../)

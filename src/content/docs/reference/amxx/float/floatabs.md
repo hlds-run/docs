@@ -32,7 +32,7 @@ native Float:floatabs(Float:value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [float.inc line 206](../../../../source/amxx/float/#L206)
+native · [float.inc line 206](../../../../source/amxx/float/#L206) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/float.inc#L206)
 
 ## Parameters
 

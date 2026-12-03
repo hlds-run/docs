@@ -32,7 +32,7 @@ native query_client_cvar(id, const cvar[], const resultFunc[], paramlen = 0, con
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 547](../../../../source/amxx/cvars/#L547)
+native · [cvars.inc line 547](../../../../source/amxx/cvars/#L547) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L547)
 
 ## Parameters
 

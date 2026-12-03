@@ -32,7 +32,7 @@ stock set_rendering(index, fx=kRenderFxNone, r=255, g=255, b=255, render=kRender
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [engine_stocks.inc line 145](../../../../source/amxx/engine_stocks/#L145)
+stock · [engine_stocks.inc line 145](../../../../source/amxx/engine_stocks/#L145) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine_stocks.inc#L145)
 
 ## Parameters
 

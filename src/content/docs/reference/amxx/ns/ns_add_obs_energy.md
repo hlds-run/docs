@@ -31,7 +31,7 @@ native Float:ns_add_obs_energy(idObs,Float:value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 666](../../../../source/amxx/ns/#L666)
+native · [ns.inc line 666](../../../../source/amxx/ns/#L666) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L666)
 
 ## Parameters
 

@@ -32,6 +32,6 @@ The maximum buffer size required to store a client's AuthID.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 85](../../../../source/amxx/amxconst/#L85)
+macro · [amxconst.inc line 85](../../../../source/amxx/amxconst/#L85) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L85)
 
 [API reference overview](../../../)

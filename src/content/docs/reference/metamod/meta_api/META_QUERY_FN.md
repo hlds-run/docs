@@ -33,6 +33,6 @@ typedef int (*META_QUERY_FN) (const char *interfaceVersion,
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [meta_api.h line 137](../../../../source/metamod/meta_api/#L137-L139)
+type · [meta_api.h line 137](../../../../source/metamod/meta_api/#L137-L139) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L137-L139)
 
 [API reference overview](../../../)

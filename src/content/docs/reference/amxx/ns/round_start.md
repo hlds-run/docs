@@ -32,7 +32,7 @@ forward round_start();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [ns.inc line 568](../../../../source/amxx/ns/#L568)
+forward · [ns.inc line 568](../../../../source/amxx/ns/#L568) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L568)
 
 ## Return value
 

@@ -32,6 +32,6 @@ native xmod_get_maxweapons();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tfcx.inc line 64](../../../../source/amxx/tfcx/#L64)
+native · [tfcx.inc line 64](../../../../source/amxx/tfcx/#L64) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tfcx.inc#L64)
 
 [API reference overview](../../../)

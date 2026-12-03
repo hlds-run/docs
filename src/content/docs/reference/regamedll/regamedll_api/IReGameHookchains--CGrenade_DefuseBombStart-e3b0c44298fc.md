@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CGrenade_DefuseBombStart *CGrenade_DefuseBombStart()
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 738](../../../../source/regamedll/regamedll_api/#L738)
+function · [regamedll_api.h line 738](../../../../source/regamedll/regamedll_api/#L738) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L738)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_PF_precache_sound_I* PF_precache_sound_I() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 321](../../../../source/rehlds/rehlds_api/#L321)
+function · [rehlds_api.h line 321](../../../../source/rehlds/rehlds_api/#L321) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L321)
 
 [API reference overview](../../../)

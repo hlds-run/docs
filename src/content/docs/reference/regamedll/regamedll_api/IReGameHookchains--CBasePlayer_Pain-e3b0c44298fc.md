@@ -31,6 +31,6 @@ virtual IReGameHookRegistry_CBasePlayer_Pain *CBasePlayer_Pain() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [regamedll_api.h line 773](../../../../source/regamedll/regamedll_api/#L773)
+function · [regamedll_api.h line 773](../../../../source/regamedll/regamedll_api/#L773) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L773)
 
 [API reference overview](../../../)

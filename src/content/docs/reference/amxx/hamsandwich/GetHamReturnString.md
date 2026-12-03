@@ -32,7 +32,7 @@ native GetHamReturnString(output[], size);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [hamsandwich.inc line 157](../../../../source/amxx/hamsandwich/#L157)
+native · [hamsandwich.inc line 157](../../../../source/amxx/hamsandwich/#L157) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hamsandwich.inc#L157)
 
 ## Parameters
 

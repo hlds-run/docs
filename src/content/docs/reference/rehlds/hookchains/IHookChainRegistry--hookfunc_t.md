@@ -31,6 +31,6 @@ typedef t_ret(*hookfunc_t)(IHookChain<t_ret, t_args...>*, t_args...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [hookchains.h line 66](../../../../source/rehlds/hookchains/#L66)
+type · [hookchains.h line 66](../../../../source/rehlds/hookchains/#L66) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/hookchains.h#L66)
 
 [API reference overview](../../../)

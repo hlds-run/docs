@@ -32,7 +32,7 @@ native Float:get_pcvar_float(pcvar);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 375](../../../../source/amxx/cvars/#L375)
+native · [cvars.inc line 375](../../../../source/amxx/cvars/#L375) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L375)
 
 ## Parameters
 

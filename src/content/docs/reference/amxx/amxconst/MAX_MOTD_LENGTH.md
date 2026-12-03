@@ -32,6 +32,6 @@ The maximum buffer size that can be displayed in a MOTD.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 95](../../../../source/amxx/amxconst/#L95)
+macro · [amxconst.inc line 95](../../../../source/amxx/amxconst/#L95) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L95)
 
 [API reference overview](../../../)

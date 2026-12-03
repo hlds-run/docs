@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [edict.h line 9](../../../../source/hlsdk/edict/#L9)
+macro · [edict.h line 9](../../../../source/hlsdk/edict/#L9) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/edict.h#L9)
 
 [API reference overview](../../../)

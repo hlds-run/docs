@@ -32,7 +32,7 @@ native isalpha(ch);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 610](../../../../source/amxx/string/#L610)
+native · [string.inc line 610](../../../../source/amxx/string/#L610) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L610)
 
 ## Parameters
 

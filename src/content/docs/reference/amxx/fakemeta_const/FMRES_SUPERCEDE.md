@@ -32,6 +32,6 @@ Block the target call, and use your return value (if applicable)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [fakemeta_const.inc line 33](../../../../source/amxx/fakemeta_const/#L33)
+macro · [fakemeta_const.inc line 33](../../../../source/amxx/fakemeta_const/#L33) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_const.inc#L33)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ typedef IHookChain<unsigned short, int, const char *> IRehldsHook_EV_Precache;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 248](../../../../source/rehlds/rehlds_api/#L248)
+type · [rehlds_api.h line 248](../../../../source/rehlds/rehlds_api/#L248) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L248)
 
 [API reference overview](../../../)

@@ -32,7 +32,7 @@ native ns_set_jpfuel(id, Float:fuel);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 203](../../../../source/amxx/ns/#L203)
+native · [ns.inc line 203](../../../../source/amxx/ns/#L203) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L203)
 
 ## Parameters
 

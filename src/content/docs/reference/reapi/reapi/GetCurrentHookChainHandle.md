@@ -32,6 +32,6 @@ native HookChain:GetCurrentHookChainHandle();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi.inc line 229](../../../../source/reapi/reapi/#L229)
+native · [reapi.inc line 229](../../../../source/reapi/reapi/#L229) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi.inc#L229)
 
 [API reference overview](../../../)

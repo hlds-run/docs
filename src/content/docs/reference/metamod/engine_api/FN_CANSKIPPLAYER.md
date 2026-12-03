@@ -31,6 +31,6 @@ typedef int (*FN_CANSKIPPLAYER) ( const edict_t *player );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 434](../../../../source/metamod/engine_api/#L434)
+type · [engine_api.h line 434](../../../../source/metamod/engine_api/#L434) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L434)
 
 [API reference overview](../../../)

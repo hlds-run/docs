@@ -31,6 +31,6 @@ virtual sizebuf_t *GetMulticastBuf() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_interfaces.h line 324](../../../../source/rehlds/rehlds_interfaces/#L324)
+function · [rehlds_interfaces.h line 324](../../../../source/rehlds/rehlds_interfaces/#L324) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_interfaces.h#L324)
 
 [API reference overview](../../../)

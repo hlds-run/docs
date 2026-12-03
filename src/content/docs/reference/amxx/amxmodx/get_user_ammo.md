@@ -32,7 +32,7 @@ native get_user_ammo(index, weapon, &clip, &ammo);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 1164](../../../../source/amxx/amxmodx/#L1164)
+native · [amxmodx.inc line 1164](../../../../source/amxx/amxmodx/#L1164) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L1164)
 
 ## Parameters
 

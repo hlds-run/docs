@@ -32,7 +32,7 @@ native find_ent_by_owner(iIndex, const szClass[], iOwner, iJghgType = 0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 675](../../../../source/amxx/engine/#L675)
+native · [engine.inc line 675](../../../../source/amxx/engine/#L675) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L675)
 
 ## Parameters
 

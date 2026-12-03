@@ -32,7 +32,7 @@ native engset_view(const index, const viewEntity);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi.inc line 256](../../../../source/reapi/reapi/#L256)
+native · [reapi.inc line 256](../../../../source/reapi/reapi/#L256) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi.inc#L256)
 
 ## Parameters
 

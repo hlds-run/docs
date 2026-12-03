@@ -32,7 +32,7 @@ native Float:vector_distance(const Float:vVector[3], const Float:vVector2[3]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [vector.inc line 97](../../../../source/amxx/vector/#L97)
+native · [vector.inc line 97](../../../../source/amxx/vector/#L97) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/vector.inc#L97)
 
 ## Parameters
 

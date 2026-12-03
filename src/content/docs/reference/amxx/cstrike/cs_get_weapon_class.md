@@ -32,7 +32,7 @@ stock CsWeaponClassType:cs_get_weapon_class(weapon_id)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [cstrike.inc line 1161](../../../../source/amxx/cstrike/#L1161)
+stock · [cstrike.inc line 1161](../../../../source/amxx/cstrike/#L1161) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L1161)
 
 ## Parameters
 

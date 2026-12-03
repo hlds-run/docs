@@ -32,7 +32,7 @@ forward dod_client_objectpickup(id, objid, Float:pos[3], value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodx.inc line 85](../../../../source/amxx/dodx/#L85)
+forward · [dodx.inc line 85](../../../../source/amxx/dodx/#L85) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L85)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ Spray of opaque sprite1's that fall, single sprite2 for 1..2 secs (this is a hig
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 908](../../../../source/amxx/message_const/#L908)
+macro · [message_const.inc line 908](../../../../source/amxx/message_const/#L908) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L908)
 
 ## Notes
 

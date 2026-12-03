@@ -31,6 +31,6 @@ typedef IHookChain<void> IReGameHook_CSGameRules_Think;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 576](../../../../source/regamedll/regamedll_api/#L576)
+type · [regamedll_api.h line 576](../../../../source/regamedll/regamedll_api/#L576) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L576)
 
 [API reference overview](../../../)

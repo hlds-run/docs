@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_ClientConnected* ClientConnected() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 286](../../../../source/rehlds/rehlds_api/#L286)
+function · [rehlds_api.h line 286](../../../../source/rehlds/rehlds_api/#L286) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L286)
 
 [API reference overview](../../../)

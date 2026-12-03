@@ -32,7 +32,7 @@ forward plugin_natives();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [amxmodx.inc line 2684](../../../../source/amxx/amxmodx/#L2684)
+forward · [amxmodx.inc line 2684](../../../../source/amxx/amxmodx/#L2684) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2684)
 
 ## Return value
 

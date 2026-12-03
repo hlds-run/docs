@@ -32,7 +32,7 @@ stock ts_weaponspawn(const weaponid[], const duration[], const extraclip[], cons
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [tsx.inc line 76](../../../../source/amxx/tsx/#L76)
+stock · [tsx.inc line 76](../../../../source/amxx/tsx/#L76) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsx.inc#L76)
 
 ## Parameters
 

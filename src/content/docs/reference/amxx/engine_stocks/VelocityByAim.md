@@ -32,7 +32,7 @@ stock VelocityByAim(iIndex,iVelocity, Float:vRetValue[3])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [engine_stocks.inc line 208](../../../../source/amxx/engine_stocks/#L208)
+stock · [engine_stocks.inc line 208](../../../../source/amxx/engine_stocks/#L208) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine_stocks.inc#L208)
 
 ## Parameters
 

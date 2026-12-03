@@ -32,7 +32,7 @@ native Float:floatstr(const string[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [float.inc line 53](../../../../source/amxx/float/#L53)
+native · [float.inc line 53](../../../../source/amxx/float/#L53) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/float.inc#L53)
 
 ## Parameters
 

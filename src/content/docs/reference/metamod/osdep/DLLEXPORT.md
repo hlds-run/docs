@@ -31,7 +31,7 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [osdep.h line 86](../../../../source/metamod/osdep/#L86)
+macro · [osdep.h line 86](../../../../source/metamod/osdep/#L86) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/osdep.h#L86)
 
 ## Other declarations
 
@@ -39,13 +39,13 @@ macro · [osdep.h line 86](../../../../source/metamod/osdep/#L86)
 #define DLLEXPORT 	__attribute__ ((visibility("default")))
 ```
 
-[Line 91](../../../../source/metamod/osdep/#L91)
+[Line 91](../../../../source/metamod/osdep/#L91) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/osdep.h#L91)
 
 ```cpp
 #define DLLEXPORT	/* */
 ```
 
-[Line 93](../../../../source/metamod/osdep/#L93)
+[Line 93](../../../../source/metamod/osdep/#L93) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/osdep.h#L93)
 
 
 [API reference overview](../../../)

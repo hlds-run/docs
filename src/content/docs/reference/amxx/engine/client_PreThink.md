@@ -32,7 +32,7 @@ forward client_PreThink(id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [engine.inc line 1252](../../../../source/amxx/engine/#L1252)
+forward · [engine.inc line 1252](../../../../source/amxx/engine/#L1252) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L1252)
 
 ## Parameters
 

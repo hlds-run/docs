@@ -32,7 +32,7 @@ native SetHamParamItemInfo(which, iteminfo_handle);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [hamsandwich.inc line 312](../../../../source/amxx/hamsandwich/#L312)
+native · [hamsandwich.inc line 312](../../../../source/amxx/hamsandwich/#L312) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hamsandwich.inc#L312)
 
 ## Parameters
 

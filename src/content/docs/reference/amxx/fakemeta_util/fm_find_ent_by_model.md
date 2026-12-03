@@ -32,7 +32,7 @@ stock fm_find_ent_by_model(index, const classname[], const model[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 92](../../../../source/amxx/fakemeta_util/#L92)
+stock · [fakemeta_util.inc line 92](../../../../source/amxx/fakemeta_util/#L92) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L92)
 
 ## Parameters
 

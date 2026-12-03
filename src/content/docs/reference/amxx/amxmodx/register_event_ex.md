@@ -32,7 +32,7 @@ native register_event_ex(const event[], const function[], RegisterEventFlags:fla
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 587](../../../../source/amxx/amxmodx/#L587)
+native · [amxmodx.inc line 587](../../../../source/amxx/amxmodx/#L587) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L587)
 
 ## Parameters
 

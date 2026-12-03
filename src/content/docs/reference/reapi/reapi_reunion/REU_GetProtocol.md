@@ -32,7 +32,7 @@ native REU_GetProtocol(const index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_reunion.inc line 31](../../../../source/reapi/reapi_reunion/#L31)
+native · [reapi_reunion.inc line 31](../../../../source/reapi/reapi_reunion/#L31) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_reunion.inc#L31)
 
 ## Parameters
 

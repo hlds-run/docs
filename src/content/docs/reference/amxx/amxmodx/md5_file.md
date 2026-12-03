@@ -36,7 +36,7 @@ native md5_file(const file[], md5buffer[34]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 2595](../../../../source/amxx/amxmodx/#L2595)
+native · [amxmodx.inc line 2595](../../../../source/amxx/amxmodx/#L2595) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2595)
 
 ## Parameters
 

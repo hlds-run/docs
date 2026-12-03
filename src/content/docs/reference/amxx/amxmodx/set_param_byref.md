@@ -32,7 +32,7 @@ native set_param_byref(param, value);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 2845](../../../../source/amxx/amxmodx/#L2845)
+native · [amxmodx.inc line 2845](../../../../source/amxx/amxmodx/#L2845) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2845)
 
 ## Parameters
 

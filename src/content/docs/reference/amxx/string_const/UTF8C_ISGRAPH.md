@@ -31,6 +31,6 @@ const UTF8C_ISGRAPH  = (UTF8C_COMPATIBILITY | UTF8C_LETTER | UTF8C_NUMBER | UTF8
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 146](../../../../source/amxx/string_const/#L146)
+constant · [string_const.inc line 146](../../../../source/amxx/string_const/#L146) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L146)
 
 [API reference overview](../../../)

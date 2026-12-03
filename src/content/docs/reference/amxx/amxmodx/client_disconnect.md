@@ -35,7 +35,7 @@ forward client_disconnect(id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [amxmodx.inc line 179](../../../../source/amxx/amxmodx/#L179)
+forward · [amxmodx.inc line 179](../../../../source/amxx/amxmodx/#L179) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L179)
 
 ## Parameters
 

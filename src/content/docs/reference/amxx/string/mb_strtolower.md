@@ -32,7 +32,7 @@ native mb_strtolower(string[], maxlength = 0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 497](../../../../source/amxx/string/#L497)
+native · [string.inc line 497](../../../../source/amxx/string/#L497) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L497)
 
 ## Parameters
 

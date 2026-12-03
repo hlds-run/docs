@@ -31,7 +31,7 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [vers_meta.h line 43](../../../../source/metamod/vers_meta/#L43)
+macro · [vers_meta.h line 43](../../../../source/metamod/vers_meta/#L43) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/vers_meta.h#L43)
 
 ## Other declarations
 
@@ -39,13 +39,13 @@ macro · [vers_meta.h line 43](../../../../source/metamod/vers_meta/#L43)
 #  define OPT_TYPE		"msc optimized"
 ```
 
-[Line 45](../../../../source/metamod/vers_meta/#L45)
+[Line 45](../../../../source/metamod/vers_meta/#L45) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/vers_meta.h#L45)
 
 ```cpp
 #  define OPT_TYPE		"default"
 ```
 
-[Line 47](../../../../source/metamod/vers_meta/#L47)
+[Line 47](../../../../source/metamod/vers_meta/#L47) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/vers_meta.h#L47)
 
 
 [API reference overview](../../../)

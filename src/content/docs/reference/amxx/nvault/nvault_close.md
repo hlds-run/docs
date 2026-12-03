@@ -32,7 +32,7 @@ native nvault_close(vault);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [nvault.inc line 128](../../../../source/amxx/nvault/#L128)
+native · [nvault.inc line 128](../../../../source/amxx/nvault/#L128) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/nvault.inc#L128)
 
 ## Parameters
 

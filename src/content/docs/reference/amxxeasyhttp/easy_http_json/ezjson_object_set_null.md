@@ -32,7 +32,7 @@ native bool:ezjson_object_set_null(EzJSON:object, const name[], bool:dot_not = f
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http_json.inc line 702](../../../../source/amxxeasyhttp/easy_http_json/#L702)
+native · [easy_http_json.inc line 702](../../../../source/amxxeasyhttp/easy_http_json/#L702) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http_json.inc#L702)
 
 ## Parameters
 

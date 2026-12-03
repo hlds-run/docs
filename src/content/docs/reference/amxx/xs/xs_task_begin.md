@@ -31,7 +31,7 @@ stock xs_task_begin(Float:interval, const func[], id = 0, const flags[] = "", re
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 1427](../../../../source/amxx/xs/#L1427)
+stock · [xs.inc line 1427](../../../../source/amxx/xs/#L1427) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1427)
 
 ## Parameters
 

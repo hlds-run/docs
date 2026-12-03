@@ -32,7 +32,7 @@ native get_global_edict2(variable);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 322](../../../../source/amxx/engine/#L322)
+native · [engine.inc line 322](../../../../source/amxx/engine/#L322) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L322)
 
 ## Parameters
 

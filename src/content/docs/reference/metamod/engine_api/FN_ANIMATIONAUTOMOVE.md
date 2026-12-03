@@ -31,6 +31,6 @@ typedef void (*FN_ANIMATIONAUTOMOVE) (const edict_t *pEdict, float flTime);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 370](../../../../source/metamod/engine_api/#L370)
+type · [engine_api.h line 370](../../../../source/metamod/engine_api/#L370) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L370)
 
 [API reference overview](../../../)

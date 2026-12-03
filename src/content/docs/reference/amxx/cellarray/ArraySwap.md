@@ -32,7 +32,7 @@ native ArraySwap(Array:which, item1, item2);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cellarray.inc line 370](../../../../source/amxx/cellarray/#L370)
+native · [cellarray.inc line 370](../../../../source/amxx/cellarray/#L370) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cellarray.inc#L370)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native Particle:ns_get_ps_id(const Name[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 732](../../../../source/amxx/ns/#L732)
+native · [ns.inc line 732](../../../../source/amxx/ns/#L732) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L732)
 
 ## Parameters
 

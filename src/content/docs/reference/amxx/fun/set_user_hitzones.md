@@ -32,7 +32,7 @@ native set_user_hitzones(index = 0, target = 0, body = HITZONES_DEFAULT);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fun.inc line 193](../../../../source/amxx/fun/#L193)
+native · [fun.inc line 193](../../../../source/amxx/fun/#L193) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L193)
 
 ## Parameters
 

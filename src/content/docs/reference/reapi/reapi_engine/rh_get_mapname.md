@@ -32,7 +32,7 @@ native rh_get_mapname(output[], len, MapNameType:type = MNT_SET);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_engine.inc line 215](../../../../source/reapi/reapi_engine/#L215)
+native · [reapi_engine.inc line 215](../../../../source/reapi/reapi_engine/#L215) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_engine.inc#L215)
 
 ## Parameters
 

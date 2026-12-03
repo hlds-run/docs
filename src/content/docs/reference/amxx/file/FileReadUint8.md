@@ -32,7 +32,7 @@ native bool:FileReadUint8(file, &any:data);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [file.inc line 603](../../../../source/amxx/file/#L603)
+native · [file.inc line 603](../../../../source/amxx/file/#L603) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/file.inc#L603)
 
 ## Parameters
 

@@ -33,7 +33,7 @@ native HamHook:RegisterHamFromEntity(Ham:function, EntityId, const Callback[], P
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [hamsandwich.inc line 77](../../../../source/amxx/hamsandwich/#L77)
+native · [hamsandwich.inc line 77](../../../../source/amxx/hamsandwich/#L77) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hamsandwich.inc#L77)
 
 ## Parameters
 

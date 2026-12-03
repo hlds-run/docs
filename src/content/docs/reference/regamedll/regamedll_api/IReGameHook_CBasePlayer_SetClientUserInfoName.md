@@ -31,6 +31,6 @@ typedef IHookChainClass<bool, class CBasePlayer, char *, char *> IReGameHook_CBa
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 160](../../../../source/regamedll/regamedll_api/#L160)
+type · [regamedll_api.h line 160](../../../../source/regamedll/regamedll_api/#L160) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L160)
 
 [API reference overview](../../../)

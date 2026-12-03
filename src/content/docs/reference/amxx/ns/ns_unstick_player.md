@@ -32,7 +32,7 @@ native ns_unstick_player(id, StartDistance=32, MaxAttempts=128);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 554](../../../../source/amxx/ns/#L554)
+native · [ns.inc line 554](../../../../source/amxx/ns/#L554) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L554)
 
 ## Parameters
 

@@ -46,7 +46,7 @@ native SortCustom1D(array[], array_size, const comparefunc[], data[]="", data_si
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sorting.inc line 76](../../../../source/amxx/sorting/#L76)
+native · [sorting.inc line 76](../../../../source/amxx/sorting/#L76) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sorting.inc#L76)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native is_plugin_loaded(const name[], bool:usefilename = false);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 2327](../../../../source/amxx/amxmodx/#L2327)
+native · [amxmodx.inc line 2327](../../../../source/amxx/amxmodx/#L2327) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2327)
 
 ## Parameters
 

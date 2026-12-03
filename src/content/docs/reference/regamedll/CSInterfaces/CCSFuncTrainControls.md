@@ -31,6 +31,6 @@ class CCSFuncTrainControls: public CCSEntity
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSInterfaces.h line 158](../../../../source/regamedll/CSInterfaces/#L158)
+type · [CSInterfaces.h line 158](../../../../source/regamedll/CSInterfaces/#L158) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSInterfaces.h#L158)
 
 [API reference overview](../../../)

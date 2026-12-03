@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [sqlx.inc line 20](../../../../source/amxx/sqlx/#L20)
+macro · [sqlx.inc line 20](../../../../source/amxx/sqlx/#L20) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sqlx.inc#L20)
 
 [API reference overview](../../../)

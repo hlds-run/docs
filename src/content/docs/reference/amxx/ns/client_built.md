@@ -32,7 +32,7 @@ forward client_built(idPlayer, idStructure, type, impulse);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [ns.inc line 46](../../../../source/amxx/ns/#L46)
+forward · [ns.inc line 46](../../../../source/amxx/ns/#L46) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L46)
 
 ## Parameters
 

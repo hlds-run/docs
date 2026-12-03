@@ -32,7 +32,7 @@ native force_unmodified(force_type, const mins[3], const maxs[3], const filename
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 2572](../../../../source/amxx/amxmodx/#L2572)
+native · [amxmodx.inc line 2572](../../../../source/amxx/amxmodx/#L2572) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2572)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ forward dod_client_weaponswitch(id, wpnew, wpnold);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodx.inc line 76](../../../../source/amxx/dodx/#L76)
+forward · [dodx.inc line 76](../../../../source/amxx/dodx/#L76) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L76)
 
 ## Parameters
 

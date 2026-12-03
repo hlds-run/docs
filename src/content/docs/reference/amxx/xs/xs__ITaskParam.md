@@ -33,6 +33,6 @@ stock xs__ITaskParam[	1 +						// number of parameters
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [xs.inc line 1416](../../../../source/amxx/xs/#L1416)
+variable · [xs.inc line 1416](../../../../source/amxx/xs/#L1416) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1416)
 
 [API reference overview](../../../)

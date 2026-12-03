@@ -31,6 +31,6 @@ const UTF8C_ISALNUM  = (UTF8C_COMPATIBILITY | UTF8C_LETTER | UTF8C_NUMBER);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 148](../../../../source/amxx/string_const/#L148)
+constant · [string_const.inc line 148](../../../../source/amxx/string_const/#L148) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L148)
 
 [API reference overview](../../../)

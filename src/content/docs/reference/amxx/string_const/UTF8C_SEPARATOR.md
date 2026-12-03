@@ -31,6 +31,6 @@ const UTF8C_SEPARATOR = (UTF8C_SEPARATOR_SPACE | UTF8C_SEPARATOR_LINE | UTF8C_SE
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 131](../../../../source/amxx/string_const/#L131)
+constant · [string_const.inc line 131](../../../../source/amxx/string_const/#L131) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L131)
 
 [API reference overview](../../../)

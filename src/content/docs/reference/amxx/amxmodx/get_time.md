@@ -32,7 +32,7 @@ native get_time(const format[], output[], len);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 1712](../../../../source/amxx/amxmodx/#L1712)
+native · [amxmodx.inc line 1712](../../../../source/amxx/amxmodx/#L1712) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L1712)
 
 ## Parameters
 

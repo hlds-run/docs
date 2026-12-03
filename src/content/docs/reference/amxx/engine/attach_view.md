@@ -32,7 +32,7 @@ native attach_view(iIndex, iTargetIndex);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 1114](../../../../source/amxx/engine/#L1114)
+native · [engine.inc line 1114](../../../../source/amxx/engine/#L1114) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L1114)
 
 ## Parameters
 

@@ -31,6 +31,6 @@ using hookfunc_t = void (*)(IVoidHookChain<IMessage *> *chain, IMessage *msg);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [IMessageManager.h line 293](../../../../source/rehlds/IMessageManager/#L293)
+type · [IMessageManager.h line 293](../../../../source/rehlds/IMessageManager/#L293) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/IMessageManager.h#L293)
 
 [API reference overview](../../../)

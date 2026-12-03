@@ -32,6 +32,6 @@ const HITZONE_STOMACH  = (1 << HIT_STOMACH);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [fun.inc line 31](../../../../source/amxx/fun/#L31)
+constant · [fun.inc line 31](../../../../source/amxx/fun/#L31) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L31)
 
 [API reference overview](../../../)

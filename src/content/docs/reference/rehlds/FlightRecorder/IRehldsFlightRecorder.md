@@ -31,6 +31,6 @@ class IRehldsFlightRecorder
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [FlightRecorder.h line 32](../../../../source/rehlds/FlightRecorder/#L32)
+type · [FlightRecorder.h line 32](../../../../source/rehlds/FlightRecorder/#L32) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/FlightRecorder.h#L32)
 
 [API reference overview](../../../)

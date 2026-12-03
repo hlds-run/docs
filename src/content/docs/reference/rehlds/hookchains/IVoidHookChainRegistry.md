@@ -32,6 +32,6 @@ class IVoidHookChainRegistry
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [hookchains.h line 73](../../../../source/rehlds/hookchains/#L73-L74)
+type · [hookchains.h line 73](../../../../source/rehlds/hookchains/#L73-L74) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/hookchains.h#L73-L74)
 
 [API reference overview](../../../)

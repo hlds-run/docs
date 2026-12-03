@@ -32,7 +32,7 @@ Create a moving model that bounces and makes a sound when it hits
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 760](../../../../source/amxx/message_const/#L760)
+macro · [message_const.inc line 760](../../../../source/amxx/message_const/#L760) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L760)
 
 ## Notes
 

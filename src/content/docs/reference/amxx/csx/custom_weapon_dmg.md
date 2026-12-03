@@ -32,7 +32,7 @@ native custom_weapon_dmg(weapon, att, vic, damage, hitplace = 0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [csx.inc line 171](../../../../source/amxx/csx/#L171)
+native · [csx.inc line 171](../../../../source/amxx/csx/#L171) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/csx.inc#L171)
 
 ## Parameters
 

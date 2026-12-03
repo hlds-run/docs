@@ -31,6 +31,6 @@ typedef int (*GETENTITYAPI_FN) (DLL_FUNCTIONS *pFunctionTable, int interfaceVers
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 45](../../../../source/metamod/dllapi/#L45)
+type · [dllapi.h line 45](../../../../source/metamod/dllapi/#L45) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L45)
 
 [API reference overview](../../../)

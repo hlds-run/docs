@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [enginecallbacks.h line 74](../../../../source/metamod/enginecallbacks/#L74)
+macro · [enginecallbacks.h line 74](../../../../source/metamod/enginecallbacks/#L74) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/enginecallbacks.h#L74)
 
 [API reference overview](../../../)

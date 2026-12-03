@@ -31,6 +31,6 @@ extern mutil_funcs_t MetaUtilFunctions;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [mutil.h line 93](../../../../source/metamod/mutil/#L93)
+variable · [mutil.h line 93](../../../../source/metamod/mutil/#L93) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/mutil.h#L93)
 
 [API reference overview](../../../)

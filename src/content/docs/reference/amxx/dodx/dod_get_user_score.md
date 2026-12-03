@@ -32,7 +32,7 @@ native dod_get_user_score(index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodx.inc line 155](../../../../source/amxx/dodx/#L155)
+native · [dodx.inc line 155](../../../../source/amxx/dodx/#L155) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L155)
 
 ## Parameters
 

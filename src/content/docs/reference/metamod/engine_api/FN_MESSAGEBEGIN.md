@@ -31,6 +31,6 @@ typedef void (*FN_MESSAGEBEGIN) (int msg_dest, int msg_type, const float *pOrigi
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 335](../../../../source/metamod/engine_api/#L335)
+type · [engine_api.h line 335](../../../../source/metamod/engine_api/#L335) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L335)
 
 [API reference overview](../../../)

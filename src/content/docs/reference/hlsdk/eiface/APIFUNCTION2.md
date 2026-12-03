@@ -31,6 +31,6 @@ typedef int	(*APIFUNCTION2)( DLL_FUNCTIONS *pFunctionTable, int *interfaceVersio
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [eiface.h line 535](../../../../source/hlsdk/eiface/#L535)
+type · [eiface.h line 535](../../../../source/hlsdk/eiface/#L535) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/eiface.h#L535)
 
 [API reference overview](../../../)

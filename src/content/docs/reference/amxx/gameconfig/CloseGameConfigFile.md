@@ -32,7 +32,7 @@ native CloseGameConfigFile(&GameConfig:handle);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [gameconfig.inc line 93](../../../../source/amxx/gameconfig/#L93)
+native · [gameconfig.inc line 93](../../../../source/amxx/gameconfig/#L93) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/gameconfig.inc#L93)
 
 ## Parameters
 

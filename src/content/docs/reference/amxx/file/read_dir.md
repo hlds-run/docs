@@ -32,7 +32,7 @@ native read_dir(const dirname[], pos, output[], len, &outlen = 0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [file.inc line 109](../../../../source/amxx/file/#L109)
+native · [file.inc line 109](../../../../source/amxx/file/#L109) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/file.inc#L109)
 
 ## Parameters
 

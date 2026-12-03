@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [reapi.inc line 107](../../../../source/reapi/reapi/#L107)
+macro · [reapi.inc line 107](../../../../source/reapi/reapi/#L107) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi.inc#L107)
 
 [API reference overview](../../../)

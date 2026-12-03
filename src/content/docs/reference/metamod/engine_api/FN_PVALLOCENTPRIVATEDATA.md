@@ -31,7 +31,7 @@ typedef void * (*FN_PVALLOCENTPRIVATEDATA) (edict_t *pEdict, long cb);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 353](../../../../source/metamod/engine_api/#L353)
+type · [engine_api.h line 353](../../../../source/metamod/engine_api/#L353) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L353)
 
 ## Other declarations
 
@@ -39,7 +39,7 @@ type · [engine_api.h line 353](../../../../source/metamod/engine_api/#L353)
 typedef void * (*FN_PVALLOCENTPRIVATEDATA) (edict_t *pEdict, int32 cb);
 ```
 
-[Line 356](../../../../source/metamod/engine_api/#L356)
+[Line 356](../../../../source/metamod/engine_api/#L356) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L356)
 
 
 [API reference overview](../../../)

@@ -32,6 +32,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [dodconst.inc line 28](../../../../source/amxx/dodconst/#L28)
+macro · [dodconst.inc line 28](../../../../source/amxx/dodconst/#L28) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodconst.inc#L28)
 
 [API reference overview](../../../)

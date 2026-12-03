@@ -31,7 +31,7 @@ stock EF_GetEntityIllum(const ENTITY)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 66](../../../../source/amxx/fakemeta_stocks/#L66)
+stock · [fakemeta_stocks.inc line 66](../../../../source/amxx/fakemeta_stocks/#L66) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L66)
 
 ## Parameters
 

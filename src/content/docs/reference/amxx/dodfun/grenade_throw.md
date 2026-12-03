@@ -32,7 +32,7 @@ forward grenade_throw(index,greindex,wId);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodfun.inc line 27](../../../../source/amxx/dodfun/#L27)
+forward · [dodfun.inc line 27](../../../../source/amxx/dodfun/#L27) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L27)
 
 ## Parameters
 

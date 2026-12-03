@@ -32,7 +32,7 @@ native bool:cs_get_c4_defusing(c4index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cstrike.inc line 978](../../../../source/amxx/cstrike/#L978)
+native · [cstrike.inc line 978](../../../../source/amxx/cstrike/#L978) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike.inc#L978)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native SQL_NumResults(Handle:query);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sqlx.inc line 292](../../../../source/amxx/sqlx/#L292)
+native · [sqlx.inc line 292](../../../../source/amxx/sqlx/#L292) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sqlx.inc#L292)
 
 ## Parameters
 

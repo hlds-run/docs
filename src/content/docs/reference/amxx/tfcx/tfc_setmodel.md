@@ -32,7 +32,7 @@ native 	tfc_setmodel(index, const Model[], const Skin[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tfcx.inc line 109](../../../../source/amxx/tfcx/#L109)
+native · [tfcx.inc line 109](../../../../source/amxx/tfcx/#L109) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tfcx.inc#L109)
 
 ## Parameters
 

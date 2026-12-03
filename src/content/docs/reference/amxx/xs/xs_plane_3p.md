@@ -32,7 +32,7 @@ stock xs_plane_3p(Float:plane[], const Float:p1[], const Float:p2[], const Float
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 834](../../../../source/amxx/xs/#L834)
+stock · [xs.inc line 834](../../../../source/amxx/xs/#L834) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L834)
 
 ## Parameters
 

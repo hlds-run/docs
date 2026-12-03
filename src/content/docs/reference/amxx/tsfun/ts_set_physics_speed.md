@@ -32,7 +32,7 @@ native ts_set_physics_speed(id,Float:speed);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsfun.inc line 190](../../../../source/amxx/tsfun/#L190)
+native · [tsfun.inc line 190](../../../../source/amxx/tsfun/#L190) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L190)
 
 ## Parameters
 

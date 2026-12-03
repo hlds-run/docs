@@ -31,6 +31,6 @@ typedef void (*FN_DISPATCHOBJECTCOLLISIONBOX) ( edict_t *pent );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [dllapi.h line 139](../../../../source/metamod/dllapi/#L139)
+type · [dllapi.h line 139](../../../../source/metamod/dllapi/#L139) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/dllapi.h#L139)
 
 [API reference overview](../../../)

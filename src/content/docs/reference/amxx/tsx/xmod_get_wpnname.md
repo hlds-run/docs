@@ -32,7 +32,7 @@ native xmod_get_wpnname(wpnindex,name[],len);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsx.inc line 59](../../../../source/amxx/tsx/#L59)
+native · [tsx.inc line 59](../../../../source/amxx/tsx/#L59) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsx.inc#L59)
 
 ## Parameters
 

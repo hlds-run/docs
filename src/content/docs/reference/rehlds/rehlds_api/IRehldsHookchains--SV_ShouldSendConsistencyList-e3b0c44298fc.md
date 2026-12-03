@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_SV_ShouldSendConsistencyList* SV_ShouldSendConsisten
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 312](../../../../source/rehlds/rehlds_api/#L312)
+function · [rehlds_api.h line 312](../../../../source/rehlds/rehlds_api/#L312) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L312)
 
 [API reference overview](../../../)

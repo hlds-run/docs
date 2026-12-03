@@ -32,7 +32,7 @@ native socket_open(const _hostname[], _port, _protocol = SOCKET_TCP, &_error, _f
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sockets.inc line 82](../../../../source/amxx/sockets/#L82)
+native · [sockets.inc line 82](../../../../source/amxx/sockets/#L82) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sockets.inc#L82)
 
 ## Parameters
 

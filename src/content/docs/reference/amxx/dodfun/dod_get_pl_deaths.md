@@ -32,7 +32,7 @@ native dod_get_pl_deaths(index);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodfun.inc line 53](../../../../source/amxx/dodfun/#L53)
+native · [dodfun.inc line 53](../../../../source/amxx/dodfun/#L53) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L53)
 
 ## Parameters
 

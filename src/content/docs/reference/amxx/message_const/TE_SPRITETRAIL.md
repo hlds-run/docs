@@ -32,7 +32,7 @@ Line of moving glow sprites with gravity, fadeout, and collisions
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 379](../../../../source/amxx/message_const/#L379)
+macro · [message_const.inc line 379](../../../../source/amxx/message_const/#L379) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L379)
 
 ## Notes
 

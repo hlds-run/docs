@@ -32,7 +32,7 @@ stock xs_vec_neg(const Float:vec[], Float:out[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 715](../../../../source/amxx/xs/#L715)
+stock · [xs.inc line 715](../../../../source/amxx/xs/#L715) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L715)
 
 ## Parameters
 

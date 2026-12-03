@@ -32,7 +32,7 @@ native strcmp(const string1[], const string2[], bool:ignorecase = false);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 715](../../../../source/amxx/string/#L715)
+native · [string.inc line 715](../../../../source/amxx/string/#L715) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L715)
 
 ## Parameters
 

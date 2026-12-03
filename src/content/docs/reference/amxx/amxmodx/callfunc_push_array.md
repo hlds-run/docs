@@ -32,7 +32,7 @@ native callfunc_push_array(const VALUE[], array_size, bool:copyback = true);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 2534](../../../../source/amxx/amxmodx/#L2534)
+native · [amxmodx.inc line 2534](../../../../source/amxx/amxmodx/#L2534) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L2534)
 
 ## Parameters
 

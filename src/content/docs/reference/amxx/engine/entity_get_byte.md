@@ -32,7 +32,7 @@ native entity_get_byte(iIndex, iKey);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 582](../../../../source/amxx/engine/#L582)
+native · [engine.inc line 582](../../../../source/amxx/engine/#L582) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L582)
 
 ## Parameters
 

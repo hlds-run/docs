@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_SV_StartSound* SV_StartSound() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 293](../../../../source/rehlds/rehlds_api/#L293)
+function · [rehlds_api.h line 293](../../../../source/rehlds/rehlds_api/#L293) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L293)
 
 [API reference overview](../../../)

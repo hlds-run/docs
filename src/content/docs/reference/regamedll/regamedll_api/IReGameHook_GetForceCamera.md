@@ -31,6 +31,6 @@ typedef IHookChain<int, class CBasePlayer *> IReGameHook_GetForceCamera;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 208](../../../../source/regamedll/regamedll_api/#L208)
+type · [regamedll_api.h line 208](../../../../source/regamedll/regamedll_api/#L208) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L208)
 
 [API reference overview](../../../)

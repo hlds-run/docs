@@ -31,7 +31,7 @@ stock bool:fm_is_ent_visible(index, entity, ignoremonsters = 0)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 717](../../../../source/amxx/fakemeta_util/#L717)
+stock · [fakemeta_util.inc line 717](../../../../source/amxx/fakemeta_util/#L717) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L717)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ forward client_damage(attacker,victim,damage,wpnindex,hitplace,TA);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [tfcx.inc line 40](../../../../source/amxx/tfcx/#L40)
+forward · [tfcx.inc line 40](../../../../source/amxx/tfcx/#L40) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tfcx.inc#L40)
 
 ## Parameters
 

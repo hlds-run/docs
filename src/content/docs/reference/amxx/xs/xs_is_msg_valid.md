@@ -31,7 +31,7 @@ stock bool:xs_is_msg_valid(msgid)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 1365](../../../../source/amxx/xs/#L1365)
+stock · [xs.inc line 1365](../../../../source/amxx/xs/#L1365) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1365)
 
 ## Parameters
 

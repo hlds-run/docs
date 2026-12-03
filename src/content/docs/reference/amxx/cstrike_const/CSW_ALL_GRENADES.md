@@ -31,6 +31,6 @@ const CSW_ALL_GRENADES     = (1<<CSW_HEGRENADE | 1<<CSW_SMOKEGRENADE | 1<<CSW_FL
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [cstrike_const.inc line 66](../../../../source/amxx/cstrike_const/#L66)
+constant · [cstrike_const.inc line 66](../../../../source/amxx/cstrike_const/#L66) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike_const.inc#L66)
 
 [API reference overview](../../../)

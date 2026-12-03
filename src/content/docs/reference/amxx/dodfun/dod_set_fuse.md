@@ -32,7 +32,7 @@ native dod_set_fuse(index,set=FUSE_SET,Float:newFuse=5.0, Type=FT_NEW);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodfun.inc line 38](../../../../source/amxx/dodfun/#L38)
+native · [dodfun.inc line 38](../../../../source/amxx/dodfun/#L38) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L38)
 
 ## Parameters
 

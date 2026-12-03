@@ -31,6 +31,6 @@ const CSW_ALL_GUNS         = (CSW_ALL_PISTOLS | CSW_ALL_SHOTGUNS | CSW_ALL_SMGS 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [cstrike_const.inc line 68](../../../../source/amxx/cstrike_const/#L68)
+constant · [cstrike_const.inc line 68](../../../../source/amxx/cstrike_const/#L68) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike_const.inc#L68)
 
 [API reference overview](../../../)

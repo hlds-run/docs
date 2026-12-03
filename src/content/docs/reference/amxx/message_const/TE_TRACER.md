@@ -32,7 +32,7 @@ Tracer effect from point to point
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 246](../../../../source/amxx/message_const/#L246)
+macro · [message_const.inc line 246](../../../../source/amxx/message_const/#L246) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L246)
 
 ## Notes
 

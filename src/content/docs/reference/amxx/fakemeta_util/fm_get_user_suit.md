@@ -31,7 +31,7 @@ stock bool:fm_get_user_suit(index)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 786](../../../../source/amxx/fakemeta_util/#L786)
+stock · [fakemeta_util.inc line 786](../../../../source/amxx/fakemeta_util/#L786) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L786)
 
 ## Parameters
 

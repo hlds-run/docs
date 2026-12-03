@@ -32,7 +32,7 @@ stock xs_implode(output[], outsize, delimiter, const input[][], elemsnum)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 1183](../../../../source/amxx/xs/#L1183)
+stock · [xs.inc line 1183](../../../../source/amxx/xs/#L1183) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1183)
 
 ## Parameters
 

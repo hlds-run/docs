@@ -31,6 +31,6 @@ typedef IHookChain<void, struct physent_s *> IReGameHook_PM_LadderMove;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 528](../../../../source/regamedll/regamedll_api/#L528)
+type · [regamedll_api.h line 528](../../../../source/regamedll/regamedll_api/#L528) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L528)
 
 [API reference overview](../../../)

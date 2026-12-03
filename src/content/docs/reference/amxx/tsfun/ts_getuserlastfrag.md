@@ -31,7 +31,7 @@ native ts_getuserlastfrag( index );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsfun.inc line 78](../../../../source/amxx/tsfun/#L78)
+native · [tsfun.inc line 78](../../../../source/amxx/tsfun/#L78) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L78)
 
 ## Parameters
 

@@ -31,6 +31,6 @@ const UTF8C_ISSPACE  = (UTF8C_COMPATIBILITY | UTF8C_SEPARATOR_SPACE);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 144](../../../../source/amxx/string_const/#L144)
+constant · [string_const.inc line 144](../../../../source/amxx/string_const/#L144) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L144)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ const CSW_ALL_SMGS         = (1<<CSW_MAC10 | 1<<CSW_UMP45 | 1<<CSW_MP5NAVY | 1<<
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [cstrike_const.inc line 62](../../../../source/amxx/cstrike_const/#L62)
+constant · [cstrike_const.inc line 62](../../../../source/amxx/cstrike_const/#L62) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike_const.inc#L62)
 
 [API reference overview](../../../)

@@ -32,7 +32,7 @@ native SetBlocked(const ent, const callback[], const params[] = "", const len = 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 67](../../../../source/reapi/reapi_gamedll/#L67)
+native · [reapi_gamedll.inc line 67](../../../../source/reapi/reapi_gamedll/#L67) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L67)
 
 ## Parameters
 

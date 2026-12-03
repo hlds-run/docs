@@ -32,7 +32,7 @@ native json_serial_to_string(const JSON:value, buffer[], maxlen, bool:pretty = f
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 765](../../../../source/amxx/json/#L765)
+native · [json.inc line 765](../../../../source/amxx/json/#L765) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L765)
 
 ## Parameters
 

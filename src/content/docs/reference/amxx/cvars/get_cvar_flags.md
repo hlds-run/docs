@@ -32,7 +32,7 @@ native get_cvar_flags(const cvar[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 170](../../../../source/amxx/cvars/#L170)
+native · [cvars.inc line 170](../../../../source/amxx/cvars/#L170) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L170)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ forward Melee_Attack(id,Float:time,Float:damage,UNAVAILABLE);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [tsfun.inc line 42](../../../../source/amxx/tsfun/#L42)
+forward · [tsfun.inc line 42](../../../../source/amxx/tsfun/#L42) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L42)
 
 ## Parameters
 

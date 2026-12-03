@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [eiface.h line 340](../../../../source/hlsdk/eiface/#L340)
+macro · [eiface.h line 340](../../../../source/hlsdk/eiface/#L340) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/eiface.h#L340)
 
 [API reference overview](../../../)

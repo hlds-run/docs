@@ -32,7 +32,7 @@ native rg_drop_item(const index, const item_name[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 538](../../../../source/reapi/reapi_gamedll/#L538)
+native · [reapi_gamedll.inc line 538](../../../../source/reapi/reapi_gamedll/#L538) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L538)
 
 ## Parameters
 

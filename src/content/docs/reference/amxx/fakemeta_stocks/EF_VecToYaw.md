@@ -31,7 +31,7 @@ stock EF_VecToYaw(const Float:VECTOR[3], &Float:returnValue)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 47](../../../../source/amxx/fakemeta_stocks/#L47)
+stock · [fakemeta_stocks.inc line 47](../../../../source/amxx/fakemeta_stocks/#L47) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L47)
 
 ## Parameters
 

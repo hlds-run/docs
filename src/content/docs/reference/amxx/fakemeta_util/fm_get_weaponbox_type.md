@@ -31,7 +31,7 @@ stock fm_get_weaponbox_type(entity)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 861](../../../../source/amxx/fakemeta_util/#L861)
+stock · [fakemeta_util.inc line 861](../../../../source/amxx/fakemeta_util/#L861) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L861)
 
 ## Parameters
 

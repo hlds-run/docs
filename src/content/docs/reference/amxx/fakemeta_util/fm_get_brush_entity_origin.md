@@ -31,7 +31,7 @@ stock fm_get_brush_entity_origin(index, Float:origin[3])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 303](../../../../source/amxx/fakemeta_util/#L303)
+stock · [fakemeta_util.inc line 303](../../../../source/amxx/fakemeta_util/#L303) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L303)
 
 ## Parameters
 

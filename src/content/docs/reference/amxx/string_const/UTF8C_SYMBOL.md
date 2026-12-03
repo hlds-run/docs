@@ -31,6 +31,6 @@ const UTF8C_SYMBOL = (UTF8C_SYMBOL_MATH | UTF8C_SYMBOL_CURRENCY | UTF8C_SYMBOL_M
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 124](../../../../source/amxx/string_const/#L124)
+constant · [string_const.inc line 124](../../../../source/amxx/string_const/#L124) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L124)
 
 [API reference overview](../../../)

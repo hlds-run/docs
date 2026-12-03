@@ -32,6 +32,6 @@ native bool:is_rehlds();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi.inc line 278](../../../../source/reapi/reapi/#L278)
+native · [reapi.inc line 278](../../../../source/reapi/reapi/#L278) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi.inc#L278)
 
 [API reference overview](../../../)

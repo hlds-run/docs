@@ -32,7 +32,7 @@ native SQL_ThreadQuery(Handle:db_tuple, const handler[], const query[], const da
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sqlx.inc line 181](../../../../source/amxx/sqlx/#L181)
+native · [sqlx.inc line 181](../../../../source/amxx/sqlx/#L181) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sqlx.inc#L181)
 
 ## Parameters
 

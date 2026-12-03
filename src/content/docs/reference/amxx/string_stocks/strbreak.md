@@ -36,7 +36,7 @@ stock strbreak(const text[], Left[], leftLen, Right[], rightLen)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [string_stocks.inc line 92](../../../../source/amxx/string_stocks/#L92)
+stock · [string_stocks.inc line 92](../../../../source/amxx/string_stocks/#L92) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_stocks.inc#L92)
 
 ## Parameters
 

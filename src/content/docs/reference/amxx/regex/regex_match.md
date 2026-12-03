@@ -32,7 +32,7 @@ native Regex:regex_match(const string[], const pattern[], &ret = 0, error[] = ""
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [regex.inc line 177](../../../../source/amxx/regex/#L177)
+native · [regex.inc line 177](../../../../source/amxx/regex/#L177) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/regex.inc#L177)
 
 ## Parameters
 

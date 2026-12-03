@@ -32,7 +32,7 @@ native rg_set_user_team(const index, {TeamName,_}:team, {ModelName,_}:model = MO
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 652](../../../../source/reapi/reapi_gamedll/#L652)
+native · [reapi_gamedll.inc line 652](../../../../source/reapi/reapi_gamedll/#L652) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L652)
 
 ## Parameters
 

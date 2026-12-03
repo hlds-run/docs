@@ -31,6 +31,6 @@ typedef IHookChainRegistry<void, entvars_t *, int, int> IReGameHookRegistry_Spaw
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 477](../../../../source/regamedll/regamedll_api/#L477)
+type · [regamedll_api.h line 477](../../../../source/regamedll/regamedll_api/#L477) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L477)
 
 [API reference overview](../../../)

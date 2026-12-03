@@ -31,6 +31,6 @@ stock Float:xs__TaskInterval = 0.0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [xs.inc line 1403](../../../../source/amxx/xs/#L1403)
+variable · [xs.inc line 1403](../../../../source/amxx/xs/#L1403) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1403)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ stock xs__ITaskId;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [xs.inc line 1419](../../../../source/amxx/xs/#L1419)
+variable · [xs.inc line 1419](../../../../source/amxx/xs/#L1419) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1419)
 
 [API reference overview](../../../)

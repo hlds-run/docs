@@ -31,6 +31,6 @@ virtual IMessageManager *GetMessageManager() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 453](../../../../source/rehlds/rehlds_api/#L453)
+function · [rehlds_api.h line 453](../../../../source/rehlds/rehlds_api/#L453) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L453)
 
 [API reference overview](../../../)

@@ -31,7 +31,7 @@ native ns_get_weapon(idPlayer,weaponid,&weapontype=0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 580](../../../../source/amxx/ns/#L580)
+native · [ns.inc line 580](../../../../source/amxx/ns/#L580) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L580)
 
 ## Parameters
 

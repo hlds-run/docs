@@ -31,6 +31,6 @@ typedef IHookChain<class CGrenade *, entvars_t *, Vector &, Vector &> IReGameHoo
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 424](../../../../source/regamedll/regamedll_api/#L424)
+type · [regamedll_api.h line 424](../../../../source/regamedll/regamedll_api/#L424) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L424)
 
 [API reference overview](../../../)

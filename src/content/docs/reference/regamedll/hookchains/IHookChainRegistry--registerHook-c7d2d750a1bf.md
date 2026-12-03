@@ -31,7 +31,7 @@ virtual void registerHook(hookfunc_t hook, int priority = HC_PRIORITY_DEFAULT) =
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [hookchains.h line 68](../../../../source/regamedll/hookchains/#L68)
+function · [hookchains.h line 68](../../../../source/regamedll/hookchains/#L68) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/hookchains.h#L68)
 
 ## Parameters
 

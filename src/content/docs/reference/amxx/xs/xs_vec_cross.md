@@ -32,7 +32,7 @@ stock xs_vec_cross(const Float:vec1[], const Float:vec2[], Float:out[])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 687](../../../../source/amxx/xs/#L687)
+stock · [xs.inc line 687](../../../../source/amxx/xs/#L687) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L687)
 
 ## Parameters
 

@@ -31,6 +31,6 @@ typedef IVoidHookChainRegistry<edict_t *> IRehldsHookRegistry_PF_Remove_I;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 137](../../../../source/rehlds/rehlds_api/#L137)
+type · [rehlds_api.h line 137](../../../../source/rehlds/rehlds_api/#L137) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L137)
 
 [API reference overview](../../../)

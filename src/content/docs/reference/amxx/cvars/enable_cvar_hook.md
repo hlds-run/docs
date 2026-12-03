@@ -32,7 +32,7 @@ native enable_cvar_hook(cvarhook:handle);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [cvars.inc line 156](../../../../source/amxx/cvars/#L156)
+native · [cvars.inc line 156](../../../../source/amxx/cvars/#L156) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cvars.inc#L156)
 
 ## Parameters
 

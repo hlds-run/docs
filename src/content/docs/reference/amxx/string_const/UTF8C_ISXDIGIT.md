@@ -31,6 +31,6 @@ const UTF8C_ISXDIGIT = (UTF8C_COMPATIBILITY | UTF8C_NUMBER | UTF8C_PRIVATE_USE);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 153](../../../../source/amxx/string_const/#L153)
+constant · [string_const.inc line 153](../../../../source/amxx/string_const/#L153) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L153)
 
 [API reference overview](../../../)

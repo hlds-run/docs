@@ -32,7 +32,7 @@ native get_orig_retval(any:...);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 430](../../../../source/amxx/fakemeta/#L430)
+native · [fakemeta.inc line 430](../../../../source/amxx/fakemeta/#L430) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L430)
 
 ## Parameters
 

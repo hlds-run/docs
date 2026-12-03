@@ -32,7 +32,7 @@ native Particle:ns_spawn_ps(RawPS:system);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 721](../../../../source/amxx/ns/#L721)
+native · [ns.inc line 721](../../../../source/amxx/ns/#L721) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L721)
 
 ## Parameters
 

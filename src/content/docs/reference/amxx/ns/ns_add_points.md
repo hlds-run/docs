@@ -32,7 +32,7 @@ native ns_add_points(id,points);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 357](../../../../source/amxx/ns/#L357)
+native · [ns.inc line 357](../../../../source/amxx/ns/#L357) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L357)
 
 ## Parameters
 

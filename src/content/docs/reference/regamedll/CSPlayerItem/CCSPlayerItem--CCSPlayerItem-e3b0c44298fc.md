@@ -31,6 +31,6 @@ CCSPlayerItem()
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [CSPlayerItem.h line 35](../../../../source/regamedll/CSPlayerItem/#L35)
+function · [CSPlayerItem.h line 35](../../../../source/regamedll/CSPlayerItem/#L35) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerItem.h#L35)
 
 [API reference overview](../../../)

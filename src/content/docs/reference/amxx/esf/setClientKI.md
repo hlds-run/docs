@@ -31,7 +31,7 @@ native setClientKI 				( Client, Ki );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [esf.inc line 27](../../../../source/amxx/esf/#L27)
+native · [esf.inc line 27](../../../../source/amxx/esf/#L27) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/esf.inc#L27)
 
 ## Parameters
 

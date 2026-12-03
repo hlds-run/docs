@@ -32,6 +32,6 @@ env_bubbles
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [cssdk_const.inc line 373](../../../../source/reapi/cssdk_const/#L373)
+macro · [cssdk_const.inc line 373](../../../../source/reapi/cssdk_const/#L373) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/cssdk_const.inc#L373)
 
 [API reference overview](../../../)

@@ -31,7 +31,7 @@ native rh_get_net_from(output[], len);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_engine.inc line 271](../../../../source/reapi/reapi_engine/#L271)
+native · [reapi_engine.inc line 271](../../../../source/reapi/reapi_engine/#L271) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_engine.inc#L271)
 
 ## Parameters
 

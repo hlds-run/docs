@@ -32,7 +32,7 @@ native Handle:SQL_Connect(Handle:cn_tuple, &errcode, error[], maxlength);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sqlx.inc line 77](../../../../source/amxx/sqlx/#L77)
+native · [sqlx.inc line 77](../../../../source/amxx/sqlx/#L77) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sqlx.inc#L77)
 
 ## Parameters
 

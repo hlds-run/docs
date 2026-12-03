@@ -32,7 +32,7 @@ native MapObjective:get_map_objectives();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [csx.inc line 259](../../../../source/amxx/csx/#L259)
+native · [csx.inc line 259](../../../../source/amxx/csx/#L259) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/csx.inc#L259)
 
 ## Return value
 

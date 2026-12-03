@@ -31,7 +31,7 @@ stock Float:fm_boxes_distance(const Float:mins1[3], const Float:maxs1[3], const 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_util.inc line 587](../../../../source/amxx/fakemeta_util/#L587)
+stock · [fakemeta_util.inc line 587](../../../../source/amxx/fakemeta_util/#L587) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_util.inc#L587)
 
 ## Parameters
 

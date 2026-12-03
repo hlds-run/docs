@@ -31,6 +31,6 @@ class CCSPlayer: public CCSMonster
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSPlayer.h line 41](../../../../source/regamedll/CSPlayer/#L41)
+type · [CSPlayer.h line 41](../../../../source/regamedll/CSPlayer/#L41) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayer.h#L41)
 
 [API reference overview](../../../)

@@ -31,7 +31,7 @@ inline char *ENTITY_KEYVALUE(edict_t *entity, const char *key)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [sdk_util.h line 71](../../../../source/metamod/sdk_util/#L71)
+function · [sdk_util.h line 71](../../../../source/metamod/sdk_util/#L71) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/sdk_util.h#L71)
 
 ## Parameters
 

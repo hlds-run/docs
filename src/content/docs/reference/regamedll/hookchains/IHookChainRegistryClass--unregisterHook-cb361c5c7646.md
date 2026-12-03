@@ -31,7 +31,7 @@ virtual void unregisterHook(hookfunc_t hook) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [hookchains.h line 79](../../../../source/regamedll/hookchains/#L79)
+function · [hookchains.h line 79](../../../../source/regamedll/hookchains/#L79) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/hookchains.h#L79)
 
 ## Parameters
 

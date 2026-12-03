@@ -32,7 +32,7 @@ native get_user_wstats(index, wpnindex, stats[STATSX_MAX_STATS], bodyhits[MAX_BO
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [csstats.inc line 46](../../../../source/amxx/csstats/#L46)
+native · [csstats.inc line 46](../../../../source/amxx/csstats/#L46) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/csstats.inc#L46)
 
 ## Parameters
 

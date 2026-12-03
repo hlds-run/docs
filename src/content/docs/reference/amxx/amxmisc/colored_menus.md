@@ -32,7 +32,7 @@ stock colored_menus()
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [amxmisc.inc line 508](../../../../source/amxx/amxmisc/#L508)
+stock · [amxmisc.inc line 508](../../../../source/amxx/amxmisc/#L508) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmisc.inc#L508)
 
 ## Return value
 

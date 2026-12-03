@@ -32,7 +32,7 @@ native get_char_bytes(const source[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [string.inc line 675](../../../../source/amxx/string/#L675)
+native · [string.inc line 675](../../../../source/amxx/string/#L675) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string.inc#L675)
 
 ## Parameters
 

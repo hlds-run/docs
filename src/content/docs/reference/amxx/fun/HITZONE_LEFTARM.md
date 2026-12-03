@@ -32,6 +32,6 @@ const HITZONE_LEFTARM  = (1 << HIT_LEFTARM);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [fun.inc line 32](../../../../source/amxx/fun/#L32)
+constant · [fun.inc line 32](../../../../source/amxx/fun/#L32) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L32)
 
 [API reference overview](../../../)

@@ -32,7 +32,7 @@ native ns_set_score(idPlayer, score);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 456](../../../../source/amxx/ns/#L456)
+native · [ns.inc line 456](../../../../source/amxx/ns/#L456) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L456)
 
 ## Parameters
 

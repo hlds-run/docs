@@ -36,7 +36,7 @@ native set_pdata_int(_index, _Offset, _Value, _linuxdiff = 5, _macdiff = 5);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 134](../../../../source/amxx/fakemeta/#L134)
+native · [fakemeta.inc line 134](../../../../source/amxx/fakemeta/#L134) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L134)
 
 ## Parameters
 

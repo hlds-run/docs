@@ -32,7 +32,7 @@ native menu_makecallback(const function[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [newmenus.inc line 144](../../../../source/amxx/newmenus/#L144)
+native · [newmenus.inc line 144](../../../../source/amxx/newmenus/#L144) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L144)
 
 ## Parameters
 

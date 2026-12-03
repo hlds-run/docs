@@ -32,7 +32,7 @@ native get_client_listen(receiver, sender);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fun.inc line 49](../../../../source/amxx/fun/#L49)
+native · [fun.inc line 49](../../../../source/amxx/fun/#L49) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L49)
 
 ## Parameters
 

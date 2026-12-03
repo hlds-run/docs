@@ -31,6 +31,6 @@ virtual IRehldsHookRegistry_PF_precache_model_I* PF_precache_model_I() = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_api.h line 320](../../../../source/rehlds/rehlds_api/#L320)
+function · [rehlds_api.h line 320](../../../../source/rehlds/rehlds_api/#L320) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L320)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [ns_const.inc line 17](../../../../source/amxx/ns_const/#L17)
+macro · [ns_const.inc line 17](../../../../source/amxx/ns_const/#L17) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns_const.inc#L17)
 
 [API reference overview](../../../)

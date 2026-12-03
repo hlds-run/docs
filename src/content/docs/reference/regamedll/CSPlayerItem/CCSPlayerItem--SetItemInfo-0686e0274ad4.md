@@ -31,7 +31,7 @@ virtual void SetItemInfo(ItemInfo *pInfo);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [CSPlayerItem.h line 40](../../../../source/regamedll/CSPlayerItem/#L40)
+function · [CSPlayerItem.h line 40](../../../../source/regamedll/CSPlayerItem/#L40) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSPlayerItem.h#L40)
 
 ## Parameters
 

@@ -32,6 +32,6 @@ The maximum buffer size that can be displayed in a menu.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 105](../../../../source/amxx/amxconst/#L105)
+macro · [amxconst.inc line 105](../../../../source/amxx/amxconst/#L105) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L105)
 
 [API reference overview](../../../)

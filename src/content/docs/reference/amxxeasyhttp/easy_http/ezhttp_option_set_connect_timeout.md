@@ -32,7 +32,7 @@ native ezhttp_option_set_connect_timeout(EzHttpOptions:options_id, timeout_ms);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http.inc line 220](../../../../source/amxxeasyhttp/easy_http/#L220)
+native · [easy_http.inc line 220](../../../../source/amxxeasyhttp/easy_http/#L220) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http.inc#L220)
 
 ## Parameters
 

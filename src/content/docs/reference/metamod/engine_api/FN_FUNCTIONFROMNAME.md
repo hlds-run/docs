@@ -31,7 +31,7 @@ typedef unsigned long (*FN_FUNCTIONFROMNAME) ( const char *pName );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 373](../../../../source/metamod/engine_api/#L373)
+type · [engine_api.h line 373](../../../../source/metamod/engine_api/#L373) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L373)
 
 ## Other declarations
 
@@ -39,7 +39,7 @@ type · [engine_api.h line 373](../../../../source/metamod/engine_api/#L373)
 typedef uint32 (*FN_FUNCTIONFROMNAME) ( const char *pName );
 ```
 
-[Line 376](../../../../source/metamod/engine_api/#L376)
+[Line 376](../../../../source/metamod/engine_api/#L376) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L376)
 
 
 [API reference overview](../../../)

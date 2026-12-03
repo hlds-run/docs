@@ -32,6 +32,6 @@ class IHookChainRegistry
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [hookchains.h line 63](../../../../source/rehlds/hookchains/#L63-L64)
+type · [hookchains.h line 63](../../../../source/rehlds/hookchains/#L63-L64) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/hookchains.h#L63-L64)
 
 [API reference overview](../../../)

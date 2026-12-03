@@ -32,7 +32,7 @@ native ezhttp_get_user_data(EzHttpRequest:request_id, data[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http.inc line 622](../../../../source/amxxeasyhttp/easy_http/#L622)
+native · [easy_http.inc line 622](../../../../source/amxxeasyhttp/easy_http/#L622) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http.inc#L622)
 
 ## Parameters
 

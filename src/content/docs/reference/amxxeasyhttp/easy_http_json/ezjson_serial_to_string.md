@@ -32,7 +32,7 @@ native ezjson_serial_to_string(const EzJSON:value, buffer[], maxlen, bool:pretty
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http_json.inc line 752](../../../../source/amxxeasyhttp/easy_http_json/#L752)
+native · [easy_http_json.inc line 752](../../../../source/amxxeasyhttp/easy_http_json/#L752) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http_json.inc#L752)
 
 ## Parameters
 

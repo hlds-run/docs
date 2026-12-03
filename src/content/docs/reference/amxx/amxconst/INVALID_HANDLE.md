@@ -32,6 +32,6 @@ Generic invalid handle value
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 432](../../../../source/amxx/amxconst/#L432)
+macro · [amxconst.inc line 432](../../../../source/amxx/amxconst/#L432) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L432)
 
 [API reference overview](../../../)

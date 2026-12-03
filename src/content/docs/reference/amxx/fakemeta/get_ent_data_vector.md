@@ -32,7 +32,7 @@ native get_ent_data_vector(entity, const class[], const member[], Float:value[3]
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 683](../../../../source/amxx/fakemeta/#L683)
+native · [fakemeta.inc line 683](../../../../source/amxx/fakemeta/#L683) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L683)
 
 ## Parameters
 

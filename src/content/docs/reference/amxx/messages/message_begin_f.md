@@ -32,7 +32,7 @@ native message_begin_f(dest, msg_type, const Float:origin[3] = {0.0,0.0,0.0}, pl
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [messages.inc line 67](../../../../source/amxx/messages/#L67)
+native · [messages.inc line 67](../../../../source/amxx/messages/#L67) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/messages.inc#L67)
 
 ## Parameters
 

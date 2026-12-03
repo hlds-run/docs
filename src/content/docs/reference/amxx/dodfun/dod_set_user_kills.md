@@ -32,7 +32,7 @@ native dod_set_user_kills(index,value,refresh=1);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [dodfun.inc line 65](../../../../source/amxx/dodfun/#L65)
+native · [dodfun.inc line 65](../../../../source/amxx/dodfun/#L65) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodfun.inc#L65)
 
 ## Parameters
 

@@ -46,7 +46,7 @@ native SortCustom2D(array[][], array_size, const comparefunc[], data[]="", data_
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sorting.inc line 97](../../../../source/amxx/sorting/#L97)
+native · [sorting.inc line 97](../../../../source/amxx/sorting/#L97) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sorting.inc#L97)
 
 ## Parameters
 

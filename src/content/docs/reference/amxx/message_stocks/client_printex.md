@@ -32,7 +32,7 @@ stock client_printex(index, type, const msg_name[], const msg_param1[] = "", con
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [message_stocks.inc line 121](../../../../source/amxx/message_stocks/#L121)
+stock · [message_stocks.inc line 121](../../../../source/amxx/message_stocks/#L121) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_stocks.inc#L121)
 
 ## Parameters
 

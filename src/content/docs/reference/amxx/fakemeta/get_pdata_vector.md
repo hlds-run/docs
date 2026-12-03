@@ -38,7 +38,7 @@ native get_pdata_vector(_index, _offset, Float:_output[3], _linuxdiff = 20, _mac
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 345](../../../../source/amxx/fakemeta/#L345)
+native · [fakemeta.inc line 345](../../../../source/amxx/fakemeta/#L345) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L345)
 
 ## Parameters
 

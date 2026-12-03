@@ -31,6 +31,6 @@ const UTF8C_MARK = (UTF8C_MARK_NON_SPACING | UTF8C_MARK_SPACING | UTF8C_MARK_ENC
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [string_const.inc line 96](../../../../source/amxx/string_const/#L96)
+constant · [string_const.inc line 96](../../../../source/amxx/string_const/#L96) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L96)
 
 [API reference overview](../../../)

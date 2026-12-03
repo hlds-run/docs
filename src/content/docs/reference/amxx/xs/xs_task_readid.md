@@ -31,6 +31,6 @@ stock xs_task_readid()
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [xs.inc line 1516](../../../../source/amxx/xs/#L1516)
+stock · [xs.inc line 1516](../../../../source/amxx/xs/#L1516) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1516)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ typedef IHookChain<bool, edict_t*, edict_t*> IRehldsHook_SV_AllowPhysent;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 260](../../../../source/rehlds/rehlds_api/#L260)
+type · [rehlds_api.h line 260](../../../../source/rehlds/rehlds_api/#L260) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L260)
 
 [API reference overview](../../../)

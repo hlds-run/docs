@@ -32,7 +32,7 @@ native json_serial_size(const JSON:value, bool:pretty = false, bool:null_byte = 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [json.inc line 752](../../../../source/amxx/json/#L752)
+native · [json.inc line 752](../../../../source/amxx/json/#L752) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/json.inc#L752)
 
 ## Parameters
 

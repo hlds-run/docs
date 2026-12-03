@@ -32,7 +32,7 @@ native bool:ezhttp_option_set_body_from_json(EzHttpOptions:options_id, EzJSON:js
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http.inc line 134](../../../../source/amxxeasyhttp/easy_http/#L134)
+native · [easy_http.inc line 134](../../../../source/amxxeasyhttp/easy_http/#L134) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http.inc#L134)
 
 ## Parameters
 

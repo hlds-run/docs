@@ -31,6 +31,6 @@ extern plugin_info_t Plugin_info;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [plinfo.h line 76](../../../../source/metamod/plinfo/#L76)
+variable · [plinfo.h line 76](../../../../source/metamod/plinfo/#L76) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/plinfo.h#L76)
 
 [API reference overview](../../../)

@@ -31,6 +31,6 @@ typedef IHookChain<int, netadr_t*, int, char*, char*> IRehldsHook_SV_FinishCerti
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 76](../../../../source/rehlds/rehlds_api/#L76)
+type · [rehlds_api.h line 76](../../../../source/rehlds/rehlds_api/#L76) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L76)
 
 [API reference overview](../../../)

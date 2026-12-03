@@ -32,6 +32,6 @@ Set this bit on guns and stuff that should never respawn
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [hlsdk_const.inc line 653](../../../../source/amxx/hlsdk_const/#L653)
+macro · [hlsdk_const.inc line 653](../../../../source/amxx/hlsdk_const/#L653) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hlsdk_const.inc#L653)
 
 [API reference overview](../../../)

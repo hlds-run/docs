@@ -32,6 +32,6 @@ The maximum buffer size required to store a client's name.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 70](../../../../source/amxx/amxconst/#L70)
+macro · [amxconst.inc line 70](../../../../source/amxx/amxconst/#L70) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L70)
 
 [API reference overview](../../../)

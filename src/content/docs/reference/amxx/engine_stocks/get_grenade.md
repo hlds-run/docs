@@ -32,7 +32,7 @@ stock get_grenade(id)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [engine_stocks.inc line 81](../../../../source/amxx/engine_stocks/#L81)
+stock · [engine_stocks.inc line 81](../../../../source/amxx/engine_stocks/#L81) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine_stocks.inc#L81)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native set_pev_string(_index, _value, _string);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 68](../../../../source/amxx/fakemeta/#L68)
+native · [fakemeta.inc line 68](../../../../source/amxx/fakemeta/#L68) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L68)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ stock dod_make_deathmsg(killer, victim, weaponNUM)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [message_stocks.inc line 28](../../../../source/amxx/message_stocks/#L28)
+stock · [message_stocks.inc line 28](../../../../source/amxx/message_stocks/#L28) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_stocks.inc#L28)
 
 ## Parameters
 

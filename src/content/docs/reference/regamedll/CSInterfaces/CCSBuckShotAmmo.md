@@ -31,6 +31,6 @@ class CCSBuckShotAmmo: public CCSPlayerAmmo
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [CSInterfaces.h line 49](../../../../source/regamedll/CSInterfaces/#L49)
+type · [CSInterfaces.h line 49](../../../../source/regamedll/CSInterfaces/#L49) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/API/CSInterfaces.h#L49)
 
 [API reference overview](../../../)

@@ -32,6 +32,6 @@ Invalid plugin id
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 401](../../../../source/amxx/amxconst/#L401)
+macro · [amxconst.inc line 401](../../../../source/amxx/amxconst/#L401) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L401)
 
 [API reference overview](../../../)

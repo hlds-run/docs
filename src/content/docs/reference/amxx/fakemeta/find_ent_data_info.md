@@ -32,7 +32,7 @@ native find_ent_data_info(const class[], const member[], &FieldType:type = FIELD
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 836](../../../../source/amxx/fakemeta/#L836)
+native · [fakemeta.inc line 836](../../../../source/amxx/fakemeta/#L836) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L836)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native write_coord_f(Float:x);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [messages.inc line 194](../../../../source/amxx/messages/#L194)
+native · [messages.inc line 194](../../../../source/amxx/messages/#L194) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/messages.inc#L194)
 
 ## Parameters
 

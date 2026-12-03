@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [h_export.h line 38](../../../../source/metamod/h_export/#L38)
+macro · [h_export.h line 38](../../../../source/metamod/h_export/#L38) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/h_export.h#L38)
 
 [API reference overview](../../../)

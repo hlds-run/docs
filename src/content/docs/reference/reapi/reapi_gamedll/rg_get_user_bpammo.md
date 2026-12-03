@@ -32,7 +32,7 @@ native rg_get_user_bpammo(const index, WeaponIdType:weapon);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [reapi_gamedll.inc line 581](../../../../source/reapi/reapi_gamedll/#L581)
+native · [reapi_gamedll.inc line 581](../../../../source/reapi/reapi_gamedll/#L581) · [Upstream declaration](https://github.com/rehlds/ReAPI/blob/1c448d06e8c1cebaea061d6b81b94e85f6262649/reapi/extra/amxmodx/scripting/include/reapi_gamedll.inc#L581)
 
 ## Parameters
 

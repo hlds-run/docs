@@ -32,7 +32,7 @@ forward client_score(id, score, total);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodx.inc line 48](../../../../source/amxx/dodx/#L48)
+forward · [dodx.inc line 48](../../../../source/amxx/dodx/#L48) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L48)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ Decal applied to a brush entity (not the world)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 731](../../../../source/amxx/message_const/#L731)
+macro · [message_const.inc line 731](../../../../source/amxx/message_const/#L731) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L731)
 
 ## Notes
 

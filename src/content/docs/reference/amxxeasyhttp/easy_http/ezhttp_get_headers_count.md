@@ -32,7 +32,7 @@ native ezhttp_get_headers_count(EzHttpRequest:request_id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http.inc line 522](../../../../source/amxxeasyhttp/easy_http/#L522)
+native · [easy_http.inc line 522](../../../../source/amxxeasyhttp/easy_http/#L522) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http.inc#L522)
 
 ## Parameters
 

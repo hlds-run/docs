@@ -32,6 +32,6 @@ The maximum size accepted by the user info buffer.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 100](../../../../source/amxx/amxconst/#L100)
+macro · [amxconst.inc line 100](../../../../source/amxx/amxconst/#L100) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L100)
 
 [API reference overview](../../../)

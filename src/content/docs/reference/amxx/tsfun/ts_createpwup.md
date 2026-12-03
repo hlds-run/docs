@@ -32,7 +32,7 @@ native ts_createpwup( pwup );
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [tsfun.inc line 113](../../../../source/amxx/tsfun/#L113)
+native · [tsfun.inc line 113](../../../../source/amxx/tsfun/#L113) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/tsfun.inc#L113)
 
 ## Parameters
 

@@ -31,6 +31,6 @@ typedef IHookChain<bool, edict_t *, IGameClient *, int, const char*, float, floa
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [rehlds_api.h line 192](../../../../source/rehlds/rehlds_api/#L192)
+type · [rehlds_api.h line 192](../../../../source/rehlds/rehlds_api/#L192) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_api.h#L192)
 
 [API reference overview](../../../)

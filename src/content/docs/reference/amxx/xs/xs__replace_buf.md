@@ -31,6 +31,6 @@ stock xs__replace_buf[XS_REPLACEBUF_SIZE];
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Variable" hidden></span>
 
-variable · [xs.inc line 1206](../../../../source/amxx/xs/#L1206)
+variable · [xs.inc line 1206](../../../../source/amxx/xs/#L1206) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/xs.inc#L1206)
 
 [API reference overview](../../../)

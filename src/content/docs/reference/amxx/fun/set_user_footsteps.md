@@ -32,7 +32,7 @@ native set_user_footsteps(id, set = 1);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fun.inc line 310](../../../../source/amxx/fun/#L310)
+native · [fun.inc line 310](../../../../source/amxx/fun/#L310) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fun.inc#L310)
 
 ## Parameters
 

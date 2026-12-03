@@ -32,6 +32,6 @@ Number of items per page (param1 = number, 0=no paginating, 7=default)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [newmenus.inc line 40](../../../../source/amxx/newmenus/#L40)
+macro · [newmenus.inc line 40](../../../../source/amxx/newmenus/#L40) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L40)
 
 [API reference overview](../../../)

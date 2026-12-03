@@ -38,7 +38,7 @@ native set_pdata_byte(_index, _offset, _value, _linuxdiff = 20, _macdiff = 20);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 286](../../../../source/amxx/fakemeta/#L286)
+native · [fakemeta.inc line 286](../../../../source/amxx/fakemeta/#L286) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L286)
 
 ## Parameters
 

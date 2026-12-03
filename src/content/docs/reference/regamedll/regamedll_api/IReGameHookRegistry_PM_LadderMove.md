@@ -31,6 +31,6 @@ typedef IHookChainRegistry<void, struct physent_s *> IReGameHookRegistry_PM_Ladd
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [regamedll_api.h line 529](../../../../source/regamedll/regamedll_api/#L529)
+type · [regamedll_api.h line 529](../../../../source/regamedll/regamedll_api/#L529) · [Upstream declaration](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/public/regamedll/regamedll_api.h#L529)
 
 [API reference overview](../../../)

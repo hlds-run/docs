@@ -32,6 +32,6 @@ Buffer size used by fmt().
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [string_const.inc line 31](../../../../source/amxx/string_const/#L31)
+macro · [string_const.inc line 31](../../../../source/amxx/string_const/#L31) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_const.inc#L31)
 
 [API reference overview](../../../)

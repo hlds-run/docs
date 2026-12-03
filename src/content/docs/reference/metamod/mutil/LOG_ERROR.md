@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [mutil.h line 134](../../../../source/metamod/mutil/#L134)
+macro · [mutil.h line 134](../../../../source/metamod/mutil/#L134) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/mutil.h#L134)
 
 [API reference overview](../../../)

@@ -31,7 +31,7 @@ virtual void WriteUInt64(uint64 v) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [FlightRecorder.h line 52](../../../../source/rehlds/FlightRecorder/#L52)
+function · [FlightRecorder.h line 52](../../../../source/rehlds/FlightRecorder/#L52) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/FlightRecorder.h#L52)
 
 ## Parameters
 

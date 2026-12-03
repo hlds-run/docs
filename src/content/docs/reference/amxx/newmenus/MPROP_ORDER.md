@@ -32,6 +32,6 @@ DEPRECATED, do not use (has no effect)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [newmenus.inc line 95](../../../../source/amxx/newmenus/#L95)
+macro · [newmenus.inc line 95](../../../../source/amxx/newmenus/#L95) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/newmenus.inc#L95)
 
 [API reference overview](../../../)

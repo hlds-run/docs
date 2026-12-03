@@ -32,6 +32,6 @@ The maximum buffer size required to store a resource path.
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [amxconst.inc line 90](../../../../source/amxx/amxconst/#L90)
+macro · [amxconst.inc line 90](../../../../source/amxx/amxconst/#L90) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxconst.inc#L90)
 
 [API reference overview](../../../)

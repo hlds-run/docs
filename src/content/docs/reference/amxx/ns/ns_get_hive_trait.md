@@ -32,7 +32,7 @@ native ns_get_hive_trait(idHive);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [ns.inc line 481](../../../../source/amxx/ns/#L481)
+native · [ns.inc line 481](../../../../source/amxx/ns/#L481) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/ns.inc#L481)
 
 ## Parameters
 

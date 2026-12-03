@@ -32,7 +32,7 @@ native LookupLangKey(Output[], OutputSize, const Key[], const &id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [lang.inc line 106](../../../../source/amxx/lang/#L106)
+native · [lang.inc line 106](../../../../source/amxx/lang/#L106) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/lang.inc#L106)
 
 ## Parameters
 

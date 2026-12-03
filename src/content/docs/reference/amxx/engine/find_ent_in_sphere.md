@@ -32,7 +32,7 @@ native find_ent_in_sphere(start_from_ent, const Float:origin[3], Float:radius);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [engine.inc line 720](../../../../source/amxx/engine/#L720)
+native · [engine.inc line 720](../../../../source/amxx/engine/#L720) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L720)
 
 ## Parameters
 

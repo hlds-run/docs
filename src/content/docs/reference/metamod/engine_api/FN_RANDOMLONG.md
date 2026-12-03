@@ -31,7 +31,7 @@ typedef long (*FN_RANDOMLONG) (long lLow, long lHigh);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Type" hidden></span>
 
-type · [engine_api.h line 390](../../../../source/metamod/engine_api/#L390)
+type · [engine_api.h line 390](../../../../source/metamod/engine_api/#L390) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L390)
 
 ## Other declarations
 
@@ -39,7 +39,7 @@ type · [engine_api.h line 390](../../../../source/metamod/engine_api/#L390)
 typedef int32 (*FN_RANDOMLONG) (int32 lLow, int32 lHigh);
 ```
 
-[Line 392](../../../../source/metamod/engine_api/#L392)
+[Line 392](../../../../source/metamod/engine_api/#L392) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/engine_api.h#L392)
 
 
 [API reference overview](../../../)

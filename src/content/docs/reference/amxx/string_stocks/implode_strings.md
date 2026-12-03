@@ -32,7 +32,7 @@ stock implode_strings(const strings[][], numStrings, const join[], buffer[], max
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [string_stocks.inc line 297](../../../../source/amxx/string_stocks/#L297)
+stock · [string_stocks.inc line 297](../../../../source/amxx/string_stocks/#L297) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/string_stocks.inc#L297)
 
 ## Parameters
 

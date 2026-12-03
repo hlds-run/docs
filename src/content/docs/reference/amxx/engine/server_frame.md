@@ -32,7 +32,7 @@ forward server_frame();
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [engine.inc line 1231](../../../../source/amxx/engine/#L1231)
+forward · [engine.inc line 1231](../../../../source/amxx/engine/#L1231) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/engine.inc#L1231)
 
 ## Return value
 

@@ -32,7 +32,7 @@ stock FVecIVec(const Float:FVec[3], IVec[3])
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [vector.inc line 124](../../../../source/amxx/vector/#L124)
+stock · [vector.inc line 124](../../../../source/amxx/vector/#L124) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/vector.inc#L124)
 
 ## Parameters
 

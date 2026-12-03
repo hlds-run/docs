@@ -32,7 +32,7 @@ C_DLLEXPORT void WINAPI GiveFnptrsToDll(enginefuncs_t *pengfuncsFromEngine,
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [h_export.h line 46](../../../../source/metamod/h_export/#L46)
+function · [h_export.h line 46](../../../../source/metamod/h_export/#L46) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/h_export.h#L46)
 
 ## Parameters
 

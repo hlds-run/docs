@@ -32,7 +32,7 @@ native ResetPack(DataPack:pack, bool:clear = false);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [datapack.inc line 116](../../../../source/amxx/datapack/#L116)
+native · [datapack.inc line 116](../../../../source/amxx/datapack/#L116) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/datapack.inc#L116)
 
 ## Parameters
 

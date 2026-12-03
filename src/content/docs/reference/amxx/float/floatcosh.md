@@ -32,7 +32,7 @@ native Float:floatcosh(Float:angle, anglemode:mode=radian);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [float.inc line 184](../../../../source/amxx/float/#L184)
+native · [float.inc line 184](../../../../source/amxx/float/#L184) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/float.inc#L184)
 
 ## Parameters
 

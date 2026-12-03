@@ -31,7 +31,7 @@ virtual int GetIndexOfClient_t(client_t* client) = 0;
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [rehlds_interfaces.h line 257](../../../../source/rehlds/rehlds_interfaces/#L257)
+function · [rehlds_interfaces.h line 257](../../../../source/rehlds/rehlds_interfaces/#L257) · [Upstream declaration](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/public/rehlds/rehlds_interfaces.h#L257)
 
 ## Parameters
 

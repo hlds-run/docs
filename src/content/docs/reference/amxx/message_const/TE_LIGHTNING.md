@@ -32,7 +32,7 @@ TE_BEAMPOINTS with simplified parameters
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [message_const.inc line 264](../../../../source/amxx/message_const/#L264)
+macro · [message_const.inc line 264](../../../../source/amxx/message_const/#L264) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L264)
 
 ## Notes
 

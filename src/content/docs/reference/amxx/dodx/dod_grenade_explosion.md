@@ -32,7 +32,7 @@ forward dod_grenade_explosion(id, Float:pos[3], wpnid);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Forward" hidden></span>
 
-forward · [dodx.inc line 79](../../../../source/amxx/dodx/#L79)
+forward · [dodx.inc line 79](../../../../source/amxx/dodx/#L79) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/dodx.inc#L79)
 
 ## Parameters
 

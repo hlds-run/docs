@@ -32,7 +32,7 @@ native any:ReadPackCell(DataPack:pack);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [datapack.inc line 81](../../../../source/amxx/datapack/#L81)
+native · [datapack.inc line 81](../../../../source/amxx/datapack/#L81) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/datapack.inc#L81)
 
 ## Parameters
 

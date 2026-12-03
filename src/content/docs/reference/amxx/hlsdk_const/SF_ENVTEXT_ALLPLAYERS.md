@@ -32,6 +32,6 @@ game_text
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [hlsdk_const.inc line 426](../../../../source/amxx/hlsdk_const/#L426)
+macro · [hlsdk_const.inc line 426](../../../../source/amxx/hlsdk_const/#L426) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hlsdk_const.inc#L426)
 
 [API reference overview](../../../)

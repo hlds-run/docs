@@ -32,7 +32,7 @@ native ezhttp_option_set_header(EzHttpOptions:options_id, const key[], const val
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [easy_http.inc line 186](../../../../source/amxxeasyhttp/easy_http/#L186)
+native · [easy_http.inc line 186](../../../../source/amxxeasyhttp/easy_http/#L186) · [Upstream declaration](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/amxx/scripting/include/easy_http.inc#L186)
 
 ## Parameters
 

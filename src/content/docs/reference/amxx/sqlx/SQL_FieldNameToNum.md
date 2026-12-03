@@ -32,7 +32,7 @@ native SQL_FieldNameToNum(Handle:query, const name[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [sqlx.inc line 333](../../../../source/amxx/sqlx/#L333)
+native · [sqlx.inc line 333](../../../../source/amxx/sqlx/#L333) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/sqlx.inc#L333)
 
 ## Parameters
 

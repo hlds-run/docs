@@ -32,7 +32,7 @@ native free_tr2(tr_handle);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [fakemeta.inc line 465](../../../../source/amxx/fakemeta/#L465)
+native · [fakemeta.inc line 465](../../../../source/amxx/fakemeta/#L465) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta.inc#L465)
 
 ## Parameters
 

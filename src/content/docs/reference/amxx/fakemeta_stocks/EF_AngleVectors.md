@@ -31,7 +31,7 @@ stock EF_AngleVectors(const Float:VECTOR[3], Float:forward_[3], Float:right[3], 
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 82](../../../../source/amxx/fakemeta_stocks/#L82)
+stock · [fakemeta_stocks.inc line 82](../../../../source/amxx/fakemeta_stocks/#L82) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L82)
 
 ## Parameters
 

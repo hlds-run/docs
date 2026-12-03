@@ -31,6 +31,6 @@ const CSW_ALL_RIFLES       = (1<<CSW_AUG   | 1<<CSW_GALIL | 1<<CSW_FAMAS   | 1<<
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Constant" hidden></span>
 
-constant · [cstrike_const.inc line 63](../../../../source/amxx/cstrike_const/#L63)
+constant · [cstrike_const.inc line 63](../../../../source/amxx/cstrike_const/#L63) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/cstrike_const.inc#L63)
 
 [API reference overview](../../../)

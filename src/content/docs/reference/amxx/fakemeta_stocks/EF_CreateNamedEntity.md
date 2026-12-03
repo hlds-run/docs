@@ -31,7 +31,7 @@ stock EF_CreateNamedEntity(const CLASSNAME)
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Stock" hidden></span>
 
-stock · [fakemeta_stocks.inc line 92](../../../../source/amxx/fakemeta_stocks/#L92)
+stock · [fakemeta_stocks.inc line 92](../../../../source/amxx/fakemeta_stocks/#L92) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/fakemeta_stocks.inc#L92)
 
 ## Parameters
 

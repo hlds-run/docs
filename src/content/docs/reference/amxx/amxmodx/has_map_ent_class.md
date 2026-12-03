@@ -32,7 +32,7 @@ native bool:has_map_ent_class(const classname[]);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [amxmodx.inc line 3388](../../../../source/amxx/amxmodx/#L3388)
+native · [amxmodx.inc line 3388](../../../../source/amxx/amxmodx/#L3388) · [Upstream declaration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx.inc#L3388)
 
 ## Parameters
 

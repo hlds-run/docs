@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [progdefs.h line 16](../../../../source/hlsdk/progdefs/#L16)
+macro · [progdefs.h line 16](../../../../source/hlsdk/progdefs/#L16) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/progdefs.h#L16)
 
 [API reference overview](../../../)

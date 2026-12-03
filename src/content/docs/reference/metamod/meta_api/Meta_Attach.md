@@ -34,7 +34,7 @@ C_DLLEXPORT int Meta_Attach(PLUG_LOADTIME now,
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Function" hidden></span>
 
-function · [meta_api.h line 143](../../../../source/metamod/meta_api/#L143)
+function · [meta_api.h line 143](../../../../source/metamod/meta_api/#L143) · [Upstream declaration](https://github.com/alliedmodders/metamod-hl1/blob/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/metamod/meta_api.h#L143)
 
 ## Parameters
 

@@ -31,7 +31,7 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [eiface.h line 21](../../../../source/hlsdk/eiface/#L21)
+macro · [eiface.h line 21](../../../../source/hlsdk/eiface/#L21) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/eiface.h#L21)
 
 ## Other declarations
 
@@ -39,7 +39,7 @@ macro · [eiface.h line 21](../../../../source/hlsdk/eiface/#L21)
 #define INTERFACE_VERSION		140
 ```
 
-[Line 23](../../../../source/hlsdk/eiface/#L23)
+[Line 23](../../../../source/hlsdk/eiface/#L23) · [Upstream declaration](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/engine/eiface.h#L23)
 
 
 [API reference overview](../../../)
