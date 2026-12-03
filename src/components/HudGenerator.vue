@@ -6,6 +6,7 @@ import {
   maxMotionTime, minMotionTime, motionStrengthLabel, normalizeMotionFadeIn, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime,
 } from '../lib/hud-motion.mjs';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
+import { buildHudPreviewTrail, hudPreviewTrail, isPreviewTrailLayer } from '../lib/hud-preview-trail.mjs';
 import { hudMotionScenes } from '../lib/hud-motion-scenes.mjs';
 import {
   bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, limitText, maxHudLayers,
@@ -86,6 +87,7 @@ const shareField = ref(null);
 const previewPanel = ref(null);
 const exportPanel = ref(null);
 const elapsed = ref(null);
+const trailElapsed = ref(null);
 const playing = ref(false);
 const playbackRate = ref(1);
 const loopPlayback = ref(true);
@@ -93,7 +95,8 @@ const stageWidth = ref(680);
 const measuredStageHeight = ref(0);
 const visible = ref(false);
 let request = 0;
-let watchSize;
+let watchSize, watchTrailMarkers;
+const trailMarkerSizes = ref(new Map());
 let drag;
 let initialized = false;
 let editingTimeline = false;
@@ -159,8 +162,25 @@ const rendered = computed(() => normalizedLayers.value.map(item => {
   const renderedItem = { ...item, ...hudMotionPosition(item, elapsed.value), frame: previewFrame(item, elapsed.value) };
   return { ...renderedItem, parts: hudPreviewParts(renderedItem, elapsed.value) };
 }));
-const previewLayers = computed(() => previewOnly.value && previewScope.value === 'selected'
-  ? rendered.value.filter(item => item.id === selected.value) : rendered.value);
+function inPreviewScope(item) {
+  return !previewOnly.value || previewScope.value !== 'selected' || item.id === selected.value;
+}
+const previewLayers = computed(() => rendered.value.filter(inPreviewScope));
+const previewTrailPlans = computed(() => normalizedLayers.value.filter(inPreviewScope).flatMap(item => {
+  const size = trailMarkerSizes.value.get(item.id);
+  // styleOf clamps the marker’s border box against the same stage dimensions.
+  // Horizontal glyph stretching is on its child, not on this anchor.
+  const fraction = size ? { x: size.width / stageWidth.value, y: size.height / stageHeight.value } : undefined;
+  const plan = buildHudPreviewTrail(item, fraction);
+  return plan ? [{ plan, item }] : [];
+}));
+const previewTrails = computed(() => {
+  const time = trailElapsed.value ?? elapsed.value;
+  if (time == null) return [];
+  return previewTrailPlans.value.flatMap(({ plan, item }) => hudPreviewTrail(plan, time)
+    .map(segment => ({ ...segment, id: `${item.id}:${segment.step}`, color: item.color })));
+});
+const previewTrailEnd = computed(() => Math.max(0, ...previewTrailPlans.value.map(({ plan }) => plan.fadeEnd)));
 const projectDuration = computed(() => Math.max(0, ...normalizedLayers.value
   .filter(item => item.text.trim() && (!previewOnly.value || previewScope.value !== 'selected' || item.id === selected.value))
   .map(previewEnd)));
@@ -223,6 +243,14 @@ const diagnostics = computed(() => {
     ...holdOverlaps.value.map(({ first, second }) => `Messages ${first} and ${second} overlap while both are fully visible.`),
   ];
 });
+
+function observeTrailMarkers() {
+  if (!watchTrailMarkers || !preview.value) return;
+  watchTrailMarkers.disconnect();
+  for (const marker of preview.value.querySelectorAll('[data-trail-layer]')) {
+    watchTrailMarkers.observe(marker, { box: 'border-box' });
+  }
+}
 
 function measureOverlaps() {
   if (!preview.value || !visible.value || previewOnly.value || elapsed.value !== null) return;
@@ -430,6 +458,23 @@ onMounted(() => {
       }
     });
     if (preview.value) watchSize.observe(preview.value);
+    watchTrailMarkers = new ResizeObserver(items => {
+      const updated = new Map(trailMarkerSizes.value);
+      let changed = false;
+      for (const { target, borderBoxSize } of items) {
+        const id = Number(target.dataset.trailLayer);
+        const width = borderBoxSize?.[0]?.inlineSize ?? target.offsetWidth;
+        const height = borderBoxSize?.[0]?.blockSize ?? target.offsetHeight;
+        const previous = updated.get(id);
+        // Keep the last known border box when the text disappears but its tail remains.
+        if (width > 0 && height > 0 && (width !== previous?.width || height !== previous?.height)) {
+          updated.set(id, { width, height });
+          changed = true;
+        }
+      }
+      if (changed) trailMarkerSizes.value = updated;
+    });
+    observeTrailMarkers();
   }
   visible.value = true;
   // Keep the preview interactive without loading the editor below it.
@@ -448,6 +493,14 @@ watch([messages, selected, resolution, zoom, showGrid, gridStep, stretch, fullPl
 }, { deep: true });
 
 watch(messages, () => { if (!editingTimeline) stop(); }, { deep: true, flush: 'sync' });
+watch([normalizedLayers, previewOnly, previewScope, selected], ([layers]) => {
+  const existing = new Set(layers.map(item => item.id));
+  const sizes = trailMarkerSizes.value;
+  if ([...sizes.keys()].some(id => !existing.has(id))) {
+    trailMarkerSizes.value = new Map([...sizes].filter(([id]) => existing.has(id)));
+  }
+  observeTrailMarkers();
+}, { flush: 'post' });
 watch(code, updateCodeViewer, { flush: 'post' });
 watch([normalizedLayers, stageFont, stageWidth, visible, previewOnly, () => elapsed.value === null], measureOverlaps, { flush: 'post' });
 onUnmounted(() => {
@@ -457,6 +510,7 @@ onUnmounted(() => {
   if (expanded.value) document.documentElement.style.overflow = savedOverflow;
   cancelAnimationFrame(request);
   watchSize?.disconnect();
+  watchTrailMarkers?.disconnect();
   exportObserver?.disconnect();
   codeViewer?.destroy();
   draftViewer?.destroy();
@@ -552,11 +606,13 @@ function applyConfirmation() {
 function stop() {
   cancelAnimationFrame(request);
   elapsed.value = null;
+  trailElapsed.value = null;
   playing.value = false;
 }
 function scrubTimeline(value) {
   cancelAnimationFrame(request);
   playing.value = false;
+  trailElapsed.value = null;
   elapsed.value = Math.max(0, value);
 }
 function changeTimeline(id, key, value) {
@@ -568,6 +624,7 @@ function changeTimelinePhases(id, updates) {
   selected.value = id;
   cancelAnimationFrame(request);
   playing.value = false;
+  trailElapsed.value = null;
   editingTimeline = true;
   Object.assign(layer, updates);
   editingTimeline = false;
@@ -594,24 +651,33 @@ function cyclePlaybackRate() {
 }
 function play() {
   if (playing.value) {
-    scrubTimeline(elapsed.value ?? 0);
+    cancelAnimationFrame(request);
+    playing.value = false;
     return;
   }
   if (!projectDuration.value) return;
-  elapsed.value = elapsed.value != null && elapsed.value < projectDuration.value ? elapsed.value : 0;
+  cancelAnimationFrame(request);
+  // A paused preview-only tail resumes at its frozen time. A finished run replays.
+  let clock = trailElapsed.value != null && trailElapsed.value < previewTrailEnd.value
+    ? trailElapsed.value : elapsed.value != null && elapsed.value < projectDuration.value ? elapsed.value : 0;
+  elapsed.value = Math.min(clock, projectDuration.value);
+  trailElapsed.value = clock > elapsed.value ? clock : null;
   let previousFrame = performance.now();
   playing.value = true;
   function tick(now) {
     const duration = projectDuration.value;
     if (!duration) return stop();
-    const next = elapsed.value + Math.max(0, now - previousFrame) * playbackRate.value / 1000;
+    // Allow the preview trail to finish without extending the exported message or playhead.
+    const playbackEnd = Math.max(duration, previewTrailEnd.value);
+    const next = clock + Math.max(0, now - previousFrame) * playbackRate.value / 1000;
     previousFrame = now;
-    if (next >= duration && !loopPlayback.value) {
-      elapsed.value = duration;
+    clock = loopPlayback.value ? next % playbackEnd : Math.min(next, playbackEnd);
+    elapsed.value = Math.min(clock, duration);
+    trailElapsed.value = clock > duration ? clock : null;
+    if (!loopPlayback.value && clock >= playbackEnd) {
       playing.value = false;
       return;
     }
-    elapsed.value = loopPlayback.value ? next % duration : next;
     request = requestAnimationFrame(tick);
   }
   request = requestAnimationFrame(tick);
@@ -909,8 +975,14 @@ function download() {
               <span class="hud-cross" aria-hidden="true"></span>
               <div class="hud-overlay" aria-hidden="true"><span>+ 100 &nbsp; ◈ 100</span><span>◷ 1:55</span><span>$ 800</span></div>
             </template>
+            <svg v-if="previewTrails.length" class="hud-motion-trail" viewBox="0 0 100 100"
+              preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <line v-for="segment in previewTrails" :key="segment.id" :x1="segment.from.x * 100" :y1="segment.from.y * 100"
+                :x2="segment.to.x * 100" :y2="segment.to.y * 100" :stroke="segment.color" :stroke-opacity="segment.opacity"
+                vector-effect="non-scaling-stroke" />
+            </svg>
             <button v-for="(item, index) in previewLayers" v-show="item.frame.text.trim() && (item.frame.opacity > 0 || elapsed === null)"
-              :key="item.id" type="button" class="hud-marker"
+              :key="item.id" type="button" class="hud-marker" :data-trail-layer="isPreviewTrailLayer(item) ? item.id : undefined"
               :class="[item.type, { 'is-selected': canPosition && item.id === selected && elapsed === null, 'is-stretched': stretched || previewOnly, 'has-overlap': !previewOnly && !!overlapLabels[item.id] }]"
               :aria-label="'Move ' + item.type.toUpperCase() + ' message ' + (index + 1) + (!previewOnly && overlapLabels[item.id] ? '. ' + overlapLabels[item.id] : '')" :tabindex="canPosition ? undefined : -1" :style="styleOf(item)"
               @focus="selected = item.id" @click="selected = item.id" @keydown="nudge($event, item.id)"
@@ -1212,6 +1284,8 @@ function download() {
 .hud-screen.is-wide-stretch .hud-backdrop { left:12.5%; width:75%; transform:scaleX(1.333333); }
 .hud-overlay { position: absolute; inset: auto 3% 4%; display: flex; justify-content: space-between; color: #ffcd55; font: 700 clamp(8px,2.2vw,18px)/1 monospace; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .hud-cross { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; transform: translate(-50%,-50%); pointer-events: none; background: linear-gradient(#acd651a6,#acd651a6) center / 1px 16px no-repeat, linear-gradient(#acd651a6,#acd651a6) center / 16px 1px no-repeat; }
+.hud-motion-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;
+  stroke-width: 1.25px; stroke-linecap: round; }
 .hud-marker { z-index: 2; position: absolute; display: block; max-width: 100%; padding: 3px 4px; background: transparent; border: 1px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; cursor: grab; touch-action: none; line-height: 1.15; font-family: Verdana, sans-serif; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 .hud-tool button.hud-marker.hud { font: 700 var(--hud-font)/1.16 Verdana, sans-serif; }
 .hud-tool button.hud-marker.dhud { font: 700 var(--dhud-font)/1.16 Arial, sans-serif; }
