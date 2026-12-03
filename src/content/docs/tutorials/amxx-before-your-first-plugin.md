@@ -33,6 +33,10 @@ On Linux, use any plain text editor. On macOS, if using TextEdit, choose [Format
 
 Select **Search** in the site header and type `plugin_init`. In **Search in**, choose **AMX Mod X** if you only want that API. You can also [open the full search for plugin_init](../../search/?q=plugin_init&scope=sdk%2Famxx) with the query and scope filled in. In the results, open [`plugin_init` in the API Reference](../../reference/amxx/amxmodx/plugin_init/) and look for when AMX Mod X calls it.
 
+![Search results for plugin_init, with the AMX Mod X forward displayed as a result](https://github.com/user-attachments/assets/b1ff4902-7cac-4c33-b6ca-fb5e3acb4e0d)
+
+*Expected result: a result named plugin_init, marked Forward and AMX Mod X.*
+
 Search for the exact symbol when you know its name. If you only know what you want to do, try a short phrase and start with **All documentation** to see explanations and guides too. The full search page keeps the query in the URL, so you can bookmark or share it.
 
 Start [the first plugin lesson](../amxx-first-plugin/) when the file name is correct. Add [VS Code](../amxx-vscode-workflow/) later, once you know what a successful compile and game check look like.
