@@ -24,7 +24,7 @@ Keep the `.sma` to edit later. Install the `.amxx` on the server. Changing the e
 
 Save this as `announce_ready.sma` in the package's `addons/amxmodx/scripting` directory.
 
-```pawn
+```pawn title="announce_ready.sma"
 #include <amxmodx>
 
 public plugin_init()

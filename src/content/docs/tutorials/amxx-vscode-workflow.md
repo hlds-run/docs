@@ -17,7 +17,7 @@ In the Extensions view, install [AMXX Pawn All-In by Faktor](https://marketplace
 
 Create `.vscode/tasks.json` inside the open folder:
 
-~~~json
+~~~json title=".vscode/tasks.json"
 {
   "version": "2.0.0",
   "tasks": [

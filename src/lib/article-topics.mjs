@@ -57,6 +57,7 @@ export const articleTopics = {
   'concepts/goldsrc-server-frame-budget': ['Performance', 'GoldSrc', 'Engine hooks'],
   'concepts/goldsrc-server-plugin-layers': ['GoldSrc', 'Metamod', 'Engine hooks'],
   'concepts/metamod-sdk-and-module-choices': ['Metamod', 'GoldSrc', 'Compilation'],
+  'concepts/redeathmatch-tickets-hud-layout': ['Pawn', 'HUD'],
 
   'contributing': ['Documentation', 'Open source', 'Community'],
 };
@@ -77,7 +78,6 @@ export const articleDifficulty = {
     'concepts/amxx-client-identity',
     'concepts/amxx-glossary',
     'concepts/amxx-pawn-declarations-and-tags',
-    'concepts/amxx-pawn-format-strings',
     'concepts/amxx-tooling-history',
     'concepts/goldsrc-server-plugin-layers',
   ],
@@ -102,6 +102,7 @@ export const articleDifficulty = {
     'concepts/amxx-forward-lifecycle',
     'concepts/amxx-map-config-lifecycle',
     'concepts/amxx-native-providers',
+    'concepts/amxx-pawn-format-strings',
     'concepts/amxx-resource-ownership',
     'concepts/amxx-tooling-survey',
     'concepts/goldsrc-alternative-plugin-languages',
@@ -120,6 +121,7 @@ export const articleDifficulty = {
     'concepts/amxx-pawn-and-native-performance',
     'concepts/goldsrc-call-path-into-pawn',
     'concepts/goldsrc-server-frame-budget',
+    'concepts/redeathmatch-tickets-hud-layout',
   ],
 };
 
