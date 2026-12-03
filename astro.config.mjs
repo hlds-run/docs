@@ -7,6 +7,7 @@ import sourceSearch from './scripts/source-search.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
+import mermaid from 'astro-mermaid';
 import starlight from '@astrojs/starlight';
 import starlightLlmActions from 'starlight-llm-actions';
 import starlightViewModes from 'starlight-view-modes';
@@ -30,7 +31,9 @@ export default defineConfig({
 		// Render prerendered routes in worker threads instead of one page at a time.
 		parallelPrerender: true,
 	},
-	integrations: [socialCards(),
+	integrations: [
+		mermaid({ enableLog: false, mermaidConfig: { securityLevel: 'strict', htmlLabels: false } }),
+		socialCards(),
 		sitemap({ filter: url => isIndexableRoute(getRouteSlug(new URL(url).pathname, base)) }),
 		vue(),
 		starlight({
