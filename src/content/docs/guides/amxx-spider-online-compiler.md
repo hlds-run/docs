@@ -27,6 +27,10 @@ public plugin_init()
 
 3. Click **Compile**. Expect a compiler log headed **AMX Mod X Compiler 1.8.3-manual**, size information including **Total requirements**, and an enabled **Download** button. No game-server message is printed at this stage: [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) and [`server_print`](../../reference/amxx/amxmodx/server_print/) would run after the plugin is loaded on a server.
 
+![Spider in AMX Mod X mode after compiling successfully, showing compiler version 1.8.3-manual, memory totals, and an enabled Download button](https://github.com/user-attachments/assets/c41312d6-01d1-49c2-ad88-c913e38ed03a)
+
+*Expected result: the AMX Mod X compiler log and an enabled Download button.*
+
 To see what a compile error looks like, remove the closing parenthesis from the print line and compile again. Restore it and recompile. Look for an error and line number in the output, not just for text highlighting in the editor.
 
 :::caution[Use the target compiler for modern plugins]
