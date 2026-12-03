@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import HudTimeline from './HudTimeline.vue';
+import { hudMotionPosition, hudMotions } from '../lib/hud-motion.mjs';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
 import {
   bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, maxHudLayers,
@@ -92,6 +93,21 @@ let editingTimeline = false;
 let localDraft = defaultHudDraft();
 
 const current = computed(() => messages.value.find(item => item.id === selected.value));
+function isMoving(item) { return item?.type === 'hud' && !!item.motion && item.motion !== 'none'; }
+const movingCurrent = computed(() => isMoving(current.value));
+const motionProject = computed(() => messages.value.some(isMoving));
+function applyMotion(event) {
+  const item = current.value;
+  if (!item || item.type !== 'hud') return;
+  item.motion = event.currentTarget.value;
+  if (!isMoving(item)) return;
+  if (item.centerX) item.x = .5;
+  if (item.centerY) item.y = .5;
+  item.centerX = false;
+  item.centerY = false;
+  item.sync = false;
+  if (!(item.channel > 0)) item.channel = 4;
+}
 const screen = computed(() => resolutions[resolution.value]);
 const canPosition = computed(() => !previewOnly.value || editPreviewPositions.value);
 const gridActive = computed(() => previewOnly.value ? editPreviewPositions.value : showGrid.value);
@@ -111,7 +127,7 @@ const stageFont = computed(() => ({
 }));
 const normalizedLayers = computed(() => messages.value.map(item => normalizeMessage(item, item.id)));
 const rendered = computed(() => normalizedLayers.value.map(item => {
-  const renderedItem = { ...item, frame: previewFrame(item, elapsed.value) };
+  const renderedItem = { ...item, ...hudMotionPosition(item, elapsed.value), frame: previewFrame(item, elapsed.value) };
   return { ...renderedItem, parts: hudPreviewParts(renderedItem, elapsed.value) };
 }));
 const previewLayers = computed(() => previewOnly.value && previewScope.value === 'selected'
@@ -119,8 +135,10 @@ const previewLayers = computed(() => previewOnly.value && previewScope.value ===
 const projectDuration = computed(() => Math.max(0, ...normalizedLayers.value
   .filter(item => item.text.trim() && (!previewOnly.value || previewScope.value !== 'selected' || item.id === selected.value))
   .map(previewEnd)));
-const requiresFullExport = computed(() => normalizedLayers.value.some(item =>
-  item.delay > 0 && item.text.trim() && (scope.value !== 'selected' || item.id === selected.value)));
+const exportedLayers = computed(() => normalizedLayers.value.filter(item => item.text.trim()
+  && (scope.value !== 'selected' || item.id === selected.value)));
+const exportsMotion = computed(() => exportedLayers.value.some(isMoving));
+const requiresFullExport = computed(() => exportsMotion.value || exportedLayers.value.some(item => item.delay > 0));
 watch(requiresFullExport, required => { if (required) fullPlugin.value = true; }, { flush: 'sync' });
 const code = computed(() => generatePawn(messages.value, {
   full: fullPlugin.value, broadcast: broadcast.value, trigger: trigger.value, interval: interval.value,
@@ -218,7 +236,7 @@ function applyDraft(draft) {
   showGrid.value = clean.showGrid;
   gridStep.value = clean.gridStep;
   stretch.value = clean.stretch;
-  fullPlugin.value = clean.fullPlugin || clean.messages.some(item => item.delay > 0 && item.text.trim());
+  fullPlugin.value = clean.fullPlugin || clean.messages.some(item => (item.delay > 0 || isMoving(item)) && item.text.trim());
   broadcast.value = clean.broadcast;
   scope.value = clean.scope;
   trigger.value = clean.trigger ?? 'command';
@@ -411,7 +429,7 @@ function add(type, from) {
   if (messages.value.length >= maxHudLayers) return;
   const id = nextId++;
   const item = from ? { ...from, id } : newMessage(type, id, messages.value.length);
-  if (from && from.type === 'hud') item.channel = -1;
+  if (from && from.type === 'hud' && !isMoving(from)) item.channel = -1;
   messages.value.push(item);
   selected.value = id;
 }
@@ -533,6 +551,7 @@ function startDrag(event, item) {
   if (event.button !== 0 || !preview.value || !canPosition.value) return;
   selected.value = item.id;
   stop();
+  if (isMoving(item)) item = normalizedLayers.value.find(layer => layer.id === item.id) ?? item;
   event.currentTarget.setPointerCapture(event.pointerId);
   const rect = preview.value.getBoundingClientRect();
   drag = { id: item.id, pointer: event.pointerId, rect, sx: event.clientX, sy: event.clientY,
@@ -615,7 +634,7 @@ function updateCodeViewer() {
 }
 async function openCodeEditing() {
   importSelectionId = scope.value === 'selected' ? selected.value : null;
-  codeDraft.value = code.value;
+  codeDraft.value = exportsMotion.value ? '' : code.value;
   codeError.value = '';
   editingCode.value = true;
   await nextTick();
@@ -815,11 +834,11 @@ function download() {
           </div>
         </div>
         <div v-if="current" v-show="!previewOnly" class="hud-position-bar" role="group" aria-label="Message position">
-          <strong>Position</strong>
+          <strong>{{ movingCurrent ? 'End position' : 'Position' }}</strong>
           <label>X <input v-model.number="current.x" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerX" /></label>
-          <label class="hud-check"><input v-model="current.centerX" type="checkbox" /> Center X</label>
+          <label v-if="!movingCurrent" class="hud-check"><input v-model="current.centerX" type="checkbox" /> Center X</label>
           <label>Y <input v-model.number="current.y" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerY" /></label>
-          <label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label>
+          <label v-if="!movingCurrent" class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label>
         </div>
         <HudTimeline v-show="!previewOnly" :playhead="elapsed ?? 0" :project-duration="projectDuration"
           :layers="normalizedLayers" :selected-id="selected" :overlap-labels="overlapLabels"
@@ -872,16 +891,23 @@ function download() {
             <div class="hud-form-grid">
               <label>Type<select class="hud-compact-select" v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
               <label>Text color <input v-model="current.color" type="color" /></label>
-              <label>Effect<select class="hud-compact-select" v-model.number="current.effect">
+              <label v-if="current.type === 'hud'">Position motion
+                <select class="hud-compact-select" :value="current.motion || 'none'" @change="applyMotion">
+                  <option v-for="[value, label] in hudMotions" :key="value" :value="value">{{ label }}</option>
+                </select>
+              </label>
+              <label v-if="!movingCurrent">Effect<select class="hud-compact-select" v-model.number="current.effect">
                 <option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option>
               </select></label>
-              <label v-if="current.type === 'hud' && !current.sync">HUD channel
-                <select class="hud-compact-select" v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
+              <label v-if="current.type === 'hud' && (!current.sync || movingCurrent)">HUD channel
+                <select class="hud-compact-select" v-model.number="current.channel"><option v-if="!movingCurrent" :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
               </label>
-              <label v-if="current.type === 'hud'" class="hud-check"><input v-model="current.sync" type="checkbox" @change="current.sync && (fullPlugin = true)" /> Sync HUD</label>
-              <label v-if="current.type === 'hud' && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
+              <label v-if="current.type === 'hud' && !movingCurrent" class="hud-check"><input v-model="current.sync" type="checkbox" @change="current.sync && (fullPlugin = true)" /> Sync HUD</label>
+              <label v-if="current.type === 'hud' && !movingCurrent && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
             </div>
-            <details v-if="current.type === 'hud'" class="hud-advanced">
+            <p v-if="movingCurrent" class="hud-layer-limit">Drag the text to set its end position, and adjust travel time on the timeline.
+              Motion uses one fixed HUD channel and steady refreshes, instead of Fade, Flicker, Typewriter, or Sync HUD.</p>
+            <details v-if="current.type === 'hud' && !movingCurrent" class="hud-advanced">
               <summary>Classic HUD alpha bytes</summary>
               <div class="hud-form-grid">
                 <label>Primary alpha byte <input :value="current.alpha1" type="number" inputmode="numeric" min="0" max="255" step="1" @change="commitAlpha($event, 'alpha1')" /></label>
@@ -906,6 +932,7 @@ function download() {
             Info: Messages {{ first }} and {{ second }} only overlap during a transition.
           </p>
           <p>Overlap checks use browser text bounds and timeline timing. They are advisory, not a GoldSrc render check.</p>
+          <p v-if="motionProject">Spatial checks use end positions; a moving layer can also cross other text along its path.</p>
         </details>
         <div v-show="!previewOnly" class="hud-preview-foot">
           <p>Drag a message or focus it and use the arrow keys. Grid &amp; snap aligns positions to the chosen step. This is a layout preview, not a pixel match for the game client.</p>
@@ -928,7 +955,7 @@ function download() {
             <button type="button" class="hud-primary" @click="applyCodeEditing">Apply to preview</button>
           </template>
           <template v-else>
-            <button type="button" :disabled="!visible" @click="openCodeEditing">{{ code ? 'Edit Pawn' : 'Import Pawn' }}</button>
+            <button type="button" :disabled="!visible" @click="openCodeEditing">{{ code && !exportsMotion ? 'Edit Pawn' : 'Import Pawn' }}</button>
             <button type="button" class="hud-primary" :disabled="!visible || !code" @click="copyCode">Copy Pawn</button>
             <button type="button" :disabled="!visible || !code" @click="download">{{ fullPlugin ? 'Download .sma' : 'Download snippet' }}</button>
           </template>
@@ -936,7 +963,7 @@ function download() {
       </header>
       <div v-show="!editingCode" class="hud-toolbar">
         <label>Output<select v-model="fullPlugin"><option :value="false" :disabled="requiresFullExport">Code snippet</option><option :value="true">Complete plugin (.sma)</option></select></label>
-        <p v-if="requiresFullExport" class="hud-export-help">Delayed starts need a complete .sma plugin using <a :href="scheduleDocs"><code>set_task_ex</code></a>. AMX Mod X schedules nonzero delays at 0.1 s minimum.</p>
+        <p v-if="requiresFullExport" class="hud-export-help">{{ exportsMotion ? 'Moving layers' : 'Delayed starts' }} need a complete .sma plugin using <a :href="scheduleDocs"><code>set_task_ex</code></a>. AMX Mod X schedules nonzero delays at 0.1 s minimum.</p>
         <label>Messages<select v-model="scope"><option value="all">All layers</option><option value="selected">Selected only</option></select></label>
         <label v-if="fullPlugin">Show when
           <select v-model="trigger"><option value="command">On /hudpreview</option><option value="join">Player enters server</option><option value="round">CS 1.6 round starts</option><option value="interval">On a fixed interval</option></select>
@@ -956,6 +983,7 @@ function download() {
             : 'A full .sma is required for Sync HUD. Snippets use ordinary HUD calls.' }}
         </span>
       </p>
+      <p v-if="exportsMotion && !editingCode" class="hud-export-help">Moving exports send up to about 10 updates per second per occupied channel and player, for at most 8 seconds of travel. Test on a private server first. Save a setup link to edit this project later; the Pawn importer does not read dynamic movement code.</p>
       <details v-show="!editingCode" class="hud-format-help">
         <summary>Pawn formatting: %s, %n and more</summary>
         <p>Message text in the editor is literal. In source code, a format string can substitute values:</p>

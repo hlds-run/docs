@@ -1,3 +1,4 @@
+import { hudMotionMarker } from './hud-motion.mjs';
 import { byteLength, cleanText, generatePawn, hudDeliveryBoundary, hudTimedBoundary, hudByteLimit, maxHudLayers, newMessage } from './hud-generator.mjs';
 
 const sourceLimit = 48 * 1024;
@@ -197,6 +198,9 @@ export function parseHudPawn(source) {
     throw new RangeError('Pawn code must be a text snippet or generated plugin no larger than 48 KiB.');
   }
   const normalized = source.replaceAll('\r\n', '\n');
+  if (normalized.split('\n').includes(hudMotionMarker)) {
+    throw new SyntaxError('Moving HUD plugins contain dynamic position callbacks. Use the original setup link to edit this project.');
+  }
   if (normalized.includes(hudTimedBoundary)) return readTimedProgram(normalized.split(hudTimedBoundary));
   const parts = normalized.split(hudDeliveryBoundary);
   if (parts.length === 3 && parts[0].startsWith('#include <amxmodx>\n')) {
