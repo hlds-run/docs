@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { hudTimelinePhases, previewEnd } from '../lib/hud-generator.mjs';
-import { hudMotions, minMotionTime, maxMotionTime, normalizeMotionTime } from '../lib/hud-motion.mjs';
+import { hudMotions, minMotionTime, maxMotionTime, normalizeMotionTime, normalizeMotionFadeIn } from '../lib/hud-motion.mjs';
 
 const props = defineProps({
   playhead: { type: Number, default: 0 },
@@ -30,7 +30,7 @@ const motion = computed(() => phases.value?.motion && phases.value.motion !== 'n
 const mode = computed(() => motion.value ? hudMotions.find(([key]) => key === motion.value)?.[1]
   : ['Fade', 'Flicker', 'Typewriter'][Number(phases.value?.effect)] ?? '');
 const effectNote = computed(() => {
-  if (motion.value) return 'Travel is shown in 0.1-second steps. The message holds still after Motion ends.';
+  if (motion.value) return 'Travel is shown in 0.1-second steps. Text fades only while stationary, before travel and after the hold.';
   if (mode.value === 'Flicker') return phases.value?.type === 'dhud'
     ? 'Flicker uses the same timing as Fade. DHUD carries only one color.'
     : 'Flicker can flash the second color while the message is drawn. It has no separate timed key.';
@@ -65,7 +65,9 @@ const ticks = computed(() => {
 });
 const durationMax = part => part.key === 'motionTime' ? maxMotionTime : 120;
 const durationMin = part => part.key === 'motionTime' ? minMotionTime : 0;
-const timeStep = part => part.key === 'motionTime' ? .1 : .001;
+const timeStep = part => part.key === 'motionTime' || part.key === 'motionFadeIn' ? .1 : .001;
+const normalizeDuration = (part, value) => part.key === 'motionTime' ? normalizeMotionTime(value)
+  : part.key === 'motionFadeIn' ? normalizeMotionFadeIn(value) : Math.round(number(value) * 1000) / 1000;
 const maxKey = part => part.start + part.multiplier * durationMax(part);
 const minimumKeyGap = .001;
 function minKey(layerId, part) {
@@ -87,17 +89,17 @@ function change(layerId, part, value, originalStart = part.start) {
     return;
   }
   const duration = clamp((value - part.start) / part.multiplier, durationMin(part), durationMax(part));
-  emit('change-phase', layerId, part.key, part.key === 'motionTime' ? normalizeMotionTime(duration) : Math.round(duration * 1000) / 1000);
+  emit('change-phase', layerId, part.key, normalizeDuration(part, duration));
 }
 function fieldName(part) {
   if (part.key === 'fadeIn') return mode.value === 'Typewriter' ? 'Per letter (s)' : 'Fade in (s)';
-  return { motionTime: 'Travel (s)', hold: 'Hold (s)', fadeOut: 'Fade out (s)', motionFadeOut: 'Final fade out (s)', fx: 'Color blend (s)' }[part.key];
+  return { motionTime: 'Travel (s)', motionFadeIn: 'Initial fade in (s)', hold: 'Hold (s)', fadeOut: 'Fade out (s)', motionFadeOut: 'Final fade out (s)', fx: 'Color blend (s)' }[part.key];
 }
 function editDuration(event, part) {
   const field = event.currentTarget;
   const raw = field.valueAsNumber;
   const value = Number.isFinite(raw) ? raw : phases.value?.[part.key];
-  const duration = part.key === 'motionTime' ? normalizeMotionTime(value) : Math.round(number(value) * 1000) / 1000;
+  const duration = normalizeDuration(part, value);
   field.value = String(duration);
   if (phases.value) emit('change-phase', phases.value.id, part.key, duration);
 }
@@ -105,7 +107,7 @@ function editTime(event, part) {
   const field = event.currentTarget;
   const raw = field.valueAsNumber;
   const value = Number.isFinite(raw) ? clamp(raw, minKey(phases.value.id, part), maxKey(part)) : part.end;
-  const time = part.key === 'motionTime' ? part.start + normalizeMotionTime(value - part.start) : value;
+  const time = timeStep(part) === .1 ? part.start + normalizeDuration(part, value - part.start) : value;
   field.value = formatted(time);
   if (phases.value) change(phases.value.id, part, time);
 }
@@ -312,6 +314,7 @@ function endDrag(event) {
 .hud-time-rail::before { content:''; inset-inline:0; background:var(--sl-color-gray-5); }
 .hud-time-segment { background:var(--sl-color-gray-3); }
 .hud-time-segment.motionTime { background: light-dark(#155ca1,#86c6ff); opacity:.8; }
+.hud-time-segment.motionFadeIn { background: light-dark(#087680,#79e6eb); opacity:.8; }
 .hud-time-segment.hold { background:var(--sl-color-accent-high); opacity:.75; }
 .hud-time-cursor { position:absolute; inset-block:0; border-inline-start:1px solid var(--sl-color-text-accent); pointer-events:none; z-index:1; }
 .hud-key-time { position:absolute; bottom:calc(100% - var(--track-y) + .52rem); left:clamp(min(7.1rem, 50%), var(--label-position), max(calc(100% - 7.1rem), 50%)); transform:translateX(-50%); color:var(--sl-color-white); background:var(--sl-color-bg-nav);
@@ -324,7 +327,7 @@ function endDrag(event) {
 .hud-timeline .is-current-track button.hud-track-handle { background:var(--sl-color-accent-low); }
 .hud-timeline button.hud-track-handle:active { cursor:grabbing; }
 .hud-time-key.motionTime,.hud-time-label.motionTime { --phase-color: light-dark(#155ca1,#86c6ff); }
-.hud-time-key.fadeIn,.hud-time-label.fadeIn { --phase-color: light-dark(#087680,#79e6eb); }
+.hud-time-key:is(.fadeIn,.motionFadeIn),.hud-time-label:is(.fadeIn,.motionFadeIn) { --phase-color: light-dark(#087680,#79e6eb); }
 .hud-time-key.hold,.hud-time-label.hold { --phase-color: light-dark(#855310,#ffd17c); }
 .hud-time-key:is(.fadeOut,.motionFadeOut),.hud-time-label:is(.fadeOut,.motionFadeOut) { --phase-color: light-dark(#a53852,#ff9cb2); }
 .hud-time-key.fx,.hud-time-label.fx { --phase-color: light-dark(#6941aa,#cba8fb); }
