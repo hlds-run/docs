@@ -1,0 +1,29 @@
+.docs-analytics-settings,
+.docs-analytics-actions button {
+  appearance: none;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: .4rem;
+  background: var(--sl-color-bg-nav);
+  color: var(--sl-color-text);
+  padding: .5rem .75rem;
+  font: inherit;
+  cursor: pointer;
+}
+.docs-analytics-panel {
+  position: fixed;
+  z-index: 20;
+  inset-inline: auto 1rem;
+  inset-block-end: 1rem;
+  max-inline-size: min(23rem, calc(100vw - 2rem));
+  padding: .9rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: .6rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 18%);
+  font-size: .88rem;
+}
+.docs-analytics-panel[hidden] { display: none; }
+.docs-analytics-panel p { margin: 0 0 .65rem; }
+.docs-analytics-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.docs-analytics-actions button { min-block-size: 44px; }
