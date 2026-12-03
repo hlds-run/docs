@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+ <title>Original GoldSrc-inspired preview backdrop</title>
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#4c6471"/><stop offset="1" stop-color="#b5a68e"/></linearGradient>
+  <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#887558"/><stop offset="1" stop-color="#bd986a"/></linearGradient>
+  <linearGradient id="wall"><stop stop-color="#b28b61"/><stop offset="1" stop-color="#84684d"/></linearGradient>
+  <pattern id="brick" width="71" height="25" patternUnits="userSpaceOnUse"><path d="M0 0h71M0 25h71M35 0v12M0 12h71M15 12v13" stroke="#483c30" stroke-opacity=".23" fill="none"/></pattern>
+  <radialGradient id="shade"><stop offset=".45" stop-color="#171916" stop-opacity="0"/><stop offset="1" stop-color="#171916" stop-opacity=".57"/></radialGradient>
+  <filter id="grain"><feTurbulence baseFrequency=".67" numOctaves="3" seed="12" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h960v540H0z"/>
+ <path fill="#9d927d" d="M300 176v-69h52V91h52v15h51v80h46v-49h52V99h61V76h46v28h47v132H300z"/>
+ <path fill="#493e32" d="M507 181v-18h12v18zm54 0v-22h13v22zm62 0v-20h12v20z"/>
+ <path fill="url(#floor)" d="M0 356 413 280l148-6 399 88v178H0z"/>
+ <path fill="#6d553e" opacity=".37" d="M465 286 202 540H0V425zm71-2 424 172v84H814z"/>
+ <path fill="url(#wall)" d="M0 35 322 145l79 46v123L0 467z"/>
+ <path fill="#a58057" d="M0 0 320 125v21L0 35zm178 125 76 25v170l-74 35z"/>
+ <path fill="url(#brick)" d="M0 37 322 145l79 46v123L0 467z"/>
+ <path fill="#4a4237" d="M45 113 99 129v96l-54 11zm174 69 37 9v74l-37 12z"/>
+ <path fill="#b69773" d="M559 205 960 80v354L559 304z"/>
+ <path fill="#6a5845" d="M606 206 960 88v29l-354 111z"/>
+ <path fill="url(#brick)" d="M559 205 960 80v354L559 304z"/>
+ <path fill="#554837" d="M642 329V239l72-22v137zm175 55V227l78-20v203z"/>
+ <path fill="#8f755b" d="M399 193h161v125H399z"/>
+ <path fill="#3b372d" d="M437 317v-57a43 43 0 0 1 86 0v57z"/>
+ <path fill="#94734e" stroke="#564532" stroke-width="4" d="M253 336v-59l67 8 15 25v52z"/>
+ <path fill="#715639" stroke="#564532" stroke-width="3" d="m254 278 18-21 62 8-14 21zM320 288l15-22v97l-15-6z"/>
+ <path opacity=".13" filter="url(#grain)" d="M0 0h960v540H0z"/>
+ <path fill="url(#shade)" d="M0 0h960v540H0z"/>
+</svg>
