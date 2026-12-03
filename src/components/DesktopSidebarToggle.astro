@@ -1,0 +1,101 @@
+<button
+  type="button"
+  class="desktop-sidebar-toggle"
+  id="docs-desktop-sidebar-toggle"
+  aria-controls="starlight__sidebar"
+  aria-expanded="true"
+  aria-label="Hide navigation sidebar"
+  title="Hide navigation sidebar"
+  hidden
+>
+  <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M9 5v14" />
+    <path class="collapse-icon" d="m16 9-3 3 3 3" />
+    <path class="expand-icon" d="m13 9 3 3-3 3" />
+  </svg>
+</button>
+
+<script is:inline>
+  // Set desktop layout while the header is being parsed, before the sidebar and main content.
+  (() => {
+    const button = document.getElementById('docs-desktop-sidebar-toggle');
+    if (!button) return;
+    const root = document.documentElement;
+    const storageKey = 'hlds-docs:desktop-sidebar-hidden';
+
+    function apply(hidden) {
+      root.toggleAttribute('data-docs-sidebar-hidden', hidden);
+      button.setAttribute('aria-expanded', String(!hidden));
+      const label = hidden ? 'Show navigation sidebar' : 'Hide navigation sidebar';
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    }
+
+    let hidden = false;
+    try {
+      hidden = localStorage.getItem(storageKey) === '1';
+    } catch {
+      // If storage is unavailable, the button still works for the current page.
+    }
+    apply(hidden);
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      hidden = !hidden;
+      apply(hidden);
+      try {
+        if (hidden) localStorage.setItem(storageKey, '1');
+        else localStorage.removeItem(storageKey);
+      } catch {
+        // Keep the current-page state even if the preference cannot be saved.
+      }
+    });
+  })();
+</script>
+
+<style>
+  .desktop-sidebar-toggle {
+    display: none;
+    flex: none;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    margin-inline-start: -0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--hlds-control-radius);
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+
+  .desktop-sidebar-toggle:is(:hover, :focus-visible) {
+    background: var(--hlds-hover);
+    color: var(--sl-color-white);
+  }
+
+  .desktop-sidebar-toggle:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+
+  .desktop-sidebar-toggle[aria-expanded='true'] .expand-icon,
+  .desktop-sidebar-toggle[aria-expanded='false'] .collapse-icon {
+    display: none;
+  }
+
+  @media screen and (min-width: 50rem) {
+    .desktop-sidebar-toggle:not([hidden]) {
+      display: grid;
+    }
+
+    :global(:root[data-has-sidebar][data-docs-sidebar-hidden] .page > nav.sidebar) {
+      display: none;
+    }
+
+    :global(:root[data-has-sidebar][data-docs-sidebar-hidden] .main-frame) {
+      --sl-content-inline-start: 0rem;
+    }
+  }
+</style>

@@ -76,6 +76,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
       ['amxx-events-and-message-hooks', 'Events vs. message hooks'],
+      ['amxx-map-manager-vote-pipeline', 'Map Manager voting pipeline'],
       ['redeathmatch-tickets-hud-layout', 'ReDeathmatch ticket HUD'],
     ],
     Lifecycles: [
