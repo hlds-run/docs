@@ -27,6 +27,12 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-player-session-state', 'Track a player session'],
       ['amxx-find-entity-under-crosshair', 'Find the aimed entity'],
     ],
+    'Server performance': [
+      ['amxx-cache-hot-hook-inputs', 'Cache hot-hook inputs'],
+      ['amxx-flush-round-stats', 'Write round statistics'],
+      ['goldsrc-measure-server-frame-stability', 'Measure frame stability'],
+      ['goldsrc-compare-client-traffic', 'Compare client traffic'],
+    ],
     HTTP: [
       ['amxx-check-http-response', 'Check an HTTP response'],
       ['amxx-easy-http-post-to-player', 'POST and handle the reply'],
@@ -60,6 +66,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Engine & hooks': [
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
+      ['goldsrc-server-frame-budget', 'What blocks a frame?'],
+      ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
       ['amxx-events-and-message-hooks', 'Events vs. message hooks'],
     ],
     Lifecycles: [
