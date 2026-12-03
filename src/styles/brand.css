@@ -1,12 +1,84 @@
+/* HLDS.run forum palette (XenForo style 17, default and alternate).
+   Keep role names here so docs, tools, blog and the homepage share one theme. */
 :root {
-  --sl-color-accent-low: #113b3a;
-  --sl-color-accent: #31aa99;
-  --sl-color-accent-high: #adede1;
+  --hlds-page: hsl(221 44% 7%);
+  --hlds-panel: hsl(212 25% 12%);
+  --hlds-inset: hsl(216 29% 10%);
+  --hlds-hover: hsl(228 11% 18%);
+  --hlds-selection: hsl(218 28% 19%);
+  --hlds-fg: #fff;
+  --hlds-muted: hsl(240 6% 65%);
+  --hlds-border: hsl(212 25% 17%);
+  --hlds-field-border: hsl(218 20% 39%);
+  --hlds-link: hsl(223 70% 66%);
+  --hlds-primary: var(--hlds-link);
+  --hlds-primary-hover: hsl(223 70% 74%);
+  --hlds-primary-ink: hsl(0 0% 12%);
+  --hlds-secondary: hsl(163 51% 71%);
+  --hlds-radius: 10px;
+  --hlds-control-radius: 6px;
+
+  --sl-font: 'Segoe UI', 'Helvetica Neue', Helvetica, Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', sans-serif;
+  --sl-line-height: 1.65;
+  --sl-color-white: var(--hlds-fg);
+  --sl-color-gray-1: hsl(220 19% 93%);
+  --sl-color-gray-2: hsl(222 18% 82%);
+  --sl-color-gray-3: var(--hlds-muted);
+  --sl-color-gray-4: hsl(220 12% 53%);
+  --sl-color-gray-5: var(--hlds-border);
+  --sl-color-gray-6: var(--hlds-panel);
+  --sl-color-black: var(--hlds-page);
+  --sl-color-accent-low: var(--hlds-selection);
+  --sl-color-accent: var(--hlds-primary);
+  --sl-color-accent-high: var(--hlds-link);
+  --sl-color-text-accent: var(--hlds-link);
+  --sl-color-text-invert: var(--hlds-primary-ink);
+  --sl-color-bg-nav: var(--hlds-page);
+  --sl-color-bg-sidebar: var(--hlds-panel);
+  --sl-color-bg-inline-code: var(--hlds-selection);
+  --sl-color-hairline: var(--hlds-border);
+  --sl-color-hairline-light: var(--hlds-border);
 }
 :root[data-theme='light'] {
-  --sl-color-accent-low: #d7f5ef;
-  --sl-color-accent: #09675d;
-  --sl-color-accent-high: #07473f;
+  --hlds-page: hsl(213 100% 96%);
+  --hlds-panel: #fff;
+  --hlds-inset: hsl(236 100% 97%);
+  --hlds-hover: hsl(207 67% 93%);
+  --hlds-selection: hsl(214 96% 91%);
+  --hlds-fg: hsl(240 43% 14%);
+  --hlds-muted: hsl(240 6% 45%);
+  --hlds-border: hsl(213 100% 91%);
+  --hlds-field-border: hsl(216 24% 58%);
+  --hlds-link: hsl(223 63% 52%);
+  --hlds-primary-hover: hsl(223 63% 44%);
+  --hlds-primary-ink: #fff;
+  --hlds-secondary: hsl(163 100% 23%);
+
+  --sl-color-gray-1: var(--hlds-fg);
+  --sl-color-gray-2: hsl(240 18% 25%);
+  --sl-color-gray-3: var(--hlds-muted);
+  --sl-color-gray-4: hsl(218 17% 62%);
+  --sl-color-gray-5: hsl(216 34% 81%);
+  --sl-color-gray-6: var(--hlds-hover);
+  --sl-color-gray-7: var(--hlds-inset);
+  --sl-color-black: var(--hlds-panel);
+  --sl-color-bg: var(--hlds-page);
+  /* A stronger state color keeps selected text legible over the blue tint. */
+  --sl-color-accent-high: hsl(223 65% 38%);
+}
+@media screen {
+  .content-panel,
+  .right-sidebar-panel {
+    background: var(--hlds-panel);
+  }
+  .content-panel + .content-panel {
+    border-top-color: var(--hlds-border);
+  }
+}
+:where(.sl-markdown-content) :is(.sl-link-card, .card) {
+  border-radius: var(--hlds-radius);
+  background: var(--hlds-panel);
+  border-color: var(--hlds-border);
 }
 :focus-visible {
   outline: 2px solid var(--sl-color-text-accent);
