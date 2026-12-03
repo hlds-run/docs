@@ -12,14 +12,10 @@ body:
   - type: textarea
     id: proposed_change
     attributes:
-      label: "Proposed change"
-      description: "Describe the desired outcome."
-    validations:
-      required: true
+      label: "Proposed change (optional)"
+      description: "If you have an idea, describe the outcome rather than the implementation."
   - type: textarea
     id: acceptance_criteria
     attributes:
-      label: "Acceptance criteria"
-      description: "How can a contributor verify the change?"
-    validations:
-      required: true
+      label: "How would you know it helped? (optional)"
+      description: "For example, a reader can find the matching API entry from the tutorial."
