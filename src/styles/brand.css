@@ -230,3 +230,36 @@
   block-size: auto;
   margin-inline: auto;
 }
+
+/* Keep the expand control attached to its diagram without covering nodes. */
+.mermaid-frame {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.6rem;
+  background: var(--sl-color-bg);
+}
+.mermaid-frame-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-block-size: 3rem;
+  padding-inline: 0.25rem;
+}
+.mermaid-frame > pre.mermaid {
+  margin: 0;
+  padding: 0.25rem 0.75rem 1rem;
+}
+.mermaid-frame .mermaid-expand:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.65rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--sl-color-text-accent);
+  font-size: 0.85rem;
+}
+.mermaid-frame .mermaid-expand:hover { background: var(--sl-color-bg-nav); }
+.mermaid-frame .mermaid-expand:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.mermaid-expand svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.mermaid-viewer { margin: auto; }
+.mermaid-viewer-tools a { color: var(--sl-color-text-accent); }
