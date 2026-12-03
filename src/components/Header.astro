@@ -2,28 +2,41 @@
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
 import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
 import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+import { Icon } from '@astrojs/starlight/components';
 import Search from './Search.astro';
 import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const { pathname } = Astro.url;
-const extraSections = [{ slug: 'blog', label: 'Blog' }, { slug: 'tools', label: 'Tools' }];
-const navigation = [...docsSections, ...extraSections];
-const currentSection = getDocsSection(pathname, base) ?? extraSections.find(({ slug }) => {
-  const sectionPath = `${base}/${slug}`;
-  return pathname === sectionPath || pathname.startsWith(sectionPath + '/');
-});
-const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
+const path = Astro.url.pathname.replace(/\/$/, '');
+const startPath = `${base}/tutorials/amxx-before-your-first-plugin`;
+const searchPath = `${base}/search`;
+const isStartPage = path === startPath;
+const isSearchPage = path === searchPath;
+const currentSection = getDocsSection(path, base);
+const overflowSections = docsSections.filter(({ slug }) => slug === 'tutorials' || slug === 'concepts');
+const otherLinks = [
+  { href: `${base}/tools`, label: 'Tools' },
+  { href: `${base}/blog`, label: 'Blog' },
+  { href: `${base}/contributing`, label: 'Contribute' },
+  { href: searchPath, label: 'Full search page' },
+];
+const currentLink = (url: string) => path === url ? 'page' : path.startsWith(url + '/') ? 'location' : undefined;
 ---
 
 <div class="docs-header">
   <div class="title-wrapper"><SiteTitle /></div>
+  <div class="search-wrapper print:hidden">
+    {isSearchPage ? <span class="search-current" aria-current="page"><Icon name="magnifier" size="1rem" /> Search</span> : <Search />}
+  </div>
   <nav class="docs-sections print:hidden" aria-label="Documentation sections">
-    {navigation.map(section => {
+    <a class="start-link" href={startPath + '/'} aria-current={isStartPage ? 'page' : undefined}>Start here</a>
+    {docsSections.map(section => {
       const href = `${base}/${section.slug}`;
-      const current = currentSection === section;
+      const current = !isStartPage && currentSection === section;
       return (
-        <a href={`${href}/`} aria-label={section.slug === 'reference' ? section.label : undefined} aria-current={current ? (pathname.replace(/\/$/, '') === href ? 'page' : 'location') : undefined}>
+        <a href={href + '/'} class:list={{ 'hide-on-small': overflowSections.includes(section) }}
+          aria-label={section.slug === 'reference' ? section.label : undefined}
+          aria-current={current ? (path === href ? 'page' : 'location') : undefined}>
           {section.slug === 'reference' ? <>
             <span class="reference-full">{section.label}</span>
             <span class="reference-short" aria-hidden="true">API</span>
@@ -31,49 +44,67 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
         </a>
       );
     })}
+    <details class="docs-more" data-docs-more>
+      <summary class:list={{ 'with-current': otherLinks.some(({ href }) => href !== searchPath && currentLink(href)),
+        'with-mobile-current': !isStartPage && currentSection && overflowSections.includes(currentSection) }}>
+        More <Icon name="down-caret" size=".8rem" />
+      </summary>
+      <ul class="more-links">
+        {overflowSections.map(section => (
+          <li class="show-on-small">
+            <a href={`${base}/${section.slug}/`} aria-current={!isStartPage && currentSection === section ? currentLink(`${base}/${section.slug}`) : undefined}>{section.label}</a>
+          </li>
+        ))}
+        {otherLinks.map(({ href, label }) => <li><a href={href + '/'} aria-current={currentLink(href)}>{label}</a></li>)}
+        <li><a href="https://hlds.run/">Community forum <Icon name="external" size=".8rem" /></a></li>
+      </ul>
+    </details>
   </nav>
-  <div class="search-wrapper print:hidden">{!isSearchPage && <Search />}</div>
   <div class="header-controls sl-hidden md:sl-flex print:hidden">
     <SocialIcons />
     <ThemeSelect />
   </div>
 </div>
 
+<script>
+  const more = document.querySelector<HTMLDetailsElement>('[data-docs-more]');
+  const trigger = more?.querySelector('summary');
+  if (more && trigger) {
+    document.addEventListener('click', event => {
+      if (more.open && event.target instanceof Node && !more.contains(event.target)) more.open = false;
+    });
+    more.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !more.open) return;
+      more.open = false;
+      trigger.focus();
+      event.preventDefault();
+    });
+    more.addEventListener('focusout', event => {
+      if (more.open && event.relatedTarget instanceof Node && !more.contains(event.relatedTarget)) more.open = false;
+    });
+  }
+</script>
+
 <style>
   .docs-header {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'title sections search controls';
     align-items: center;
-    gap: clamp(0.75rem, 2vw, 2rem);
+    gap: clamp(.55rem, 1.4vw, 1.5rem);
     height: 100%;
   }
+  .title-wrapper { grid-area: title; min-width: 0; }
+  .search-wrapper { grid-area: search; display: flex; justify-content: flex-end; min-width: 0; }
+  .header-controls { grid-area: controls; align-items: center; gap: .75rem; }
+  .docs-sections { grid-area: sections; display: flex; gap: .125rem; min-width: 0; align-items: center; }
 
-  .title-wrapper,
-  .search-wrapper {
-    min-width: 0;
-  }
-
-  .search-wrapper {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .header-controls {
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .docs-sections {
-    display: flex;
-    gap: 0.25rem;
-    min-width: 0;
-  }
-
-  .docs-sections a {
+  .docs-sections :is(a, summary), .search-current {
     display: inline-flex;
+    gap: .25rem;
     align-items: center;
     min-height: 2rem;
-    padding: 0.25rem 0.625rem;
+    padding: .25rem .52rem;
     border-radius: var(--hlds-control-radius);
     color: var(--sl-color-gray-2);
     font-size: var(--sl-text-sm);
@@ -81,61 +112,84 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
     text-decoration: none;
     white-space: nowrap;
   }
-
-  .docs-sections a:hover {
+  .docs-sections :is(a, summary):hover {
     color: var(--sl-color-white);
     background: var(--hlds-hover);
   }
-
-  .docs-sections a[aria-current] {
+  .docs-sections :is(a[aria-current], summary.with-current), .search-current {
     color: var(--sl-color-accent-high);
     background: var(--hlds-selection);
     box-shadow: inset 0 -2px var(--hlds-link);
   }
-
-  .reference-short { display: none; }
-  @media screen and (max-width: 22rem) {
-    .docs-header .docs-sections a { padding-inline: 0.125rem; }
+  .docs-sections a.start-link {
+    color: var(--hlds-primary-ink);
+    background: var(--hlds-primary);
+    font-weight: 650;
   }
-  @media screen and (max-width: 27.5rem) {
-    .reference-full { display: none; }
-    .reference-short { display: inline; }
-  }
+  .docs-sections a.start-link:hover { background: var(--hlds-primary-hover); }
+  .docs-sections a.start-link[aria-current] { outline: 1px solid var(--sl-color-text-accent); outline-offset: 2px; }
 
-  @media print {
-    .docs-sections,
-    .search-wrapper {
-      display: none;
+  .docs-more { position: relative; }
+  .docs-more summary { cursor: pointer; list-style: none; }
+  .docs-more summary::-webkit-details-marker { display: none; }
+  .docs-more[open] summary :global(svg) { rotate: 180deg; }
+  .more-links {
+    position: absolute;
+    inset-block-start: calc(100% + .35rem);
+    inset-inline-end: 0;
+    z-index: 1;
+    display: grid;
+    gap: .12rem;
+    min-inline-size: 11rem;
+    margin: 0;
+    padding: .35rem;
+    border: 1px solid var(--hlds-border);
+    border-radius: var(--hlds-radius);
+    box-shadow: var(--sl-shadow-md);
+    background: var(--hlds-panel);
+    list-style: none;
+  }
+  .more-links a { display: flex; justify-content: space-between; min-height: 2.4rem; }
+  .reference-short, .show-on-small { display: none; }
+  .search-wrapper :global(button[data-open-modal]) { border-radius: var(--hlds-control-radius); }
+  .search-wrapper :global(button[data-open-modal] > span) { font-weight: 600; }
+
+  @media screen and (min-width: 50rem) and (max-width: 65rem) {
+    :global(:root) { --sl-nav-height: 6rem; }
+    .docs-header {
+      grid-template-columns: minmax(0, 1fr) minmax(8rem, 17rem) auto;
+      grid-template-areas: 'title search controls' 'sections sections sections';
+      grid-template-rows: 2rem 1fr;
+      gap: .375rem .75rem;
     }
   }
-
   @media screen and (max-width: 49.999rem) {
     .docs-header {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: 'title search' 'sections sections';
       grid-template-rows: calc(var(--docs-header-main-height) - 2 * var(--sl-nav-pad-y)) 1fr;
-      gap: 0.375rem var(--sl-nav-gap);
+      gap: .375rem .5rem;
     }
-
-    .title-wrapper {
-      grid-area: title;
+    .docs-sections { align-self: stretch; }
+    .docs-sections :is(a, summary), .search-current { padding-inline: .4rem; font-size: var(--sl-text-xs); }
+    .search-wrapper :global(button[data-open-modal]) {
+      height: 2rem; gap: .3rem; padding-inline: .38rem;
+      border: 1px solid var(--hlds-field-border); background: var(--hlds-panel); font-size: var(--sl-text-xs);
     }
-
-    .search-wrapper {
-      grid-area: search;
+    .search-wrapper :global(button[data-open-modal] > span) { display: inline; }
+    .search-wrapper :global(button[data-open-modal] > svg) { width: .9rem; height: .9rem; }
+  }
+  @media screen and (max-width: 36rem) {
+    .docs-sections > .hide-on-small, .reference-full { display: none; }
+    .show-on-small { display: block; }
+    .reference-short { display: inline; }
+    .docs-sections summary.with-mobile-current {
+      color: var(--sl-color-accent-high);
+      background: var(--hlds-selection);
+      box-shadow: inset 0 -2px var(--hlds-link);
     }
-
-    .docs-sections {
-      grid-area: sections;
-      overflow-x: auto;
-      padding: 0.25rem;
-      margin-inline: -0.25rem;
-    }
-
-    .docs-sections { gap: 0.125rem; }
-    .docs-sections a {
-      padding-inline: 0.25rem;
-      font-size: var(--sl-text-xs);
-    }
+  }
+  @media screen and (max-width: 22rem) {
+    .search-wrapper :global(button[data-open-modal] > span) { display: none; }
   }
 </style>
