@@ -41,9 +41,30 @@ public greet(id)
 
 [`read_argv`](../../reference/amxx/amxmodx/read_argv/) copies argument 1; argument 0 is the command. [`charsmax`](../../reference/amxx/string_const/charsmax/) reserves room for the string terminator. [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_console`](../../reference/amxx/amxconst/enum-L277/#print_console) writes back to the caller. [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command.
 
+## Verify the plugin metadata
+
+[Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins` and find the row for this plugin. The example below shows only the relevant columns:
+
+~~~text
+> amxx plugins
+       id  name                  version  author    status
+[8]  7   Greeting lesson         1.0      HLDS.run  running
+~~~
+
+Use the value in the `id` column, not the row number in brackets, with `amxx plugin <id>`. Replace `7` with the ID on your server:
+
+~~~text
+> amxx plugin 7
+   Name: Greeting lesson
+   Version: 1.0
+   Author: HLDS.run
+   Filename: tutorial_greet.amxx
+   Status: running
+~~~
+
 ## Try three inputs
 
-1. [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin), join, and open **your own game console**, not the server console.
+1. Join the test server and open **your own game console**, not the server console.
 2. Enter `lesson_greet`. You should see **Usage: lesson_greet <name>**.
 3. Enter `lesson_greet Gordon`. You should see **Hello, Gordon!**.
 4. Enter `lesson_greet "Gordon Freeman"`. The quotes keep both words in one argument; you should see **Hello, Gordon Freeman!**.
