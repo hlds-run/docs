@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { collectTopics, topicSections, topicUrl } from '../../lib/article-topics.mjs';
+import { collectTopics, difficultyLevels, isDifficulty, topicSections, topicUrl } from '../../lib/article-topics.mjs';
 
 export async function getStaticPaths() {
   const entries = await getCollection('docs', ({ data }) => !import.meta.env.PROD || !data.draft);
@@ -20,7 +20,9 @@ export async function getStaticPaths() {
 const { topic, topics } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>;
 const base = import.meta.env.BASE_URL;
 const title = topic?.label ?? 'Browse by topic';
-const description = topic ? `Tutorials, guides, concepts, and blog posts tagged ${topic.label}.`
+const description = topic ? isDifficulty(topic.label)
+  ? `Tutorials, guides, and concepts for the ${topic.label.toLowerCase()} level.`
+  : `Tutorials, guides, concepts, and blog posts tagged ${topic.label}.`
   : 'Find related documentation and blog posts by topic.';
 const groups = topic ? Object.entries(topicSections).map(([section, title]) => ({
   section, title,
@@ -44,7 +46,14 @@ const articleUrl = (id: string) => `${base.replace(/\/$/, '')}/${id.split('/').m
   ) : (
     <>
       <p>{description}</p>
-      <ul>{topics?.map(({ slug, label, entries }) => (
+      <section>
+        <h2 id="difficulty">Difficulty</h2>
+        <ul>{difficultyLevels.map((level) => topics?.find(({ label }) => label === level)).map((item) => item && (
+          <li><a href={topicUrl(base, item.slug)}>{item.label}</a> <span>({item.entries.length})</span></li>
+        ))}</ul>
+      </section>
+      <h2 id="topics">Topics</h2>
+      <ul>{topics?.filter(({ label }) => !isDifficulty(label)).map(({ slug, label, entries }) => (
         <li><a href={topicUrl(base, slug)}>{label}</a> <span>({entries.length})</span></li>
       ))}</ul>
     </>
