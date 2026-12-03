@@ -1,5 +1,6 @@
 ---
 import DefaultMarkdownContent from 'starlight-blog/overrides/MarkdownContent.astro';
+import DocumentLinkPreview from './DocumentLinkPreview.astro';
 
 const { id, entry } = Astro.locals.starlightRoute;
 const [section, sdk] = id.split('/');
@@ -19,6 +20,7 @@ const symbol = area === 'api' && kind && /^[a-z_]\w*$/i.test(name)
   {symbol && <span data-pagefind-filter="symbol[data-symbol]" data-symbol={symbol} hidden />}
   <slot />
 </DefaultMarkdownContent>
+<DocumentLinkPreview />
 
 <script>
   if (document.querySelector('.sl-markdown-content pre.mermaid')) {

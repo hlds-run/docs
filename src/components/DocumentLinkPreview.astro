@@ -1,0 +1,54 @@
+<div id="document-link-preview" popover="manual" role="tooltip" data-pagefind-ignore>
+  <div class="detail" data-preview-detail></div>
+  <strong data-preview-title></strong>
+  <p data-preview-summary hidden></p>
+  <code data-preview-declaration hidden></code>
+</div>
+
+<script>
+  import { mountDocumentLinkPreviews } from '../lib/document-link-previews';
+  const preview = document.getElementById('document-link-preview');
+  if (preview) mountDocumentLinkPreviews(preview);
+</script>
+
+<style>
+  #document-link-preview {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    inline-size: min(22rem, calc(100vw - 1rem));
+    max-block-size: calc(100dvh - 1rem);
+    padding: 0.75rem 0.875rem;
+    overflow: auto;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    box-shadow: var(--sl-shadow-md);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    font-size: var(--sl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .detail {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+  }
+  strong {
+    color: var(--sl-color-white);
+  }
+  p {
+    margin: 0.375rem 0 0;
+  }
+  code:not([hidden]) {
+    margin-block-start: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--sl-color-bg-sidebar);
+    font-size: var(--sl-text-xs);
+  }
+  :is(p, code):not([hidden]) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+</style>
