@@ -21,6 +21,16 @@ Compile the untouched source with the 1.10 compiler and standard includes. Add r
 
 Load the rebuilt `.amxx` on the test server. Check `amxx plugins`, `amxx modules`, and the AMX Mod X logs. A missing native at load time is different from a missing include at compile time: the compiler can see an API declaration even if the server doesn't provide its implementation.
 
+~~~mermaid
+flowchart TD
+    accTitle: Establish compatibility before modernizing
+    A["Record the 1.8.2 baseline"] --> B["Build unchanged for 1.10"]
+    B --> C{"Does the baseline still work?"}
+    C -->|No| D["Fix and retest compatibility"]
+    D --> B
+    C -->|Yes| E["Modernize in small changes"]
+~~~
+
 ## Modernize only the parts that need it
 
 | If the old plugin does this | What to check on 1.10 |
