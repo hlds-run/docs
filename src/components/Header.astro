@@ -4,6 +4,7 @@ import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
 import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
 import { Icon } from '@astrojs/starlight/components';
 import Search from './Search.astro';
+import DesktopSidebarToggle from './DesktopSidebarToggle.astro';
 import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -22,7 +23,10 @@ const currentLink = (url: string) => path === url ? 'page' : path.startsWith(url
 ---
 
 <div class="docs-header">
-  <div class="title-wrapper"><SiteTitle /></div>
+  <div class="title-wrapper">
+    {Astro.locals.starlightRoute.hasSidebar && <DesktopSidebarToggle />}
+    <SiteTitle />
+  </div>
   <div class="search-wrapper print:hidden">
     {isSearchPage ? <span class="search-current" aria-current="page"><Icon name="magnifier" size="1rem" /><span class="search-current-label">Search</span></span> : <Search />}
   </div>
@@ -92,7 +96,7 @@ const currentLink = (url: string) => path === url ? 'page' : path.startsWith(url
     gap: clamp(.55rem, 1.4vw, 1.5rem);
     height: 100%;
   }
-  .title-wrapper { grid-area: title; min-width: 0; }
+  .title-wrapper { grid-area: title; min-width: 0; display: flex; align-items: center; gap: .45rem; }
   .search-wrapper { grid-area: search; display: flex; justify-content: flex-end; min-width: 0; }
   .header-controls { grid-area: controls; align-items: center; gap: .75rem; }
   .docs-sections { grid-area: sections; display: flex; gap: .125rem; min-width: 0; align-items: center; }
