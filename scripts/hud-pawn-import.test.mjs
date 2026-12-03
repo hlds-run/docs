@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generatePawn, newMessage } from '../src/lib/hud-generator.mjs';
+import { generateLegacyHudPawn, generatePawn, newMessage } from '../src/lib/hud-generator.mjs';
 import { parseHudPawn } from '../src/lib/hud-pawn-import.mjs';
 
 const hud = { ...newMessage('hud', 8), text: 'Привет 🌍, ^"\n100%', color: '#062b07',
@@ -12,7 +12,8 @@ const one = generatePawn([hud]);
 for (const full of [false, true]) {
   for (const broadcast of [false, true]) {
     test(`exact ${full ? 'plugin' : 'snippet'} round trip (${broadcast ? 'broadcast' : 'one player'})`, () => {
-      const code = generatePawn([dhud, hud], { full, broadcast });
+      const exporter = full ? generatePawn : generateLegacyHudPawn;
+      const code = exporter([dhud, hud], { full, broadcast });
       const result = parseHudPawn(code);
       assert.deepEqual(result.messages.map(({ type, text }) => ({ type, text })),
         [{ type: 'dhud', text: dhud.text }, { type: 'hud', text: hud.text }]);
@@ -22,7 +23,7 @@ for (const full of [false, true]) {
       assert.equal(result.messages[1].effectColor, '#112233');
       assert.equal(result.broadcast, broadcast);
       assert.equal(result.fullPlugin, full);
-      assert.equal(generatePawn(result.messages, { full: result.fullPlugin, broadcast: result.broadcast }), code);
+      assert.equal(exporter(result.messages, { full: result.fullPlugin, broadcast: result.broadcast }), code);
     });
   }
 }
@@ -49,9 +50,9 @@ test('rejects mismatched calls, statements, recipients, argument counts and unre
 
 test('rejects changes to the generated wrapper or incompatible recipients', () => {
   const plugin = generatePawn([hud], { full: true });
-  assert.throws(() => parseHudPawn(plugin.replace('return PLUGIN_HANDLED;', 'server_print("hello");\nreturn PLUGIN_HANDLED;')), /expected a set_/);
-  assert.throws(() => parseHudPawn(plugin.replace('show_hudmessage(id', 'show_hudmessage(0')), /agree on one recipient/);
-  assert.throws(() => parseHudPawn(plugin + 'public helper() {}'), /unexpected code/);
+  assert.throws(() => parseHudPawn(plugin.replace('return PLUGIN_HANDLED;', 'server_print("hello");\nreturn PLUGIN_HANDLED;')), /Edit literal set\/show calls/);
+  assert.throws(() => parseHudPawn(plugin.replace('show_hudmessage(id', 'show_hudmessage(0')), /Edit literal set\/show calls/);
+  assert.throws(() => parseHudPawn(plugin + 'public helper() {}'), /Edit literal set\/show calls/);
 });
 
 test('bounds text, layer count and whole source without trimming it into a different program', () => {
