@@ -3,7 +3,7 @@ title: Map startup and configuration timing in AMX Mod X
 description: Why registering a cvar, queuing a config, and seeing its startup value are separate events.
 ---
 
-A map opening is not a single event. Plugins come online, configuration commands are queued, and the engine executes them. A cvar read during that sequence can return a plausible value from the engine and still be too early: the default, last map's value, or a value before an override.
+A map opening is not a single event. Plugins come online, configuration commands are queued, and the engine executes them. A [ConVar](../amxx-glossary/#cvar) read during that sequence can return a plausible value from the engine and still be too early: the default, last map's value, or a value before an override.
 
 ## Three boundaries, three guarantees
 
