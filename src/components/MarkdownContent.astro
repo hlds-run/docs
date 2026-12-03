@@ -98,6 +98,43 @@ const symbol = area === 'api' && kind && /^[a-z_]\w*$/i.test(name)
     font-weight: var(--0fw, inherit);
     text-decoration: var(--0td, inherit);
   }
+  :global(.markdown-code-editor .cm-code-marker-mark) {
+    background: var(--ec-tm-markBg);
+    box-shadow: inset 2px 0 var(--ec-tm-markBrdCol);
+  }
+  :global(.markdown-code-editor .cm-code-marker-ins) {
+    background: var(--ec-tm-insBg);
+    box-shadow: inset 2px 0 var(--ec-tm-insBrdCol);
+  }
+  :global(.markdown-code-editor .cm-code-marker-del) {
+    background: var(--ec-tm-delBg);
+    box-shadow: inset 2px 0 var(--ec-tm-delBrdCol);
+  }
+  :global(.markdown-code-editor .cm-tooltip:has(.cm-code-line-note)) {
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    border-color: var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    box-shadow: var(--sl-shadow-md);
+  }
+  :global(.markdown-code-editor .cm-code-line-note) {
+    max-inline-size: min(24rem, calc(100vw - 3rem));
+    padding: 0.5rem 0.75rem;
+    font: 0.875rem/1.5 var(--sl-font);
+    overflow-wrap: anywhere;
+  }
+  :global(.expressive-code .code-line-notes) {
+    margin-block-start: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  :global(.expressive-code .code-line-notes summary) {
+    cursor: pointer;
+  }
+  :global(.expressive-code .code-line-notes ul) {
+    margin-block: 0.5rem 0;
+  }
   @media print {
     :global(.markdown-code-editor) {
       display: none;

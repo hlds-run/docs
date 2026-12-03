@@ -90,6 +90,14 @@ npm run build
 
 The validation job reports a failed dependency installation or build as a failed check.
 
+## Code examples
+
+Use `title="example.sma"` in the opening fence to show a filename or path.
+Highlight lines with `{2,4-6}`, or add a note with `note="4-6: Explain this range."`.
+Repeat `note` for separate ranges. Count lines from the start of the snippet,
+including blank lines. Hover over the highlighted code or open **Line notes**
+to read the explanation.
+
 ## Offline book
 
 GitHub Pages publishes the book when the repository Actions variable

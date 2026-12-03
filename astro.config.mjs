@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import socialCards from './scripts/social-cards.mjs';
 import { sdkReleases } from './scripts/sdk.mjs';
 import sourceSearch from './scripts/source-search.mjs';
+import codeLineNotes from './scripts/code-line-notes.mjs';
 import pageContributors from './scripts/page-contributors.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
@@ -85,7 +86,7 @@ export default defineConfig({
 			],
 			routeMiddleware: ['./src/reference-sidebar.ts', './src/docs-seo.ts'],
 			expressiveCode: {
-				plugins: [pluginLineNumbers()],
+				plugins: [pluginLineNumbers(), codeLineNotes()],
 				shiki: { langs: [pawn] },
 				styleOverrides: {
 					borderRadius: 'calc(0.5rem - 1px)',
