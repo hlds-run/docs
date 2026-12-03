@@ -8,6 +8,8 @@ These how-to guides solve specific problems in a plugin you are already building
 
 ## Practical recipes
 
+- [Compare HUD text in CS 1.6 and the browser preview](./goldsrc-compare-hud-text/) with matching in-game and browser captures.
+
 - [Send a delayed AMX Mod X message to the right player](./amxx-player-session-state/) even if someone else takes the same slot.
 - [Keep per-player timers separate](./amxx-player-task-ids/) and cancel one timer without touching another.
 - [Read AMX Mod X cvars after configuration loads](./amxx-read-cvars-after-configs/) to initialize from the configured value.
