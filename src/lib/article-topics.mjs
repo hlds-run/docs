@@ -45,6 +45,7 @@ export const articleTopics = {
   'concepts/amxx-map-config-lifecycle': ['ConVars', 'Lifecycle'],
   'concepts/amxx-native-providers': ['Pawn', 'Lifecycle', 'Diagnostics'],
   'concepts/amxx-pawn-format-strings': ['Pawn', 'Getting started'],
+  'concepts/amxx-pawn-declarations-and-tags': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-and-native-performance': ['Performance', 'Pawn', 'Metamod'],
   'concepts/amxx-resource-ownership': ['Resource ownership', 'Lifecycle'],
   'concepts/amxx-tooling-history': ['Tooling', 'Pawn', 'AI-assisted development'],
