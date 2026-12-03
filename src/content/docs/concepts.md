@@ -11,6 +11,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Follow a GoldSrc server call into Pawn](./goldsrc-call-path-into-pawn/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)
 - [Map startup and config timing](./amxx-map-config-lifecycle/)
+- [Choose cvars or a separate configuration file](./amxx-cvars-or-config-files/)
 - [Read cvars on demand or bind them](./amxx-cvar-reading-and-binding/)
 - [Resource ownership and lifetime](./amxx-resource-ownership/)
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
