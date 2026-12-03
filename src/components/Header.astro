@@ -92,7 +92,10 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
   }
 
   .reference-short { display: none; }
-  @media screen and (max-width: 24rem) {
+  @media screen and (max-width: 22rem) {
+    .docs-header .docs-sections a { padding-inline: 0.125rem; }
+  }
+  @media screen and (max-width: 27.5rem) {
     .reference-full { display: none; }
     .reference-short { display: inline; }
   }
@@ -129,7 +132,7 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
 
     .docs-sections { gap: 0.125rem; }
     .docs-sections a {
-      padding-inline: 0.375rem;
+      padding-inline: 0.25rem;
       font-size: var(--sl-text-xs);
     }
   }
