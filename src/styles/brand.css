@@ -506,3 +506,80 @@
   color: var(--sl-color-text-accent);
   text-underline-offset: 0.18em;
 }
+
+/* GoldSrc artwork is restricted to page-title chrome, not article or tool content. */
+.goldsrc-page-backdrop { display: none; }
+
+@media screen and (min-width: 62rem) and (forced-colors: none) {
+  :root:has(.goldsrc-page-backdrop, [data-goldsrc-chrome]) { --goldsrc-chrome: var(--hlds-link); }
+  :root:has(.goldsrc-page-backdrop[data-tone='sand']) { --goldsrc-chrome: hsl(33 35% 51%); }
+  :root:has(.goldsrc-page-backdrop[data-tone='slate']) { --goldsrc-chrome: hsl(167 24% 50%); }
+
+  .content-panel:has(.goldsrc-page-backdrop[data-placement="title"]),
+  .docs-footer:has(.goldsrc-page-backdrop) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .content-panel:has([data-goldsrc-chrome]) {
+    background-image: linear-gradient(110deg, transparent 60%, color-mix(in srgb, var(--goldsrc-chrome) 10%, transparent));
+  }
+
+  .goldsrc-page-backdrop:has(source[srcset]) {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: min(52%, 48rem);
+    overflow: clip;
+    pointer-events: none;
+    opacity: .31;
+    mask-image: linear-gradient(90deg, transparent, #000 36%),
+      radial-gradient(ellipse at 98% 20%, #000 5%, #000c 42%, transparent 88%);
+    mask-composite: intersect;
+  }
+
+  :root[data-theme='light'] .goldsrc-page-backdrop { opacity: .18; }
+  .goldsrc-page-backdrop img {
+    display: block;
+    inline-size: 100%;
+    block-size: 110%;
+    object-fit: cover;
+    object-position: 50% 46%;
+    color: transparent;
+  }
+
+  .goldsrc-page-backdrop:is([data-section='guides'], [data-section='reference'], [data-section='source']) {
+    inline-size: min(38%, 34rem);
+    mask-image: linear-gradient(90deg, transparent, #0009 65%, #000d);
+  }
+  .goldsrc-page-backdrop:is([data-section='blog'], [data-section='topics'], [data-section='tools']) {
+    inline-size: min(60%, 52rem);
+    mask-image: linear-gradient(90deg, transparent, #000 36%),
+      radial-gradient(ellipse at 100% 65%, #000 7%, #000b 44%, transparent 86%);
+  }
+  .goldsrc-page-backdrop:is([data-section='blog'], [data-section='topics']) img { object-position: 50% 66%; }
+  .goldsrc-page-backdrop[data-section='reference'] img { object-position: 50% 30%; }
+
+  :root:has(.goldsrc-page-backdrop source[srcset], [data-goldsrc-chrome]) .page > header.header {
+    border-block-end-color: color-mix(in srgb, var(--goldsrc-chrome) 35%, var(--hlds-border));
+  }
+  :root:has(.goldsrc-page-backdrop source[srcset], [data-goldsrc-chrome]) .docs-footer {
+    border-block-start-color: color-mix(in srgb, var(--goldsrc-chrome) 45%, var(--hlds-border));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .goldsrc-page-backdrop img {
+        animation: goldsrc-art-shift linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0px 600px;
+      }
+    }
+  }
+}
+
+@keyframes goldsrc-art-shift {
+  to { transform: translateY(-7%); }
+}

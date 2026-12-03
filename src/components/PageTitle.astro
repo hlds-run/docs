@@ -1,4 +1,5 @@
 ---
+import GoldSrcPageBackdrop from './GoldSrcPageBackdrop.astro';
 import PageActions from 'starlight-llm-actions/components/PageActions.astro';
 import ViewModesPageTitle from 'starlight-view-modes/overrides/PageTitle.astro';
 
@@ -11,6 +12,7 @@ const difficultyRank = difficulty ? difficultyLevels.indexOf(difficulty) + 1 : 0
 const showActions = id === entry.id && id !== '404' && entry.data.template !== 'splash';
 ---
 
+<GoldSrcPageBackdrop />
 {showActions ? (
   <div class="page-title-row">
     <div class="page-title-text">
