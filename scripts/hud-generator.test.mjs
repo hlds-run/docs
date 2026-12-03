@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   byteLength, createHudShareFragment, defaultHudDraft, generatePawn, limitText, maxHudShareLength,
-  newMessage, normalizeHudDraft, normalizeMessage, pawnText, hudPreviewParts, hudTimelinePhases, previewDuration, previewFrame, readHudShareFragment, snapPosition,
+  newMessage, normalizeHudDraft, normalizeMessage, pawnText, hudPreviewParts, hudTimelinePhases, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
 } from '../src/lib/hud-generator.mjs';
 
 test('limits DHUD by UTF-8 byte rather than JS length and preserves code points', () => {
@@ -143,4 +143,17 @@ test('advanced classic HUD alpha bytes survive short links and Pawn but are not 
   assert.doesNotMatch(generatePawn([{ ...hud, type: 'dhud' }]), /\{15, 32, 64, 37\}/);
   assert.equal(normalizeMessage({ ...hud, alpha1: -19, alpha2: 333 }, 1).alpha1, 0);
   assert.equal(normalizeMessage({ ...hud, alpha1: -19, alpha2: 333 }, 1).alpha2, 255);
+});
+
+test('all resolution presets round-trip; the first h2 links remain unchanged', () => {
+  assert.deepEqual(resolutionChoices.slice(0, 3).map(([key]) => key), ['640x480','800x600','1024']);
+  for (const [resolution, preset] of resolutionChoices) {
+    const input = { ...defaultHudDraft(), resolution, zoom: 2, stretch: true, showGrid: true };
+    assert.deepEqual(readHudShareFragment(createHudShareFragment(input)).draft, normalizeHudDraft(input));
+    if (preset.stretched) assert.equal(preset.width / preset.height, 4 / 3);
+  }
+  assert.equal(readHudShareFragment('#h2=AAEA').draft.resolution, '1024');
+  assert.equal(createHudShareFragment(defaultHudDraft()), '#h2=AAEA');
+  assert.equal(resolutions['1280x1024'].aspect, '5:4');
+  assert.equal(readHudShareFragment('#h2=A38').kind, 'invalid');
 });
