@@ -12,6 +12,7 @@ import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import mermaid from 'astro-mermaid';
 import starlight from '@astrojs/starlight';
 import starlightBlog from 'starlight-blog';
+import starlightReadingTime from 'starlight-reading-time';
 import starlightLlmActions from 'starlight-llm-actions';
 import starlightViewModes from 'starlight-view-modes';
 import { getRouteSlug, isIndexableRoute } from './src/lib/seo-routes.mjs';
@@ -65,6 +66,12 @@ export default defineConfig({
 			plugins: [
 				sourceSearch(),
 				starlightBlog({ navigation: 'none', rss: true }),
+				starlightReadingTime({
+					showUpdated: false,
+					outdatedAfterDays: 0,
+					ai: false,
+					exclude: [`${base}/blog/`, `${base}/blog/tags/*`, `${base}/blog/authors/*`, `${base}/source/*`],
+				}),
 				// View modes render a full copy of every page. Generating them for the
 				// ~2.3k generated API reference pages triples the build and doubles the
 				// deployed output, while adding little value to single-declaration pages.
