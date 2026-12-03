@@ -7,11 +7,12 @@ Work through an example on a private test server. Start with a first plugin for 
 
 ## AMX Mod X
 
-1. [Your first AMX Mod X plugin](./amxx-first-plugin/)
-2. [Build a greeting command with one argument](./amxx-command-arguments/)
-3. [Build your AMX Mod X plugin in VS Code](./amxx-vscode-workflow/) (optional editor setup)
-4. [Count a game event on a test server](./amxx-count-death-messages/)
-5. [Make a server setting report its changes](./amxx-watch-a-setting/)
+1. [Get ready to write your first AMX Mod X plugin](./amxx-before-your-first-plugin/)
+2. [Your first AMX Mod X plugin](./amxx-first-plugin/)
+3. [Build a greeting command with one argument](./amxx-command-arguments/)
+4. [Build your AMX Mod X plugin in VS Code](./amxx-vscode-workflow/) (optional editor setup)
+5. [Count a game event on a test server](./amxx-count-death-messages/)
+6. [Make a server setting report its changes](./amxx-watch-a-setting/)
 
 Want to check a short Pawn example before installing anything? [Try the Spider web compiler](../guides/amxx-spider-online-compiler/).
 

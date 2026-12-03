@@ -16,3 +16,5 @@ GoldSrc supplies engine services; the Game DLL supplies the mod's gameplay. In t
 [AMX Mod X](../../reference/amxx/) is itself a native Metamod plugin. AMX Mod X, not Metamod, loads compiled Pawn `.amxx` files. Forwards are callbacks the runtime invokes; natives are operations it exposes. AMX Mod X modules can add more natives. A Pawn include exposes declarations to the compiler but does not install their runtime implementation.
 
 That is why a script can compile and still fail to load when a necessary module is missing. Compare [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) with [Your first Metamod plugin](../../tutorials/metamod-first-plugin/) to see what the boundary means in practice.
+
+For the call-by-call path from a server frame into Pawn, and where Fakemeta and HamSandwich intercept it, read [Follow a GoldSrc server call into Pawn](../goldsrc-call-path-into-pawn/).

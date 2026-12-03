@@ -8,6 +8,7 @@ These explanations describe why the system behaves the way it does. They are not
 Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is unfamiliar.
 
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
+- [Follow a GoldSrc server call into Pawn](./goldsrc-call-path-into-pawn/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)
 - [Map startup and config timing](./amxx-map-config-lifecycle/)
 - [Read cvars on demand or bind them](./amxx-cvar-reading-and-binding/)

@@ -6,6 +6,8 @@ sidebar:
 description: Compile a Pawn plugin and test a chat command on a GoldSrc server.
 ---
 
+If you have not saved a Pawn source file before, [prepare your editor and verify the .sma extension](../amxx-before-your-first-plugin/). VS Code is optional.
+
 Use a test server with [Metamod and AMX Mod X installed](https://wiki.alliedmods.net/Installing_AMX_Mod_X_Manually). This example uses the compiler and includes from the [AMX Mod X 1.10.0.5490 base package](https://github.com/alliedmodders/amxmodx/releases/tag/1.10.0.5490). Use the base package for your platform.
 
 ## Write and compile the plugin
