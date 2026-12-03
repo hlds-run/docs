@@ -28,7 +28,7 @@ A numbered place a client occupies on the server. If Alice leaves slot 4, Bob ca
 
 ## Cvar
 
-A named setting the engine keeps, such as a plugin's delay in seconds. You can usually read or change it in the server console or a config file. A plugin can declare one with [`create_cvar`](../../reference/amxx/cvars/create_cvar/). Try the [setting lesson](../../tutorials/amxx-watch-a-setting/).
+A **ConVar** (short for **console variable**, often written **cvar** in AMX Mod X) is a named setting the engine keeps, such as a plugin's delay in seconds. Type its name in the server console to read it, or add a new value to change it. Use a config file if you want to apply the value again on future starts. A plugin can declare one with [`create_cvar`](../../reference/amxx/cvars/create_cvar/). Try the [setting lesson](../../tutorials/amxx-watch-a-setting/).
 
 ## Event
 
