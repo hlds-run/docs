@@ -16,7 +16,7 @@ Work you start now and get the result of later. For example, [`ezhttp_get`](../.
 
 ## Callback
 
-A function that another piece of code calls for you at a particular point. For example, you give [`set_task`](../../reference/amxx/amxmodx/set_task/) a function name, and AMX Mod X calls that function when the timer is due. A [handler](#handler) often runs as a callback.
+A function that another piece of code calls for you at a particular point. For example, you give [`set_task`](../../reference/amxx/amxmodx/set_task/) a function name, and AMX Mod X calls that function when the timer is due. A [handler](#handler) often runs as a callback. For functions AMX Mod X looks up by name, see [public callbacks and names starting with @](../goldsrc-callbacks-and-deferred-work/#public-callbacks-and-names-starting-with).
 
 ## Callback context
 
