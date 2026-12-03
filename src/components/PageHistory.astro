@@ -60,6 +60,22 @@ const contributors = contributorsByPath[entry.filePath ?? ''] ?? [];
     font-weight: 600;
     text-decoration: none;
   }
+  @media (hover: hover) and (pointer: fine) {
+    .contributors > li:not(:last-child) {
+      margin-inline-end: -0.75rem;
+    }
+    .contributors a {
+      box-shadow: 0 0 0 2px var(--sl-color-bg);
+    }
+    .contributors:is(:hover, :focus-within) > li {
+      margin-inline-end: 0;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .contributors > li {
+      transition: margin-inline-end 160ms ease;
+    }
+  }
   .contributors img {
     position: absolute;
     inset: 0;
