@@ -4,12 +4,9 @@ import sitemap from '@astrojs/sitemap';
 import socialCards from './scripts/social-cards.mjs';
 import { sdkReleases } from './scripts/sdk.mjs';
 import sourceSearch from './scripts/source-search.mjs';
-import codeLineNotes from './scripts/code-line-notes.mjs';
 import { gameMessagesIntegration } from './scripts/game-messages.mjs';
 import pageContributors from './scripts/page-contributors.mjs';
 import vue from '@astrojs/vue';
-import pawn from './syntax/pawn.json' with { type: 'json' };
-import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import mermaid from 'astro-mermaid';
 import starlight from '@astrojs/starlight';
 import UnoCSS from '@unocss/astro';
@@ -111,18 +108,6 @@ export default defineConfig({
 				}),
 			],
 			routeMiddleware: ['./src/reference-sidebar.ts', './src/docs-seo.ts'],
-			expressiveCode: {
-				plugins: [pluginLineNumbers(), codeLineNotes()],
-				shiki: { langs: [pawn] },
-				styleOverrides: {
-					borderRadius: 'calc(0.5rem - 1px)',
-					codeFontFamily: 'var(--__sl-font-mono)',
-					codeFontSize: '0.875rem',
-					codeLineHeight: '1.5',
-					codePaddingBlock: '0.5rem',
-					codePaddingInline: '0.75rem',
-				},
-			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/hlds-run/docs' }],
 			sidebar: defineSidebar(docsSections.map(({ label, slug }) => ({
 				label,
