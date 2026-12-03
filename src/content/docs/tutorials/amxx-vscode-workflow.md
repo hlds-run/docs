@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Your first plugins work in a plain text editor. Now move the same source and compiler into an editor workflow: change a line, run a build, and check the new result on your test server.
+You can write the first examples in [a plain text editor such as Notepad](../amxx-before-your-first-plugin/). This lesson moves the same source and compiler into VS Code: change a line, run a build, and check the new result on your test server.
 
 ## Open a working plugin
 
