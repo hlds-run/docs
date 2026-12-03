@@ -33,8 +33,8 @@ const stack = [
   <section class="atlas-hero" aria-labelledby="_top">
     <div class="hero-copy">
       <p class="eyebrow"><span aria-hidden="true"></span> HLDS.run Docs <span class="divider" aria-hidden="true">/</span> COMMUNITY DOCUMENTATION</p>
-      <h1 id="_top" data-page-title>Build your first<br class="hero-break" /> <em><span class="game-name">CS 1.6</span> plugin.</em></h1>
-      <p class="lede">Start with a local Half-Life dedicated server. Write a few lines of Pawn, compile them with AMX Mod X, and see your first message in the server console.</p>
+      <h1 id="_top" data-page-title>Build your first<br class="hero-break" /> <em><span class="game-name">GoldSrc</span> plugin.</em></h1>
+      <p class="lede">Learn to write, build, and run plugins on a Half-Life dedicated server. The first example uses AMX Mod X and Pawn in Counter-Strike 1.6; the same workflow is useful across supported GoldSrc mods.</p>
       <div class="actions">
         <a class="action primary" href={href(first)}>Run your first plugin <Icon name="right-arrow" size="1rem" /></a>
         <a class="action secondary" href={href('reference/')}>API reference</a>
@@ -50,7 +50,8 @@ const stack = [
         <button type="button" class="copy" data-copy hidden>Copy code</button>
       </div>
       <div class="source" data-source>
-        <Code lang="pawn" code={source} meta="frame=none wrap" />
+        <div data-static-source><Code lang="pawn" code={source} meta="frame=none" /></div>
+        <div data-editor class="home-code-editor not-content" hidden></div>
       </div>
       <div class="console">
         <p>EXPECTED SERVER CONSOLE OUTPUT</p>
@@ -59,8 +60,8 @@ const stack = [
           <input type="text" data-input value={greeting} maxlength="64" spellcheck="false" aria-describedby="hello-preview-note" />
         </label>
         <p id="hello-preview-note" class="console-note">Preview only. Build and run the plugin on your server.</p>
-        <p class="console-note">API: <a href={href('reference/amxx/amxmodx/plugin_init/')}>plugin_init</a> ·
-          <a href={href('reference/amxx/amxmodx/server_print/')}>server_print</a></p>
+        <noscript><p class="console-note"><a href={href('reference/amxx/amxmodx/plugin_init/')}>plugin_init</a> ·
+          <a href={href('reference/amxx/amxmodx/server_print/')}>server_print</a></p></noscript>
         <p class="copy-status" data-status role="status"></p>
         <textarea data-copy-text class="copy-text" aria-label="Pawn source to copy" readonly hidden>{source}</textarea>
       </div>
@@ -142,43 +143,52 @@ const stack = [
 )}
 
 <script>
+  import type { EditorView } from '@codemirror/view';
+  import type { CodeSymbolReference } from '../lib/code-viewer';
+
   class HldsHelloPreview extends HTMLElement {
+    private view?: EditorView;
+    private listeners?: AbortController;
     connectedCallback() {
       if (this.dataset.ready) return;
       const input = this.querySelector<HTMLInputElement>('[data-input]');
       const controls = this.querySelector<HTMLElement>('[data-controls]');
       const result = this.querySelector<HTMLElement>('[data-result]');
-      const source = this.querySelector<HTMLElement>('[data-source]');
+      const source = this.querySelector<HTMLElement>('[data-static-source]');
+      const editor = this.querySelector<HTMLElement>('[data-editor]');
       const copy = this.querySelector<HTMLButtonElement>('[data-copy]');
       const fallback = this.querySelector<HTMLTextAreaElement>('[data-copy-text]');
       const status = this.querySelector<HTMLElement>('[data-status]');
       const { sourceBefore, sourceAfter } = this.dataset;
-      if (!input || !controls || !result || !source || !copy || !fallback || !status || !sourceBefore || !sourceAfter) return;
+      if (!input || !controls || !result || !source || !editor || !copy || !fallback || !status || !sourceBefore || !sourceAfter) return;
       const greeting = input.defaultValue;
       const line = Array.from(source.querySelectorAll('.ec-line .code')).find(element =>
         element.textContent?.includes('server_print('));
-      if (!line) return;
-      // Replace only the text inside the string token, leaving Shiki's styles intact.
-      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-      let literal = walker.nextNode() as Text | null;
-      while (literal && !literal.data.includes(greeting)) literal = walker.nextNode() as Text | null;
-      if (!literal) return;
-      const offset = literal.data.indexOf(greeting);
-      const literalBefore = literal.data.slice(0, offset);
-      const literalAfter = literal.data.slice(offset + greeting.length);
+      // Keep the statically highlighted token in sync if editor hydration fails.
+      const walker = line && document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      let literal = walker?.nextNode() as Text | null;
+      while (literal && !literal.data.includes(greeting)) literal = walker!.nextNode() as Text | null;
+      const offset = literal?.data.indexOf(greeting) ?? 0;
+      const literalBefore = literal?.data.slice(0, offset) ?? '';
+      const literalAfter = literal?.data.slice(offset + greeting.length) ?? '';
+      let escaped = greeting;
       this.dataset.ready = 'true';
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
       controls.hidden = false;
       copy.hidden = false;
       const update = () => {
         const value = input.value;
         // Format strings are special in server_print; use a fixed %s format.
-        const escaped = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('^', '^^').replaceAll('"', '^"');
-        literal.data = literalBefore + escaped + literalAfter;
+        const previous = escaped;
+        escaped = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('^', '^^').replaceAll('"', '^"');
+        if (literal) literal.data = literalBefore + escaped + literalAfter;
+        this.view?.dispatch({ changes: { from: sourceBefore.length, to: sourceBefore.length + previous.length, insert: escaped } });
         result.textContent = value;
         fallback.value = sourceBefore + escaped + sourceAfter;
         status.textContent = '';
       };
-      input.addEventListener('input', update);
+      input.addEventListener('input', update, { signal });
       copy.addEventListener('click', async () => {
         const text = fallback.value;
         try {
@@ -192,15 +202,46 @@ const stack = [
           fallback.select();
           status.textContent = 'Select and copy the source below.';
         }
-      });
+      }, { signal });
       update();
+      void import('../lib/code-viewer').then(async ({ codeHighlighting, createCodeViewer }) => {
+        const extensions = await codeHighlighting('pawn');
+        if (signal.aborted || !this.isConnected) return;
+        const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+        const describe = (label: string, summary: string): CodeSymbolReference => {
+          const from = sourceBefore.indexOf(label);
+          return { from, to: from + label.length, label, summary,
+            href: `${base}/reference/amxx/amxmodx/${label}/` };
+        };
+        this.view = createCodeViewer(editor, fallback.value, 'hello.sma source code', extensions, undefined, {
+          symbolReferences: [
+            describe('plugin_init', 'AMX Mod X calls this forward when it initializes the plugin for the current map.'),
+            describe('server_print', 'Writes formatted text to the server console. It does not send anything to player chat.'),
+          ],
+        });
+        source.hidden = true;
+        editor.hidden = false;
+        this.view.requestMeasure();
+      }).catch(() => { /* Keep the highlighted source and local preview usable. */ });
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+      this.view?.destroy();
+      this.view = undefined;
+      const source = this.querySelector<HTMLElement>('[data-static-source]');
+      const editor = this.querySelector<HTMLElement>('[data-editor]');
+      if (source) source.hidden = false;
+      if (editor) editor.hidden = true;
+      delete this.dataset.ready;
     }
   }
   if (!customElements.get('hlds-hello-preview')) customElements.define('hlds-hello-preview', HldsHelloPreview);
 </script>
 
 <style>
-  :global(.main-pane:has(.docs-landing)) { --sl-content-width: 77rem; }
+  :global(.main-pane:has(.docs-landing)) { --sl-content-width: 88rem; }
+  :global(.main-pane .sl-container:has(.docs-landing)) { max-width: min(100%, 88rem); }
   .docs-landing {
     --ink: var(--hlds-fg);
     --muted: var(--hlds-muted);
@@ -228,10 +269,10 @@ const stack = [
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, .88fr);
-    gap: clamp(2rem, 5vw, 4.75rem);
+    grid-template-columns: minmax(0, .86fr) minmax(31rem, 1.14fr);
+    gap: clamp(1.75rem, 3.2vw, 3.75rem);
     align-items: center;
-    padding: clamp(1.7rem, 5.4vw, 5rem) clamp(1.35rem, 5vw, 4.75rem);
+    padding: clamp(1.7rem, 4.8vw, 4.4rem) clamp(1.25rem, 3.7vw, 4.15rem);
     background: var(--hlds-panel);
   }
   .atlas-hero::before {
@@ -272,7 +313,9 @@ const stack = [
   .copy { color: var(--link); font: inherit; font-size: .78rem; min-height: 2rem; background: var(--hlds-selection); border: 1px solid var(--hlds-field-border); border-radius: var(--hlds-control-radius); padding: .24rem .46rem; }
   .source { min-width: 0; }
   .source :global(.expressive-code .copy) { display: none; }
-  .source :global(.expressive-code pre) { border: 0; border-radius: 0; }
+  .source :global(.expressive-code pre), .source :global(.cm-editor) { border: 0; border-radius: 0; }
+  .source :global(.cm-editor) { background: var(--hlds-panel); color: var(--sl-color-text); }
+  .source :global(.cm-editor .cm-line) { padding-inline: .62rem; }
   .console-line span { color: var(--hlds-secondary); }
   .console { padding: .75rem .85rem .86rem; border-top: 1px solid var(--line); background: var(--hlds-inset);  }
   .console p:first-child { color: var(--muted); font: .67rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .04em; }
@@ -318,10 +361,13 @@ const stack = [
   .contribute .actions { justify-content: flex-end; }
   .contribute .project-note { margin-top: .68rem; gap: .28rem .48rem; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-  @media (max-width: 49rem) {
-    .atlas-hero,.search-panel,.contribute { grid-template-columns: minmax(0,1fr); }
+  @media (max-width: 61rem) {
+    .atlas-hero { grid-template-columns: minmax(0,1fr); }
     .atlas-hero { gap: 1.75rem; }
     .hero-break { display: none; }
+  }
+  @media (max-width: 49rem) {
+    .search-panel,.contribute { grid-template-columns: minmax(0,1fr); }
     .contribute .actions { justify-content: start; }
   }
   @media (max-width: 32rem) {
