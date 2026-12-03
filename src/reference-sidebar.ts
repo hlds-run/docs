@@ -5,6 +5,97 @@ import { getDocsSection } from './lib/docs-sections.mjs';
 type SidebarEntry = StarlightRouteData['sidebar'][number];
 type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 
+const articleGroups: Record<string, Record<string, string[]>> = {
+  tutorials: {
+    'AMX Mod X: first plugin': [
+      'amxx-before-your-first-plugin', 'amxx-first-plugin',
+    ],
+    'AMX Mod X: practice': [
+      'amxx-command-arguments', 'amxx-vscode-workflow',
+      'amxx-count-death-messages', 'amxx-watch-a-setting',
+    ],
+    'Metamod: C++': [
+      'metamod-cpp-setup', 'metamod-first-plugin',
+    ],
+  },
+  guides: {
+    'Players and entities': [
+      'amxx-player-session-state', 'amxx-find-entity-under-crosshair',
+    ],
+    'HTTP requests': [
+      'amxx-check-http-response', 'amxx-easy-http-post-to-player',
+    ],
+    'Settings and permissions': [
+      'amxx-read-cvars-after-configs', 'amxx-restrict-admin-commands',
+    ],
+    'Resource cleanup': [
+      'amxx-close-file-handles', 'amxx-menu-handle-lifetime', 'amxx-module-resource-cleanup',
+    ],
+    'Editors, builds and debugging': [
+      'amxx-vscode-extensions', 'amxx-mrcatoff-extension', 'amxxpack-guide',
+      'amxx-spider-online-compiler', 'amxx-debugger-guide',
+    ],
+    'Migration and loading': [
+      'amxx-migrate-182-to-110', 'metamod-plugin-wont-load',
+    ],
+  },
+  concepts: {
+    'Start here': [
+      'goldsrc-server-plugin-layers', 'amxx-glossary', 'metamod-sdk-and-module-choices',
+    ],
+    'Engine calls and hooks': [
+      'goldsrc-call-path-into-pawn', 'amxx-events-and-message-hooks',
+    ],
+    'Lifecycles and ownership': [
+      'amxx-forward-lifecycle', 'amxx-client-identity',
+      'goldsrc-callbacks-and-deferred-work', 'amxx-resource-ownership',
+    ],
+    'Configuration and ConVars': [
+      'amxx-cvars-or-config-files', 'amxx-map-config-lifecycle', 'amxx-cvar-reading-and-binding',
+    ],
+    'Compilation and tooling': [
+      'amxx-compilation-pipeline', 'amxx-tooling-survey', 'amxx-tooling-history',
+      'amxx-ai-assisted-workflow', 'goldsrc-alternative-plugin-languages',
+    ],
+  },
+};
+
+function groupArticlesFromSection(entries: SidebarEntry[], section: string, base: string): SidebarEntry[] {
+  const groups = articleGroups[section];
+  if (!groups) return entries;
+
+  const prefix = base.replace(/[/]$/, '') + '/' + section;
+  const overview: SidebarEntry[] = [];
+  const articles = new Map<string, Extract<SidebarEntry, { type: 'link' }>>();
+  const other: SidebarEntry[] = [];
+  for (const entry of entries) {
+    const href = entry.type === 'link' ? entry.href.replace(/[/]$/, '') : '';
+    if (href === prefix) overview.push(entry);
+    else if (entry.type === 'link' && href.startsWith(prefix + '/')) {
+      articles.set(href.slice(prefix.length + 1), entry);
+    } else other.push(entry);
+  }
+
+  const isCurrent = (entry: SidebarEntry): boolean =>
+    entry.type === 'link' ? entry.isCurrent : entry.entries.some(isCurrent);
+  const group = (label: string, entries: SidebarEntry[], open = false): SidebarGroup => ({
+    type: 'group', label, entries, collapsed: !(open || entries.some(isCurrent)), badge: undefined,
+  });
+
+  const grouped = Object.entries(groups).flatMap(([label, slugs], index) => {
+    const matches = slugs.flatMap(slug => {
+      const article = articles.get(slug);
+      articles.delete(slug);
+      return article ? [article] : [];
+    });
+    return matches.length ? [group(label, matches, index === 0 && overview.some(isCurrent))] : [];
+  });
+
+  // Preserve visibility of newly published articles until they are categorized.
+  const ungrouped = [...articles.values(), ...other];
+  return [...overview, ...grouped, ...(ungrouped.length ? [group('More articles', ungrouped)] : [])];
+}
+
 function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
   const projects = entries.flatMap(entry =>
     entry.type === 'group' && entry.label === 'Third-party AMX Mod X extensions' ? entry.entries : [entry]);
@@ -81,7 +172,9 @@ export const onRequest = defineRouteMiddleware(({ locals, url }) => {
   const entries = sectionGroup?.entries ?? [];
   const isReference = section?.slug === 'reference';
   const pathname = url.pathname.replace('/source/', '/reference/').replace(/\/$/, '');
-  route.sidebar = isReference ? showCurrentInclude(groupReferenceProjects(entries), pathname) : entries;
+  route.sidebar = isReference
+    ? showCurrentInclude(groupReferenceProjects(entries), pathname)
+    : groupArticlesFromSection(entries, section?.slug ?? '', base);
   route.hasSidebar &&= entries.length > 0;
 
   // Keep the original page order within each section.
