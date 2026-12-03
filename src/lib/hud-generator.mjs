@@ -175,6 +175,28 @@ export function previewDuration(message) {
   return message.fadeIn * steps + message.hold + message.fadeOut;
 }
 
+/** Timing controls from the Valve/GoldSrc message renderer. Only the classic
+ * typewriter has a separately timed color transition, measured per glyph. */
+export function hudTimelinePhases(layer) {
+  if (!layer) return [];
+  const message = normalizeMessage(layer, layer.id);
+  const { type, effect, text, fadeIn, hold, fadeOut, fx } = message;
+  const typewriter = effect === 2;
+  const glyphs = Array.from(limitText(text, type)).length;
+  const multiplier = typewriter ? glyphs : 1;
+  const entry = fadeIn * multiplier, fade = entry + hold, end = fade + fadeOut;
+  const phases = [
+    { key: 'fadeIn', name: typewriter ? 'Reveal ends' : 'Fade in ends', icon: typewriter ? 'type' : 'sunrise', start: 0, end: entry, multiplier },
+    { key: 'hold', name: 'Fade out starts', icon: 'sunset', start: entry, end: fade, multiplier: 1 },
+    { key: 'fadeOut', name: 'Message ends', icon: 'stop', start: fade, end, multiplier: 1 },
+  ];
+  if (typewriter && type === 'hud' && glyphs) {
+    phases.push({ key: 'fx', name: 'First letter blend ends', icon: 'blend',
+      start: fadeIn, end: fadeIn + fx, multiplier: 1, visibleEnd: fade });
+  }
+  return phases;
+}
+
 export function previewFrame(message, elapsed) {
   const { type, text, effect, fadeIn, hold, fadeOut } = message;
   const chars = Array.from(limitText(text, type));
