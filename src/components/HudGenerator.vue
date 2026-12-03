@@ -917,7 +917,7 @@ function download() {
 .hud-layer-header h3 { margin:0; font-size:.93rem; color:var(--editor-ink); }
 .hud-layers { margin:0; list-style:none; display:flex; gap:.3rem; overflow-x:auto; padding:.15rem .1rem .25rem; }
 .hud-layers li { display:flex; flex:0 0 auto; max-width:min(19rem,85%); }
-.hud-position-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; border-block-start:1px solid var(--border); padding:.48rem 1rem; }
+.hud-position-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem .7rem; border-block-start:1px solid var(--border); padding:.48rem 1rem; }
 .hud-position-bar strong { font-size:.82rem; }
 .hud-position-bar label:not(.hud-check) { display:flex; align-items:center; gap:.3rem; }
 .hud-position-bar input[type="number"] { width:4.7rem; }
