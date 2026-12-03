@@ -10,6 +10,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'First AMX Mod X plugin': [
       ['amxx-before-your-first-plugin', 'Get ready'],
       ['amxx-first-plugin', 'Build your first plugin'],
+      ['amxx-first-map-plugin', 'Run on one map'],
     ],
     'AMX Mod X practice': [
       ['amxx-command-arguments', 'Handle command arguments'],
@@ -55,6 +56,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Migration & loading': [
       ['amxx-migrate-182-to-110', 'Migrate from AMXX 1.8.2'],
+      ['amxx-plugin-wont-load', 'Fix AMXX load errors'],
       ['metamod-plugin-wont-load', 'Fix Metamod load errors'],
     ],
   },
@@ -75,6 +77,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-client-identity', 'Client identity'],
       ['goldsrc-callbacks-and-deferred-work', 'Deferred callbacks'],
       ['amxx-resource-ownership', 'Resource ownership'],
+      ['amxx-native-providers', 'Pawn native providers'],
     ],
     Configuration: [
       ['amxx-cvars-or-config-files', 'ConVars vs. config files'],

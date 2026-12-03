@@ -80,4 +80,4 @@ flowchart TD
 
 Use the [1.10.0.5490 API reference](../../reference/amxx/) to look up other declarations and their original include lines.
 
-Next, [build a greeting command with one argument](../amxx-command-arguments/).
+Next, [run this plugin on just one map](../amxx-first-map-plugin/) or [build a greeting command with one argument](../amxx-command-arguments/).
