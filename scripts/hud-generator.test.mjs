@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byteLength, generatePawn, limitText, newMessage, normalizeMessage, pawnText, previewFrame } from '../src/lib/hud-generator.mjs';
+import {
+  byteLength, createHudShareFragment, defaultHudDraft, generatePawn, limitText, maxHudShareLength,
+  newMessage, normalizeHudDraft, normalizeMessage, pawnText, hudPreviewParts, previewDuration, previewFrame, readHudShareFragment, snapPosition,
+} from '../src/lib/hud-generator.mjs';
 
 test('limits DHUD by UTF-8 byte rather than JS length and preserves code points', () => {
   const long = 'a'.repeat(125) + '🔥' + 'b';
@@ -32,7 +35,75 @@ test('normalizes invalid stored settings and previews fade and reveal timing', (
   const item = normalizeMessage({ type: 'hud', x: -88, y: 1.2, effect: 2, fadeIn: .2,
     hold: .5, fadeOut: .3, text: 'Demo', channel: 9, color: 'invalid' }, 99);
   assert.deepEqual([item.id, item.x, item.y, item.channel, item.color], [99, 0, 1, -1, '#90e1ff']);
-  assert.equal(previewFrame(item, .26).visible, 2);
+  assert.equal(previewFrame(item, .26).visible, 1);
   assert.equal(previewFrame(item, 5).opacity, 0);
   assert.equal(previewFrame({ ...item, effect: 0 }, .1).opacity, .5);
+});
+
+test('share fragment restores Unicode, ordered layers, focused layer, preview and code output', () => {
+  const local = {
+    messages: [
+      { ...newMessage('dhud', 27), text: 'Тест 🌍\n100%', color: '#123456', hold: 15 },
+      { ...newMessage('hud', 4), channel: 3, effect: 2, effectColor: '#113355', x: .192, centerX: false },
+    ],
+    selectedIndex: 1, resolution: '2560', zoom: 2, showGrid: true, fullPlugin: true, broadcast: true, scope: 'selected',
+    screenshot: 'blob:http://localhost/example',
+  };
+  const shared = createHudShareFragment(local);
+  assert.match(shared, /^#hud-v1=[A-Za-z0-9_-]+$/);
+  assert.deepEqual(readHudShareFragment(shared), { kind: 'share', draft: normalizeHudDraft(local) });
+  assert(!('screenshot' in readHudShareFragment(shared).draft));
+  const empty = { ...defaultHudDraft(), messages: [], selectedIndex: -1 };
+  assert.deepEqual(readHudShareFragment(createHudShareFragment(empty)), { kind: 'share', draft: empty });
+});
+
+test('share codec bounds size and handles invalid fragments without treating ordinary anchors as errors', () => {
+  const payload = value => '#hud-v1=' + Buffer.from(JSON.stringify(value)).toString('base64url');
+  assert.deepEqual(readHudShareFragment('#position'), { kind: 'none' });
+  assert.deepEqual(readHudShareFragment('#hud-v2=AA'), { kind: 'invalid' });
+  assert.deepEqual(readHudShareFragment('#hud-v1=___'), { kind: 'invalid' });
+  assert.deepEqual(readHudShareFragment('#hud-v1=' + 'A'.repeat(maxHudShareLength)), { kind: 'invalid' });
+  assert.deepEqual(readHudShareFragment(payload({ messages: [null] })), { kind: 'invalid' });
+  assert.deepEqual(readHudShareFragment(payload({ messages: [{ type: 'hud', text: 'x'.repeat(1201) }] })), { kind: 'invalid' });
+  assert.deepEqual(readHudShareFragment(payload({ messages: Array.from({ length: 25 }, () => ({ type: 'hud' })) })), { kind: 'invalid' });
+  const longer = { messages: Array.from({ length: 12 }, (_, i) => ({ ...newMessage('hud', i), text: '界'.repeat(400) })) };
+  assert.throws(() => createHudShareFragment(longer), { name: 'RangeError' });
+});
+
+test('older local drafts remain readable and invalid settings fall back safely', () => {
+  const legacy = { messages: [newMessage('hud', 5)], resolution: '1920', showGrid: true };
+  const draft = normalizeHudDraft(legacy);
+  assert.equal(draft.selectedIndex, 0);
+  assert.equal(draft.resolution, '1920');
+  assert.equal(draft.showGrid, true);
+  assert.equal(draft.zoom, 1);
+  assert.equal(draft.fullPlugin, false);
+  assert.equal(draft.messages[0].id, 1);
+  assert.deepEqual(normalizeHudDraft({ ...legacy, selectedIndex: 200, resolution: 'constructor', scope: 'injected', zoom: 19 }),
+    { ...draft, resolution: '1024' });
+});
+
+test('classic typewriter blends several visible glyphs; DHUD does not use a secondary color', () => {
+  const item = { ...newMessage('hud', 1), color: '#000000', effectColor: '#ffffff',
+    text: 'abcd', effect: 2, fadeIn: .25, hold: 1, fx: .5 };
+  assert.equal(previewFrame(item, .249).visible, 0);
+  const parts = hudPreviewParts({ ...item, frame: previewFrame(item, .5) }, .5);
+  assert.deepEqual(parts.visible, [{ text: 'a', color: '#808080' }, { text: 'b', color: '#ffffff' }]);
+  assert.equal(parts.hidden, 'cd');
+  const dhud = { ...item, type: 'dhud' };
+  const directorParts = hudPreviewParts({ ...dhud, frame: previewFrame(dhud, .5) }, .5);
+  assert.deepEqual(directorParts.visible, [{ text: 'ab', color: '#000000' }]);
+  assert.match(generatePawn([{ ...item, effect: 1, effectColor: '#ab1234' }]), /\{171, 18, 52, 0\}/);
+});
+
+test('grid snap advances by the selected step and timeline uses per-glyph reveal time', () => {
+  assert.deepEqual([.411, .419, .434].map(value => snapPosition(value, .01)), [.41, .42, .43]);
+  assert.equal(snapPosition(.413, 0), .413);
+  assert.equal(snapPosition(.934, .025), .925);
+  assert.equal(snapPosition(1.6, .05), 1);
+  assert.equal(previewDuration({ ...newMessage('hud', 1), effect: 2, text: 'a🔥b', fadeIn:.2, hold:.5, fadeOut:.4 }), 1.5);
+  const fragment = createHudShareFragment({ ...defaultHudDraft(), showGrid: true, stretch: true, gridStep:.025 });
+  const result = readHudShareFragment(fragment);
+  assert.equal(result.kind, 'share');
+  assert.deepEqual([result.draft.showGrid, result.draft.stretch, result.draft.gridStep], [true,true,.025]);
 });
