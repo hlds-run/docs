@@ -55,3 +55,5 @@ This example leaves compiler diagnostics in the task terminal. The editor's squi
 3. Type `/ready` in game chat. Expect **Built in VS Code.** If the old message still appears, check you copied the new artifact and changed map or restarted the server.
 
 You now have a repeatable edit, build, and test loop. For other language extensions and what to check before switching, see [Choose VS Code language support for AMX Mod X](../../guides/amxx-vscode-extensions/).
+
+For practice finding a workflow rather than a function, open [Search for AMXXPack in Guides](../../search/?q=AMXXPack&scope=guides). Find the [project build guide](../../guides/amxxpack-guide/) and check when it recommends a project builder instead of this one-file task.
