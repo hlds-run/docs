@@ -1,5 +1,8 @@
 <div id="document-link-preview" popover="manual" role="tooltip" data-pagefind-ignore>
-  <div class="detail" data-preview-detail></div>
+  <div class="detail">
+    <span data-preview-detail></span>
+    <span class="reading-time" data-preview-reading-time hidden></span>
+  </div>
   <div class="heading">
     <strong data-preview-title></strong>
     <span class="kind" data-preview-kind hidden>
@@ -35,8 +38,27 @@
     overflow-wrap: anywhere;
   }
   .detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
     color: var(--sl-color-gray-2);
     font-size: var(--sl-text-xs);
+  }
+  .reading-time:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    white-space: nowrap;
+  }
+  .reading-time::before,
+  :global(.srt-line)::before {
+    content: "";
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   .heading {
     display: flex;
