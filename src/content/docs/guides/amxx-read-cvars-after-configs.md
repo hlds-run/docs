@@ -3,11 +3,11 @@ title: Read AMX Mod X cvars after configuration loads
 description: Initialize a plugin from the configured cvar value instead of reading it too early.
 ---
 
-If a plugin sees a default or a value from the previous map even though a config sets it, check where the plugin reads it. [`plugin_cfg`](../../reference/amxx/amxmodx/plugin_cfg/) means the plugins have initialized, not that all config commands have run.
+If a plugin sees a default or a value from the previous map even though a config sets it, check where the plugin reads its [ConVar](../../concepts/amxx-glossary/#cvar) (console variable). [`plugin_cfg`](../../reference/amxx/amxmodx/plugin_cfg/) means the plugins have initialized, not that all config commands have run.
 
 Use this recipe to initialize something **once per map** from the configured value. It targets [AMX Mod X 1.10.0.5490](../../reference/amxx/) and uses only [the amxmodx include](../../reference/amxx/amxmodx/). See [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/) to set up a test server.
 
-## Create the cvar first, then read it
+## Create the ConVar first, then read it
 
 Save as `docs_config_value.sma`. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) supplies the metadata, [`create_cvar`](../../reference/amxx/cvars/create_cvar/) creates the setting, and [`AutoExecConfig`](../../reference/amxx/amxmodx/AutoExecConfig/) schedules its config file. In [`OnConfigsExecuted`](../../reference/amxx/amxmodx/OnConfigsExecuted/), [`get_pcvar_num`](../../reference/amxx/cvars/get_pcvar_num/) reads the current value and [`server_print`](../../reference/amxx/amxmodx/server_print/) shows it.
 

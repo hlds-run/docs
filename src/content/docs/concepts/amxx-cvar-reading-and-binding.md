@@ -3,7 +3,7 @@ title: Read cvars on demand or bind them
 description: Choose between reading a cvar through its pointer and keeping a Pawn variable in sync.
 ---
 
-Both approaches give your plugin the current value of a [cvar](../amxx-glossary/#cvar). The difference is **when** the work happens. A direct read asks for the value each time; a binding updates the Pawn variable when the setting changes. If you haven't used a cvar yet, start with the [setting-change tutorial](../../tutorials/amxx-watch-a-setting/).
+Both approaches give your plugin the current value of a [ConVar](../amxx-glossary/#cvar) (console variable). The difference is **when** the work happens. A direct read asks for the value each time; a binding updates the Pawn variable when the setting changes. If you haven't used a cvar yet, start with the [setting-change tutorial](../../tutorials/amxx-watch-a-setting/).
 
 ## Older pattern: read through a stored pointer
 

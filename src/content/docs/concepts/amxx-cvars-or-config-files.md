@@ -3,7 +3,7 @@ title: Choose cvars or a separate configuration file
 description: Use AMX Mod X auto-generated configs for ordinary settings, and keep structured data in a separate file when it needs one.
 ---
 
-Prefer **cvars with an automatically generated plugin CFG** for ordinary operator settings: a switch, a limit, a timeout, or a short value. The administrator can inspect or change them in the server console and put persistent values in a familiar file. You avoid writing a parser and inventing a reload command for a few settings. Use a separate INI or JSON file when the configuration has real structure that cvars would obscure.
+Prefer **[ConVars](../amxx-glossary/#cvar) (console variables) with an automatically generated plugin CFG** for ordinary operator settings: a switch, a limit, a timeout, or a short value. The administrator can inspect or change them in the server console and put persistent values in a familiar file. You avoid writing a parser and inventing a reload command for a few settings. Use a separate INI or JSON file when the configuration has real structure that cvars would obscure.
 
 ## Start with the built-in configuration
 
