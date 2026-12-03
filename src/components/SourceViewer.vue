@@ -191,21 +191,36 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="source-viewer not-content">
-    <p v-if="status" role="status">{{ status }}</p>
-    <span class="source-link-status" role="status">{{ linkStatus }}</span>
-    <div v-if="referenceHref" class="source-reference">
-      <a :href="referenceHref">← Back to API reference</a>
+    <div class="source-viewer-meta">
+      <p v-if="status" class="source-viewer-status" role="status">{{ status }}</p>
+      <a v-else-if="referenceHref" :href="referenceHref">← Back to API reference</a>
     </div>
-    <div ref="host"></div>
+    <span class="source-link-status" role="status">{{ linkStatus }}</span>
+    <div ref="host" class="source-viewer-host"></div>
   </div>
 </template>
 
 <style scoped>
-.source-reference {
+.source-viewer {
+  --source-viewer-height: min(76dvh, 52rem);
+}
+.source-viewer-meta {
+  min-block-size: 1.5em;
+  line-height: 1.5;
   margin-block-end: 0.75rem;
 }
+.source-viewer-status {
+  margin: 0;
+}
+.source-viewer-host {
+  /* Match the scroller and its border before the lazy source file is loaded. */
+  min-block-size: calc(var(--source-viewer-height) + 2px);
+}
+.source-viewer-host :deep(.cm-scroller) {
+  max-block-size: var(--source-viewer-height);
+}
 @media (max-width: 49.999rem) {
-  .source-reference {
+  .source-viewer-meta {
     padding-inline: var(--sl-content-pad-x);
   }
 }
