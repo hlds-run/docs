@@ -11,8 +11,6 @@ const emit = defineEmits(['seek', 'change-phase']);
 const gesture = ref(null);
 const plot = ref(null);
 const selectedKey = ref('fadeIn');
-const zoomSeconds = ref(0);
-const panSeconds = ref(0);
 const icons = {
   sunrise: 'M3 16h18M6 13a6 6 0 0 1 12 0M12 2v3M5 6l2 2m12-2-2 2',
   sunset: 'M3 14h18M6 11a6 6 0 0 1 12 0M12 17v4m-2-2 2 2 2-2',
@@ -37,33 +35,24 @@ function number(value, min = 0, max = 120) {
 }
 const segments = computed(() => hudTimelinePhases(props.phases));
 const selectedPart = computed(() => segments.value.find(part => part.key === selectedKey.value) ?? segments.value[0]);
-const extent = computed(() => {
-  const duration = Math.max(.22, number(props.projectDuration, 0, 1_000_000), ...segments.value.map(part => part.end));
-  const rough = duration * 1.1 / 4;
-  const unit = 10 ** Math.floor(Math.log10(rough));
-  return (([1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(candidate => candidate * unit >= rough) ?? 10) * unit) * 4;
-});
-const scale = computed(() => gesture.value?.scale ?? (zoomSeconds.value || extent.value));
-const panLimit = computed(() => Math.max(0, extent.value - scale.value));
-const axisStart = computed(() => gesture.value?.start ?? clamp(panSeconds.value, 0, panLimit.value));
-const axisEnd = computed(() => axisStart.value + scale.value);
-const percent = value => clamp((value - axisStart.value) / scale.value * 100, 0, 100);
+const extent = computed(() => Math.max(4, number(props.projectDuration, 0, 1_000_000) + 2));
+const scale = computed(() => gesture.value?.scale ?? extent.value);
+const axisEnd = computed(() => scale.value);
+const percent = value => clamp(value / scale.value * 100, 0, 100);
 const size = value => `${percent(value)}%`;
 const length = part => `${Math.max(0, percent(part.end) - percent(part.start))}%`;
-const isInView = value => value >= axisStart.value - 1e-8 && value <= axisEnd.value + 1e-8;
+const isInView = value => value >= -1e-8 && value <= axisEnd.value + 1e-8;
 const cursor = computed(() => number(props.playhead, 0, 1_000_000));
 const formatted = value => Number(value.toFixed(3)).toString();
 const seconds = value => `${formatted(value)} s`;
-const ticks = computed(() => [0, 1, 2, 3, 4].map(tick => axisStart.value + tick * scale.value / 4));
+const ticks = computed(() => {
+  const ideal = scale.value / 4, magnitude = 10 ** Math.floor(Math.log10(ideal));
+  const step = ([1, 2, 2.5, 5, 10].find(candidate => candidate * magnitude >= ideal) ?? 10) * magnitude;
+  const labels = [0];
+  for (let t = step; t <= scale.value - step * .45; t += step) labels.push(t);
+  return [...labels, scale.value];
+});
 const maxKey = part => part.start + part.multiplier * 120;
-function revealTime(value) {
-  if (zoomSeconds.value && !isInView(value)) panSeconds.value = clamp(value - scale.value / 2, 0, panLimit.value);
-}
-function changeZoom(event) {
-  zoomSeconds.value = Number(event.currentTarget.value);
-  const target = selectedPart.value?.end ?? cursor.value;
-  panSeconds.value = clamp(target - scale.value / 2, 0, panLimit.value);
-}
 function change(part, value) {
   if (!props.phases || part.multiplier === 0) return;
   const duration = clamp((value - part.start) / part.multiplier, 0, 120);
@@ -86,11 +75,9 @@ function editTime(event, part) {
   const value = Number.isFinite(raw) ? clamp(raw, part.start, part.start + part.multiplier * 120) : part.end;
   field.value = formatted(value);
   change(part, value);
-  revealTime(value);
 }
 function chooseKey(part) {
   selectedKey.value = part.key;
-  revealTime(part.end);
 }
 function onKey(event, part) {
   const increments = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 };
@@ -100,14 +87,13 @@ function onKey(event, part) {
   const target = event.key === 'Home' ? part.start : event.key === 'End' ? Math.min(axisEnd.value, maxKey(part))
     : clamp(part.end + increments[event.key] * (event.altKey ? .001 : event.shiftKey ? .1 : .01) * part.multiplier, part.start, maxKey(part));
   change(part, target);
-  revealTime(target);
 }
 function startDrag(event, part) {
   if (event.button !== 0 || !props.phases || !part.multiplier || !plot.value || gesture.value) return;
   chooseKey(part);
   const width = plot.value.getBoundingClientRect().width;
   if (!width) return;
-  gesture.value = { id: event.pointerId, key: part.key, width, scale: scale.value, start: axisStart.value,
+  gesture.value = { id: event.pointerId, key: part.key, width, scale: scale.value,
     downX: event.clientX, original: part.end };
   event.currentTarget.setPointerCapture(event.pointerId);
 }
@@ -124,21 +110,9 @@ function endDrag(event) {
 <template>
   <section class="hud-timeline" aria-label="Animation timeline">
     <div class="hud-time-heading"><h3>Timeline <span v-if="mode" class="hud-time-mode">{{ mode }}</span></h3><output>{{ seconds(cursor) }}</output></div>
-    <div v-if="segments.length" class="hud-scale-tools">
-      <label>Timeline scale
-        <select :value="zoomSeconds" @change="changeZoom">
-          <option value="0">Auto</option>
-          <option v-for="span in [.25,.5,1,2,3,5,8,15,30]" :key="span" :value="span">{{ span }} s</option>
-        </select>
-      </label>
-      <label v-if="panLimit > 0">Visible window starts at {{ seconds(axisStart) }}
-        <input aria-label="Timeline window position" type="range" min="0" :max="panLimit" step=".001" :value="axisStart"
-          @input="panSeconds = Number($event.currentTarget.value)" />
-      </label>
-    </div>
     <div class="hud-scrub">
       <slot />
-      <input aria-label="Playhead" type="range" :min="axisStart" :max="axisEnd" step="0.001" :value="clamp(cursor, axisStart, axisEnd)"
+      <input aria-label="Playhead" type="range" min="0" :max="axisEnd" step="0.001" :value="clamp(cursor, 0, axisEnd)"
         :aria-valuetext="seconds(cursor)" :disabled="!projectDuration && !phases"
         @input="emit('seek', Number($event.currentTarget.value))" />
     </div>
@@ -188,9 +162,7 @@ function endDrag(event) {
 
 <style scoped>
 .hud-timeline { display:grid; gap:.45rem; padding:.65rem 1rem .75rem; border-block-start:1px solid var(--sl-color-gray-5); min-width:0; }
-.hud-time-heading,.hud-scale-tools { display:flex; flex-wrap:wrap; gap:.3rem .6rem; align-items:end; }
-.hud-scale-tools select { min-width:5.25rem; }
-.hud-scale-tools input[type="range"] { width:min(14rem,50vw); accent-color:var(--sl-color-text-accent); }
+.hud-time-heading { display:flex; flex-wrap:wrap; gap:.3rem .6rem; align-items:end; }
 .hud-scrub { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .65rem; font-size:.8rem; color:var(--sl-color-gray-2); }
 .hud-timeline .hud-scrub > input[type="range"] { display:block; flex:1 1 8rem; min-width:0; width:auto; margin:0; border:0; padding:0; background:transparent; accent-color:var(--sl-color-text-accent); min-height:1.7rem; }
 .hud-time-chart { display:grid; gap:.3rem; padding-inline:.65rem; }
