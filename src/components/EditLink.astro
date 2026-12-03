@@ -1,8 +1,7 @@
 ---
 import DefaultEditLink from '@astrojs/starlight/components/EditLink.astro';
-import { getDocsSection } from '../lib/docs-sections.mjs';
-
-const section = getDocsSection(Astro.url.pathname, import.meta.env.BASE_URL);
+const { filePath } = Astro.locals.starlightRoute.entry;
+const editable = filePath?.startsWith('src/content/docs/') && !filePath.startsWith('src/content/docs/reference/');
 ---
 
-{section?.slug !== 'reference' && <DefaultEditLink />}
+{editable && <DefaultEditLink />}

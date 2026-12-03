@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Fetch pinned SDK snapshots
         run: git submodule update --init --depth 1 --jobs 6
       - name: Set up Node.js
@@ -33,9 +35,13 @@ jobs:
         if: vars.PUBLISH_DOCS_BOOK == 'true'
         run: npx playwright install --with-deps chromium
       - name: Generate API, build Astro, export PDF, and check links
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         if: vars.PUBLISH_DOCS_BOOK == 'true'
         run: npm run build:book
       - name: Build site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         if: vars.PUBLISH_DOCS_BOOK != 'true'
         run: npm run build
       - name: Upload Pages artifact

@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import socialCards from './scripts/social-cards.mjs';
 import { sdkReleases } from './scripts/sdk.mjs';
 import sourceSearch from './scripts/source-search.mjs';
+import pageContributors from './scripts/page-contributors.mjs';
 import vue from '@astrojs/vue';
 import pawn from './syntax/pawn.json' with { type: 'json' };
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
@@ -34,6 +35,7 @@ export default defineConfig({
 	integrations: [
 		mermaid({ enableLog: false, mermaidConfig: { securityLevel: 'strict', htmlLabels: false } }),
 		socialCards(),
+		pageContributors(),
 		sitemap({ filter: url => isIndexableRoute(getRouteSlug(new URL(url).pathname, base)) }),
 		vue(),
 		starlight({
@@ -44,11 +46,13 @@ export default defineConfig({
 				alt: 'HLDS.run',
 			},
 			favicon: '/favicon.png',
+			lastUpdated: true,
 			editLink: { baseUrl: 'https://github.com/hlds-run/docs/edit/main/' },
 			customCss: ['./src/styles/brand.css'],
 			components: {
 				EditLink: './src/components/EditLink.astro',
 				Footer: './src/components/Footer.astro',
+				LastUpdated: './src/components/PageHistory.astro',
 				Header: './src/components/Header.astro',
 				MarkdownContent: './src/components/MarkdownContent.astro',
 				PageTitle: './src/components/PageTitle.astro',
