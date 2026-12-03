@@ -8,6 +8,7 @@ These explanations describe why the system behaves the way it does. They are not
 Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is unfamiliar.
 
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
+- [Choose the native or scripting layer](./metamod-sdk-and-module-choices/)
 - [Follow a GoldSrc server call into Pawn](./goldsrc-call-path-into-pawn/)
 - [What AMX Mod X compilation produces](./amxx-compilation-pipeline/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)
