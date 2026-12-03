@@ -26,6 +26,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
   guides: {
     'Players & entities': [
       ['amxx-player-session-state', 'Track a player session'],
+      ['amxx-player-task-ids', 'Separate player timers'],
       ['amxx-find-entity-under-crosshair', 'Find the aimed entity'],
     ],
     'Server performance': [
@@ -41,6 +42,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'Settings & access': [
       ['amxx-read-cvars-after-configs', 'Read ConVars after config'],
       ['amxx-restrict-admin-commands', 'Restrict admin commands'],
+      ['amxx-pawn-bit-flags', 'Combine Pawn bit flags'],
     ],
     'Resource cleanup': [
       ['amxx-close-file-handles', 'Close file handles'],
@@ -66,6 +68,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-glossary', 'AMX Mod X glossary'],
       ['amxx-pawn-declarations-and-tags', 'Pawn declarations & tags'],
       ['amxx-pawn-format-strings', 'Pawn format strings'],
+      ['pawn-enum-steps', 'Custom Pawn enum steps'],
       ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
     ],
     'Engine & hooks': [

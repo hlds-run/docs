@@ -187,12 +187,14 @@ function readTimedProgram(parts) {
   // regenerating the known template. Unknown callbacks, extra statements and
   // unrepresentable schedules cannot be silently discarded during import.
   const options = { full: true, broadcast, trigger, interval };
-  const matches = exporter => {
-    const expected = exporter(messages, options).split(hudTimedBoundary);
+  const matches = source => {
+    const expected = source.split(hudTimedBoundary);
     return expected.length === parts.length
       && parts.every((part, index) => index % 2 === 1 || part.trimEnd() === expected[index].trimEnd());
   };
-  if (!matches(generatePawn) && !matches(generateLegacyHudPawn)) {
+  if (!matches(generatePawn(messages, options))
+    && !matches(generateLegacyHudPawn(messages, options, true))
+    && !matches(generateLegacyHudPawn(messages, options))) {
     throw new SyntaxError('Edit literal set/show calls in the marked blocks. Use Timeline and export settings to change the schedule or trigger.');
   }
   return { messages, broadcast, fullPlugin: true, trigger, interval };

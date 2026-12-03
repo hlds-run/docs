@@ -69,20 +69,20 @@ const timeStep = part => part.key === 'motionTime' ? .1 : .001;
 const maxKey = part => part.start + part.multiplier * durationMax(part);
 const minimumKeyGap = .001;
 function minKey(layerId, part) {
-  if (part.key !== 'fadeOut') return part.start + durationMin(part);
+  if (part.key !== 'fadeOut' && part.key !== 'motionFadeOut') return part.start + durationMin(part);
   const hold = tracks.value.find(track => track.item.id === layerId)?.parts.find(phase => phase.key === 'hold');
   return hold ? hold.start + minimumKeyGap : part.start;
 }
 function change(layerId, part, value, originalStart = part.start) {
   if (!part.multiplier) return;
-  if (part.key === 'fadeOut') {
+  if (part.key === 'fadeOut' || part.key === 'motionFadeOut') {
     const minEnd = minKey(layerId, part);
     const newEnd = Math.max(value, minEnd);
     const newStart = Math.min(originalStart, newEnd - minimumKeyGap);
     const roundMs = time => Math.round(time * 1000) / 1000;
     emit('change-phases', layerId, {
       hold: Math.max(0, roundMs(newStart - (minEnd - minimumKeyGap))),
-      fadeOut: Math.min(120, Math.max(minimumKeyGap, roundMs(newEnd - newStart))),
+      [part.key]: Math.min(120, Math.max(minimumKeyGap, roundMs(newEnd - newStart))),
     });
     return;
   }
@@ -91,7 +91,7 @@ function change(layerId, part, value, originalStart = part.start) {
 }
 function fieldName(part) {
   if (part.key === 'fadeIn') return mode.value === 'Typewriter' ? 'Per letter (s)' : 'Fade in (s)';
-  return { motionTime: 'Travel (s)', hold: 'Hold (s)', fadeOut: 'Fade out (s)', fx: 'Color blend (s)' }[part.key];
+  return { motionTime: 'Travel (s)', hold: 'Hold (s)', fadeOut: 'Fade out (s)', motionFadeOut: 'Final fade out (s)', fx: 'Color blend (s)' }[part.key];
 }
 function editDuration(event, part) {
   const field = event.currentTarget;
@@ -326,7 +326,7 @@ function endDrag(event) {
 .hud-time-key.motionTime,.hud-time-label.motionTime { --phase-color: light-dark(#155ca1,#86c6ff); }
 .hud-time-key.fadeIn,.hud-time-label.fadeIn { --phase-color: light-dark(#087680,#79e6eb); }
 .hud-time-key.hold,.hud-time-label.hold { --phase-color: light-dark(#855310,#ffd17c); }
-.hud-time-key.fadeOut,.hud-time-label.fadeOut { --phase-color: light-dark(#a53852,#ff9cb2); }
+.hud-time-key:is(.fadeOut,.motionFadeOut),.hud-time-label:is(.fadeOut,.motionFadeOut) { --phase-color: light-dark(#a53852,#ff9cb2); }
 .hud-time-key.fx,.hud-time-label.fx { --phase-color: light-dark(#6941aa,#cba8fb); }
 .hud-time-key span { width:.68rem; height:.68rem; border:1px solid var(--sl-color-bg); border-radius:.095rem; background:var(--phase-color); transform:rotate(45deg); }
 .hud-time-key.is-active { z-index:2; }
