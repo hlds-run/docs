@@ -5,7 +5,7 @@ description: Follow Pawn source through preprocessing, bytecode, the AMXX contai
 
 **Compiling** turns the Pawn program you can read into instructions the AMX virtual machine can execute. A `.sma` is the main source file. A `.amxx` is the compiled AMX Mod X plugin. Renaming one does not make the other: the compiler has to understand the source and produce a different representation. For the first practical run, use [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/).
 
-![AMX Mod X compilation flowchart: the main .sma and included .inc files feed the compiler, which produces bytecode and data. The AMX image is compressed into .amxx and loaded by the server into the AMX virtual machine.](../../../assets/diagrams/amxx-compilation-pipeline.svg)
+![AMX Mod X compilation flowchart: the main .sma and included .inc files feed the compiler, which produces bytecode and data. The AMX image is compressed into .amxx and loaded by the server into the AMX virtual machine.](../../../assets/amxx-compilation-pipeline.svg)
 
 <details>
 <summary>Mermaid source</summary>
@@ -14,10 +14,11 @@ description: Follow Pawn source through preprocessing, bytecode, the AMXX contai
 ---
 config:
   theme: neutral
+  htmlLabels: false
   flowchart:
-    htmlLabels: false
     nodeSpacing: 22
-    rankSpacing: 30
+    rankSpacing: 24
+    wrappingWidth: 260
 ---
 flowchart TD
     accTitle: AMX Mod X compilation pipeline
