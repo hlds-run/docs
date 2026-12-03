@@ -55,11 +55,12 @@ export function normalizeMessage(input, id) {
   };
 }
 
-const decoder = new TextDecoder('utf-8', { fatal: true });
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 export const maxHudLayers = 24;
 export const maxHudShareLength = 8000;
-const sharePrefix = '#hud-v1=';
-const shareEnvelope = /^#hud-v[^=]*=/;
+const legacySharePrefix = '#hud-v1=';
+const sharePrefix = '#h2=';
+const shareEnvelope = /^#(?:hud-v[^=]*|h\d+)=/;
 const shareAlphabet = /^[A-Za-z0-9_-]+$/;
 
 export function defaultHudDraft() {
@@ -88,34 +89,167 @@ export function normalizeHudDraft(input) {
   };
 }
 
+// Wire order and defaults are part of v2. A future format must not change
+// them underneath old links. Only non-default layer fields are transmitted.
+const wireFields = Object.freeze(['text', 'color', 'effectColor', 'x', 'y', 'centerX', 'centerY',
+  'effect', 'fx', 'hold', 'fadeIn', 'fadeOut', 'channel']);
+const wireResolutions = ['1024', '1920', '2560'];
+const wireZoom = [1, 1.5, 2];
+const wireGrid = [.01, .025, .05, .1];
+const wireChannels = [-1, 1, 2, 3, 4];
+function v2Layer(type) {
+  return {
+    type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
+    color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
+    x: .15, y: .25, centerX: true, centerY: false, effect: 0,
+    fx: .25, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1,
+  };
+}
+
+function pushUnsigned(output, number) {
+  while (number >= 128) {
+    output.push((number & 127) | 128);
+    number >>>= 7;
+  }
+  output.push(number);
+}
+
+function pushDecimal(output, number, factor) {
+  const quantized = Math.round(number * factor);
+  // Preserve explicitly entered sub-step values instead of rounding silently.
+  if (quantized / factor === number) return pushUnsigned(output, quantized + 1);
+  output.push(0);
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setFloat64(0, number, true);
+  output.push(...bytes);
+}
+
 export function createHudShareFragment(input) {
-  const { messages, ...settings } = normalizeHudDraft(input);
-  const layers = messages.map(({ id, type, ...fields }) => {
-    const defaults = newMessage(type, id);
-    return { type, ...Object.fromEntries(Object.entries(fields).filter(([key, value]) => defaults[key] !== value)) };
-  });
-  const bytes = encoder.encode(JSON.stringify({ ...settings, messages: layers }));
-  if (bytes.length > Math.floor(maxHudShareLength * 3 / 4)) throw new RangeError('HUD share link is too long');
+  const draft = normalizeHudDraft(input);
+  const bytes = [];
+  const flags = wireResolutions.indexOf(draft.resolution) | (wireZoom.indexOf(draft.zoom) << 2)
+    | (Number(draft.showGrid) << 4) | (wireGrid.indexOf(draft.gridStep) << 5)
+    | (Number(draft.stretch) << 7) | (Number(draft.fullPlugin) << 8)
+    | (Number(draft.broadcast) << 9) | (Number(draft.scope === 'selected') << 10);
+  pushUnsigned(bytes, flags);
+  pushUnsigned(bytes, draft.messages.length | (Math.max(0, draft.selectedIndex) << 5));
+  for (const layer of draft.messages) {
+    const defaults = v2Layer(layer.type);
+    let mask = layer.type === 'dhud' ? 1 : 0;
+    for (const [index, key] of wireFields.entries()) if (layer[key] !== defaults[key]) mask |= 2 << index;
+    pushUnsigned(bytes, mask);
+    for (const [index, key] of wireFields.entries()) {
+      if (!(mask & (2 << index))) continue;
+      const value = layer[key];
+      if (key === 'text') {
+        const content = encoder.encode(value.toWellFormed());
+        pushUnsigned(bytes, content.length);
+        bytes.push(...content);
+      } else if (key === 'color' || key === 'effectColor') {
+        bytes.push(...rgb(value));
+        // Case has no color meaning, but existing drafts preserve the input's spelling.
+        bytes.push(Array.from(value.slice(1)).reduce((mask, char, i) => mask | (/[A-F]/.test(char) ? 1 << i : 0), 0));
+      } else if (key === 'effect') bytes.push(value);
+      else if (key === 'channel') bytes.push(wireChannels.indexOf(value));
+      else if (key !== 'centerX' && key !== 'centerY') pushDecimal(bytes, value, key === 'x' || key === 'y' ? 1000 : 100);
+    }
+    if (bytes.length > Math.floor(maxHudShareLength * 3 / 4)) throw new RangeError('HUD share link is too long');
+  }
   const base64 = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
   const fragment = sharePrefix + base64;
   if (fragment.length > maxHudShareLength) throw new RangeError('HUD share link is too long');
   return fragment;
 }
 
+function readV2Draft(bytes) {
+  let offset = 0;
+  const fail = () => { throw new RangeError('Invalid HUD share code'); };
+  function byte() {
+    if (offset >= bytes.length) fail();
+    return bytes[offset++];
+  }
+  function take(length) {
+    if (length > bytes.length - offset) fail();
+    const out = bytes.subarray(offset, offset + length);
+    offset += length;
+    return out;
+  }
+  function unsigned(max) {
+    let count = 0, shift = 0;
+    for (;;) {
+      const current = byte();
+      count += (current & 127) << shift;
+      if (count > max || shift > 14 || (shift && current === 0)) fail();
+      if (!(current & 128)) return count;
+      shift += 7;
+    }
+  }
+  function decimal(factor, max) {
+    const code = unsigned(max * factor + 1);
+    let value = (code - 1) / factor;
+    if (!code) {
+      const raw = take(8);
+      value = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getFloat64(0, true);
+    }
+    if (!Number.isFinite(value) || value < 0 || value > max) fail();
+    return value;
+  }
+  const flags = unsigned(2047), packing = unsigned(1023);
+  const resolution = wireResolutions[flags & 3], zoom = wireZoom[(flags >> 2) & 3];
+  const count = packing & 31, selectedIndex = packing >> 5;
+  if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
+  const messages = [];
+  for (let layerIndex = 0; layerIndex < count; layerIndex++) {
+    const mask = unsigned(16383);
+    const layer = v2Layer(mask & 1 ? 'dhud' : 'hud');
+    for (const [index, key] of wireFields.entries()) {
+      if (!(mask & (2 << index))) continue;
+      if (key === 'text') {
+        layer.text = decoder.decode(take(unsigned(3600)));
+        if (layer.text.length > 1200) fail();
+      } else if (key === 'color' || key === 'effectColor') {
+        const hex = Array.from(take(3), n => n.toString(16).padStart(2, '0')).join('');
+        const upper = byte();
+        if (upper > 63) fail();
+        layer[key] = '#' + Array.from(hex, (char, i) => upper & (1 << i) ? char.toUpperCase() : char).join('');
+      } else if (key === 'centerX' || key === 'centerY') layer[key] = !layer[key];
+      else if (key === 'effect') {
+        layer[key] = byte();
+        if (layer[key] > 2) fail();
+      } else if (key === 'channel') {
+        layer[key] = wireChannels[byte()];
+        if (layer[key] == null) fail();
+      } else layer[key] = key === 'x' || key === 'y' ? decimal(1000, 1) : decimal(100, 120);
+    }
+    messages.push(layer);
+  }
+  if (offset !== bytes.length) fail();
+  return { messages, selectedIndex, resolution, zoom,
+    gridStep: wireGrid[(flags >> 5) & 3], showGrid: Boolean(flags & 16), stretch: Boolean(flags & 128),
+    fullPlugin: Boolean(flags & 256), broadcast: Boolean(flags & 512), scope: flags & 1024 ? 'selected' : 'all' };
+}
+
+function readLegacyShare(bytes) {
+  const input = JSON.parse(decoder.decode(bytes));
+  if (!Array.isArray(input?.messages) || input.messages.length > maxHudLayers
+    || input.messages.some(item => !item || !['hud', 'dhud'].includes(item.type)
+      || (item.text !== undefined && (typeof item.text !== 'string' || item.text.length > 1200)))) {
+    throw new RangeError('Invalid legacy HUD link');
+  }
+  return input;
+}
+
 // Distinguish ordinary in-page anchors from recognizable but invalid share links.
 export function readHudShareFragment(fragment) {
   if (!shareEnvelope.test(fragment)) return { kind: 'none' };
   const invalid = { kind: 'invalid' };
-  if (!fragment.startsWith(sharePrefix) || fragment.length > maxHudShareLength) return invalid;
-  const payload = fragment.slice(sharePrefix.length);
+  const current = fragment.startsWith(sharePrefix);
+  if ((!current && !fragment.startsWith(legacySharePrefix)) || fragment.length > maxHudShareLength) return invalid;
+  const payload = fragment.slice((current ? sharePrefix : legacySharePrefix).length);
   if (!shareAlphabet.test(payload)) return invalid;
   try {
     const bytes = Uint8Array.from(atob(payload.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
-    const input = JSON.parse(decoder.decode(bytes));
-    if (!Array.isArray(input?.messages) || input.messages.length > maxHudLayers
-      || input.messages.some(item => !item || !['hud', 'dhud'].includes(item.type)
-        || (item.text !== undefined && (typeof item.text !== 'string' || item.text.length > 1200)))) return invalid;
-    return { kind: 'share', draft: normalizeHudDraft(input) };
+    return { kind: 'share', draft: normalizeHudDraft(current ? readV2Draft(bytes) : readLegacyShare(bytes)) };
   } catch {
     return invalid;
   }
