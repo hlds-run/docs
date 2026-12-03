@@ -1,6 +1,6 @@
 import './mermaid-viewer.css';
 
-const icon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>';
+const mobileOpeningZoom = 1.15;
 const currentTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default';
 
 function whenIdle(callback: () => void) {
@@ -43,7 +43,7 @@ export function mountMermaidViewers() {
   let fittedWidth = 0;
   let scale = 1;
   let url: string | undefined;
-  let opener: HTMLButtonElement | undefined;
+  let opener: HTMLElement | undefined;
 
   function setZoom(value: number) {
     const focusX = (canvas.scrollLeft + canvas.clientWidth / 2) / Math.max(1, canvas.scrollWidth);
@@ -87,11 +87,11 @@ export function mountMermaidViewers() {
     status.setAttribute('role', 'status');
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'mermaid-expand';
+    button.className = 'mermaid-render';
     button.textContent = 'Render diagram';
     diagram.before(frame);
-    toolbar.append(status, button);
-    frame.append(toolbar, diagram);
+    toolbar.append(button);
+    frame.append(toolbar, diagram, status);
 
     let visible = false;
     let scheduled = false;
@@ -122,11 +122,15 @@ export function mountMermaidViewers() {
         diagram.innerHTML = svg;
         diagram.dataset.processed = 'true';
         diagramTheme = theme;
-        // Keep the same button so keyboard focus survives the transition.
-        button.setAttribute('aria-label', 'Expand diagram');
-        button.setAttribute('aria-haspopup', 'dialog');
-        button.title = 'Expand diagram';
-        button.innerHTML = icon + '<span>Expand</span>';
+        const hadRenderFocus = document.activeElement === button;
+        diagram.tabIndex = 0;
+        diagram.setAttribute('role', 'button');
+        const title = diagram.querySelector('svg title')?.textContent?.trim();
+        diagram.setAttribute('aria-label', title ? `Open diagram: ${title}` : 'Open diagram');
+        diagram.setAttribute('aria-haspopup', 'dialog');
+        frame.dataset.ready = 'true';
+        toolbar.hidden = true;
+        if (hadRenderFocus) diagram.focus({ preventScroll: true });
         status.textContent = 'Diagram ready.';
       } catch {
         failed = true;
@@ -148,12 +152,12 @@ export function mountMermaidViewers() {
     refreshVisible.push(requestVisible);
 
     button.addEventListener('click', () => {
-      if (rendering) return;
+      if (!rendering) void render();
+    });
+
+    function openDiagram() {
       const current = diagram.querySelector('svg');
-      if (!current) {
-        void render();
-        return;
-      }
+      if (!current || dialog.open) return;
       const title = current.querySelector('title')?.textContent?.trim() || 'Diagram';
       const svg = current.cloneNode(true) as SVGSVGElement;
       const { width, height } = current.viewBox.baseVal;
@@ -168,11 +172,25 @@ export function mountMermaidViewers() {
       image.alt = title;
       raw.href = url;
       heading.textContent = title;
-      opener = button;
+      opener = diagram;
       dialog.showModal();
       fittedWidth = Math.min(canvas.clientWidth, width);
-      setZoom(1);
+      const touchScreen = window.matchMedia('(max-width: 48rem) and (pointer: coarse)').matches;
+      setZoom(touchScreen ? mobileOpeningZoom : 1);
+      canvas.scrollTo((canvas.scrollWidth - canvas.clientWidth) / 2, 0);
       close.focus();
+    }
+
+    frame.addEventListener('click', event => {
+      if (!diagramTheme || (event.target as Element).closest('a, button')) return;
+      const selection = window.getSelection();
+      if (selection?.anchorNode && !selection.isCollapsed && diagram.contains(selection.anchorNode)) return;
+      openDiagram();
+    });
+    diagram.addEventListener('keydown', event => {
+      if (!diagramTheme || event.target !== diagram || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      if (!event.repeat) openDiagram();
     });
   }
 
