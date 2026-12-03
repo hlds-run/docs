@@ -183,7 +183,7 @@ sidebar:
 <tr><td><a href="./register_menucmd/"><code>register_menucmd</code></a></td><td>Registers a callback function to a menu id and keys.</td></tr>
 <tr><td><a href="./register_menuid/"><code>register_menuid</code></a></td><td>Returns unique menu id of a menu.</td></tr>
 <tr><td><a href="./register_native/"><code>register_native</code></a></td><td>Registers a native.</td></tr>
-<tr><td><a href="./register_plugin/"><code>register_plugin</code></a></td><td>Sets informations about the calling plugin.</td></tr>
+<tr><td><a href="./register_plugin/"><code>register_plugin</code></a></td><td>Sets the calling plugin's display name, version, author, URL, and description. During loading, AMX Mod X reads optional public strings named `PluginName`, `PluginVersion`, `PluginAuthor`, `PluginURL`, and `PluginDescription` from the compiled plugin. A plugin that uses these fields declares them in its own Pawn code. A later call to `register_plugin` updates the metadata from its arguments. <a href="https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L163-L187">Plugin loader in the pinned source</a>. </td></tr>
 <tr><td><a href="./register_srvcmd/"><code>register_srvcmd</code></a></td><td>Registers a callback to be called when the server executes a command from the console.</td></tr>
 <tr><td><a href="./remove_quotes/"><code>remove_quotes</code></a></td><td>Removes double-quotes from the beginning and end of a string.</td></tr>
 <tr><td><a href="./remove_task/"><code>remove_task</code></a></td><td>Removes all tasks with the specified id.</td></tr>
