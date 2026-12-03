@@ -35,7 +35,7 @@ Use a Linux C++ toolchain targeting the same architecture as the server. For a 3
 make -C stub_plugin SDKTOP=/absolute/path/to/hlsdk ARCH=i386 OPT=opt
 ```
 
-Copy the built `stub_mm.so` into the test server mod's `addons/metamod/dlls` directory. Add this entry to `addons/metamod/plugins.ini`:
+For this optimised Linux build the artifact is `stub_plugin/opt.linux/stub_mm.so`, relative to the Metamod checkout. Check it with `file stub_plugin/opt.linux/stub_mm.so`. For the i386 lab, expect `ELF 32-bit LSB shared object, Intel 80386` in the output. Copy the file to the test server mod's `addons/metamod/dlls` directory. Add this entry to `addons/metamod/plugins.ini`:
 
 ```text
 linux addons/metamod/dlls/stub_mm.so
