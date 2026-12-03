@@ -22,6 +22,12 @@ const scope = ref('all');
 const preview = ref(null);
 const editorRoot = ref(null);
 const fullControl = ref(null);
+const previewControl = ref(null);
+const previewExit = ref(null);
+const previewOnly = ref(false);
+const previewFit = ref('fit');
+const previewScope = ref('selected');
+let returnToEditorFullscreen = false;
 const isFullscreen = ref(false);
 const expanded = ref(false);
 let savedOverflow = '';
@@ -43,6 +49,7 @@ const exportPanel = ref(null);
 const elapsed = ref(null);
 const playing = ref(false);
 const stageWidth = ref(680);
+const measuredStageHeight = ref(0);
 const visible = ref(false);
 let request = 0;
 let watchSize;
@@ -55,9 +62,13 @@ const current = computed(() => messages.value.find(item => item.id === selected.
 const screen = computed(() => resolutions[resolution.value]);
 const stretched = computed(() => screen.value.stretched && stretch.value);
 const stageRatio = computed(() => stretched.value ? 16 / 9 : screen.value.width / screen.value.height);
-const stageHeight = computed(() => stageWidth.value / stageRatio.value);
+const stageHeight = computed(() => measuredStageHeight.value || stageWidth.value / stageRatio.value);
+const glyphStretch = computed(() => previewOnly.value
+  ? stageWidth.value / stageHeight.value / (screen.value.width / screen.value.height)
+  : stretched.value ? 4 / 3 : 1);
 const stageFont = computed(() => ({
   '--stage-ratio': stageRatio.value,
+  '--glyph-stretch': glyphStretch.value,
   '--hud-font': `${stageHeight.value * 15 / screen.value.height}px`,
   '--dhud-font': `${stageHeight.value * 27 / 768}px`,
   '--grid-step': `${gridStep.value * 100}%`,
@@ -67,8 +78,11 @@ const rendered = computed(() => normalizedLayers.value.map(item => {
   const renderedItem = { ...item, frame: previewFrame(item, elapsed.value) };
   return { ...renderedItem, parts: hudPreviewParts(renderedItem, elapsed.value) };
 }));
+const previewLayers = computed(() => previewOnly.value && previewScope.value === 'selected'
+  ? rendered.value.filter(item => item.id === selected.value) : rendered.value);
 const projectDuration = computed(() => Math.max(0, ...normalizedLayers.value
-  .filter(item => item.text.trim()).map(previewDuration)));
+  .filter(item => item.text.trim() && (!previewOnly.value || previewScope.value !== 'selected' || item.id === selected.value))
+  .map(previewDuration)));
 const code = computed(() => generatePawn(messages.value, {
   full: fullPlugin.value, broadcast: broadcast.value,
   selectedId: scope.value === 'selected' ? selected.value ?? -1 : undefined,
@@ -170,37 +184,63 @@ async function shareSetup() {
 function syncFullscreen() {
   const wasFullscreen = isFullscreen.value;
   isFullscreen.value = document.fullscreenElement === editorRoot.value;
-  if (wasFullscreen && !isFullscreen.value) fullControl.value?.focus({ preventScroll: true });
-}
-async function toggleFullscreen() {
-  if (isFullscreen.value) {
-    await document.exitFullscreen().catch(() => {});
-    return;
+  if (wasFullscreen && !isFullscreen.value) {
+    const wasPreview = previewOnly.value;
+    if (wasPreview) resetPreviewMode();
+    void nextTick(() => (wasPreview ? previewControl : fullControl).value?.focus({ preventScroll: true }));
   }
+}
+async function enterFullscreen(focusTarget) {
+  if (!isFullscreen.value && !expanded.value) {
+    if (editorRoot.value?.requestFullscreen) {
+      try {
+        await editorRoot.value.requestFullscreen();
+        await nextTick();
+        focusTarget.value?.focus({ preventScroll: true });
+        return;
+      } catch { /* iOS and embedded browsers may block fullscreen. */ }
+    }
+    savedOverflow = document.documentElement.style.overflow;
+    expanded.value = true;
+    document.documentElement.style.overflow = 'hidden';
+  }
+  await nextTick();
+  focusTarget.value?.focus({ preventScroll: true });
+}
+async function leaveFullscreen(focusTarget) {
+  if (isFullscreen.value) await document.exitFullscreen().catch(() => {});
   if (expanded.value) {
     expanded.value = false;
     document.documentElement.style.overflow = savedOverflow;
-    await nextTick();
-    fullControl.value?.focus({ preventScroll: true });
-    return;
   }
-  if (editorRoot.value?.requestFullscreen) {
-    try {
-      await editorRoot.value.requestFullscreen();
-      return;
-    } catch { /* iOS and embedded browsers may block fullscreen. */ }
-  }
-  savedOverflow = document.documentElement.style.overflow;
-  expanded.value = true;
-  document.documentElement.style.overflow = 'hidden';
   await nextTick();
-  fullControl.value?.focus({ preventScroll: true });
+  focusTarget.value?.focus({ preventScroll: true });
+}
+function toggleFullscreen() {
+  return isFullscreen.value || expanded.value ? leaveFullscreen(fullControl) : enterFullscreen(fullControl);
+}
+async function enterPreviewMode() {
+  returnToEditorFullscreen = isFullscreen.value || expanded.value;
+  stop();
+  previewOnly.value = true;
+  await enterFullscreen(previewExit);
+}
+function resetPreviewMode() {
+  previewOnly.value = false;
+  returnToEditorFullscreen = false;
+  stop();
+}
+async function closePreviewMode() {
+  const keepFullscreen = returnToEditorFullscreen;
+  resetPreviewMode();
+  if (!keepFullscreen) await leaveFullscreen(previewControl);
+  else await nextTick(() => previewControl.value?.focus({ preventScroll: true }));
 }
 function onFullscreenKey(event) {
   if (!expanded.value || !editorRoot.value) return;
   if (event.key === 'Escape') {
     event.preventDefault();
-    void toggleFullscreen();
+    void (previewOnly.value ? closePreviewMode() : toggleFullscreen());
   } else if (event.key === 'Tab') {
     const focusable = [...editorRoot.value.querySelectorAll('button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
       .filter(el => el.tabIndex >= 0 && el.getClientRects().length);
@@ -226,7 +266,11 @@ onMounted(() => {
   initialized = true;
   if (typeof ResizeObserver === 'function') {
     watchSize = new ResizeObserver(items => {
-      if (items[0]?.contentRect.width > 0) stageWidth.value = items[0].contentRect.width;
+      const rect = items[0]?.contentRect;
+      if (rect?.width > 0 && rect.height > 0) {
+        stageWidth.value = rect.width;
+        measuredStageHeight.value = rect.height;
+      }
     });
     if (preview.value) watchSize.observe(preview.value);
   }
@@ -427,18 +471,24 @@ function download() {
 
 <template>
   <Teleport to="body" :disabled="!expanded">
-  <div ref="editorRoot" class="hud-tool not-content" :class="{ 'hud-expanded': expanded }"
-    :role="expanded ? 'dialog' : undefined" :aria-modal="expanded ? 'true' : undefined" aria-label="HUD and DHUD editor">
+  <div ref="editorRoot" class="hud-tool not-content" :class="{ 'hud-expanded': expanded, 'hud-preview-only': previewOnly, 'hud-preview-fill': previewOnly && previewFit === 'stretch' }"
+    :role="expanded ? 'dialog' : undefined" :aria-modal="expanded ? 'true' : undefined" :aria-label="previewOnly ? 'Fullscreen game preview' : 'HUD and DHUD editor'">
     <noscript>Enable JavaScript to edit HUD messages and generate AMX Mod X code.</noscript>
     <div class="hud-workspace">
       <section ref="previewPanel" tabindex="-1" class="hud-panel" aria-labelledby="hud-preview-title">
-        <header class="hud-panel-head">
+        <header v-show="!previewOnly" class="hud-panel-head">
           <div><p class="hud-kicker">01 · POSITION</p><h2 id="hud-preview-title">Game preview</h2></div>
           <div class="hud-buttons">
             <button type="button" class="hud-icon-button" :disabled="!visible" aria-label="Copy setup link"
               aria-description="The link includes the message text and settings, but not the screenshot."
               title="Copy setup link (message text included)" @click="shareSetup">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5 14 9.5m-6 7.5-1.5 1.5a3.5 3.5 0 0 1-5-5L5 10a3.5 3.5 0 0 1 5 0m4 4a3.5 3.5 0 0 0 5 0l3.5-3.5a3.5 3.5 0 0 0-5-5L16 7" /></svg>
+            </button>
+            <button ref="previewControl" type="button" class="hud-icon-button" :disabled="!visible || !code"
+              aria-label="Fullscreen preview" title="Fullscreen preview (without editor)" @click="enterPreviewMode">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 11V9h2m6 0h2v2m0 2v2h-2m-6 0H7v-2" />
+              </svg>
             </button>
             <button ref="fullControl" type="button" class="hud-icon-button" :aria-pressed="expanded || isFullscreen"
               :aria-label="expanded || isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
@@ -456,7 +506,23 @@ function download() {
             <button v-if="elapsed !== null" type="button" @click="stop">Edit layout</button>
           </div>
         </header>
-        <div v-if="shared || manualLink || shareStatus" class="hud-share-feedback">
+        <div v-if="previewOnly" class="hud-preview-controls" role="group" aria-label="Fullscreen preview controls">
+          <button ref="previewExit" type="button" @click="closePreviewMode">Back to editor</button>
+          <label>Preview resolution
+            <select v-model="resolution">
+              <option value="1024">1024 × 768</option><option value="1920">1920 × 1080</option><option value="2560">2560 × 1440</option>
+            </select>
+          </label>
+          <label>Screen fit
+            <select v-model="previewFit"><option value="fit">Keep proportions</option><option value="stretch">Stretch to screen</option></select>
+          </label>
+          <label v-if="messages.length > 1">Preview messages
+            <select v-model="previewScope" @change="stop"><option value="selected">Selected only</option><option value="all">All layers</option></select>
+          </label>
+          <button type="button" class="hud-primary" :disabled="!projectDuration" @click="play">{{ playing ? 'Pause' : 'Play effects' }}</button>
+          <button v-if="elapsed !== null" type="button" @click="stop">Show static</button>
+        </div>
+        <div v-if="!previewOnly && (shared || manualLink || shareStatus)" class="hud-share-feedback">
           <div v-if="shared" class="hud-share-loaded">
             <p>Shared setup. Your local draft is unchanged.</p>
             <div class="hud-buttons">
@@ -467,7 +533,7 @@ function download() {
           <label v-if="manualLink">Setup link<input ref="shareField" :value="manualLink" type="text" readonly @focus="$event.target.select()" /></label>
           <p v-if="shareStatus" role="status">{{ shareStatus }}</p>
         </div>
-        <div class="hud-toolbar">
+        <div v-show="!previewOnly" class="hud-toolbar">
           <label>Resolution
             <select v-model="resolution">
               <option value="1024">1024 × 768 · 4:3</option>
@@ -487,25 +553,25 @@ function download() {
           <label v-if="screen.stretched" class="hud-check"><input v-model="stretch" type="checkbox" /> Stretch 4:3 to 16:9</label>
         </div>
         <div class="hud-scroll" tabindex="0" aria-label="Scrollable preview">
-          <div ref="preview" class="hud-screen" :class="{ 'has-grid': showGrid, 'is-wide-stretch': stretched }" :style="{ width: zoom * 100 + '%', ...stageFont }">
+          <div ref="preview" class="hud-screen" :class="{ 'has-grid': showGrid && !previewOnly, 'is-wide-stretch': stretched && !(previewOnly && previewFit === 'stretch') }" :style="{ width: previewOnly ? undefined : zoom * 100 + '%', ...stageFont }">
             <img class="hud-backdrop" :src="screenshot || backdrop" alt="" draggable="false" />
             <template v-if="!screenshot">
               <span class="hud-cross" aria-hidden="true"></span>
               <div class="hud-overlay" aria-hidden="true"><span>+ 100 &nbsp; ◈ 100</span><span>◷ 1:55</span><span>$ 800</span></div>
             </template>
-            <button v-for="(item, index) in rendered" v-show="item.frame.text.trim() && (item.frame.opacity > 0 || elapsed === null)"
+            <button v-for="(item, index) in previewLayers" v-show="item.frame.text.trim() && (item.frame.opacity > 0 || elapsed === null)"
               :key="item.id" type="button" class="hud-marker"
-              :class="[item.type, { 'is-selected': item.id === selected && elapsed === null, 'is-stretched': stretched }]"
-              :aria-label="`Move ${item.type.toUpperCase()} message ${index + 1}`" :style="styleOf(item)"
+              :class="[item.type, { 'is-selected': !previewOnly && item.id === selected && elapsed === null, 'is-stretched': stretched || previewOnly }]"
+              :aria-label="`Move ${item.type.toUpperCase()} message ${index + 1}`" :tabindex="previewOnly ? -1 : undefined" :style="styleOf(item)"
               @focus="selected = item.id" @click="selected = item.id" @keydown="nudge($event, item.id)"
               @pointerdown="startDrag($event, item)" @pointermove="dragMove"
               @pointerup="drag = null" @pointercancel="drag = null" @lostpointercapture="drag = null"
             ><span class="hud-marker-text"><span v-for="(part, partIndex) in item.parts.visible" :key="partIndex" :style="{ color: part.color }">{{ part.text }}</span><span class="hud-not-yet">{{ item.parts.hidden }}</span></span></button>
           </div>
         </div>
-        <HudTimeline :playhead="elapsed ?? 0" :project-duration="projectDuration"
+        <HudTimeline v-show="!previewOnly" :playhead="elapsed ?? 0" :project-duration="projectDuration"
           :phases="current" @seek="scrubTimeline" @change-phase="changeTimeline" />
-        <div class="hud-preview-foot">
+        <div v-show="!previewOnly" class="hud-preview-foot">
           <p>Drag a message or focus it and use the arrow keys. Grid &amp; snap aligns positions to the chosen step. This is a layout preview, not a pixel match for the game client.</p>
           <div class="hud-buttons">
             <label class="hud-file">Use your screenshot<input type="file" accept="image/png,image/jpeg,image/webp" @change="loadScreenshot" /></label>
@@ -516,7 +582,7 @@ function download() {
         </div>
       </section>
 
-      <section ref="layersPanel" tabindex="-1" class="hud-panel" aria-labelledby="hud-layers-title">
+      <section v-show="!previewOnly" ref="layersPanel" tabindex="-1" class="hud-panel" aria-labelledby="hud-layers-title">
         <header class="hud-panel-head">
           <div><p class="hud-kicker">02 · EDIT</p><h2 id="hud-layers-title">Messages <span class="hud-count">{{ messages.length }}</span></h2></div>
           <div class="hud-buttons">
@@ -540,14 +606,20 @@ function download() {
             <span v-if="byteLength(current.text) > hudByteLimit(current.type)">· Export trims the excess.</span>
           </p>
           <div class="hud-form-grid">
-            <label class="hud-type">Type<select v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
-            <label class="hud-color">Text color <input v-model="current.color" type="color" /></label>
+            <div class="hud-input-pair">
+              <label>Type<select class="hud-compact-select" v-model="current.type"><option value="hud">HUD</option><option value="dhud">DHUD</option></select></label>
+              <label class="hud-color">Text color <input v-model="current.color" type="color" /></label>
+            </div>
             <div class="hud-axis"><label>X <input v-model.number="current.x" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerX" /></label><label class="hud-check"><input v-model="current.centerX" type="checkbox" /> Center X</label></div>
             <div class="hud-axis"><label>Y <input v-model.number="current.y" type="number" min="0" max="1" :step="showGrid ? gridStep : 0.001" :disabled="current.centerY" /></label><label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label></div>
-            <label class="hud-effect">Effect<select v-model.number="current.effect"><option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option></select></label>
-            <label v-if="current.type === 'hud'" class="hud-channel">HUD channel
-              <select v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
-            </label>
+            <div class="hud-input-pair">
+              <label>Effect<select class="hud-compact-select" v-model.number="current.effect">
+                <option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option>
+              </select></label>
+              <label v-if="current.type === 'hud'">HUD channel
+                <select class="hud-compact-select" v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
+              </label>
+            </div>
             <div class="hud-timing-fields">
             <label>Hold (s)<input v-model.number="current.hold" type="number" min="0" max="120" step="0.01" /></label>
             <label>{{ current.effect === 2 ? 'Per letter (s)' : 'Fade in (s)' }}<input v-model.number="current.fadeIn" type="number" min="0" max="120" step="0.01" /></label>
@@ -573,7 +645,7 @@ function download() {
       </section>
     </div>
 
-    <section ref="exportPanel" tabindex="-1" class="hud-panel hud-export" aria-labelledby="hud-code-title">
+    <section v-show="!previewOnly" ref="exportPanel" tabindex="-1" class="hud-panel hud-export" aria-labelledby="hud-code-title">
       <header class="hud-panel-head">
         <div><p class="hud-kicker">03 · EXPORT</p><h2 id="hud-code-title">AMX Mod X code</h2></div>
         <div class="hud-buttons">
@@ -592,7 +664,7 @@ function download() {
       <div v-show="codeReady" ref="codeHost" class="hud-code-output source-viewer"></div>
       <textarea v-show="!codeReady" ref="output" class="hud-code" aria-label="Generated Pawn code" readonly spellcheck="false" :value="code" rows="9" placeholder="Add a non-empty message to generate code."></textarea>
     </section>
-    <p class="hud-status" role="status" aria-live="polite">{{ status }}</p>
+    <p v-show="!previewOnly" class="hud-status" role="status" aria-live="polite">{{ status }}</p>
   </div>
   </Teleport>
 </template>
@@ -604,6 +676,16 @@ function download() {
 .hud-tool:is(:fullscreen,.hud-expanded) { width:100%; height:100%; padding:clamp(.65rem,2vw,1.4rem); background:var(--sl-color-bg);
   overflow:auto; overscroll-behavior:contain; align-content:start; }
 .hud-tool.hud-expanded { position:fixed; z-index:9999; inset:0; }
+.hud-tool.hud-preview-only { background: #111; padding: 0; gap: 0; grid-template-rows: minmax(0,1fr); align-content: stretch; }
+.hud-preview-only .hud-workspace { display: block; min-height: 0; }
+.hud-preview-only .hud-panel { border: 0; border-radius: 0; height: 100%; display: grid; grid-template-rows: auto minmax(0,1fr); }
+.hud-preview-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem .6rem; padding: .5rem .65rem; }
+.hud-preview-controls label { max-width: 100%; }
+.hud-preview-only .hud-scroll { min-height: 0; max-block-size: none; overflow: hidden; display: grid; place-items: center; container-type: size; background: #111; }
+.hud-preview-only .hud-screen { width: min(100cqw, calc(100cqh * var(--stage-ratio))); }
+.hud-preview-only .hud-marker { pointer-events: none; }
+.hud-preview-fill .hud-screen { width: 100%; height: 100%; aspect-ratio: auto; }
+.hud-preview-fill .hud-backdrop { object-fit: fill; }
 .hud-workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr); align-items: start; gap: 1rem; }
 .hud-share-feedback { display: grid; gap: .35rem; padding: 0 1rem .5rem; }
 .hud-share-feedback p { margin: 0; color: var(--sl-color-gray-2); font-size: .79rem; }
@@ -641,7 +723,7 @@ function download() {
 .hud-tool button.hud-marker.hud { font: 700 var(--hud-font)/1.16 Verdana, sans-serif; }
 .hud-tool button.hud-marker.dhud { font: 700 var(--dhud-font)/1.16 Arial, sans-serif; }
 .hud-marker.is-selected { z-index: 3; border-color: #ffdf8199; border-radius: 3px; background: #16130e49; }
-.hud-marker.is-stretched .hud-marker-text { display: inline-block; transform: scaleX(1.333333); }
+.hud-marker.is-stretched .hud-marker-text { display: inline-block; transform: scaleX(var(--glyph-stretch, 1)); }
 .hud-marker:active { cursor: grabbing; }
 .hud-not-yet { visibility: hidden; }
 .hud-preview-foot { display: grid; gap: .55rem; padding: .66rem 1rem; }
@@ -658,8 +740,17 @@ function download() {
 .hud-form textarea { width: 100%; resize: vertical; }
 .hud-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .48rem .7rem; }
 .hud-form-grid > label, .hud-timing-fields label { min-width: 0; align-self: end; }
-.hud-form-grid :is(.hud-type, .hud-effect, .hud-channel) select { width: 100%; max-width: 9.5rem; }
-.hud-form-grid .hud-color input[type="color"] { width: 4.75rem; max-width: 100%; }
+.hud-input-pair { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:.4rem .7rem; }
+.hud-input-pair > label { min-width: 0; }
+.hud-tool select.hud-compact-select {
+  width:100%; appearance:none; padding-inline-end:1.35rem;
+  background-image:linear-gradient(45deg,transparent 50%,var(--sl-color-gray-3) 50%),
+    linear-gradient(135deg,var(--sl-color-gray-3) 50%,transparent 50%);
+  background-position:calc(100% - .96rem) 53%,calc(100% - .73rem) 53%;
+  background-size:.24rem .24rem; background-repeat:no-repeat;
+}
+@media (forced-colors: active) { .hud-tool select.hud-compact-select { appearance:auto; background-image:none; } }
+.hud-input-pair .hud-color input[type="color"] { width: 100%; }
 .hud-timing-fields { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
 .hud-timing-fields input { width:100%; }
 .hud-axis { display: grid; gap: .2rem; }
