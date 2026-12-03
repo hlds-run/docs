@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generatePawn, newMessage, createHudShareFragment, readHudShareFragment, defaultHudDraft} from '../src/lib/hud-generator.mjs';
+import {generateLegacyHudPawn, generatePawn, newMessage, createHudShareFragment, readHudShareFragment, defaultHudDraft} from '../src/lib/hud-generator.mjs';
 import {parseHudPawn} from '../src/lib/hud-pawn-import.mjs';
 
 const layers = [{ ...newMessage('hud', 1), sync: true, text: 'Hello %n and %s' }, newMessage('dhud', 2)];
@@ -29,7 +29,7 @@ test('share links remain compact by default and preserve delivery settings when 
   assert.equal(shared.draft.trigger, 'interval');
   assert.equal(shared.draft.interval, 45);
   assert.equal(shared.draft.messages[0].sync, true);
-  assert.doesNotMatch(generatePawn(layers), /CreateHudSyncObj|ShowSyncHudMsg/);
+  assert.doesNotMatch(generatePawn(layers, { selectedId: 1 }), /CreateHudSyncObj|ShowSyncHudMsg|set_task_ex/);
 });
 
 test('timed exports round-trip all event triggers, recipients and Sync HUD', () => {
@@ -40,12 +40,14 @@ test('timed exports round-trip all event triggers, recipients and Sync HUD', () 
       const code = generatePawn(timed, { trigger, broadcast, interval: 45 });
       assert.match(code, /#include <amxmisc>/);
       if (trigger === 'interval') assert.match(code, /set_task_ex\(45\.0, "RepeatHudMessage", \.flags = SetTask_Repeat\);/);
-      assert.match(code, /nonzero set_task_ex delays below 0.1 seconds to 0.1/);
+      assert.match(code, /clamps set_task_ex delays below 0\.1 seconds \(including 0\.0\) to 0\.1/);
       assert.match(code, /CreateHudSyncObj\(\)/);
       assert.equal(code.includes('get_user_userid(id)'), !expectedBroadcast);
       assert.equal(code.includes('find_player_ex(FindPlayer_MatchUserId, player[0])'), !expectedBroadcast);
       assert.ok(code.indexOf('set_task_ex(0.001, "HudLayer2"') < code.indexOf('set_task_ex(2.71, "HudLayer1"'));
-      assert.match(code, expectedBroadcast ? /HudLayer3\(\);/ : /HudLayer3\(id\);/);
+      assert.match(code, expectedBroadcast
+        ? /set_task_ex\(0\.0, "HudLayer3"\);/
+        : /set_task_ex\(0\.0, "HudLayer3", 0, player, sizeof player\);/);
       const parsed = parseHudPawn(code);
       assert.equal(parsed.fullPlugin, true);
       assert.equal(parsed.trigger, trigger);
@@ -61,4 +63,34 @@ test('timed exports round-trip all event triggers, recipients and Sync HUD', () 
     }
   }
   assert.doesNotMatch(generatePawn(timed, { selectedId: 3 }), /plugin_init|HudLayer/);
+});
+
+test('a complete export schedules one initial task per layer, including all-zero projects', () => {
+  for (const broadcast of [false, true]) {
+    const staticLayers = layers.map(layer => ({ ...layer, sync: false }));
+    for (const count of [1, 2]) {
+      const code = generatePawn(staticLayers.slice(0, count), { full: count === 1, broadcast });
+      const scheduled = Array.from(code.matchAll(/set_task_ex\(([^,]+), "HudLayer(\d+)"/g), ([, delay, id]) => [delay, Number(id)]);
+      assert.deepEqual(scheduled, [[ '0.0', 1 ], [ '0.0', 2 ]].slice(0, count));
+      assert.equal(code.includes('get_user_userid(id)'), !broadcast);
+      assert.equal((code.match(/find_player_ex\(FindPlayer_MatchUserId/g) ?? []).length, broadcast ? 0 : count);
+      assert.equal(parseHudPawn(code).messages.length, count);
+      assert.doesNotMatch(code, /stock HudLayer/);
+    }
+  }
+});
+
+test('old downloads with direct sends and mixed timed layers remain importable', () => {
+  const { text } = layers[0];
+  const direct = generateLegacyHudPawn(layers, { full: true, trigger: 'join' });
+  assert.doesNotMatch(direct, /set_task_ex/);
+  const oldTimed = generateLegacyHudPawn([layers[0], { ...layers[1], delay: 1.4 }], { full: true });
+  assert.match(oldTimed, /HudLayer1\(id\);/);
+  assert.match(oldTimed, /set_task_ex\(1\.4, "HudLayer2"/);
+  for (const [source, expected] of [[direct, [0, 0]], [oldTimed, [0, 1.4]]]) {
+    const imported = parseHudPawn(source);
+    assert.deepEqual(imported.messages.map(({ delay }) => delay), expected);
+    assert.equal(imported.messages[0].text, text);
+    assert.throws(() => parseHudPawn(source.replace('public plugin_init()\n{', 'public plugin_init()\n{\n    pause("ad");')));
+  }
 });

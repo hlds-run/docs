@@ -48,13 +48,15 @@ test('motion share is reversible, fixed-channel, classic-only and bounded', () =
 test('motion export runs bounded refresh chains on fixed channels with literal messages', () => {
   const layers = [
     { ...base, id: 1, motion: 'slide', channel: 2, delay: .5 },
-    { ...base, id: 2, motion: 'spiral', channel: 2, delay: 1.75, hold: 3 },
+    { ...base, id: 2, motion: 'spiral', channel: 2, delay: 0, hold: 3 },
     { ...newMessage('dhud', 3), delay: 0 },
   ];
   const code = generatePawn(layers);
   assert.match(code, /public stock const PluginName/);
   assert.ok(code.includes(hudMotionMarker));
   assert.match(code, /set_task_ex\(0\.5, "HudLayer1", 8600 \+ id, player, sizeof player\)/);
+  assert.match(code, /remove_task\(8633 \+ id\);\n    set_task_ex\(0\.0, "HudLayer2", 8633 \+ id, player, sizeof player\)/);
+  assert.match(code, /set_task_ex\(0\.0, "HudLayer3", 0, player, sizeof player\)/);
   assert.match(code, /find_player_ex\(FindPlayer_MatchUserId, player\[0\]\)/);
   assert.match(code, /get_user_userid\(id\) != motionData\[MotionUserid\]/);
   assert.equal((code.match(/motionData\[MotionTask\] = 7533 \+ id;/g) ?? []).length, 2); // same channel cancels the previous refresh
