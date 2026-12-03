@@ -150,18 +150,18 @@ function endDrag(event) {
         <span v-for="part in segments.filter(part => part.key !== 'fx')" :key="part.key" class="hud-time-segment"
           :class="part.key" aria-hidden="true" :style="{left: size(part.start), width: length(part)}"></span>
         <span v-if="isInView(cursor)" class="hud-time-cursor" aria-hidden="true" :style="{left: size(cursor)}"></span>
-        <span v-if="selectedPart && isInView(selectedPart.end)" class="hud-key-time" aria-hidden="true" :style="{left: size(selectedPart.end)}">{{ seconds(selectedPart.end) }}</span>
-        <button v-for="(part, index) in segments" v-show="isInView(part.end)" :key="part.key" type="button" class="hud-time-key" role="slider"
+        <span v-if="selectedPart && isInView(selectedPart.end)" class="hud-key-time" aria-hidden="true" :style="{'--label-position': size(selectedPart.end)}">{{ selectedPart.name }} · {{ seconds(selectedPart.end) }}</span>
+        <button v-for="part in segments" v-show="isInView(part.end)" :key="part.key" type="button" class="hud-time-key" role="slider"
           :class="[part.key, { 'is-active': part.key === selectedPart?.key }]" :aria-label="part.name"
           :aria-valuemin="formatted(part.start)" :aria-valuemax="formatted(maxKey(part))"
           :aria-valuenow="formatted(part.end)" :aria-valuetext="seconds(part.end)"
-          :style="{left: size(part.end), '--key-offset': index}" :disabled="!part.multiplier"
+          :style="{left: size(part.end)}" :disabled="!part.multiplier"
           :title="`${part.name}: ${seconds(part.end)}`" @focus="chooseKey(part)" @click="chooseKey(part)"
           @keydown="onKey($event, part)" @pointerdown="startDrag($event, part)" @pointermove="moveDrag($event, part)"
           @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag"><span aria-hidden="true"></span></button>
       </div>
       <div class="hud-key-legend" role="group" aria-label="Timing keys">
-        <button v-for="part in segments" :key="part.key" type="button" class="hud-time-label"
+        <button v-for="part in segments" :key="part.key" type="button" class="hud-time-label" :class="part.key"
           :aria-pressed="part.key === selectedPart?.key" @click="chooseKey(part)">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
             stroke-linecap="round" stroke-linejoin="round"><path :d="icons[part.icon]" /></svg>
@@ -169,6 +169,7 @@ function endDrag(event) {
         </button>
       </div>
       <div v-if="selectedPart" class="hud-key-fields" role="group" :aria-label="`Edit ${selectedPart.name}`">
+        <p class="hud-selected-key">{{ selectedPart.name }} · {{ seconds(selectedPart.end) }}</p>
         <label>Key time (s)
           <input :key="selectedPart.key" type="number" step="0.001" inputmode="decimal"
             :value="formatted(selectedPart.end)" :min="selectedPart.start" :max="selectedPart.start + selectedPart.multiplier * 120"
@@ -197,25 +198,30 @@ function endDrag(event) {
 .hud-ticks span { position:absolute; transform:translateX(-50%); }
 .hud-ticks span:first-child { transform:none; }
 .hud-ticks span:last-child { transform:translateX(-100%); }
-.hud-time-rail { position:relative; height:4.7rem; isolation:isolate; }
-.hud-time-rail::before,.hud-time-segment { position:absolute; top:1.1rem; height:.25rem; border-radius:.25rem; }
+.hud-time-rail { position:relative; height:3rem; isolation:isolate; }
+.hud-time-rail::before,.hud-time-segment { position:absolute; top:calc(50% - .125rem); height:.25rem; border-radius:.25rem; }
 .hud-time-rail::before { content:''; inset-inline:0; background:var(--sl-color-gray-5); }
 .hud-time-segment { background:var(--sl-color-gray-3); }
 .hud-time-segment.hold { background:var(--sl-color-accent-high); opacity:.75; }
-.hud-time-cursor { position:absolute; inset-block:.9rem 0; border-inline-start:1px solid var(--sl-color-text-accent); pointer-events:none; }
-.hud-key-time { position:absolute; top:0; transform:translateX(-50%); color:var(--sl-color-white); background:var(--sl-color-bg-nav);
+.hud-time-cursor { position:absolute; inset-block:.8rem 0; border-inline-start:1px solid var(--sl-color-text-accent); pointer-events:none; }
+.hud-key-time { position:absolute; top:0; left:clamp(7.1rem, var(--label-position), calc(100% - 7.1rem)); transform:translateX(-50%); color:var(--sl-color-white); background:var(--sl-color-bg-nav);
   border-radius:.2rem; padding:0 .2rem; font:.68rem var(--sl-font-mono); z-index:2; white-space:nowrap; pointer-events:none; }
-.hud-timeline button.hud-time-key { position:absolute; display:grid; place-items:center; top:calc(1.22rem + var(--key-offset) * .83rem);
-  width:1.8rem; height:1.25rem; min-block-size:0; padding:0; border:0; background:transparent; transform:translate(-50%,-50%); touch-action:none; cursor:ew-resize; }
-.hud-time-key span { width:.63rem; height:.63rem; border:1px solid var(--sl-color-bg); border-radius:.095rem; background:var(--sl-color-white); transform:rotate(45deg); }
-.hud-time-key.fx span { background:var(--sl-color-orange-high); }
+.hud-timeline button.hud-time-key { position:absolute; display:grid; place-items:center; top:50%;
+  width:1.8rem; height:1.8rem; min-block-size:0; padding:0; border:0; background:transparent; transform:translate(-50%,-50%); touch-action:none; cursor:ew-resize; }
+.hud-time-key.fadeIn,.hud-time-label.fadeIn { --phase-color: light-dark(#087680,#79e6eb); }
+.hud-time-key.hold,.hud-time-label.hold { --phase-color: light-dark(#855310,#ffd17c); }
+.hud-time-key.fadeOut,.hud-time-label.fadeOut { --phase-color: light-dark(#a53852,#ff9cb2); }
+.hud-time-key.fx,.hud-time-label.fx { --phase-color: light-dark(#6941aa,#cba8fb); }
+.hud-time-key span { width:.68rem; height:.68rem; border:1px solid var(--sl-color-bg); border-radius:.095rem; background:var(--phase-color); transform:rotate(45deg); }
+.hud-time-key.is-active { z-index:2; }
 .hud-time-key.is-active span { outline:1px solid var(--sl-color-text-accent); outline-offset:2px; }
 .hud-time-key:focus-visible,.hud-time-key:hover { z-index:1; }
 .hud-time-key:disabled { cursor:default; opacity:.4; }
 .hud-key-legend,.hud-key-fields { display:flex; flex-wrap:wrap; gap:.3rem .55rem; }
 .hud-timeline button.hud-time-label { display:inline-flex; align-items:center; gap:.3rem; min-height:1.85rem; padding:.22rem .45rem; font-size:.75rem; }
 .hud-timeline button.hud-time-label[aria-pressed="true"] { border-color:var(--sl-color-text-accent); }
-.hud-time-label svg { width:.9rem; height:.9rem; flex:none; color:var(--sl-color-text-accent); }
+.hud-time-label svg { width:.9rem; height:.9rem; flex:none; color:var(--phase-color); }
+.hud-selected-key { flex-basis:100%; }
 .hud-key-fields label { min-width:0; }
 .hud-key-fields input { width:7.3rem; max-width:100%; }
 .hud-timeline p { margin:0; color:var(--sl-color-gray-2); font-size:.75rem; }
