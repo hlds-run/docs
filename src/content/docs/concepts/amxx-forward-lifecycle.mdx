@@ -53,6 +53,22 @@ The [connect post-hook](https://github.com/alliedmodders/amxmodx/blob/edfa842d75
 The [drop pre- and post-hooks](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L963-L998) bracket engine removal on the supported drop path. [The native implementation](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxmodx.cpp#L809-L831) checks the in-game flag; [`is_user_connecting`](../../reference/amxx/amxmodx/is_user_connecting/) checks a different condition. A valid slot number on its own means neither. The drop hooks also depend on engine support; the [legacy disconnect path](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L932-L960) has explicit guards. On an old or unusual server build, verify the forwards on that actual engine rather than assuming parity with the modern path.
 :::
 
+### When the connection times out
+
+A brief loss of connectivity is not yet a disconnect. The player can still appear in game until the server gives up. In the [pinned ReHLDS timeout check](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/sv_main.cpp#L3981-L4001), the server compares the last packet time with its `sv_timeout` [ConVar](../amxx-glossary/#cvar). If packets resume in time, there is no disconnect to handle. Otherwise the server drops the connection. The check covers clients still connecting, not just players who have spawned, and skips fake clients.
+
+| Case | What it means for your plugin |
+| --- | --- |
+| A player loses their connection in game | At timeout, clean up as for any other disconnect. A stale in-game flag before that point is not evidence that the remote client can receive messages. |
+| A connection stalls while joining | The timeout can happen before entry into the game or before authorization completes. Clear anything you allocated for that attempt even if there is no ready account or in-game player to save. |
+| Steam reports an authentication challenge timeout | This is a [different drop path](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/sv_steam3.cpp#L146-L158), not a measurement of gameplay packet silence. |
+
+:::note[Advanced: the drop flag is not a timeout code]
+On this ReHLDS revision, a [normal client quit](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/sv_main.cpp#L8144-L8155) and a timeout both call the engine drop routine. AMX Mod X sets `drop` in [the engine drop hook](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L963-L998). The flag does not distinguish quit, timeout and kick. When available, the reason string helps with diagnostics, but it is not a stable enum and a plugin can modify it in [`client_disconnected`](../../reference/amxx/amxmodx/client_disconnected/). Do not make cleanup or penalties depend on matching that text.
+
+A [legacy AlliedModders report](https://forums.alliedmods.net/showthread.php?t=349227) describes missing callbacks with the deprecated forward in AMX Mod X 1.8.2. A separate [HL25 issue](https://github.com/alliedmodders/amxmodx/issues/1093) records newer callbacks being disabled by mismatched gamedata. If the callback never fires, check the installed AMX Mod X build and startup log before adding a log parser or guessing from ping.
+:::
+
 ## What to verify on a test server
 
-Log each callback once per occurrence to the server console: forward name, slot, and only the status flags you need. Try a normal join, cancel during resource download, and change the map with a connected player. Compare the sequence to the diagrams. Avoid logging real IPs or auth IDs in a log shared publicly. For the native boundaries below these Pawn callbacks, see [Follow a GoldSrc server call into Pawn](../goldsrc-call-path-into-pawn/).
+Log each callback once per occurrence to the server console: forward name, slot, and only the status flags you need. On a local test server, compare a normal quit with a timeout: interrupt the test client’s network without issuing a quit command, then wait for the server to detect it. Also cancel during loading and change the map with a connected player. Compare the sequence to the diagrams. Avoid logging real IPs or auth IDs in a log shared publicly. For the native boundaries below these Pawn callbacks, see [Follow a GoldSrc server call into Pawn](../goldsrc-call-path-into-pawn/).

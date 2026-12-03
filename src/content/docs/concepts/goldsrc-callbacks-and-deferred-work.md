@@ -15,6 +15,32 @@ Waiting is therefore a shared cost. An HTTP request might return quickly in test
 The extension queues the I/O in a [worker queue](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/easy_http/EasyHttp.cpp#L196-L216), then [invokes the completion callback](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/easy_http/EasyHttp.cpp#L280-L304) from a [server frame](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/module.cpp#L1260-L1267). You don’t need to read these C++ files to use the callback.
 :::
 
+## Public callbacks and at-sign names
+
+When AMX Mod X must find a function by name, export it as a **public** function. The usual spelling in these lessons is `public ShowReady()`. In some plugins you may instead see `@ShowReady()`, without the `public` keyword. Pawn treats that spelling as public too, and the `@` stays part of the name. There is no separate API for it: pass the exact name to the same registration function, such as [`set_task`](../../reference/amxx/amxmodx/set_task/).
+
+~~~pawn
+#include <amxmodx>
+
+public plugin_init()
+{
+    set_task(1.0, "ShowReady");
+    set_task(2.0, "@ShowReady");
+}
+
+public ShowReady()
+{
+    server_print("Named public");
+}
+
+@ShowReady()
+{
+    server_print("At-prefixed public");
+}
+~~~
+
+Here you get two different public exports, not two aliases for the same function. [`server_print`](../../reference/amxx/amxmodx/server_print/) shows which callback ran. A direct Pawn call uses the actual name too, for example `@ShowReady()`. Exporting a function does not schedule it on its own. Built-in forwards are looked up under fixed names, so keep [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) as written: `@plugin_init` is a different name AMX Mod X will not recognize as that forward. See [the Pawn language guide, “Public functions”](https://raw.githubusercontent.com/compuphase/pawn/66e67291326b193045e52e4d6bcb51663260d6c3/doc/pawn-lang.pdf#page=87).
+
 ## Independence changes failure behavior
 
 Asynchronous work lets a service outage affect the feature instead of the game loop. It does not remove failure: queues can grow, a large result can stall the completion handler, and results can arrive after a connection or map ends. Deadlines, queue limits, and checking whether a result still applies protect different boundaries. See [Check an HTTP health endpoint](../../guides/amxx-check-http-response/) for a practical example.
