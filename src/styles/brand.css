@@ -320,6 +320,34 @@
   }
 }
 
+/* On touch layouts the copy control stays available, but gets its own gutter
+   so long declarations remain readable while they are scrolled horizontally. */
+@media (max-width: 47.999rem) and (hover: none) and (scripting: enabled) {
+  .sl-markdown-content .expressive-code .frame:has(> .copy) {
+    --mobile-code-copy-gutter: 3rem;
+    min-block-size: var(--mobile-code-copy-gutter);
+    background-color: var(--code-background, var(--sl-color-bg-nav));
+  }
+
+  .sl-markdown-content .expressive-code .frame:has(> .copy) > pre {
+    max-inline-size: calc(100% - var(--mobile-code-copy-gutter));
+  }
+
+  .sl-markdown-content .expressive-code .frame:has(> .copy) > pre
+    :nth-child(1 of .ec-line) > .code {
+    padding-inline-end: var(--ec-codePadInl, 0.75rem);
+  }
+
+  .sl-markdown-content .expressive-code .frame > .copy {
+    inset-inline-end: 0.125rem;
+  }
+
+  .sl-markdown-content .expressive-code .frame > .copy > button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+}
+
 .api-table tr[id] {
   scroll-margin-block-start: calc(var(--sl-nav-height) + 1rem);
 }
