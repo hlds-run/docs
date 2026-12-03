@@ -11,6 +11,15 @@ Waiting is therefore a shared cost. An HTTP request might return quickly in test
 
 [`set_task`](../../reference/amxx/amxmodx/set_task/) schedules a callback for a later frame; it does not move it to a worker thread. In contrast, [`ezhttp_get`](../../reference/amxxeasyhttp/easy_http/ezhttp_get/) lets the network request wait off the game thread. The Pawn completion callback still runs during a server frame.
 
+~~~mermaid
+flowchart TD
+    accTitle: Deferred timers and asynchronous HTTP
+    A["Pawn callback starts work"] --> B["Timer: wait for a later frame"]
+    A --> C["HTTP: wait off the game thread"]
+    B --> D["Pawn callback runs on the game thread"]
+    C --> D
+~~~
+
 :::note[Advanced: follow the request through the extension]
 The extension queues the I/O in a [worker queue](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/easy_http/EasyHttp.cpp#L196-L216), then [invokes the completion callback](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/easy_http/EasyHttp.cpp#L280-L304) from a [server frame](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/module.cpp#L1260-L1267). You don’t need to read these C++ files to use the callback.
 :::
