@@ -1,5 +1,5 @@
 import { hudMotionMarker } from './hud-motion.mjs';
-import { byteLength, cleanText, generatePawn, hudDeliveryBoundary, hudTimedBoundary, hudByteLimit, maxHudLayers, newMessage } from './hud-generator.mjs';
+import { byteLength, cleanText, generateLegacyHudPawn, generatePawn, hudDeliveryBoundary, hudTimedBoundary, hudByteLimit, maxHudLayers, newMessage } from './hud-generator.mjs';
 
 const sourceLimit = 48 * 1024;
 const encoder = new TextEncoder();
@@ -186,8 +186,13 @@ function readTimedProgram(parts) {
   // Inspect only literal calls; verify every byte of the surrounding program by
   // regenerating the known template. Unknown callbacks, extra statements and
   // unrepresentable schedules cannot be silently discarded during import.
-  const expected = generatePawn(messages, { full: true, broadcast, trigger, interval }).split(hudTimedBoundary);
-  if (expected.length !== parts.length || parts.some((part, index) => index % 2 === 0 && part.trimEnd() !== expected[index].trimEnd())) {
+  const options = { full: true, broadcast, trigger, interval };
+  const matches = exporter => {
+    const expected = exporter(messages, options).split(hudTimedBoundary);
+    return expected.length === parts.length
+      && parts.every((part, index) => index % 2 === 1 || part.trimEnd() === expected[index].trimEnd());
+  };
+  if (!matches(generatePawn) && !matches(generateLegacyHudPawn)) {
     throw new SyntaxError('Edit literal set/show calls in the marked blocks. Use Timeline and export settings to change the schedule or trigger.');
   }
   return { messages, broadcast, fullPlugin: true, trigger, interval };
@@ -208,7 +213,7 @@ export function parseHudPawn(source) {
     const trigger = detectTrigger(header);
     const interval = trigger === 'interval' ? readInterval(header) : undefined;
     const parsed = readProgram(body, true);
-    const expected = generatePawn(parsed.messages, { full: true, broadcast: parsed.broadcast, trigger, interval }).split(hudDeliveryBoundary);
+    const expected = generateLegacyHudPawn(parsed.messages, { full: true, broadcast: parsed.broadcast, trigger, interval }).split(hudDeliveryBoundary);
     if (expected.length !== 3 || header !== expected[0] || footer.trimEnd() !== expected[2].trimEnd()) {
       throw new SyntaxError('Edit only the set/show calls in an advanced HUD Studio plugin. Use the export settings to change the event or interval.');
     }

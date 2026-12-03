@@ -328,12 +328,22 @@ export const hudDeliveryBoundary = '    // HUD Studio: message calls\n';
 export const hudTimedBoundary = '    // HUD Studio: timed message\n';
 const indentPawn = body => body.split('\n').map(line => line && '    ' + line).join('\n');
 
-export function generatePawn(messages, { full = false, broadcast = false, selectedId, trigger: rawTrigger, interval } = {}) {
+export function generatePawn(messages, options) {
+  return generatePawnProgram(messages, options, false);
+}
+
+// Previous exported .sma files remain editable only when their original
+// wrapper matches exactly. New exports always use the scheduled template.
+export function generateLegacyHudPawn(messages, options) {
+  return generatePawnProgram(messages, options, true);
+}
+
+function generatePawnProgram(messages, { full = false, broadcast = false, selectedId, trigger: rawTrigger, interval } = {}, legacy) {
   const entries = messages.filter(message => selectedId == null || selectedId === message.id)
     .map(message => normalizeMessage(message, message.id))
     .filter(message => limitText(message.text, message.type).trim());
   const hasMotion = entries.some(({ motion }) => motion !== 'none');
-  const timed = hasMotion || entries.some(({ delay }) => delay > 0);
+  const timed = hasMotion || entries.some(({ delay }) => delay > 0) || (!legacy && (full || entries.length > 1));
   full ||= timed;
   const trigger = full ? normalizeHudTrigger(rawTrigger) : 'command';
   const sendAll = trigger === 'round' || trigger === 'interval' || (trigger === 'command' && broadcast);
@@ -372,14 +382,16 @@ export function generatePawn(messages, { full = false, broadcast = false, select
     if (timed) {
       const send = [];
       if (!sendAll) send.push('    new player[1];', '    player[0] = get_user_userid(id);');
-      if (entries.some(({ delay }) => delay > 0 && delay < .1)) {
-        send.push('    // AMX Mod X clamps nonzero set_task_ex delays below 0.1 seconds to 0.1.');
+      if (entries.some(({ delay }) => delay < .1 && (!legacy || delay > 0))) {
+        send.push(legacy
+          ? '    // AMX Mod X clamps nonzero set_task_ex delays below 0.1 seconds to 0.1.'
+          : '    // AMX Mod X clamps set_task_ex delays below 0.1 seconds (including 0.0) to 0.1.');
       }
       // Schedule in timeline order; entries retain source order when delays tie.
       const schedule = entries.map(({ delay }, index) => ({ delay, index })).sort((a, b) => a.delay - b.delay);
       for (const { delay, index } of schedule) {
         const name = `HudLayer${index + 1}`;
-        if (!delay) send.push(`    ${name}(${sendAll ? '' : 'id'});`);
+        if (legacy && !delay) send.push(`    ${name}(${sendAll ? '' : 'id'});`);
         else if (entries[index].motion !== 'none') {
           const taskId = `${8600 + index * 33}${sendAll ? '' : ' + id'}`;
           send.push(`    remove_task(${taskId});`,
@@ -387,12 +399,12 @@ export function generatePawn(messages, { full = false, broadcast = false, select
         } else send.push(`    set_task_ex(${float(delay)}, "${name}"${sendAll ? '' : ', 0, player, sizeof player'});`);
       }
       const helpers = entries.map((layer, index) => {
-        const { delay } = layer;
+        const scheduled = !legacy || layer.delay > 0;
         const name = `HudLayer${index + 1}`;
-        const format = delay
+        const format = scheduled
           ? `public ${name}(${sendAll ? '' : 'const player[]'})`
           : `stock ${name}(${sendAll ? '' : 'id'})`;
-        const resolve = delay && !sendAll
+        const resolve = scheduled && !sendAll
           ? '    new id = find_player_ex(FindPlayer_MatchUserId, player[0]);\n    if (!id || !is_user_connected(id))\n    {\n        return;\n    }\n\n'
           : '';
         if (layer.motion === 'none') {
