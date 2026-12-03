@@ -1,0 +1,99 @@
+---
+import catalogs from 'virtual:game-message-catalogs';
+
+const reviewed = new Set(['DeathMsg', 'ResetHUD', 'TeamInfo']);
+const sizeLabel = (record) => record.bytes === -1 ? 'Variable' : record.expression;
+const shape = (send) => send.fields.map(field => field.type + (field.conditional ? '?' : '')).join(', ');
+const label = (send) => send.fields.length ? shape(send)
+  : send.complex ? 'No direct writes found' : 'No payload writes';
+const variants = (sends) => Object.values(Object.groupBy(sends,
+  send => JSON.stringify([send.destination, send.complex, shape(send)])));
+---
+
+<nav aria-label="Game builds">
+  <ul>
+    {catalogs.map(game => <li><a href={'#' + game.sdk}>{game.name}</a> ({game.messages.length} messages)</li>)}
+  </ul>
+</nav>
+{catalogs.map(game => (
+  <section id={game.sdk} aria-label={game.name}>
+    <h2>{game.name}</h2>
+    <p>
+      Snapshot {game.version}, <a href={game.repository + '/tree/' + game.revision}><code>{game.revision.slice(0, 12)}</code></a>.
+      {' '}For newer builds, check the <a href={game.repository + '/releases'}>upstream releases</a>
+      {' '}or browse the <a href={game.repository}>source repository</a>.
+    </p>
+    <table class="game-message-table">
+      <thead><tr><th scope="col">Message</th><th scope="col">Registered size (bytes)</th><th scope="col">Candidate sends</th></tr></thead>
+      <tbody>
+        {game.messages.map(message => (
+          <tr id={game.sdk + '-' + message.name.toLowerCase()}>
+            <th scope="row">
+              <a href={'#' + game.sdk + '-' + message.name.toLowerCase()}><code>{message.name}</code></a>
+              {game.sdk === 'regamedll' && reviewed.has(message.name) && (
+                <small><a href={'../#' + message.name.toLowerCase()}>Reviewed notes</a></small>
+              )}
+            </th>
+            <td>
+              {message.registrations.map(registration => (
+                <a class="source" href={registration.url} title={registration.path + ':' + registration.line}>
+                  <code>{sizeLabel(registration)}</code>
+                </a>
+              ))}
+            </td>
+            <td>
+              {message.sends.length ? (
+                <details>
+                  <summary>{variants(message.sends).length} candidate pattern{variants(message.sends).length === 1 ? '' : 's'}</summary>
+                  <ul>
+                    {variants(message.sends).map(([send, ...others]) => (
+                      <li>
+                        <code>{send.destination}</code>: {label(send)}{send.complex ? ' (requires review)' : ''}
+                        <div class="sources">
+                          {[send, ...others].map(site => (
+                            <a class="source" href={site.url}>{site.path.split('/').at(-1)}:{site.line}</a>
+                          ))}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : 'No direct send matched'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {game.diagnostics.length > 0 && (
+      <details>
+        <summary>Extraction diagnostics ({game.diagnostics.length})</summary>
+        <ul>{game.diagnostics.map(item => (
+          <li><a href={item.url}>{item.path}:{item.line}</a>: {item.reason}</li>
+        ))}</ul>
+      </details>
+    )}
+  </section>
+))}
+
+<style>
+  .game-message-table {
+    inline-size: 100%;
+  }
+  th[scope="row"] {
+    text-align: start;
+  }
+  small {
+    display: block;
+    font-weight: normal;
+  }
+  .source {
+    display: inline-block;
+    margin-inline-end: 0.5rem;
+  }
+  .sources {
+    font-size: var(--sl-text-xs);
+  }
+  .game-message-table tr:target {
+    background: var(--sl-color-accent-low);
+  }
+</style>
