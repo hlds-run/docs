@@ -1,4 +1,5 @@
 const encoder = new TextEncoder();
+export const gridSteps = [.01, .025, .05, .1];
 export const resolutions = {
   '1024': { width: 1024, height: 768, stretched: true },
   '1920': { width: 1920, height: 1080, stretched: false },
@@ -54,6 +55,72 @@ export function normalizeMessage(input, id) {
   };
 }
 
+const decoder = new TextDecoder('utf-8', { fatal: true });
+export const maxHudLayers = 24;
+export const maxHudShareLength = 8000;
+const sharePrefix = '#hud-v1=';
+const shareEnvelope = /^#hud-v[^=]*=/;
+const shareAlphabet = /^[A-Za-z0-9_-]+$/;
+
+export function defaultHudDraft() {
+  return {
+    messages: [newMessage('hud', 1)], selectedIndex: 0,
+    resolution: '1024', zoom: 1, showGrid: false, gridStep: .01, stretch: false, fullPlugin: false, broadcast: false, scope: 'all',
+  };
+}
+
+export function normalizeHudDraft(input) {
+  const draft = defaultHudDraft();
+  if (!Array.isArray(input?.messages)) return draft;
+  const messages = input.messages.slice(0, maxHudLayers).map((item, index) => normalizeMessage(item, index + 1));
+  const selectedIndex = Number.isInteger(input.selectedIndex) && input.selectedIndex >= 0 && input.selectedIndex < messages.length
+    ? input.selectedIndex : messages.length ? 0 : -1;
+  return {
+    messages, selectedIndex,
+    resolution: typeof input.resolution === 'string' && Object.hasOwn(resolutions, input.resolution) ? input.resolution : draft.resolution,
+    zoom: [1, 1.5, 2].includes(input.zoom) ? input.zoom : draft.zoom,
+    showGrid: input.showGrid === true,
+    gridStep: gridSteps.includes(input.gridStep) ? input.gridStep : draft.gridStep,
+    stretch: input.stretch === true,
+    fullPlugin: input.fullPlugin === true,
+    broadcast: input.broadcast === true,
+    scope: input.scope === 'selected' ? 'selected' : 'all',
+  };
+}
+
+export function createHudShareFragment(input) {
+  const { messages, ...settings } = normalizeHudDraft(input);
+  const layers = messages.map(({ id, type, ...fields }) => {
+    const defaults = newMessage(type, id);
+    return { type, ...Object.fromEntries(Object.entries(fields).filter(([key, value]) => defaults[key] !== value)) };
+  });
+  const bytes = encoder.encode(JSON.stringify({ ...settings, messages: layers }));
+  if (bytes.length > Math.floor(maxHudShareLength * 3 / 4)) throw new RangeError('HUD share link is too long');
+  const base64 = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  const fragment = sharePrefix + base64;
+  if (fragment.length > maxHudShareLength) throw new RangeError('HUD share link is too long');
+  return fragment;
+}
+
+// Distinguish ordinary in-page anchors from recognizable but invalid share links.
+export function readHudShareFragment(fragment) {
+  if (!shareEnvelope.test(fragment)) return { kind: 'none' };
+  const invalid = { kind: 'invalid' };
+  if (!fragment.startsWith(sharePrefix) || fragment.length > maxHudShareLength) return invalid;
+  const payload = fragment.slice(sharePrefix.length);
+  if (!shareAlphabet.test(payload)) return invalid;
+  try {
+    const bytes = Uint8Array.from(atob(payload.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
+    const input = JSON.parse(decoder.decode(bytes));
+    if (!Array.isArray(input?.messages) || input.messages.length > maxHudLayers
+      || input.messages.some(item => !item || !['hud', 'dhud'].includes(item.type)
+        || (item.text !== undefined && (typeof item.text !== 'string' || item.text.length > 1200)))) return invalid;
+    return { kind: 'share', draft: normalizeHudDraft(input) };
+  } catch {
+    return invalid;
+  }
+}
+
 const float = value => Number(value.toFixed(3)).toString().replace(/^(-?\d+)$/, '$1.0');
 const rgb = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
 
@@ -72,7 +139,7 @@ export function generatePawn(messages, { full = false, broadcast = false, select
       float(fx), float(hold), float(fadeIn), float(fadeOut)];
     if (type === 'hud') {
       args.push(channel);
-      if (effect === 2 && effectColor.toLowerCase() !== '#ffffff') args.push(0, '{' + [...rgb(effectColor), 0].join(', ') + '}');
+      if (effect === 1 || effect === 2) args.push(0, '{' + [...rgb(effectColor), 0].join(', ') + '}');
     }
     return `set_${type}message(${args.join(', ')});\nshow_${type}message(${target}, "%s", "${pawnText(text, type)}");`;
   }).join('\n\n');
@@ -97,20 +164,63 @@ ${body.split('\n').map(line => line && '    ' + line).join('\n')}
 `;
 }
 
+export function snapPosition(value, step = 0) {
+  const coordinate = bounded(value, 0, 1);
+  const snapped = gridSteps.includes(step) ? Math.round((coordinate + 1e-10) / step) * step : coordinate;
+  return Math.round(bounded(snapped, 0, 1) * 1000) / 1000;
+}
+
+export function previewDuration(message) {
+  const steps = message.effect === 2 ? Array.from(limitText(message.text, message.type)).length : 1;
+  return message.fadeIn * steps + message.hold + message.fadeOut;
+}
+
 export function previewFrame(message, elapsed) {
-  const { type, text, effect, fadeIn, hold, fadeOut, fx } = message;
+  const { type, text, effect, fadeIn, hold, fadeOut } = message;
   const chars = Array.from(limitText(text, type));
-  if (elapsed == null) return { text: chars.join(''), opacity: 1, fxActive: false };
+  if (elapsed == null) return { text: chars.join(''), opacity: 1 };
   const entry = effect === 2 ? fadeIn * chars.length : fadeIn;
   const end = entry + hold + fadeOut;
-  if (elapsed >= end) return { text: chars.join(''), opacity: 0, fxActive: false };
+  if (elapsed >= end) return { text: chars.join(''), opacity: 0 };
   const endFade = fadeOut > 0 ? bounded((end - elapsed) / fadeOut, 0, 1) : 1;
   const startFade = effect !== 2 && fadeIn > 0 ? bounded(elapsed / fadeIn, 0, 1) : 1;
   return {
     text: chars.join(''),
-    visible: effect === 2 && fadeIn > 0 ? Math.min(chars.length, 1 + Math.floor(elapsed / fadeIn)) : undefined,
+    visible: effect === 2 ? Math.min(chars.length, fadeIn > 0 ? Math.floor((elapsed + 1e-9) / fadeIn) : chars.length) : undefined,
     opacity: startFade * endFade,
-    fxActive: elapsed < entry + (effect === 2 ? fx : 0),
     flicker: effect === 1 && Math.floor(elapsed * 12) % 7 === 0,
   };
+}
+
+
+function mix(from, to, ratio) {
+  const values = from.map((value, index) => Math.round(value + (to[index] - value) * ratio));
+  return '#' + values.map(value => value.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Approximates the classic message renderer's two-color typewriter. Hidden
+ * glyphs still participate in text layout so moving baselines don't fake motion.
+ * DHUD has a single color; old and replacement clients differ on UTF-8 timing.
+ */
+export function hudPreviewParts(message, elapsed) {
+  const { text, visible, flicker } = message.frame;
+  const { type, effect, color, effectColor, fadeIn, hold, fx } = message;
+  if (visible === undefined) {
+    return { visible: [{ text, color: type === 'hud' && flicker ? effectColor : color }], hidden: '' };
+  }
+  const glyphs = Array.from(text);
+  const primary = rgb(color);
+  const secondary = rgb(effectColor);
+  const fading = elapsed > fadeIn * glyphs.length + hold;
+  const parts = [];
+  for (let i = 0; i < visible; i++) {
+    const age = Math.max(0, elapsed - fadeIn * (i + 1));
+    const tint = type === 'hud' && effect === 2 && fx > 0 && age < fx && !fading
+      ? mix(secondary, primary, age / fx) : color;
+    const tail = parts.at(-1);
+    if (tail?.color === tint) tail.text += glyphs[i];
+    else parts.push({ text: glyphs[i], color: tint });
+  }
+  return { visible: parts, hidden: glyphs.slice(visible).join('') };
 }
