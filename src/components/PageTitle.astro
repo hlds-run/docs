@@ -2,10 +2,12 @@
 import PageActions from 'starlight-llm-actions/components/PageActions.astro';
 import ViewModesPageTitle from 'starlight-view-modes/overrides/PageTitle.astro';
 
-import { topicsForArticle, topicSlug, topicUrl } from '../lib/article-topics.mjs';
+import { difficultyForArticle, difficultyLevels, topicsForArticle, topicSlug, topicUrl } from '../lib/article-topics.mjs';
 
 const { entry, id } = Astro.locals.starlightRoute;
 const topics = topicsForArticle(id);
+const difficulty = difficultyForArticle(id);
+const difficultyRank = difficulty ? difficultyLevels.indexOf(difficulty) + 1 : 0;
 const showActions = id === entry.id && id !== '404' && entry.data.template !== 'splash';
 ---
 
@@ -18,9 +20,24 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
   </div>
 ) : <ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>}
 
-{topics.length > 0 && (
+{(difficulty || topics.length > 0) && (
   <nav class="article-topics" aria-label="Article topics" data-pagefind-ignore>
     <ul role="list">
+      {difficulty && (
+        <li>
+          <a class="article-difficulty" data-level={topicSlug(difficulty)}
+             href={topicUrl(import.meta.env.BASE_URL, topicSlug(difficulty))}
+             aria-label={`Difficulty: ${difficulty}`}>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+              {[5, 8, 11].map((height, index) => (
+                <rect x={index * 5 + 1} y={14 - height} width="3" height={height} rx="0.5"
+                      opacity={index < difficultyRank ? 1 : 0.25} />
+              ))}
+            </svg>
+            {difficulty}
+          </a>
+        </li>
+      )}
       {topics.map((label) => <li><a href={topicUrl(import.meta.env.BASE_URL, topicSlug(label))}>{label}</a></li>)}
     </ul>
   </nav>
@@ -58,6 +75,59 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
     color: var(--sl-color-text-accent);
   }
 
+
+  .article-topics a.article-difficulty {
+    gap: 0.3rem;
+    color: var(--difficulty-fg);
+    background-color: var(--difficulty-bg);
+    border-color: var(--difficulty-border);
+    font-weight: 600;
+  }
+
+  .article-difficulty svg {
+    flex: none;
+  }
+
+  .article-difficulty[data-level='beginner'] {
+    --difficulty-fg: #b8d1c5;
+    --difficulty-bg: #2a3330;
+    --difficulty-border: #52655c;
+  }
+
+  .article-difficulty[data-level='intermediate'] {
+    --difficulty-fg: #dfceb0;
+    --difficulty-bg: #39332a;
+    --difficulty-border: #665c48;
+  }
+
+  .article-difficulty[data-level='advanced'] {
+    --difficulty-fg: #dfc3ce;
+    --difficulty-bg: #3a2f34;
+    --difficulty-border: #6b535e;
+  }
+
+  :global([data-theme='light']) .article-difficulty[data-level='beginner'] {
+    --difficulty-fg: #365248;
+    --difficulty-bg: #eff4f1;
+    --difficulty-border: #bdcec5;
+  }
+
+  :global([data-theme='light']) .article-difficulty[data-level='intermediate'] {
+    --difficulty-fg: #5d4e39;
+    --difficulty-bg: #f6f2eb;
+    --difficulty-border: #d9cdb9;
+  }
+
+  :global([data-theme='light']) .article-difficulty[data-level='advanced'] {
+    --difficulty-fg: #634752;
+    --difficulty-bg: #f7eff2;
+    --difficulty-border: #dcc6cf;
+  }
+
+  .article-topics a.article-difficulty:is(:hover, :focus-visible) {
+    border-color: currentColor;
+    text-decoration: underline;
+  }
 
   .page-title-row {
     display: grid;
