@@ -11,7 +11,7 @@ sidebar:
     aria-label: "register_plugin (Native)"
     data-symbol-location: "amxmodx.inc:251"
     data-source-file: "plugins/include/amxmodx.inc"
-    data-symbol-summary: "Sets informations about the calling plugin."
+    data-symbol-summary: "Sets the calling plugin's display name, version, author, URL, and description. During loading, AMX Mod X reads optional public strings named `PluginName`, `PluginVersion`, `PluginAuthor`, `PluginURL`, and `PluginDescription` from the compiled plugin. A plugin that uses these fields declares them in its own Pawn code. A later call to `register_plugin` updates the metadata from its arguments. Plugin loader in the pinned source. "
 head:
   - tag: meta
     attrs:
@@ -22,7 +22,10 @@ head:
 
 [API Reference](../../../) / [AMX Mod X](../../) / [amxmodx.inc](../) / register_plugin
 
-Sets informations about the calling plugin.
+Sets the calling plugin's display name, version, author, URL, and description.
+
+During loading, AMX Mod X reads optional public strings named `PluginName`, `PluginVersion`, `PluginAuthor`, `PluginURL`, and `PluginDescription` from the compiled plugin. A plugin that uses these fields declares them in its own Pawn code. A later call to `register_plugin` updates the metadata from its arguments. [Plugin loader in the pinned source](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L163-L187).
+
 
 ## Declaration
 
