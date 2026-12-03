@@ -1,0 +1,57 @@
+/* Controls are out of flow so the readable Shiki block does not shift. */
+.sl-markdown-content .expressive-code .frame > .markdown-code-tools {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(var(--ec-brdWd) + var(--button-spacing, 0.25rem));
+  inset-inline-end: calc(var(--ec-brdWd) + var(--ec-uiPadInl) / 2 + 2.75rem);
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: var(--ec-brdWd) solid var(--sl-color-gray-5);
+  border-radius: 0.2rem;
+  background: var(--ec-codeBg);
+  color: var(--ec-codeFg);
+  cursor: pointer;
+}
+
+.sl-markdown-content .expressive-code .frame > .markdown-code-tools > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.sl-markdown-content .expressive-code .frame > .markdown-code-tools:is(:hover, :focus-visible, [aria-pressed='true']) {
+  color: var(--sl-color-text-accent);
+  border-color: currentColor;
+}
+
+/* Keep the unscrolled first line clear of both desktop actions. */
+.sl-markdown-content .expressive-code .frame:has(> .markdown-code-tools) > pre
+  .ec-line:first-child > .code {
+  padding-inline-end: max(var(--ec-codePadInl), 5.5rem);
+}
+
+@media (max-width: 47.999rem) and (hover: none) {
+  .sl-markdown-content .expressive-code .frame > .markdown-code-tools {
+    inset-block-start: calc(var(--ec-brdWd) + var(--button-spacing, 0.25rem) + 2.875rem);
+    inset-inline-end: 0.125rem;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .sl-markdown-content .expressive-code .frame:has(> .markdown-code-tools) > .markdown-code-editor {
+    max-inline-size: calc(100% - var(--mobile-code-copy-gutter, 3rem));
+  }
+
+  .sl-markdown-content .expressive-code .frame:has(> .markdown-code-tools) > pre
+    .ec-line:first-child > .code {
+    padding-inline-end: var(--ec-codePadInl, 0.75rem);
+  }
+}
+
+@media print {
+  .sl-markdown-content .expressive-code .frame > .markdown-code-tools {
+    display: none;
+  }
+}
