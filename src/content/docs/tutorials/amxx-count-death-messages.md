@@ -84,4 +84,4 @@ The commands display the same fields as in the previous lesson, even though this
 3. Let another in-game death happen. The next line should show **message 2**.
 4. Change map and trigger one more death. Expect **message 1**: the counter lives only in the current plugin instance.
 
-You saw the difference between subscribing and handling each message. Next, [watch a setting change](../amxx-watch-a-setting/). To see when to observe a message and when to intercept it, read [AMX Mod X events and message hooks](../../concepts/amxx-events-and-message-hooks/).
+You saw the difference between subscribing and handling each message. From here on, the AMX Mod X tutorials use public metadata instead of the older macro-and-registration pattern. In the [next lesson](../amxx-watch-a-setting/#check-the-full-metadata), you’ll see the complete form, including `PluginURL` and `PluginDescription`. To see when to observe a message and when to intercept it, read [AMX Mod X events and message hooks](../../concepts/amxx-events-and-message-hooks/).

@@ -10,6 +10,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)
 - [Map startup and config timing](./amxx-map-config-lifecycle/)
+- [Read cvars on demand or bind them](./amxx-cvar-reading-and-binding/)
 - [Resource ownership and lifetime](./amxx-resource-ownership/)
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
