@@ -1,5 +1,6 @@
 // Canonical tags for narrative articles. Blog posts use their own frontmatter
 // tags, which are merged by topic URL instead of being copied here.
+/** @type {Record<string, string[]>} */
 export const articleTopics = {
   'tutorials/amxx-before-your-first-plugin': ['Getting started', 'Tooling', 'Documentation'],
   'tutorials/amxx-command-arguments': ['Pawn', 'Console commands'],
@@ -69,8 +70,12 @@ export function topicUrl(base, topic = '') {
   return `${base.replace(/\/$/, '')}/topics/${topic ? encodeURIComponent(topic) + '/' : ''}`;
 }
 
-/** @param {{ id: string, data: { tags?: string[] } }[]} entries */
+/**
+ * @template {{ id: string, data: { tags?: string[] } }} Entry
+ * @param {Entry[]} entries
+ */
 export function collectTopics(entries) {
+  /** @type {Map<string, { slug: string, label: string, entries: Set<Entry> }>} */
   const topics = new Map();
   for (const entry of entries) {
     const labels = entry.id.startsWith('blog/') ? entry.data.tags ?? [] : topicsForArticle(entry.id);
