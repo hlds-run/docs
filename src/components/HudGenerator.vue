@@ -14,7 +14,8 @@ const presets = [
   { label: 'Typewriter notice', type: 'hud', text: 'Match starting soon…', x: .04, y: .67, color: '#e1ffbf', effect: 2, hold: 2.5, fadeIn: .036, fx: .15 },
 ];
 const presetChoice = ref(-1);
-const overlapPairs = ref([]);
+const spatialPairs = ref([]);
+const checks = ref(null);
 const props = defineProps({ backdrop: { type: String, required: true } });
 const storageKey = 'hlds-run:hud-generator:v1';
 let nextId = 2;
@@ -114,6 +115,31 @@ const code = computed(() => generatePawn(messages.value, {
   full: fullPlugin.value, broadcast: broadcast.value, trigger: trigger.value, interval: interval.value,
   selectedId: scope.value === 'selected' ? selected.value ?? -1 : undefined,
 }));
+const overlapPairs = computed(() => {
+  const layers = new Map(normalizedLayers.value.map((item, index) => [item.id, {
+    index, start: item.effect === 2 ? item.fadeIn : 0, end: previewDuration(item),
+  }]));
+  return spatialPairs.value.flatMap(([id, otherId]) => {
+    const a = layers.get(id), b = layers.get(otherId);
+    if (!a || !b || Math.max(a.start, b.start) >= Math.min(a.end, b.end)) return [];
+    return [{ id, otherId, first: a.index + 1, second: b.index + 1 }];
+  });
+});
+const overlapLabels = computed(() => {
+  const numbers = {};
+  for (const { id, otherId, first, second } of overlapPairs.value) {
+    (numbers[id] ??= []).push(second);
+    (numbers[otherId] ??= []).push(first);
+  }
+  return Object.fromEntries(Object.entries(numbers)
+    .map(([id, others]) => [id, 'May overlap with ' + (others.length === 1 ? 'message ' : 'messages ') + others.sort((a, b) => a - b).join(', ')]));
+});
+function openChecks() {
+  if (!checks.value) return;
+  checks.value.open = true;
+  jumpTo(checks.value);
+  checks.value.querySelector('summary')?.focus({ preventScroll: true });
+}
 const diagnostics = computed(() => {
   const present = normalizedLayers.value.map((item, index) => ({ item, index })).filter(({ item }) => item.text.trim());
   const issues = [];
@@ -133,7 +159,8 @@ const diagnostics = computed(() => {
   const classic = present.filter(({ item }) => item.type === 'hud').length;
   if (classic > 4) issues.push('Only four classic HUD channels can be visible together.');
   if (present.length - classic > 8) issues.push('The game only stacks eight DHUD messages at a time.');
-  return [...issues, ...overlapPairs.value];
+  return [...issues, ...overlapPairs.value.map(({ first, second }) =>
+    `Messages ${first} and ${second} may overlap in this preview.`)];
 });
 
 function measureOverlaps() {
@@ -142,25 +169,22 @@ function measureOverlaps() {
   const items = [...preview.value.querySelectorAll('.hud-marker')].map((marker, index) => {
     const item = normalizedLayers.value[index], box = marker.querySelector('.hud-marker-text');
     if (!box || !item?.text.trim()) return null;
-    const end = previewDuration(item);
-    const start = item.effect === 2 ? Math.max(0, end - item.hold - item.fadeOut) : 0;
     const range = document.createRange();
     range.selectNodeContents(box);
     const lines = [...range.getClientRects()];
-    return { index, start, end, lines };
+    return { id: item.id, lines };
   }).filter(Boolean);
   const hits = [];
   for (let i = 0; i < items.length; i++) {
     for (const b of items.slice(i + 1)) {
       const a = items[i];
-      if (Math.max(a.start, b.start) >= Math.min(a.end, b.end)) continue;
       if (a.lines.some(r => b.lines.some(s => Math.min(r.right, s.right, stage.right) - Math.max(r.left, s.left, stage.left) > 1
         && Math.min(r.bottom, s.bottom, stage.bottom) - Math.max(r.top, s.top, stage.top) > 1))) {
-        hits.push(`Messages ${a.index + 1} and ${b.index + 1} may overlap in this preview.`);
+        hits.push([a.id, b.id]);
       }
     }
   }
-  overlapPairs.value = hits;
+  spatialPairs.value = hits;
 }
 
 function snapshot() {
@@ -435,13 +459,6 @@ function applyConfirmation() {
   }
   if (confirmDialog.value?.open) confirmDialog.value.close(); else finishConfirmation();
 }
-function moveLayer(delta) {
-  const index = messages.value.findIndex(item => item.id === selected.value);
-  const target = index + delta;
-  if (index < 0 || target < 0 || target >= messages.value.length) return;
-  const [item] = messages.value.splice(index, 1);
-  messages.value.splice(target, 0, item);
-}
 function stop() {
   cancelAnimationFrame(request);
   elapsed.value = null;
@@ -452,13 +469,23 @@ function scrubTimeline(value) {
   playing.value = false;
   elapsed.value = Math.max(0, value);
 }
-function changeTimeline(key, value) {
-  if (!current.value) return;
+function changeTimeline(id, key, value) {
+  const layer = messages.value.find(item => item.id === id);
+  if (!layer) return;
+  selected.value = id;
   cancelAnimationFrame(request);
   playing.value = false;
   editingTimeline = true;
-  current.value[key] = value;
+  layer[key] = value;
   editingTimeline = false;
+}
+function commitAlpha(event, key) {
+  const field = event.currentTarget;
+  const layer = current.value;
+  if (!layer) return;
+  const value = Math.round(bounded(field.valueAsNumber, 0, 255, layer[key]));
+  layer[key] = value;
+  field.value = String(value);
 }
 function play() {
   if (playing.value) {
@@ -752,38 +779,11 @@ function download() {
           <label v-if="screen.stretched" class="hud-check"><input v-model="stretch" type="checkbox" /> Stretch 4:3 to 16:9</label>
           <span v-if="stretched" class="hud-aspect-info">Source 4:3 → display 16:9</span>
         </div>
-        <div v-show="!previewOnly" class="hud-layer-strip">
-          <div class="hud-layer-header">
-            <h3>Messages <span class="hud-count">{{ messages.length }}</span></h3>
-            <div class="hud-buttons">
-              <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('hud')">+ HUD</button>
-              <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('dhud')">+ DHUD</button>
-              <button type="button" class="hud-reset" :disabled="!visible" @click="requestConfirmation({kind:'reset'}, $event)">Reset</button>
-            </div>
-          </div>
-          <div class="hud-presets">
-            <label>Quick preset
-              <select v-model.number="presetChoice" :disabled="!visible || messages.length >= maxHudLayers">
-                <option :value="-1">Choose a preset</option>
-                <option v-for="(preset, index) in presets" :key="preset.label" :value="index">{{ preset.label }} · {{ preset.type.toUpperCase() }}</option>
-              </select>
-            </label>
-            <button type="button" :disabled="!visible || presetChoice < 0 || messages.length >= maxHudLayers" @click="addPreset">Add preset</button>
-          </div>
-          <ol v-if="messages.length" class="hud-layers" aria-label="Message layers">
-            <li v-for="(item, index) in messages" :key="item.id">
-              <button type="button" class="hud-layer-select" :aria-pressed="item.id === selected" @click="selected = item.id">
-                <span class="hud-dot" :style="{background: item.color}" aria-hidden="true"></span>
-                <strong>{{ item.type.toUpperCase() }}</strong>
-                <span class="hud-name">{{ item.text.replace(/\s+/g,' ').trim() || 'Untitled ' + (index + 1) }}</span>
-              </button>
-              <button type="button" class="hud-layer-delete" :aria-label="`Remove message ${index + 1}`" title="Remove message"
-                @click="requestConfirmation({kind:'delete', id:item.id, index:index + 1}, $event)">
-                <span aria-hidden="true">×</span>
-              </button>
-            </li>
-          </ol>
-          <p v-else class="hud-empty">Add a HUD or DHUD message to start.</p>
+        <div v-if="!previewOnly && overlapPairs.length" class="hud-overlap-banner">
+          <span role="status"><span aria-hidden="true">⚠</span>
+            {{ overlapPairs.length }} possible {{ overlapPairs.length === 1 ? 'overlap' : 'overlaps' }} in preview
+          </span>
+          <button type="button" @click="openChecks">See affected messages</button>
         </div>
         <div class="hud-scroll" tabindex="0" aria-label="Scrollable preview">
           <div ref="preview" class="hud-screen" :class="{ 'has-grid': gridActive, 'is-wide-stretch': stretched }" :style="{ ...stageFont }">
@@ -794,12 +794,12 @@ function download() {
             </template>
             <button v-for="(item, index) in previewLayers" v-show="item.frame.text.trim() && (item.frame.opacity > 0 || elapsed === null)"
               :key="item.id" type="button" class="hud-marker"
-              :class="[item.type, { 'is-selected': canPosition && item.id === selected && elapsed === null, 'is-stretched': stretched || previewOnly }]"
-              :aria-label="`Move ${item.type.toUpperCase()} message ${index + 1}`" :tabindex="canPosition ? undefined : -1" :style="styleOf(item)"
+              :class="[item.type, { 'is-selected': canPosition && item.id === selected && elapsed === null, 'is-stretched': stretched || previewOnly, 'has-overlap': !previewOnly && !!overlapLabels[item.id] }]"
+              :aria-label="'Move ' + item.type.toUpperCase() + ' message ' + (index + 1) + (!previewOnly && overlapLabels[item.id] ? '. ' + overlapLabels[item.id] : '')" :tabindex="canPosition ? undefined : -1" :style="styleOf(item)"
               @focus="selected = item.id" @click="selected = item.id" @keydown="nudge($event, item.id)"
               @pointerdown="startDrag($event, item)" @pointermove="dragMove"
               @pointerup="drag = null" @pointercancel="drag = null" @lostpointercapture="drag = null"
-            ><span class="hud-marker-text"><span v-for="(part, partIndex) in item.parts.visible" :key="partIndex" :style="{ color: part.color }">{{ part.text }}</span><span class="hud-not-yet">{{ item.parts.hidden }}</span></span></button>
+            ><span class="hud-marker-text"><span v-for="(part, partIndex) in item.parts.visible" :key="partIndex" :style="{ color: part.color }">{{ part.text }}</span><span class="hud-not-yet">{{ item.parts.hidden }}</span></span><span v-if="!previewOnly && overlapLabels[item.id]" class="hud-marker-warning" aria-hidden="true">⚠</span></button>
           </div>
         </div>
         <div v-if="current" v-show="!previewOnly" class="hud-position-bar" role="group" aria-label="Message position">
@@ -810,7 +810,31 @@ function download() {
           <label class="hud-check"><input v-model="current.centerY" type="checkbox" /> Center Y</label>
         </div>
         <HudTimeline v-show="!previewOnly" :playhead="elapsed ?? 0" :project-duration="projectDuration"
-          :phases="current" @seek="scrubTimeline" @change-phase="changeTimeline">
+          :layers="normalizedLayers" :selected-id="selected" :overlap-labels="overlapLabels"
+          :can-duplicate="messages.length < maxHudLayers"
+          @seek="scrubTimeline" @select-layer="selected = $event" @change-phase="changeTimeline"
+          @duplicate-layer="add($event.type, $event)" @remove-layer="requestConfirmation({kind:'delete', id:$event.id, index:$event.index}, $event.event)">
+          <template #layers>
+            <div class="hud-layer-strip">
+              <div class="hud-layer-header">
+                <span>{{ messages.length }} {{ messages.length === 1 ? 'message' : 'messages' }}</span>
+                <div class="hud-buttons">
+                  <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('hud')">+ HUD</button>
+                  <button type="button" class="hud-add" :disabled="!visible || messages.length >= maxHudLayers" @click="add('dhud')">+ DHUD</button>
+                  <button type="button" class="hud-reset" :disabled="!visible" @click="requestConfirmation({kind:'reset'}, $event)">Reset</button>
+                </div>
+              </div>
+              <div class="hud-presets">
+                <label>Quick preset
+                  <select v-model.number="presetChoice" :disabled="!visible || messages.length >= maxHudLayers">
+                    <option :value="-1">Choose a preset</option>
+                    <option v-for="(preset, index) in presets" :key="preset.label" :value="index">{{ preset.label }} · {{ preset.type.toUpperCase() }}</option>
+                  </select>
+                </label>
+                <button type="button" :disabled="!visible || presetChoice < 0 || messages.length >= maxHudLayers" @click="addPreset">Add preset</button>
+              </div>
+            </div>
+          </template>
           <div class="hud-timeline-transport" role="group" aria-label="Timeline playback">
             <button type="button" class="hud-primary hud-icon-button" :aria-label="playing ? 'Pause effects' : 'Play effects'" :title="playing ? 'Pause effects' : 'Play effects'" :disabled="!visible || !projectDuration" @click="play">
               <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
@@ -853,20 +877,15 @@ function download() {
             <details v-if="current.type === 'hud'" class="hud-advanced">
               <summary>Advanced HUD color</summary>
               <div class="hud-form-grid">
-                <label>Primary alpha byte <input v-model.number="current.alpha1" type="number" inputmode="numeric" min="0" max="255" step="1" /></label>
-                <label>Secondary alpha byte <input v-model.number="current.alpha2" type="number" inputmode="numeric" min="0" max="255" step="1" /></label>
+                <label>Primary alpha byte <input :value="current.alpha1" type="number" inputmode="numeric" min="0" max="255" step="1" @change="commitAlpha($event, 'alpha1')" /></label>
+                <label>Secondary alpha byte <input :value="current.alpha2" type="number" inputmode="numeric" min="0" max="255" step="1" @change="commitAlpha($event, 'alpha2')" /></label>
               </div>
-              <p>These are raw AMX Mod X values. The reference renderer does not use them for opacity, so they are sent in Pawn but not simulated here.</p>
+              <p>Both fields accept whole numbers from 0 to 255. These are raw AMX Mod X values. The reference renderer does not use them for opacity, so they are sent in Pawn but not simulated here.</p>
             </details>
-            <div class="hud-buttons hud-layer-actions">
-              <button type="button" :disabled="messages.length >= maxHudLayers" @click="add(current.type, current)">Duplicate</button>
-              <button type="button" aria-label="Move layer earlier" :disabled="messages[0]?.id === selected" @click="moveLayer(-1)">↑</button>
-              <button type="button" aria-label="Move layer later" :disabled="messages.at(-1)?.id === selected" @click="moveLayer(1)">↓</button>
-            </div>
           </div>
           <p class="hud-layer-limit">In game: four HUD channels or eight stacked DHUD messages. You can arrange more layers here.</p>
         </details>
-        <details v-show="!previewOnly" class="hud-diagnostics" :open="diagnostics.length ? true : undefined">
+        <details v-show="!previewOnly" ref="checks" class="hud-diagnostics">
           <summary>Project checks <span class="hud-count">{{ diagnostics.length }}</span></summary>
           <ul v-if="diagnostics.length"><li v-for="issue in diagnostics" :key="issue">{{ issue }}</li></ul>
           <p v-else>No channel, text or preview overlap warnings.</p>
@@ -969,6 +988,10 @@ function download() {
 .hud-format-help p,.hud-format-help ul { margin:.4rem 0 0; }
 .hud-presets { display:flex; flex-wrap:wrap; align-items:end; gap:.45rem; }
 .hud-presets label { min-width:0; }
+.hud-overlap-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem .6rem;
+  padding:.4rem .8rem; font-size:.8rem; border-block-start:1px solid var(--border);
+  color:light-dark(#8f3e00,#ffbc88); background:light-dark(#fff4e8,#3c281c); }
+.hud-tool .hud-overlap-banner button { font-size:.75rem; min-block-size:1.75rem; }
 .hud-diagnostics { padding:.55rem .8rem; border-block-start:1px solid var(--border); font-size:.8rem; }
 .hud-diagnostics summary { cursor:pointer; }
 .hud-diagnostics p,.hud-diagnostics ul { margin:.35rem 0 0; }
@@ -1034,19 +1057,19 @@ function download() {
 .hud-marker.is-selected .hud-marker-text {
   outline: 1px solid #ffdf8199; outline-offset: 3px; border-radius: 2px; background: #16130e49;
 }
+.hud-marker.has-overlap .hud-marker-text { outline:2px solid #ff9a49; outline-offset:3px; border-radius:2px; }
+.hud-marker-warning { position:absolute; inset-block-start:0; inset-inline-end:0; transform:translate(25%,-55%);
+  color:#ffb476; background:#271a11; border-radius:.2rem; padding:.04rem .2rem; font:700 .8rem/1.1 system-ui; text-shadow:none; pointer-events:none; }
 .hud-marker.is-stretched .hud-marker-text { transform: scaleX(var(--glyph-stretch, 1)); }
 .hud-marker:active { cursor: grabbing; }
 .hud-not-yet { visibility: hidden; }
 .hud-preview-foot { display: grid; gap: .55rem; padding: .66rem 1rem; }
-.hud-preview-foot p, .hud-export-help, .hud-bytes, .hud-empty, .hud-channel-note { margin: 0; color: var(--sl-color-gray-2); font-size: .79rem; }
+.hud-preview-foot p, .hud-export-help, .hud-bytes, .hud-channel-note { margin: 0; color: var(--sl-color-gray-2); font-size: .79rem; }
 .hud-tool label.hud-file { display: inline-flex; position: relative; align-items: center; }
 .hud-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .hud-file:focus-within { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
-.hud-layer-strip { padding:.45rem 1rem; display:grid; gap:.3rem; }
-.hud-layer-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; }
-.hud-layer-header h3 { margin:0; font-size:.93rem; color:var(--editor-ink); }
-.hud-layers { margin:0; list-style:none; display:flex; gap:.3rem; overflow-x:auto; padding:.15rem .1rem .25rem; }
-.hud-layers li { display:flex; flex:0 0 auto; max-width:min(19rem,85%); }
+.hud-layer-strip { padding:.15rem 0; display:grid; gap:.3rem; }
+.hud-layer-header { font-size:.8rem; color:var(--sl-color-gray-2); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; }
 .hud-position-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem .7rem; border-block-start:1px solid var(--border); padding:.48rem 1rem; }
 .hud-position-bar strong { font-size:.82rem; }
 .hud-position-bar label:not(.hud-check) { display:flex; align-items:center; gap:.3rem; }
@@ -1054,20 +1077,13 @@ function download() {
 .hud-message-settings { border-block:1px solid var(--border); padding:.45rem 1rem; }
 .hud-message-settings summary { cursor:pointer; font-weight:650; color:var(--editor-ink); font-size:.9rem; }
 .hud-message-settings .hud-form { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); padding:.55rem 0; align-items:start; gap:.45rem 1rem; }
-.hud-message-settings .hud-layer-actions, .hud-advanced { grid-column:1 / -1; }
+.hud-advanced { grid-column:1 / -1; }
 .hud-advanced { min-width:0; border-top:1px solid var(--border); padding-top:.35rem; }
 .hud-advanced summary { font-size:.8rem; }
 .hud-advanced .hud-form-grid { max-width:32rem; margin-block:.45rem; }
 .hud-advanced p { margin:0; color:var(--sl-color-gray-2); font-size:.76rem; }
 .hud-message-settings .hud-layer-limit,.hud-message-settings .hud-callout { margin-inline:0; }
 @media(max-width:38rem) { .hud-message-settings .hud-form { grid-template-columns:minmax(0,1fr); } }
- .hud-layers button.hud-layer-select { display:flex; align-items:center; text-align:left; gap:.43rem; min-width:0; border-top-right-radius:0; border-bottom-right-radius:0; }
-.hud-layers button.hud-layer-delete { display:grid; place-items:center; flex:none; margin-inline-start:-1px; border-top-left-radius:0; border-bottom-left-radius:0; padding-inline:.55rem; }
-.hud-layers button.hud-layer-delete span { font-size:1.04rem; line-height:1; }
-.hud-tool button.hud-layer-delete:hover { color:light-dark(#912d35,#ffbec2); background:light-dark(#fff0ef,#41272b); }
-.hud-layers button[aria-pressed="true"] { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
-.hud-dot { width: .63rem; height: .63rem; border-radius: 50%; flex: none; }
-.hud-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sl-color-gray-2); }
 .hud-form { padding: .7rem 1rem; display: grid; gap: .48rem; }
 .hud-form textarea { width: 100%; resize: vertical; }
 .hud-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .48rem .7rem; }
@@ -1080,12 +1096,10 @@ function download() {
   background-size:.24rem .24rem; background-repeat:no-repeat;
 }
 @media (forced-colors: active) { .hud-tool select.hud-compact-select { appearance:auto; background-image:none; } }
-.hud-layer-actions { margin-block-start: .2rem; }
 .hud-tool button.hud-add { background: light-dark(#eaf6ed,#183929); color: light-dark(#205635,#bff0ce); border-color: light-dark(#79aa87,#4c8662); }
 .hud-tool button.hud-confirm-action { background: light-dark(#fff0ef,#41272b); color: light-dark(#912d35,#ffbec2); border-color: light-dark(#cf8a90,#a25b63); }
 .hud-layer-limit { margin: .15rem 1rem .7rem; color: var(--sl-color-gray-3); font-size: .75rem; }
 .hud-callout { color: var(--sl-color-text); background: var(--sl-color-orange-low); border-inline-start: 2px solid var(--sl-color-orange); padding: .45rem .7rem; margin: .25rem 1rem 1rem; font-size: .78rem; }
-.hud-empty { padding: .65rem 1rem 1rem; }
 .hud-bytes.hud-warning { color: var(--sl-color-orange-high); }
 .hud-export-help { margin: .65rem 1rem; }
 .hud-tool .hud-code { display: block; margin: 0 1rem 1rem; width: calc(100% - 2rem); padding: .75rem; resize: vertical; white-space: pre; overflow-wrap: normal; font: .85rem/1.5 var(--sl-font-mono); }
@@ -1100,7 +1114,7 @@ function download() {
   .hud-preview-jump { display: inline-flex; }
 }
 @media(max-width: 31rem) {
-  .hud-panel-head, .hud-toolbar, .hud-form, .hud-layers, .hud-preview-foot { padding-inline: .65rem; }
+  .hud-panel-head, .hud-toolbar, .hud-form, .hud-preview-foot { padding-inline: .65rem; }
   .hud-tool :is(button:not(.hud-marker,.hud-time-key), .hud-file, select, input:not([type="checkbox"],[type="range"])) { min-block-size: 2.6rem; }
   .hud-marker.is-selected { padding-block: 7px; }
 }
