@@ -5,57 +5,80 @@ import { getDocsSection } from './lib/docs-sections.mjs';
 type SidebarEntry = StarlightRouteData['sidebar'][number];
 type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 
-const articleGroups: Record<string, Record<string, string[]>> = {
+const articleGroups: Record<string, Record<string, [slug: string, label: string][]>> = {
   tutorials: {
-    'AMX Mod X: first plugin': [
-      'amxx-before-your-first-plugin', 'amxx-first-plugin',
+    'First AMX Mod X plugin': [
+      ['amxx-before-your-first-plugin', 'Get ready'],
+      ['amxx-first-plugin', 'Build your first plugin'],
     ],
-    'AMX Mod X: practice': [
-      'amxx-command-arguments', 'amxx-vscode-workflow',
-      'amxx-count-death-messages', 'amxx-watch-a-setting',
+    'AMX Mod X practice': [
+      ['amxx-command-arguments', 'Handle command arguments'],
+      ['amxx-vscode-workflow', 'Build in VS Code'],
+      ['amxx-count-death-messages', 'Count game events'],
+      ['amxx-watch-a-setting', 'Watch a ConVar'],
     ],
-    'Metamod: C++': [
-      'metamod-cpp-setup', 'metamod-first-plugin',
+    'Metamod C++': [
+      ['metamod-cpp-setup', 'Set up the lab'],
+      ['metamod-first-plugin', 'Build a Metamod plugin'],
     ],
   },
   guides: {
-    'Players and entities': [
-      'amxx-player-session-state', 'amxx-find-entity-under-crosshair',
+    'Players & entities': [
+      ['amxx-player-session-state', 'Track a player session'],
+      ['amxx-find-entity-under-crosshair', 'Find the aimed entity'],
     ],
-    'HTTP requests': [
-      'amxx-check-http-response', 'amxx-easy-http-post-to-player',
+    HTTP: [
+      ['amxx-check-http-response', 'Check an HTTP response'],
+      ['amxx-easy-http-post-to-player', 'POST and handle the reply'],
     ],
-    'Settings and permissions': [
-      'amxx-read-cvars-after-configs', 'amxx-restrict-admin-commands',
+    'Settings & access': [
+      ['amxx-read-cvars-after-configs', 'Read ConVars after config'],
+      ['amxx-restrict-admin-commands', 'Restrict admin commands'],
     ],
     'Resource cleanup': [
-      'amxx-close-file-handles', 'amxx-menu-handle-lifetime', 'amxx-module-resource-cleanup',
+      ['amxx-close-file-handles', 'Close file handles'],
+      ['amxx-menu-handle-lifetime', 'Destroy menu handles'],
+      ['amxx-module-resource-cleanup', 'Release module resources'],
     ],
-    'Editors, builds and debugging': [
-      'amxx-vscode-extensions', 'amxx-mrcatoff-extension', 'amxxpack-guide',
-      'amxx-spider-online-compiler', 'amxx-debugger-guide',
+    'Editors & debugging': [
+      ['amxx-vscode-extensions', 'Choose a VS Code extension'],
+      ['amxx-mrcatoff-extension', 'Set up MrCatOff’s extension'],
+      ['amxxpack-guide', 'Build with amxxpack'],
+      ['amxx-spider-online-compiler', 'Try Pawn in Spider'],
+      ['amxx-debugger-guide', 'Debug Pawn plugins'],
     ],
-    'Migration and loading': [
-      'amxx-migrate-182-to-110', 'metamod-plugin-wont-load',
+    'Migration & loading': [
+      ['amxx-migrate-182-to-110', 'Migrate from AMXX 1.8.2'],
+      ['metamod-plugin-wont-load', 'Fix Metamod load errors'],
     ],
   },
   concepts: {
     'Start here': [
-      'goldsrc-server-plugin-layers', 'amxx-glossary', 'metamod-sdk-and-module-choices',
+      ['goldsrc-server-plugin-layers', 'GoldSrc server layers'],
+      ['amxx-glossary', 'AMX Mod X glossary'],
+      ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
     ],
-    'Engine calls and hooks': [
-      'goldsrc-call-path-into-pawn', 'amxx-events-and-message-hooks',
+    'Engine & hooks': [
+      ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
+      ['amxx-events-and-message-hooks', 'Events vs. message hooks'],
     ],
-    'Lifecycles and ownership': [
-      'amxx-forward-lifecycle', 'amxx-client-identity',
-      'goldsrc-callbacks-and-deferred-work', 'amxx-resource-ownership',
+    Lifecycles: [
+      ['amxx-forward-lifecycle', 'Plugin & player lifecycle'],
+      ['amxx-client-identity', 'Client identity'],
+      ['goldsrc-callbacks-and-deferred-work', 'Deferred callbacks'],
+      ['amxx-resource-ownership', 'Resource ownership'],
     ],
-    'Configuration and ConVars': [
-      'amxx-cvars-or-config-files', 'amxx-map-config-lifecycle', 'amxx-cvar-reading-and-binding',
+    Configuration: [
+      ['amxx-cvars-or-config-files', 'ConVars vs. config files'],
+      ['amxx-map-config-lifecycle', 'When configs run'],
+      ['amxx-cvar-reading-and-binding', 'Read or bind ConVars'],
     ],
-    'Compilation and tooling': [
-      'amxx-compilation-pipeline', 'amxx-tooling-survey', 'amxx-tooling-history',
-      'amxx-ai-assisted-workflow', 'goldsrc-alternative-plugin-languages',
+    'Compilers & tools': [
+      ['amxx-compilation-pipeline', 'How Pawn compiles'],
+      ['amxx-tooling-survey', 'Compare Pawn tools'],
+      ['amxx-tooling-history', 'History of Pawn tools'],
+      ['amxx-ai-assisted-workflow', 'AI-assisted development'],
+      ['goldsrc-alternative-plugin-languages', 'Other plugin languages'],
     ],
   },
 };
@@ -70,8 +93,9 @@ function groupArticlesFromSection(entries: SidebarEntry[], section: string, base
   const other: SidebarEntry[] = [];
   for (const entry of entries) {
     const href = entry.type === 'link' ? entry.href.replace(/[/]$/, '') : '';
-    if (href === prefix) overview.push(entry);
-    else if (entry.type === 'link' && href.startsWith(prefix + '/')) {
+    if (entry.type === 'link' && href === prefix) {
+      overview.push({ ...entry, attrs: { ...entry.attrs, 'data-article-overview': '' } });
+    } else if (entry.type === 'link' && href.startsWith(prefix + '/')) {
       articles.set(href.slice(prefix.length + 1), entry);
     } else other.push(entry);
   }
@@ -83,10 +107,10 @@ function groupArticlesFromSection(entries: SidebarEntry[], section: string, base
   });
 
   const grouped = Object.entries(groups).flatMap(([label, slugs], index) => {
-    const matches = slugs.flatMap(slug => {
+    const matches = slugs.flatMap(([slug, label]) => {
       const article = articles.get(slug);
       articles.delete(slug);
-      return article ? [article] : [];
+      return article ? [{ ...article, label }] : [];
     });
     return matches.length ? [group(label, matches, index === 0 && overview.some(isCurrent))] : [];
   });
