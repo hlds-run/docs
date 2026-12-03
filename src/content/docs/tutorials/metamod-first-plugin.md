@@ -8,6 +8,8 @@ description: Build the Metamod stub plugin and add an exported initialization fu
 
 Use a test server with Metamod installed. Start from the [stub plugin at the pinned Metamod 1.21.1-am revision](https://github.com/alliedmodders/metamod-hl1/tree/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d/stub_plugin). It includes the engine entry point and plugin lifecycle functions required by the loader. The build uses the [Half-Life SDK 2.3p3 headers](https://github.com/alliedmodders/hlsdk).
 
+[Search for Meta_Query in Metamod](../../search/?q=Meta_Query&scope=sdk%2Fmetamod). Open the [function result](../../reference/metamod/meta_api/Meta_Query/) to see its signature. When learning a new SDK, the **Search in** selector keeps similarly named symbols from other SDKs out of the results.
+
 ## Read the entry points
 
 In the stub's `meta_api.cpp`, [`Meta_Query`](../../reference/metamod/meta_api/Meta_Query/) supplies the plugin information and receives Metamod's utility callbacks. Keep the stub's [attach](../../reference/metamod/meta_api/Meta_Attach/) and [detach](../../reference/metamod/meta_api/Meta_Detach/) functions in place.
