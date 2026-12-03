@@ -120,19 +120,24 @@ release_round_tips(id)
 }
 ~~~
 
-[`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). [`MAX_PLAYERS`](../../reference/amxx/amxconst/MAX_PLAYERS/) sizes the array; the stored handle is offset by one so that zero can mean “not owned.” Recheck [`is_user_alive`](../../reference/amxx/amxmodx/is_user_alive/) at selection time. [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) shows the feedback; [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command. [`client_disconnected`](../../reference/amxx/amxmodx/client_disconnected/) releases any remaining menu for that player. [`plugin_end`](../../reference/amxx/amxmodx/plugin_end/) releases any menus still owned by the plugin. [`remove_task`](../../reference/amxx/amxmodx/remove_task/) cancels the plugin's timer.
+### What keeps the cleanup safe?
 
-The 20-second input deadline changes how the next selection is handled. The 21-second task bounds how long the plugin holds the resource even if no input arrives. The cleanup only destroys the owned handle, not a menu from another plugin that displaced it.
+- **One owned handle per player slot.** AMX Mod X can return handle `0` from [`menu_create`](../../reference/amxx/newmenus/menu_create/). The array stores `handle + 1` so its initial zero still means “nothing to release.” The handler compares its handle with the current entry; a callback for a menu the plugin no longer owns must do nothing.
+- **Clear ownership before releasing.** [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/) can call the handler before returning. Clearing the slot first makes that nested callback fail the ownership check instead of destroying the handle twice. [`remove_task`](../../reference/amxx/amxmodx/remove_task/) also cancels the old slot timer before another menu can take its place.
+- **Expiry and release are different.** The 20-second [`menu_display`](../../reference/amxx/newmenus/menu_display/) deadline makes subsequent input report a timeout; it does not have to call the handler at the 20-second mark. The 21-second [`set_task`](../../reference/amxx/amxmodx/set_task/) callback releases an idle or displaced menu even if no key press arrives. It targets the stored handle, never whichever menu is currently on screen.
+- **Validate again when the action runs.** A negative item value means cancellation or timeout, not a choice. The player might also have died after opening the menu, so recheck [`is_user_alive`](../../reference/amxx/amxmodx/is_user_alive/) before printing the active-player tip. Tear down the old slot's menu and timer in [`client_disconnected`](../../reference/amxx/amxmodx/client_disconnected/) so they cannot affect a new occupant; [`plugin_end`](../../reference/amxx/amxmodx/plugin_end/) handles any leftovers.
+
+Only the command setup belongs at startup. Allocating the menu when the player opens it keeps the choices tied to that player's current state and avoids allocating anything for players who never use the command. For the standard registration and chat output calls, see [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/).
 
 ~~~mermaid
 flowchart TD
-    accTitle: Release a menu on either handler outcome
-    A["Create and display a menu"] --> B["Menu handler runs"]
-    B --> C{"Item selected?"}
-    C -->|Yes| D["Handle the selected item"]
-    C -->|No| E["Skip the action"]
-    D --> F["Destroy the menu"]
-    E --> F
+    accTitle: Release a menu before acting on the selected item
+    A["Menu handler runs"] --> B{"Still owns this handle?"}
+    B -->|No| C["Return without releasing anything"]
+    B -->|Yes| D["Clear ownership, cancel timer, destroy menu"]
+    D --> E{"Item selected?"}
+    E -->|No| F["Return without running an action"]
+    E -->|Yes| G["Recheck preconditions and handle the item"]
 ~~~
 
 ## Check the cleanup paths
