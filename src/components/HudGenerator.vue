@@ -4,7 +4,7 @@ import HudTimeline from './HudTimeline.vue';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
 import {
   bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, maxHudLayers,
-  maxHudShareLength, newMessage, normalizeHudDraft, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
+  maxHudShareLength, newMessage, normalizeHudDraft, normalizeHudInterval, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
 } from '../lib/hud-generator.mjs';
 
 const presets = [
@@ -28,6 +28,8 @@ const stretch = ref(false);
 const fullPlugin = ref(false);
 const broadcast = ref(false);
 const scope = ref('all');
+const trigger = ref('command');
+const interval = ref(30);
 const preview = ref(null);
 const editorRoot = ref(null);
 const fullControl = ref(null);
@@ -109,7 +111,7 @@ const projectDuration = computed(() => Math.max(0, ...normalizedLayers.value
   .filter(item => item.text.trim() && (!previewOnly.value || previewScope.value !== 'selected' || item.id === selected.value))
   .map(previewDuration)));
 const code = computed(() => generatePawn(messages.value, {
-  full: fullPlugin.value, broadcast: broadcast.value,
+  full: fullPlugin.value, broadcast: broadcast.value, trigger: trigger.value, interval: interval.value,
   selectedId: scope.value === 'selected' ? selected.value ?? -1 : undefined,
 }));
 const diagnostics = computed(() => {
@@ -120,7 +122,7 @@ const diagnostics = computed(() => {
     const bytes = byteLength(item.text), limit = hudByteLimit(item.type);
     if (bytes > limit) issues.push(`Message ${index + 1}: ${bytes}/${limit} UTF-8 bytes; export trims the excess.`);
     if (previewDuration(item) <= 0) issues.push(`Message ${index + 1} has no display time.`);
-    if (item.type === 'hud' && item.channel !== -1) {
+    if (item.type === 'hud' && item.channel !== -1 && !(item.sync && fullPlugin.value)) {
       if (!fixed.has(item.channel)) fixed.set(item.channel, []);
       fixed.get(item.channel).push(index + 1);
     }
@@ -166,7 +168,7 @@ function snapshot() {
     messages: messages.value,
     selectedIndex: messages.value.findIndex(item => item.id === selected.value),
     resolution: resolution.value, zoom: zoom.value, showGrid: showGrid.value, gridStep: gridStep.value, stretch: stretch.value,
-    fullPlugin: fullPlugin.value, broadcast: broadcast.value, scope: scope.value,
+    fullPlugin: fullPlugin.value, broadcast: broadcast.value, scope: scope.value, trigger: trigger.value, interval: interval.value,
   };
 }
 function applyDraft(draft) {
@@ -182,6 +184,8 @@ function applyDraft(draft) {
   fullPlugin.value = clean.fullPlugin;
   broadcast.value = clean.broadcast;
   scope.value = clean.scope;
+  trigger.value = clean.trigger ?? 'command';
+  interval.value = clean.interval ?? 30;
 }
 function persistLocal() {
   localDraft = normalizeHudDraft(snapshot());
@@ -347,7 +351,7 @@ onMounted(() => {
   }).catch(() => { /* Keep the native, selectable fallback. */ });
 });
 
-watch([messages, selected, resolution, zoom, showGrid, gridStep, stretch, fullPlugin, broadcast, scope], () => {
+watch([messages, selected, resolution, zoom, showGrid, gridStep, stretch, fullPlugin, broadcast, scope, trigger, interval], () => {
   manualLink.value = '';
   if (initialized && !shared.value) persistLocal();
 }, { deep: true });
@@ -580,6 +584,21 @@ async function openCodeEditing() {
     draftViewer.focus();
   } else editFallback.value?.focus();
 }
+async function loadPawnSource(event) {
+  const input = event.currentTarget, file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  if (file.size > 48 * 1024) { codeError.value = 'Select a Pawn source file no larger than 48 KiB.'; return; }
+  try {
+    const source = await file.text();
+    if (!editingCode.value) return;
+    if (draftViewer) draftViewer.dispatch({ changes: { from: 0, to: draftViewer.state.doc.length, insert: source } });
+    else codeDraft.value = source;
+    codeError.value = '';
+  } catch {
+    codeError.value = 'Could not read the file.';
+  }
+}
 function closeCodeEditing() {
   draftViewer?.destroy();
   draftViewer = undefined;
@@ -610,7 +629,9 @@ function applyCodeEditing() {
       });
       selected.value = messages.value[Math.min(messages.value.length - 1, oldIndex)]?.id ?? null;
     }
-    broadcast.value = imported.broadcast;
+    if (!imported.trigger || imported.trigger === 'command') broadcast.value = imported.broadcast;
+    trigger.value = imported.trigger ?? 'command';
+    interval.value = imported.interval ?? 30;
     fullPlugin.value = imported.fullPlugin;
     stop();
     closeCodeEditing();
@@ -823,9 +844,10 @@ function download() {
               <label>Effect<select class="hud-compact-select" v-model.number="current.effect">
                 <option :value="0">Fade</option><option :value="1">Flicker</option><option :value="2">Typewriter</option>
               </select></label>
-              <label v-if="current.type === 'hud'">HUD channel
+              <label v-if="current.type === 'hud' && !current.sync">HUD channel
                 <select class="hud-compact-select" v-model.number="current.channel"><option :value="-1">Automatic</option><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
               </label>
+              <label v-if="current.type === 'hud'" class="hud-check"><input v-model="current.sync" type="checkbox" @change="current.sync && (fullPlugin = true)" /> Sync HUD</label>
               <label v-if="current.type === 'hud' && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
             </div>
             <details v-if="current.type === 'hud'" class="hud-advanced">
@@ -871,7 +893,7 @@ function download() {
             <button type="button" class="hud-primary" @click="applyCodeEditing">Apply to preview</button>
           </template>
           <template v-else>
-            <button type="button" :disabled="!visible || !code" @click="openCodeEditing">Edit Pawn</button>
+            <button type="button" :disabled="!visible" @click="openCodeEditing">{{ code ? 'Edit Pawn' : 'Import Pawn' }}</button>
             <button type="button" class="hud-primary" :disabled="!visible || !code" @click="copyCode">Copy Pawn</button>
             <button type="button" :disabled="!visible || !code" @click="download">{{ fullPlugin ? 'Download .sma' : 'Download snippet' }}</button>
           </template>
@@ -880,18 +902,42 @@ function download() {
       <div v-show="!editingCode" class="hud-toolbar">
         <label>Output<select v-model="fullPlugin"><option :value="false">Code snippet</option><option :value="true">Complete plugin (.sma)</option></select></label>
         <label>Messages<select v-model="scope"><option value="all">All layers</option><option value="selected">Selected only</option></select></label>
-        <label>Recipient<select v-model="broadcast"><option :value="false">One player (id)</option><option :value="true">All players (0)</option></select></label>
+        <label v-if="fullPlugin">Show when
+          <select v-model="trigger"><option value="command">On /hudpreview</option><option value="join">Player enters server</option><option value="round">CS 1.6 round starts</option><option value="interval">On a fixed interval</option></select>
+        </label>
+        <label v-if="fullPlugin && trigger === 'interval'">Every (seconds)
+          <input v-model.number="interval" type="number" min="5" max="600" step="1" @blur="interval = normalizeHudInterval(interval)" />
+        </label>
+        <label v-if="!fullPlugin || trigger === 'command'">Recipient<select v-model="broadcast"><option :value="false">One player (id)</option><option :value="true">All players (0)</option></select></label>
       </div>
       <p v-show="!editingCode" class="hud-export-help">
-        {{ fullPlugin ? 'Compile with AMX Mod X 1.10, install on a test server, and type /hudpreview in chat.' : 'Paste inside a callback. For one player, pass a valid connected player index as id.' }}
+        {{ !fullPlugin ? 'Paste inside a callback. For one player, pass a valid connected player index as id.'
+          : trigger === 'command' ? 'Compile with AMX Mod X 1.10, install on a test server, and type /hudpreview in chat.'
+          : trigger === 'join' ? 'The message is sent to the joining player as they enter the server.'
+          : 'This trigger sends to all players. Test the generated plugin on your server first.' }}
+        <span v-if="messages.some(item => item.sync)">
+          {{ fullPlugin ? 'Each Sync HUD layer reuses one synchronization object; AMX Mod X picks the channel.'
+            : 'A full .sma is required for Sync HUD. Snippets use ordinary HUD calls.' }}
+        </span>
       </p>
+      <details v-show="!editingCode" class="hud-format-help">
+        <summary>Pawn formatting: %s, %n and more</summary>
+        <p>Message text in the editor is literal. In source code, a format string can substitute values:</p>
+        <ul>
+          <li><code>%s</code> prints a string; <code>%d</code> or <code>%i</code> an integer; <code>%.2f</code> a float with two decimals.</li>
+          <li><code>%n</code> prints the name of the player whose index you pass, e.g. <code>show_hudmessage(id, "Hello, %n!", id);</code>. Broadcast recipient <code>0</code> does not personalize the text.</li>
+          <li><code>%%</code> writes a literal percent in a format string. The generator already passes editor text as data via <code>"%s"</code>, so enter one <code>%</code> in the editor.</li>
+        </ul>
+        <p>See the <a href="https://www.amxmodx.org/doc/source/scripting/scripts.htm">AMX Mod X formatting examples</a> and <a href="https://github.com/alliedmodders/amxmodx/blob/master/amxmodx/format.cpp">formatter implementation</a>. Dynamic expressions are not imported.</p>
+      </details>
       <div v-show="!editingCode && codeReady" ref="codeHost" class="hud-code-output source-viewer"></div>
       <textarea v-show="!editingCode && !codeReady" ref="output" class="hud-code" aria-label="Generated Pawn code" readonly spellcheck="false" :value="code" rows="9" placeholder="Add a non-empty message to generate code."></textarea>
       <div v-if="editingCode" class="hud-code-edit">
         <p class="hud-export-help">
-          Edit the generated set/show calls using literal values. The code is parsed, not executed.
+          Paste code, open a source file, or edit the generated set/show calls. Only supported literal calls are imported; nothing runs in your browser.
           {{ importSelectionId != null ? 'Applies to the selected message.' : 'Applying replaces the current message layers.' }}
         </p>
+        <label class="hud-file">Open .sma or .txt <input type="file" accept=".sma,.txt,text/plain" @change="loadPawnSource" /></label>
         <div v-show="draftReady" ref="editHost" class="hud-code-output source-viewer"></div>
         <textarea v-show="!draftReady" ref="editFallback" v-model="codeDraft" rows="9" class="hud-code" aria-label="Editable Pawn code" spellcheck="false"></textarea>
         <p v-if="codeError" class="hud-code-error" role="alert">{{ codeError }} No settings were changed.</p>
@@ -918,6 +964,9 @@ function download() {
 
 <style scoped>
 .hud-tool { --border: var(--sl-color-gray-5); --surface: var(--sl-color-bg-nav); --editor-ink: var(--sl-color-white); display: grid; gap: 1.2rem; }
+.hud-format-help { font-size:.82rem; padding:.45rem .7rem; }
+.hud-format-help summary { cursor:pointer; }
+.hud-format-help p,.hud-format-help ul { margin:.4rem 0 0; }
 .hud-presets { display:flex; flex-wrap:wrap; align-items:end; gap:.45rem; }
 .hud-presets label { min-width:0; }
 .hud-diagnostics { padding:.55rem .8rem; border-block-start:1px solid var(--border); font-size:.8rem; }
