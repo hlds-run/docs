@@ -54,6 +54,8 @@ public on_death_message()
 
 [`read_data`](../../reference/amxx/amxmodx/read_data/) reads the field inside the [callback](../../concepts/amxx-glossary/#callback), and [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the counter to the server console.
 
+See the [versioned DeathMsg payload](../../reference/game-messages/#deathmsg) for the full field order and the optional ReGameDLL extension.
+
 ## Verify the plugin metadata
 
 [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins` and find the row for this plugin. The example below shows only the relevant columns:

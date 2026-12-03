@@ -1,5 +1,12 @@
 # Contributing
 
+## Choose how to contribute
+
+- **Report a documentation problem.** Open the [issue chooser](https://github.com/hlds-run/docs/issues/new/choose) and pick **Documentation correction** for a typo, unclear step, broken link, or inaccurate API entry. A page URL and a short description are enough to start; add the SDK version and an upstream source when they matter.
+- **Report a site or tooling bug.** Choose **Bug report** for behavior you can reproduce. Include what you expected and what actually happened.
+- **Suggest an improvement.** Check [existing issues](https://github.com/hlds-run/docs/issues) and the [roadmap](https://github.com/hlds-run/docs/issues/3), then choose **Feature request**. Describe the reader's problem even if you don't have a solution.
+- **Send a fix.** For a small correction, use the page's **Edit page** link where available. For larger changes, fork the repo, work on a branch, and open a pull request. The [PR template](.github/PULL_REQUEST_TEMPLATE.md) asks what changed, why it helps, and how you checked it. Say what you couldn't test; screenshots and pinned source links help when relevant.
+
 ## Commit messages
 
 This project follows [Conventional Commits](https://www.conventionalcommits.org/).

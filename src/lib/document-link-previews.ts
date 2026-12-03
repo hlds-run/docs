@@ -1,3 +1,4 @@
+import { minutes } from 'starlight-reading-time/client';
 import { symbolKinds } from '../../scripts/symbol-kinds.mjs';
 
 type SymbolKind = keyof typeof symbolKinds;
@@ -5,6 +6,7 @@ type LinkPreview = {
   title: string;
   detail: string;
   summary?: string;
+  readingMinutes?: number;
   declaration?: string;
   kind?: SymbolKind;
   language?: 'pawn' | 'cpp';
@@ -47,11 +49,26 @@ function linkedPage(url: URL) {
   return page;
 }
 
+function estimateReadingMinutes(root: ParentNode, path: string[]) {
+  // Match the article indicator; do not estimate reading for lists or API entries.
+  const [section, article] = path;
+  if (!article || !['tutorials', 'guides', 'concepts', 'blog'].includes(section) ||
+      (section === 'blog' && ['tags', 'authors'].includes(article))) return;
+
+  const content = root.querySelector('.sl-markdown-content');
+  if (!content || root.querySelector('[data-has-hero]')) return;
+  const prose = content.cloneNode(true) as Element;
+  prose.querySelectorAll('[data-onetag-ui], .expressive-code, pre, script, style').forEach(node => node.remove());
+  if (!prose.textContent?.trim()) return;
+  return minutes(prose.textContent, { minMinutes: 1, wordsPerMinute: 220, charsPerMinute: 400 }) as number;
+}
+
 function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPreview {
   const title = text(root.querySelector('main h1')) || fallback.title;
   const fragment = cleanHash(url.hash);
   const target = fragment ? root.querySelector('#' + CSS.escape(fragment)) : null;
-  const sectionName = url.pathname.slice(base.length).split('/').filter(Boolean)[0];
+  const path = url.pathname.slice(base.length).split('/').filter(Boolean);
+  const [sectionName] = path;
   const section = ({ reference: 'API reference', tutorials: 'Tutorial', guides: 'Guide', concepts: 'Concept', blog: 'Blog' } as Record<string, string>)[sectionName] ?? 'Documentation';
   const source = root.querySelector('[data-pagefind-filter="file[data-file]"]')?.getAttribute('data-file');
   const language = source?.endsWith('.inc') ? 'pawn' : 'cpp';
@@ -103,6 +120,7 @@ function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPre
     title: text(heading) || title,
     detail: heading && text(heading) !== title ? title : section,
     summary: headingSummary || pageDescription || fallback.summary,
+    readingMinutes: estimateReadingMinutes(root, path),
     declaration,
     kind: targetKind,
     language: blockLanguage === 'pawn' || blockLanguage === 'cpp' ? blockLanguage : language,
@@ -148,6 +166,7 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
   if (typeof preview.showPopover !== 'function') return;
   const title = preview.querySelector<HTMLElement>('[data-preview-title]')!;
   const detail = preview.querySelector<HTMLElement>('[data-preview-detail]')!;
+  const reading = preview.querySelector<HTMLElement>('[data-preview-reading-time]')!;
   const badge = preview.querySelector<HTMLElement>('[data-preview-kind]')!;
   const badgeIcon = preview.querySelector<HTMLElement>('[data-preview-kind-icon]')!;
   const badgeLabel = preview.querySelector<HTMLElement>('[data-preview-kind-label]')!;
@@ -177,6 +196,8 @@ export function mountDocumentLinkPreviews(preview: HTMLElement) {
   function render(link: HTMLAnchorElement, data: LinkPreview) {
     title.textContent = data.title;
     detail.textContent = data.detail;
+    reading.hidden = data.readingMinutes === undefined;
+    reading.textContent = data.readingMinutes === undefined ? '' : `${data.readingMinutes} min read`;
     const kind = data.kind && symbolKinds[data.kind];
     badge.hidden = !kind;
     badgeIcon.textContent = kind ? kind.letter : '';
