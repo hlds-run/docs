@@ -2,6 +2,8 @@
 title: Why we’re building HLDS.run Docs
 description: An open, portable GoldSrc knowledge base that anyone can read, improve, and keep alive.
 date: 2026-12-03
+authors: hlds-run
+tags: [Documentation, Open source, Community]
 excerpt: GoldSrc knowledge shouldn’t depend on one website or team. Here’s why the docs are open, how to host a copy, and how to use them with an AI assistant.
 ---
 

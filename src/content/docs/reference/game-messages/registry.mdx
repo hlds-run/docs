@@ -1,0 +1,16 @@
+---
+title: Generated game message registry
+description: Look up user-message registrations and candidate send paths in Counter-Strike 1.6 and Half-Life.
+---
+
+import GameMessageCatalog from '../../../../components/GameMessageCatalog.astro';
+
+This registry is rebuilt from the pinned ReGameDLL_CS and Valve Half-Life SDK sources. Search this page for a message name, pick the right game, and open the links to the registration and send sites. For field meanings and practical examples, start with the [reviewed Counter-Strike notes](../).
+
+- **Registered size** comes from `REG_USER_MSG`. A variable-size registration uses `-1`; a build-dependent expression is shown as written in the source.
+- **Candidate sends** match a directly registered message variable to `MESSAGE_BEGIN` and show direct `WRITE_*` calls in source order. A **?** marks a guarded write. A source-order list with guarded writes is not a single payload layout.
+- **Requires review** means the send contains other calls or crosses a block boundary. An unmatched send does not mean the message is never sent. Wrappers, aliases, and other indirect or build-specific behavior may need manual review.
+
+The registry is based on source analysis, not a live network capture. Always check the source for your game and revision before relying on an inferred layout.
+
+<GameMessageCatalog />

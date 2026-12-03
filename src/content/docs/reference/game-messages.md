@@ -45,6 +45,10 @@ The game sends this to one client with **no payload**. The [HUD update path](htt
 
 **Example:** When the server [reports a player's team to one client](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/player.cpp#L6702-L6706), the recipient and field 1 can be different players. The game also [broadcasts team information](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/player.cpp#L6015-L6020). Do not count every `TeamInfo` as a team change.
 
+## Generated registry
+
+For more messages, open the [generated registry](./registry/). It covers both Counter-Strike 1.6 and Half-Life and separates source-derived registrations from candidate payloads.
+
 ## Where to check for changes
 
 The primary source for these entries is [ReGameDLL_CS upstream](https://github.com/rehlds/ReGameDLL_CS). Each source link in the tables or examples points to the exact commit used here, so you can still inspect it if this page falls behind.
