@@ -75,6 +75,8 @@ let draftViewer;
 let codeViewer;
 let codeExtensions;
 let codeTooling;
+let codeToolingLoad;
+let exportObserver;
 const screenshot = ref('');
 const status = ref('');
 const shareStatus = ref('');
@@ -430,12 +432,15 @@ onMounted(() => {
     if (preview.value) watchSize.observe(preview.value);
   }
   visible.value = true;
-  void import('../lib/code-viewer').then(async tooling => {
-    codeExtensions = await tooling.codeHighlighting('pawn');
-    if (!codeHost.value) return;
-    codeTooling = tooling;
-    updateCodeViewer();
-  }).catch(() => { /* Keep the native, selectable fallback. */ });
+  // Keep the preview interactive without loading the editor below it.
+  if (typeof IntersectionObserver === 'function' && exportPanel.value) {
+    exportObserver = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      exportObserver?.disconnect();
+      prepareCodeViewer();
+    }, { rootMargin: '240px 0px' });
+    exportObserver.observe(exportPanel.value);
+  }
 });
 
 watch([messages, selected, resolution, zoom, showGrid, gridStep, stretch, fullPlugin, broadcast, scope, trigger, interval], () => {
@@ -452,6 +457,7 @@ onUnmounted(() => {
   if (expanded.value) document.documentElement.style.overflow = savedOverflow;
   cancelAnimationFrame(request);
   watchSize?.disconnect();
+  exportObserver?.disconnect();
   codeViewer?.destroy();
   draftViewer?.destroy();
   if (screenshot.value) URL.revokeObjectURL(screenshot.value);
@@ -683,8 +689,19 @@ function clearScreenshot() {
   if (screenshot.value) URL.revokeObjectURL(screenshot.value);
   screenshot.value = '';
 }
+function prepareCodeViewer() {
+  codeToolingLoad ??= import('../lib/code-viewer').then(async tooling => {
+    codeExtensions = await tooling.codeHighlighting('pawn');
+    codeTooling = tooling;
+    updateCodeViewer();
+  }).catch(() => { /* Keep both native textareas available. */ });
+}
 function updateCodeViewer() {
   if (!codeTooling || !codeHost.value || editingCode.value) return;
+  if (!codeViewer && document.activeElement === output.value) return;
+  if (!codeViewer && output.value?.offsetHeight) {
+    codeHost.value.style.setProperty('--hud-generated-code-height', output.value.offsetHeight + 'px');
+  }
   const scroll = codeViewer?.scrollDOM.scrollTop ?? 0;
   codeViewer?.destroy();
   codeViewer = undefined;
@@ -709,7 +726,11 @@ async function openCodeEditing() {
     draftReady.value = true;
     await nextTick();
     draftViewer.focus();
-  } else editFallback.value?.focus();
+  } else {
+    // Let the first edit proceed with native controls if the editor is still loading.
+    editFallback.value?.focus();
+    prepareCodeViewer();
+  }
 }
 async function loadPawnSource(event) {
   const input = event.currentTarget, file = input.files?.[0];
@@ -1041,7 +1062,7 @@ function download() {
 
     </div>
 
-    <section v-show="!previewOnly" ref="exportPanel" tabindex="-1" class="hud-panel hud-export" aria-labelledby="hud-code-title">
+    <section v-show="!previewOnly" ref="exportPanel" tabindex="-1" class="hud-panel hud-export" aria-labelledby="hud-code-title" @focusin.once="prepareCodeViewer">
       <header class="hud-panel-head">
         <div><p class="hud-kicker">02 · EXPORT</p><h2 id="hud-code-title">AMX Mod X code</h2></div>
         <div class="hud-buttons">
@@ -1089,8 +1110,8 @@ function download() {
         </ul>
         <p>See <a :href="formatDocs">Format strings in AMX Mod X Pawn</a> for examples and the difference between the recipient and the name argument. Dynamic expressions are not imported.</p>
       </details>
-      <div v-show="!editingCode && codeReady" ref="codeHost" class="hud-code-output source-viewer"></div>
-      <textarea v-show="!editingCode && !codeReady" ref="output" class="hud-code" aria-label="Generated Pawn code" readonly spellcheck="false" :value="code" rows="9" placeholder="Add a non-empty message to generate code."></textarea>
+      <div v-show="!editingCode && codeReady" ref="codeHost" class="hud-code-output hud-code-generated source-viewer"></div>
+      <textarea v-show="!editingCode && !codeReady" ref="output" class="hud-code" aria-label="Generated Pawn code" @blur="updateCodeViewer" readonly spellcheck="false" :value="code" rows="9" placeholder="Add a non-empty message to generate code."></textarea>
       <div v-if="editingCode" class="hud-code-edit">
         <p class="hud-export-help">
           Paste code, open a source file, or edit the generated set/show calls. Only supported literal calls are imported; nothing runs in your browser.
@@ -1248,6 +1269,10 @@ function download() {
 .hud-tool .hud-code { display: block; margin: 0 1rem 1rem; width: calc(100% - 2rem); padding: .75rem; resize: vertical; white-space: pre; overflow-wrap: normal; font: .85rem/1.5 var(--sl-font-mono); }
 .hud-code-output { margin: 0 1rem 1rem; min-width: 0; }
 .hud-code-output :deep(.cm-scroller) { max-block-size: min(45vh, 27rem); }
+.hud-code-generated :deep(.cm-scroller) {
+  block-size: calc(var(--hud-generated-code-height, 13rem) - 2px);
+  max-block-size: none;
+}
 @media (max-width: 49.999rem) {
   .hud-code-output :deep(.cm-editor) { box-shadow: inset 0 3px 8px light-dark(rgb(23 32 51 / 18%), rgb(0 0 0 / 55%)); }
 }
