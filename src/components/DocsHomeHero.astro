@@ -31,6 +31,7 @@ const stack = [
 {!isHome ? <StarlightHero /> : (
 <div class="docs-landing not-content">
   <section class="atlas-hero" aria-labelledby="_top">
+    <div class="hero-spotlight" aria-hidden="true"></div>
     <div class="hero-copy">
       <p class="eyebrow"><span aria-hidden="true"></span> HLDS.run Docs <span class="divider" aria-hidden="true">/</span> COMMUNITY DOCUMENTATION</p>
       <h1 id="_top" data-page-title>Build your first<br class="hero-break" /> <em><span class="game-name">GoldSrc</span> plugin.</em></h1>
@@ -55,11 +56,17 @@ const stack = [
       </div>
       <div class="console">
         <p>EXPECTED SERVER CONSOLE OUTPUT</p>
-        <div class="console-line"><span aria-hidden="true">&gt;</span><code data-result>{greeting}</code></div>
+        <div class="console-line">
+          <span aria-hidden="true">&gt;</span>
+          <div class="console-message" data-console aria-live="polite" aria-atomic="true">
+            <code data-result>{greeting}</code>
+            <span class="console-build" data-build hidden>Simulating compilation…</span>
+          </div>
+        </div>
         <label data-controls hidden>Try a different message
           <input type="text" data-input value={greeting} maxlength="64" spellcheck="false" aria-describedby="hello-preview-note" />
         </label>
-        <p id="hello-preview-note" class="console-note">Preview only. Build and run the plugin on your server.</p>
+        <p id="hello-preview-note" class="console-note">Preview only. No compiler runs here.</p>
         <noscript><p class="console-note"><a href={href('reference/amxx/amxmodx/plugin_init/')}>plugin_init</a> ·
           <a href={href('reference/amxx/amxmodx/server_print/')}>server_print</a></p></noscript>
         <p class="copy-status" data-status role="status"></p>
@@ -146,21 +153,62 @@ const stack = [
   import type { EditorView } from '@codemirror/view';
   import type { CodeSymbolReference } from '../lib/code-viewer';
 
+  function mountSpotlight(hero: HTMLElement, signal: AbortSignal) {
+    const preference = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    let pointerEvents: AbortController | undefined;
+    let frame: number | undefined;
+    let clientX = 0, clientY = 0;
+    const reset = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      delete hero.dataset.spotlight;
+    };
+    const sync = () => {
+      pointerEvents?.abort();
+      reset();
+      if (!preference.matches) return;
+      pointerEvents = new AbortController();
+      const options = { passive: true, signal: pointerEvents.signal };
+      hero.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
+        clientX = event.clientX;
+        clientY = event.clientY;
+        if (frame !== undefined) return;
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          const rect = hero.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          hero.style.setProperty('--spot-x', (100 * (clientX - rect.left) / rect.width).toFixed(2) + '%');
+          hero.style.setProperty('--spot-y', (100 * (clientY - rect.top) / rect.height).toFixed(2) + '%');
+          hero.dataset.spotlight = '';
+        });
+      }, options);
+      hero.addEventListener('pointerleave', reset, options);
+      hero.addEventListener('pointercancel', reset, options);
+    };
+    preference.addEventListener('change', sync, { signal });
+    signal.addEventListener('abort', () => { pointerEvents?.abort(); reset(); }, { once: true });
+    sync();
+  }
+
   class HldsHelloPreview extends HTMLElement {
     private view?: EditorView;
     private listeners?: AbortController;
+    private simulated = false;
     connectedCallback() {
       if (this.dataset.ready) return;
       const input = this.querySelector<HTMLInputElement>('[data-input]');
       const controls = this.querySelector<HTMLElement>('[data-controls]');
       const result = this.querySelector<HTMLElement>('[data-result]');
+      const consoleMessage = this.querySelector<HTMLElement>('[data-console]');
+      const build = this.querySelector<HTMLElement>('[data-build]');
       const source = this.querySelector<HTMLElement>('[data-static-source]');
       const editor = this.querySelector<HTMLElement>('[data-editor]');
       const copy = this.querySelector<HTMLButtonElement>('[data-copy]');
       const fallback = this.querySelector<HTMLTextAreaElement>('[data-copy-text]');
       const status = this.querySelector<HTMLElement>('[data-status]');
       const { sourceBefore, sourceAfter } = this.dataset;
-      if (!input || !controls || !result || !source || !editor || !copy || !fallback || !status || !sourceBefore || !sourceAfter) return;
+      if (!input || !controls || !result || !consoleMessage || !build || !source || !editor || !copy || !fallback || !status || !sourceBefore || !sourceAfter) return;
       const greeting = input.defaultValue;
       const line = Array.from(source.querySelectorAll('.ec-line .code')).find(element =>
         element.textContent?.includes('server_print('));
@@ -175,6 +223,24 @@ const stack = [
       this.dataset.ready = 'true';
       this.listeners = new AbortController();
       const { signal } = this.listeners;
+      const hero = this.closest<HTMLElement>('.atlas-hero');
+      if (hero) mountSpotlight(hero, signal);
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (!this.simulated && !reducedMotion.matches) {
+        consoleMessage.classList.add('is-compiling');
+        result.setAttribute('aria-hidden', 'true');
+        build.hidden = false;
+        const finish = () => {
+          consoleMessage.classList.remove('is-compiling');
+          result.removeAttribute('aria-hidden');
+          build.hidden = true;
+        };
+        const timeout = window.setTimeout(finish, 2900);
+        const finishEarly = () => { window.clearTimeout(timeout); finish(); };
+        reducedMotion.addEventListener('change', event => { if (event.matches) finishEarly(); }, { signal });
+        signal.addEventListener('abort', finishEarly, { once: true });
+      }
+      this.simulated = true;
       controls.hidden = false;
       copy.hidden = false;
       const update = () => {
@@ -285,6 +351,27 @@ const stack = [
     mask-image: radial-gradient(ellipse at 70% 20%, #0009, transparent 76%);
     pointer-events: none;
   }
+  .hero-spotlight {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(color-mix(in srgb, var(--hlds-link) 20%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--hlds-link) 20%, transparent) 1px, transparent 1px),
+      radial-gradient(ellipse at var(--spot-x, 50%) var(--spot-y, 45%), color-mix(in srgb, var(--hlds-link) 12%, transparent), transparent 68%);
+    background-size: 2rem 2rem, 2rem 2rem, auto;
+    mask-image: radial-gradient(ellipse 20rem 14rem at var(--spot-x, 50%) var(--spot-y, 45%), #000 0, transparent 100%);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hero-spotlight { transition: opacity .16s ease-out; }
+    .atlas-hero[data-spotlight] .hero-spotlight { opacity: .8; }
+    .atlas-hero .workbench { transition: border-color .16s ease-out; }
+    .atlas-hero[data-spotlight] .workbench:hover {
+      border-color: color-mix(in srgb, var(--hlds-field-border) 54%, var(--hlds-link));
+    }
+  }
   .eyebrow,.section-label { color: var(--link); font-size: .73rem; font-weight: 650; letter-spacing: .075em; }
   .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
   .eyebrow > span:first-child,.file-dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--hlds-secondary); }
@@ -316,7 +403,11 @@ const stack = [
   .source :global(.expressive-code pre), .source :global(.cm-editor) { border: 0; border-radius: 0; }
   .source :global(.cm-editor) { background: var(--hlds-panel); color: var(--sl-color-text); }
   .source :global(.cm-editor .cm-line) { padding-inline: .62rem; }
-  .console-line span { color: var(--hlds-secondary); }
+  .console-line > span { color: var(--hlds-secondary); }
+  .console-message { display: grid; min-width: 0; }
+  .console-message > * { grid-area: 1 / 1; }
+  .console-message.is-compiling > code { visibility: hidden; }
+  .console-build { color: var(--hlds-muted); font: inherit; }
   .console { padding: .75rem .85rem .86rem; border-top: 1px solid var(--line); background: var(--hlds-inset);  }
   .console p:first-child { color: var(--muted); font: .67rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .04em; }
   .console-line { margin: .38rem 0; display: flex; gap: .55rem; align-items: baseline; overflow-wrap: anywhere; min-height: 1.4rem; }
@@ -365,6 +456,12 @@ const stack = [
     .atlas-hero { grid-template-columns: minmax(0,1fr); }
     .atlas-hero { gap: 1.75rem; }
     .hero-break { display: none; }
+  }
+  @media (min-width: 40rem) and (max-width: 61rem) {
+    .hero-copy { justify-self: center; max-inline-size: 41rem; text-align: center; }
+    .hero-copy .lede { max-inline-size: 48ch; margin-inline: auto; }
+    .hero-copy .eyebrow, .hero-copy .actions { justify-content: center; }
+    .atlas-hero .workbench { justify-self: center; inline-size: min(100%, 42rem); }
   }
   @media (max-width: 49rem) {
     .search-panel,.contribute { grid-template-columns: minmax(0,1fr); }
