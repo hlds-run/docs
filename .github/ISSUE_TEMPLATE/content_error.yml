@@ -1,39 +1,28 @@
-name: API content correction
-description: Identify a discrepancy with an upstream declaration.
+name: Documentation correction
+description: Point out an error, broken link, unclear step, or API reference mismatch.
 labels: [documentation]
 body:
-  - type: textarea
-    id: sdk
+  - type: markdown
     attributes:
-      label: "SDK"
-      description: "Which upstream SDK defines the symbol?"
+      value: |
+        Thanks for helping improve the docs. You don't need to know the fix to report a problem.
+  - type: input
+    id: page
+    attributes:
+      label: Page or section
+      description: Paste the page URL, ideally with a link to the affected heading.
+      placeholder: https://hlds-run.github.io/docs/…
     validations:
       required: true
   - type: textarea
-    id: version
+    id: problem
     attributes:
-      label: "Version"
-      description: "Which SDK version or revision?"
+      label: What needs attention?
+      description: Tell us what is wrong or unclear and, if you know, what should change.
     validations:
       required: true
   - type: textarea
-    id: symbol
+    id: evidence
     attributes:
-      label: "Symbol"
-      description: "Give the exact symbol name."
-    validations:
-      required: true
-  - type: textarea
-    id: upstream_file
-    attributes:
-      label: "Upstream file"
-      description: "Give the original path and line."
-    validations:
-      required: true
-  - type: textarea
-    id: correction_evidence
-    attributes:
-      label: "Correction evidence"
-      description: "Link the pinned declaration and explain the correction."
-    validations:
-      required: true
+      label: Version or source (if relevant)
+      description: For an API mismatch, include the symbol, SDK version, and a link to the upstream declaration if you have it. For a tutorial, share the version or output you saw.
