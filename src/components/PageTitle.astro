@@ -3,11 +3,12 @@ import PageActions from 'starlight-llm-actions/components/PageActions.astro';
 import ViewModesPageTitle from 'starlight-view-modes/overrides/PageTitle.astro';
 
 const { entry, id } = Astro.locals.starlightRoute;
+const isBlogPost = id.startsWith('blog/');
 const showActions = id === entry.id && id !== '404' && entry.data.template !== 'splash';
 ---
 
 {showActions ? (
-  <div class="page-title-row">
+  <div class:list={['page-title-row', { 'blog-title-row': isBlogPost }] }>
     <ViewModesPageTitle {...Astro.props}><slot /></ViewModesPageTitle>
     <div class="page-export" data-pagefind-ignore><PageActions /></div>
   </div>
@@ -19,6 +20,14 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.75rem;
+  }
+
+  @media (max-width: 39.999rem) {
+    .blog-title-row {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: 0.5rem;
+    }
   }
 
   .page-title-row :global(h1) {

@@ -7,19 +7,26 @@ import { docsSections, getDocsSection } from '../lib/docs-sections.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const { pathname } = Astro.url;
-const currentSection = getDocsSection(pathname, base);
+const blogSection = { slug: 'blog', label: 'Blog' };
+const blogPath = `${base}/blog`;
+const onBlog = pathname === blogPath || pathname.startsWith(blogPath + '/');
+const navigation = [...docsSections, blogSection];
+const currentSection = onBlog ? blogSection : getDocsSection(pathname, base);
 const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
 ---
 
 <div class="docs-header">
   <div class="title-wrapper"><SiteTitle /></div>
   <nav class="docs-sections print:hidden" aria-label="Documentation sections">
-    {docsSections.map(section => {
+    {navigation.map(section => {
       const href = `${base}/${section.slug}`;
       const current = currentSection === section;
       return (
-        <a href={`${href}/`} aria-current={current ? (pathname.replace(/\/$/, '') === href ? 'page' : 'location') : undefined}>
-          {section.label}
+        <a href={`${href}/`} aria-label={section.slug === 'reference' ? section.label : undefined} aria-current={current ? (pathname.replace(/\/$/, '') === href ? 'page' : 'location') : undefined}>
+          {section.slug === 'reference' ? <>
+            <span class="reference-full">{section.label}</span>
+            <span class="reference-short" aria-hidden="true">API</span>
+          </> : section.label}
         </a>
       );
     })}
@@ -84,6 +91,15 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
     background: var(--sl-color-accent-low);
   }
 
+  .reference-short { display: none; }
+  @media screen and (max-width: 22rem) {
+    .docs-header .docs-sections a { padding-inline: 0.125rem; }
+  }
+  @media screen and (max-width: 27.5rem) {
+    .reference-full { display: none; }
+    .reference-short { display: inline; }
+  }
+
   @media print {
     .docs-sections,
     .search-wrapper {
@@ -112,6 +128,12 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
       overflow-x: auto;
       padding: 0.25rem;
       margin-inline: -0.25rem;
+    }
+
+    .docs-sections { gap: 0.125rem; }
+    .docs-sections a {
+      padding-inline: 0.25rem;
+      font-size: var(--sl-text-xs);
     }
   }
 </style>

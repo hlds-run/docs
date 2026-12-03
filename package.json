@@ -39,6 +39,7 @@
     "remark-gfm": "^4.0.1",
     "remark-stringify": "^11.0.0",
     "sharp": "^0.35.3",
+    "starlight-blog": "0.31.0",
     "starlight-llm-actions": "^0.13.0",
     "starlight-view-modes": "^0.16.0",
     "unified": "^11.0.5",
