@@ -29,6 +29,7 @@ const api = (name: string) => `${base}/reference/amxx/amxmodx/${name}/`;
       <details class="hud-font-test">
         <summary>Compare HUD fonts with your game client</summary>
         <p>Font sizes, glyph widths and encoding are approximate in this browser preview. A Steam client build, screenshot scaling or a replacement renderer can change the result. Latin, Cyrillic and other Unicode characters may have different widths or fallback glyphs.</p>
+        <p>Follow the <a href={`${base}/guides/goldsrc-compare-hud-text/`}>HUD text comparison guide</a> for exact sample text, capture settings and measurements.</p>
         <p><a href={`${base}/tools/hud-font-probe.sma`} download>Download the HUD font probe (.sma)</a>. Compile on AMX Mod X 1.10, install on a test server and run <code>/hudfont</code> and <code>/dhudfont</code> one at a time. Capture an unscaled image for each mode and record the CS 1.6 build, resolution and whether 4:3 was stretched. The vertical bars let you measure advance widths, not just the visible ink.</p>
       </details>
       <p class="tool-credit">The demo scene is drawn for this tool. Use a screenshot from your game for a closer comparison.</p>
