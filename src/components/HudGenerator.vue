@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import HudTimeline from './HudTimeline.vue';
 import {
   bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, maxHudLayers,
-  maxHudShareLength, newMessage, normalizeHudDraft, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutions, snapPosition,
+  maxHudShareLength, newMessage, normalizeHudDraft, normalizeMessage, previewDuration, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
 } from '../lib/hud-generator.mjs';
 
 const props = defineProps({ backdrop: { type: String, required: true } });
@@ -59,7 +59,7 @@ let localDraft = defaultHudDraft();
 
 const current = computed(() => messages.value.find(item => item.id === selected.value));
 const screen = computed(() => resolutions[resolution.value]);
-const stretched = computed(() => screen.value.stretched && stretch.value);
+const stretched = computed(() => !previewOnly.value && screen.value.stretched && stretch.value);
 const stageRatio = computed(() => stretched.value ? 16 / 9 : screen.value.width / screen.value.height);
 const stageHeight = computed(() => measuredStageHeight.value || stageWidth.value / stageRatio.value);
 const glyphStretch = computed(() => previewOnly.value
@@ -510,7 +510,7 @@ function download() {
           <button ref="previewExit" type="button" @click="closePreviewMode">Back to editor</button>
           <label>Preview resolution
             <select v-model="resolution">
-              <option value="1024">1024 × 768</option><option value="1920">1920 × 1080</option><option value="2560">2560 × 1440</option>
+              <option v-for="[key, preset] in resolutionChoices" :key="key" :value="key">{{ preset.width }} × {{ preset.height }}</option>
             </select>
           </label>
           <label>Screen fit
@@ -536,9 +536,7 @@ function download() {
         <div v-show="!previewOnly" class="hud-toolbar">
           <label>Resolution
             <select v-model="resolution">
-              <option value="1024">1024 × 768 · 4:3</option>
-              <option value="1920">1920 × 1080 · 16:9</option>
-              <option value="2560">2560 × 1440 · 16:9</option>
+              <option v-for="[key, preset] in resolutionChoices" :key="key" :value="key">{{ preset.width }} × {{ preset.height }} · {{ preset.aspect }}</option>
             </select>
           </label>
           <label>Zoom
@@ -551,6 +549,7 @@ function download() {
             <select v-model.number="gridStep"><option v-for="step in gridSteps" :key="step" :value="step">{{ step.toFixed(step === .025 ? 3 : 2) }}</option></select>
           </label>
           <label v-if="screen.stretched" class="hud-check"><input v-model="stretch" type="checkbox" /> Stretch 4:3 to 16:9</label>
+          <span v-if="stretched" class="hud-aspect-info">Source 4:3 → display 16:9</span>
         </div>
         <div v-show="!previewOnly" class="hud-layer-strip">
           <div class="hud-layer-header">
@@ -572,7 +571,7 @@ function download() {
           <p v-else class="hud-empty">Add a HUD or DHUD message to start.</p>
         </div>
         <div class="hud-scroll" tabindex="0" aria-label="Scrollable preview">
-          <div ref="preview" class="hud-screen" :class="{ 'has-grid': showGrid && !previewOnly, 'is-wide-stretch': stretched && !(previewOnly && previewFit === 'stretch') }" :style="{ ...stageFont }">
+          <div ref="preview" class="hud-screen" :class="{ 'has-grid': showGrid && !previewOnly, 'is-wide-stretch': stretched }" :style="{ ...stageFont }">
             <img class="hud-backdrop" :src="screenshot || backdrop" alt="" draggable="false" />
             <template v-if="!screenshot">
               <span class="hud-cross" aria-hidden="true"></span>
@@ -712,6 +711,7 @@ function download() {
 .hud-tool button:not(.hud-marker,.hud-time-key):not(:disabled):hover, .hud-file:hover { border-color: var(--sl-color-text-accent); }
 .hud-toolbar { display: flex; flex-wrap: wrap; gap: .45rem .8rem; align-items: end; padding: .65rem 1rem; border-block: 1px solid var(--border); }
 .hud-tool label { display: grid; gap: .22rem; font-size: .79rem; color: var(--sl-color-gray-2); }
+.hud-aspect-info { align-self:center; font-size:.75rem; color:var(--sl-color-gray-3); }
 .hud-tool label.hud-check { display: flex; min-block-size: 2rem; align-items: center; gap: .3rem; }
 .hud-tool :is(select, input:not([type="checkbox"],[type="range"]), textarea) { min-width: 0; max-width: 100%; padding: .3rem .44rem; min-block-size: 2rem; }
 .hud-tool input[type="color"] { padding: .11rem .25rem; width: 100%; cursor: pointer; }
