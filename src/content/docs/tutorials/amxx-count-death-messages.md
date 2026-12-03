@@ -9,14 +9,15 @@ Listen to a game message and print what your plugin received. Complete [Your fir
 
 ## Listen for a death message
 
-Save as `tutorial_death_counter.sma`. In the [previous lesson](../amxx-command-arguments/), you passed three `#define` values to [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [AMX Mod X 1.10 added support for reading plugin metadata from public variables](https://github.com/alliedmodders/amxmodx/commit/1bc342a6926a7ea96f7c72482cb1a67744a997be). Declare three `public stock const` strings at file scope using the exact names `PluginName`, `PluginVersion`, and `PluginAuthor`. AMX Mod X reads them when it loads the plugin, so there’s no registration call for the metadata.
+Save as `tutorial_death_counter.sma`. In the [previous lesson](../amxx-command-arguments/), the Pawn preprocessor substituted the `#define` values, and the plugin passed them to [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) when it initialized. AMX Mod X 1.10 added support for reading plugin metadata from public variables at load time. Declare three `public stock const` strings at file scope using the exact names `PluginName`, `PluginVersion`, and `PluginAuthor`. AMX Mod X reads them when it loads the plugin, so there’s no registration call for the metadata.
 
 [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) is still where [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) subscribes to the [`DeathMsg` event](../../concepts/amxx-glossary/#event). The named flag [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) listens for messages broadcast to all clients.
 
 The [AlliedModders game-message reference](https://wiki.alliedmods.net/Half-life_1_game_events#DeathMsg) lists the fields in the order the game sends them. Use the **Counter-Strike** entry: killer, victim, headshot flag, then weapon name. Other mods may send a different layout for a message with the same name.
 
-:::note[Advanced: verify the fields in the game source]
-The [ReGameDLL code that writes DeathMsg](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395) writes the killer first and the victim second. Each write adds one field to the outgoing message. The wiki table is all you need for this lesson.
+:::note[Advanced: see how the loader and game implement this]
+- [AMX Mod X PR #714](https://github.com/alliedmodders/amxmodx/pull/714) shows the public metadata declarations, why they were added, and the discussion behind the change.
+- The [ReGameDLL code that writes DeathMsg](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5390-L5395) writes the killer first and the victim second. Each write adds one field to the outgoing message. The wiki table is all you need for the lesson.
 :::
 
 The Pawn `enum` gives those field positions names. Set the first one to `1` because message fields start at 1; Pawn assigns `2`, `3`, and `4` to the next three. `DeathMsg_Victim` is still field 2, but the code now says what it reads.
@@ -53,9 +54,32 @@ public on_death_message()
 
 [`read_data`](../../reference/amxx/amxmodx/read_data/) reads the field inside the [callback](../../concepts/amxx-glossary/#callback), and [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the counter to the server console.
 
+## Verify the plugin metadata
+
+[Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins` and find the row for this plugin. The example below shows only the relevant columns:
+
+~~~text
+> amxx plugins
+       id  name                  version  author    status
+[9]  8   Event counter lesson    1.0      HLDS.run  running
+~~~
+
+Use the value in the `id` column, not the row number in brackets, with `amxx plugin <id>`. Replace `8` with the ID on your server:
+
+~~~text
+> amxx plugin 8
+   Name: Event counter lesson
+   Version: 1.0
+   Author: HLDS.run
+   Filename: tutorial_death_counter.amxx
+   Status: running
+~~~
+
+The commands display the same fields as in the previous lesson, even though this plugin does not call [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/).
+
 ## Watch the counter change
 
-1. [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the server console, run `amxx plugins`: the entry should show **Event counter lesson**, version **1.0**, by **HLDS.run**. Start a fresh test map and watch the server console. There should be no `[lesson]` line before the first matching message.
+1. Start a fresh test map and watch the server console. There should be no `[lesson]` line before the first matching message.
 2. Let the two players play until the first in-game death. The console should show **message 1** and the victim's slot.
 3. Let another in-game death happen. The next line should show **message 2**.
 4. Change map and trigger one more death. Expect **message 1**: the counter lives only in the current plugin instance.
