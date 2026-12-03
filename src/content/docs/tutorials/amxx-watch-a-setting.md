@@ -37,6 +37,8 @@ public on_points_changed(pcvar, const oldValue[], const newValue[])
 }
 ~~~
 
+[Search for bind_pcvar_num](../../search/?q=bind_pcvar_num&scope=sdk%2Famxx) and open the [API result](../../reference/amxx/cvars/bind_pcvar_num/). Find the note about which variables can be bound. It explains why the example declares the bound variable outside the callback.
+
 ## Check the full metadata
 
 [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins`. This time the `url` column shows `https://hlds.run/`. Use the ID from the `id` column with `amxx plugin <id>` to see the URL and the description together. For example, if the ID is `9`:

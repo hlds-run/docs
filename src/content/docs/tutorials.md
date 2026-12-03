@@ -5,6 +5,8 @@ description: Learn GoldSrc plugin development by building and running small proj
 
 Work through an example on a private test server. Start with a first plugin for your SDK, then follow the AMX Mod X path in order.
 
+Each lesson links to the API it uses and includes a small search exercise. Try [a prefilled search for plugin_init](../search/?q=plugin_init&scope=sdk%2Famxx) to see how to get from a name in a code sample to its reference.
+
 ## AMX Mod X
 
 1. [Get ready to write your first AMX Mod X plugin](./amxx-before-your-first-plugin/)
