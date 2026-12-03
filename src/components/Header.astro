@@ -22,8 +22,11 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
       const href = `${base}/${section.slug}`;
       const current = currentSection === section;
       return (
-        <a href={`${href}/`} aria-current={current ? (pathname.replace(/\/$/, '') === href ? 'page' : 'location') : undefined}>
-          {section.label}
+        <a href={`${href}/`} aria-label={section.slug === 'reference' ? section.label : undefined} aria-current={current ? (pathname.replace(/\/$/, '') === href ? 'page' : 'location') : undefined}>
+          {section.slug === 'reference' ? <>
+            <span class="reference-full">{section.label}</span>
+            <span class="reference-short" aria-hidden="true">API</span>
+          </> : section.label}
         </a>
       );
     })}
@@ -86,6 +89,12 @@ const isSearchPage = pathname.replace(/\/$/, '') === `${base}/search`;
   .docs-sections a[aria-current] {
     color: var(--sl-color-accent-high);
     background: var(--sl-color-accent-low);
+  }
+
+  .reference-short { display: none; }
+  @media screen and (max-width: 24rem) {
+    .reference-full { display: none; }
+    .reference-short { display: inline; }
   }
 
   @media print {
