@@ -1,17 +1,17 @@
 ---
 title: Make a server setting report its changes
-description: Register a cvar, change it in the server console, and read the old and new values.
+description: Register a console variable, change it in the server console, and read the old and new values.
 sidebar:
   order: 5
 ---
 
-Add one server setting and see a message each time it changes. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/) and use the same test server with [AMX Mod X 1.10.0.5490](../../reference/amxx/).
+Add one server setting and see a message each time it changes. A [**ConVar**](../../concepts/amxx-glossary/#cvar), short for **console variable**, is a named engine setting: you can type its name in the server console to read it, or add a value to change it. AMX Mod X also spells this **cvar**, as in [`create_cvar`](../../reference/amxx/cvars/create_cvar/). Complete [Your first AMX Mod X plugin](../amxx-first-plugin/) and use the same test server with [AMX Mod X 1.10.0.5490](../../reference/amxx/).
 
 ## Register, bind, and watch the setting
 
 Save as `tutorial_setting.sma`. Use the public metadata from the [previous lesson](../amxx-count-death-messages/) and add two optional fields: `PluginURL` points to the plugin or project, and `PluginDescription` tells the server operator what the plugin does. AMX Mod X reads all five values when it loads the plugin.
 
-In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`create_cvar`](../../reference/amxx/cvars/create_cvar/) registers the setting and returns its pointer. Pass it to [`bind_pcvar_num`](../../reference/amxx/cvars/bind_pcvar_num/) to initialize a Pawn variable and keep it in sync when the cvar changes. Give the same pointer to [`hook_cvar_change`](../../reference/amxx/cvars/hook_cvar_change/) if you also need to react to a change and read the old and new values. The binding is for reading; the hook is for reacting. [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the result to the server console.
+In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`create_cvar`](../../reference/amxx/cvars/create_cvar/) registers the setting and returns its pointer. Pass it to [`bind_pcvar_num`](../../reference/amxx/cvars/bind_pcvar_num/) to initialize a Pawn variable and keep it in sync when the ConVar changes. Give the same pointer to [`hook_cvar_change`](../../reference/amxx/cvars/hook_cvar_change/) if you also need to react to a change and read the old and new values. The binding is for reading; the hook is for reacting. [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the result to the server console.
 
 ~~~pawn
 #include <amxmodx>
