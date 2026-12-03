@@ -3,7 +3,16 @@ title: AMX Mod X events and message hooks
 description: Choose between observing a GoldSrc user message and intercepting it before it reaches a client.
 ---
 
-Use [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) when your plugin needs to **react** to a game message. Use [`register_message`](../../reference/amxx/messages/register_message/) when you need to **inspect, change, or suppress the outgoing message itself**. Hiding a death notice does not undo the death.
+**An event tells you what happened. A message is what the server is about to send.** When a player dies, the death has already happened. With [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/), AMX Mod X calls your function when it observes a matching notice, so you can react, for example by updating a counter. With [`register_message`](../../reference/amxx/messages/register_message/), you see the outgoing notice before it goes to the client. You can change or block that notice, but you can't undo the death.
+
+## One broadcast or 32 personal messages?
+
+- **One broadcast to all 32 players.** ReGameDLL sends the usual Counter-Strike death notice in a single [`MSG_ALL` broadcast](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5388-L5395). A [`register_message`](../../reference/amxx/messages/register_message/) hook runs once, and a matching event callback with [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) runs once. The hook changes or blocks the broadcast as a whole; it doesn't get a separate copy for each recipient.
+- **32 separate sends, one per player.** If the game sends 32 [`MSG_ONE` messages](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/message_const.inc#L23), the [`register_message`](../../reference/amxx/messages/register_message/) hook runs 32 times. The callback's `msg_entity` tells you who receives that copy, so you can change or block it just for that recipient. An event callback registered with [`RegisterEvent_Single`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_single) can also run 32 times if all messages match. A broadcast-only event callback does not see those sends.
+
+:::note[Advanced: what the once flag skips]
+[`RegisterEvent_OnceForMultiple`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_onceformultiple) can suppress repeated event callbacks. AMX Mod X [compares engine timestamps for that registration](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CEvent.cpp#L260-L264); it doesn't identify which messages came from the same gameplay action. It doesn't change how often the message hook runs.
+:::
 
 ## Three names, two jobs
 
