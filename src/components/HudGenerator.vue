@@ -1,8 +1,12 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import HudTimeline from './HudTimeline.vue';
-import { hudMotionPosition, hudMotions } from '../lib/hud-motion.mjs';
+import {
+  defaultMotionStrength, defaultMotionTime, hudMotionGroups, hudMotionPosition, maxMotionStrength,
+  maxMotionTime, minMotionTime, motionStrengthLabel, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime,
+} from '../lib/hud-motion.mjs';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
+import { hudMotionScenes } from '../lib/hud-motion-scenes.mjs';
 import {
   bounded, byteLength, createHudShareFragment, defaultHudDraft, generatePawn, gridSteps, hudByteLimit, hudPreviewParts, limitText, maxHudLayers,
   hudOverlapKind, maxHudShareLength, newMessage, normalizeHudDraft, normalizeHudInterval, normalizeMessage, previewDuration, previewEnd, previewFrame, readHudShareFragment, resolutionChoices, resolutions, snapPosition,
@@ -18,6 +22,7 @@ const docsBase = import.meta.env.BASE_URL.replace(/\/$/, '');
 const formatDocs = `${docsBase}/concepts/amxx-pawn-format-strings/`;
 const hudColorDocs = `${docsBase}/reference/amxx/amxmodx/set_hudmessage/`;
 const scheduleDocs = `${docsBase}/reference/amxx/amxmisc/set_task_ex/`;
+const taskIdDocs = `${docsBase}/guides/amxx-player-task-ids/`;
 const presetChoice = ref(-1);
 const spatialPairs = ref([]);
 const checks = ref(null);
@@ -126,6 +131,22 @@ const stageFont = computed(() => ({
   '--grid-step': `${gridStep.value * 100}%`,
 }));
 const normalizedLayers = computed(() => messages.value.map(item => normalizeMessage(item, item.id)));
+const chosenScene = computed(() => hudMotionScenes.find(scene => presetChoice.value === `scene:${scene.id}`));
+function sceneCapacity(scene, layers) {
+  const decks = layers.filter(layer => layer.type === 'hud');
+  const occupied = new Set(decks.map(layer => layer.channel));
+  const channels = [1, 2, 3, 4].filter(channel => !occupied.has(channel));
+  const sceneHudCount = scene.layers.filter(layer => layer.type === 'hud').length;
+  const supplied = sceneHudCount <= channels.length && sceneHudCount + decks.length <= 4;
+  const sceneDhudCount = scene.layers.length - sceneHudCount;
+  const fits = layers.length + scene.layers.length <= maxHudLayers
+    && layers.length - decks.length + sceneDhudCount <= 8 && supplied;
+  return { channels, fits };
+}
+const canAddPreset = computed(() => chosenScene.value
+  ? sceneCapacity(chosenScene.value, normalizedLayers.value).fits
+  : Boolean(presets[presetChoice.value]) && messages.value.length < maxHudLayers);
+
 const rendered = computed(() => normalizedLayers.value.map(item => {
   const renderedItem = { ...item, ...hudMotionPosition(item, elapsed.value), frame: previewFrame(item, elapsed.value) };
   return { ...renderedItem, parts: hudPreviewParts(renderedItem, elapsed.value) };
@@ -434,7 +455,28 @@ function add(type, from) {
   messages.value.push(item);
   selected.value = id;
 }
+function applyScene(scene, replace = false) {
+  const { channels, fits } = sceneCapacity(scene, replace ? [] : normalizedLayers.value);
+  if (!fits) return;
+  stop();
+  if (editingCode.value) closeCodeEditing();
+  const added = scene.layers.map(layer => {
+    const id = nextId++;
+    return normalizeMessage({
+      ...newMessage(layer.type, id), ...layer, centerX: false, centerY: false,
+      channel: layer.type === 'hud' ? channels.shift() : -1,
+    }, id);
+  });
+  if (replace) {
+    messages.value = added;
+    scope.value = 'all';
+  } else messages.value.push(...added);
+  selected.value = added[0].id;
+  presetChoice.value = -1;
+  status.value = replace ? `Loaded ${scene.label}.` : `Added ${scene.label}; existing messages are unchanged.`;
+}
 function addPreset() {
+  if (chosenScene.value) return applyScene(chosenScene.value);
   const preset = presets[presetChoice.value];
   if (!preset || messages.value.length >= maxHudLayers) return;
   const { type } = preset;
@@ -452,7 +494,7 @@ async function requestConfirmation(action, event) {
   confirmChange.value = action;
   await nextTick();
   if (confirmDialog.value?.showModal) confirmDialog.value.showModal();
-  else if (window.confirm(action.kind === 'reset' ? 'Reset this setup to defaults?' : 'Remove this message?')) applyConfirmation();
+  else if (window.confirm(action.kind === 'reset' ? 'Reset this setup to defaults?' : action.kind === 'scene' ? 'Replace the current messages with this scene?' : 'Remove this message?')) applyConfirmation();
   else finishConfirmation();
 }
 function finishConfirmation() {
@@ -467,6 +509,7 @@ function applyConfirmation() {
   const action = confirmChange.value;
   if (!action) return;
   if (action.kind === 'delete') removeMessage(action.id);
+  else if (action.kind === 'scene') applyScene(action.scene, true);
   else {
     stop();
     if (editingCode.value) closeCodeEditing();
@@ -512,6 +555,15 @@ function changeTimelinePhases(id, updates) {
   editingTimeline = true;
   Object.assign(layer, updates);
   editingTimeline = false;
+}
+const motionFieldNormalizers = { motionTime: normalizeMotionTime, motionStrength: normalizeMotionStrength, motionFadeOut: normalizeMotionFadeOut };
+function commitMotionField(event, key) {
+  const item = current.value, field = event.currentTarget;
+  if (!isMoving(item)) return;
+  const raw = field.valueAsNumber;
+  const value = motionFieldNormalizers[key](Number.isFinite(raw) ? raw : item[key]);
+  item[key] = value;
+  field.value = String(value);
 }
 function commitAlpha(event, key) {
   const field = event.currentTarget;
@@ -858,13 +910,21 @@ function download() {
               </div>
               <div class="hud-presets">
                 <label>Quick preset
-                  <select v-model.number="presetChoice" :disabled="!visible || messages.length >= maxHudLayers">
+                  <select v-model.number="presetChoice" :disabled="!visible">
                     <option :value="-1">Choose a preset</option>
-                    <option v-for="(preset, index) in presets" :key="preset.label" :value="index">{{ preset.label }} · {{ preset.type.toUpperCase() }}</option>
+                    <optgroup label="Single messages">
+                      <option v-for="(preset, index) in presets" :key="preset.label" :value="index">{{ preset.label }} · {{ preset.type.toUpperCase() }}</option>
+                    </optgroup>
+                    <optgroup label="Scenes">
+                      <option v-for="scene in hudMotionScenes" :key="scene.id" :value="`scene:${scene.id}`">{{ scene.label }}</option>
+                    </optgroup>
                   </select>
                 </label>
-                <button type="button" :disabled="!visible || presetChoice < 0 || messages.length >= maxHudLayers" @click="addPreset">Add preset</button>
+                <button type="button" :disabled="!visible || !canAddPreset" @click="addPreset">{{ chosenScene ? 'Add scene' : 'Add preset' }}</button>
+                <button v-if="chosenScene && messages.length" type="button" :disabled="!visible" @click="requestConfirmation({kind:'scene', scene:chosenScene}, $event)">Replace messages…</button>
               </div>
+              <p v-if="chosenScene" class="hud-bytes">{{ canAddPreset ? 'Adding a scene keeps your existing messages.' : 'This scene does not fit the free HUD channels or layer slots. Remove layers or replace the current messages.' }}
+                After loading, adjust each layer’s text, motion and timing on the timeline.</p>
             </div>
           </template>
           <div class="hud-timeline-transport" role="group" aria-label="Timeline playback">
@@ -894,7 +954,10 @@ function download() {
               <label>Text color <input v-model="current.color" type="color" /></label>
               <label v-if="current.type === 'hud'">Position motion
                 <select class="hud-compact-select" :value="current.motion || 'none'" @change="applyMotion">
-                  <option v-for="[value, label] in hudMotions" :key="value" :value="value">{{ label }}</option>
+                  <option value="none">None</option>
+                  <optgroup v-for="[group, choices] in hudMotionGroups" :key="group" :label="group">
+                    <option v-for="[value, label] in choices" :key="value" :value="value">{{ label }}</option>
+                  </optgroup>
                 </select>
               </label>
               <label v-if="!movingCurrent">Effect<select class="hud-compact-select" v-model.number="current.effect">
@@ -906,8 +969,19 @@ function download() {
               <label v-if="current.type === 'hud' && !movingCurrent" class="hud-check"><input v-model="current.sync" type="checkbox" @change="current.sync && (fullPlugin = true)" /> Sync HUD</label>
               <label v-if="current.type === 'hud' && !movingCurrent && current.effect !== 0">{{ current.effect === 2 ? 'Reveal color' : 'Flicker color' }} <input v-model="current.effectColor" type="color" /></label>
             </div>
-            <p v-if="movingCurrent" class="hud-layer-limit">Drag the text to set its end position, and adjust travel time on the timeline.
-              Motion uses one fixed HUD channel and steady refreshes, instead of Fade, Flicker, Typewriter, or Sync HUD.</p>
+            <div v-if="movingCurrent" class="hud-form-grid">
+              <label>Travel time (s)
+                <input type="number" inputmode="decimal" :value="current.motionTime ?? defaultMotionTime" :min="minMotionTime" :max="maxMotionTime" step="0.1" @change="commitMotionField($event, 'motionTime')" />
+              </label>
+              <label>{{ motionStrengthLabel(current.motion) }} (%)
+                <input type="number" inputmode="numeric" :value="current.motionStrength ?? defaultMotionStrength" min="0" :max="maxMotionStrength" step="1" @change="commitMotionField($event, 'motionStrength')" />
+              </label>
+              <label>Final fade out (s)
+                <input type="number" inputmode="decimal" :value="current.motionFadeOut ?? 0" min="0" max="120" step="0.001" @change="commitMotionField($event, 'motionFadeOut')" />
+              </label>
+            </div>
+            <p v-if="movingCurrent" class="hud-layer-limit">Drag the text to set its end position. Position motion refreshes one fixed HUD channel; fade in would restart on every update. Final fade out runs only after the text arrives and holds still.</p>
+            <p v-if="movingCurrent && current.motion.startsWith('peek-')" class="hud-layer-limit">Corner peeks begin just inside the screen and rise before sliding inward. Set the end position near that corner for a Toasty!-style entrance; this does not move the message off-screen.</p>
             <details v-if="current.type === 'hud' && !movingCurrent" class="hud-advanced">
               <summary>Classic HUD alpha bytes</summary>
               <div class="hud-form-grid">
@@ -964,7 +1038,7 @@ function download() {
       </header>
       <div v-show="!editingCode" class="hud-toolbar">
         <label>Output<select v-model="fullPlugin"><option :value="false" :disabled="requiresFullExport">Code snippet</option><option :value="true">Complete plugin (.sma)</option></select></label>
-        <p v-if="fullPlugin && exportedLayers.length" class="hud-export-help">The complete plugin schedules every layer with <a :href="scheduleDocs"><code>set_task_ex</code></a>. AMX Mod X rounds delays under 0.1 s (including 0.0 s) up to 0.1 s, so in-game starts can differ from the preview.</p>
+        <p v-if="fullPlugin && exportedLayers.length" class="hud-export-help">The complete plugin schedules every layer with <a :href="scheduleDocs"><code>set_task_ex</code></a>. AMX Mod X rounds delays under 0.1 s (including 0.0 s) up to 0.1 s, so in-game starts can differ from the preview. <a :href="taskIdDocs">How named task IDs encode player slots</a>.</p>
         <label>Messages<select v-model="scope"><option value="all">All layers</option><option value="selected">Selected only</option></select></label>
         <label v-if="fullPlugin">Show when
           <select v-model="trigger"><option value="command">On /hudpreview</option><option value="join">Player enters server</option><option value="round">CS 1.6 round starts</option><option value="interval">On a fixed interval</option></select>
@@ -1011,15 +1085,16 @@ function download() {
     <p v-show="!previewOnly" class="hud-status" role="status" aria-live="polite">{{ status }}</p>
     <dialog ref="confirmDialog" class="hud-confirm" aria-labelledby="hud-confirm-title" @close="finishConfirmation">
       <div v-if="confirmChange">
-        <h2 id="hud-confirm-title">{{ confirmChange.kind === 'reset' ? 'Reset to defaults?' : `Remove message ${confirmChange.index}?` }}</h2>
+        <h2 id="hud-confirm-title">{{ confirmChange.kind === 'reset' ? 'Reset to defaults?' : confirmChange.kind === 'scene' ? 'Replace the current messages?' : `Remove message ${confirmChange.index}?` }}</h2>
         <p v-if="confirmChange.kind === 'reset'">
           This resets the messages, settings and local screenshot in this view.
           {{ shared ? 'Your saved local draft is unchanged.' : '' }}
         </p>
+        <p v-else-if="confirmChange.kind === 'scene'">This replaces the current messages with {{ confirmChange.scene.label }}. It keeps the resolution and background settings.</p>
         <p v-else>This removes only the chosen message.</p>
         <div class="hud-buttons">
           <button type="button" autofocus @click="confirmDialog.close()">Cancel</button>
-          <button type="button" class="hud-confirm-action" @click="applyConfirmation">{{ confirmChange.kind === 'reset' ? 'Reset setup' : 'Remove message' }}</button>
+          <button type="button" class="hud-confirm-action" @click="applyConfirmation">{{ confirmChange.kind === 'reset' ? 'Reset setup' : confirmChange.kind === 'scene' ? 'Load scene' : 'Remove message' }}</button>
         </div>
       </div>
     </dialog>
