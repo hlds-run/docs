@@ -1,3 +1,6 @@
+import { defaultMotionTime, hudMotionMarker, hudMotions, maxMotionTime, minMotionTime, motionRefresh,
+  normalizeHudMotion, normalizeMotionTime, pawnMotionCoordinates } from './hud-motion.mjs';
+
 const encoder = new TextEncoder();
 export const gridSteps = [.01, .025, .05, .1];
 export const resolutions = {
@@ -32,7 +35,7 @@ export function newMessage(type, id, index = 0) {
     id, type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
     color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
     x: .15, y: Math.min(.25 + index * .085, .85), centerX: true, centerY: false,
-    effect: 0, fx: .25, delay: 0, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
+    effect: 0, fx: .25, delay: 0, motion: 'none', motionTime: defaultMotionTime, hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
   };
 }
 
@@ -59,18 +62,22 @@ export const normalizeHudDelay = value => Math.round(bounded(value, 0, 120) * 10
 export function normalizeMessage(input, id) {
   const type = input?.type === 'dhud' ? 'dhud' : 'hud';
   const base = newMessage(type, id);
+  const motion = type === 'hud' ? normalizeHudMotion(input?.motion) : 'none';
+  const moving = motion !== 'none';
   const number = (key, min, max) => bounded(input?.[key], min, max, base[key]);
   const hex = key => /^#[0-9a-f]{6}$/i.test(input?.[key]) ? input[key] : base[key];
   return {
-    id, type, ...(type === 'hud' && input?.sync === true ? { sync: true } : {}), text: typeof input?.text === 'string' ? input.text.slice(0, 1200) : base.text,
-    x: number('x', 0, 1), y: number('y', 0, 1),
-    centerX: typeof input?.centerX === 'boolean' ? input.centerX : base.centerX,
-    centerY: typeof input?.centerY === 'boolean' ? input.centerY : base.centerY,
+    id, type, ...(type === 'hud' && !moving && input?.sync === true ? { sync: true } : {}), text: typeof input?.text === 'string' ? input.text.slice(0, 1200) : base.text,
+    x: moving ? Math.round((input?.centerX === true ? .5 : number('x', 0, 1)) * 1000) / 1000 : number('x', 0, 1),
+    y: moving ? Math.round((input?.centerY === true ? .5 : number('y', 0, 1)) * 1000) / 1000 : number('y', 0, 1),
+    centerX: moving ? false : typeof input?.centerX === 'boolean' ? input.centerX : base.centerX,
+    centerY: moving ? false : typeof input?.centerY === 'boolean' ? input.centerY : base.centerY,
     color: hex('color'), effectColor: hex('effectColor'),
     effect: Math.round(number('effect', 0, 2)), fx: number('fx', 0, 120),
     delay: normalizeHudDelay(input?.delay),
+    motion, motionTime: moving ? normalizeMotionTime(input?.motionTime) : defaultMotionTime,
     hold: number('hold', 0, 120), fadeIn: number('fadeIn', 0, 120), fadeOut: number('fadeOut', 0, 120),
-    channel: [-1, 1, 2, 3, 4].includes(Number(input?.channel)) ? Number(input.channel) : -1,
+    channel: [1, 2, 3, 4].includes(Number(input?.channel)) ? Number(input.channel) : moving ? 4 : -1,
     alpha1: Math.round(number('alpha1', 0, 255)), alpha2: Math.round(number('alpha2', 0, 255)),
   };
 }
@@ -127,6 +134,7 @@ const wireZoom = [1, 1.5, 2];
 const wireGrid = [.01, .025, .05, .1];
 const wireChannels = [-1, 1, 2, 3, 4];
 const wireDelayFlag = 131072;
+const wireMotionFlag = 262144;
 function v2Layer(type) {
   return {
     type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
@@ -169,7 +177,7 @@ export function createHudShareFragment(input) {
   pushUnsigned(bytes, draft.messages.length | (Math.max(0, draft.selectedIndex) << 5));
   for (const layer of draft.messages) {
     const defaults = v2Layer(layer.type);
-    let mask = (layer.type === 'dhud' ? 1 : 0) | (layer.sync ? 65536 : 0) | (layer.delay ? wireDelayFlag : 0);
+    let mask = (layer.type === 'dhud' ? 1 : 0) | (layer.sync ? 65536 : 0) | (layer.delay ? wireDelayFlag : 0) | (layer.motion !== 'none' ? wireMotionFlag : 0);
     for (const [index, key] of wireFields.entries()) if (layer[key] !== defaults[key]) mask |= 2 << index;
     pushUnsigned(bytes, mask);
     for (const [index, key] of wireFields.entries()) {
@@ -188,6 +196,7 @@ export function createHudShareFragment(input) {
       else if (key !== 'centerX' && key !== 'centerY') pushDecimal(bytes, value, key === 'x' || key === 'y' ? 1000 : 100);
     }
     if (mask & wireDelayFlag) pushUnsigned(bytes, Math.round(layer.delay * 1000));
+    if (mask & wireMotionFlag) bytes.push(hudMotions.findIndex(([name]) => name === layer.motion), Math.round(layer.motionTime * 10));
     if (bytes.length > Math.floor(maxHudShareLength * 3 / 4)) throw new RangeError('HUD share link is too long');
   }
   const base64 = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
@@ -239,8 +248,8 @@ function readV2Draft(bytes) {
   if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
   const messages = [];
   for (let layerIndex = 0; layerIndex < count; layerIndex++) {
-    const mask = unsigned(2 * wireDelayFlag - 1);
-    if ((mask & 65537) === 65537) fail();
+    const mask = unsigned(2 * wireMotionFlag - 1);
+    if ((mask & 65537) === 65537 || ((mask & wireMotionFlag) && (mask & 65537))) fail();
     const layer = v2Layer(mask & 1 ? 'dhud' : 'hud');
     if (mask & 65536) layer.sync = true;
     for (const [index, key] of wireFields.entries()) {
@@ -267,6 +276,12 @@ function readV2Draft(bytes) {
       const ms = unsigned(120000);
       if (!ms) fail();
       layer.delay = ms / 1000;
+    }
+    if (mask & wireMotionFlag) {
+      const index = byte(), duration = byte() / 10;
+      if (!hudMotions[index] || !index || duration < minMotionTime || duration > maxMotionTime) fail();
+      layer.motion = hudMotions[index][0];
+      layer.motionTime = duration;
     }
     messages.push(layer);
   }
@@ -317,7 +332,8 @@ export function generatePawn(messages, { full = false, broadcast = false, select
   const entries = messages.filter(message => selectedId == null || selectedId === message.id)
     .map(message => normalizeMessage(message, message.id))
     .filter(message => limitText(message.text, message.type).trim());
-  const timed = entries.some(({ delay }) => delay > 0);
+  const hasMotion = entries.some(({ motion }) => motion !== 'none');
+  const timed = hasMotion || entries.some(({ delay }) => delay > 0);
   full ||= timed;
   const trigger = full ? normalizeHudTrigger(rawTrigger) : 'command';
   const sendAll = trigger === 'round' || trigger === 'interval' || (trigger === 'command' && broadcast);
@@ -325,6 +341,9 @@ export function generatePawn(messages, { full = false, broadcast = false, select
   const syncIds = entries.flatMap((message, index) => full && message.sync ? [index + 1] : []);
   const pairs = entries.map((message, index) => {
     const { type, color, effectColor, x, y, centerX, centerY, effect, fx, hold, fadeIn, fadeOut, channel, alpha1, alpha2, text } = message;
+    if (message.motion !== 'none') {
+      return `set_hudmessage(${[...rgb(color), 'x', 'y', 0, '0.0', 'hold', '0.0', '0.0', channel, alpha1].join(', ')});\nshow_hudmessage(${target}, "%s", "${pawnText(text, type)}");`;
+    }
     const args = [...rgb(color), float(centerX ? -1 : x), float(centerY ? -1 : y), effect,
       float(fx), float(hold), float(fadeIn), float(fadeOut)];
     if (type === 'hud') {
@@ -361,9 +380,14 @@ export function generatePawn(messages, { full = false, broadcast = false, select
       for (const { delay, index } of schedule) {
         const name = `HudLayer${index + 1}`;
         if (!delay) send.push(`    ${name}(${sendAll ? '' : 'id'});`);
-        else send.push(`    set_task_ex(${float(delay)}, "${name}"${sendAll ? '' : ', 0, player, sizeof player'});`);
+        else if (entries[index].motion !== 'none') {
+          const taskId = `${8600 + index * 33}${sendAll ? '' : ' + id'}`;
+          send.push(`    remove_task(${taskId});`,
+            `    set_task_ex(${float(delay)}, "${name}", ${taskId}${sendAll ? '' : ', player, sizeof player'});`);
+        } else send.push(`    set_task_ex(${float(delay)}, "${name}"${sendAll ? '' : ', 0, player, sizeof player'});`);
       }
-      const helpers = entries.map(({ delay }, index) => {
+      const helpers = entries.map((layer, index) => {
+        const { delay } = layer;
         const name = `HudLayer${index + 1}`;
         const format = delay
           ? `public ${name}(${sendAll ? '' : 'const player[]'})`
@@ -371,12 +395,51 @@ export function generatePawn(messages, { full = false, broadcast = false, select
         const resolve = delay && !sendAll
           ? '    new id = find_player_ex(FindPlayer_MatchUserId, player[0]);\n    if (!id || !is_user_connected(id))\n    {\n        return;\n    }\n\n'
           : '';
-        return `${format}\n{\n${resolve}${hudTimedBoundary}${indentPawn(pairs[index])}\n${hudTimedBoundary}}\n`;
+        if (layer.motion === 'none') {
+          return `${format}\n{\n${resolve}${hudTimedBoundary}${indentPawn(pairs[index])}\n${hudTimedBoundary}}\n`;
+        }
+        const advance = `Advance${name}`;
+        // One active refresh chain per fixed HUD channel and recipient. A
+        // new motion on that same channel replaces it, just as a send would.
+        const taskId = `${7500 + (layer.channel - 1) * 33}${sendAll ? '' : ' + id'}`;
+        return `${format}
+{
+${resolve}    new motionData[HudMotionState];
+${sendAll ? '' : '    motionData[MotionUserid] = get_user_userid(id);\n    motionData[MotionSlot] = id;\n'}    motionData[MotionStart] = _:get_gametime();
+    motionData[MotionTask] = ${taskId};
+    remove_task(motionData[MotionTask]);
+    ${advance}(motionData);
+}
+
+public ${advance}(motionData[])
+{
+${sendAll ? '' : '    new id = motionData[MotionSlot];\n    if (!is_user_connected(id) || get_user_userid(id) != motionData[MotionUserid])\n    {\n        return;\n    }\n\n'}    new Float:progress = floatclamp((get_gametime() - Float:motionData[MotionStart]) / ${float(layer.motionTime)}, 0.0, 1.0);
+${pawnMotionCoordinates(layer, float)}
+    new Float:hold = progress < 1.0 ? 0.2 : ${float(layer.hold)};
+${indentPawn(pairs[index])}
+    if (progress < 1.0)
+    {
+        set_task_ex(${float(motionRefresh)}, "${advance}", motionData[MotionTask], motionData, HudMotionState);
+    }
+}
+`;
+
       }).join('\n');
+      const motionSupport = hasMotion ? `${hudMotionMarker}
+// Repeating a send is not a native HUD effect; timing follows server frames.
+enum _:HudMotionState
+{
+    MotionUserid,
+    MotionSlot,
+    MotionStart,
+    MotionTask
+};
+
+` : '';
       return `#include <amxmodx>
 #include <amxmisc>
 
-public stock const PluginName[] = "HUD Preview";
+${motionSupport}public stock const PluginName[] = "HUD Preview";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
 
@@ -433,6 +496,7 @@ export function snapPosition(value, step = 0) {
 }
 
 export function previewDuration(message) {
+  if (message.motion && message.motion !== 'none') return normalizeMotionTime(message.motionTime) + message.hold;
   const steps = message.effect === 2 ? Array.from(limitText(message.text, message.type)).length : 1;
   return message.fadeIn * steps + message.hold + message.fadeOut;
 }
@@ -448,7 +512,8 @@ export function hudOverlapKind(a, b) {
     const message = normalizeMessage(layer, layer.id);
     const text = limitText(message.text, message.type);
     if (!text.trim()) return null;
-    const { delay, effect, fadeIn, hold, fadeOut } = message;
+    const { delay, motion, motionTime, effect, fadeIn, hold, fadeOut } = message;
+    if (motion !== 'none') return { start: delay, end: delay + motionTime + hold, holdStart: delay + motionTime, holdEnd: delay + motionTime + hold };
     const holdStart = delay + fadeIn * (effect === 2 ? Array.from(text).length : 1);
     const holdEnd = holdStart + hold;
     return {
@@ -468,7 +533,11 @@ export function hudOverlapKind(a, b) {
 export function hudTimelinePhases(layer) {
   if (!layer) return [];
   const message = normalizeMessage(layer, layer.id);
-  const { type, effect, text, delay, fadeIn, hold, fadeOut, fx } = message;
+  const { type, effect, text, delay, motion, motionTime, fadeIn, hold, fadeOut, fx } = message;
+  if (motion !== 'none') return [
+    { key: 'motionTime', name: 'Motion ends', icon: 'move', start: delay, end: delay + motionTime, multiplier: 1 },
+    { key: 'hold', name: 'Message ends', icon: 'stop', start: delay + motionTime, end: delay + motionTime + hold, multiplier: 1 },
+  ];
   const typewriter = effect === 2;
   const glyphs = Array.from(limitText(text, type)).length;
   const multiplier = typewriter ? glyphs : 1;
@@ -491,6 +560,7 @@ export function previewFrame(message, elapsed) {
   if (elapsed == null) return { text: chars.join(''), opacity: 1 };
   elapsed -= normalizeHudDelay(message.delay);
   if (elapsed < 0) return { text: chars.join(''), opacity: 0 };
+  if (message.motion && message.motion !== 'none') return { text: chars.join(''), opacity: elapsed + 1e-9 < previewDuration(message) ? 1 : 0 };
   const entry = effect === 2 ? fadeIn * chars.length : fadeIn;
   const end = entry + hold + fadeOut;
   if (elapsed + 1e-9 >= end) return { text: chars.join(''), opacity: 0 };
