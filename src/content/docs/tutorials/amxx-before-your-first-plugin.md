@@ -20,6 +20,10 @@ Use **Notepad**, the app that comes with Windows. You do not need Word, WordPad,
 2. In Notepad, choose **File → Save as**. Pick a folder you can find again, such as **Documents**. If you have already unpacked AMX Mod X, you can save directly in its `addons/amxmodx/scripting` folder.
 3. In the save window, set **Save as type** to **All files (`*.*`)**, not **Text documents (`*.txt`)**. In **File name**, type `announce_ready.sma`. Leave **Encoding** on **UTF-8** if you see that setting, then click **Save**.
 
+[![Notepad Save as dialog on Windows 11 with the File name field marked and the Save as type dropdown immediately below it](https://www.digitalcitizen.life/wp-content/uploads/2023/03/win11_notepad-22.png)](https://www.digitalcitizen.life/wp-content/uploads/2023/03/win11_notepad-22.png)
+
+*In the [Windows 11 Notepad screenshot](https://www.digitalcitizen.life/notepad-windows-11/), look at the field marked **2** and the dropdown right below it. The screenshot shows the default text-file setting. For this lesson, enter **announce_ready.sma** at **2** and choose **All files** below it before clicking **Save**.*
+
 ### Check that Windows did not add .txt
 
 Open the folder in **File Explorer** and turn on full file names. On Windows 11, choose **View → Show → File name extensions**. On Windows 10, open **View** and tick **File name extensions**. That option only shows the end of each file name; it does not change any files.
