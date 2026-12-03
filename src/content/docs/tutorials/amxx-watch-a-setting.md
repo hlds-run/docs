@@ -7,28 +7,6 @@ sidebar:
 
 Add one server setting and see a message each time it changes. Complete [Your first AMX Mod X plugin](../amxx-first-plugin/) and use the same test server with [AMX Mod X 1.10.0.5490](../../reference/amxx/).
 
-## The older pattern: keep the pointer and read on demand
-
-Older plugins often call [`register_cvar`](../../reference/amxx/cvars/register_cvar/) in [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) and save the returned pointer. Each time they need the current integer, they call [`get_pcvar_num`](../../reference/amxx/cvars/get_pcvar_num/) with that pointer. This still works; it reads the live setting, not a stale copy.
-
-~~~pawn
-#include <amxmodx>
-
-new g_pointsCvar;
-
-public plugin_init()
-{
-    g_pointsCvar = register_cvar("docs_lesson_points", "3");
-}
-
-stock read_lesson_points()
-{
-    return get_pcvar_num(g_pointsCvar);
-}
-~~~
-
-This is a comparison snippet. For the exercise, load only the full example below.
-
 ## Register, bind, and watch the setting
 
 Save as `tutorial_setting.sma`. Use the public metadata from the [previous lesson](../amxx-count-death-messages/) and add two optional fields: `PluginURL` points to the plugin or project, and `PluginDescription` tells the server operator what the plugin does. AMX Mod X reads all five values when it loads the plugin.
@@ -59,14 +37,6 @@ public on_points_changed(pcvar, const oldValue[], const newValue[])
 }
 ~~~
 
-:::tip[Prefer binding when you read a cvar often]
-A per-player PreThink hook can run many times a second. If it only needs the current setting, read `g_lessonPoints` directly instead of calling [`get_pcvar_num`](../../reference/amxx/cvars/get_pcvar_num/) each time. This avoids a native call per read; the binding updates when the cvar changes. An occasional console command can still read on demand.
-:::
-
-:::note[Advanced: see when the value updates]
-The [AMX Mod X cvar manager](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CvarManager.cpp#L70-L107) updates bound variables before calling change handlers. That is why the handler above can already print the new integer alongside the old and new strings.
-:::
-
 ## Check the full metadata
 
 [Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins`. This time the `url` column shows `https://hlds.run/`. Use the ID from the `id` column with `amxx plugin <id>` to see the URL and the description together. For example, if the ID is `9`:
@@ -89,4 +59,4 @@ The [AMX Mod X cvar manager](https://github.com/alliedmodders/amxmodx/blob/edfa8
 3. Enter `docs_lesson_points 4`. Look for **[lesson] points: 7 -> 4 (bound value: 4)**. You did not need to recompile or reload anything.
 4. Enter `docs_lesson_points 3` to restore the value.
 
-You made a server setting visible to the operator and observed changes from Pawn.
+You made a server setting visible to the operator and observed changes from Pawn. To compare the older pointer-based approach with binding, read [Read cvars on demand or bind them](../../concepts/amxx-cvar-reading-and-binding/).
