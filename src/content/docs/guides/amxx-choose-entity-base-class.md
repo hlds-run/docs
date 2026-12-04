@@ -25,6 +25,16 @@ The engine’s `edict_t` is the record behind an entity index. Its `entvars_t` c
 
 These mappings are checked against the [ReGameDLL_CS factories][cs-factories] and Valve’s Half-Life SDK ([null entity][hl-null], [point target][hl-target]). Check the GameDLL you ship for another mod. `info_null` is one useful factory, not a requirement for most entities.
 
+~~~mermaid
+flowchart LR
+  accTitle: Renaming changes the label but not native entity behavior
+  A["Factory: info_target"] --> B["Object: CPointEntity"]
+  B --> C["New tag: trigger_push"]
+  C --> D["Spawn still runs CPointEntity behavior"]
+  X["Factory: trigger_push"] --> Y["Object: CTriggerPush"]
+  Y --> Z["Spawn initializes a real push trigger"]
+~~~
+
 ## Compare the tempting shortcut with the correct setup
 
 | Don't do this | Do this instead | What actually goes wrong |
