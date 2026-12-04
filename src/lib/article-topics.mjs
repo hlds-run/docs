@@ -2,6 +2,8 @@
 // tags, which are merged by topic URL instead of being copied here.
 /** @type {Record<string, string[]>} */
 export const articleTopics = {
+  'tutorials/amxx-bounded-text-buffer': ["Pawn", "Getting started"],
+  'tutorials/sourcemod-first-plugin': ["Getting started", "SourceMod", "Compilation"],
   'tutorials/amxx-before-your-first-plugin': ['Getting started', 'Tooling', 'Documentation'],
   'tutorials/amxx-command-arguments': ['Pawn', 'Console commands'],
   'tutorials/amxx-count-death-messages': ['Pawn', 'Game messages'],
@@ -12,6 +14,7 @@ export const articleTopics = {
   'tutorials/metamod-cpp-setup': ['Getting started', 'Metamod', 'Compilation'],
   'tutorials/metamod-first-plugin': ['Getting started', 'Metamod', 'Compilation'],
 
+  'guides/amxx-fix-missing-include': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-cache-hot-hook-inputs': ['Performance', 'Engine hooks', 'ConVars'],
   'guides/amxx-check-http-response': ['HTTP', 'Asynchronous work', 'Diagnostics'],
   'guides/amxx-close-file-handles': ['Resource ownership', 'File I/O'],
@@ -71,6 +74,9 @@ export const articleTopics = {
 // Rate the prerequisites, not the section or the length of the article.
 export const articleDifficulty = {
   Beginner: [
+    'tutorials/sourcemod-first-plugin',
+    'tutorials/amxx-bounded-text-buffer',
+    'guides/amxx-fix-missing-include',
     'tutorials/amxx-before-your-first-plugin',
     'tutorials/amxx-command-arguments',
     'tutorials/amxx-count-death-messages',
