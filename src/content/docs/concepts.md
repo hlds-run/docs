@@ -26,6 +26,9 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
 - [How Map Manager Modular runs a vote](./amxx-map-manager-vote-pipeline/)
 - [Time-window map lists](./amxx-map-manager-time-window-lists/) and [population-based rotation](./amxx-map-manager-online-checker/) in Map Manager Modular.
+- [Map Manager Modular’s graphical vote](./amxx-map-manager-graphical-vote/) and [Box With Boxes’ world-space editor](./amxx-box-with-boxes-world-space-editor/).
+- [How classic Blockmaker edits a map in game](./amxx-blockmaker-necro/) and [what newer Blockmaker editors change](./amxx-modern-blockmaker-editors/).
+- [What AMX Mod X client signals can and cannot tell you](./amxx-client-signals-and-moderation/), based on Mistrick’s server tools.
 - [How ReDeathmatch positions its ticket counters](./redeathmatch-tickets-hud-layout/)
 - [Hedgehog Fog: entity lifecycle in Modding Kit](./hedgehog-fog-modding-kit-entity-lifecycle/) and [infection events in CS Zombie Panic](./hedgehog-fog-zombie-panic-infection-events/).
 
