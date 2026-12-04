@@ -18,7 +18,7 @@ Setting up your first Pawn plugin and diagnosing a setting that changes after a 
 | **Learn by doing.** Make a small plugin and see it respond when you change a setting. | [Tutorial: Watch a setting](../../tutorials/amxx-watch-a-setting/) |
 | **Fix something specific.** Your plugin reads the default before the server applies its configuration. | [Guide: Read cvars after configs execute](../../guides/amxx-read-cvars-after-configs/) |
 | **Understand why.** You want to know when to read a setting explicitly and when to bind it to a variable. | [Concept: Reading and binding cvars](../../concepts/amxx-cvar-reading-and-binding/) |
-| **Check an exact detail.** You need the native’s signature and what the bound variable is for. | [API reference: `bind_pcvar_num`](../../reference/amxx/amxmodx/bind_pcvar_num/) |
+| **Check an exact detail.** You need the native’s signature and what the bound variable is for. | [API reference: `bind_pcvar_num`](../../reference/amxx/cvars/bind_pcvar_num/) |
 
 These aren’t four grades of developer. The same person might use the API reference to check a native they use every day, then follow a tutorial on a part of GoldSrc they’ve never touched. A practical guide gets you past today’s problem; a concept helps you recognize the same pattern in a different plugin.
 
