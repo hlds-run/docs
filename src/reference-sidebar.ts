@@ -92,6 +92,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Engine & hooks': [
       ['goldsrc-vectors-and-angle-units', 'Vectors, angles & radians'],
+      ['regamedll-entity-classes', 'ReGameDLL_CS entity classes'],
+      ['regamedll-entity-factory-index', 'Entity factory index'],
       ['amxx-fakemeta-entity-gamedata', 'Entity fields and gamedata'],
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
