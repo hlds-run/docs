@@ -12,6 +12,9 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-first-plugin', 'Build your first plugin'],
       ['amxx-first-map-plugin', 'Run on one map'],
     ],
+    'GoldSrc coordinates': [
+      ['amxx-first-view-vectors', 'Build your first view vectors'],
+    ],
     'AMX Mod X practice': [
       ['amxx-command-arguments', 'Handle command arguments'],
       ['amxx-vscode-workflow', 'Build in VS Code'],
@@ -36,6 +39,11 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-fakemeta-ham-returns', 'Read native and hook results'],
       ['amxx-replace-pdata-offsets', 'Replace hardcoded pdata offsets'],
       ['goldsrc-trace-fakemeta-ham-calls', 'Trace a Fakemeta or Ham call'],
+    ],
+    'Vectors & angles': [
+      ['amxx-shortest-yaw-turn', 'Turn by the shortest yaw'],
+      ['amxx-local-offsets-and-view-cones', 'Use offsets & view cones'],
+      ['goldsrc-choose-vector-angle-apis', 'Choose a vector conversion API'],
     ],
     'Server performance': [
       ['amxx-cache-hot-hook-inputs', 'Cache hot-hook inputs'],
@@ -80,6 +88,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
     ],
     'Engine & hooks': [
+      ['goldsrc-vectors-and-angle-units', 'Vectors, angles & radians'],
       ['amxx-fakemeta-entity-gamedata', 'Entity fields and gamedata'],
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
