@@ -4,7 +4,7 @@ import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
 import { publishedSourceReleases, sdkReleases, sourceImport, sourcePath, upstreamSource } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
-import { parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
+import { mapFakemetaDllPawn, parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
 import { parseFakemetaForwardDocs } from './fakemeta-forward-docs.mjs';
 import { parseHamDocs } from './ham-docs.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
@@ -213,9 +213,14 @@ function renderGroup(group, entries) {
   const isFakemetaSelector = isFakemetaDll || isFakemetaEng;
   const isFakemetaReference = isFakemetaSelector || isFakemetaForward;
   const forwardSource = 'modules/fakemeta/forward.cpp';
-  const fakemetaC = isFakemetaSelector
-    ? (isFakemetaDll ? parseFakemetaDllDocs : parseFakemetaEngDocs)(
-      readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine)
+  const dllSource = 'modules/fakemeta/dllfunc.cpp';
+  const fakemetaDll = isFakemetaDll
+    ? mapFakemetaDllPawn(
+      readFileSync(sourcePath(releaseManifest(sdk, version), dllSource), 'utf8'),
+      parseFakemetaDllDocs(readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine))
+    : null;
+  const fakemetaC = isFakemetaEng
+    ? parseFakemetaEngDocs(readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine)
     : null;
   const fakemetaForwards = isFakemetaForward
     ? parseFakemetaForwardDocs(readFileSync(sourcePath(releaseManifest(sdk, version), forwardSource), 'utf8'))
@@ -261,6 +266,21 @@ function renderGroup(group, entries) {
           (details?.sourceLine ? '<br>' + link(upstreamSource(releaseManifest(sdk, version), forwardSource, '#L' + details.sourceLine), 'Implementation') : ''),
       ], rowAttrs, true);
     }
+    if (fakemetaDll) {
+      const details = fakemetaDll.get(name);
+      const contract = details?.contract;
+      const caveats = [contract?.note, ...(details?.notes ?? [])].filter(Boolean);
+      return row([
+        memberLabel,
+        contract ? [
+          '<div><strong>Arguments:</strong> ' + (contract.args.length ? contract.args.map(code).join(', <wbr>') : 'None') + '</div>',
+          '<div><strong>Returns:</strong> ' + escapeText(contract.returns) + '</div>',
+          ...caveats.map(note => '<p>' + escapeText(note) + '</p>'),
+        ].join('') : details?.sourceLine ? 'Pawn call not documented yet.' : 'Not implemented by the pinned Fakemeta wrapper.',
+        link(source.viewer ?? source.upstream, 'L' + member.line) +
+          (details?.sourceLine ? '<br>' + link(upstreamSource(releaseManifest(sdk, version), dllSource, '#L' + details.sourceLine), 'Implementation') : ''),
+      ], rowAttrs, true);
+    }
     if (fakemetaC) {
       const details = fakemetaC.get(name);
       const parameters = details?.parameters;
@@ -300,10 +320,7 @@ function renderGroup(group, entries) {
     ...(summary && summary !== title ? [upstreamText(summary), ''] : []),
     ...(isHam ? ['**Parameters** are for the registered callback. `this` is the index of the entity receiving the call. **Returns** describes the underlying game method, not the `HAM_*` value returned by your callback. Separate `ExecuteHam` examples are shown when the documented call has different arguments or no callback signature is given. Use the source link to check upstream caveats for each hook.', ''] : []),
     ...(isFakemetaDll ? [
-      'These constants select operations for the Fakemeta [`dllfunc()` native](../../fakemeta/dllfunc/). The table shows the upstream **C interface**, not a Pawn call signature or the return value of `dllfunc()`. Most entries describe Game DLL methods; `MetaFunc_CallGameEntity` describes a Metamod utility. Fakemeta converts arguments and may add output buffers or return a status instead of the C value.',
-      '',
-      'For example, the C method behind `DLLFunc_GetGameDescription` takes no parameters and returns a string pointer. In Pawn, `dllfunc()` writes the description to an output buffer; see the [Fakemeta implementation](' +
-        upstreamSource(releaseManifest(sdk, version), 'modules/fakemeta/dllfunc.cpp', '#L180-L184') + ').',
+      'Pass a selector to Fakemeta [`dllfunc()`](../../fakemeta/dllfunc/), followed by the Pawn arguments listed below. Entity arguments are indices, not handles. In the argument list, `name[]` is an array, and `[handle]` marks an optional argument. Some calls write to an output buffer and return `1` rather than returning the result directly.',
       '',
       ...declarationFence('new description[64];\ndllfunc(DLLFunc_GetGameDescription, description, charsmax(description));', language), '',
     ] : []),
@@ -322,7 +339,8 @@ function renderGroup(group, entries) {
     ...pagefindKinds(kind, ...members.map(entry => entry.kind)), '',
     '## Declaration', '',
     ...(isFakemetaReference ? ['Select a name to open a direct link to its row. The line number opens the source.', ''] : []),
-    ...(members.length ? table(isFakemetaSelector ? ['Selector', 'C interface', 'Source']
+    ...(members.length ? table(isFakemetaDll ? ['Selector', 'Pawn call', 'Source']
+      : isFakemetaEng ? ['Selector', 'C interface', 'Source']
       : isFakemetaForward ? ['Forward', 'Callback', 'Source'] : ['Member', 'Declaration', 'Description', 'Source'],
       rows, ` class="api-table${isFakemetaReference ? ' fakemeta-reference-table' : ''}"`) : []),
     ...(!members.length && rootDeclaration ? [...declarationFence(rootDeclaration.signature, language), ''] : []),

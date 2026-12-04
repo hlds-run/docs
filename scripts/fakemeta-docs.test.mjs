@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
+import { mapFakemetaDllPawn, parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
 import { parseSource } from './pawn.mjs';
 import { sdkReleases, sourcePath } from './sdk.mjs';
 
@@ -30,7 +30,7 @@ test('Fakemeta parses documented C fields without treating unknown or absent sig
   assert.deepEqual(docs.get('MetaFunc_Undocumented'), { parameters: null, returns: null, unparsed: null, notes: [] });
 });
 
-test('pinned dllfunc selectors retain separate C fields, original anchors and Game DLL caveats', () => {
+test('pinned dllfunc selectors show Pawn call contracts, original anchors and upstream caveats', () => {
   const sdk = sdkReleases().find(entry => entry.sdk === 'amxx');
   const path = 'plugins/include/fakemeta_const.inc';
   const source = readFileSync(sourcePath(sdk, path), 'utf8');
@@ -53,7 +53,26 @@ test('pinned dllfunc selectors retain separate C fields, original anchors and Ga
   for (const row of rows) {
     assert.match(page, new RegExp('<tr id="' + row.name.toLowerCase() + '"[^\\n]*#L' + row.location.line + '"'));
   }
-  assert.match(page, /id="dllfunc_clientconnect"[^\n]*Parameters \(C\):[^\n]*<code>char szRejectReason\[128\]<\/code>[^\n]*Return type \(C\):[^\n]*<code>bool<\/code>/);
+  const implementation = readFileSync(sourcePath(sdk, 'modules/fakemeta/dllfunc.cpp'), 'utf8');
+  const pawn = mapFakemetaDllPawn(implementation, docs);
+  const unsupported = [...pawn].filter(([, value]) => !value.sourceLine).map(([name]) => name);
+  assert.deepEqual(unsupported, ['DLLFunc_ClientCommand']);
+  for (const [name, value] of pawn) {
+    if (!value.sourceLine) continue;
+    assert.ok(value.contract, name);
+    const branch = implementation.split('\n').slice(value.sourceLine - 1).join('\n').split(/\n\s*(?:case\b|default:)/, 1)[0];
+    const maxSlot = Math.max(1, ...[...branch.matchAll(/params\[(\d+)\]/g)].map(([, slot]) => Number(slot)));
+    assert.equal(value.contract.args.length, maxSlot - 1, name);
+    if (value.contract.returns.startsWith('1 after')) assert.match(branch, /return 1;/, name);
+  }
+  assert.deepEqual(pawn.get('DLLFunc_GetGameDescription').contract.args, ['buffer[]', 'maxlen']);
+  assert.deepEqual(pawn.get('DLLFunc_ClientUserInfoChanged').contract.args, ['client']);
+  assert.equal(pawn.get('DLLFunc_AddToFullPack').contract.args[0], 'es_handle');
+  assert.match(page, /id="dllfunc_clientconnect"[^\n]*<code>reject_reason\[\]<\/code>[^\n]*<code>maxlen<\/code>/);
+  assert.match(page, /id="dllfunc_clientcommand"[^\n]*Not implemented/);
+  assert.match(page, /<th scope="col">Pawn call<\/th>/);
+  assert.match(page, /id="dllfunc_getgamedescription"[^\n]*<code>buffer\[\]<\/code>[^\n]*<code>maxlen<\/code>[^\n]*1 after copying into buffer/);
+  assert.doesNotMatch(page, /Parameters \(C\)|Return type \(C\)|<code>edict_t/);
   assert.match(page, /dllfunc\(DLLFunc_GetGameDescription, description, charsmax\(description\)\);/);
   assert.doesNotMatch(page, /void \)\s*\( void|I know this does not fit|TeamFotrress/);
 });

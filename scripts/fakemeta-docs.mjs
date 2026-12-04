@@ -104,3 +104,63 @@ function formatEngineNotes(name, notes, inlineNote) {
   }
   return [preceding, inlineNote?.trim()].filter(Boolean);
 }
+
+// The Pawn wrapper is not a mechanical translation of the C prototypes.
+// Keep the call contracts here, and the case locations in the pinned source.
+const dllPawn = new Map();
+
+function dll(name, args, returns = '1 after the call.', note = '') {
+  dllPawn.set(name.startsWith('MetaFunc_') ? name : 'DLLFunc_' + name, { args, returns, note });
+}
+
+for (const name of [
+  'GameInit', 'ServerDeactivate', 'StartFrame', 'ParmsNewLevel',
+  'ParmsChangeLevel', 'RegisterEncoders', 'CreateInstBaselines',
+]) dll(name, []);
+for (const name of ['Think', 'SetAbsBox']) dll(name, ['entity']);
+for (const name of [
+  'ClientDisconnect', 'ClientKill', 'ClientPutInServer', 'PlayerPreThink',
+  'PlayerPostThink', 'SpectatorConnect', 'SpectatorDisconnect', 'SpectatorThink', 'CmdEnd',
+]) dll(name, ['client']);
+
+dll('Spawn', ['entity'], 'Game DLL spawn result.');
+dll('Use', ['used', 'other'], undefined, 'Both arguments are entity indices.');
+dll('Touch', ['touched', 'other'], undefined, 'Both arguments are entity indices.');
+dll('Blocked', ['blocked', 'other'], undefined, 'Both arguments are entity indices.');
+dll('KeyValue', ['entity', 'kvd_handle']);
+dll('ClientConnect', ['client', 'name[]', 'address[]', 'reject_reason[]', 'maxlen'],
+  'Game DLL result: 1 if accepted, 0 if rejected.',
+  'The wrapper attempts to copy a rejection reason into reject_reason. The pinned implementation does not allocate a writable native rejection buffer; do not rely on this selector to retrieve a rejection reason.');
+dll('GetGameDescription', ['buffer[]', 'maxlen'], '1 after copying into buffer.',
+  'Pass a writable array and charsmax(buffer). The description is not returned as the cell value.');
+dll('Sys_Error', ['message[]']);
+dll('PM_FindTextureType', ['texture_name[]'], 'Material code from the Game DLL (a character as a Pawn cell).');
+dll('GetHullBounds', ['hull', 'Float:mins[3]', 'Float:maxs[3]'],
+  '1 if the hull exists, 0 otherwise.', 'Read the two output vectors only when the call succeeds.');
+dll('pfnAllowLagCompensation', [], 'Game DLL setting: 0 or nonzero.');
+dll('MetaFunc_CallGameEntity', ['classname[]', 'entity'], '1 on success, 0 on failure.',
+  'Fakemeta supplies the Metamod plugin ID; Pawn does not pass it.');
+dll('ClientUserInfoChanged', ['client'], undefined, 'Fakemeta looks up the client’s info buffer.');
+dll('UpdateClientData', ['entity', 'send_weapons', '[cd_handle]'], undefined,
+  'The client-data handle is optional; omit it or pass 0 to use Fakemeta’s global handle.');
+dll('AddToFullPack', ['es_handle', 'entity_number', 'entity', 'host', 'host_flags', 'player', 'visibility_set'],
+  'Game DLL result: nonzero to include the entity in the snapshot.',
+  'visibility_set is an opaque handle supplied by the engine, not a Pawn array.');
+dll('CmdStart', ['client', 'uc_handle', 'random_seed']);
+dll('CreateBaseline', ['player', 'entity_number', 'es_handle', 'entity', 'player_model_index', 'Float:player_mins[3]', 'Float:player_maxs[3]'],
+  undefined, 'Pass 0 for the global entity-state handle, or pass an entity-state handle.');
+
+export function mapFakemetaDllPawn(implementation, selectors) {
+  const cases = new Map();
+  for (const [i, line] of implementation.split(/\r?\n/).entries()) {
+    const name = /^\s*case\s+((?:DLLFunc|MetaFunc)_\w+)\s*:/.exec(line)?.[1];
+    // The C++ dispatch enum spells out “Instanced”; the Pawn selector does not.
+    if (name) cases.set(name === 'DLLFunc_CreateInstancedBaselines' ? 'DLLFunc_CreateInstBaselines' : name, i + 1);
+  }
+  return new Map([...selectors].map(([name, upstream]) => {
+    const sourceLine = cases.get(name);
+    const contract = dllPawn.get(name);
+    const notes = name === 'DLLFunc_UpdateClientData' ? [] : upstream.notes;
+    return [name, { sourceLine, contract: sourceLine ? contract : null, notes }];
+  }));
+}
