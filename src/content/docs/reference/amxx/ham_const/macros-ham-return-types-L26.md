@@ -35,3 +35,7 @@ head:
 <tr id="ham_supercede" data-pagefind-title="HAM_SUPERCEDE · Macro"><td><code>HAM_SUPERCEDE</code></td><td><code>4</code></td><td>&lt; Block the target call, and use your return value (if applicable) (Set with SetHamReturn*())</td><td><a href="../../../../source/amxx/ham_const/#L29">L29</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>HAM_IGNORED</code>: Return these from hooks to disable calling the target function. Numbers match up with fakemeta's FMRES_* for clarity. They are interchangable. 0 (or no return) is also interpretted as HAM_IGNORED.

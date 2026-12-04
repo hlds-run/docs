@@ -171,9 +171,26 @@ export function parseSource(source, path, firstLine = 1, { declarationOnly = fal
   }
 
   function trailingDocumentation(end) {
-    const next = comments.find(comment => comment.start >= end);
+    const index = comments.findIndex(comment => comment.start >= end);
+    const next = comments[index];
     if (!next || !/^[ \t]*,?[ \t]*$/.test(source.slice(end, next.start))) return null;
-    return next.text.replace(/^\/\/|^\/\*+|\*\/$/g, '').trim() || null;
+    const commentText = text => text.replace(/^\/\/|^\/\*+|\*\/$/g, '').trim();
+    const lines = [commentText(next.text)];
+    if (next.text.startsWith('//') && lines[0]) {
+      // Only treat uninterrupted, column-aligned // comments as continuations.
+      const lineStart = source.lastIndexOf('\n', next.start - 1) + 1;
+      const indentation = source.slice(lineStart, next.start).replace(/[^\t]/g, ' ');
+      let previous = next;
+      for (let cursor = index + 1; cursor < comments.length; cursor++) {
+        const comment = comments[cursor];
+        const gap = source.slice(previous.end, comment.start);
+        const text = commentText(comment.text);
+        if (!comment.text.startsWith('//') || !text || (gap !== '\n' + indentation && gap !== '\r\n' + indentation)) break;
+        lines.push(text);
+        previous = comment;
+      }
+    }
+    return lines.join(' ') || null;
   }
 
   function record(kind, name, start, end, parameterNames = [], inheritedDocs = [], group) {

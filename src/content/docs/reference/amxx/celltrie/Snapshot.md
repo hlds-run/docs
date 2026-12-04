@@ -35,3 +35,7 @@ Hash map snapshot tag declaration
 <tr id="invalid_snapshot" data-pagefind-title="Invalid_Snapshot · Constant"><td><code>Invalid_Snapshot</code></td><td><code>0</code></td><td></td><td><a href="../../../../source/amxx/celltrie/#L54">L54</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- Plugins are responsible for freeing all Snapshot handles they acquire. Failing to free handles will result in the plugin and AMXX leaking memory.

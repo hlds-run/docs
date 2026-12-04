@@ -34,3 +34,7 @@ head:
 <tr id="ftrace_knife" data-pagefind-title="FTRACE_KNIFE · Macro"><td><code>FTRACE_KNIFE</code></td><td><code>(1&lt;&lt;18)</code></td><td></td><td><a href="../../../../source/reapi/cssdk_const/#L80">L80</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>FTRACE_BULLET</code>: Custom flags that we can retrieve in pfnShouldCollide/TraceLine/TraceHull

@@ -72,3 +72,7 @@ head:
 <tr id="csi_last_weapon" data-pagefind-title="CSI_LAST_WEAPON · Macro"><td><code>CSI_LAST_WEAPON</code></td><td><code>CSW_LAST_WEAPON</code></td><td></td><td><a href="../../../../source/amxx/cstrike_const/#L190">L190</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>CSI_NONE</code>: While these mostly overlap with the CSW_* constants the CSI_* constants contain custom AMXX values that do not correspond to any real value in the game. The CSI_* constants should therefore be used for consistency.

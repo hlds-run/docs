@@ -11,7 +11,7 @@ sidebar:
     aria-label: "SF_PLAT_TOGGLE (Macro)"
     data-symbol-location: "cssdk_const.inc:502"
     data-source-file: "reapi/extra/amxmodx/scripting/include/cssdk_const.inc"
-    data-symbol-summary: "The lift is no more automatically called from top and activated by stepping on it."
+    data-symbol-summary: "The lift is no more automatically called from top and activated by stepping on it. It required trigger to do so."
 head:
   - tag: meta
     attrs:
@@ -22,7 +22,7 @@ head:
 
 [API Reference](../../../) / [ReAPI](../../) / [cssdk_const.inc](../) / SF_PLAT_TOGGLE
 
-The lift is no more automatically called from top and activated by stepping on it.
+The lift is no more automatically called from top and activated by stepping on it. It required trigger to do so.
 
 ## Declaration
 

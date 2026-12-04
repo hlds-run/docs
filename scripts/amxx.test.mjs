@@ -146,3 +146,32 @@ native outside();
   ]);
   assert.equal(records[0].section, undefined);
 });
+
+test('inline Pawn documentation includes only uninterrupted aligned comment continuations', () => {
+  const sources = [
+    '#define LIFT 1   // Trigger the lift.',
+    '                 // It will not start automatically.',
+    '',
+    '                 // This comment is separated by a blank line.',
+    '#define LIGHT 2  // This is a separate declaration.',
+    ' // This comment is not aligned.',
+    '#define OTHER 3  /* A block comment is not continued. */',
+    '                 // This comment is not part of the block.',
+  ];
+  for (const newline of ['\n', '\r\n']) {
+    const { records } = parseSource(sources.join(newline), 'sample.inc');
+    assert.deepEqual(records.map(({ name, documentation }) => [name, documentation]), [
+      ['LIFT', 'Trigger the lift. It will not start automatically.'],
+      ['LIGHT', 'This is a separate declaration.'],
+      ['OTHER', 'A block comment is not continued.'],
+    ]);
+    assert.deepEqual(records.map(({ location }) => location.line), [1, 5, 7]);
+  }
+});
+
+test('pinned ReAPI preserves wrapped explanations of lift and player equip spawnflags', () => {
+  const records = extractRelease(sdkReleases().find(release => release.sdk === 'reapi'));
+  const find = name => records.find(record => record.name === name);
+  assert.match(find('SF_PLAT_TOGGLE').documentation, /stepping on it\. It required trigger to do so\.$/);
+  assert.match(find('SF_PLAYEREQUIP_USEONLY').documentation, /respawning players, but only react to direct triggering/);
+});

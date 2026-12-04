@@ -38,3 +38,7 @@ head:
 <tr id="obs_map_chase" data-pagefind-title="OBS_MAP_CHASE · Macro"><td><code>OBS_MAP_CHASE</code></td><td><code>6</code></td><td>Chase Overview</td><td><a href="../../../../source/reapi/cssdk_const/#L194">L194</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>OBS_NONE</code>: These constants are linked to different camera modes available when you are spectating (either dead or when in spectator team). Usually this is stored in the var_iuser1 field in Counter-Strike game.

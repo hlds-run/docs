@@ -35,3 +35,8 @@ Hash map tag declaration
 <tr id="invalid_trie" data-pagefind-title="Invalid_Trie · Constant"><td><code>Invalid_Trie</code></td><td><code>0</code></td><td></td><td><a href="../../../../source/amxx/celltrie/#L27">L27</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- The word "Trie" in this API is historical. As of AMX Mod X 1.8.3, tries have been internally replaced with hash tables, which have O(1) insertion time instead of O(n).
+- Plugins are responsible for freeing all Trie handles they acquire. Failing to free handles will result in the plugin and AMXX leaking memory.

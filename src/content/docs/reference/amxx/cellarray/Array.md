@@ -35,3 +35,8 @@ Cellarray tag declaration
 <tr id="invalid_array" data-pagefind-title="Invalid_Array · Constant"><td><code>Invalid_Array</code></td><td><code>0</code></td><td></td><td><a href="../../../../source/amxx/cellarray/#L30">L30</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- These dynamic arrays are intended to be used for a form of global storage without requiring a #define that needs to be increased each time the plugin author requires more storage. These are not designed to be a full replacement for normal arrays, as those are faster and should be used whenever possible.
+- Plugins are responsible for freeing all Array handles they acquire, including those from ArrayClone. Failing to free handles will result in the plugin and AMXX leaking memory.

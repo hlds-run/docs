@@ -35,3 +35,8 @@ Hash map iterator tag declaration
 <tr id="invalid_trieiter" data-pagefind-title="Invalid_TrieIter · Constant"><td><code>Invalid_TrieIter</code></td><td><code>0</code></td><td></td><td><a href="../../../../source/amxx/celltrie/#L42">L42</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- The word "Trie" in this API is historical. As of AMX Mod X 1.8.3, tries have been internally replaced with hash tables, which have O(1) insertion time instead of O(n).
+- Plugins are responsible for freeing all TrieIter handles they acquire. Failing to free handles will result in the plugin and AMXX leaking memory.

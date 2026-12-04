@@ -35,3 +35,7 @@ head:
 <tr id="speak_listenall" data-pagefind-title="SPEAK_LISTENALL · Macro"><td><code>SPEAK_LISTENALL</code></td><td><code>4</code></td><td>Client can listen to every other client</td><td><a href="../../../../source/amxx/engine_const/#L30">L30</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>SPEAK_NORMAL</code>: These do not correspond to any HLSDK constants and are only relevant to the custom functionality provided by the engine module.

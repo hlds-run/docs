@@ -10,7 +10,17 @@ sidebar:
 
 [AMX Mod X](../) · [View source](../../../source/amxx/amxmodx_version/) · [Upstream source](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/amxmodx_version.inc)
 
-This is the version include checked into the pinned source tree. Its values are displayed as written upstream.
+The declarations below come from the fallback include checked into the pinned source tree. The AMX Mod X build generates a different version header and copies it into the distribution.
+
+## Version macros in the distributed package
+
+In the [official Linux base package](https://www.amxmodx.org/amxxdrop/1.10/amxmodx-1.10.0-git5490-base-linux.tar.gz), open `addons/amxmodx/scripting/include/amxmodx_version.inc` to see the values used by that compiler setup. The [header generator](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/support/generate_headers.py#L83-L103) writes these macros; the [packaging step](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/support/PackageScript#L164-L168) ships the generated file.
+
+- `AMXX_VERSION_TAG` is the build tag suffix, not the version number. It is an empty string in build 5490.
+- `AMXX_VERSION_CSET` is the short source revision (`edfa842d`). `AMXX_VERSION_LOCAL_REV_NUM` is the numeric build revision (`5490`); `AMXX_VERSION_LOCAL_REV` is its string form.
+- `AMXX_VERSION_MAJOR`, `AMXX_VERSION_MINOR`, and `AMXX_VERSION_RELEASE` are the strings `1`, `10`, and `0`; `AMXX_VERSION_MAJOR_NUM` and `AMXX_VERSION_MINOR_NUM` are integers.
+- The packaged header defines `AMXX_VERSION_NUM` as `200`, unlike the fallback header below. For checks against this distribution, use the generated major/minor macros or compare the revision only when you already know the version line. Inspect the header you actually compile against.
+- The packaged `AMXX_VERSION_STR` is `"1.10.0.5490"`. It describes the build that supplied the include; it does not detect the AMX Mod X instance that later loads the plugin. Use [`get_amxx_verstring`](../amxmodx/get_amxx_verstring/) for that runtime value.
 
 ## Constants
 

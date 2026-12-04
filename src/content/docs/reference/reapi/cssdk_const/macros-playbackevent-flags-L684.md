@@ -30,6 +30,6 @@ head:
 <thead><tr><th scope="col">Member</th><th scope="col">Declaration</th><th scope="col">Description</th><th scope="col">Source</th></tr></thead>
 <tbody>
 <tr id="fev_nothost" data-pagefind-title="FEV_NOTHOST · Macro"><td><code>FEV_NOTHOST</code></td><td><code>(1&lt;&lt;0)</code></td><td>Skip local host for event send.</td><td><a href="../../../../source/reapi/cssdk_const/#L684">L684</a></td></tr>
-<tr id="fev_reliable" data-pagefind-title="FEV_RELIABLE · Macro"><td><code>FEV_RELIABLE</code></td><td><code>(1&lt;&lt;1)</code></td><td>Send the event reliably. You must specify the origin and angles</td><td><a href="../../../../source/reapi/cssdk_const/#L685">L685</a></td></tr>
+<tr id="fev_reliable" data-pagefind-title="FEV_RELIABLE · Macro"><td><code>FEV_RELIABLE</code></td><td><code>(1&lt;&lt;1)</code></td><td>Send the event reliably. You must specify the origin and angles for this to work correctly on the server for anything that depends on the event origin/angles. I.e., the origin/angles are not taken from the invoking edict for reliable events.</td><td><a href="../../../../source/reapi/cssdk_const/#L685">L685</a></td></tr>
 </tbody>
 </table>

@@ -98,10 +98,10 @@ sidebar:
 <tr><td><a href="./SF_GIBSHOOTER_REPEATABLE/"><code>SF_GIBSHOOTER_REPEATABLE</code></a></td><td>Allows a gibshooter to be refired</td></tr>
 <tr><td><a href="./SF_GLOBAL_SET/"><code>SF_GLOBAL_SET</code></a></td><td>Set global state to initial state on spawn</td></tr>
 <tr><td><a href="./SF_LIGHT_START_OFF/"><code>SF_LIGHT_START_OFF</code></a></td><td>light_spawn</td></tr>
-<tr><td><a href="./SF_MOMENTARY_DOOR/"><code>SF_MOMENTARY_DOOR</code></a></td><td>Make this button behave like a door (HACKHACK)</td></tr>
+<tr><td><a href="./SF_MOMENTARY_DOOR/"><code>SF_MOMENTARY_DOOR</code></a></td><td>Make this button behave like a door (HACKHACK) This will disable use and make the button solid rotating buttons were made SOLID_NOT by default since their were some collision problems with them...</td></tr>
 <tr><td><a href="./SF_NORESPAWN/"><code>SF_NORESPAWN</code></a></td><td>Set this bit on guns and stuff that should never respawn</td></tr>
 <tr><td><a href="./SF_PKILL_FIREONCE/"><code>SF_PKILL_FIREONCE</code></a></td><td>Remove entity after firing.</td></tr>
-<tr><td><a href="./SF_PLAT_TOGGLE/"><code>SF_PLAT_TOGGLE</code></a></td><td>The lift is no more automatically called from top and activated by stepping on it.</td></tr>
+<tr><td><a href="./SF_PLAT_TOGGLE/"><code>SF_PLAT_TOGGLE</code></a></td><td>The lift is no more automatically called from top and activated by stepping on it. It required trigger to do so.</td></tr>
 <tr><td><a href="./SF_PUSH_BREAKABLE/"><code>SF_PUSH_BREAKABLE</code></a></td><td>func_pushable (also func_breakable, so don't collide with those flags)</td></tr>
 <tr><td><a href="./SF_RELAY_FIREONCE/"><code>SF_RELAY_FIREONCE</code></a></td><td>trigger_relay</td></tr>
 <tr><td><a href="./SF_TRIGGER_COUNTER_NOMESSAGE/"><code>SF_TRIGGER_COUNTER_NOMESSAGE</code></a></td><td>trigger_counter</td></tr>
@@ -133,7 +133,7 @@ sidebar:
 <tr><td><a href="./DMG_SHOWNHUD/"><code>DMG_SHOWNHUD</code></a></td><td>—</td></tr>
 <tr><td><a href="./FCAP_FORCE_TRANSITION/"><code>FCAP_FORCE_TRANSITION</code></a></td><td>ALWAYS goes across transitions</td></tr>
 <tr><td><a href="./macros-fev-macros-L693/">FEV macros</a></td><td>4 members</td></tr>
-<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC</td></tr>
+<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC sounds started by client event when client is not in PVS anymore ( hwguy in TFC e.g. ).</td></tr>
 <tr><td><a href="./macros-for-cbaseplayer-m-iweaponflash-L1353/">For CBasePlayer:m_iWeaponFlash</a></td><td>For CBasePlayer:m_iWeaponFlash</td></tr>
 <tr><td><a href="./macros-for-cbaseplayer-m-iweaponvolume-L1343/">For CBasePlayer:m_iWeaponVolume</a></td><td>For CBasePlayer:m_iWeaponVolume</td></tr>
 <tr><td><a href="./macros-for-setuse-L1335/">For SetUse</a></td><td>For SetUse</td></tr>

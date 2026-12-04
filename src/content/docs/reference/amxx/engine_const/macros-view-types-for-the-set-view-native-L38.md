@@ -35,3 +35,7 @@ head:
 <tr id="camera_topdown" data-pagefind-title="CAMERA_TOPDOWN · Macro"><td><code>CAMERA_TOPDOWN</code></td><td><code>3</code></td><td></td><td><a href="../../../../source/amxx/engine_const/#L41">L41</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>CAMERA_NONE</code>: These do not correspond to any HLSDK constants and are only relevant to the custom functionality provided by the engine module.

@@ -48,3 +48,7 @@ Internal Counter-Strike model id constants.
 <tr id="cz_ct_spetsnaz" data-pagefind-title="CZ_CT_SPETSNAZ · Constant"><td><code>CZ_CT_SPETSNAZ</code></td><td><code>11</code></td><td></td><td><a href="../../../../source/amxx/cstrike_const/#L94">L94</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- Model ids starting with CZ_ are only valid in Condition Zero.
