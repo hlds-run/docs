@@ -8,6 +8,7 @@ These explanations describe why the system behaves the way it does. They are not
 Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is unfamiliar.
 
 - [Understand vectors, angle units and radians](./goldsrc-vectors-and-angle-units/)
+- [ReGameDLL_CS entity classes and what to reuse](./regamedll-entity-classes/) with a [complete factory index](./regamedll-entity-factory-index/).
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
 - [Choose the native or scripting layer](./metamod-sdk-and-module-choices/)
 - [How Fakemeta resolves entity fields from gamedata](./amxx-fakemeta-entity-gamedata/)
