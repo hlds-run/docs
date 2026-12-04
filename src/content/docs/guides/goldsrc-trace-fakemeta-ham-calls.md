@@ -32,6 +32,8 @@ git grep -n -F 'GetGameDescription' -- regamedll
 
 Look for three different matches: the field's declaration, the table's assigned implementation, and the function body. A typedef alone tells you the types but not the behavior; the wrapper is what tells you where the result arrives in Pawn.
 
+If you need to read a C++ member rather than call a method, follow [Fakemeta’s separate entity-field lookup](../../concepts/amxx-fakemeta-entity-gamedata/).
+
 ## 2. Compare the C++ and Pawn results
 
 **Engine: integer return.** Start at [`EF_NumberOfEntities`](../../reference/amxx/fakemeta_stocks/EF_NumberOfEntities/). The [stock][count-stock] delegates to [`EngFunc_NumberOfEntities`](../../reference/amxx/fakemeta_const/enum-L41/#engfunc_numberofentities). Its [AMXX switch case][count-case] returns the `int` from [`pfnNumberOfEntities`][count-decl] directly. In the [ReHLDS implementation][count-impl], the loop starts at 1 and counts non-free edicts. That rules out two easy misreadings: the result is neither the highest entity index nor a count that includes the world edict at index 0.
