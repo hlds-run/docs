@@ -11,6 +11,7 @@ export const articleTopics = {
   'tutorials/amxx-first-view-vectors': ['Getting started', 'Pawn', 'Vectors and angles'],
   'concepts/goldsrc-vectors-and-angle-units': ['GoldSrc', 'Pawn', 'Vectors and angles'],
   'guides/amxx-shortest-yaw-turn': ['Pawn', 'Vectors and angles'],
+  'guides/amxx-check-hull-clearance': ['Pawn', 'Vectors and angles', 'Entities'],
   'guides/amxx-pick-or-place-at-crosshair': ['Pawn', 'Vectors and angles', 'Entities'],
   'guides/amxx-local-offsets-and-view-cones': ['Pawn', 'Vectors and angles', 'Entities'],
   'guides/goldsrc-choose-vector-angle-apis': ['GoldSrc', 'Vectors and angles', 'Engine hooks'],
@@ -147,6 +148,7 @@ export const articleDifficulty = {
   ],
   Intermediate: [
     'guides/amxx-shortest-yaw-turn',
+    'guides/amxx-check-hull-clearance',
     'guides/amxx-pick-or-place-at-crosshair',
     'guides/amxx-local-offsets-and-view-cones',
     'guides/amxx-decompile-with-lysis',
