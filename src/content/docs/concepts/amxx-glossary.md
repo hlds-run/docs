@@ -10,6 +10,10 @@ Look up a term you ran into while reading a lesson, guide, or API page. For exac
 
 **Quick distinction:** an event is what happened; a handler is what your code does about it; a callback is a function that another piece of code calls for you. In the [DeathMsg lesson](../../tutorials/amxx-count-death-messages/), the game sends a death message and AMX Mod X calls your handler. That handler is also a callback.
 
+## AMX image
+
+The compiled binary payload packaged inside an `.amxx` file. It holds Pawn bytecode, initial data, and tables the loader reads. Here, *image* means a particular layout of bytes, not a picture or a snapshot of a running server. See [What is an AMX image?](../amxx-plugin-file-format/#what-is-an-amx-image).
+
 ## Asynchronous work
 
 Work you start now and get the result of later. For example, [`ezhttp_get`](../../reference/amxxeasyhttp/easy_http/ezhttp_get/) starts an HTTP request; your plugin gets a callback when it finishes rather than making the game wait for the response. A [timer](#timer) also runs later, but it does not move your Pawn code to a worker thread. See [Callbacks and deferred work](../goldsrc-callbacks-and-deferred-work/).

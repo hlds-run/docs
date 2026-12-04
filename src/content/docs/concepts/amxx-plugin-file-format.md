@@ -3,7 +3,13 @@ title: What is inside a compiled .amxx plugin?
 description: Inspect an AMX Mod X plugin you compiled yourself and distinguish the compressed wrapper, Pawn bytecode, name tables, and optional debug data.
 ---
 
-A `.sma` file is the text you edit; a modern `.amxx` file is the container AMX Mod X loads. It is not a native Linux shared library, and it does not normally contain the original Pawn source. The container holds one or more images that a compatible Pawn virtual machine can load. This lesson reads one small image without loading the plugin or starting GoldSrc.
+A `.sma` file is the text you edit; a modern `.amxx` file is the container AMX Mod X loads. It is not a native Linux shared library, and it does not normally contain the original Pawn source. This lesson reads the compiled file without loading the plugin or starting GoldSrc.
+
+## What is an AMX image?
+
+An **AMX image** is the compiled binary payload inside the `.amxx` container. Here, *image* means a block of bytes laid out in a format the Pawn loader understands, not a picture. The payload has its own AMX header, bytecode, initial data, and tables of names such as public functions and native imports. A build can also carry debug information.
+
+Think of the `.amxx` wrapper as the package and the AMX image as what the loader takes out of it. A wrapper can list more than one image; the loader selects one for its cell width and decompresses it. The resulting bytes are **not** a snapshot of a running plugin: the loader reserves working space for the heap and stack separately from the contents written to disk.
 
 ## Two headers, two jobs
 
@@ -12,7 +18,7 @@ The readings below refer to [AMX Mod X 1.10.0.5490](https://github.com/alliedmod
 | Part | What it tells you |
 | --- | --- |
 | [Outer AMXX header and entry table](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxxfile.h) | The wrapper version and available images. Each entry describes cell width, compressed length, decompressed image length, requested memory size, and the payload offset. |
-| [Inner AMX header](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amx.h#L263-L281) | The image and VM versions, flags, and offsets for code, data, and symbol tables. |
+| [Inner AMX header](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amx.h#L263-L281) | The AMX file-format version, required VM version, flags, and offsets for code, data, and symbol tables. |
 | Code and initial data | The instructions the Pawn VM executes, plus initial contents such as globals and string literals. Heap and stack space are needed at runtime; they are not shipped as a dump of a running plugin. |
 | Publics, natives, and other tables | Public names identify entry points the host can call. Native names identify functions the host must supply. The native implementation itself is not copied into the plugin. |
 | Optional debug data | Can supply filenames, line mappings, and symbols. This helps diagnostics, but does not restore comments, macros, or the exact original source. |
