@@ -27,3 +27,7 @@ Want to check a short Pawn example before installing anything? [Try the Spider w
 For the different loader and module choices, read [Choose the native or scripting layer](../concepts/metamod-sdk-and-module-choices/).
 
 If you already have a project and need to solve a specific problem, use [Guides](../guides/). For the underlying models, see [Concepts](../concepts/).
+
+## GoldSrc coordinates
+
+- [Build your first view vectors in AMX Mod X](./amxx-first-view-vectors/) and calculate a point in front of a player.

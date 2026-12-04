@@ -32,6 +32,13 @@ These how-to guides solve specific problems in a plugin you are already building
 
 For entity **fields** rather than function calls, [replace hardcoded pdata offsets](./amxx-replace-pdata-offsets/) and [trace the field through gamedata](../concepts/amxx-fakemeta-entity-gamedata/).
 
+## Vectors and angles
+
+- [Turn toward a point by the shortest yaw](./amxx-shortest-yaw-turn/), including the wrap across 360°.
+- [Select or place an object at the crosshair](./amxx-pick-or-place-at-crosshair/), including misses, walls and surface clearance.
+- [Use local offsets and test view cones](./amxx-local-offsets-and-view-cones/) with a dot product.
+- [Choose VecToAngles, AngleVectors, or MakeVectors](./goldsrc-choose-vector-angle-apis/) without confusing pitch or shared engine state.
+
 ## GoldSrc Metamod on Linux
 
 - [Diagnose a Metamod plugin that does not load](./metamod-plugin-wont-load/) using the server log and the binary.

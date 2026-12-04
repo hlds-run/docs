@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="420" viewBox="0 0 820 420" role="img" aria-labelledby="title details">
+  <title id="title">Displacement from A to B in the world XY plane</title>
+  <desc id="details">Start at A, move three units right and four units up to reach B. The displacement vector has length five.</desc>
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 0 0 H 48 M 0 0 V 48" fill="none" stroke="#29394f" stroke-width="1"/></pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M 0 0 L 8 4 L 0 8 Z" fill="#94b7ff"/></marker>
+  </defs>
+  <rect x="1" y="1" width="818" height="418" rx="20" fill="#101825" stroke="#344663" stroke-width="2"/>
+  <rect x="38" y="68" width="744" height="295" rx="12" fill="url(#grid)"/>
+  <g font-family="system-ui,sans-serif" fill="#ecf1fc">
+    <text x="42" y="45" font-size="25" font-weight="700">Displacement in the world XY plane</text>
+    <text x="68" y="108" font-size="19">+Y ↑</text>
+    <text x="721" y="344" font-size="19">+X →</text>
+    <path d="M 275 304 H 419 V 112" fill="none" stroke="#f8a96f" stroke-width="3" stroke-dasharray="7 7"/>
+    <path d="M 275 304 L 410 124" fill="none" stroke="#94b7ff" stroke-width="4" marker-end="url(#arrow)"/>
+    <circle cx="275" cy="304" r="6" fill="#f3f5fc"/>
+    <circle cx="419" cy="112" r="6" fill="#f3f5fc"/>
+    <text x="114" y="293" font-size="20">A (100, 40)</text>
+    <text x="436" y="113" font-size="20">B (103, 44)</text>
+    <text x="302" y="338" font-size="19" fill="#ffd1ad">ΔX = +3</text>
+    <text x="440" y="215" font-size="19" fill="#ffd1ad">ΔY = +4</text>
+    <text x="132" y="198" font-size="20" fill="#b9ceff">B − A = (3, 4)</text>
+    <text x="519" y="271" font-size="18" fill="#c7d2e8">Same Z: 16</text>
+    <text x="42" y="393" font-size="17" fill="#c7d2e8">Direction: (0.6, 0.8, 0)  •  Distance: 5 map units</text>
+  </g>
+</svg>
