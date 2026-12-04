@@ -3,6 +3,10 @@ title: How Map Manager Modular draws a clickable vote in GoldSrc
 description: See how Mistrick’s optional map vote turns a camera, sprite entities and client commands into a graphical ballot without a custom client UI.
 ---
 
+![Map Manager’s in-game map vote: the white cursor is over the green de_prodigy tile. Two maps use placeholder artwork, and the bottom-right tile extends the current map.](../../../assets/map-manager-graphical-vote-in-game.webp)
+
+*The vote as a player sees it. The cursor is over de_prodigy; missing thumbnails still have selectable map names. [Original screenshot on Imgur](https://imgur.com/pCKLZIT).*
+
 The clever part of **Map Manager: GUI** is not just that it shows pictures of maps. Mistrick builds one shared scene out of ordinary GoldSrc entities, then makes each player see a different cursor and highlight. The core still owns the ballot and counts the votes. The add-on changes how you choose an item without taking over how the winner is decided.
 
 This walkthrough follows [GUI 0.0.7][gui] in the same pinned revision as [the Map Manager vote pipeline](../amxx-map-manager-vote-pipeline/). The source credits **Mistrick** as author, **[WPMG]PRoSToTeM@** and **Sanlerus** in the header, and **8dp** for the test models and sprites. [Mistrick’s announcement][announcement] calls the add-on experimental and links original previews. [The later screenshot pack][screenshots], credited to **Pokemoshka**, contains images for building a sprite pack; it is not the GUI implementation.
