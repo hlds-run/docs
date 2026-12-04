@@ -5,6 +5,8 @@ description: Use atan2 and consistent degree ranges to turn smoothly through zer
 
 If a model at 350° needs to face 10°, normal subtraction gives −340°. Turning −340° still reaches the goal, but a smooth rotation normally needs +20°. Compute the destination yaw in the XY plane, then wrap the **difference**, not just the destination.
 
+![Top view: a short +20° arc goes from 350° to 10° through zero; the dashed −340° arc goes the other way](../../../assets/goldsrc-shortest-yaw.svg)
+
 ## Convert a displacement to yaw
 
 Use `target - source` in world coordinates, then `floatatan2(dy, dx, degrees)`. This argument order follows the [native implementation’s call to C `atan2`][atan2] even though the include names its first and second parameters `x` and `y`. Do not replace it with `atan(dy / dx)`: that loses quadrant information and divides by zero when `dx` is zero.

@@ -13,11 +13,15 @@ Build a basis from the view angles, then compose it with the eye position:
 
 At yaw 0° and pitch 0°, `forward` is +X and `right` is −Y. For an offset parallel to the floor, use a **yaw-only basis**: set pitch and roll to zero before computing it. For an offset relative to the camera, keep them. A [community question about rotating an offset with the player’s aim][offset-thread] illustrates why adding world axes only seems to work while the player faces one way.
 
+![Three local steps from the eye reach (164, 68, 32): forward 64 along +X, right 32 along −Y and up 16 along +Z](../../../assets/goldsrc-local-offset.svg)
+
 With the GoldSrc basis, `forward × up` points right at zero angles. Switching the operands reverses the result. For a signed turn around a unit normal `n`, use `atan2(n · (a × b), a · b)` on directions projected into that plane; in the XY plane with +Z as the normal, positive yaw takes +X toward +Y. Use separate output storage for [`xs_vec_cross`](../../reference/amxx/xs/xs_vec_cross/): the stock does not allow reusing either input array as its output.
 
 ## Test a circular cone without an inverse cosine
 
 Normalize the vector from the eye to the target. For unit vectors, `forward · toward` equals the cosine of their separation. If the **full** cone angle is 90°, compare the dot with `cos(45°)`, about 0.707. With a normalized direction, a dot of 1 is straight ahead, 0 is sideways and −1 is behind. It does not tell you left from right: compare with the local right vector for that, or use the signed cross-product component when you have chosen a plane and its normal.
+
+![Slice of a 90° cone: one target between the 45° edges passes and a target beyond an edge fails the cosine threshold](../../../assets/goldsrc-view-cone.svg)
 
 The example uses a fixed eye and yaw to make its outputs easy to check:
 

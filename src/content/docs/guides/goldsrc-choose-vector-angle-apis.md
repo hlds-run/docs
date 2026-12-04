@@ -24,6 +24,8 @@ The pinned [ReHLDS `VectorAngles`][angles] computes pitch with `atan2(z, lengthX
 
 For example, the direction `(1, 0, 1)` yields an elevation of +45°. Feed that raw result into `AngleVectors` and forward points down. To round-trip that direction as a **view basis**, negate the pitch at that boundary. A similarly named C++ helper, [ReGameDLL_CS’s `UTIL_MakeAimVectors`][aim], explicitly negates pitch before calling `MAKE_VECTORS`. It is not a separate Fakemeta native. A model or camera can have a different convention, so trace the exact receiving field or API before applying the same sign change there.
 
+![Side view showing a rising vector at +45° elevation; raw +45° view pitch points down, while −45° points up](../../../assets/goldsrc-pitch-sign.svg)
+
 ## Probe the conversion with a fixed input
 
 ```pawn title="angle_conversion_probe.sma"
