@@ -8,6 +8,17 @@ const STORAGE_KEY = 'hlds-docs.analytics-consent.v1';
 // In prompt mode, new visitors must opt in. In default-on mode, prior opt-outs still apply.
 const PROMPT_ON_FIRST_VISIT = false;
 const DOCS_ORIGIN = 'https://hlds-run.github.io';
+const YANDEX_TAG = 'https://mc.yandex.ru/metrika/tag.js';
+const YANDEX_OPTIONS = Object.freeze({
+  defer: true,
+  clickmap: true,
+  trackLinks: true,
+  trackHash: false,
+  accurateTrackBounce: false,
+  webvisor: false,
+  ecommerce: false,
+  sendTitle: false,
+});
 const HUD_GOALS = new Set(['hud_copy_pawn', 'hud_download_pawn', 'hud_share_setup']);
 const CLICK_ACTIONS = [
   ['button[data-open-modal]', 'docs_search_open'],
@@ -50,6 +61,36 @@ export function analyticsPath(href) {
   return url.origin + url.pathname;
 }
 
+function officialYandexFrame(win, referrer) {
+  if (!win.top || win.top === win) return false;
+  try {
+    const { protocol, hostname } = new URL(referrer);
+    return protocol === 'https:' && ([
+      'metrika.yandex.ru', 'metrika.yandex.by', 'metrica.yandex.com', 'metrica.yandex.com.tr',
+    ].includes(hostname) || hostname === 'webvisor.com' || hostname.endsWith('.webvisor.com'));
+  } catch {
+    return false;
+  }
+}
+
+function diagnosticPage(href, fromViewer) {
+  const url = new URL(href);
+  if (!url.search) return fromViewer ? analyticsPath(href) : null;
+  if (url.hash) return null;
+  const params = [...url.searchParams];
+  const values = new Map(params);
+  const known = params.length === values.size && params.every(([key, value]) => {
+    if (key === '_ym_debug') return /^(1|2)$/.test(value);
+    if (!fromViewer) return false;
+    if (key === '_ym_status-check') return value === String(COUNTER_ID);
+    if (key === '_ym_lang') return /^(ru|en|tr|be)$/.test(value);
+    if (key === '_ym_app-version') return /^\d{1,5}(?:\.\d{1,5}){0,3}$/.test(value);
+    return false;
+  });
+  return known && (values.has('_ym_debug') || values.has('_ym_status-check'))
+    ? analyticsPath(url.origin + url.pathname) : null;
+}
+
 function safeReferrer(raw) {
   if (!raw) return '';
   try {
@@ -64,7 +105,8 @@ function safeReferrer(raw) {
 export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FIRST_VISIT } = {}) {
   const { navigator, location } = win;
   if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || win.doNotTrack === '1') return;
-  const page = analyticsPath(location.href);
+  const mapPreview = diagnosticPage(location.href, officialYandexFrame(win, doc.referrer));
+  const page = mapPreview || analyticsPath(location.href);
   if (!page) return;
 
   const stored = () => {
@@ -74,6 +116,35 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   const permitsAnalytics = () => consent === 'allow' || (consent === null && !promptOnFirstVisit);
   let active = false;
   const lastActions = new Map();
+  const startedForms = new WeakSet();
+  const isSearchForm = form => form?.matches?.('.pagefind-ui__form, .landing-search');
+  const privateFields = 'input, textarea, select, [contenteditable="true"]';
+
+  function limitNativeCollection(event) {
+    const target = event.target;
+    target?.closest?.(privateFields)?.classList?.add('ym-disable-clickmap', 'ym-disable-keys');
+    // The vendor's native link collector can include href and link text.
+    // Keep only public HTTP(S) links without query strings or setup fragments.
+    const link = target?.closest?.('a[href]');
+    if (!link || link.classList?.contains('ym-disable-tracklink')) return;
+    try {
+      const url = new URL(link.href, page);
+      if (['http:', 'https:'].includes(url.protocol) && !url.search
+        && !/^#(?:h\d+=|hud-v|.*[?=&])/i.test(url.hash)
+        && !link.closest('.hud-tool, #starlight__search, .docs-analytics-panel')) return;
+    } catch { /* Malformed URLs are not tracked either. */ }
+    link.classList?.add('ym-disable-tracklink');
+  }
+  doc.addEventListener('click', limitNativeCollection, { capture: true });
+  doc.addEventListener('focusin', limitNativeCollection, { capture: true });
+
+  function setupYandex(options) {
+    if (typeof win.ym !== 'function') {
+      win.ym = (...args) => { (win.ym.a ||= []).push(args); };
+      win.ym.l = Date.now();
+    }
+    win.ym(COUNTER_ID, 'init', options);
+  }
 
   function loadTag(src) {
     const script = doc.createElement('script');
@@ -83,25 +154,22 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
     doc.head.append(script);
   }
 
+  // Let the official viewer detect the counter without recording test interactions.
+  if (mapPreview) {
+    if (permitsAnalytics()) {
+      setupYandex({ ...YANDEX_OPTIONS, clickmap: false, trackLinks: false });
+      loadTag(YANDEX_TAG);
+    }
+    return;
+  }
+
   function enable() {
     if (active || !permitsAnalytics() || analyticsPath(location.href) !== page) return;
-    if (typeof win.ym !== 'function') {
-      win.ym = (...args) => { (win.ym.a ||= []).push(args); };
-      win.ym.l = Date.now();
-    }
     active = true;
-    win.ym(COUNTER_ID, 'init', {
-      defer: true,
-      clickmap: false,
-      trackLinks: false,
-      accurateTrackBounce: false,
-      webvisor: false,
-      ecommerce: false,
-      sendTitle: false,
-    });
+    setupYandex(YANDEX_OPTIONS);
     const referer = safeReferrer(doc.referrer);
     win.ym(COUNTER_ID, 'hit', page, { title: doc.title, referer });
-    loadTag('https://mc.yandex.ru/metrika/tag.js');
+    loadTag(YANDEX_TAG);
 
     win.dataLayer ||= [];
     if (typeof win.gtag !== 'function') win.gtag = function () { win.dataLayer.push(arguments); };
@@ -152,7 +220,7 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   panel.setAttribute('aria-label', 'Analytics preferences');
   panel.hidden = !promptOnFirstVisit || consent !== null;
   const notice = doc.createElement('p');
-  const noticeText = 'Yandex Metrica and Google Analytics measure visits and site actions. They do not record sessions, search text, form values, or HUD content.';
+  const noticeText = 'Yandex Metrica and Google Analytics measure visits and site actions; Metrica also builds click and link maps. No session replay, typed values, or HUD content is recorded by the site’s analytics.';
   function updateNotice() {
     notice.textContent = permitsAnalytics() ? noticeText + ' Analytics is enabled.' : 'Allow optional analytics? ' + noticeText;
   }
@@ -221,9 +289,24 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
       track('docs_search_option');
     }
   });
+  doc.addEventListener('input', event => {
+    if (!event.isTrusted) return;
+    const field = event.target?.closest?.(privateFields);
+    const form = field?.form ?? field?.closest?.('form');
+    if (!form || startedForms.has(form)) return;
+    startedForms.add(form);
+    track(isSearchForm(form) ? 'docs_search_start' : 'docs_form_start');
+  }, { capture: true });
+  doc.addEventListener('invalid', event => {
+    if (!event.isTrusted) return;
+    const form = event.target?.form;
+    if (form && !isSearchForm(form)) track('docs_form_validation_error');
+  }, { capture: true });
   doc.addEventListener('submit', event => {
     if (!event.isTrusted) return;
-    track(event.target?.matches?.('.pagefind-ui__form, .landing-search') ? 'docs_search_submit' : 'docs_form_submit');
+    const form = event.target;
+    if (form) startedForms.delete(form);
+    track(isSearchForm(form) ? 'docs_search_submit' : 'docs_form_submit');
   }, { capture: true });
   win.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY || event.newValue === 'allow') return;
@@ -234,6 +317,25 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
     updateNotice();
   });
   enable();
+
+  const article = doc.querySelector('.sl-markdown-content');
+  if (article && /^\/docs\/(?:tutorials|guides|concepts|blog)\/.+/.test(location.pathname)) {
+    const thresholds = [25, 50, 75, 90];
+    const reported = new Set();
+    function observeReading() {
+      if (!active || analyticsPath(location.href) !== page) return;
+      const rect = article.getBoundingClientRect();
+      if (rect.height < win.innerHeight * 1.25) return;
+      const percent = 100 * (win.innerHeight - rect.top) / rect.height;
+      for (const mark of thresholds) {
+        if (percent >= mark && !reported.has(mark)) {
+          reported.add(mark);
+          track('docs_article_scroll_' + mark, false);
+        }
+      }
+    }
+    win.addEventListener('scroll', observeReading, { passive: true });
+  }
 }
 
 if (typeof window !== 'undefined') startDocsAnalytics(window, document);
