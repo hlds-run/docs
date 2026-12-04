@@ -25,11 +25,14 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
 - [How Map Manager Modular runs a vote](./amxx-map-manager-vote-pipeline/)
+- [Time-window map lists](./amxx-map-manager-time-window-lists/) and [population-based rotation](./amxx-map-manager-online-checker/) in Map Manager Modular.
 - [How ReDeathmatch positions its ticket counters](./redeathmatch-tickets-hud-layout/)
+- [Hedgehog Fog: entity lifecycle in Modding Kit](./hedgehog-fog-modding-kit-entity-lifecycle/) and [infection events in CS Zombie Panic](./hedgehog-fog-zombie-panic-infection-events/).
 
 ## Tooling and languages
 
 - [Choose tools for AMX Mod X development](./amxx-tooling-survey/)
+- [What AMXX Nova Pawn Compiler changes](./amxx-nova-pawn-compiler/) and how to evaluate a development snapshot.
 - [How AMX Mod X development tools evolved](./amxx-tooling-history/)
 - [Develop AMX Mod X plugins with an AI assistant](./amxx-ai-assisted-workflow/)
 - [GoldSrc plugin languages beyond Pawn](./goldsrc-alternative-plugin-languages/)
