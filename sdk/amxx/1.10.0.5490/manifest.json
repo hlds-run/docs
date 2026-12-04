@@ -17,6 +17,9 @@
   "catalog": true,
   "status": "prerelease",
   "unexpandedVersionInclude": "plugins/include/amxmodx_version.inc",
+  "documentationSources": [
+    "modules/fakemeta/forward.cpp"
+  ],
   "globs": [
     "plugins/include/*.inc"
   ],

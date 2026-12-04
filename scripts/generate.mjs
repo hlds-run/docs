@@ -4,7 +4,8 @@ import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
 import { publishedSourceReleases, sdkReleases, sourceImport, sourcePath, upstreamSource } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
-import { parseFakemetaDllDocs } from './fakemeta-docs.mjs';
+import { parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
+import { parseFakemetaForwardDocs } from './fakemeta-forward-docs.mjs';
 import { parseHamDocs } from './ham-docs.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
 
@@ -205,9 +206,19 @@ function renderGroup(group, entries) {
   const rootDeclaration = entries.find(entry => entry.kind === 'enum');
   const members = entries.filter(entry => entry !== rootDeclaration);
   const isHam = sdk === 'amxx' && id === 'Ham' && basename(location.path) === 'ham_const.inc';
-  const isFakemetaDll = sdk === 'amxx' && id === 'enum-L134' && basename(location.path) === 'fakemeta_const.inc';
-  const fakemetaDll = isFakemetaDll
-    ? parseFakemetaDllDocs(readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine)
+  const isFakemetaFile = sdk === 'amxx' && basename(location.path) === 'fakemeta_const.inc';
+  const isFakemetaDll = isFakemetaFile && id === 'enum-L134';
+  const isFakemetaEng = isFakemetaFile && id === 'enum-L41';
+  const isFakemetaForward = isFakemetaFile && id === 'enum-L398';
+  const isFakemetaSelector = isFakemetaDll || isFakemetaEng;
+  const isFakemetaReference = isFakemetaSelector || isFakemetaForward;
+  const forwardSource = 'modules/fakemeta/forward.cpp';
+  const fakemetaC = isFakemetaSelector
+    ? (isFakemetaDll ? parseFakemetaDllDocs : parseFakemetaEngDocs)(
+      readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine)
+    : null;
+  const fakemetaForwards = isFakemetaForward
+    ? parseFakemetaForwardDocs(readFileSync(sourcePath(releaseManifest(sdk, version), forwardSource), 'utf8'))
     : null;
   const byName = Object.groupBy(members, entry => entry.name);
   const notesByHeading = Map.groupBy(
@@ -231,11 +242,30 @@ function renderGroup(group, entries) {
     const memberSummary = inlineText(summaries(entry));
     const source = sourceLinks(entry, relative);
     const rowAttrs = ` id="${anchor}" data-pagefind-title="${escapeAttribute(name + ' · ' + symbolKinds[entry.kind].label)}"`;
-    if (fakemetaDll) {
-      const details = fakemetaDll.get(name);
+    const memberLabel = isFakemetaReference
+      ? '<a class="api-member-permalink" href="#' + escapeAttribute(anchor) + '">' + code(name) +
+        '<span class="api-member-permalink-icon" aria-hidden="true">#</span></a>'
+      : code(name);
+    if (fakemetaForwards) {
+      const details = fakemetaForwards.get(name);
       const parameters = details?.parameters;
       return row([
-        code(name),
+        memberLabel,
+        [
+          details?.description ? '<p>' + escapeText(details.description) + '</p>' : '',
+          parameters ? '<div><strong>Pawn callback parameters:</strong> ' +
+            (parameters.length ? parameters.map(code).join(', <wbr>') : 'None') + '</div>' : '',
+          details?.returns ? '<div><strong>Hooked return:</strong> ' + escapeText(details.returns) + '</div>' : '',
+        ].join('') || (memberSummary ? escapeText(memberSummary) : '—'),
+        link(source.viewer ?? source.upstream, 'L' + member.line) +
+          (details?.sourceLine ? '<br>' + link(upstreamSource(releaseManifest(sdk, version), forwardSource, '#L' + details.sourceLine), 'Implementation') : ''),
+      ], rowAttrs, true);
+    }
+    if (fakemetaC) {
+      const details = fakemetaC.get(name);
+      const parameters = details?.parameters;
+      return row([
+        memberLabel,
         [
           parameters ? '<div><strong>Parameters (C):</strong> ' +
             (parameters.length ? parameters.map(code).join(', <wbr>') : 'None') + '</div>' : '',
@@ -258,7 +288,7 @@ function renderGroup(group, entries) {
       ? 'Internal sentinel. Do not use as a hook.'
       : (memberSummary && memberSummary !== inlineText(summary) ? escapeText(memberSummary) : '');
     return row([
-      code(name),
+      memberLabel,
       declaration ? code(declaration) : '—',
       (entry.deprecation ? '<strong>Deprecated.</strong> ' : '') + described,
       link(source.viewer ?? source.upstream, 'L' + member.line),
@@ -269,7 +299,7 @@ function renderGroup(group, entries) {
     '[All declarations in ' + basename(location.path) + '](../) · ' + declarationSource({ viewer, upstream }, 'View source lines ' + line + '–' + endLine), '',
     ...(summary && summary !== title ? [upstreamText(summary), ''] : []),
     ...(isHam ? ['**Parameters** are for the registered callback. `this` is the index of the entity receiving the call. **Returns** describes the underlying game method, not the `HAM_*` value returned by your callback. Separate `ExecuteHam` examples are shown when the documented call has different arguments or no callback signature is given. Use the source link to check upstream caveats for each hook.', ''] : []),
-    ...(fakemetaDll ? [
+    ...(isFakemetaDll ? [
       'These constants select operations for the Fakemeta [`dllfunc()` native](../../fakemeta/dllfunc/). The table shows the upstream **C interface**, not a Pawn call signature or the return value of `dllfunc()`. Most entries describe Game DLL methods; `MetaFunc_CallGameEntity` describes a Metamod utility. Fakemeta converts arguments and may add output buffers or return a status instead of the C value.',
       '',
       'For example, the C method behind `DLLFunc_GetGameDescription` takes no parameters and returns a string pointer. In Pawn, `dllfunc()` writes the description to an output buffer; see the [Fakemeta implementation](' +
@@ -277,10 +307,24 @@ function renderGroup(group, entries) {
       '',
       ...declarationFence('new description[64];\ndllfunc(DLLFunc_GetGameDescription, description, charsmax(description));', language), '',
     ] : []),
+    ...(isFakemetaEng ? [
+      'These constants select operations for the Fakemeta [`engfunc()` native](../../fakemeta/engfunc/). The table shows the upstream engine **C interface**, not a Pawn call signature or the value returned by `engfunc()`. The wrapper converts arguments and can write results into Pawn output arguments.',
+      '',
+      'For example, the C function behind `EngFunc_VecToYaw` returns a float. From Pawn, pass a Float variable as an output argument; see the [Fakemeta implementation](' +
+        upstreamSource(releaseManifest(sdk, version), 'modules/fakemeta/engfunc.cpp', '#L116-L125') + ').',
+      '',
+      ...declarationFence('new Float:direction[3] = {1.0, 0.0, 0.0};\nnew Float:yaw;\nengfunc(EngFunc_VecToYaw, direction, yaw);', language), '',
+    ] : []),
+    ...(isFakemetaForward ? [
+      'These selectors identify engine or Game DLL operations you can observe through Fakemeta [`register_forward()`](../../fakemeta/register_forward/). **Pawn callback parameters** come from the Fakemeta dispatch registration. **Hooked return** describes the underlying operation where documented, not the [`FMRES_*`](../macros-the-actual-return-value-of-the-function-use-these-instead-of-L29/) result returned by your Pawn handler.',
+      '',
+    ] : []),
     ...pagefindKinds(kind, ...members.map(entry => entry.kind)), '',
     '## Declaration', '',
-    ...(members.length ? table(fakemetaDll ? ['Selector', 'C interface', 'Source'] : ['Member', 'Declaration', 'Description', 'Source'],
-      rows, ' class="api-table"') : []),
+    ...(isFakemetaReference ? ['Select a name to open a direct link to its row. The line number opens the source.', ''] : []),
+    ...(members.length ? table(isFakemetaSelector ? ['Selector', 'C interface', 'Source']
+      : isFakemetaForward ? ['Forward', 'Callback', 'Source'] : ['Member', 'Declaration', 'Description', 'Source'],
+      rows, ` class="api-table${isFakemetaReference ? ' fakemeta-reference-table' : ''}"`) : []),
     ...(!members.length && rootDeclaration ? [...declarationFence(rootDeclaration.signature, language), ''] : []),
     ...groupNotes,
     ...(group.examples ? ['', '## Examples', '', ...declarationFence(group.examples, language), ''] : []),
