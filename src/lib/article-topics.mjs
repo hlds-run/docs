@@ -8,6 +8,11 @@ export const articleTopics = {
   'tutorials/amxx-count-death-messages': ['Pawn', 'Game messages'],
   'tutorials/amxx-first-map-plugin': ['Getting started', 'Lifecycle'],
   'tutorials/amxx-first-plugin': ['Getting started', 'Pawn', 'Compilation'],
+  'tutorials/amxx-first-view-vectors': ['Getting started', 'Pawn', 'Vectors and angles'],
+  'concepts/goldsrc-vectors-and-angle-units': ['GoldSrc', 'Pawn', 'Vectors and angles'],
+  'guides/amxx-shortest-yaw-turn': ['Pawn', 'Vectors and angles'],
+  'guides/amxx-local-offsets-and-view-cones': ['Pawn', 'Vectors and angles', 'Entities'],
+  'guides/goldsrc-choose-vector-angle-apis': ['GoldSrc', 'Vectors and angles', 'Engine hooks'],
   'tutorials/amxx-first-engine-and-game-dll-calls': ['Getting started', 'Pawn', 'Engine hooks'],
   'tutorials/amxx-vscode-workflow': ['Pawn', 'Tooling', 'Compilation'],
   'tutorials/amxx-watch-a-setting': ['Pawn', 'ConVars'],
@@ -106,6 +111,8 @@ export const articleTopics = {
 // Rate the prerequisites, not the section or the length of the article.
 export const articleDifficulty = {
   Beginner: [
+    'tutorials/amxx-first-view-vectors',
+    'concepts/goldsrc-vectors-and-angle-units',
     'tutorials/metamod-observe-first-map-callback',
     'guides/goldsrc-check-half-life-map-file',
     'tutorials/goldsrc-start-a-private-half-life-server',
@@ -138,6 +145,8 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/amxx-shortest-yaw-turn',
+    'guides/amxx-local-offsets-and-view-cones',
     'guides/amxx-decompile-with-lysis',
     'concepts/amxx-plugin-file-format',
     'guides/amxx-localized-dictionary',
@@ -179,6 +188,7 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'guides/goldsrc-choose-vector-angle-apis',
     'concepts/amxx-pawn-compiler-directives',
     'guides/amxx-read-pawn-vm-opcodes',
     'guides/amxx-guard-threaded-sql-snapshot-writes',
