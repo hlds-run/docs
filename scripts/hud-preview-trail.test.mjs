@@ -60,3 +60,24 @@ test('an off-grid terminal position is included exactly once', () => {
   assert.equal(tail.at(-1).time, arrival);
   assert.deepEqual(tail.at(-1).to, {x:layer.x,y:layer.y});
 });
+
+test('trail spans the same timeline interval at 10, 20, and 100 Hz with bounded geometry', () => {
+  const time = start + 1.4;
+  for (const [motionRate, expectedLines] of [[10, 8], [20, 16], [100, 24]]) {
+    const moving = { ...layer, motion: 'slide', motionEasing: 'linear', motionRate };
+    const plan = buildHudPreviewTrail(moving);
+    const trail = hudPreviewTrail(plan, time);
+    assert.equal(trail.length, expectedLines);
+    assert.deepEqual(trail[0].from, hudMotionPosition(moving, time - .8));
+    assert.deepEqual(trail.at(-1).to, hudMotionPosition(moving, time));
+    for (let index = 1; index < trail.length; index++) {
+      assert.deepEqual(trail[index].from, trail[index - 1].to);
+      assert.ok(trail[index].opacity > trail[index - 1].opacity);
+    }
+    const arrived = hudPreviewTrail(plan, end);
+    const lingering = hudPreviewTrail(plan, end + .5);
+    assert.deepEqual(lingering.map(({from,to}) => [from,to]), arrived.map(({from,to}) => [from,to]));
+    assert.equal(lingering.at(-1).opacity, arrived.at(-1).opacity / 2);
+    assert.deepEqual(hudPreviewTrail(plan, end + 1), []);
+  }
+});
