@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { decodeHTML } from 'entities';
 import { topicSlug, topicUrl } from './lib/article-topics.mjs';
+import { enhanceArticleReading } from './lib/article-reading.mjs';
 
 const deaconScript = '<script src="https://heydeacon.com/widget/v1/loader.js" data-key="pk_7YAU4mtSsawIePURdyhARgPnnHg4RA5xbKcuMrVY" async></script>';
 
@@ -25,6 +26,7 @@ export const onRequest = defineMiddleware(async ({ url }, next) => {
       return `<a${attrs.replace(/\shref="[^"]*"/, ` href="${topicUrl(base, topic)}"`)}>${label}</a>`;
     });
   }
+  html = enhanceArticleReading(html, url.pathname.slice(base.length));
   const headers = new Headers(response.headers);
   headers.delete('content-length');
 
