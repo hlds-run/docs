@@ -1,4 +1,4 @@
-import { defaultMotionStrength, defaultMotionTime, hudMotionMarker, hudMotionEasings, hudMotions, maxMotionStrength, maxMotionTime, minMotionTime, motionRefresh,
+import { defaultMotionRate, maxMotionRate, normalizeMotionRate, defaultMotionStrength, defaultMotionTime, hudMotionMarker, hudMotionEasings, hudMotions, maxMotionStrength, maxMotionTime, minMotionTime, motionRefresh,
   normalizeHudMotion, normalizeMotionEasing, normalizeMotionFadeIn, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime, pawnMotionCoordinates, pawnMotionEasing } from './hud-motion.mjs';
 
 const encoder = new TextEncoder();
@@ -35,7 +35,7 @@ export function newMessage(type, id, index = 0) {
     id, type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
     color: type === 'dhud' ? '#ffd45c' : '#90e1ff', effectColor: '#ffffff',
     x: .15, y: Math.min(.25 + index * .085, .85), centerX: true, centerY: false,
-    effect: 0, fx: .25, delay: 0, motion: 'none', motionTime: defaultMotionTime, motionStrength: defaultMotionStrength, motionFadeOut: 0, motionFadeIn: 0, motionEasing: 'linear', hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
+    effect: 0, fx: .25, delay: 0, motion: 'none', motionTime: defaultMotionTime, motionRate: defaultMotionRate, motionStrength: defaultMotionStrength, motionFadeOut: 0, motionFadeIn: 0, motionEasing: 'linear', hold: 4, fadeIn: .15, fadeOut: .4, channel: -1, alpha1: 0, alpha2: 0,
   };
 }
 
@@ -76,6 +76,7 @@ export function normalizeMessage(input, id) {
     effect: Math.round(number('effect', 0, 2)), fx: number('fx', 0, 120),
     delay: normalizeHudDelay(input?.delay),
     motion, motionTime: moving ? normalizeMotionTime(input?.motionTime) : defaultMotionTime,
+    motionRate: moving ? normalizeMotionRate(input?.motionRate) : defaultMotionRate,
     motionStrength: moving ? normalizeMotionStrength(input?.motionStrength) : defaultMotionStrength,
     motionFadeIn: moving ? normalizeMotionFadeIn(input?.motionFadeIn) : 0,
     motionEasing: moving ? normalizeMotionEasing(input?.motionEasing) : 'linear',
@@ -141,6 +142,7 @@ const wireDelayFlag = 131072;
 const wireMotionFlag = 262144;
 const wireMotionOptionsFlag = 524288;
 const wireMotionTimingFlag = 1048576;
+const wireMotionRateFlag = 2097152;
 function v2Layer(type) {
   return {
     type, text: type === 'dhud' ? 'Match starts now' : 'Welcome to the server',
@@ -186,6 +188,7 @@ export function createHudShareFragment(input) {
     let mask = (layer.type === 'dhud' ? 1 : 0) | (layer.sync ? 65536 : 0) | (layer.delay ? wireDelayFlag : 0) | (layer.motion !== 'none' ? wireMotionFlag : 0);
     if (layer.motion !== 'none' && (layer.motionStrength !== defaultMotionStrength || layer.motionFadeOut > 0)) mask |= wireMotionOptionsFlag;
     if (layer.motion !== 'none' && (layer.motionFadeIn > 0 || layer.motionEasing !== 'linear')) mask |= wireMotionTimingFlag;
+    if (layer.motion !== 'none' && layer.motionRate !== defaultMotionRate) mask |= wireMotionRateFlag;
     for (const [index, key] of wireFields.entries()) if (layer[key] !== defaults[key]) mask |= 2 << index;
     pushUnsigned(bytes, mask);
     for (const [index, key] of wireFields.entries()) {
@@ -213,6 +216,7 @@ export function createHudShareFragment(input) {
       bytes.push(hudMotionEasings.findIndex(([id]) => id === layer.motionEasing));
       pushUnsigned(bytes, Math.round(layer.motionFadeIn * 10));
     }
+    if (mask & wireMotionRateFlag) bytes.push(layer.motionRate);
     if (bytes.length > Math.floor(maxHudShareLength * 3 / 4)) throw new RangeError('HUD share link is too long');
   }
   const base64 = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
@@ -239,7 +243,7 @@ function readV2Draft(bytes) {
     for (;;) {
       const current = byte();
       count += (current & 127) << shift;
-      if (count > max || shift > 14 || (shift && current === 0)) fail();
+      if (count > max || shift > 21 || (shift && current === 0)) fail();
       if (!(current & 128)) return count;
       shift += 7;
     }
@@ -264,8 +268,8 @@ function readV2Draft(bytes) {
   if (!resolution || !zoom || count > maxHudLayers || (count ? selectedIndex >= count : selectedIndex !== 0)) fail();
   const messages = [];
   for (let layerIndex = 0; layerIndex < count; layerIndex++) {
-    const mask = unsigned(2 * wireMotionTimingFlag - 1);
-    if ((mask & (wireMotionOptionsFlag | wireMotionTimingFlag)) && !(mask & wireMotionFlag)) fail();
+    const mask = unsigned(2 * wireMotionRateFlag - 1);
+    if ((mask & (wireMotionOptionsFlag | wireMotionTimingFlag | wireMotionRateFlag)) && !(mask & wireMotionFlag)) fail();
     if ((mask & 65537) === 65537 || ((mask & wireMotionFlag) && (mask & 65537))) fail();
     const layer = v2Layer(mask & 1 ? 'dhud' : 'hud');
     if (mask & 65536) layer.sync = true;
@@ -311,6 +315,10 @@ function readV2Draft(bytes) {
       if (!hudMotionEasings[easing] || (!easing && !fadeInTenths)) fail();
       layer.motionEasing = hudMotionEasings[easing][0];
       layer.motionFadeIn = fadeInTenths / 10;
+    }
+    if (mask & wireMotionRateFlag) {
+      layer.motionRate = byte();
+      if (layer.motionRate <= defaultMotionRate || layer.motionRate > maxMotionRate) fail();
     }
     messages.push(layer);
   }
@@ -371,6 +379,62 @@ export function generateLegacyHudPawn(messages, options, scheduled = false) {
   return generatePawnProgram(messages, options, scheduled ? 'scheduled' : 'direct');
 }
 
+function frameMotionSupport(channels, entries, broadcast, hasEntrance) {
+  const size = broadcast ? String(channels.length) : `${channels.length} * HUD_TASK_SLOT_STRIDE`;
+  const cases = entries.flatMap((layer, index) => layer.motion === 'none' ? []
+    : [`        case ${index + 1}: AdvanceHudLayer${index + 1}(motionData);`]).join('\n');
+  return `const HUD_MOTION_SLOTS = ${size};
+new g_HudMotion[HUD_MOTION_SLOTS][HudMotionState];
+new bool:g_HudMotionPending;
+
+StartHudMotion(slot, layer${broadcast ? '' : ', id'}${hasEntrance ? ', bool:entering' : ''})
+{
+    g_HudMotion[slot][MotionLayer] = layer;
+${broadcast ? '' : '    g_HudMotion[slot][MotionUserid] = get_user_userid(id);\n    g_HudMotion[slot][MotionSlot] = id;\n'}    g_HudMotion[slot][MotionStart] = _:get_gametime();
+${hasEntrance ? '    g_HudMotion[slot][MotionEntering] = entering;\n' : ''}    SendHudMotionFrame(g_HudMotion[slot]);
+}
+
+SendHudMotionFrame(motionData[])
+{
+    switch (motionData[MotionLayer])
+    {
+${cases}
+    }
+}
+
+public OnHudMotionFrame()
+{
+    if (!g_HudMotionPending)
+    {
+        return FMRES_IGNORED;
+    }
+
+    new Float:now = get_gametime();
+    g_HudMotionPending = false;
+    for (new slot = 0; slot < HUD_MOTION_SLOTS; slot++)
+    {
+        if (!g_HudMotion[slot][MotionLayer])
+        {
+            continue;
+        }
+
+        // Send only the current position. Never catch up with a burst.
+        if (now >= Float:g_HudMotion[slot][MotionNext])
+        {
+            SendHudMotionFrame(g_HudMotion[slot]);
+        }
+        else
+        {
+            g_HudMotionPending = true;
+        }
+    }
+
+    return FMRES_IGNORED;
+}
+
+`;
+}
+
 function generatePawnProgram(messages, { full = false, broadcast = false, selectedId, trigger: rawTrigger, interval } = {}, format) {
   const legacy = format === 'direct';
   const namedTasks = format === 'named';
@@ -378,6 +442,7 @@ function generatePawnProgram(messages, { full = false, broadcast = false, select
     .map(message => normalizeMessage(message, message.id))
     .filter(message => limitText(message.text, message.type).trim());
   const hasMotion = entries.some(({ motion }) => motion !== 'none');
+  const frameMotion = namedTasks && entries.some(layer => layer.motionRate > defaultMotionRate);
   const timed = hasMotion || entries.some(({ delay }) => delay > 0) || (!legacy && (full || entries.length > 1));
   full ||= timed;
   const trigger = full ? normalizeHudTrigger(rawTrigger) : 'command';
@@ -421,10 +486,14 @@ function generatePawnProgram(messages, { full = false, broadcast = false, select
       const channelTask = channel => `TASK_HUD_MOTION_CHANNEL_${channel}`;
       const repeatTask = 'TASK_HUD_INTERVAL';
       const movingChannels = [...new Set(entries.filter(layer => layer.motion !== 'none').map(layer => layer.channel))].sort();
-      const names = [...entries.map((_, index) => layerTask(index)), ...movingChannels.map(channelTask),
+      const hasEntrance = namedTasks && entries.some(layer => layer.motionFadeIn > 0);
+      const names = [...entries.map((_, index) => layerTask(index)), ...(frameMotion ? [] : movingChannels.map(channelTask)),
         ...(trigger === 'interval' ? [repeatTask] : [])];
+      const taskStride = frameMotion && !sendAll
+        ? '// Each task group reserves one ID for broadcast and one per player slot.\nconst HUD_TASK_SLOT_STRIDE = MAX_PLAYERS + 1;\n'
+        : '';
       const taskDeclaration = !namedTasks ? '' : names.length === 1
-        ? `const ${names[0]} = MAX_PLAYERS + 1;\n\n`
+        ? `${taskStride}const ${names[0]} = MAX_PLAYERS + 1;\n\n`
         : `// Each task group reserves one ID for broadcast and one per player slot.
 const HUD_TASK_SLOT_STRIDE = MAX_PLAYERS + 1;
 enum (+= HUD_TASK_SLOT_STRIDE)
@@ -475,60 +544,72 @@ enum (+= HUD_TASK_SLOT_STRIDE)
         // One active refresh chain per fixed HUD channel and recipient. A
         // new motion on that same channel replaces it, just as a send would.
         const taskId = taskFor(namedTasks ? channelTask(layer.channel) : legacyTaskIds.motionBase + (layer.channel - 1) * legacyTaskIds.stride);
-        return `${format}
-{
-${resolve}    new motionData[HudMotionState];
+        const channelIndex = movingChannels.indexOf(layer.channel);
+        const frameSlot = sendAll ? String(channelIndex) : channelIndex ? `${channelIndex} * HUD_TASK_SLOT_STRIDE + id` : 'id';
+        const start = frameMotion
+          ? `    StartHudMotion(${frameSlot}, ${index + 1}${sendAll ? '' : ', id'}${hasEntrance ? ', ' + entrance : ''});`
+          : `    new motionData[HudMotionState];
 ${sendAll ? '' : '    motionData[MotionUserid] = get_user_userid(id);\n    motionData[MotionSlot] = id;\n'}    motionData[MotionStart] = _:get_gametime();
     motionData[MotionTask] = ${taskId};
     remove_task(motionData[MotionTask]);
-${entrance ? '    motionData[MotionEntering] = true;\n' : ''}    ${advance}(motionData);
+${entrance ? '    motionData[MotionEntering] = true;\n' : ''}    ${advance}(motionData);`;
+        const invalidMotion = frameMotion ? '        motionData[MotionLayer] = 0;\n' : '';
+        const continueMotion = frameMotion
+          ? `        const Float:updatesPerSecond = ${float(layer.motionRate)};
+        motionData[MotionNext] = _:(now + ${entrance ? '(entering ? fadeIn : 1.0 / updatesPerSecond)' : '1.0 / updatesPerSecond'});
+        g_HudMotionPending = true;`
+          : `        set_task_ex(${entrance ? 'entering ? fadeIn : HUD_MOTION_REFRESH_INTERVAL' : namedTasks ? 'HUD_MOTION_REFRESH_INTERVAL' : float(motionRefresh)}, "${advance}", motionData[MotionTask], motionData, HudMotionState);`;
+        return `${format}
+{
+${resolve}${start}
 }
 
 public ${advance}(motionData[])
 {
-${sendAll ? '' : '    new id = motionData[MotionSlot];\n    if (!is_user_connected(id) || get_user_userid(id) != motionData[MotionUserid])\n    {\n        return;\n    }\n\n'}${entrance ? `    new bool:entering = bool:motionData[MotionEntering];
+${sendAll ? '' : '    new id = motionData[MotionSlot];\n    if (!is_user_connected(id) || get_user_userid(id) != motionData[MotionUserid])\n    {\n' + invalidMotion + '        return;\n    }\n\n'}${frameMotion ? '    new Float:now = get_gametime();\n' : ''}${entrance ? `    new bool:entering = bool:motionData[MotionEntering];
     new Float:fadeIn = entering ? ${float(layer.motionFadeIn)} : 0.0;
     if (entering)
     {
-        motionData[MotionStart] = _:(get_gametime() + fadeIn);
+        motionData[MotionStart] = _:(${frameMotion ? 'now' : 'get_gametime()'} + fadeIn);
         motionData[MotionEntering] = false;
     }
-` : ''}    new Float:progress = floatclamp((get_gametime() - Float:motionData[MotionStart]) / ${float(layer.motionTime)}, 0.0, 1.0);
+` : ''}    new Float:progress = floatclamp((${frameMotion ? 'now' : 'get_gametime()'} - Float:motionData[MotionStart]) / ${float(layer.motionTime)}, 0.0, 1.0);
 ${namedTasks ? pawnMotionEasing(layer) : ''}${pawnMotionCoordinates(layer, float)}
     new Float:hold = progress < 1.0 ? ${namedTasks ? 'HUD_MOTION_FRAME_HOLD' : '0.2'} : ${float(layer.hold)};
 ${namedTasks && layer.motionFadeOut > 0 ? `    new Float:fadeOut = progress < 1.0 ? 0.0 : ${float(layer.motionFadeOut)};\n` : ''}${indentPawn(pairs[index])}
     if (progress < 1.0)
     {
-        set_task_ex(${entrance ? 'entering ? fadeIn : HUD_MOTION_REFRESH_INTERVAL' : namedTasks ? 'HUD_MOTION_REFRESH_INTERVAL' : float(motionRefresh)}, "${advance}", motionData[MotionTask], motionData, HudMotionState);
-    }
+${continueMotion}
+    }${frameMotion ? '\n    else\n    {\n        motionData[MotionLayer] = 0;\n    }' : ''}
 }
 `;
 
       }).join('\n');
       const motionSupport = hasMotion ? `${hudMotionMarker}
 // Repeating a send is not a native HUD effect; timing follows server frames.
-${namedTasks ? `const Float:HUD_MOTION_REFRESH_INTERVAL = ${float(motionRefresh)};
-const Float:HUD_MOTION_FRAME_HOLD = 0.2;
+${namedTasks ? `${frameMotion ? '' : `const Float:HUD_MOTION_REFRESH_INTERVAL = ${float(motionRefresh)};\n`}const Float:HUD_MOTION_FRAME_HOLD = 0.2;
 
 ` : ''}enum _:HudMotionState
 {
     MotionUserid,
     MotionSlot,
     MotionStart,
-    MotionTask${namedTasks && entries.some(layer => layer.motionFadeIn > 0) ? ',\n    MotionEntering' : ''}
+    ${frameMotion ? 'MotionLayer,\n    MotionNext' : 'MotionTask'}${hasEntrance ? ',\n    MotionEntering' : ''}
 };
 
 ` : '';
+      const frameSupport = frameMotion ? frameMotionSupport(movingChannels, entries, sendAll, hasEntrance) : '';
+      const frameRegistration = frameMotion ? '    register_forward(FM_StartFrame, "OnHudMotionFrame");\n' : '';
       return `#include <amxmodx>
 #include <amxmisc>
-
-${taskDeclaration}${motionSupport}public stock const PluginName[] = "HUD Preview";
+${frameMotion ? '#include <fakemeta>\n' : ''}
+${taskDeclaration}${motionSupport}${frameSupport}public stock const PluginName[] = "HUD Preview";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
 
 ${declarations ? declarations + '\n' : ''}public plugin_init()
 {
-${trigger === 'interval' ? `    set_task_ex(${float(normalizeHudInterval(interval))}, "RepeatHudMessage"${namedTasks ? ', ' + repeatTask : ''}, .flags = SetTask_Repeat);\n` : registration}${init}}
+${trigger === 'interval' ? `    set_task_ex(${float(normalizeHudInterval(interval))}, "RepeatHudMessage"${namedTasks ? ', ' + repeatTask : ''}, .flags = SetTask_Repeat);\n` : registration}${frameRegistration}${init}}
 
 public ${callback}
 {
