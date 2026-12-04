@@ -53,8 +53,6 @@ public CmdReport()
 }
 ```
 
-![AMX Mod X 1.10.0.5490 compiler output for pdata_layout_report.sma](../../../assets/amxx-pdata-layout-report.webp)
-
-On Linux with the cited gamedata the expected values are `1512`, `1` and `0`; Windows reports `1492` for the first value. The zero means this field is not an array in the metadata report. [`get_ent_data_size`](../../reference/amxx/fakemeta/get_ent_data_size/) instead returns one for a scalar. [`find_ent_data_info`](../../reference/amxx/fakemeta/find_ent_data_info/) reports a native error for a missing entry; it is not a quiet yes/no probe. The report reads the configuration, does not verify a live object or prove a binary match, and should not be used to pass the offset back into a legacy native. The screenshot shows compilation only.
+On Linux with the cited gamedata the expected values are `1512`, `1` and `0`; Windows reports `1492` for the first value. The zero means this field is not an array in the metadata report. [`get_ent_data_size`](../../reference/amxx/fakemeta/get_ent_data_size/) instead returns one for a scalar. [`find_ent_data_info`](../../reference/amxx/fakemeta/find_ent_data_info/) reports a native error for a missing entry; it is not a quiet yes/no probe. The report reads the configuration, does not verify a live object or prove a binary match, and should not be used to pass the offset back into a legacy native.
 
 For a concrete migration, see [Replace hardcoded entity offsets](../../guides/amxx-replace-pdata-offsets/). If the operation is provided by a game-specific native, prefer that API over an internal field when you need the game behavior, not just its stored value.
