@@ -3,7 +3,6 @@
 /** @type {Record<string, string[]>} */
 export const articleTopics = {
   'tutorials/amxx-bounded-text-buffer': ["Pawn", "Getting started"],
-  'tutorials/sourcemod-first-plugin': ["Getting started", "SourceMod", "Compilation"],
   'tutorials/amxx-before-your-first-plugin': ['Getting started', 'Tooling', 'Documentation'],
   'tutorials/amxx-command-arguments': ['Pawn', 'Console commands'],
   'tutorials/amxx-count-death-messages': ['Pawn', 'Game messages'],
@@ -13,6 +12,13 @@ export const articleTopics = {
   'tutorials/amxx-watch-a-setting': ['Pawn', 'ConVars'],
   'tutorials/metamod-cpp-setup': ['Getting started', 'Metamod', 'Compilation'],
   'tutorials/metamod-first-plugin': ['Getting started', 'Metamod', 'Compilation'],
+  'tutorials/amxx-check-plugin-startup-order': ["Getting started", "Lifecycle", "Pawn"],
+  'tutorials/amxx-compare-output-destinations': ["Getting started", "Console commands", "Diagnostics"],
+  'tutorials/amxx-first-hud-message': ["Getting started", "HUD", "GoldSrc"],
+  'tutorials/amxx-first-pawn-condition': ["Pawn", "Getting started", "Console commands"],
+  'tutorials/amxx-fix-first-compiler-warning': ["Pawn", "Compilation", "Diagnostics"],
+  'tutorials/amxx-show-configured-message': ["Getting started", "ConVars", "Console commands"],
+  'tutorials/goldsrc-start-a-private-half-life-server': ["GoldSrc", "Getting started", "Tooling"],
 
   'guides/amxx-fix-missing-include': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-cache-hot-hook-inputs': ['Performance', 'Engine hooks', 'ConVars'],
@@ -46,6 +52,10 @@ export const articleTopics = {
   'guides/amxx-runtime-trace-symbols': ["Pawn", "Diagnostics", "Tooling"],
   'guides/metamod-linux-symbol-versions': ["Metamod", "Diagnostics", "Compilation"],
   'guides/reapi-audit-hook-signature': ["Engine hooks", "Pawn", "Diagnostics"],
+  'guides/amxx-back-up-plugin-list': ["Getting started", "File I/O", "Lifecycle"],
+  'guides/amxx-find-active-installation': ["Getting started", "File I/O", "Tooling"],
+  'guides/amxx-verify-plugin-artifact': ["Compilation", "Diagnostics"],
+  'guides/goldsrc-check-half-life-map-file': ["GoldSrc", "File I/O", "Diagnostics"],
 
   'concepts/amxx-ai-assisted-workflow': ['Tooling', 'AI-assisted development', 'Documentation'],
   'concepts/amxx-client-identity': ['Player sessions', 'Lifecycle'],
@@ -81,7 +91,17 @@ export const articleTopics = {
 // Rate the prerequisites, not the section or the length of the article.
 export const articleDifficulty = {
   Beginner: [
-    'tutorials/sourcemod-first-plugin',
+    'guides/goldsrc-check-half-life-map-file',
+    'tutorials/goldsrc-start-a-private-half-life-server',
+    'guides/amxx-back-up-plugin-list',
+    'tutorials/amxx-check-plugin-startup-order',
+    'guides/amxx-find-active-installation',
+    'tutorials/amxx-show-configured-message',
+    'tutorials/amxx-compare-output-destinations',
+    'tutorials/amxx-first-hud-message',
+    'tutorials/amxx-first-pawn-condition',
+    'tutorials/amxx-fix-first-compiler-warning',
+    'guides/amxx-verify-plugin-artifact',
     'tutorials/amxx-bounded-text-buffer',
     'guides/amxx-fix-missing-include',
     'tutorials/amxx-before-your-first-plugin',
