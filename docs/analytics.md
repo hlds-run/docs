@@ -11,12 +11,18 @@ For deployments that need an explicit first-visit choice, set
 mode neither vendor’s script loads for a new visitor until they allow analytics.
 
 The tags use a manual pageview at the clean, public documentation URL.
-Entries with a query or a fragment and the full search page are intentionally
-excluded. Search events cover the header overlay on eligible pages. Session
-replay, click maps, and Yandex's automatic link tracking are off. Event payloads
-do not include clicked URLs, typed searches, form fields, HUD messages, Pawn
-code, or copied links. Third-party forms or comments inside frames are outside
-this site's event collection.
+URLs with arbitrary queries/fragments and the full search page are excluded.
+The official Yandex report frame and documented debug URLs may initialize
+the Yandex tag for detection, without the site's ordinary pageviews,
+events, or GA4 loading.
+
+Yandex click maps and public outbound-link tracking are enabled. Session
+replay is off. Typed inputs are excluded from native maps, and outbound
+links with queries or setup fragments are excluded from native link tracking.
+Form events report only start, failed browser validation and submission,
+never values, field names, search queries or error messages. Reading events
+report once per article scroll milestone. Third-party forms inside frames are
+outside this site's collection. Individual reports may take time to appear.
 
 ## Dashboard settings
 
@@ -24,15 +30,22 @@ this site's event collection.
   Enhanced measurement. The site already sends pageviews and its intended events
   itself. Google's history-based pageviews are separate from `send_page_view`.
   [Google's manual pageview guidance](https://developers.google.com/analytics/devguides/collection/ga4/views#disable_page_changes_based_on_browser_history_events).
-- **Yandex Metrica:** add a **JavaScript event** goal for each event to display it
+- **Yandex Metrica maps:** enable the dashboard’s combined Webvisor, scroll map
+  and form analysis setting for the maps. The site does not enable session
+  replay; where a native report depends on replay, use our fixed events
+  instead. Use `https://hlds-run.github.io/docs/` in reports. For Content
+  analytics, select Open Graph; the published reading pages already use
+  `og:type=article` and an article title.
+- **Yandex Metrica goals:** add a **JavaScript event** goal for each event to display it
   as a goal in reports, using the exact event name below.
   [Yandex's goal documentation](https://yandex.com/support/metrica/en/objects/reachgoal.html).
 
 | Group | Event names |
 | --- | --- |
 | Navigation | `docs_nav_section`, `docs_nav_sidebar`, `docs_nav_on_this_page`, `docs_nav_more`, `docs_nav_footer`, `docs_pagination`, `docs_article_link`, `docs_home_cta` |
-| Search overlay | `docs_search_open`, `docs_search_focus`, `docs_search_option`, `docs_search_submit`, `docs_search_result`, `docs_search_full_page` |
-| Code and forms | `docs_code_copy_click`, `docs_code_fold_click`, `docs_file_download_click`, `docs_form_submit` |
+| Search overlay | `docs_search_open`, `docs_search_focus`, `docs_search_start`, `docs_search_option`, `docs_search_submit`, `docs_search_result`, `docs_search_full_page` |
+| Code and forms | `docs_code_copy_click`, `docs_code_fold_click`, `docs_file_download_click`, `docs_form_start`, `docs_form_validation_error`, `docs_form_submit` |
+| Reading depth | `docs_article_scroll_25`, `docs_article_scroll_50`, `docs_article_scroll_75`, `docs_article_scroll_90` |
 | HUD Generator | `hud_copy_pawn`, `hud_download_pawn`, `hud_share_setup`, `hud_fullscreen_preview`, `hud_add_layer`, `hud_play`, `hud_speed_click`, `hud_reset_open`, `hud_export_open`, `hud_option_change` |
 
 A static code-copy event counts the button click; HUD copy events count only
