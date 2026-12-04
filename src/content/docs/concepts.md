@@ -9,6 +9,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
 - [Choose the native or scripting layer](./metamod-sdk-and-module-choices/)
+- [How Fakemeta resolves entity fields from gamedata](./amxx-fakemeta-entity-gamedata/)
 - [Follow a GoldSrc server call into Pawn](./goldsrc-call-path-into-pawn/)
 - [What AMX Mod X compilation produces](./amxx-compilation-pipeline/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)

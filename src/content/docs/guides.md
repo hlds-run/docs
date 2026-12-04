@@ -30,6 +30,8 @@ These how-to guides solve specific problems in a plugin you are already building
 2. **Intermediate:** [Read Fakemeta and Ham results](./amxx-fakemeta-ham-returns/) without mistaking a status or a hook decision for the returned game value.
 3. **Advanced:** [Trace a Fakemeta or Ham call into GoldSrc sources](./goldsrc-trace-fakemeta-ham-calls/), including ReGameDLL_CS and ReHLDS.
 
+For entity **fields** rather than function calls, [replace hardcoded pdata offsets](./amxx-replace-pdata-offsets/) and [trace the field through gamedata](../concepts/amxx-fakemeta-entity-gamedata/).
+
 ## GoldSrc Metamod on Linux
 
 - [Diagnose a Metamod plugin that does not load](./metamod-plugin-wont-load/) using the server log and the binary.
