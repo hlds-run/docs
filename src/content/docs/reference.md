@@ -19,6 +19,10 @@ ReAPI exposes Pawn natives, forwards, hooks, and constants for ReHLDS, ReGameDLL
 
 AmxxEasyHttp exposes Pawn APIs for HTTP requests and JSON handling.
 
+### [Half-Life Stocks (hlstocks.inc)](./hlstocks/)
+
+Upstream links and version notes for the community Pawn include for Half-Life Deathmatch.
+
 ## Native plugins and SDKs · C/C++
 
 ### [Metamod](./metamod/)
