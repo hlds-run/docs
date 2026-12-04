@@ -6,7 +6,7 @@ import { minutes } from 'starlight-reading-time/client';
 import { unified } from 'unified';
 import { remove } from 'unist-util-remove';
 import { narrativeDocSections } from './docs-sections.mjs';
-import { getCardSection, getSocialCard } from './social-card.mjs';
+import { getCardSection, getSocialCard, readSocialCardTopics } from './social-card.mjs';
 
 const parser = unified().use(rehypeParse, { fragment: true });
 const narrativeSections = new Set(narrativeDocSections.map(({ slug }) => slug));
@@ -51,6 +51,7 @@ export function enhanceArticleReading(html, pathname) {
   if (!readingTime) return html;
   const card = getSocialCard({
     title, description, readingTime, kind: property('article:tag'),
+    topics: readSocialCardTopics(head),
     section: property('article:section') ?? getCardSection(slug),
   });
   const imageUrl = new URL(card.name, image).href;
