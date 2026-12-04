@@ -86,6 +86,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
   concepts: {
     'Start here': [
       ['goldsrc-server-plugin-layers', 'GoldSrc server layers'],
+      ['goldsrc-engine-updater-history', 'Why Engine Updater existed'],
       ['amxx-glossary', 'AMX Mod X glossary'],
       ['amxx-pawn-declarations-and-tags', 'Pawn declarations & tags'],
       ['amxx-pawn-format-strings', 'Pawn format strings'],

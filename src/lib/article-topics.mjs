@@ -29,6 +29,7 @@ export const articleTopics = {
   'concepts/hedgehog-fog-modding-kit-entity-lifecycle': ['Pawn', 'Entities', 'Lifecycle'],
   'concepts/hedgehog-fog-zombie-panic-infection-events': ['Pawn', 'Engine hooks', 'Lifecycle'],
   'guides/goldsrc-monitor-plugin-debugging': ['GoldSrc', 'Tooling', 'Entities'],
+  'concepts/goldsrc-engine-updater-history': ['GoldSrc', 'Lifecycle', 'Tooling'],
   'concepts/goldsrc-air-acceleration': ['GoldSrc', 'Vectors and angles', 'Engine hooks'],
   'concepts/amxx-grab-depth-and-movement': ['Pawn', 'Vectors and angles', 'Entities'],
   'concepts/amxx-third-person-camera-collision': ['Pawn', 'Vectors and angles', 'Entities'],
@@ -173,6 +174,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/goldsrc-engine-updater-history',
     'guides/amxx-slide-along-hit-surface',
     'concepts/goldsrc-air-acceleration',
     'concepts/goldsrc-custom-weapon-evolution',
