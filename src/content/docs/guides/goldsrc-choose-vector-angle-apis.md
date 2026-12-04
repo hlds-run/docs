@@ -28,6 +28,10 @@ For example, the direction `(1, 0, 1)` yields an elevation of +45°. Feed that r
 
 **Player model pitch is not view pitch.** During a normal player movement update, [ReHLDS writes both values](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/sv_user.cpp#L1010-L1017): `pev_angles[0] = -pev_v_angle[0] / 3.0`. Looking up at −30° can thus give a model pitch of +10°. For a view ray, feed `pev_v_angle` directly to `angle_vector` or `EngFunc_MakeVectors`: neither negate it nor divide it by three. This is separate from the vector-to-angles correction above.
 
+:::tip[Why “stupid quake bug”?]
+The name is straight from [id Software’s Quake renderer](https://github.com/id-Software/Quake/blob/bf4ac424ce754894ac8f1dae6a3981954bc9852d/WinQuake/gl_rsurf.c#L1143-L1146). When drawing a brush model, Quake flipped its pitch, called the rotation routine, then flipped it back. Both lines carry the same comment: `// stupid quake bug`. [Half-Life’s studio renderer](https://github.com/ValveSoftware/halflife/blob/b1b5cf5892918535619b2937bb927e46cb097ba1/cl_dll/StudioModelRenderer.cpp#L506-L514) also negates a local copy of pitch before building the model matrix. The old joke is about a renderer adjustment, not a rule to flip every angle in Pawn.
+:::
+
 ## Probe the conversion with a fixed input
 
 ```pawn title="angle_conversion_probe.sma"
