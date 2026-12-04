@@ -107,6 +107,15 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-map-manager-online-checker', 'Map Manager population checks'],
       ['redeathmatch-tickets-hud-layout', 'ReDeathmatch ticket HUD'],
     ],
+    'Mistrick case studies': [
+      ['amxx-map-manager-graphical-vote', 'Map Manager graphical vote'],
+      ['amxx-client-signals-and-moderation', 'Client signals and moderation'],
+    ],
+    'In-game map editors': [
+      ['amxx-blockmaker-necro', 'How classic Blockmaker works'],
+      ['amxx-modern-blockmaker-editors', 'Compare newer Blockmaker editors'],
+      ['amxx-box-with-boxes-world-space-editor', 'Box With Boxes world editor'],
+    ],
     'Hedgehog Fog case studies': [
       ['hedgehog-fog-modding-kit-entity-lifecycle', 'Modding Kit entity lifecycle'],
       ['hedgehog-fog-zombie-panic-infection-events', 'Zombie Panic infection events'],

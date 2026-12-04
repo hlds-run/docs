@@ -25,6 +25,14 @@ The engine’s `edict_t` is the record behind an entity index. Its `entvars_t` c
 
 These mappings are checked against the [ReGameDLL_CS factories][cs-factories] and Valve’s Half-Life SDK ([null entity][hl-null], [point target][hl-target]). Check the GameDLL you ship for another mod. `info_null` is one useful factory, not a requirement for most entities.
 
+## Compare the tempting shortcut with the correct setup
+
+| Don't do this | Do this instead | What actually goes wrong |
+| --- | --- | --- |
+| Create `info_target`, rename it to `trigger_push`, then dispatch Spawn. | Create `trigger_push` and initialize its actual trigger inputs. | The renamed object still dispatches `CPointEntity::Spawn`; it does not gain native push behavior. |
+| Create `info_null` and dispatch Spawn to “finish” the helper. | Leave Spawn out for an intentionally Pawn-owned null helper, or use `info_target` for a normal point. | The native `CNullEntity::Spawn` removes the object. Later setters may refer to an invalid entity. |
+| Create with `rg_create_entity("info_target", true)`, then set a custom classname. | Pass `false` when you intend to rename it; use an unindexed lookup for the custom name. | The old classname can leave a stale entry in the CS hash even after removal. |
+
 ## Create a named marker the plugin owns
 
 Save as `entity_base_probe.sma`. From the console on a private test server, run `entity_base_probe`. It creates one non-solid, invisible marker at a fixed origin, finds it by its new name, then removes it. No model or per-frame callback is needed.

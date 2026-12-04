@@ -108,6 +108,12 @@ Repeat `note` for separate ranges. Count lines from the start of the snippet,
 including blank lines. Hover over the highlighted code or open **Line notes**
 to read the explanation.
 
+## Examples and counterexamples
+
+When a tempting shortcut can fail, pair a clearly labeled “Don't” case with a working alternative. State the observable failure and why it happens. Keep incorrect code short and visibly marked as not runnable when appropriate; do not make a misleading snippet look like a supported recipe. Use a table or diagram when that communicates the contrast better.
+
+Credit community authors and contributors by name next to their sources. Explain which verified design choice readers can learn from instead of making unsupported claims about who invented it first.
+
 ## Illustrations
 
 Use a diagram when it makes a relationship, a calculation, or a sequence easier to see. Use a screenshot when readers need to recognize a UI state, diagnose an error, or compare a real game result. If text or a compact expected-output block does the job, leave the image out. Do not add a compiler screenshot just to show that a sample built; report that check in the pull request instead.
