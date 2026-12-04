@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" viewBox="0 0 640 370" role="img" aria-labelledby="heading details">
+<title id="heading">One direction, two pitch conventions</title>
+<desc id="details">In the XZ plane, direction (1, 0, 1) rises at 45 degrees. VectorAngles reports +45 degrees elevation. Passed unmodified to AngleVectors, +45 degrees of view pitch points downward. Negating it to −45 degrees gives forward along the original rising direction.</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8c6ff"/></marker><marker id="w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ffc593"/></marker><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8efd1"/></marker><marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#c4d2e7"/></marker></defs>
+<rect x="1" y="1" width="638" height="368" rx="18" fill="#111a28" stroke="#334765" stroke-width="2"/><g font-family="system-ui, sans-serif">
+<text x="28" y="41" text-anchor="start" fill="#eef3fc" font-size="27" font-weight="700">One direction, two pitch conventions</text>
+<rect x="30" y="64" width="580" height="239" rx="12" fill="#172437" stroke="#334765" stroke-width="2"/>
+<path d="M160 186 H529" fill="none" stroke="#c4d2e7" stroke-width="2" stroke-linecap="round" marker-end="url(#d)" stroke-dasharray="7 7"/>
+<path d="M160 270 V93" fill="none" stroke="#c4d2e7" stroke-width="2" stroke-linecap="round" marker-end="url(#d)" stroke-dasharray="7 7"/>
+<path d="M160 186 L251 95" fill="none" stroke="#a8efd1" stroke-width="4" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M160 186 L251 277" fill="none" stroke="#ffc593" stroke-width="4" stroke-linecap="round" marker-end="url(#w)"/>
+<circle cx="160" cy="186" r="5" fill="#eef3fc"/>
+<path d="M221.00 186.00 A61 61 0 0 0 203.13 142.87" fill="none" stroke="#a8efd1" stroke-width="4" stroke-linecap="round"/>
+<path d="M221.00 186.00 A61 61 0 0 1 203.13 229.13" fill="none" stroke="#ffc593" stroke-width="4" stroke-linecap="round"/>
+<text x="285" y="114" text-anchor="start" fill="#a8efd1" font-size="22" font-weight="700">Original / corrected</text>
+<text x="285" y="138" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Elevation +45°  •  view pitch −45°</text>
+<text x="281" y="240" text-anchor="start" fill="#ffc593" font-size="22" font-weight="700">Unchanged round trip</text>
+<text x="281" y="266" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">View pitch +45° points down</text>
+<text x="528" y="207" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">+X</text>
+<text x="113" y="108" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">+Z</text>
+<text x="29" y="342" text-anchor="start" fill="#a8c6ff" font-size="22" font-weight="700">AngleVectors: forward Z = −sin(view pitch)</text></g>
+</svg>
