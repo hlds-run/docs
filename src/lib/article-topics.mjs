@@ -35,6 +35,7 @@ export const articleTopics = {
   'concepts/regamedll-entity-classes': ['GoldSrc', 'Entities', 'Engine hooks'],
   'concepts/regamedll-entity-factory-index': ['GoldSrc', 'Entities'],
   'guides/amxx-shortest-yaw-turn': ['Pawn', 'Vectors and angles'],
+  'guides/amxx-slide-along-hit-surface': ['Pawn', 'Vectors and angles', 'Entities'],
   'guides/amxx-check-hull-clearance': ['Pawn', 'Vectors and angles', 'Entities'],
   'guides/amxx-choose-entity-base-class': ['Pawn', 'Entities', 'Engine hooks'],
   'guides/amxx-pick-or-place-at-crosshair': ['Pawn', 'Vectors and angles', 'Entities'],
@@ -172,6 +173,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/amxx-slide-along-hit-surface',
     'concepts/goldsrc-air-acceleration',
     'concepts/goldsrc-custom-weapon-evolution',
     'concepts/amxx-mapbalance-round-layouts',
