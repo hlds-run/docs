@@ -18,7 +18,8 @@
   "status": "prerelease",
   "unexpandedVersionInclude": "plugins/include/amxmodx_version.inc",
   "documentationSources": [
-    "modules/fakemeta/forward.cpp"
+    "modules/fakemeta/forward.cpp",
+    "modules/fakemeta/dllfunc.cpp"
   ],
   "globs": [
     "plugins/include/*.inc"
