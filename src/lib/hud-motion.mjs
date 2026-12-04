@@ -49,7 +49,14 @@ const entryPositions = {
 export const defaultMotionTime = 1.5;
 export const minMotionTime = .3;
 export const maxMotionTime = 8;
-export const motionRefresh = .1;
+export const defaultMotionRate = 10;
+export const maxMotionRate = 100;
+export const motionRefresh = 1 / defaultMotionRate;
+export function normalizeMotionRate(value) {
+  const hz = value === '' || value == null ? NaN : Number(value);
+  return Number.isFinite(hz) ? Math.round(clamp(hz, defaultMotionRate, maxMotionRate)) : defaultMotionRate;
+}
+export const motionStep = layer => 1 / normalizeMotionRate(layer.motionRate);
 export const defaultMotionStrength = 100;
 export const maxMotionStrength = 150;
 export function motionStrengthLabel(motion) {
@@ -197,7 +204,8 @@ export function hudMotionPosition(layer, elapsed) {
   if (layer.motion === 'none' || !layer.motion || elapsed == null) return { x: layer.x, y: layer.y };
   const time = Math.max(0, elapsed - layer.delay - normalizeMotionFadeIn(layer.motionFadeIn));
   if (time + 1e-8 >= layer.motionTime) return { x: layer.x, y: layer.y };
-  const progress = easeTravel(clamp(Math.floor((time + 1e-8) / motionRefresh) * motionRefresh / layer.motionTime, 0, 1), layer.motionEasing);
+  const step = motionStep(layer);
+  const progress = easeTravel(clamp(Math.floor((time + 1e-8) / step) * step / layer.motionTime, 0, 1), layer.motionEasing);
   const strength = normalizeMotionStrength(layer.motionStrength) / 100;
   const profile = motionProfiles.get(layer.motion);
   if (profile) {

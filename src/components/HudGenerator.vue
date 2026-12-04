@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import HudTimeline from './HudTimeline.vue';
 import {
-  defaultMotionStrength, defaultMotionTime, hudMotionEasings, hudMotionGroups, hudMotionPosition, maxMotionStrength,
+  defaultMotionRate, maxMotionRate, normalizeMotionRate, defaultMotionStrength, defaultMotionTime, hudMotionEasings, hudMotionGroups, hudMotionPosition, maxMotionStrength,
   maxMotionTime, minMotionTime, motionStrengthLabel, normalizeMotionFadeIn, normalizeMotionFadeOut, normalizeMotionStrength, normalizeMotionTime,
 } from '../lib/hud-motion.mjs';
 import { parseHudPawn } from '../lib/hud-pawn-import.mjs';
@@ -629,7 +629,7 @@ function changeTimelinePhases(id, updates) {
   Object.assign(layer, updates);
   editingTimeline = false;
 }
-const motionFieldNormalizers = { motionTime: normalizeMotionTime, motionStrength: normalizeMotionStrength, motionFadeIn: normalizeMotionFadeIn, motionFadeOut: normalizeMotionFadeOut };
+const motionFieldNormalizers = { motionRate: normalizeMotionRate, motionTime: normalizeMotionTime, motionStrength: normalizeMotionStrength, motionFadeIn: normalizeMotionFadeIn, motionFadeOut: normalizeMotionFadeOut };
 function commitMotionField(event, key) {
   const item = current.value, field = event.currentTarget;
   if (!isMoving(item)) return;
@@ -1081,6 +1081,9 @@ function download() {
               <label>{{ motionStrengthLabel(current.motion) }} (%)
                 <input type="number" inputmode="numeric" :value="current.motionStrength ?? defaultMotionStrength" min="0" :max="maxMotionStrength" step="1" @change="commitMotionField($event, 'motionStrength')" />
               </label>
+              <label>Motion update rate (Hz)
+                <input type="number" inputmode="numeric" :value="current.motionRate ?? defaultMotionRate" :min="defaultMotionRate" :max="maxMotionRate" step="1" aria-describedby="hud-motion-rate-help" @change="commitMotionField($event, 'motionRate')" />
+              </label>
               <label>Travel easing
                 <select class="hud-compact-select" v-model="current.motionEasing">
                   <option v-for="[value, label] in hudMotionEasings" :key="value" :value="value">{{ label }}</option>
@@ -1093,6 +1096,7 @@ function download() {
                 <input type="number" inputmode="decimal" :value="current.motionFadeOut ?? 0" min="0" max="120" step="0.001" @change="commitMotionField($event, 'motionFadeOut')" />
               </label>
             </div>
+            <p v-if="movingCurrent" id="hud-motion-rate-help" class="hud-layer-limit">Updates per second for this layer, not game FPS. Start at 10–20 Hz; higher rates send more HUD messages. The server and client can deliver fewer updates than requested.</p>
             <p v-if="movingCurrent" class="hud-layer-limit">Drag the text to set its end position. Easing changes travel speed, not the path. The text fades in at the start position before moving, then fades out after arrival and hold. Native fades do not run during travel: each position update would restart them.</p>
             <p v-if="movingCurrent && current.motion.startsWith('peek-')" class="hud-layer-limit">Corner peeks begin just inside the screen and rise before sliding inward. Set the end position near that corner for a Toasty!-style entrance; this does not move the message off-screen.</p>
             <details v-if="current.type === 'hud' && !movingCurrent" class="hud-advanced">

@@ -217,3 +217,39 @@ test('each easing changes travel pace without changing endpoints; timing setting
   assert.equal(staticLayer.motionEasing, 'linear');
   assert.equal(staticLayer.motionFadeIn, 0);
 });
+
+test('motion update rates change sampling without changing arrival or ordinary HUD', () => {
+  const make = motionRate => normalizeMessage({ ...newMessage('hud', 1), motion: 'slide', x:.62, centerX:false, motionTime:1, motionRate }, 1);
+  const a = make(20), b = make(100);
+  assert.deepEqual(hudMotionPosition(a, .04), hudMotionPosition(a, 0));
+  assert.ok(hudMotionPosition(b, .04).x > hudMotionPosition(b, 0).x);
+  assert.ok(hudMotionPosition(a, .05).x > hudMotionPosition(a, .04).x);
+  assert.deepEqual(hudMotionPosition(a, 1), hudMotionPosition(b, 1));
+  assert.equal(make(0).motionRate, 10);
+  assert.equal(make(999).motionRate, 100);
+  assert.equal(make('bad').motionRate, 10);
+  assert.equal(normalizeMessage({ ...b, type:'dhud' }, 1).motionRate, 10);
+  const draft = { ...defaultHudDraft(), messages:[a, b] };
+  assert.deepEqual(readHudShareFragment(createHudShareFragment(draft)).draft, normalizeHudDraft(draft));
+  assert.equal(readHudShareFragment(createHudShareFragment({ ...draft, messages:[make(10)] })).draft.messages[0].motionRate, 10);
+});
+
+test('fast exports use server frames, named scheduling, and at most one current update per HUD channel', () => {
+  const moving = (id, rate, channel, fade) => ({...newMessage('hud', id), motion:'slide', motionRate:rate, channel, motionFadeIn:fade});
+  const code = generatePawn([moving(1,20,1,.5), moving(2,100,2,0), moving(3,10,1,0)], { full:true });
+  assert.match(code, /#include <fakemeta>/);
+  assert.match(code, /register_forward\(FM_StartFrame, "OnHudMotionFrame"\)/);
+  assert.match(code, /if \(now >= Float:g_HudMotion\[slot\]\[MotionNext\]\)/);
+  assert.match(code, /get_user_userid\(id\) != motionData\[MotionUserid\]/);
+  assert.match(code, /StartHudMotion\(id, 1, id, true\)/);
+  assert.match(code, /StartHudMotion\(1 \* HUD_TASK_SLOT_STRIDE \+ id, 2, id, false\)/);
+  assert.match(code, /StartHudMotion\(id, 3, id, false\)/);
+  for (const rate of [10,20,100]) assert.ok(code.includes(`updatesPerSecond = ${rate}.0;`));
+  assert.doesNotMatch(code, /set_task_ex\([^\n]*"AdvanceHudLayer/);
+  const legacyRate = generatePawn([moving(1,10,1,0)], { full:true });
+  assert.doesNotMatch(legacyRate, /FM_StartFrame/);
+  assert.match(legacyRate, /set_task_ex\(HUD_MOTION_REFRESH_INTERVAL, "AdvanceHudLayer1"/);
+  const broadcast = generatePawn([moving(1,100,1,0)], { full:true, broadcast:true });
+  assert.match(broadcast, /StartHudMotion\(0, 1\)/);
+  assert.match(broadcast, /show_hudmessage\(0, "%s"/);
+});
