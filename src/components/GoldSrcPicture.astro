@@ -1,0 +1,21 @@
+---
+interface Props {
+  class: string;
+  wide: string;
+  compact: string;
+  width: number;
+  height: number;
+  [key: `data-${string}`]: string | undefined;
+}
+
+const { wide, compact, width, height, ...attrs } = Astro.props;
+// Keep artwork out of print, high-contrast and reduced-data renderings without
+// a late script rewriting src. A data URI avoids a separate network request.
+const transparent = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+---
+
+<picture {...attrs} aria-hidden="true">
+  <source media="print, (forced-colors: active), (prefers-reduced-data: reduce)" srcset={transparent} />
+  <source media="(min-width: 62rem)" srcset={wide} />
+  <img src={compact} alt="" width={width} height={height} fetchpriority="low" decoding="async" />
+</picture>

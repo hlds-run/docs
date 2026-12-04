@@ -1,10 +1,13 @@
 ---
+import GoldSrcPicture from './GoldSrcPicture.astro';
+import { goldsrcScenes } from '../lib/goldsrc-art';
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = Astro.url.pathname.slice(base.length).replace(/^\/|\/$/g, '');
 const [section] = path.split('/');
 const { placement = 'title' } = Astro.props as { placement?: 'title' | 'intro' };
 const blogListing = /^blog(?:\/\d+)?$/.test(path);
-const styles: Record<string, { scene: string; tone: string }> = {
+const styles: Record<string, { scene: keyof typeof goldsrcScenes; tone: string }> = {
   tutorials: { scene: 'halflife', tone: 'blue' },
   guides: { scene: 'dod', tone: 'sand' },
   concepts: { scene: 'tfc', tone: 'slate' },
@@ -21,31 +24,7 @@ const showBackdrop = composition && placement === (blogListing ? 'intro' : 'titl
 ---
 
 {showBackdrop && (
-  <picture class="goldsrc-page-backdrop" data-goldsrc-scene={composition.scene} data-section={section} data-placement={placement} data-tone={composition.tone} aria-hidden="true">
-    <img alt="" width="360" height="420" loading="lazy" decoding="async" fetchpriority="low"
-      data-scene-url={`${base}/goldsrc-scene-${composition.scene}`} />
-  </picture>
+  <GoldSrcPicture class="goldsrc-page-backdrop" data-goldsrc-scene={composition.scene}
+    data-section={section} data-placement={placement} data-tone={composition.tone}
+    {...goldsrcScenes[composition.scene]} width={360} height={420} />
 )}
-
-<script>
-  const allowedScreen = matchMedia('screen and (forced-colors: none)');
-  const wide = matchMedia('(min-width: 62rem)');
-  const reducedData = matchMedia('(prefers-reduced-data: reduce)');
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  const showArt = () => {
-    if (!allowedScreen.matches || reducedData.matches || connection?.saveData) return;
-    for (const image of document.querySelectorAll<HTMLImageElement>('.goldsrc-page-backdrop img[data-scene-url]')) {
-      // Keep the first suitable image even if the user later resizes this tab.
-      if (!image.hasAttribute('src') && image.dataset.sceneUrl) {
-        image.src = `${image.dataset.sceneUrl}${wide.matches ? '' : '-small'}.webp`;
-      }
-    }
-  };
-  const deferArt = () => {
-    if ('requestIdleCallback' in window) window.requestIdleCallback(showArt, { timeout: 1250 });
-    else showArt();
-  };
-  if (document.readyState === 'complete') deferArt();
-  else window.addEventListener('load', deferArt, { once: true });
-  allowedScreen.addEventListener('change', deferArt);
-</script>
