@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="336" viewBox="0 0 640 336" role="img" aria-labelledby="heading details">
+  <title id="heading">A grab has a depth and a correction vector</title>
+  <desc id="details">An eye and a horizontal forward ray locate three points. Pull moves the goal toward the eye; push moves it away. The currently held object is below and left of the goal. The correction vector starts at the object and points to the goal, not along the aim ray.</desc>
+  <defs>
+    <marker id="forward" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8c6ff"/></marker>
+    <marker id="correction" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8efd1"/></marker>
+  </defs>
+  <rect x="1" y="1" width="638" height="334" rx="18" fill="#111a28" stroke="#334765" stroke-width="2"/>
+  <rect x="28" y="64" width="584" height="211" rx="12" fill="#172437" stroke="#334765"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="28" y="41" fill="#eef3fc" font-size="27" font-weight="700">A grab has a depth and a correction vector</text>
+    <path d="M91 141H571" fill="none" stroke="#a8c6ff" stroke-width="4" marker-end="url(#forward)"/>
+    <path d="M91 161v10h275v-10" fill="none" stroke="#c4d2e7" stroke-width="2" stroke-dasharray="6 6"/>
+    <circle cx="91" cy="141" r="6" fill="#eef3fc"/>
+    <circle cx="248" cy="141" r="6" fill="#ffc593"/>
+    <circle cx="366" cy="141" r="8" fill="#a8efd1"/>
+    <circle cx="484" cy="141" r="6" fill="#ffc593"/>
+    <path d="M257 226L357 149" fill="none" stroke="#a8efd1" stroke-width="3" marker-end="url(#correction)"/>
+    <rect x="210" y="225" width="42" height="29" rx="4" fill="#293d5c" stroke="#a8c6ff" stroke-width="2"/>
+    <text x="67" y="119" fill="#eef3fc" font-size="22">Eye</text>
+    <text x="247" y="119" text-anchor="middle" fill="#ffc593" font-size="21">Pull</text>
+    <text x="366" y="115" text-anchor="middle" fill="#a8efd1" font-size="23" font-weight="700">Goal</text>
+    <text x="484" y="119" text-anchor="middle" fill="#ffc593" font-size="21">Push</text>
+    <text x="539" y="176" fill="#a8c6ff" font-size="18">Aim</text>
+    <text x="106" y="195" fill="#c4d2e7" font-size="20">Current depth</text>
+    <text x="68" y="248" fill="#c4d2e7" font-size="20">Held object</text>
+    <text x="344" y="221" fill="#a8efd1" font-size="21" font-weight="700">Correction</text>
+    <text x="344" y="245" fill="#c4d2e7" font-size="19">goal − object reference point</text>
+    <text x="29" y="310" fill="#a8c6ff" font-size="22" font-weight="700">Goal = eye + unit forward × depth</text>
+  </g>
+</svg>

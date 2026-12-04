@@ -10,6 +10,8 @@ export const articleTopics = {
   'tutorials/amxx-first-plugin': ['Getting started', 'Pawn', 'Compilation'],
   'tutorials/amxx-first-view-vectors': ['Getting started', 'Pawn', 'Vectors and angles'],
   'concepts/goldsrc-vectors-and-angle-units': ['GoldSrc', 'Pawn', 'Vectors and angles'],
+  'concepts/amxx-grab-depth-and-movement': ['Pawn', 'Vectors and angles', 'Entities'],
+  'concepts/amxx-third-person-camera-collision': ['Pawn', 'Vectors and angles', 'Entities'],
   'concepts/regamedll-entity-classes': ['GoldSrc', 'Entities', 'Engine hooks'],
   'concepts/regamedll-entity-factory-index': ['GoldSrc', 'Entities'],
   'guides/amxx-shortest-yaw-turn': ['Pawn', 'Vectors and angles'],
@@ -150,6 +152,8 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/amxx-grab-depth-and-movement',
+    'concepts/amxx-third-person-camera-collision',
     'concepts/regamedll-entity-classes',
     'concepts/regamedll-entity-factory-index',
     'guides/amxx-shortest-yaw-turn',

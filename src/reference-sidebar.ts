@@ -92,6 +92,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Engine & hooks': [
       ['goldsrc-vectors-and-angle-units', 'Vectors, angles & radians'],
+      ['amxx-grab-depth-and-movement', 'How Grab plugins move entities'],
+      ['amxx-third-person-camera-collision', 'How third-person cameras avoid walls'],
       ['regamedll-entity-classes', 'ReGameDLL_CS entity classes'],
       ['regamedll-entity-factory-index', 'Entity factory index'],
       ['amxx-fakemeta-entity-gamedata', 'Entity fields and gamedata'],

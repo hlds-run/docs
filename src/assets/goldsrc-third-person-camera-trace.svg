@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440" viewBox="0 0 640 440" role="img" aria-labelledby="heading details">
+<title id="heading">A wall shortens the boom, not the setting</title>
+<desc id="details">In two top views the eye looks right and traces left. In the clear the camera reaches all 150 units. A wall 60 units behind the eyes ends the trace at fraction 0.40; the preferred position would be inside the wall.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8c6ff"/></marker><pattern id="wall" patternUnits="userSpaceOnUse" width="11" height="11" patternTransform="rotate(45)"><rect width="11" height="11" fill="#302739"/><path d="M0 0v11" stroke="#674a56" stroke-width="4"/></pattern></defs>
+<rect x="1" y="1" width="638" height="438" rx="18" fill="#111a28" stroke="#334765" stroke-width="2"/>
+<g font-family="system-ui, sans-serif">
+  <text x="27" y="43" fill="#eef3fc" font-size="26" font-weight="700">A wall shortens the boom, not the setting</text>
+  <rect x="25" y="63" width="590" height="150" rx="12" fill="#172337" stroke="#334765"/>
+  <rect x="25" y="228" width="590" height="150" rx="12" fill="#172337" stroke="#334765"/>
+  <text x="43" y="95" fill="#eef3fc" font-size="22" font-weight="700">Open space</text>
+  <text x="43" y="261" fill="#eef3fc" font-size="22" font-weight="700">Wall behind the player</text>
+  <rect x="44" y="279" width="256" height="80" rx="4" fill="url(#wall)" stroke="#da9e8d" stroke-width="2"/>
+  <path d="M420 150H124 M420 315H300" stroke="#a8efd1" stroke-width="4"/>
+  <path d="M300 315H120" stroke="#f1b3a5" stroke-width="3" stroke-dasharray="7 7"/>
+  <path d="M458 150h82" stroke="#a8c6ff" stroke-width="3" marker-end="url(#arrow)"/><path d="M458 315h82" stroke="#a8c6ff" stroke-width="3" marker-end="url(#arrow)"/>
+  <g fill="#a8efd1" stroke="#111a28" stroke-width="2"><circle cx="120" cy="150" r="8"/><circle cx="300" cy="315" r="8"/></g>
+  <circle cx="120" cy="315" r="9" fill="#302739" stroke="#f1b3a5" stroke-width="2" stroke-dasharray="3 2"/>
+  <g fill="#eef3fc" stroke="#111a28" stroke-width="2"><circle cx="420" cy="150" r="7"/><circle cx="420" cy="315" r="7"/></g>
+  <g fill="#c4d2e7" font-size="16"><text x="405" y="135">Eye</text><text x="405" y="300">Eye</text><text x="458" y="178">View forward</text><text x="458" y="343">View forward</text></g>
+  <g fill="#a8efd1" font-size="18"><text x="151" y="138">150 units</text><text x="320" y="302">60 units</text><text x="76" y="177">Camera</text><text x="305" y="344">Camera</text></g>
+  <text x="58" y="347" fill="#ffe5dc" font-size="16">Requested point</text>
+  <text x="27" y="416" fill="#c4d2e7" font-size="17">Same 150-unit setting: 150 × 1.00 = 150; 150 × 0.40 = 60.</text>
+</g>
+</svg>
