@@ -11,6 +11,8 @@ Use [plugin_init](./amxx/amxmodx/plugin_init/) to initialize a Pawn plugin. The 
 
 Every declaration links to its original include file and line in the pinned SDK revision.
 
+Working with Fakemeta or Ham? Start with [your first GoldSrc calls from Pawn](../tutorials/amxx-first-engine-and-game-dll-calls/), or go straight to [parameters and return values](../guides/amxx-fakemeta-ham-returns/).
+
 ### [ReAPI](./reapi/)
 
 ReAPI exposes Pawn natives, forwards, hooks, and constants for ReHLDS, ReGameDLL_CS, and optional modules.
