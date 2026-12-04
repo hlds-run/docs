@@ -91,7 +91,13 @@ function discover() {
     const notices = manifest.notices ?? [];
     if (!Array.isArray(notices) || notices.some(path => typeof path !== 'string' || !pathPattern.test(path)))
       fail('invalid license notice paths');
-    const locations = new Map([...upstreamSources, ...notices].map(path => [path, { directory, asset: storage === 'vendored' ? manifest.sourceArchive : undefined }]));
+    // Inputs used for reference documentation need a pinned source location,
+    // but must not be added to the catalog or public raw-source registry.
+    const documentationSources = manifest.documentationSources ?? [];
+    if (!Array.isArray(documentationSources) || documentationSources.some(path => typeof path !== 'string' || !pathPattern.test(path)))
+      fail('invalid documentation source paths');
+    const trackedInputs = [...new Set([...upstreamSources, ...notices, ...documentationSources])];
+    const locations = new Map(trackedInputs.map(path => [path, { directory, asset: storage === 'vendored' ? manifest.sourceArchive : undefined }]));
     for (const path of fallbackPaths) locations.set(path, { directory: vendorDirectory, asset: fallback.asset });
     for (const [path, location] of locations) {
       const absolute = join(location.directory, path);
@@ -103,7 +109,7 @@ function discover() {
       }
     }
     if (storage === 'submodule') {
-      const paths = [...upstreamSources, ...notices];
+      const paths = trackedInputs;
       const tracked = new Set(git(directory, 'ls-files', '-z', '--', ...paths).split('\0'));
       if (paths.some(path => !tracked.has(path)) || (paths.length && git(directory, 'diff', 'HEAD', '--name-only', '--', ...paths)))
         fail('selected files differ from the pinned commit');

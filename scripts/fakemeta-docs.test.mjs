@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseFakemetaDllDocs } from './fakemeta-docs.mjs';
+import { parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
 import { parseSource } from './pawn.mjs';
 import { sdkReleases, sourcePath } from './sdk.mjs';
 
@@ -56,4 +56,40 @@ test('pinned dllfunc selectors retain separate C fields, original anchors and Ga
   assert.match(page, /id="dllfunc_clientconnect"[^\n]*Parameters \(C\):[^\n]*<code>char szRejectReason\[128\]<\/code>[^\n]*Return type \(C\):[^\n]*<code>bool<\/code>/);
   assert.match(page, /dllfunc\(DLLFunc_GetGameDescription, description, charsmax\(description\)\);/);
   assert.doesNotMatch(page, /void \)\s*\( void|I know this does not fit|TeamFotrress/);
+});
+
+test('pinned EngFunc enum normalizes legacy engine prototypes and preserves useful caveats', () => {
+  const releases = sdkReleases();
+  const amxx = releases.find(entry => entry.sdk === 'amxx');
+  const hlsdk = releases.find(entry => entry.sdk === 'hlsdk');
+  const path = 'plugins/include/fakemeta_const.inc';
+  const source = readFileSync(sourcePath(amxx, path), 'utf8');
+  const rows = parseSource(source, path).records.filter(record => record.group?.id === 'enum-L41');
+  const { line, endLine } = rows[0].group;
+  const docs = parseFakemetaEngDocs(source, line, endLine);
+  assert.equal(rows.length, 81);
+  assert.deepEqual([...docs.keys()], rows.map(row => row.name));
+  assert.ok([...docs.values()].every(row => row.parameters && row.returns && !row.unparsed));
+
+  assert.deepEqual(docs.get('EngFunc_VecToYaw').parameters, ['const float *rgflVector']);
+  assert.equal(docs.get('EngFunc_VecToYaw').returns, 'float');
+  assert.deepEqual(docs.get('EngFunc_Time').parameters, []);
+  assert.equal(docs.get('EngFunc_SzFromIndex').returns, 'const char *');
+  assert.deepEqual(docs.get('EngFunc_AlertMessage').parameters, ['ALERT_TYPE atype', 'char *szFmt', '...']);
+  assert.deepEqual(docs.get('EngFunc_PrecacheEvent').parameters, ['int type', 'const char *psz']);
+  assert.equal(docs.get('EngFunc_PrecacheEvent').returns, 'unsigned short');
+  assert.ok(docs.get('EngFunc_BuildSoundMsg').parameters.includes('float volume'));
+  assert.ok(!docs.get('EngFunc_BuildSoundMsg').parameters.some(argument => argument.includes('/*')));
+
+  const engineTable = readFileSync(sourcePath(hlsdk, 'engine/eiface.h'), 'utf8');
+  const entityReturns = [...docs].filter(([, signature]) => signature.returns === 'edict_t *');
+  assert.equal(entityReturns.length, 7);
+  for (const [name] of entityReturns) {
+    const field = name.replace(/^EngFunc_/, 'pfn');
+    assert.match(engineTable, new RegExp('edict_t\\s*\\*\\s*\\(\\*' + field + '\\)'));
+  }
+  assert.match(docs.get('EngFunc_CreateFakeClient').notes.join(' '), /C function returns NULL.*Pawn wrapper returns 0/);
+  assert.match(docs.get('EngFunc_GetInfoKeyBuffer').notes.join(' '), /InfoKeyValue, SetKeyValue, and SetClientKeyValue/);
+  assert.match(docs.get('EngFunc_TraceLine').notes.join(' '), /optional trace handle.*get_tr2\/set_tr2.*legacy global trace result/);
+  assert.match(docs.get('EngFunc_TraceSphere').notes.join(' '), /does not take a trace handle/);
 });

@@ -358,6 +358,21 @@
   background: var(--sl-color-accent-low);
 }
 
+.sl-markdown-content .fakemeta-reference-table tbody th[scope="row"] {
+  font-weight: normal;
+  text-align: start;
+}
+
+.sl-markdown-content .fakemeta-reference-table tbody strong {
+  font-weight: 500;
+}
+
+.sl-markdown-content .api-member-permalink-icon {
+  padding-inline-start: 0.35em;
+  color: var(--sl-color-gray-3);
+  font-size: 0.8em;
+}
+
 /* A focusable, scrollable viewer keeps wide Mermaid diagrams usable on touch screens. */
 .mermaid-viewer {
   box-sizing: border-box;
