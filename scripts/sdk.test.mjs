@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { parseCpp } from './cpp.mjs';
 import { extractRelease } from './extract.mjs';
-import { sdkReleases, sourcePath, upstreamSource } from './sdk.mjs';
+import { publishedSourceReleases, sdkReleases, sourceImport, sourcePath, upstreamSource } from './sdk.mjs';
 
 const releases = new Map(sdkReleases().map(release => [release.sdk, release]));
 
@@ -99,4 +99,30 @@ test('C and C++ aggregate records retain their contents for header catalogs', ()
   assert.equal(byName.get('Options').aggregate, true);
   assert.match(byName.get('Options').signature, /int retries;.*};/);
   assert.equal(byName.get('Interface').aggregate, undefined);
+});
+
+
+test('Half-Life Stocks catalogs public declarations and links upstream without mirroring prose or raw source', () => {
+  const release = releases.get('hlstocks');
+  assert.equal(release.revision, '08bbd317fdea7ab52478e53d28c2f5b20e2cf1af');
+  assert.equal(release.sourcePublication, 'upstream-only');
+  assert.deepEqual(release.notices, []);
+  const published = publishedSourceReleases();
+  assert.ok(published.some(item => item.sdk === 'amxx'));
+  assert.ok(published.every(item => item.sdk !== 'hlstocks'));
+  const diagnostics = [];
+  const records = extractRelease(release, { report: message => diagnostics.push(message) });
+  assert.deepEqual(diagnostics, []);
+  assert.equal(records.length, 38);
+  assert.ok(records.every(record => /^(?:hl_|HL_)/.test(record.name) && record.documentation == null &&
+    record.params.every(parameter => !parameter.description) && !record.notes && !record.section && !record.returns));
+  const score = records.find(record => record.name === 'hl_set_user_score');
+  assert.deepEqual([score.kind, score.location.line], ['stock', 142]);
+  assert.match(score.signature, /^stock hl_set_user_score\(client, frags, deaths\)$/);
+  assert.equal(upstreamSource(release, score.location.path, '#L142'), release.repository +
+    '/blob/' + release.revision + '/' + score.location.path + '#L142');
+  assert.throws(() => sourceImport(release, score.location.path), /local source publication disabled/);
+  const page = readFileSync('src/content/docs/reference/hlstocks/hlstocks/hl_set_user_score.md', 'utf8');
+  assert.match(page, /Upstream declaration.*#L142/);
+  assert.doesNotMatch(page, /\/source\/|m_iDeaths|ScoreInfo/);
 });

@@ -40,6 +40,12 @@ function discover() {
           manifest.internalDefines.some(name => typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)))))
       fail('invalid catalog or internalDefines configuration');
 
+    if (manifest.sourcePublication !== undefined &&
+        (manifest.sourcePublication !== 'upstream-only' || parser !== 'pawn' || storage !== 'submodule' || manifest.notices?.length))
+      fail('upstream-only publication requires a pinned Pawn submodule without locally published notices');
+    if (manifest.referenceNotes !== undefined && (typeof manifest.referenceNotes !== 'string' || !/^[a-z][a-z0-9-]*$/.test(manifest.referenceNotes)))
+      fail('invalid reference notes slug');
+
     const vendorDirectory = join(sdkRoot, key, 'vendored');
     const directory = storage === 'submodule' ? join(sdkRoot, key, 'upstream') : vendorDirectory;
     if (storage === 'submodule') {
@@ -111,6 +117,11 @@ export function sdkReleases() {
   return [...releases.values()];
 }
 
+// Keep the viewer registry, its routes and the raw-source search on one policy.
+export function publishedSourceReleases() {
+  return sdkReleases().filter(release => release.sourcePublication !== 'upstream-only');
+}
+
 export function sourcePath(release, path) {
   const location = release.locations.get(path);
   if (!location) throw new Error(`${release.sdk}/${release.version}: unknown source or notice ${path}`);
@@ -118,6 +129,7 @@ export function sourcePath(release, path) {
 }
 
 export function sourceImport(release, path) {
+  if (release.sourcePublication === 'upstream-only') throw new Error(`${release.sdk}/${release.version}: local source publication disabled`);
   return '/' + relative(root, sourcePath(release, path)).split(sep).join('/');
 }
 

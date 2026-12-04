@@ -88,7 +88,10 @@ function docsFields(comment, { includeParts = false } = {}) {
   return fields.map(({ tag, parts }) => ({ tag, text: docFieldText(parts), ...(includeParts ? { parts } : {}) }));
 }
 
-export function parseSource(source, path, firstLine = 1) {
+export function parseSource(source, path, firstLine = 1, { declarationOnly = false } = {}) {
+  // Preserve every offset and quoted default while removing upstream prose.
+  if (declarationOnly) source = source.replace(commentsAndStrings, text => text.startsWith('/') ? blank(text) : text)
+    .replace(/^([ \t]*#pragma[ \t]+deprecated)([^\r\n]*)/gm, (_, pragma, message) => pragma + blank(message));
   const comments = [];
   const code = source.replace(commentsAndStrings, (text, start) => {
     if (!text.startsWith('/')) return text.replace(/[^\r\n]/g, '~');

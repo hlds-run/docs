@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { basename, dirname, extname, join } from 'node:path';
 import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
-import { sdkReleases, sourceImport, upstreamSource } from './sdk.mjs';
+import { publishedSourceReleases, sdkReleases, sourceImport, upstreamSource } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
 
@@ -48,10 +48,15 @@ function declarationFence(signature, language) {
 function sourceLinks(record, relative, line = record.location.line, endLine = record.location.endLine ?? line) {
   const { sdk, version, location } = record;
   const range = '#L' + line + (line === endLine ? '' : '-L' + endLine);
+  const manifest = releaseManifest(sdk, version);
   return {
-    viewer: '../'.repeat(relative.split('/').length + 1) + ['source', sdk, moduleSlug(location.path)].join('/') + '/' + range,
-    upstream: upstreamSource(releaseManifest(sdk, version), location.path, range),
+    viewer: manifest.sourcePublication === 'upstream-only' ? null : '../'.repeat(relative.split('/').length + 1) + ['source', sdk, moduleSlug(location.path)].join('/') + '/' + range,
+    upstream: upstreamSource(manifest, location.path, range),
   };
+}
+
+function declarationSource({ viewer, upstream }, label) {
+  return (viewer ? `[${label}](${viewer}) · ` : '') + `[Upstream declaration](${upstream})`;
 }
 
 function referenceFrontmatter(relative, title, kind, summary, location, sourcePath) {
@@ -132,14 +137,14 @@ function renderSymbol(record, alternatives) {
     ...(deprecation ? [':::caution[Deprecated]', upstreamText(deprecation), ':::', ''] : []),
     '## Declaration', '', ...declarationFence(signature, language), '',
     ...pagefindKinds(kind, ...alternatives.map(entry => entry.kind)), '',
-    kind + ' · [' + basename(location.path) + ' line ' + location.line + '](' + viewer + ') · [Upstream declaration](' + upstream + ')',
+    kind + ' · ' + declarationSource({ viewer, upstream }, basename(location.path) + ' line ' + location.line),
   ];
   if (alternatives.length) {
     content.push('', '## Other declarations', '');
     for (const alternative of alternatives) {
       const links = sourceLinks(alternative, relative);
       content.push(...declarationFence(alternative.signature, language), '',
-        '[Line ' + alternative.location.line + '](' + links.viewer + ') · [Upstream declaration](' + links.upstream + ')', '');
+        declarationSource(links, 'Line ' + alternative.location.line), '');
     }
   }
   if (params.length) content.push('', '## Parameters', '',
@@ -204,18 +209,18 @@ function renderGroup(group, entries) {
       ? signature.replace(/^#\s*define\s+\w+\s*/, '')
       : entry.kind === 'constant' ? signature.slice(name.length).trim().replace(/^=\s*/, '') : signature;
     const memberSummary = inlineText(summaries(entry));
+    const source = sourceLinks(entry, relative);
     return row([
       code(name),
       declaration ? code(declaration) : '—',
       (entry.deprecation ? '<strong>Deprecated.</strong> ' : '') +
         (memberSummary && memberSummary !== inlineText(summary) ? escapeText(memberSummary) : ''),
-      link(sourceLinks(entry, relative).viewer, 'L' + member.line),
+      link(source.viewer ?? source.upstream, 'L' + member.line),
     ], ` id="${anchor}" data-pagefind-title="${escapeAttribute(name + ' · ' + symbolKinds[entry.kind].label)}"`);
   });
   savePage(relative, [
     ...referenceFrontmatter(relative, title, kind, summary, basename(location.path) + ':' + line + '–' + endLine, location.path),
-    '[All declarations in ' + basename(location.path) + '](../) · [View source lines ' + line + '–' + endLine + '](' + viewer +
-      ') · [Upstream declaration](' + upstream + ')', '',
+    '[All declarations in ' + basename(location.path) + '](../) · ' + declarationSource({ viewer, upstream }, 'View source lines ' + line + '–' + endLine), '',
     ...(summary && summary !== title ? [upstreamText(summary), ''] : []),
     ...pagefindKinds(kind, ...members.map(entry => entry.kind)), '',
     '## Declaration', '',
@@ -296,6 +301,10 @@ for (const manifest of releases) {
   const origin = manifest.sourceArchive ? `[Source archive](${manifest.sourceArchive})`
       : `[Upstream commit](${manifest.repository}/tree/${manifest.revision})`;
   lines.push(origin + ' · ' + manifest.license, '');
+  if (manifest.sourcePublication === 'upstream-only') {
+    lines.push('This catalog publishes declarations and links to the pinned upstream source. The raw include and its source comments are not hosted here.', '');
+  }
+  if (manifest.referenceNotes) lines.push('[Compatibility and upstream notes](../' + manifest.referenceNotes + '/)', '');
   if (manifest.status === 'prerelease') lines.push('Upstream marks this build as a prerelease.', '');
   if (manifest.category === 'third-party') lines.push('Third-party AMX Mod X extension.', '');
   if (manifest.catalog && manifest.notices.length) lines.push('License notices: ' + manifest.notices.map(path =>
@@ -313,7 +322,8 @@ for (const manifest of releases) {
     const inlineTypes = [];
     const catalog = moduleEntries(entries, manifest.catalog && language === 'cpp' ? inlineTypes : undefined);
     const page = ['---', 'title: ' + basename(module), 'slug: reference/' + sdk + '/' + slug, 'sidebar:', '  attrs:', "    data-file-catalog: 'true'", '    data-source-file: ' + JSON.stringify(module), '---', marker, ''];
-    page.push('[' + title + '](../) · [View source](../../../source/' + sdk + '/' + slug + '/) · [Upstream source](' + upstreamSource(manifest, module) + ')', '');
+    const viewer = manifest.sourcePublication === 'upstream-only' ? '' : ' · [View source](../../../source/' + sdk + '/' + slug + '/)';
+    page.push('[' + title + '](../)' + viewer + ' · [Upstream source](' + upstreamSource(manifest, module) + ')', '');
     if (manifest.unexpandedVersionInclude === module) {
       page.push('This is the version include checked into the pinned source tree. Its values are displayed as written upstream.', '');
     }
@@ -366,7 +376,8 @@ for (const [relative, content] of pages) writeIfChanged(outputPath(relative), co
 for (const stale of previous.filter(path => !pages.has(path))) rmSync(outputPath(stale), { force: true });
 writeIfChanged(inventory, JSON.stringify([...pages.keys()].sort(), null, 2) + '\n');
 
-const sourceEntries = releases.flatMap(release => release.sources.map(path => [
+const viewerReleases = publishedSourceReleases();
+const sourceEntries = viewerReleases.flatMap(release => release.sources.map(path => [
   [release.sdk, release.version, path].join('/'), sourceImport(release, path),
 ]));
 const sourceRegistry = sourceEntries.map(([key, path]) =>
@@ -375,7 +386,7 @@ writeIfChanged('src/lib/generated-source.mjs', 'export const sources = {\n' + so
 
 const notices = releases.flatMap(release => release.notices.map(path =>
   `  ${JSON.stringify([release.sdk, release.version, noticeRoute(path)].join('/'))}: () => import(${JSON.stringify(sourceImport(release, path) + '?raw')}).then(module => module.default),`));
-const provenance = Object.fromEntries(releases.flatMap(release => release.sources.map(path => [
+const provenance = Object.fromEntries(viewerReleases.flatMap(release => release.sources.map(path => [
   [release.sdk, release.version, path].join('/'), {
     slug: moduleSlug(path), title: release.title, language: release.language,
     references: inlineReferences[[release.sdk, release.version, path].join('/')] ?? [],
