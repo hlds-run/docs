@@ -67,9 +67,11 @@
   --sl-color-accent-high: hsl(223 65% 38%);
 }
 @media screen {
-  .content-panel,
-  .right-sidebar-panel {
+  .content-panel {
     background: var(--hlds-panel);
+  }
+  .right-sidebar-panel {
+    background: var(--hlds-page);
   }
   .content-panel + .content-panel {
     border-top-color: var(--hlds-border);
