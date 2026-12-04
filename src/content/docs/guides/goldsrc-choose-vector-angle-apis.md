@@ -26,6 +26,8 @@ For example, the direction `(1, 0, 1)` yields an elevation of +45°. Feed that r
 
 ![Side view showing a rising vector at +45° elevation; raw +45° view pitch points down, while −45° points up](../../../assets/goldsrc-pitch-sign.svg)
 
+**Player model pitch is not view pitch.** During a normal player movement update, [ReHLDS writes both values](https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/sv_user.cpp#L1010-L1017): `pev_angles[0] = -pev_v_angle[0] / 3.0`. Looking up at −30° can thus give a model pitch of +10°. For a view ray, feed `pev_v_angle` directly to `angle_vector` or `EngFunc_MakeVectors`: neither negate it nor divide it by three. This is separate from the vector-to-angles correction above.
+
 ## Probe the conversion with a fixed input
 
 ```pawn title="angle_conversion_probe.sma"
