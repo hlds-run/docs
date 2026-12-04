@@ -4,6 +4,7 @@ import { Code, Icon } from '@astrojs/starlight/components';
 import GoldSrcPicture from './GoldSrcPicture.astro';
 import cursorDiagram from '../assets/map-manager-angle-cursor.svg';
 import cameraDiagram from '../assets/goldsrc-third-person-camera-trace.svg';
+import aimDiagram from '../assets/goldsrc-aim-placement-diagram.svg';
 import { goldsrcHero } from '../lib/goldsrc-art';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -26,20 +27,40 @@ const routes = [
 ] as const;
 const caseStudies = [
   {
-    project: 'Map Manager Modular · Mistrick',
+    kind: 'Source walkthrough',
+    credit: 'Map Manager Modular · Mistrick',
     title: 'A mouse cursor without mouse coordinates',
     text: 'Follow a turn across ±180° as the plugin turns your view angles into a cursor that can click a map tile.',
+    clue: '179° → −179° is a +2° turn',
     url: 'concepts/amxx-map-manager-graphical-vote/',
-    diagram: cursorDiagram,
-    alt: 'A wrapped yaw change and a pitch change move the cursor onto a tile in the voting menu.',
+    visual: { diagram: cursorDiagram, alt: 'A wrapped yaw change and a pitch change move the cursor onto a tile in the voting menu.' },
   },
   {
-    project: 'Perfect Camera · Nordic Warrior',
+    kind: 'Practical guide',
+    credit: 'GoldSrc · World traces',
+    title: 'Place a marker where you aim',
+    text: 'Trace from the player’s eyes to the wall, then nudge the marker out of the surface instead of placing it inside.',
+    clue: 'position = hit + normal × gap',
+    url: 'guides/amxx-pick-or-place-at-crosshair/',
+    visual: { diagram: aimDiagram, alt: 'A ray hits a wall and the surface normal points back out to the marker position.' },
+  },
+  {
+    kind: 'Source walkthrough',
+    credit: 'Perfect Camera · Nordic Warrior',
     title: 'A third-person camera that stops at walls',
     text: 'See how a wall trace cuts a 150-unit camera offset to 60 without changing the player’s preferred distance.',
+    clue: '150 × 0.40 = 60',
     url: 'concepts/amxx-third-person-camera-collision/',
-    diagram: cameraDiagram,
-    alt: 'Two overhead views compare a clear camera path with one shortened by a wall.',
+    visual: { diagram: cameraDiagram, alt: 'Two overhead views compare a clear camera path with one shortened by a wall.' },
+  },
+  {
+    kind: 'Practical guide',
+    credit: 'AMX Mod X · Player identity',
+    title: 'Send a delayed message to the right player',
+    text: 'A player leaves. Another takes the same slot. Save the connection’s userid so your timer cannot greet the wrong person.',
+    clue: 'same slot ≠ same connection',
+    url: 'guides/amxx-player-session-state/',
+    visual: null,
   },
 ];
 const stack = [
@@ -111,21 +132,44 @@ const stack = [
   </div>
 
   <section class="landing-section" aria-labelledby="landing-case-studies">
-    <p class="section-label">01 / PLUGIN CASE STUDIES</p>
-    <h2 id="landing-case-studies">How did they do that?</h2>
-    <div class="route-grid">
-      {caseStudies.map(({project, title, text, url, diagram, alt}) => (
-        <a class="route-card case-card" href={href(url)}>
-          <img src={diagram.src} width={diagram.width} height={diagram.height} alt={alt} loading="lazy" decoding="async" />
-          <div class="case-copy">
-            <p class="case-project">{project}</p>
-            <h3>{title}</h3>
-            <p>{text}</p>
-            <span class="case-cta">Read the breakdown <Icon name="right-arrow" size="1rem" /></span>
-          </div>
-        </a>
-      ))}
-    </div>
+    <hlds-docs-showcase>
+      <div class="case-heading">
+        <div>
+          <p class="section-label">01 / FROM THE FIELD</p>
+          <h2 id="landing-case-studies">How did they do that?</h2>
+          <p class="section-lead">Real GoldSrc tricks, from a surprising line of code to the full explanation.</p>
+        </div>
+        <div class="case-controls" data-case-controls hidden>
+          <button type="button" class="case-back" data-case-back aria-label="Previous example" aria-controls="landing-case-list"><Icon name="right-arrow" size="1rem" /></button>
+          <button type="button" data-case-next aria-label="Next example" aria-controls="landing-case-list"><Icon name="right-arrow" size="1rem" /></button>
+        </div>
+      </div>
+      <ul class="case-track" id="landing-case-list" data-case-track role="list">
+        {caseStudies.map(({kind, credit, title, text, clue, url, visual}) => (
+          <li>
+            <a class="route-card case-card" href={href(url)}>
+              {visual ? (
+                <img src={visual.diagram.src} width={visual.diagram.width} height={visual.diagram.height} alt={visual.alt} loading="lazy" decoding="async" />
+              ) : (
+                <div class="case-session" role="img" aria-label="Slot 4 went from Alice with userid 17 to Bob with userid 18. An old callback for 17 must be ignored.">
+                  <span class="case-session-slot">SLOT 4</span>
+                  <span><strong>Alice</strong><small>userid 17</small></span>
+                  <span aria-hidden="true">→</span>
+                  <span><strong>Bob</strong><small>userid 18</small></span>
+                </div>
+              )}
+              <div class="case-copy">
+                <p class="case-project"><span>{kind}</span>{credit}</p>
+                <h3>{title}</h3>
+                <p>{text}</p>
+                <code class="case-clue">{clue}</code>
+                <span class="case-cta">{kind === 'Practical guide' ? 'Open the guide' : 'Read the breakdown'} <Icon name="right-arrow" size="1rem" /></span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </hlds-docs-showcase>
   </section>
 
   <section class="landing-section" aria-labelledby="landing-paths">
@@ -203,7 +247,7 @@ const stack = [
     const overlay = landing?.querySelector<HTMLElement>('[data-border-spotlight]');
     if (!landing || !overlay) return;
 
-    const borderTargets = '.action, .workbench, .workbench-button, .console input, .route-card, .stack a, .landing-search input, .landing-search button, .export-links a';
+    const borderTargets = '.action, .workbench, .workbench-button, .console input, .route-card, .case-controls button, .stack a, .landing-search input, .landing-search button, .export-links a';
     const preference = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     const canMaskBorder = CSS.supports('mask-composite', 'exclude');
     let pointerEvents: AbortController | undefined;
@@ -402,6 +446,60 @@ const stack = [
       delete this.dataset.ready;
     }
   }
+  class HldsDocsShowcase extends HTMLElement {
+    private listeners?: AbortController;
+    private resize?: ResizeObserver;
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      if (this.listeners) return;
+      const track = this.querySelector<HTMLElement>('[data-case-track]');
+      const controls = this.querySelector<HTMLElement>('[data-case-controls]');
+      const back = this.querySelector<HTMLButtonElement>('[data-case-back]');
+      const next = this.querySelector<HTMLButtonElement>('[data-case-next]');
+      if (!track || !controls || !back || !next) return;
+      const slides = Array.from(track.children);
+      if (slides.length < 2) return;
+
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const max = () => Math.max(0, track.scrollWidth - track.clientWidth);
+      const sync = () => {
+        back.setAttribute('aria-disabled', String(track.scrollLeft < 2));
+        next.setAttribute('aria-disabled', String(max() - track.scrollLeft < 2));
+      };
+      const move = (direction: 1 | -1) => {
+        const button = direction === 1 ? next : back;
+        if (button.getAttribute('aria-disabled') === 'true') return;
+        const first = slides[0].getBoundingClientRect();
+        const second = slides[1].getBoundingClientRect();
+        const step = second.left - first.left;
+        track.scrollTo({
+          left: Math.max(0, Math.min(max(), track.scrollLeft + step * direction)),
+          behavior: reducedMotion.matches ? 'instant' : 'smooth',
+        });
+      };
+
+      back.addEventListener('click', () => move(-1), { signal });
+      next.addEventListener('click', () => move(1), { signal });
+      track.addEventListener('scroll', sync, { passive: true, signal });
+      this.resize = new ResizeObserver(sync);
+      this.resize.observe(track);
+      this.cleanup = () => { controls.hidden = true; };
+      sync();
+      controls.hidden = false;
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+      this.resize?.disconnect();
+      this.cleanup?.();
+      this.listeners = undefined;
+    }
+  }
+
+  if (!customElements.get('hlds-docs-showcase')) customElements.define('hlds-docs-showcase', HldsDocsShowcase);
   if (!customElements.get('hlds-hello-preview')) customElements.define('hlds-hello-preview', HldsHelloPreview);
 </script>
 
@@ -562,10 +660,27 @@ const stack = [
   .section-lead { max-width: 67ch; color: var(--muted); }
   .route-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .72rem; margin-top: 1.15rem; }
   .docs-landing .route-card { position: relative; display: grid; gap: .45rem; min-width: 0; text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--hlds-radius); padding: .95rem 2.1rem .95rem .95rem; }
-  .docs-landing .case-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .75rem; padding: .8rem; }
-  .case-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #111a28; border-radius: calc(var(--hlds-radius) * .75); }
-  .case-copy { display: grid; grid-template-rows: auto auto 1fr auto; gap: .4rem; padding: .1rem .25rem .25rem; }
-  .case-copy .case-project { color: var(--link); font-size: .75rem; font-weight: 650; }
+  hlds-docs-showcase { display: block; min-width: 0; }
+  .case-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .65rem 1rem; }
+  .case-controls:not([hidden]) { display: flex; gap: .4rem; }
+  .case-controls button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: var(--panel); color: var(--link); border: 1px solid var(--line); border-radius: var(--hlds-control-radius); cursor: pointer; }
+  .case-controls button[aria-disabled="true"] { color: var(--muted); opacity: .55; cursor: default; }
+  .case-controls button:not([aria-disabled="true"]):hover { border-color: var(--link); }
+  .case-back svg { transform: rotate(180deg); }
+  .case-track { --case-gap: .85rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, calc((100% - var(--case-gap)) / 2)); gap: var(--case-gap); margin: .85rem 0 0; padding: .25rem 0 .65rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .case-track > li { height: 100%; min-width: 0; scroll-snap-align: start; }
+  .docs-landing .case-card { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .75rem; padding: .8rem; }
+  .case-card:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+  .case-card img,.case-session { width: 100%; aspect-ratio: 16 / 9; background: #111a28; border-radius: calc(var(--hlds-radius) * .75); }
+  .case-card img { display: block; height: auto; object-fit: contain; }
+  .case-session { display: grid; grid-template-columns: 1fr auto 1fr; place-content: center; align-items: center; gap: .45rem .75rem; padding: .8rem; color: #eef3fc; text-align: center; }
+  .case-session span:not(.case-session-slot) { min-width: 0; }
+  .case-session-slot { grid-column: 1 / -1; color: #a8c6ff; font-size: .73rem; font-weight: 650; letter-spacing: .075em; }
+  .case-session small { display: block; color: #a8c6ff; font-size: .75rem; }
+  .case-copy { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: .4rem; padding: .1rem .25rem .25rem; }
+  .case-copy .case-project { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .55rem; color: var(--muted); font-size: .75rem; }
+  .case-project span { color: var(--link); font-weight: 650; }
+  .case-clue { justify-self: start; max-width: 100%; padding: .18rem .45rem; color: var(--ink); background: var(--hlds-inset); border: 1px solid var(--line); border-radius: var(--hlds-control-radius); font-size: .78rem; overflow-wrap: anywhere; }
   .case-cta { display: inline-flex; align-items: center; gap: .35rem; margin-top: .2rem; color: var(--link); font-size: .85rem; font-weight: 650; }
   .docs-landing .route-card:is(:hover,:focus-visible) { background: var(--hlds-hover); border-color: var(--hlds-link); }
   .route-label { display: flex; align-items: center; gap: .45rem; font-size: .77rem; font-weight: 650; color: var(--link); }
@@ -617,6 +732,9 @@ const stack = [
       padding-left: max(1rem, env(safe-area-inset-left));
       padding-right: max(1rem, env(safe-area-inset-right));
     }
+  }
+  @media (max-width: 39.999rem) {
+    .case-track { grid-auto-columns: minmax(0, 86%); }
   }
   @media (max-width: 32rem) {
     .route-grid { grid-template-columns: minmax(0, 1fr); }
