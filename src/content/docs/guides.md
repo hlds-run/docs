@@ -24,6 +24,12 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Release resources from AMX Mod X modules](./amxx-module-resource-cleanup/) without confusing owned handles and borrowed results.
 
+## Engine and Game DLL calls from Pawn
+
+1. **Beginner:** [Make your first engine and Game DLL calls](../tutorials/amxx-first-engine-and-game-dll-calls/) and compare raw calls with stocks.
+2. **Intermediate:** [Read Fakemeta and Ham results](./amxx-fakemeta-ham-returns/) without mistaking a status or a hook decision for the returned game value.
+3. **Advanced:** [Trace a Fakemeta or Ham call into GoldSrc sources](./goldsrc-trace-fakemeta-ham-calls/), including ReGameDLL_CS and ReHLDS.
+
 ## GoldSrc Metamod on Linux
 
 - [Diagnose a Metamod plugin that does not load](./metamod-plugin-wont-load/) using the server log and the binary.

@@ -15,6 +15,7 @@ Lessons link directly to the API they use. The [first preparation lesson](./amxx
 4. [Build your AMX Mod X plugin in VS Code](./amxx-vscode-workflow/) (optional editor setup)
 5. [Count a game event on a test server](./amxx-count-death-messages/)
 6. [Make a server setting report its changes](./amxx-watch-a-setting/)
+7. [Make your first engine and Game DLL calls from Pawn](./amxx-first-engine-and-game-dll-calls/).
 
 Want to check a short Pawn example before installing anything? [Try the Spider web compiler](../guides/amxx-spider-online-compiler/).
 

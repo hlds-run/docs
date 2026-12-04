@@ -16,6 +16,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-command-arguments', 'Handle command arguments'],
       ['amxx-vscode-workflow', 'Build in VS Code'],
       ['amxx-count-death-messages', 'Count game events'],
+      ['amxx-first-engine-and-game-dll-calls', 'Call GoldSrc APIs from Pawn'],
       ['amxx-watch-a-setting', 'Watch a ConVar'],
     ],
     'Metamod C++': [
@@ -30,6 +31,10 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-player-task-ids', 'Separate player timers'],
       ['amxx-find-entity-under-crosshair', 'Find the aimed entity'],
       ['goldsrc-compare-hud-text', 'Compare HUD text in game'],
+    ],
+    'Engine and Game DLL': [
+      ['amxx-fakemeta-ham-returns', 'Read native and hook results'],
+      ['goldsrc-trace-fakemeta-ham-calls', 'Trace a Fakemeta or Ham call'],
     ],
     'Server performance': [
       ['amxx-cache-hot-hook-inputs', 'Cache hot-hook inputs'],
