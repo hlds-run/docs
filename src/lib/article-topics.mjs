@@ -97,6 +97,7 @@ export const articleTopics = {
 // Rate the prerequisites, not the section or the length of the article.
 export const articleDifficulty = {
   Beginner: [
+    'tutorials/metamod-observe-first-map-callback',
     'guides/goldsrc-check-half-life-map-file',
     'tutorials/goldsrc-start-a-private-half-life-server',
     'guides/amxx-back-up-plugin-list',
@@ -133,7 +134,6 @@ export const articleDifficulty = {
     'guides/amxx-classic-hud-and-dhud-layers',
     'tutorials/metamod-cpp-setup',
     'tutorials/metamod-first-plugin',
-    'tutorials/metamod-observe-first-map-callback',
     'guides/amxx-check-http-response',
     'guides/amxx-close-file-handles',
     'guides/amxx-find-entity-under-crosshair',
