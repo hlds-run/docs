@@ -56,6 +56,11 @@ export const articleTopics = {
   'guides/amxx-find-active-installation': ["Getting started", "File I/O", "Tooling"],
   'guides/amxx-verify-plugin-artifact': ["Compilation", "Diagnostics"],
   'guides/goldsrc-check-half-life-map-file': ["GoldSrc", "File I/O", "Diagnostics"],
+  'guides/amxx-anchor-periodic-task-deadlines': ["Timers", "Performance", "GoldSrc"],
+  'guides/amxx-bound-reentrant-forward': ["Pawn", "Plugin architecture", "Lifecycle"],
+  'guides/amxx-gate-optional-native': ["Pawn", "Diagnostics", "Lifecycle"],
+  'guides/amxx-guard-threaded-sql-snapshot-writes': ["Asynchronous work", "SQL", "Diagnostics"],
+  'guides/goldsrc-diagnose-superceded-post-hook': ["GoldSrc", "Engine hooks", "Diagnostics"],
 
   'concepts/amxx-ai-assisted-workflow': ['Tooling', 'AI-assisted development', 'Documentation'],
   'concepts/amxx-client-identity': ['Player sessions', 'Lifecycle'],
@@ -158,6 +163,11 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'guides/amxx-guard-threaded-sql-snapshot-writes',
+    'guides/amxx-anchor-periodic-task-deadlines',
+    'guides/goldsrc-diagnose-superceded-post-hook',
+    'guides/amxx-bound-reentrant-forward',
+    'guides/amxx-gate-optional-native',
     'guides/reapi-audit-hook-signature',
     'guides/metamod-linux-symbol-versions',
     'guides/amxx-reload-json-snapshots',
