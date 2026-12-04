@@ -62,6 +62,8 @@ export const articleTopics = {
   'guides/amxx-gate-optional-native': ["Pawn", "Diagnostics", "Lifecycle"],
   'guides/amxx-guard-threaded-sql-snapshot-writes': ["Asynchronous work", "SQL", "Diagnostics"],
   'guides/goldsrc-diagnose-superceded-post-hook': ["GoldSrc", "Engine hooks", "Diagnostics"],
+  'guides/amxx-decompile-with-lysis': ["Pawn", "Tooling", "Compilation", "Bytecode"],
+  'guides/amxx-read-pawn-vm-opcodes': ["Pawn", "Compilation", "Bytecode", "Diagnostics"],
 
   'concepts/amxx-ai-assisted-workflow': ['Tooling', 'AI-assisted development', 'Documentation'],
   'concepts/amxx-client-identity': ['Player sessions', 'Lifecycle'],
@@ -90,6 +92,8 @@ export const articleTopics = {
   'concepts/goldsrc-server-plugin-layers': ['GoldSrc', 'Metamod', 'Engine hooks'],
   'concepts/metamod-sdk-and-module-choices': ['Metamod', 'GoldSrc', 'Compilation'],
   'concepts/redeathmatch-tickets-hud-layout': ['Pawn', 'HUD'],
+  'concepts/amxx-pawn-compiler-directives': ["Pawn", "Compilation", "Bytecode"],
+  'concepts/amxx-plugin-file-format': ["Pawn", "Compilation", "Bytecode"],
 
   'contributing': ['Documentation', 'Open source', 'Community'],
 };
@@ -128,6 +132,8 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/amxx-decompile-with-lysis',
+    'concepts/amxx-plugin-file-format',
     'guides/amxx-localized-dictionary',
     'guides/amxx-runtime-trace-symbols',
     'guides/amxx-reload-dynamic-array',
@@ -165,6 +171,8 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'concepts/amxx-pawn-compiler-directives',
+    'guides/amxx-read-pawn-vm-opcodes',
     'guides/amxx-guard-threaded-sql-snapshot-writes',
     'guides/amxx-anchor-periodic-task-deadlines',
     'guides/goldsrc-diagnose-superceded-post-hook',
