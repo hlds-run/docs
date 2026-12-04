@@ -2,8 +2,9 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { basename, dirname, extname, join } from 'node:path';
 import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
-import { publishedSourceReleases, sdkReleases, sourceImport, upstreamSource } from './sdk.mjs';
+import { publishedSourceReleases, sdkReleases, sourceImport, sourcePath, upstreamSource } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
+import { parseFakemetaDllDocs } from './fakemeta-docs.mjs';
 import { parseHamDocs } from './ham-docs.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
 
@@ -174,8 +175,9 @@ function table(headers, rows, attrs = '') {
   ];
 }
 
-function row(cells, attrs = '') {
-  return '<tr' + attrs + '>' + cells.map(cell => '<td>' + cell + '</td>').join('') + '</tr>';
+function row(cells, attrs = '', rowHeader = false) {
+  return '<tr' + attrs + '>' + cells.map((cell, index) => rowHeader && index === 0
+    ? '<th scope="row">' + cell + '</th>' : '<td>' + cell + '</td>').join('') + '</tr>';
 }
 
 function link(href, content) {
@@ -203,6 +205,10 @@ function renderGroup(group, entries) {
   const rootDeclaration = entries.find(entry => entry.kind === 'enum');
   const members = entries.filter(entry => entry !== rootDeclaration);
   const isHam = sdk === 'amxx' && id === 'Ham' && basename(location.path) === 'ham_const.inc';
+  const isFakemetaDll = sdk === 'amxx' && id === 'enum-L134' && basename(location.path) === 'fakemeta_const.inc';
+  const fakemetaDll = isFakemetaDll
+    ? parseFakemetaDllDocs(readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine)
+    : null;
   const byName = Object.groupBy(members, entry => entry.name);
   const notesByHeading = Map.groupBy(
     entries.flatMap(entry => (entry.notes ?? []).map(note => ({ entry, ...note }))),
@@ -224,6 +230,22 @@ function renderGroup(group, entries) {
       : entry.kind === 'constant' ? signature.slice(name.length).trim().replace(/^=\s*/, '') : signature;
     const memberSummary = inlineText(summaries(entry));
     const source = sourceLinks(entry, relative);
+    const rowAttrs = ` id="${anchor}" data-pagefind-title="${escapeAttribute(name + ' · ' + symbolKinds[entry.kind].label)}"`;
+    if (fakemetaDll) {
+      const details = fakemetaDll.get(name);
+      const parameters = details?.parameters;
+      return row([
+        code(name),
+        [
+          parameters ? '<div><strong>Parameters (C):</strong> ' +
+            (parameters.length ? parameters.map(code).join(', <wbr>') : 'None') + '</div>' : '',
+          details?.returns ? '<div><strong>Return type (C):</strong> ' + code(details.returns) + '</div>' : '',
+          details?.unparsed ? '<div>' + code(details.unparsed) + '</div>' : '',
+          details?.notes.length ? '<div><strong>Note:</strong> ' + escapeText(details.notes.join(' ')) + '</div>' : '',
+        ].join('') || '—',
+        link(source.viewer ?? source.upstream, 'L' + member.line),
+      ], rowAttrs, true);
+    }
     const ham = isHam ? parseHamDocs(entry.documentation, name) : null;
     const described = ham ? [
       ham.description ? '<p>' + escapeText(ham.description) + '</p>' : '',
@@ -240,16 +262,25 @@ function renderGroup(group, entries) {
       declaration ? code(declaration) : '—',
       (entry.deprecation ? '<strong>Deprecated.</strong> ' : '') + described,
       link(source.viewer ?? source.upstream, 'L' + member.line),
-    ], ` id="${anchor}" data-pagefind-title="${escapeAttribute(name + ' · ' + symbolKinds[entry.kind].label)}"`);
+    ], rowAttrs);
   });
   savePage(relative, [
     ...referenceFrontmatter(relative, title, kind, summary, basename(location.path) + ':' + line + '–' + endLine, location.path),
     '[All declarations in ' + basename(location.path) + '](../) · ' + declarationSource({ viewer, upstream }, 'View source lines ' + line + '–' + endLine), '',
     ...(summary && summary !== title ? [upstreamText(summary), ''] : []),
     ...(isHam ? ['**Parameters** are for the registered callback. `this` is the index of the entity receiving the call. **Returns** describes the underlying game method, not the `HAM_*` value returned by your callback. Separate `ExecuteHam` examples are shown when the documented call has different arguments or no callback signature is given. Use the source link to check upstream caveats for each hook.', ''] : []),
+    ...(fakemetaDll ? [
+      'These constants select operations for the Fakemeta [`dllfunc()` native](../../fakemeta/dllfunc/). The table shows the upstream **C interface**, not a Pawn call signature or the return value of `dllfunc()`. Most entries describe Game DLL methods; `MetaFunc_CallGameEntity` describes a Metamod utility. Fakemeta converts arguments and may add output buffers or return a status instead of the C value.',
+      '',
+      'For example, the C method behind `DLLFunc_GetGameDescription` takes no parameters and returns a string pointer. In Pawn, `dllfunc()` writes the description to an output buffer; see the [Fakemeta implementation](' +
+        upstreamSource(releaseManifest(sdk, version), 'modules/fakemeta/dllfunc.cpp', '#L180-L184') + ').',
+      '',
+      ...declarationFence('new description[64];\ndllfunc(DLLFunc_GetGameDescription, description, charsmax(description));', language), '',
+    ] : []),
     ...pagefindKinds(kind, ...members.map(entry => entry.kind)), '',
     '## Declaration', '',
-    ...(members.length ? table(['Member', 'Declaration', 'Description', 'Source'], rows, ' class="api-table"') : []),
+    ...(members.length ? table(fakemetaDll ? ['Selector', 'C interface', 'Source'] : ['Member', 'Declaration', 'Description', 'Source'],
+      rows, ' class="api-table"') : []),
     ...(!members.length && rootDeclaration ? [...declarationFence(rootDeclaration.signature, language), ''] : []),
     ...groupNotes,
     ...(group.examples ? ['', '## Examples', '', ...declarationFence(group.examples, language), ''] : []),
