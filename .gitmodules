@@ -19,3 +19,6 @@
 [submodule "sdk/hlsdk/2024-10-02/upstream"]
 	path = sdk/hlsdk/2024-10-02/upstream
 	url = https://github.com/ValveSoftware/halflife.git
+[submodule "sdk/hlstocks/2.4/upstream"]
+	path = sdk/hlstocks/2.4/upstream
+	url = https://github.com/rtxa/agmodx.git

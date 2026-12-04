@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { escapeAttribute, escapeText } from 'entities';
 import * as pagefind from 'pagefind';
 import { sourceLineKinds, symbolKinds } from './symbol-kinds.mjs';
-import { sdkReleases, sourcePath } from './sdk.mjs';
+import { publishedSourceReleases, sourcePath } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
 
 const sourceSearchDirectory = 'pagefind-source';
@@ -25,7 +25,7 @@ function sourceSearchIndex() {
     name: 'source-search',
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
-        const releases = sdkReleases();
+        const releases = publishedSourceReleases();
 
         try {
           const { index } = checked(await pagefind.createIndex({ includeCharacters: '_' }));

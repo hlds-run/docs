@@ -5,7 +5,7 @@ import { parseHlsdk } from './hlsdk.mjs';
 import { parseMetamod } from './metamod.mjs';
 import { sourcePath } from './sdk.mjs';
 
-const parsers = { pawn: (source, path) => parseSource(source, path), metamod: parseMetamod, cpp: parseCpp, hlsdk: parseHlsdk };
+const parsers = { pawn: (source, path, release) => parseSource(source, path, 1, { declarationOnly: release.sourcePublication === 'upstream-only' }), metamod: parseMetamod, cpp: parseCpp, hlsdk: parseHlsdk };
 
 export function extractRelease(release, { report = console.warn } = {}) {
   const { sdk, version, parser, sources } = release;
@@ -15,6 +15,10 @@ export function extractRelease(release, { report = console.warn } = {}) {
     const parse = parsers[parser];
     const { records, diagnostics } = parse(source, path, release);
     diagnostics.forEach(message => report(`${sdk}/${version}/${message}`));
-    return records.map(record => ({ schemaVersion: 1, sdk, version, ...record }));
+    const selection = parser === 'pawn' && release.publicSymbols?.[path];
+    if (selection) for (const name of selection) {
+      if (!records.some(record => record.name === name)) throw new Error(`${sdk}/${version}/${path}: unknown public symbol ${name}`);
+    }
+    return records.filter(record => !selection || selection.includes(record.name)).map(record => ({ schemaVersion: 1, sdk, version, ...record }));
   }).sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }

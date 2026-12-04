@@ -21,7 +21,7 @@ AmxxEasyHttp exposes Pawn APIs for HTTP requests and JSON handling.
 
 ### [Half-Life Stocks (hlstocks.inc)](./hlstocks/)
 
-Upstream links and version notes for the community Pawn include for Half-Life Deathmatch.
+Declaration catalog for the community Half-Life Deathmatch Pawn include. See [compatibility and upstream notes](./hlstocks-upstream/) before choosing a build.
 
 ## Native plugins and SDKs · C/C++
 

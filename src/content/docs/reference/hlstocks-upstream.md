@@ -1,9 +1,9 @@
 ---
-title: Half-Life Stocks (hlstocks.inc)
+title: Half-Life Stocks compatibility and sources
 description: Find the pinned community Pawn include for Half-Life Deathmatch and check which version and game data your plugin needs.
 ---
 
-**Community include · upstream links only.** Half-Life Stocks is a set of Pawn helpers for Half-Life Deathmatch, not a module bundled with [AMX Mod X 1.10.0.5490](../amxx/) and not the [Counter-Strike Game DLL API](../regamedll/). Plugins include it at compile time. The helpers deal with Half-Life gameplay state such as frags and deaths, reserve ammunition, team membership, spectator state, and weapons. The name `hlstocks.inc` alone does not tell you which revision a plugin was built against.
+See the [generated declaration catalog](../hlstocks/hlstocks/) for the full selected API. Half-Life Stocks is a set of Pawn helpers for Half-Life Deathmatch, not a module bundled with [AMX Mod X 1.10.0.5490](../amxx/) and not the [Counter-Strike Game DLL API](../regamedll/). Plugins include it at compile time. The helpers deal with Half-Life gameplay state such as frags and deaths, reserve ammunition, team membership, spectator state, and weapons. The name `hlstocks.inc` alone does not tell you which revision a plugin was built against.
 
 | Source | When to use it |
 | --- | --- |
@@ -26,7 +26,7 @@ description: Find the pinned community Pawn include for Half-Life Deathmatch and
 - **Game and Game DLL:** check the support and game data for the exact Half-Life mod and build you run. Successful compilation verifies the Pawn declarations, not the Game DLL fields and functions available on a server. Try the specific helper on a private server before using it in a live game.
 - **State and display:** scoreboard helpers can update both server-side state and what clients see. When checking a change to frags or deaths, compare the state and the scoreboard separately rather than assuming one proves the other.
 
-This is a handwritten selection, not a complete API catalog. HLDS.run Docs does not mirror the include or host a source viewer or generated symbol index for it yet. Open the pinned upstream file to inspect the available stocks, constants and implementation.
+This is a handwritten selection, not a complete API catalog. HLDS.run Docs generates a declaration index but does not mirror the include or host a source viewer for it. Open the pinned upstream file to inspect the available stocks, constants and implementation.
 
 [pinned]: https://github.com/rtxa/agmodx/blob/08bbd317fdea7ab52478e53d28c2f5b20e2cf1af/valve/addons/amxmodx/scripting/include/hlstocks.inc
 [original]: https://forums.alliedmods.net/showthread.php?t=132825
