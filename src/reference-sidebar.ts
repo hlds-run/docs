@@ -21,6 +21,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'Metamod C++': [
       ['metamod-cpp-setup', 'Set up the lab'],
       ['metamod-first-plugin', 'Build a Metamod plugin'],
+      ['metamod-observe-first-map-callback', 'Observe a map callback'],
     ],
   },
   guides: {
