@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Renderer } from '@takumi-rs/core';
-import { getCardSection, getSocialCard } from '../src/lib/social-card.mjs';
+import { escapeAttribute } from 'entities';
+import { getCardSection, getSocialCard, readSocialCardTopics } from '../src/lib/social-card.mjs';
 
 import { enhanceArticleReading } from '../src/lib/article-reading.mjs';
 
@@ -54,10 +55,11 @@ test('reading label changes social image hash, alternative text and the visible 
   assert.ok(full.tree.children.at(-1).children.some(node => node.text === '4 min read'));
 });
 
-const inputPage = ({ title, description, section }, content) => {
-  const card = getSocialCard({ title, description, section });
+const inputPage = ({ title, description, section, topics }, content) => {
+  const card = getSocialCard({ title, description, section, topics });
+  const marker = topics?.length ? `<meta property="hlds:og-topics" content="${escapeAttribute(JSON.stringify(topics))}">` : '';
   const image = 'https://hlds-run.github.io/docs/og/' + card.name;
-  return `<html><head><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="article:section" content="${section}"><meta property="og:image" content="${image}"><meta property="og:image:alt" content="${card.alt}"><meta name="twitter:image" content="${image}"><meta name="twitter:image:alt" content="${card.alt}"><script type="application/ld+json">${JSON.stringify({ contentUrl: image, caption: card.alt })}</script></head><body><main><h1 id="_top">${title}</h1><div class="sl-markdown-content">${content}</div></main></body></html>`;
+  return `<html><head>${marker}<meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="article:section" content="${section}"><meta property="og:image" content="${image}"><meta property="og:image:alt" content="${escapeAttribute(card.alt)}"><meta name="twitter:image" content="${image}"><meta name="twitter:image:alt" content="${escapeAttribute(card.alt)}"><script type="application/ld+json">${JSON.stringify({ contentUrl: image, caption: card.alt })}</script></head><body><main><h1 id="_top">${title}</h1><div class="sl-markdown-content">${content}</div></main></body></html>`;
 };
 
 test('editorial documents share one server-rendered reading label across page and social image', () => {
@@ -84,4 +86,40 @@ test('blog image uses the rendered post estimate, without a duplicate badge on t
   assert.equal(enhanceArticleReading(page, '/blog/tags/topic/'), page);
   const missing = inputPage(blog, '<p>Draft metadata missing.</p>');
   assert.equal(enhanceArticleReading(missing, '/blog/post/'), missing);
+});
+
+test('topic pills use real labels, stable order and a compact overflow count', () => {
+  const topics = ['Pawn', '  HTTP & SQL ', 'pawn', 'Engine hooks', 'Diagnostics', 'Networking', ''];
+  const card = getSocialCard({ ...guide, topics });
+  assert.deepEqual(card.tree.children.at(-2).children.map(node => node.text), ['Pawn', 'HTTP & SQL', 'Engine hooks', '+2']);
+  assert.match(card.alt, /Topics: Pawn, HTTP & SQL, Engine hooks \(\+2\)$/);
+  assert.notEqual(card.name, getSocialCard(guide).name);
+  assert.equal(getSocialCard({ ...guide, topics: [' ', ''] }).name, getSocialCard(guide).name);
+});
+
+test('topics survive HTML decoding and the reading-time rewrite of every image reference', () => {
+  const topicGuide = { ...guide, topics: ['C++', 'Engine "ABI" & hooks'] };
+  const page = inputPage(topicGuide, '<p>Read the engine headers to verify the contract.</p>');
+  assert.deepEqual(readSocialCardTopics(page), topicGuide.topics);
+  const enhanced = enhanceArticleReading(page, '/guides/test/');
+  const card = getSocialCard({ ...topicGuide, readingTime: '1 min read' });
+  assert.equal(enhanced.split(card.name).length - 1, 3);
+  assert.ok(enhanced.includes(escapeAttribute(card.alt)));
+});
+
+test('Takumi renders long topic pills on a long article card', async () => {
+  const topics = [
+    'Extraordinarily long and unwieldy title for a category of documentation',
+    'Interoperability and reverse source mapping between GoldSrc engine layers',
+    'Practical debugging techniques and frequently asked developer questions',
+    'Pawn',
+  ];
+  const { tree, options } = getSocialCard({
+    ...guide, title: 'A practical method for following multiplayer game callbacks and understanding their return values',
+    description: 'Learn how the original game implementation, the AMX Mod X bridge and your Pawn plugin each handle callbacks, return values, mutable parameters and post-hook observations.',
+    readingTime: '18 min read', topics,
+  });
+  const png = Buffer.from(await new Renderer().render(tree, options));
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
 });

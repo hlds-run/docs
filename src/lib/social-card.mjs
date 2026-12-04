@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { decodeHTMLAttribute } from 'entities';
 import { docsSections } from './docs-sections.mjs';
 
 /** @type {Record<string, string>} */
@@ -50,8 +51,47 @@ function grid() {
   return [...vertical, ...horizontal];
 }
 
-/** @param {{ title: string, description: string, kind?: string, section: string, readingTime?: string }} card */
-export function getSocialCard({ title, description, kind, section, readingTime }) {
+/** Read the same topic input during post-processing and image generation. */
+export function readSocialCardTopics(head) {
+  const value = head.match(/<meta property="hlds:og-topics" content="([^"]+)"/)?.[1];
+  if (!value) return [];
+  const labels = JSON.parse(decodeHTMLAttribute(value));
+  return Array.isArray(labels) ? labels.filter(label => typeof label === 'string') : [];
+}
+
+export function normalizeSocialCardTopics(topics = []) {
+  const seen = new Set();
+  return topics.map(label => label.trim().replace(/\s+/g, ' ')).filter(label => {
+    const key = label.normalize('NFKC').toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** @returns {import('@takumi-rs/core').ContainerNode[]} */
+function topicRow(labels) {
+  if (!labels.length) return [];
+  const display = labels.slice(0, 3);
+  const remaining = labels.length - display.length;
+  return [{
+    type: 'container',
+    style: { position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 12, minHeight: 40 },
+    children: [...display, ...(remaining ? [`+${remaining}`] : [])].map(label => ({
+      type: 'text',
+      text: label,
+      style: {
+        maxWidth: 292, flexShrink: 0, fontSize: 22, fontWeight: 650, lineClamp: 1,
+        overflowWrap: 'anywhere', padding: '7px 14px', borderRadius: 16,
+        border: `1px solid ${palette.line}`, backgroundColor: palette.panel, color: palette.label,
+      },
+    })),
+  }];
+}
+
+/** @param {{ title: string, description: string, kind?: string, section: string, readingTime?: string, topics?: string[] }} card */
+export function getSocialCard({ title, description, kind, section, readingTime, topics }) {
+  const labels = normalizeSocialCardTopics(topics);
   const home = title === 'HLDS.run Docs';
   const compact = title.length > 64;
   /** @type {import('@takumi-rs/core').ContainerNode} */
@@ -123,6 +163,7 @@ export function getSocialCard({ title, description, kind, section, readingTime }
           },
         ],
       },
+      ...topicRow(labels),
       {
         type: 'container',
         style: { position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 },
@@ -139,6 +180,6 @@ export function getSocialCard({ title, description, kind, section, readingTime }
   };
   const options = { width: 1200, height: 630 };
   const name = createHash('sha256').update(JSON.stringify([tree, options])).digest('hex') + '.png';
-  const alt = [title, kind, section, readingTime].filter(Boolean).join(' · ');
+  const alt = [title, kind, section, readingTime, labels.length && `Topics: ${labels.slice(0, 3).join(', ')}${labels.length > 3 ? ` (+${labels.length - 3})` : ''}`].filter(Boolean).join(' · ');
   return { tree, options, name, alt };
 }
