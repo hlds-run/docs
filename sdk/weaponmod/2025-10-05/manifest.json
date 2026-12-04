@@ -1,0 +1,20 @@
+{
+  "sdk": "weaponmod",
+  "version": "2025-10-05",
+  "title": "Half-Life WeaponMod",
+  "repository": "https://github.com/tmp64/weaponmod",
+  "revision": "ec67f02d3353d6bf5a41eedcec1033aa7af308d6",
+  "license": "GPL-2.0-or-later with the Half-Life linking exception in the selected headers",
+  "language": "pawn",
+  "parser": "pawn",
+  "catalog": true,
+  "category": "third-party",
+  "notices": [
+    "LICENSE.txt"
+  ],
+  "files": [
+    "gamedir/addons/amxmodx/scripting/include/hl_wpnmod.inc",
+    "gamedir/addons/amxmodx/scripting/include/hl_wpnmod_compat.inc",
+    "gamedir/addons/amxmodx/scripting/include/hl_wpnmod_const.inc"
+  ]
+}

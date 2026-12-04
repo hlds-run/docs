@@ -75,6 +75,11 @@ release files and their notices when mirroring release assets.
 | ReHLDS 3.15.0.896 | Engine API, interface and hook-chain headers, message management, and flight recorder |
 | ReGameDLL_CS 5.30.0.814 | Game DLL API, hook chains, constants, and public entity wrapper headers |
 | AmxxEasyHttp 1.5.0 | Public HTTP and JSON Pawn includes |
+| Half-Life WeaponMod 2025-10-05 | Three public Pawn includes from the pinned tmp64 fork: API, compatibility aliases, and constants |
+
+The WeaponMod version is a snapshot date, not a tagged module release. The fork
+credits KORD_12.7 and the AGHL.RU Dev Team. The three selected includes retain
+their GPL-2.0-or-later notices and Half-Life linking exception.
 
 The Pawn adapter extracts natives, forwards, stocks, globals, macros and enum
 members from the pinned include files. It preserves expressions as written.

@@ -15,6 +15,10 @@ Every declaration links to its original include file and line in the pinned SDK 
 
 ReAPI exposes Pawn natives, forwards, hooks, and constants for ReHLDS, ReGameDLL_CS, and optional modules.
 
+### [Half-Life WeaponMod](./weaponmod/)
+
+Browse the public Pawn API, compatibility aliases, and constants from tmp64’s pinned Half-Life Deathmatch fork.
+
 ### [AmxxEasyHttp](./amxxeasyhttp/)
 
 AmxxEasyHttp exposes Pawn APIs for HTTP requests and JSON handling.
