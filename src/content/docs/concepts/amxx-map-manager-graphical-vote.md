@@ -34,7 +34,17 @@ flowchart TD
 
 ## Mouse motion without mouse coordinates
 
-The [command callback][input] reads view angles and button flags from the ordinary client command with [`get_uc`][get-uc]. It subtracts the previous yaw and pitch, wraps a yaw jump across ±180°, flips the pitch delta for the vertical axis, and applies the configured sensitivity. Then it clamps both offsets before checking which tile rectangle contains the cursor. This is a relative pointer derived from movement input, not a cursor supplied by the operating system.
+This is the mechanism that makes the GUI feel like a mouse-driven menu: **the displayed camera stays fixed, but ordinary input commands still report the player's evolving view angles**. The server does not read desktop mouse coordinates, send a screen-space cursor, or need a custom client menu. It interprets *changes* in those angles as motion over a fixed board and shows each viewer their own cursor sprite.
+
+1. **Sample a command.** The active-viewer `FM_CmdStart` post-hook reads `UC_ViewAngles` and `UC_Buttons` through [`get_uc`][get-uc]. It keeps the previous angles and buttons per client. This is a relative input scheme: turning the same amount from two different headings adds the same displacement.
+2. **Accumulate world-plane offsets.** The [input callback][input] wraps yaw differences beyond ±180°, adds `yawDelta × sensitivity` to world Y, and adds `−pitchDelta × sensitivity` to world Z. It clamps to **±140** and **±103** units respectively. The [ConVar][sensitivity] defaults to 2.5 and is read into the runtime sensitivity during plugin configuration. These are world units per degree, not pixels.
+3. **Hit-test and render separately.** Add each Y/Z offset to the camera's origin. Hit tests use the tile plane at camera X + 144 and compare only Y and Z: a tile accepts a point within 28 units horizontally and 24 vertically of its center. The [snapshot hook][snapshots] puts the rendered cursor at camera X + 143, one unit toward the camera. The two planes share the same cursor offsets.
+
+For example, from cursor offsets `(0, 0)`, a yaw change of **179° → −179°** gives a raw delta of −358°, wrapped to **+2°**. Pitch **4° → 7°** contributes **−3°** after the sign flip. With sensitivity 2.5, the offsets become **Y = +5, Z = −7.5**, still inside the middle tile. This also explains why the sprite can move when the rendered camera does not rotate.
+
+![The wrapped yaw and inverted pitch changes become Y and Z offsets inside the center tile; the camera stays fixed.](../../../assets/map-manager-angle-cursor.svg)
+
+**Don't** map absolute yaw directly to cursor position or apply the raw yaw subtraction: the view can cross ±180° without a large mouse movement, but the pointer would snap to a board edge. **Do** seed a new pointer session from its first valid command, wrap the delta, keep per-viewer offsets and clamp the board coordinates. The pinned revision stores prior samples in static slot arrays and does not explicitly seed them at attachment; test first-frame movement and slot reuse rather than assuming these boundaries are covered.
 
 A hit alone is not a vote. On the [first attack-button press over a tile][click], the GUI marks the player as voted and calls [`mapm_add_vote_to_item`][api-vote] with one vote. Holding the button is not a new press, and the per-player voted flag prevents a second selection later in the same vote. The [core native][tally] receives an item and increment, not a player identity. A replacement frontend must supply its own one-vote-per-player logic rather than assuming this native does it.
 
@@ -81,3 +91,5 @@ A useful private-server check is to join as two clients, hover different tiles, 
 [attach]: ../../reference/amxx/engine/attach_view/
 [set-es]: ../../reference/amxx/fakemeta/set_es/
 [get-uc]: ../../reference/amxx/fakemeta/get_uc/
+
+[sensitivity]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_gui.sma#L119-L136
