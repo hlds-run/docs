@@ -548,7 +548,7 @@
     isolation: isolate;
   }
 
-  .goldsrc-page-backdrop:has(img[src]) {
+  .goldsrc-page-backdrop {
     display: block;
     position: absolute;
     z-index: -1;
@@ -585,15 +585,15 @@
   .goldsrc-page-backdrop:is([data-section='blog'], [data-section='topics']) img { object-position: 50% 66%; }
   .goldsrc-page-backdrop[data-section='reference'] img { object-position: 50% 30%; }
 
-  :root:has(.goldsrc-page-backdrop img[src]) .page > header.header {
+  :root:has(.goldsrc-page-backdrop) .page > header.header {
     border-block-end-color: color-mix(in srgb, var(--goldsrc-chrome) 35%, var(--hlds-border));
   }
-  :root:has(.goldsrc-page-backdrop img[src]) .docs-footer {
+  :root:has(.goldsrc-page-backdrop) .docs-footer {
     border-block-start-color: color-mix(in srgb, var(--goldsrc-chrome) 45%, var(--hlds-border));
   }
 
   @media (max-width: 61.999rem) {
-    .goldsrc-page-backdrop:has(img[src]) {
+    .goldsrc-page-backdrop {
       inline-size: min(57%, 18rem);
       opacity: .25;
     }
@@ -608,6 +608,10 @@
       }
     }
   }
+}
+
+@media (prefers-reduced-data: reduce) {
+  .goldsrc-page-backdrop { display: none; }
 }
 
 @keyframes goldsrc-art-shift {
