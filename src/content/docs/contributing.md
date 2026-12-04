@@ -116,7 +116,7 @@ Credit community authors and contributors by name next to their sources. Explain
 
 ## Illustrations
 
-Use a diagram when it makes a relationship, a calculation, or a sequence easier to see. Use a screenshot when readers need to recognize a UI state, diagnose an error, or compare a real game result. If text or a compact expected-output block does the job, leave the image out. Do not add a compiler screenshot just to show that a sample built; report that check in the pull request instead.
+Give every new narrative article at least one explanatory visual. Prefer a diagram for a relationship, calculation, or sequence, and a real screenshot when readers need to recognize a UI state, diagnose an error, or compare a game result. Use several visuals only if they explain different things. Include descriptive alternative text or an accessible diagram title, and do not present a diagram as a captured game result. Do not add a compiler screenshot just to show that a sample built; report that check in the pull request instead.
 
 ## Offline book
 

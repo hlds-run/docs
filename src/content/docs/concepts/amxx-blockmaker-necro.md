@@ -11,6 +11,16 @@ The [commands][commands] separate picking a tool from direct manipulation: `/bm`
 
 The [snap routine][snap-probe] makes six short traces from the proposed block's faces. If it finds a suitable neighboring block, it [aligns to that block's center on the other two axes][snap-align] and places the faces next to one another on the hit axis, allowing for the sizes of both blocks and an optional gap. This is **neighbor snapping**, not rounding every coordinate to a fixed grid. The distinction matters when extending an existing course: the neighbor's placement, not a global origin, determines the new alignment.
 
+~~~mermaid
+flowchart LR
+  accTitle: Placement, neighbor snapping, behavior and persistence are separate steps
+  A["Aim supplies desired point"] --> B["Apply grab depth and retained offset"]
+  B --> C["Six face probes look for neighbors"]
+  C --> D["Align adjacent faces and size"]
+  D --> E["Block type controls contact behavior"]
+  D --> F["Save type and pose in map layout"]
+~~~
+
 ## A block is a game rule as well as a piece of geometry
 
 The [type enum and menu names][types] form a built-in catalog. Runtime code reads a block's type from an entity field; the [Engine `pfn_touch` forward][touch-doc] is one input to the behavior. For example, the [touch handler][touch] schedules a bunnyhop platform to become non-solid after contact rather than deleting it. Other rules use a [downward check at the player's feet][feet]. A touch from the side and a player standing on top are different gameplay events even if they involve the same block.

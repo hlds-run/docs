@@ -68,6 +68,15 @@ A value of zero removes the configured delay; it is not a general “never respa
 
 To check a migration, put one standard item in a test area, pick it up, and watch it return once at the configured interval. Repeat with a weapon and ammo separately; try one no-respawn placement and a round restart. Compare on the exact build and game mode you ship. The purpose is to keep one owner for each behavior, not to infer a performance gain without measuring.
 
+~~~mermaid
+flowchart TD
+  accTitle: A map pickup should have one owner for respawn
+  A["Plugin chooses a placement"] --> B["Create the real pickup class"]
+  B --> C["GameDLL handles pickup and checks eligibility"]
+  C --> D["GameRules schedules eligible respawn using its ConVar"]
+  C -.-> E["Do not also schedule a Pawn replacement"]
+~~~
+
 ## What not to rebuild in Pawn
 
 - **Floating pickup:** Don't invent a periodic position-and-angle loop for a standard floating armoury pickup. Use `item_airbox` with its bob settings and `avelocity`. A temporary visual with no item to collect is a different job; it need not have inventory behavior.

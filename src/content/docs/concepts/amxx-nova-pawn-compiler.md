@@ -24,6 +24,15 @@ The repository belongs to the **hlds-run** organization. The first and inspected
 
 The inspected build defines **32-bit Pawn cells** and explicitly targets **32-bit x86 binaries on Linux**; the Visual Studio preset selects Win32. Cell width is the size of a value stored in the Pawn program, while the host executable architecture determines where the compiler itself runs. Do not infer native ARM64 or x64 tool support from the use of modern C++. Likewise, a container with a familiar extension is not proof that every compiled plugin behaves identically. See [the AMXX file format](../amxx-plugin-file-format/) and [the compilation pipeline](../amxx-compilation-pipeline/) for the bytecode/container distinction. [Build definitions][cell-width] · [Linux flags][linux-flags] · [Build presets][presets]
 
+~~~mermaid
+flowchart LR
+  accTitle: Nova wraps the legacy compiler but keeps the server runtime
+  A["Pawn source and includes"] --> B["Nova options and compiler adapter"]
+  B --> C["Legacy Pawn core produces AMX"]
+  C --> D["Nova packages compressed AMXX"]
+  D --> E["Existing AMX Mod X server runtime"]
+~~~
+
 ## What is worth comparing
 
 - **Repeatable configuration.** Nova documents `-T` and reads settings from an explicit configuration file. Without one, the wrapper looks for `target/default.cfg` and then `pawn.cfg` beside the executable. It reads nonempty, non-comment lines as arguments. That is useful for keeping a repeatable profile, but hidden fallback files can invalidate a supposedly equivalent test. Record include order, definitions and flags rather than assuming compatibility with a stock response file. [Configuration loader][config]

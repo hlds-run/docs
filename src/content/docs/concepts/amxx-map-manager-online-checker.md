@@ -21,6 +21,15 @@ Each out-of-range sample adds one to the warning count. Each in-range sample rem
 
 Those examples follow the [actual update and threshold check][update]. Three is the warning score needed, **not** the number of consecutive bad samples. A single recovery doesn't erase all prior evidence. That makes the policy useful for intermittent mismatch, but unsuitable when you require one uninterrupted streak or want to react differently to overcrowding and low population.
 
+~~~mermaid
+flowchart LR
+  accTitle: Five population samples accumulate a warning score
+  A["7 players: score 1"] --> B["7 players: score 2"]
+  B --> C["8 players: score falls to 1"]
+  C --> D["7 players: score 2"]
+  D --> E["7 players: score 3, request vote"]
+~~~
+
 ## A vote request still has to fit server policy
 
 [The check skips sampling][gates] when a vote is scheduled, running, or finished; it also skips during one-map mode or when the threshold is disabled. There's a startup grace period based on [`get_gametime`](../../reference/amxx/amxmodx/get_gametime/), but the zero-population case bypasses that delay. An empty server doesn't bypass the threshold, and zero can still be in range if the map's minimum is zero. With the [distributed defaults][defaults], checks are 30 seconds apart once scheduled; a threshold of three is neither a fixed 90-second deadline nor a guarantee that a vote opens immediately.

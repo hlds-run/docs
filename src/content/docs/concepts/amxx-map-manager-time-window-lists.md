@@ -19,6 +19,16 @@ The clear flag makes row order part of the policy. When a matching row has that 
 
 At 21:59 and 06:00, the default and extra files are selected. At 22:00 and 05:59, the small-map file and the extra file are selected. Moving the variety rule above the night rule would make it disappear at night. An always-active rule is only a fallback if you arrange the clear flags and order to make it one.
 
+~~~mermaid
+flowchart LR
+  accTitle: The same ordered map rules select different files by time
+  T{"Server clock"} -->|"21:59"| A["Default clears and loads"]
+  A --> B["Variety appends to default"]
+  T -->|"22:00"| C["Default is initially selected"]
+  C --> D["Small-map rule clears that selection"]
+  D --> E["Variety appends to small maps"]
+~~~
+
 ## Separate checking the schedule from applying it
 
 The add-on [checks at startup and once per minute][poll]. It [compares the new list of active row indices with the previous one][diff], including the order. The core doesn't reread the map files on each tick. When the selection changes, the add-on calls [`mapm_load_maplist`][load-native] for the selected files, suppressing the maplist-loaded notification on every call except the last. Downstream listeners can see the composed list rather than intermediate appends. This is notification batching, not an atomic transaction: the core can [clear its current list and issue an unload notification before reading a file][core-reload]. The [core loader][core-read] also skips map names already present, so appending a duplicate doesn't overwrite the settings from the first accepted entry.
