@@ -93,6 +93,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Engine & hooks': [
       ['goldsrc-vectors-and-angle-units', 'Vectors, angles & radians'],
+      ['goldsrc-air-acceleration', 'How air acceleration works'],
       ['amxx-grab-depth-and-movement', 'How Grab plugins move entities'],
       ['amxx-third-person-camera-collision', 'How third-person cameras avoid walls'],
       ['regamedll-entity-classes', 'ReGameDLL_CS entity classes'],
