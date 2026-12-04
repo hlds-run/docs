@@ -4,6 +4,7 @@ import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
 import { publishedSourceReleases, sdkReleases, sourceImport, upstreamSource } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
+import { parseHamDocs } from './ham-docs.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
 
 const root = 'src/content/docs/reference';
@@ -201,6 +202,7 @@ function renderGroup(group, entries) {
   const summary = group.documentation ?? null;
   const rootDeclaration = entries.find(entry => entry.kind === 'enum');
   const members = entries.filter(entry => entry !== rootDeclaration);
+  const isHam = sdk === 'amxx' && id === 'Ham' && basename(location.path) === 'ham_const.inc';
   const byName = Object.groupBy(members, entry => entry.name);
   const notesByHeading = Map.groupBy(
     entries.flatMap(entry => (entry.notes ?? []).map(note => ({ entry, ...note }))),
@@ -222,11 +224,21 @@ function renderGroup(group, entries) {
       : entry.kind === 'constant' ? signature.slice(name.length).trim().replace(/^=\s*/, '') : signature;
     const memberSummary = inlineText(summaries(entry));
     const source = sourceLinks(entry, relative);
+    const ham = isHam ? parseHamDocs(entry.documentation, name) : null;
+    const described = ham ? [
+      ham.description ? '<p>' + escapeText(ham.description) + '</p>' : '',
+      ham.parameters ? '<div><strong>Parameters:</strong> ' +
+        (ham.parameters.length ? ham.parameters.map(code).join(', <wbr>') : 'None') + '</div>'
+        : ham.forward ? '<div><strong>Callback:</strong> ' + code(ham.forward) + '</div>' : '<div><strong>Parameters:</strong> Not documented upstream.</div>',
+      ham.returns ? '<div><strong>Returns:</strong> ' + escapeText(ham.returns) + '</div>' : '',
+      ham.execute ? '<div><strong>ExecuteHam example:</strong> ' + code(ham.execute) + '</div>' : '',
+    ].join('') : isHam && name === 'HAM_LAST_ENTRY_DONT_USE_ME_LOL'
+      ? 'Internal sentinel. Do not use as a hook.'
+      : (memberSummary && memberSummary !== inlineText(summary) ? escapeText(memberSummary) : '');
     return row([
       code(name),
       declaration ? code(declaration) : '—',
-      (entry.deprecation ? '<strong>Deprecated.</strong> ' : '') +
-        (memberSummary && memberSummary !== inlineText(summary) ? escapeText(memberSummary) : ''),
+      (entry.deprecation ? '<strong>Deprecated.</strong> ' : '') + described,
       link(source.viewer ?? source.upstream, 'L' + member.line),
     ], ` id="${anchor}" data-pagefind-title="${escapeAttribute(name + ' · ' + symbolKinds[entry.kind].label)}"`);
   });
@@ -234,6 +246,7 @@ function renderGroup(group, entries) {
     ...referenceFrontmatter(relative, title, kind, summary, basename(location.path) + ':' + line + '–' + endLine, location.path),
     '[All declarations in ' + basename(location.path) + '](../) · ' + declarationSource({ viewer, upstream }, 'View source lines ' + line + '–' + endLine), '',
     ...(summary && summary !== title ? [upstreamText(summary), ''] : []),
+    ...(isHam ? ['**Parameters** are for the registered callback. `this` is the index of the entity receiving the call. **Returns** describes the underlying game method, not the `HAM_*` value returned by your callback. Separate `ExecuteHam` examples are shown when the documented call has different arguments or no callback signature is given. Use the source link to check upstream caveats for each hook.', ''] : []),
     ...pagefindKinds(kind, ...members.map(entry => entry.kind)), '',
     '## Declaration', '',
     ...(members.length ? table(['Member', 'Declaration', 'Description', 'Source'], rows, ' class="api-table"') : []),
