@@ -2,8 +2,14 @@
 import StarlightHero from '@astrojs/starlight/components/Hero.astro';
 import { Code, Icon } from '@astrojs/starlight/components';
 import GoldSrcPicture from './GoldSrcPicture.astro';
-import cursorDiagram from '../assets/map-manager-angle-cursor.svg';
 import cameraDiagram from '../assets/goldsrc-third-person-camera-trace.svg';
+import voteScreenshot from '../assets/map-manager-graphical-vote-in-game.webp';
+import grabDiagram from '../assets/goldsrc-grab-depth.svg';
+import boxDiagram from '../assets/box-with-boxes-editor-handles.svg';
+import slideDiagram from '../assets/goldsrc-slide-along-surface.svg';
+import monitorDiagram from '../assets/goldsrc-monitor-client-server-probe.svg';
+import yawDiagram from '../assets/goldsrc-shortest-yaw.svg';
+import hullDiagram from '../assets/goldsrc-hull-clearance.svg';
 import aimDiagram from '../assets/goldsrc-aim-placement-diagram.svg';
 import { goldsrcHero } from '../lib/goldsrc-art';
 
@@ -27,40 +33,74 @@ const routes = [
 ] as const;
 const caseStudies = [
   {
-    kind: 'Source walkthrough',
     credit: 'Map Manager Modular · Mistrick',
     title: 'A mouse cursor without mouse coordinates',
-    text: 'Follow a turn across ±180° as the plugin turns your view angles into a cursor that can click a map tile.',
-    clue: '179° → −179° is a +2° turn',
+    text: 'Turn view-angle changes into a personal pointer on a shared vote screen.',
     url: 'concepts/amxx-map-manager-graphical-vote/',
-    visual: { diagram: cursorDiagram, alt: 'A wrapped yaw change and a pitch change move the cursor onto a tile in the voting menu.' },
+    visual: { diagram: voteScreenshot, alt: 'The map vote shows the cursor over the highlighted de_prodigy tile.' },
   },
   {
-    kind: 'Practical guide',
     credit: 'GoldSrc · World traces',
     title: 'Place a marker where you aim',
-    text: 'Trace from the player’s eyes to the wall, then nudge the marker out of the surface instead of placing it inside.',
-    clue: 'position = hit + normal × gap',
+    text: 'Nudge a marker out of a surface instead of putting it inside the wall.',
     url: 'guides/amxx-pick-or-place-at-crosshair/',
     visual: { diagram: aimDiagram, alt: 'A ray hits a wall and the surface normal points back out to the marker position.' },
   },
   {
-    kind: 'Source walkthrough',
     credit: 'Perfect Camera · Nordic Warrior',
     title: 'A third-person camera that stops at walls',
-    text: 'See how a wall trace cuts a 150-unit camera offset to 60 without changing the player’s preferred distance.',
-    clue: '150 × 0.40 = 60',
+    text: 'Shorten the camera’s reach without changing the player’s distance setting.',
     url: 'concepts/amxx-third-person-camera-collision/',
     visual: { diagram: cameraDiagram, alt: 'Two overhead views compare a clear camera path with one shortened by a wall.' },
   },
   {
-    kind: 'Practical guide',
     credit: 'AMX Mod X · Player identity',
     title: 'Send a delayed message to the right player',
-    text: 'A player leaves. Another takes the same slot. Save the connection’s userid so your timer cannot greet the wrong person.',
-    clue: 'same slot ≠ same connection',
+    text: 'Keep a timer from messaging the next person to occupy the same slot.',
     url: 'guides/amxx-player-session-state/',
     visual: null,
+  },
+  {
+    credit: 'Grab Modular · twisterniq',
+    title: 'Move a grabbed object with your aim',
+    text: 'Keep the object at a chosen distance as the player turns.',
+    url: 'concepts/amxx-grab-depth-and-movement/',
+    visual: { diagram: grabDiagram, alt: 'The object follows the player’s aim at a fixed depth.' },
+  },
+  {
+    credit: 'Box With Boxes · Mistrick',
+    title: 'Build an editor inside the map',
+    text: 'Give a 3D box eight draggable corners using ordinary game entities.',
+    url: 'concepts/amxx-box-with-boxes-world-space-editor/',
+    visual: { diagram: boxDiagram, alt: 'Drag handles are placed at the corners of a box.' },
+  },
+  {
+    credit: 'Practical guide · Collision',
+    title: 'Slide a prop along a wall',
+    text: 'Remove the blocked part of a step without stopping the whole object.',
+    url: 'guides/amxx-slide-along-hit-surface/',
+    visual: { diagram: slideDiagram, alt: 'A diagonal move is projected along the surface.' },
+  },
+  {
+    credit: 'GoldSrc Monitor · SNMetamorph',
+    title: 'Compare what the server and client see',
+    text: 'Use two observations to tell a plugin issue from a presentation issue.',
+    url: 'guides/goldsrc-monitor-plugin-debugging/',
+    visual: { diagram: monitorDiagram, alt: 'A diagram compares observations on the server and in the client.' },
+  },
+  {
+    credit: 'Practical guide · Angles',
+    title: 'Take the shortest turn across ±180°',
+    text: 'A jump from 179° to −179° is a turn of just two degrees.',
+    url: 'guides/amxx-shortest-yaw-turn/',
+    visual: { diagram: yawDiagram, alt: 'A compass diagram shows the short path across the yaw boundary.' },
+  },
+  {
+    credit: 'Practical guide · Collision',
+    title: 'Check whether an object actually fits',
+    text: 'A clear ray isn’t enough when an object has width and height.',
+    url: 'guides/amxx-check-hull-clearance/',
+    visual: { diagram: hullDiagram, alt: 'A fit check compares a center ray against a volume.' },
   },
 ];
 const stack = [
@@ -131,49 +171,8 @@ const stack = [
     <a href={href('search/')}>Search the docs <Icon name="right-arrow" size=".85rem" /></a>
   </div>
 
-  <section class="landing-section" aria-labelledby="landing-case-studies">
-    <hlds-docs-showcase>
-      <div class="case-heading">
-        <div>
-          <p class="section-label">01 / FROM THE FIELD</p>
-          <h2 id="landing-case-studies">How did they do that?</h2>
-          <p class="section-lead">Real GoldSrc tricks, from a surprising line of code to the full explanation.</p>
-        </div>
-        <div class="case-controls" data-case-controls hidden>
-          <button type="button" class="case-back" data-case-back aria-label="Previous example" aria-controls="landing-case-list"><Icon name="right-arrow" size="1rem" /></button>
-          <button type="button" data-case-next aria-label="Next example" aria-controls="landing-case-list"><Icon name="right-arrow" size="1rem" /></button>
-        </div>
-      </div>
-      <ul class="case-track" id="landing-case-list" data-case-track role="list">
-        {caseStudies.map(({kind, credit, title, text, clue, url, visual}) => (
-          <li>
-            <a class="route-card case-card" href={href(url)}>
-              {visual ? (
-                <img src={visual.diagram.src} width={visual.diagram.width} height={visual.diagram.height} alt={visual.alt} loading="lazy" decoding="async" />
-              ) : (
-                <div class="case-session" role="img" aria-label="Slot 4 went from Alice with userid 17 to Bob with userid 18. An old callback for 17 must be ignored.">
-                  <span class="case-session-slot">SLOT 4</span>
-                  <span><strong>Alice</strong><small>userid 17</small></span>
-                  <span aria-hidden="true">→</span>
-                  <span><strong>Bob</strong><small>userid 18</small></span>
-                </div>
-              )}
-              <div class="case-copy">
-                <p class="case-project"><span>{kind}</span>{credit}</p>
-                <h3>{title}</h3>
-                <p>{text}</p>
-                <code class="case-clue">{clue}</code>
-                <span class="case-cta">{kind === 'Practical guide' ? 'Open the guide' : 'Read the breakdown'} <Icon name="right-arrow" size="1rem" /></span>
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </hlds-docs-showcase>
-  </section>
-
   <section class="landing-section" aria-labelledby="landing-paths">
-    <p class="section-label">02 / DOCUMENTATION</p>
+    <p class="section-label">01 / DOCUMENTATION</p>
     <h2 id="landing-paths">What are you working on?</h2>
     <div class="route-grid">
       {routes.map(({type, title, text, url, icon}) => (
@@ -187,7 +186,7 @@ const stack = [
     </div>
   </section>
   <section class="landing-section" aria-labelledby="landing-stack">
-    <p class="section-label">03 / THE SERVER STACK</p>
+    <p class="section-label">02 / THE SERVER STACK</p>
     <h2 id="landing-stack">Where your code runs</h2>
     <p class="section-lead">You only need Pawn for the first plugin. When you're ready to go deeper, follow the server stack one layer at a time.</p>
     <ol class="stack" role="list">
@@ -205,7 +204,7 @@ const stack = [
   <section class="landing-section" aria-labelledby="landing-search">
     <div class="search-panel">
       <div>
-        <p class="section-label">04 / SEARCH &amp; EXPORT</p>
+        <p class="section-label">03 / SEARCH &amp; EXPORT</p>
         <h2 id="landing-search">Find the answer. Keep the source.</h2>
         <p class="section-lead">Search articles and API symbols. Or take the documentation into your own editor or AI tool using the same source text.</p>
         <form class="landing-search" role="search" aria-label="Search HLDS.run Docs" action={href('search/')} method="get">
@@ -221,6 +220,48 @@ const stack = [
         <li><a href={href(`${first}index.md`)}>Markdown export<span>See the first tutorial as Markdown</span></a></li>
       </ul>
     </div>
+  </section>
+
+  <section class="landing-section landing-case-section" aria-labelledby="landing-case-studies">
+    <hlds-docs-showcase>
+      <div class="case-heading">
+        <div>
+          <p class="section-label">04 / FROM THE FIELD</p>
+          <h2 id="landing-case-studies">How did they do that?</h2>
+          <p class="section-lead">Short guides and real plugin ideas worth borrowing.</p>
+        </div>
+        <div class="case-controls" data-case-controls hidden>
+          <span class="case-count" aria-hidden="true" data-case-count></span>
+          <button type="button" class="case-back" data-case-back aria-label="Previous example" aria-controls="landing-case-list"><Icon name="right-arrow" size="1rem" /></button>
+          <button type="button" data-case-next aria-label="Next example" aria-controls="landing-case-list"><Icon name="right-arrow" size="1rem" /></button>
+        </div>
+      </div>
+      <ul class="case-track" id="landing-case-list" data-case-track role="list" tabindex="0" aria-label="Featured examples">
+        {caseStudies.map(({credit, title, text, url, visual}) => (
+          <li>
+            <a class="route-card case-card" href={href(url)}>
+              <div class="case-image">
+              {visual ? (
+                <img src={visual.diagram.src} width={visual.diagram.width} height={visual.diagram.height} alt={visual.alt} loading="lazy" decoding="async" />
+              ) : (
+                <div class="case-session" role="img" aria-label="Slot 4 went from Alice with userid 17 to Bob with userid 18. An old callback for 17 must be ignored.">
+                  <span class="case-session-slot">SLOT 4</span>
+                  <span><strong>Alice</strong><small>userid 17</small></span>
+                  <span aria-hidden="true">→</span>
+                  <span><strong>Bob</strong><small>userid 18</small></span>
+                </div>
+              )}
+              </div>
+              <div class="case-copy">
+                <p class="case-project">{credit}</p>
+                <h3>{title}<Icon name="right-arrow" size=".8rem" /></h3>
+                <p>{text}</p>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </hlds-docs-showcase>
   </section>
 
   <section class="landing-section contribute" aria-labelledby="landing-contribute">
@@ -446,47 +487,67 @@ const stack = [
       delete this.dataset.ready;
     }
   }
+  if (!customElements.get('hlds-hello-preview')) customElements.define('hlds-hello-preview', HldsHelloPreview);
+</script>
+
+<script>
   class HldsDocsShowcase extends HTMLElement {
     private listeners?: AbortController;
     private resize?: ResizeObserver;
-    private cleanup?: () => void;
+    private controls?: HTMLElement;
 
     connectedCallback() {
       if (this.listeners) return;
       const track = this.querySelector<HTMLElement>('[data-case-track]');
       const controls = this.querySelector<HTMLElement>('[data-case-controls]');
+      const count = this.querySelector<HTMLElement>('[data-case-count]');
       const back = this.querySelector<HTMLButtonElement>('[data-case-back]');
       const next = this.querySelector<HTMLButtonElement>('[data-case-next]');
-      if (!track || !controls || !back || !next) return;
+      if (!track || !controls || !count || !back || !next) return;
       const slides = Array.from(track.children);
       if (slides.length < 2) return;
 
+      this.controls = controls;
       this.listeners = new AbortController();
       const { signal } = this.listeners;
-      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
       const max = () => Math.max(0, track.scrollWidth - track.clientWidth);
+      const positions = () => {
+        const left = track.getBoundingClientRect().left;
+        return slides.map(slide => slide.getBoundingClientRect().left - left + track.scrollLeft);
+      };
       const sync = () => {
-        back.setAttribute('aria-disabled', String(track.scrollLeft < 2));
-        next.setAttribute('aria-disabled', String(max() - track.scrollLeft < 2));
+        const offset = track.scrollLeft;
+        const offsets = positions();
+        const first = offsets.findIndex(start => start >= offset - 2);
+        let last = first;
+        while (last + 1 < slides.length && slides[last + 1].getBoundingClientRect().right <= track.getBoundingClientRect().right + 2) last++;
+        count.textContent = first < 0 ? `${slides.length} / ${slides.length}` : `${first + 1}${last > first ? '–' + (last + 1) : ''} / ${slides.length}`;
+        back.setAttribute('aria-disabled', String(offset < 2));
+        next.setAttribute('aria-disabled', String(max() - offset < 2));
       };
       const move = (direction: 1 | -1) => {
-        const button = direction === 1 ? next : back;
-        if (button.getAttribute('aria-disabled') === 'true') return;
-        const first = slides[0].getBoundingClientRect();
-        const second = slides[1].getBoundingClientRect();
-        const step = second.left - first.left;
-        track.scrollTo({
-          left: Math.max(0, Math.min(max(), track.scrollLeft + step * direction)),
-          behavior: reducedMotion.matches ? 'instant' : 'smooth',
-        });
+        const offset = track.scrollLeft;
+        const offsets = positions();
+        const target = direction === 1
+          ? offsets.find(start => start > offset + 2) ?? max()
+          : offsets.reverse().find(start => start < offset - 2) ?? 0;
+        // Exact card positions and an immediate jump keep rapid clicks from losing a step.
+        track.scrollTo({ left: Math.max(0, Math.min(max(), target)), behavior: 'instant' });
+        sync();
       };
-
       back.addEventListener('click', () => move(-1), { signal });
       next.addEventListener('click', () => move(1), { signal });
       track.addEventListener('scroll', sync, { passive: true, signal });
-      this.resize = new ResizeObserver(sync);
-      this.resize.observe(track);
-      this.cleanup = () => { controls.hidden = true; };
+      track.addEventListener('keydown', event => {
+        if (event.target !== track || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        move(event.key === 'ArrowRight' ? 1 : -1);
+      }, { signal });
+      if (typeof ResizeObserver === 'function') {
+        this.resize = new ResizeObserver(sync);
+        this.resize.observe(track);
+      }
+      window.addEventListener('resize', sync, { signal });
       sync();
       controls.hidden = false;
     }
@@ -494,13 +555,12 @@ const stack = [
     disconnectedCallback() {
       this.listeners?.abort();
       this.resize?.disconnect();
-      this.cleanup?.();
+      if (this.controls) this.controls.hidden = true;
       this.listeners = undefined;
     }
   }
 
   if (!customElements.get('hlds-docs-showcase')) customElements.define('hlds-docs-showcase', HldsDocsShowcase);
-  if (!customElements.get('hlds-hello-preview')) customElements.define('hlds-hello-preview', HldsHelloPreview);
 </script>
 
 <style>
@@ -660,28 +720,34 @@ const stack = [
   .section-lead { max-width: 67ch; color: var(--muted); }
   .route-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .72rem; margin-top: 1.15rem; }
   .docs-landing .route-card { position: relative; display: grid; gap: .45rem; min-width: 0; text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--hlds-radius); padding: .95rem 2.1rem .95rem .95rem; }
+  .landing-case-section { padding-block: clamp(1.25rem, 2.15vw, 2rem); }
+  .docs-landing .landing-case-section h2 { font-size: clamp(1.3rem, 2vw, 1.65rem); margin-block: .2rem .25rem; }
+  .landing-case-section .section-lead { font-size: .85rem; }
   hlds-docs-showcase { display: block; min-width: 0; }
-  .case-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .65rem 1rem; }
-  .case-controls:not([hidden]) { display: flex; gap: .4rem; }
+  .case-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .55rem 1rem; }
+  .case-controls:not([hidden]) { display: flex; align-items: center; gap: .35rem; }
+  .case-count { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; min-width: 4.25rem; text-align: center; }
   .case-controls button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: var(--panel); color: var(--link); border: 1px solid var(--line); border-radius: var(--hlds-control-radius); cursor: pointer; }
   .case-controls button[aria-disabled="true"] { color: var(--muted); opacity: .55; cursor: default; }
   .case-controls button:not([aria-disabled="true"]):hover { border-color: var(--link); }
   .case-back svg { transform: rotate(180deg); }
-  .case-track { --case-gap: .85rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, calc((100% - var(--case-gap)) / 2)); gap: var(--case-gap); margin: .85rem 0 0; padding: .25rem 0 .65rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-  .case-track > li { height: 100%; min-width: 0; scroll-snap-align: start; }
-  .docs-landing .case-card { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .75rem; padding: .8rem; }
+  .case-track { --case-gap: .7rem; --case-width: calc((100% - var(--case-gap) * 2) / 3); display: flex; gap: var(--case-gap); margin: .55rem 0 0; padding: .2rem 0 .45rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .case-track:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .case-track > li { flex: 0 0 var(--case-width); min-width: 0; scroll-snap-align: start; }
+  .docs-landing .case-card { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .55rem; padding: .55rem; }
   .case-card:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-  .case-card img,.case-session { width: 100%; aspect-ratio: 16 / 9; background: #111a28; border-radius: calc(var(--hlds-radius) * .75); }
-  .case-card img { display: block; height: auto; object-fit: contain; }
-  .case-session { display: grid; grid-template-columns: 1fr auto 1fr; place-content: center; align-items: center; gap: .45rem .75rem; padding: .8rem; color: #eef3fc; text-align: center; }
+  .case-image { height: 7.5rem; min-width: 0; overflow: hidden; background: #111a28; border-radius: calc(var(--hlds-radius) * .68); }
+  .case-image > img,.case-session { width: 100%; height: 100%; }
+  .case-image > img { display: block; object-fit: contain; }
+  .case-session { display: grid; grid-template-columns: 1fr auto 1fr; place-content: center; align-items: center; gap: .3rem .6rem; padding: .5rem; color: #eef3fc; text-align: center; }
   .case-session span:not(.case-session-slot) { min-width: 0; }
   .case-session-slot { grid-column: 1 / -1; color: #a8c6ff; font-size: .73rem; font-weight: 650; letter-spacing: .075em; }
-  .case-session small { display: block; color: #a8c6ff; font-size: .75rem; }
-  .case-copy { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: .4rem; padding: .1rem .25rem .25rem; }
-  .case-copy .case-project { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .55rem; color: var(--muted); font-size: .75rem; }
-  .case-project span { color: var(--link); font-weight: 650; }
-  .case-clue { justify-self: start; max-width: 100%; padding: .18rem .45rem; color: var(--ink); background: var(--hlds-inset); border: 1px solid var(--line); border-radius: var(--hlds-control-radius); font-size: .78rem; overflow-wrap: anywhere; }
-  .case-cta { display: inline-flex; align-items: center; gap: .35rem; margin-top: .2rem; color: var(--link); font-size: .85rem; font-weight: 650; }
+  .case-session small { display: block; color: #a8c6ff; font-size: .73rem; }
+  .case-copy { display: grid; grid-template-rows: auto auto 1fr; gap: .3rem; padding: .1rem .2rem .25rem; }
+  .case-copy .case-project { color: var(--muted); font-size: .72rem; }
+  .case-copy h3 { display: flex; align-items: baseline; justify-content: space-between; gap: .35rem; font-size: .98rem; letter-spacing: -.012em; }
+  .case-copy h3 svg { flex: 0 0 auto; align-self: center; color: var(--link); }
+  .case-copy p { font-size: .81rem; line-height: 1.42; }
   .docs-landing .route-card:is(:hover,:focus-visible) { background: var(--hlds-hover); border-color: var(--hlds-link); }
   .route-label { display: flex; align-items: center; gap: .45rem; font-size: .77rem; font-weight: 650; color: var(--link); }
   .route-card h3 { font-size: 1.15rem; letter-spacing: -.015em; line-height: 1.25; }
@@ -733,8 +799,12 @@ const stack = [
       padding-right: max(1rem, env(safe-area-inset-right));
     }
   }
+  @media (max-width: 59.999rem) {
+    .case-track { --case-width: calc((100% - var(--case-gap)) / 2); }
+  }
   @media (max-width: 39.999rem) {
-    .case-track { grid-auto-columns: minmax(0, 86%); }
+    .case-track { --case-width: 84%; }
+    .case-image { height: 6.5rem; }
   }
   @media (max-width: 32rem) {
     .route-grid { grid-template-columns: minmax(0, 1fr); }
