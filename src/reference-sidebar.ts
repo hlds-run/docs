@@ -34,6 +34,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Engine and Game DLL': [
       ['amxx-fakemeta-ham-returns', 'Read native and hook results'],
+      ['amxx-replace-pdata-offsets', 'Replace hardcoded pdata offsets'],
       ['goldsrc-trace-fakemeta-ham-calls', 'Trace a Fakemeta or Ham call'],
     ],
     'Server performance': [
@@ -79,6 +80,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
     ],
     'Engine & hooks': [
+      ['amxx-fakemeta-entity-gamedata', 'Entity fields and gamedata'],
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
