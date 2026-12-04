@@ -74,3 +74,10 @@ Compiled with 1.10.0.5490, the two-file example produced an 883-byte `lesson.amx
 | The plugin loads but behaves incorrectly or logs a runtime error | Execution stage. Reproduce the behavior on a test server; the compiler cannot prove that the logic works. |
 
 A successful build does not install or run the plugin. A failed build also is not proof that there is no binary on disk: a previous successful build may have left one there. Check the command result before deploying.
+
+## Inspect the result
+
+- [Read the headers and name tables inside a compiled .amxx file](../amxx-plugin-file-format/).
+- [Follow the Pawn VM assembly generated from a small function](../../guides/amxx-read-pawn-vm-opcodes/).
+- [Distinguish preprocessing, compiler settings, and `#emit`](../amxx-pawn-compiler-directives/).
+- [Compare what Lysis recovers from your own builds](../../guides/amxx-decompile-with-lysis/).
