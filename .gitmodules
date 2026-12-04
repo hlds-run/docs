@@ -22,3 +22,6 @@
 [submodule "sdk/hlstocks/2.4/upstream"]
 	path = sdk/hlstocks/2.4/upstream
 	url = https://github.com/rtxa/agmodx.git
+[submodule "sdk/weaponmod/2025-10-05/upstream"]
+	path = sdk/weaponmod/2025-10-05/upstream
+	url = https://github.com/tmp64/weaponmod.git
