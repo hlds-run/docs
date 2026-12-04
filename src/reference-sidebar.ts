@@ -105,7 +105,12 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-map-manager-vote-pipeline', 'Map Manager voting pipeline'],
       ['amxx-map-manager-time-window-lists', 'Map Manager time-window lists'],
       ['amxx-map-manager-online-checker', 'Map Manager population checks'],
+      ['amxx-mapbalance-round-layouts', 'MapBalance round layouts'],
       ['redeathmatch-tickets-hud-layout', 'ReDeathmatch ticket HUD'],
+    ],
+    'Next21Team case studies': [
+      ['next21-kart-racing-checkpoint-state', 'Kart Racing checkpoints and laps'],
+      ['next21-lifebar-per-viewer-sprites', 'Lifebar per-viewer sprites'],
     ],
     'Mistrick case studies': [
       ['amxx-map-manager-graphical-vote', 'Map Manager graphical vote'],

@@ -15,6 +15,9 @@ export const articleTopics = {
   'concepts/amxx-map-manager-graphical-vote': ['Pawn', 'Engine hooks', 'Plugin architecture'],
   'concepts/amxx-client-signals-and-moderation': ['Pawn', 'Engine hooks', 'Server administration'],
   'concepts/amxx-box-with-boxes-world-space-editor': ['GoldSrc', 'Entities', 'Vectors and angles'],
+  'concepts/next21-kart-racing-checkpoint-state': ['Pawn', 'Plugin architecture', 'Lifecycle'],
+  'concepts/next21-lifebar-per-viewer-sprites': ['Pawn', 'Engine hooks', 'Entities'],
+  'concepts/amxx-mapbalance-round-layouts': ['Pawn', 'Plugin architecture', 'Lifecycle'],
   'concepts/amxx-blockmaker-necro': ['Pawn', 'Entities', 'Plugin architecture'],
   'concepts/amxx-modern-blockmaker-editors': ['Pawn', 'Entities', 'Configuration'],
   'concepts/amxx-map-manager-online-checker': ['Pawn', 'Lifecycle', 'ConVars'],
@@ -163,6 +166,8 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/amxx-mapbalance-round-layouts',
+    'concepts/next21-kart-racing-checkpoint-state',
     'concepts/amxx-blockmaker-necro',
     'concepts/amxx-modern-blockmaker-editors',
     'concepts/amxx-client-signals-and-moderation',
@@ -220,6 +225,7 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'concepts/next21-lifebar-per-viewer-sprites',
     'concepts/amxx-map-manager-graphical-vote',
     'concepts/amxx-box-with-boxes-world-space-editor',
     'concepts/amxx-map-manager-online-checker',
