@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { Renderer } from '@takumi-rs/core';
 import { getCardSection, getSocialCard } from '../src/lib/social-card.mjs';
 
+import { enhanceArticleReading } from '../src/lib/article-reading.mjs';
+
 const guide = {
   title: 'Send a delayed AMX Mod X message to the right player',
   description: 'Keep the right player session when a plugin waits for a database or HTTP response.',
@@ -42,4 +44,44 @@ test('Takumi renders the landing, guide, and API templates as 1200×630 PNGs', a
     assert.equal(png.readUInt32BE(20), 630);
     assert.ok(alt.includes(input.title));
   }
+});
+
+test('reading label changes social image hash, alternative text and the visible footer', () => {
+  const full = getSocialCard({ ...guide, readingTime: '4 min read' });
+  assert.match(full.alt, / · 4 min read$/);
+  assert.notEqual(full.name, getSocialCard(guide).name);
+  assert.notEqual(full.name, getSocialCard({ ...guide, readingTime: '5 min read' }).name);
+  assert.ok(full.tree.children.at(-1).children.some(node => node.text === '4 min read'));
+});
+
+const inputPage = ({ title, description, section }, content) => {
+  const card = getSocialCard({ title, description, section });
+  const image = 'https://hlds-run.github.io/docs/og/' + card.name;
+  return `<html><head><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="article:section" content="${section}"><meta property="og:image" content="${image}"><meta property="og:image:alt" content="${card.alt}"><meta name="twitter:image" content="${image}"><meta name="twitter:image:alt" content="${card.alt}"><script type="application/ld+json">${JSON.stringify({ contentUrl: image, caption: card.alt })}</script></head><body><main><h1 id="_top">${title}</h1><div class="sl-markdown-content">${content}</div></main></body></html>`;
+};
+
+test('editorial documents share one server-rendered reading label across page and social image', () => {
+  const page = inputPage(guide, `<p>${'word '.repeat(450)}</p><figure class="expressive-code"><pre>${'ignored '.repeat(900)}</pre></figure>`);
+  const result = enhanceArticleReading(page, '/guides/some-recipe/');
+  assert.match(result, /class="article-reading-time"[^>]*>.*<span>2 min read<\/span>/);
+  assert.match(result, /<meta property="hlds:reading-time" content="2 min read">/);
+  const card = getSocialCard({ ...guide, readingTime: '2 min read' });
+  assert.equal(result.split(card.name).length - 1, 3); // OG, Twitter and JSON-LD
+  assert.equal(result.split('Guides · 2 min read').length - 1, 3);
+  assert.equal(enhanceArticleReading(page, '/reference/'), page);
+  assert.equal(enhanceArticleReading(page, '/reference/amxx/server_print/'), page);
+  assert.equal(enhanceArticleReading(page, '/guides/'), page);
+});
+
+test('blog image uses the rendered post estimate, without a duplicate badge on the post', () => {
+  const blog = { ...guide, section: 'Blog' };
+  const page = inputPage(blog, '<div class="sl-blog-metadata not-content"><span class="sl-blog-metadata-reading-time">— 8 min read</span></div><p>Short content.</p>');
+  const enhanced = enhanceArticleReading(page, '/blog/post/');
+  assert.match(enhanced, /<meta property="hlds:reading-time" content="8 min read">/);
+  assert.ok(enhanced.includes(getSocialCard({ ...blog, readingTime: '8 min read' }).name));
+  assert.doesNotMatch(enhanced, /class="article-reading-time"/);
+  assert.equal(enhanceArticleReading(page, '/blog/2/'), page);
+  assert.equal(enhanceArticleReading(page, '/blog/tags/topic/'), page);
+  const missing = inputPage(blog, '<p>Draft metadata missing.</p>');
+  assert.equal(enhanceArticleReading(missing, '/blog/post/'), missing);
 });

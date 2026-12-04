@@ -37,6 +37,7 @@ export default function socialCards() {
           title: property('og:title'),
           description: property('og:description'),
           kind: property('article:tag'),
+          readingTime: property('hlds:reading-time'),
           section: property('article:section') ?? getCardSection(path),
         });
         if (!new URL(image).pathname.endsWith('/og/' + name)) {

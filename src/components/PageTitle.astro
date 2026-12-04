@@ -46,6 +46,15 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
 )}
 
 <style>
+  :global(.article-reading-time) {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    margin-block-start: .5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
   .article-topics {
     margin-block-start: 0.75rem;
   }
