@@ -32,10 +32,6 @@ public print_map_label()
 
 Run `./amxxpc map_label.sma` from the compiler's scripting directory, or `amxxpc.exe map_label.sma` on Windows.
 
-![AMX Mod X Compiler 1.10.0.5490 compiles map_label.sma, reports Done, and the next output names map_label.amxx.](../../../assets/amxx-map-label-compiler.webp)
-
-*The output of compiling this example, shown in a log viewer. The last line lists the generated file; it is not game output.*
-
 ## Try two buffer sizes
 
 Load the plugin on your test server and enter `amxx_map_label` in the **server** console on a map with a name of at least eight ASCII characters. On `de_dust2`, for example, the expected line is:

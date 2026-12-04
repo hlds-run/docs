@@ -26,8 +26,6 @@ public ShowPracticeHud(id)
 }
 ~~~
 
-![The AMX Mod X compiler reports Done and writes first_hud_message.amxx.](../../../assets/beginner-first-hud-compiler.webp)
-
 *The captured output is from compiling this example with AMX Mod X 1.10.0.5490, not from running it in the game.*
 
 Join the server and enter `docs_hud` in your **game console**. Close the console promptly so you can see the HUD. Look for a blue line centered left to right, a little below the top. It should hold for about three seconds before fading out. If a second client is connected, check that it doesn't see the test message: `id` means the player who ran this command, not all players.

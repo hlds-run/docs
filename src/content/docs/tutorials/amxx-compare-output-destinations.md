@@ -27,10 +27,6 @@ public ShowOutputDestinations(id)
 }
 ~~~
 
-![The AMX Mod X compiler reports Done and writes output_destinations.amxx.](../../../assets/beginner-output-destinations-compiler.webp)
-
-*Real compiler output from AMX Mod X 1.10.0.5490. The outputs in the table are what to check on your own server.*
-
 ## Find each line
 
 Run `docs_output` in the **player's game console**, then close it promptly to see the screen. Check the server console separately.

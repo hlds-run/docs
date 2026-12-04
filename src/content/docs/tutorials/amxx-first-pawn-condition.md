@@ -37,10 +37,6 @@ The left comparison checks the minimum; the right checks the maximum. With `&&`,
 
 Compile with `./amxxpc range_probe.sma` on Linux or `amxxpc.exe range_probe.sma` on Windows.
 
-![AMX Mod X Compiler 1.10.0.5490 ends with Done and lists the generated range_probe.amxx.](../../../assets/amxx-first-condition-compiler.webp)
-
-*Actual compiler output and the generated filename, not output from running the plugin on a server.*
-
 ## Compare the four results
 
 Install `range_probe.amxx` on your test server and run `amxx_check_range` in its console. The command registered by [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) is for the server console. Expect these four lines:

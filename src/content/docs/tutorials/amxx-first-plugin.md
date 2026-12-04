@@ -54,10 +54,6 @@ On Windows, use `amxxpc.exe announce_ready.sma` from the same directory. The [up
 
 A successful run ends with **Done.** and produces `announce_ready.amxx`.
 
-![AMX Mod X Compiler 1.10.0.5490 output for announce_ready.sma ending with Done.](../../../assets/announce-ready-amxxpc.webp)
-
-*The output from compiling this exact example with AMX Mod X 1.10.0.5490 on Linux, shown in a log viewer. Look for `Done.` in the output and `announce_ready.amxx` in the scripting directory.*
-
 If you see an error instead, start with the first line that reports one. For example, a typo such as `client_prnt` instead of [`client_print`](../../reference/amxx/amxmodx/client_print/) produces a message like:
 
 ~~~text
