@@ -150,7 +150,7 @@ function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
     collapsed,
     badge: undefined,
   });
-  const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp'], false);
+  const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp', 'Half-Life WeaponMod', 'Half-Life Stocks'], false);
   const native = group('Native plugins and SDKs · C/C++', ['Metamod', 'Valve Half-Life SDK', 'ReHLDS', 'ReGameDLL_CS'], true);
   const grouped = new Set([...pawn.entries, ...native.entries]);
   return [...projects.filter(project => !grouped.has(project)), pawn, native];
