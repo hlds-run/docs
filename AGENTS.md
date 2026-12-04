@@ -6,6 +6,10 @@ Read the issue, its dependencies, and the affected source before editing. Use th
 
 Write repository content, branch names, commits, and pull requests in English. Follow the [contribution guidelines](CONTRIBUTING.md) for commit messages. Before submitting, run `npm run build` locally and any existing checks relevant to the change. Report the commands, results, and any checks you could not run. Use `Closes #<number>` in the PR once the acceptance criteria are met.
 
+## Writing documentation
+
+For documentation work, use the [Diátaxis documentation skill](.agents/skills/diataxis-docs/SKILL.md). If your agent does not discover repository skills automatically, open that file directly.
+
 ## Site architecture
 
 Render guides, navigation, and API reference pages as static HTML with Astro and Starlight. Use Vue islands only for widgets that require browser interaction. Respect the configured Astro base path when building page and asset links.
