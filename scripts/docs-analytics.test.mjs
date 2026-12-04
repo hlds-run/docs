@@ -5,9 +5,10 @@ import { analyticsPath, clickAction, startDocsAnalytics } from '../public/docs-a
 const origin = 'https://hlds-run.github.io';
 const hud = origin + '/docs/tools/cs16-hud-generator/';
 
-function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMode = false, storageBlocked = false } = {}) {
+function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMode = false, storageBlocked = false, frameReferrer, article } = {}) {
   const values = new Map(stored ? [['hlds-docs.analytics-consent.v1', stored]] : []);
   const events = new Map();
+  const on = (name, callback) => events.set(name, [...(events.get(name) ?? []), callback]);
   const elements = [];
   const make = tag => {
     const hooks = new Map();
@@ -21,18 +22,19 @@ function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMo
     elements.push(el);
     return el;
   };
-  const doc = { title: 'HUD Generator', referrer: origin + '/docs/?token=private#setup',
-    addEventListener(name, callback) { events.set('doc:' + name, callback); },
-    head: make('head'), body: make('body'), createElement: make, querySelector() { return null; } };
+  const doc = { title: 'HUD Generator', referrer: frameReferrer ?? (origin + '/docs/?token=private#setup'),
+    addEventListener(name, callback) { on('doc:' + name, callback); },
+    head: make('head'), body: make('body'), createElement: make, querySelector(selector) { return selector === '.sl-markdown-content' ? article : null; } };
   const win = {
     navigator: { globalPrivacyControl: gpc },
-    location: { href, reload() { this.reloaded = true; } },
+    top: frameReferrer ? {} : undefined, innerHeight: 800,
+    location: { href, pathname: new URL(href).pathname, reload() { this.reloaded = true; } },
     localStorage: { getItem: key => { if(storageBlocked) throw Error('disabled'); return values.get(key) ?? null; }, setItem: (key, val) => values.set(key, val) },
-    addEventListener(name, callback) { events.set(name, callback); },
+    addEventListener(name, callback) { on(name, callback); },
   };
   startDocsAnalytics(win, doc, defaultMode ? undefined : { promptOnFirstVisit });
   return { win, doc, panel: elements.find(el => el.id === 'docs-analytics-preferences'), click: text => elements.find(el => el.textContent === text).click(),
-    emit: (name, data) => events.get(name)?.(data) };
+    emit: (name, data) => (events.get(name) ?? []).forEach(callback => callback(data)) };
 }
 
 test('skips nonproduction, search and URLs containing query or share data', () => {
@@ -72,7 +74,9 @@ test('manual hit has no sensitive URL data and only fixed goal names leave the H
   assert.equal(id, 114862825);
   assert.equal(init, 'init');
   assert.equal(options.defer, true);
-  for (const prop of ['clickmap', 'trackLinks', 'accurateTrackBounce', 'webvisor', 'ecommerce', 'sendTitle']) {
+  assert.equal(options.clickmap, true);
+  assert.equal(options.trackLinks, true);
+  for (const prop of ['trackHash', 'accurateTrackBounce', 'webvisor', 'ecommerce', 'sendTitle']) {
     assert.equal(options[prop], false);
   }
   assert.equal(hit, 'hit');
@@ -143,4 +147,63 @@ test('enabling the first-visit prompt requires a real opt-in from new visitors',
     assert.equal(saved.panel.hidden, true);
     assert.equal(saved.doc.head.children.length, stored === 'allow' ? 2 : 0);
   }
+});
+
+test('official report iframe / diagnostic identify only this counter without sending a pageview or loading GA', () => {
+  const ref = 'https://metrika.yandex.ru/map/';
+  const debug = fixture(hud + '?_ym_debug=2', { stored:'allow' });
+  assert.equal(debug.doc.head.children.length, 1);
+  assert.deepEqual(debug.win.ym.a.map(a => a[1]), ['init']);
+  for (const path of [hud, hud + '?_ym_status-check=114862825&_ym_lang=ru']) {
+    const x = fixture(path, { stored:'allow', frameReferrer:ref });
+    assert.equal(x.doc.head.children.length, 1);
+    assert.deepEqual(x.win.ym.a.map(a => a[1]), ['init']);
+    assert.equal(x.win.ym.a[0][2].clickmap, false);
+    assert.equal(x.win.gtag, undefined);
+  }
+  for(const path of [hud + '?_ym_status-check=13', hud + '?_ym_debug=2&private=secret', hud + '?_ym_debug=2#private']) {
+    assert.equal(fixture(path, { stored:'allow', frameReferrer:ref }).doc.head.children.length, 0);
+  }
+  assert.equal(fixture(hud + '?_ym_status-check=114862825', { stored:'allow', frameReferrer:'https://metrika.yandex.ru.invalid/' }).doc.head.children.length, 0);
+});
+
+test('form events do not include field, label, validation message or values', () => {
+  const x = fixture(hud, { stored:'allow' });
+  const form = { matches: () => false, label:'private label' };
+  const field = { form, name:'private name', value:'private value', validationMessage:'private message' };
+  const trusted = { isTrusted:true, target:{ closest: () => field, form } };
+  x.emit('doc:input', trusted);
+  x.emit('doc:input', trusted);
+  x.emit('doc:invalid', trusted);
+  x.emit('doc:submit', { isTrusted:true, target:form });
+  assert.deepEqual(x.win.ym.a.slice(2).map(args => args[2]), ['docs_form_start','docs_form_validation_error','docs_form_submit']);
+  assert.ok(!JSON.stringify(x.win.ym.a).includes('private'));
+  assert.ok(!JSON.stringify(x.win.dataLayer).includes('private'));
+});
+
+test('guards private input clicks and outbound URLs containing arbitrary data', () => {
+  const x = fixture(hud, {stored:'allow'});
+  const classes = new Set();
+  const field = { classList:{ add(...names) { names.forEach(name => classes.add(name)); } } };
+  x.emit('doc:focusin', {target:{closest: selector => selector.startsWith('input,') ? field : null}});
+  assert.deepEqual([...classes], ['ym-disable-clickmap','ym-disable-keys']);
+  for (const href of ['https://example.com/?token=secret', 'https://example.com/#h2=secret', 'mailto:test@example.com', 'https://example.com/path']) {
+    let blocked = false;
+    const link = { href, closest:() => null, classList:{ contains:() => false, add() { blocked = true; } } };
+    x.emit('doc:click', {isTrusted:true,target:{closest:selector => selector === 'a[href]' ? link : null}});
+    assert.equal(blocked, !href.endsWith('/path'));
+  }
+});
+
+test('reading milestones report fixed values once per reading page', () => {
+  let top = 100;
+  const x = fixture(origin + '/docs/guides/example/', {
+    stored:'allow',
+    article:{getBoundingClientRect: () => ({ top, height:2800 })},
+  });
+  for (const offset of [100, 0, -600, -1450, -1950, -2300]) {
+    top = offset;
+    x.emit('scroll');
+  }
+  assert.deepEqual(x.win.ym.a.slice(2).map(args => args[2]), [25,50,75,90].map(mark => 'docs_article_scroll_' + mark));
 });
