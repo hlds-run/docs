@@ -121,9 +121,16 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-modern-blockmaker-editors', 'Compare newer Blockmaker editors'],
       ['amxx-box-with-boxes-world-space-editor', 'Box With Boxes world editor'],
     ],
+    'Custom weapons and HUD': [
+      ['goldsrc-custom-weapon-evolution', 'Evolution of custom weapons'],
+      ['goldsrc-weaponlist-inventory-hud', 'WeaponList, inventory and HUD'],
+      ['amxx-snowball-weapon-identity', 'How Snowball reuses a knife'],
+    ],
     'Hedgehog Fog case studies': [
       ['hedgehog-fog-modding-kit-entity-lifecycle', 'Modding Kit entity lifecycle'],
       ['hedgehog-fog-zombie-panic-infection-events', 'Zombie Panic infection events'],
+      ['hedgehog-fog-zombie-panic-sprite-crosshair', 'Zombie Panic sprite crosshairs'],
+      ['hedgehog-fog-zombie-panic-objective-markers', 'Zombie Panic objective markers'],
     ],
     Lifecycles: [
       ['amxx-forward-lifecycle', 'Plugin & player lifecycle'],
