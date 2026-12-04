@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="362" viewBox="0 0 640 362" role="img" aria-labelledby="heading details">
+<title id="heading">Use the half-angle for the dot test</title>
+<desc id="details">A top-down slice through a 90 degree field-of-view cone shows both edges 45 degrees from center. A target about 27 degrees from forward passes; another beyond the 45 degree edge does not.</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8c6ff"/></marker><marker id="w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ffc593"/></marker><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8efd1"/></marker><marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#c4d2e7"/></marker></defs>
+<rect x="1" y="1" width="638" height="360" rx="18" fill="#111a28" stroke="#334765" stroke-width="2"/><g font-family="system-ui, sans-serif">
+<text x="28" y="41" text-anchor="start" fill="#eef3fc" font-size="27" font-weight="700">Use the half-angle for the dot test</text>
+<path d="M118 207 L240 85 A172 172 0 0 1 240 329Z" fill="#263d5b"/>
+<path d="M118 207 L240 85" fill="none" stroke="#a8c6ff" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M118 207 L240 329" fill="none" stroke="#a8c6ff" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M118 207 H330" fill="none" stroke="#a8c6ff" stroke-width="4" stroke-linecap="round" marker-end="url(#b)"/>
+<path d="M186.00 207.00 A68 68 0 0 0 166.08 158.92" fill="none" stroke="#c4d2e7" stroke-width="4" stroke-linecap="round"/>
+<path d="M186.00 207.00 A68 68 0 0 1 166.08 255.08" fill="none" stroke="#c4d2e7" stroke-width="4" stroke-linecap="round"/>
+<path d="M118 207 L271 130" fill="none" stroke="#a8efd1" stroke-width="3" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M118 207 L173 78" fill="none" stroke="#ffc593" stroke-width="3" stroke-linecap="round" marker-end="url(#w)"/>
+<circle cx="118" cy="207" r="5" fill="#eef3fc"/>
+<text x="281" y="131" text-anchor="start" fill="#a8efd1" font-size="22" font-weight="700">Inside</text>
+<text x="136" y="63" text-anchor="start" fill="#ffc593" font-size="22" font-weight="700">Outside</text>
+<text x="349" y="214" text-anchor="start" fill="#a8c6ff" font-size="24" font-weight="700">Forward</text>
+<text x="169" y="177" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">45°</text>
+<text x="169" y="251" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">45°</text>
+<text x="369" y="255" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Full width: 90°</text>
+<text x="369" y="287" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Threshold: cos 45°</text>
+<text x="29" y="341" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Slice through the 3D cone; both directions are unit length.</text></g>
+</svg>

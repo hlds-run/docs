@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="heading details">
+<title id="heading">Same turn, two units</title>
+<desc id="details">A circle with positive counterclockwise turns marks the same headings in degrees and radians. On the right, no turn and a full turn coincide. The left, top and bottom positions represent half, quarter and three-quarter turns.</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8c6ff"/></marker><marker id="w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ffc593"/></marker><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8efd1"/></marker><marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#c4d2e7"/></marker></defs>
+<rect x="1" y="1" width="638" height="358" rx="18" fill="#111a28" stroke="#334765" stroke-width="2"/><g font-family="system-ui, sans-serif">
+<text x="28" y="41" text-anchor="start" fill="#eef3fc" font-size="27" font-weight="700">Same turn, two units</text>
+<circle cx="319" cy="201" r="101" stroke="#334765" stroke-width="2" fill="none"/>
+<path d="M219 201H419 M319 100V302" fill="none" stroke="#c4d2e7" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M420.00 201.00 A101 101 0 0 0 319.00 100.00" fill="none" stroke="#a8efd1" stroke-width="4" stroke-linecap="round" marker-end="url(#m)"/>
+<circle cx="319" cy="201" r="4" fill="#c4d2e7"/>
+<circle cx="218" cy="201" r="5" fill="#a8c6ff"/>
+<circle cx="319" cy="302" r="5" fill="#a8c6ff"/>
+<circle cx="420" cy="201" r="5" fill="#a8c6ff"/>
+<circle cx="319" cy="100" r="5" fill="#a8efd1"/>
+<text x="318" y="78" text-anchor="middle" fill="#a8efd1" font-size="23" font-weight="700">90°  =  π/2</text>
+<text x="318" y="336" text-anchor="middle" fill="#a8c6ff" font-size="23" font-weight="700">270°  =  3π/2</text>
+<text x="197" y="208" text-anchor="end" fill="#a8c6ff" font-size="23" font-weight="700">180°  =  π</text>
+<text x="438" y="183" text-anchor="start" fill="#a8c6ff" font-size="23" font-weight="700">0°  =  0</text>
+<text x="438" y="221" text-anchor="start" fill="#a8c6ff" font-size="23" font-weight="700">360°  =  2π</text></g>
+</svg>

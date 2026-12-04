@@ -9,6 +9,8 @@ description: Test whether a standing or crouching player hull fits at a candidat
 
 In the [pinned ReHLDS engine][hull-sizes], the standard standing hull is 32 units wide and 72 units high; the crouching hull is 32 wide and 36 high. `HULL_HUMAN` and `HULL_HEAD` select those presets, not a kind of target or a head hitbox. The origin is at the center of the hull. To compare both shapes at the same floor height, put their centers 36 and 18 units above the same feet point, respectively. Using the same center would test different feet heights.
 
+![At the same floor height the 72-unit standing hull clips the low ceiling and the 36-unit crouched hull fits; centers are at +36 and +18](../../../assets/goldsrc-hull-clearance.svg)
+
 The [AlliedModders vacancy discussion][forum] shows the usual stationary trace. It also mixes in `TR_InOpen`. Treat open space, water, sky, a supporting floor, and mod-specific rules as separate placement policies. For this **collision-only** demo, inspect `TR_StartSolid`, `TR_AllSolid` and `TR_flFraction`. A clear hull does not tell you whether there is ground beneath it or whether teleporting there is appropriate.
 
 ## Compare standing and crouching clearance without teleporting

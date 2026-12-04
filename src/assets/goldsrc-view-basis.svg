@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="365" viewBox="0 0 640 365" role="img" aria-labelledby="heading details">
+<title id="heading">View vectors start at the eyes</title>
+<desc id="details">At pitch, yaw and roll zero, the eye is the player origin plus view offset. The forward axis points along positive X, the right axis along negative Y, and up along positive Z. The probe adds 64 times the forward vector to the eye position to obtain an endpoint.</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8c6ff"/></marker><marker id="w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ffc593"/></marker><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8efd1"/></marker><marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#c4d2e7"/></marker></defs>
+<rect x="1" y="1" width="638" height="363" rx="18" fill="#111a28" stroke="#334765" stroke-width="2"/><g font-family="system-ui, sans-serif">
+<text x="28" y="41" text-anchor="start" fill="#eef3fc" font-size="27" font-weight="700">View vectors start at the eyes</text>
+<rect x="28" y="64" width="584" height="241" rx="12" fill="#172437" stroke="#334765" stroke-width="2"/>
+<path d="M198 259 V190" fill="none" stroke="#c4d2e7" stroke-width="3" stroke-linecap="round" marker-end="url(#d)" stroke-dasharray="7 7"/>
+<circle cx="198" cy="267" r="5" fill="#c4d2e7"/>
+<text x="75" y="278" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Player origin</text>
+<path d="M198 185 H565" fill="none" stroke="#a8c6ff" stroke-width="4" stroke-linecap="round" marker-end="url(#b)"/>
+<path d="M198 185 V94" fill="none" stroke="#a8efd1" stroke-width="4" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M198 185 L310 263" fill="none" stroke="#ffc593" stroke-width="4" stroke-linecap="round" marker-end="url(#w)"/>
+<circle cx="198" cy="185" r="5" fill="#eef3fc"/>
+<text x="112" y="177" text-anchor="start" fill="#eef3fc" font-size="23" font-weight="700">Eye</text>
+<text x="269" y="167" text-anchor="start" fill="#a8c6ff" font-size="23" font-weight="400">Forward: +X</text>
+<text x="217" y="103" text-anchor="start" fill="#a8efd1" font-size="23" font-weight="400">Up: +Z</text>
+<text x="326" y="272" text-anchor="start" fill="#ffc593" font-size="23" font-weight="400">Right: −Y</text>
+<text x="454" y="220" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Point ahead</text>
+<text x="28" y="342" text-anchor="start" fill="#a8c6ff" font-size="23" font-weight="700">Point = eye + forward × 64</text></g>
+</svg>

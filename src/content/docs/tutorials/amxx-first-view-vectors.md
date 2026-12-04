@@ -9,6 +9,8 @@ A map coordinate says **where**. A view angle says **which way**. This read-only
 
 For pitch 0°, yaw 0°, roll 0°, GoldSrc’s basis is forward `(1, 0, 0)`, right `(0, -1, 0)`, up `(0, 0, 1)`. The sign on right is intentional. At yaw 90° the forward vector is approximately `(0, 1, 0)`. At positive pitch with yaw and roll zero, the forward Z component is **negative** in [GoldSrc’s angle-to-basis convention][basis].
 
+![A player’s eye and three view axes at zero angles: forward +X, right −Y, up +Z. The point 64 units ahead lies on forward](../../../assets/goldsrc-view-basis.svg)
+
 AMX Mod X’s [`angle_vector`](../../reference/amxx/vector/angle_vector/) returns the chosen axis. This example uses the [`xs_anglevectors`](../../reference/amxx/xs/xs_anglevectors/) stock to obtain all three in one call. It does not need the shared engine direction globals.
 
 ## 2. Build the read-only example

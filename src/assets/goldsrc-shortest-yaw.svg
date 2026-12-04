@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="390" viewBox="0 0 640 390" role="img" aria-labelledby="heading details">
+<title id="heading">Turn through zero, not around the map</title>
+<desc id="details">Top view with positive yaw counterclockwise in the world XY plane. From 350 degrees below positive X to 10 degrees above it, +20 degrees crosses zero. The same destination can also be reached by turning clockwise for −340 degrees.</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8c6ff"/></marker><marker id="w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ffc593"/></marker><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a8efd1"/></marker><marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#c4d2e7"/></marker></defs>
+<rect x="1" y="1" width="638" height="388" rx="18" fill="#111a28" stroke="#334765" stroke-width="2"/><g font-family="system-ui, sans-serif">
+<text x="28" y="41" text-anchor="start" fill="#eef3fc" font-size="27" font-weight="700">Turn through zero, not around the map</text>
+<circle cx="242" cy="207" r="110" stroke="#334765" stroke-width="2" fill="none"/>
+<path d="M242 207 H374" fill="none" stroke="#c4d2e7" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M242 207 V89" fill="none" stroke="#c4d2e7" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M242 207 L344.42 225.06" fill="none" stroke="#ffc593" stroke-width="4" stroke-linecap="round" marker-end="url(#w)"/>
+<path d="M242 207 L344.42 188.94" fill="none" stroke="#a8c6ff" stroke-width="4" stroke-linecap="round" marker-end="url(#b)"/>
+<path d="M384.80 232.18 A145 145 0 0 0 384.80 181.82" fill="none" stroke="#a8efd1" stroke-width="4" stroke-linecap="round" marker-end="url(#m)"/>
+<path d="M350.33 226.10 A110 110 0 1 1 350.33 187.90" fill="none" stroke="#c4d2e7" stroke-width="4" stroke-linecap="round" marker-end="url(#d)" stroke-dasharray="7 7"/>
+<circle cx="242" cy="207" r="5" fill="#eef3fc"/>
+<text x="210" y="119" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">+Y</text>
+<text x="257" y="184" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">0° / +X</text>
+<text x="397" y="162" text-anchor="start" fill="#a8c6ff" font-size="23" font-weight="400">Target 10°</text>
+<text x="397" y="273" text-anchor="start" fill="#ffc593" font-size="23" font-weight="400">Start 350°</text>
+<text x="419" y="215" text-anchor="start" fill="#a8efd1" font-size="30" font-weight="700">+20°</text>
+<text x="429" y="240" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">short turn</text>
+<text x="27" y="365" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Raw difference = −340°</text>
+<text x="353" y="365" text-anchor="start" fill="#c4d2e7" font-size="19" font-weight="400">Wrapped step = +20°</text></g>
+</svg>
