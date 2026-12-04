@@ -1,7 +1,10 @@
 import { hudMotionPosition, motionStep, normalizeMotionFadeIn } from './hud-motion.mjs';
 
 export const hudTrailLifetime = 1;
-const trailSampleCount = 8;
+// Preserve the original eight tenths of a second even when motion samples
+// arrive faster than 10 Hz. Cap how many SVG lines each layer renders.
+const trailDuration = .8;
+const maxTrailSegments = 24;
 const epsilon = 1e-8;
 
 export function isPreviewTrailLayer(layer) {
@@ -42,23 +45,33 @@ export function buildHudPreviewTrail(layer, markerFraction = { x: 0, y: 0 }) {
 /** Pure timeline state: pauses freeze the path and seeking never needs frame history. */
 export function hudPreviewTrail(plan, time) {
   if (!plan || time == null || time >= plan.fadeEnd - epsilon) return [];
-  let start = 0, end = plan.segments.length;
-  while (start < end) {
-    const mid = (start + end) >>> 1;
-    if (plan.segments[mid].time <= time + epsilon) start = mid + 1;
-    else end = mid;
-  }
-  const last = start - 1;
+  const last = upperBound(plan.segments, time) - 1;
   if (last < 0) return [];
-  const first = Math.max(0, last - trailSampleCount + 1);
+  // Age the geometry by the last actual move, not the current playhead.
+  // This keeps the visible path intact while it fades on a coordinate plateau.
+  const first = upperBound(plan.segments, plan.segments[last].time - trailDuration);
   // One sample interval makes movement steps continuous at full strength;
   // a coordinate plateau starts fading without waiting for the configured end.
   const fadeStart = Math.min(plan.segments[last].time + plan.refresh, plan.end);
   const fading = Math.max(0, time - fadeStart) / hudTrailLifetime;
   if (fading >= 1 - epsilon) return [];
   const opacity = 1 - fading * fading * (3 - 2 * fading);
-  return plan.segments.slice(first, last + 1).map((segment, index) => {
-    const taper = .22 + .78 * (index + 1) / (last - first + 1);
-    return { ...segment, opacity: .46 * taper * opacity };
+  const samples = last - first + 1;
+  const lines = Math.min(samples, maxTrailSegments);
+  return Array.from({ length: lines }, (_, index) => {
+    const head = first + Math.floor(index * samples / lines);
+    const tail = first + Math.floor((index + 1) * samples / lines) - 1;
+    const taper = .22 + .78 * (index + 1) / lines;
+    return { ...plan.segments[tail], from: plan.segments[head].from, opacity: .46 * taper * opacity };
   });
+}
+
+function upperBound(segments, time) {
+  let start = 0, end = segments.length;
+  while (start < end) {
+    const mid = (start + end) >>> 1;
+    if (segments[mid].time <= time + epsilon) start = mid + 1;
+    else end = mid;
+  }
+  return start;
 }
