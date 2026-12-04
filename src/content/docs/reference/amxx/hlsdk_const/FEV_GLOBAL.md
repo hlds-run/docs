@@ -11,7 +11,7 @@ sidebar:
     aria-label: "FEV_GLOBAL (Macro)"
     data-symbol-location: "hlsdk_const.inc:716"
     data-source-file: "plugins/include/hlsdk_const.inc"
-    data-symbol-summary: "Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC"
+    data-symbol-summary: "Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC sounds started by client event when client is not in PVS anymore ( hwguy in TFC e.g. )."
 head:
   - tag: meta
     attrs:
@@ -22,7 +22,7 @@ head:
 
 [API Reference](../../../) / [AMX Mod X](../../) / [hlsdk_const.inc](../) / FEV_GLOBAL
 
-Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC
+Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC sounds started by client event when client is not in PVS anymore ( hwguy in TFC e.g. ).
 
 ## Declaration
 

@@ -90,3 +90,7 @@ head:
 <tr id="svc_sendcvarvalue2" data-pagefind-title="SVC_SENDCVARVALUE2 · Macro"><td><code>SVC_SENDCVARVALUE2</code></td><td><code>58</code></td><td></td><td><a href="../../../../source/amxx/message_const/#L96">L96</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>SVC_BAD</code>: Look at the actual HLSDK for details

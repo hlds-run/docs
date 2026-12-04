@@ -33,3 +33,7 @@ head:
 <tr id="system_imperial" data-pagefind-title="SYSTEM_IMPERIAL · Macro"><td><code>SYSTEM_IMPERIAL</code></td><td><code>1</code></td><td>statute miles</td><td><a href="../../../../source/amxx/geoip/#L216">L216</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>SYSTEM_METRIC</code>: This native requires GeoIP City database, which can be retrieved from: http://dev.maxmind.com/geoip/geoip2/geolite2/ (MaxMind DB binary)

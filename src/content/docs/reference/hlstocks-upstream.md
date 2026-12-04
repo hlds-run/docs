@@ -20,6 +20,10 @@ See the [generated declaration catalog](../hlstocks/hlstocks/) for the full sele
 | Weapon entities | [`hl_get_user_weapon_ent`](https://github.com/rtxa/agmodx/blob/08bbd317fdea7ab52478e53d28c2f5b20e2cf1af/valve/addons/amxmodx/scripting/include/hlstocks.inc#L404), [`hl_remove_wbox`](https://github.com/rtxa/agmodx/blob/08bbd317fdea7ab52478e53d28c2f5b20e2cf1af/valve/addons/amxmodx/scripting/include/hlstocks.inc#L463) | Find the active weapon entity or schedule a dropped weapon box and its contents for removal. A player slot and a weapon entity are not interchangeable. |
 | Team and inventory limits | [`HL_MAX_TEAMS`](https://github.com/rtxa/agmodx/blob/08bbd317fdea7ab52478e53d28c2f5b20e2cf1af/valve/addons/amxmodx/scripting/include/hlstocks.inc#L59), [`HL_MAX_WEAPON_SLOTS`](https://github.com/rtxa/agmodx/blob/08bbd317fdea7ab52478e53d28c2f5b20e2cf1af/valve/addons/amxmodx/scripting/include/hlstocks.inc#L62) | Inspect the limits used by this include. The team limit accounts for the scoreboard; do not treat it as a universal server limit. |
 
+## Public team helpers and internal stocks
+
+The older reference listed `__count_teams`, `__explode_teamlist`, `__get_team_index`, `__get_team_index__`, and `__get_user_team` alongside the public stocks. They are implementation details of the pinned include, not public catalog entries. Use [`hl_get_user_team`](../hlstocks/hlstocks/hl_get_user_team/) and [`hl_set_user_team`](../hlstocks/hlstocks/hl_set_user_team/) for player team operations. In particular, `__get_user_team` skips the spectator check that the public getter performs, so the two are not interchangeable. The [pinned source][pinned] is available for maintaining older code.
+
 ## Check your target before using a stock
 
 - **AMX Mod X version:** the 2.4 header states AMX Mod X 1.9 or newer. It includes [Fakemeta](../amxx/fakemeta/) and [Ham Sandwich](../amxx/hamsandwich/). The older code discussed in the original thread used hard-coded offsets; 2.4 relies on named game-data entries for parts of its player-state access.

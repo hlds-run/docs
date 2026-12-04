@@ -202,6 +202,18 @@ function renderGroup(group, entries) {
   const rootDeclaration = entries.find(entry => entry.kind === 'enum');
   const members = entries.filter(entry => entry !== rootDeclaration);
   const byName = Object.groupBy(members, entry => entry.name);
+  const notesByHeading = Map.groupBy(
+    entries.flatMap(entry => (entry.notes ?? []).map(note => ({ entry, ...note }))),
+    note => note.tag === 'error' ? 'Errors' : note.tag === 'extra' ? 'Additional information' : 'Notes',
+  );
+  const groupNotes = [...notesByHeading].flatMap(([heading, notes]) => {
+    const lines = notes.flatMap(({ entry, text }) => {
+      const body = upstreamText(text);
+      if (!body) return [];
+      return [listItem(entry === rootDeclaration ? body : code(entry.name) + ': ' + body)];
+    });
+    return lines.length ? ['## ' + heading, '', ...new Set(lines), ''] : [];
+  });
   const rows = members.map(entry => {
     const { name, signature, location: member } = entry;
     const anchor = /^\w+$/.test(name) && byName[name].length === 1 ? name.toLowerCase() : 'l' + member.line;
@@ -226,6 +238,7 @@ function renderGroup(group, entries) {
     '## Declaration', '',
     ...(members.length ? table(['Member', 'Declaration', 'Description', 'Source'], rows, ' class="api-table"') : []),
     ...(!members.length && rootDeclaration ? [...declarationFence(rootDeclaration.signature, language), ''] : []),
+    ...groupNotes,
     ...(group.examples ? ['', '## Examples', '', ...declarationFence(group.examples, language), ''] : []),
   ]);
   const section = entries.every(entry => entry.section === first.section) ? first.section : undefined;
@@ -325,7 +338,18 @@ for (const manifest of releases) {
     const viewer = manifest.sourcePublication === 'upstream-only' ? '' : ' · [View source](../../../source/' + sdk + '/' + slug + '/)';
     page.push('[' + title + '](../)' + viewer + ' · [Upstream source](' + upstreamSource(manifest, module) + ')', '');
     if (manifest.unexpandedVersionInclude === module) {
-      page.push('This is the version include checked into the pinned source tree. Its values are displayed as written upstream.', '');
+      page.push('The declarations below come from the fallback include checked into the pinned source tree. The AMX Mod X build generates a different version header and copies it into the distribution.', '');
+      if (sdk === 'amxx' && version === '1.10.0.5490') {
+        const packageUrl = 'https://www.amxmodx.org/amxxdrop/1.10/amxmodx-1.10.0-git5490-base-linux.tar.gz';
+        const upstream = manifest.repository + '/blob/' + manifest.revision + '/support/';
+        page.push('## Version macros in the distributed package', '',
+          'In the [official Linux base package](' + packageUrl + '), open `addons/amxmodx/scripting/include/amxmodx_version.inc` to see the values used by that compiler setup. The [header generator](' + upstream + 'generate_headers.py#L83-L103) writes these macros; the [packaging step](' + upstream + 'PackageScript#L164-L168) ships the generated file.', '',
+          '- `AMXX_VERSION_TAG` is the build tag suffix, not the version number. It is an empty string in build 5490.',
+          '- `AMXX_VERSION_CSET` is the short source revision (`edfa842d`). `AMXX_VERSION_LOCAL_REV_NUM` is the numeric build revision (`5490`); `AMXX_VERSION_LOCAL_REV` is its string form.',
+          '- `AMXX_VERSION_MAJOR`, `AMXX_VERSION_MINOR`, and `AMXX_VERSION_RELEASE` are the strings `1`, `10`, and `0`; `AMXX_VERSION_MAJOR_NUM` and `AMXX_VERSION_MINOR_NUM` are integers.',
+          '- The packaged header defines `AMXX_VERSION_NUM` as `200`, unlike the fallback header below. For checks against this distribution, use the generated major/minor macros or compare the revision only when you already know the version line. Inspect the header you actually compile against.',
+          '- The packaged `AMXX_VERSION_STR` is `"1.10.0.5490"`. It describes the build that supplied the include; it does not detect the AMX Mod X instance that later loads the plugin. Use [`get_amxx_verstring`](../amxmodx/get_amxx_verstring/) for that runtime value.', '');
+      }
     }
     for (const [kind, { heading }] of Object.entries(symbolKinds)) {
       const group = catalog.filter(entry => entry.kind === kind);

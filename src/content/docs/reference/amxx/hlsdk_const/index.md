@@ -93,7 +93,7 @@ sidebar:
 <tr><td><a href="./macros-entity-use-states-buttons-triggers-platforms-L805/">Entity use states (buttons/triggers/platforms)</a></td><td>Entity use states (buttons/triggers/platforms)</td></tr>
 <tr><td><a href="./FCAP_FORCE_TRANSITION/"><code>FCAP_FORCE_TRANSITION</code></a></td><td>ALWAYS goes across transitions</td></tr>
 <tr><td><a href="./macros-fev-macros-L718/">FEV macros</a></td><td>4 members</td></tr>
-<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC</td></tr>
+<tr><td><a href="./FEV_GLOBAL/"><code>FEV_GLOBAL</code></a></td><td>Don't restrict to PAS/PVS, send this event to _everybody_ on the server ( useful for stopping CHAN_STATIC sounds started by client event when client is not in PVS anymore ( hwguy in TFC e.g. ).</td></tr>
 <tr><td><a href="./FTRACE_SIMPLEBOX/"><code>FTRACE_SIMPLEBOX</code></a></td><td>Traceline with a simple box</td></tr>
 <tr><td><a href="./macros-gib-values-used-on-client-kill-based-on-instant-damage-value-L215/">Gib values used on client kill based on instant damage values</a></td><td>Gib values used on client kill based on instant damage values</td></tr>
 <tr><td><a href="./macros-hlw-macros-L680/">HLW macros</a></td><td>18 members</td></tr>

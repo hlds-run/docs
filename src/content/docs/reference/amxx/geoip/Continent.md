@@ -42,3 +42,9 @@ Look up the continent code for a given IP address.
 <tr id="continent_south_america" data-pagefind-title="CONTINENT_SOUTH_AMERICA · Constant"><td><code>CONTINENT_SOUTH_AMERICA</code></td><td>—</td><td></td><td><a href="../../../../source/amxx/geoip/#L243">L243</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- This native requires GeoIP City database, which can be retrieved from: http://dev.maxmind.com/geoip/geoip2/geolite2/ (MaxMind DB binary)
+- The code can be retrieved as integer (See CONTINENT_* constants.) or string (2 characters).
+- Possible continent codes are AF, AN, AS, EU, NA, OC, SA for Africa(1), Antarctica(2), Asia(3), Europe(4), North America(5), Oceania(6), South America(7).

@@ -30,6 +30,6 @@ head:
 <thead><tr><th scope="col">Member</th><th scope="col">Declaration</th><th scope="col">Description</th><th scope="col">Source</th></tr></thead>
 <tbody>
 <tr id="max_equip" data-pagefind-title="MAX_EQUIP · Macro"><td><code>MAX_EQUIP</code></td><td><code>32</code></td><td></td><td><a href="../../../../source/reapi/cssdk_const/#L488">L488</a></td></tr>
-<tr id="sf_playerequip_useonly" data-pagefind-title="SF_PLAYEREQUIP_USEONLY · Macro"><td><code>SF_PLAYEREQUIP_USEONLY</code></td><td><code>0x0001</code></td><td>If set, the game_player_equip entity will not equip respawning players,</td><td><a href="../../../../source/reapi/cssdk_const/#L489">L489</a></td></tr>
+<tr id="sf_playerequip_useonly" data-pagefind-title="SF_PLAYEREQUIP_USEONLY · Macro"><td><code>SF_PLAYEREQUIP_USEONLY</code></td><td><code>0x0001</code></td><td>If set, the game_player_equip entity will not equip respawning players, but only react to direct triggering, equipping its activator. This makes its master obsolete.</td><td><a href="../../../../source/reapi/cssdk_const/#L489">L489</a></td></tr>
 </tbody>
 </table>

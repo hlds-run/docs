@@ -35,3 +35,7 @@ head:
 <tr id="sf_render_maskcolor" data-pagefind-title="SF_RENDER_MASKCOLOR · Macro"><td><code>SF_RENDER_MASKCOLOR</code></td><td><code>(1&lt;&lt;3)</code></td><td></td><td><a href="../../../../source/reapi/cssdk_const/#L578">L578</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>SF_RENDER_MASKFX</code>: These are flags to indicate masking off various render parameters that are usually copied to the targets

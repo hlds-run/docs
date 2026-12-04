@@ -11,7 +11,7 @@ sidebar:
     aria-label: "SF_MOMENTARY_DOOR (Macro)"
     data-symbol-location: "cssdk_const.inc:339"
     data-source-file: "reapi/extra/amxmodx/scripting/include/cssdk_const.inc"
-    data-symbol-summary: "Make this button behave like a door (HACKHACK)"
+    data-symbol-summary: "Make this button behave like a door (HACKHACK) This will disable use and make the button solid rotating buttons were made SOLID_NOT by default since their were some collision problems with them..."
 head:
   - tag: meta
     attrs:
@@ -22,7 +22,7 @@ head:
 
 [API Reference](../../../) / [ReAPI](../../) / [cssdk_const.inc](../) / SF_MOMENTARY_DOOR
 
-Make this button behave like a door (HACKHACK)
+Make this button behave like a door (HACKHACK) This will disable use and make the button solid rotating buttons were made SOLID_NOT by default since their were some collision problems with them...
 
 ## Declaration
 

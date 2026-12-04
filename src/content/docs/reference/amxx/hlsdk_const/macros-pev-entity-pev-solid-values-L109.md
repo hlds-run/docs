@@ -36,3 +36,7 @@ head:
 <tr id="solid_bsp" data-pagefind-title="SOLID_BSP · Macro"><td><code>SOLID_BSP</code></td><td><code>4</code></td><td>BSP clip, touch on edge, block</td><td><a href="../../../../source/amxx/hlsdk_const/#L113">L113</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- <code>SOLID_NOT</code>: Some movetypes will cause collisions independent of SOLID_NOT and SOLID_TRIGGER when the entity moves. SOLID only effects OTHER entities colliding with this one when they move - UGH!

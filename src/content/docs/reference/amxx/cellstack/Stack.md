@@ -35,3 +35,7 @@ Stack tag declaration
 <tr id="invalid_stack" data-pagefind-title="Invalid_Stack · Constant"><td><code>Invalid_Stack</code></td><td><code>0</code></td><td></td><td><a href="../../../../source/amxx/cellstack/#L24">L24</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- Plugins are responsible for freeing all Stack handles they acquire. Failing to free handles will result in the plugin and AMXX leaking memory.

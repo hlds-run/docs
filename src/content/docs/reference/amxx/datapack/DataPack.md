@@ -35,3 +35,8 @@ Datapack tag declaration
 <tr id="invalid_datapack" data-pagefind-title="Invalid_DataPack · Constant"><td><code>Invalid_DataPack</code></td><td><code>0</code></td><td></td><td><a href="../../../../source/amxx/datapack/#L29">L29</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- Datapacks provide a way to store and move around arbitrary amounts (and types) of data in AMX Mox X. Data is packed into a single cell value - the DataPack handle. This handle can be passed around more easily, can be returned by functions and can simulate advanced concepts like string consummation.
+- Plugins are responsible for freeing all datapack handles they acquire. Failing to free handles will result in the plugin and AMXX leaking memory.

@@ -516,3 +516,11 @@ List of virtual functions made available through the hamsandwich module.
 <tr id="ham_last_entry_dont_use_me_lol" data-pagefind-title="HAM_LAST_ENTRY_DONT_USE_ME_LOL · Constant"><td><code>HAM_LAST_ENTRY_DONT_USE_ME_LOL</code></td><td>—</td><td>DONT USE ME LOL</td><td><a href="../../../../source/amxx/ham_const/#L4312">L4312</a></td></tr>
 </tbody>
 </table>
+
+## Notes
+
+- Not all functions will do as you expect on all mods. If a function does not do what you would believe it should DO NOT file a bug report, you will be ignored.
+- Passing invalid parameters has potential to crash the server, so be careful, and test carefully and adequately!
+- All functions take (and pass) a "this" index as the first param. This is the entity from which the function is being executed on.
+- All functions and forwards (eg: {Register,Execute}Ham[B]) require the mod to have the pev and base keys in addition to the function keys for the corresponding mod/operating system in gamedata
+- Some functions that return booleans may need to be logically ANDed to get the desired results because the mod will return the full integer value. E.g.: (ExecuteHam(Ham_TS_IsObjective, this) &amp; 0x0000FFFF) != 0
