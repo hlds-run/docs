@@ -27,6 +27,15 @@ The [pinned StrafeHack Blocker 0.8 source][strafe] also credits Mistrick. It rea
 
 Context is part of the measurement. Different movement styles, spawn transitions, map-driven boosts, and other plugins can change the relationship between input and velocity. Those are cases to test, not claims that this particular revision mishandles all of them. The case study is useful precisely because it separates an observed pattern, the interpretation of that pattern, and a policy decision.
 
+~~~mermaid
+flowchart LR
+  accTitle: A server signal is not a moderation verdict
+  A["Server-observed input"] --> B{"Usable and tied to the right session?"}
+  B -->|"No"| C["Record unknown"]
+  B -->|"Yes"| D["Compare with benign controls and game state"]
+  D --> E["Review interpretation separately from enforcement"]
+~~~
+
 ## Validate a signal without punishing players
 
 On a private server with consenting testers, keep enforcement off. Use a short-lived diagnostic that records only the category of observation, whether it was usable, and the relevant game state. Do not retain raw console text or full client settings.

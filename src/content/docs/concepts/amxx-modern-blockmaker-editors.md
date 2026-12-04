@@ -15,6 +15,15 @@ Two AMX Mod X block editors can look familiar in game and still differ where it 
 
 FLWL's “grid size” controls how far a nudge moves a selection. It doesn't mean that every point picked by aiming is automatically placed on a global grid. That's a different tool from a snap gap, which is the spacing left between adjacent faces. Having both controls helps when you need either exact manual spacing or a block aligned to an existing course.
 
+~~~mermaid
+flowchart TD
+  accTitle: Rotating only the model leaves collision in the old orientation
+  A["Rotate a narrow pole"] --> B["Model-only change"]
+  B --> C["Visual pose changes; collision remains on old axis"]
+  A --> D["Model plus bounds change"]
+  D --> E["The long collision dimension follows the new axis"]
+~~~
+
 ## Why the implementation matters
 
 **A pole needs its collision to turn with the model.** Bollnas [cycles the pole through three axes][bcm-rotate] and moves the long dimension in its collision bounds to the corresponding axis. Rotating only the model can make a narrow pole look right while players still collide with its old shape. That's a gameplay fix, not simply a new model.
