@@ -104,10 +104,6 @@ The last `true` in the getters enables dot-path lookup. The check rejects a stri
 
 ## Verify the failure case as well as a valid replacement
 
-![AMX Mod X compiler 1.10.0.5490 successfully builds json_snapshot_reload.sma.](../../../assets/json-snapshot-reload-compile.webp)
-
-*Actual compiler output displayed in a log viewer. This verifies compilation, not a run in GoldSrc.*
-
 On a private server, run `json_snapshot_demo` in the server console. The expected lines are `[snapshot] Rejected replacement` and `[snapshot] Active minPlayers = 3`. Then change the rejected fixture to a valid integer such as `8`; the rejection should disappear and the reported limit should become `8`. Also try malformed JSON and a missing `profile`. Neither should replace the last valid snapshot.
 
 Don't cache borrowed views alongside `g_Profile`. Resolve a child when you need it and release the wrapper after reading it. If a timer needs the old profile even after a successful reload, pass the values it needs or give it its own deep copy and a defined cleanup path.

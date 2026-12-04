@@ -91,8 +91,6 @@ public command_trace_goldsrc_calls()
 }
 ~~~
 
-![AMX Mod X 1.10.0.5490 compiles trace_goldsrc_calls.sma without warnings or errors.](../../../assets/goldsrc-trace-fakemeta-ham-compiler.webp)
-
 *Output from compiling the exact probe above. It verifies the Pawn build, not the behavior of a running server.*
 
 After [compiling and loading the probe](../../tutorials/amxx-first-plugin/), run `trace_goldsrc_calls` from the server console. The raw and stock counts should match, and the description should appear as text alongside `rc=1`. Run again with one ordinary player fully in the game and confirm that the Ham line appears with a nonzero result. With no connected players, there should be no Ham line. The code only inspects the first connected slot. These are test-server checks; successful compilation alone cannot verify the server's binary interfaces.

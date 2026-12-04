@@ -47,8 +47,6 @@ stock Float:ShortestYaw(Float:current, Float:target)
 }
 ```
 
-![AMX Mod X 1.10.0.5490 compiler output for yaw_turn_probe.sma](../../../assets/goldsrc-yaw-turn-compiler.webp)
-
 | Input | Expected |
 | --- | ---: |
 | From 350° to 10° | +20° |
@@ -56,7 +54,7 @@ stock Float:ShortestYaw(Float:current, Float:target)
 | From 10° to 190° | −180°, the deliberate tie choice |
 | Direction `(3, 4, 0)` | About 53.1° |
 
-`WrapYaw` uses floor, so a negative angle wraps without a separate special case and normal game angles can span multiple turns. For a smooth yaw change, clamp the signed difference to your maximum degrees per update, add that step to the current yaw, then wrap if the caller needs a canonical angle. To interpolate, use `start + fraction * ShortestYaw(start, goal)`, not a direct average of the two absolute angles. The screenshot records compilation; the table gives expected output.
+`WrapYaw` uses floor, so a negative angle wraps without a separate special case and normal game angles can span multiple turns. For a smooth yaw change, clamp the signed difference to your maximum degrees per update, add that step to the current yaw, then wrap if the caller needs a canonical angle. To interpolate, use `start + fraction * ShortestYaw(start, goal)`, not a direct average of the two absolute angles.
 
 A [community Paintball discussion][paintball] is a useful contrast: its code adds 180° to a surface-derived yaw and then subtracts 360° if necessary. Those operations are not interchangeable: the first reverses the horizontal facing, the second leaves it unchanged. The example alone is not evidence that every model, decal or surface normal needs the same correction.
 

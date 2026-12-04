@@ -63,13 +63,11 @@ stock bool:IsInsideViewCone(const Float:eye[3], const Float:target[3],
 }
 ```
 
-![AMX Mod X 1.10.0.5490 compiler output for view_cone_probe.sma](../../../assets/goldsrc-view-cone-compiler.webp)
-
 Expected: the marker is `(164, 68, 32)` and the target passes. An eye and target at the same position return false by policy. This is a geometric cone, not exact screen projection or proof of visibility. A wall still requires a trace. If you only need a horizontal cone, drop Z and normalize again; a target directly above then has no horizontal direction.
 
 An older [Fakemeta view-cone stock posted on AlliedModders][cone-thread] shows a common trap: it flattens the target and the forward vector, but normalizes only the target. For a pitched orientation the flattened forward can be shorter than one, so the dot threshold no longer describes the intended horizontal cone. Build a yaw-only forward vector, or normalize **both** projected directions before comparing.
 
-If you actually need to display the angle, use `floatacos(floatclamp(dot, -1.0, 1.0), degrees)` after normalizing both inputs. Clamping absorbs small roundoff, not incorrect inputs. In pinned AMXX, [`xs_vec_angle` applies acos directly to the dot][xs-angle], so normalize its inputs first. In a frequently called filter, compute the cosine threshold when configuration changes, and reject invalid or out-of-range candidates before any trace. The screenshot records compilation, not a game test.
+If you actually need to display the angle, use `floatacos(floatclamp(dot, -1.0, 1.0), degrees)` after normalizing both inputs. Clamping absorbs small roundoff, not incorrect inputs. In pinned AMXX, [`xs_vec_angle` applies acos directly to the dot][xs-angle], so normalize its inputs first. In a frequently called filter, compute the cosine threshold when configuration changes, and reject invalid or out-of-range candidates before any trace.
 
 See [how the engine builds its basis](../goldsrc-choose-vector-angle-apis/) and [trace from the crosshair](../amxx-find-entity-under-crosshair/) for the next step.
 

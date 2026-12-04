@@ -51,9 +51,7 @@ public CmdProbe(id)
 }
 ```
 
-![AMX Mod X 1.10.0.5490 compiler output for named_pdata_probe.sma](../../../assets/amxx-named-pdata-probe.webp)
-
-The two balance reads should agree. Run the command again after a purchase and after switching to another item. The active-item result is an **entity index**, not a `CSW_*` weapon type, and its test value is not a fixed number. A missing item is `-1`; a missing gamedata entry or a type mismatch is a native error. The screenshot records compilation, not a server run.
+The two balance reads should agree. Run the command again after a purchase and after switching to another item. The active-item result is an **entity index**, not a `CSW_*` weapon type, and its test value is not a fixed number. A missing item is `-1`; a missing gamedata entry or a type mismatch is a native error.
 
 ## 3. Remove the offset, not the behavior
 

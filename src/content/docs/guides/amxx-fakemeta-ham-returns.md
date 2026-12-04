@@ -105,9 +105,7 @@ Look at the three results separately:
 - **Description:** `copied=1` is the status of the Pawn wrapper; the actual text is in `game`. The string content depends on the loaded Game DLL.
 - **Ham:** In a stock setup, the original and the call result should agree. A live player normally returns `1`. If another plugin changes or blocks the original, you may see different output. [`IsHamValid`][ham-valid] checks whether the method is configured for the current mod; this example does not substitute other mods' selectors.
 
-The sample compiled with AMX Mod X **1.10.0.5490**, with no warnings. The screenshot shows the compiler output, not a game-server test.
-
-![AMX Mod X 1.10.0.5490 compiler output for return_probe.sma, ending in Done without warnings.](../../../assets/amxx-fakemeta-ham-return-probe.webp)
+The sample compiled with AMX Mod X **1.10.0.5490**, with no warnings.
 
 ## Observe a hook without overriding it
 

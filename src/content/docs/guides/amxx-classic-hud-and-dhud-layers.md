@@ -48,10 +48,6 @@ public ReplaceStatus(id)
 }
 ~~~
 
-![AMX Mod X compiler 1.10.0.5490 reports Done for hud_layers.sma and writes hud_layers.amxx.](../../../assets/hud-layers-amxxpc.webp)
-
-*The compilation output is real. It verifies the plugin builds; it is not an in-game screenshot.*
-
 The `set_*` native sets drawing parameters; the corresponding `show_*` call sends to the client. The parameters persist until another plugin or callback changes them, so set them immediately before each send. Here `-1.0` is centered X. It is not the same as the integer channel argument `-1`, which selects a classic HUD channel automatically.
 
 ## Verify the layers on a client
