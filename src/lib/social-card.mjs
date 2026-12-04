@@ -50,8 +50,8 @@ function grid() {
   return [...vertical, ...horizontal];
 }
 
-/** @param {{ title: string, description: string, kind?: string, section: string }} card */
-export function getSocialCard({ title, description, kind, section }) {
+/** @param {{ title: string, description: string, kind?: string, section: string, readingTime?: string }} card */
+export function getSocialCard({ title, description, kind, section, readingTime }) {
   const home = title === 'HLDS.run Docs';
   const compact = title.length > 64;
   /** @type {import('@takumi-rs/core').ContainerNode} */
@@ -128,9 +128,9 @@ export function getSocialCard({ title, description, kind, section }) {
         style: { position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 },
         children: [
           { type: 'text', text: 'GOLDSRC  /  OPEN DOCUMENTATION', style: { fontSize: 21, fontWeight: 750, color: palette.accent } },
-          ...(kind ? [{
+          ...((kind || readingTime) ? [{
             type: /** @type {const} */ ('text'),
-            text: section,
+            text: kind ? section : readingTime ?? '',
             style: { fontSize: 21, fontWeight: 650, color: palette.label, lineClamp: 1, maxWidth: 530 },
           }] : []),
         ],
@@ -139,6 +139,6 @@ export function getSocialCard({ title, description, kind, section }) {
   };
   const options = { width: 1200, height: 630 };
   const name = createHash('sha256').update(JSON.stringify([tree, options])).digest('hex') + '.png';
-  const alt = [title, kind, section].filter(Boolean).join(' · ');
+  const alt = [title, kind, section, readingTime].filter(Boolean).join(' · ');
   return { tree, options, name, alt };
 }

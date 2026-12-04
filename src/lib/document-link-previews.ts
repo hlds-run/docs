@@ -1,4 +1,3 @@
-import { minutes } from 'starlight-reading-time/client';
 import { symbolKinds } from '../../scripts/symbol-kinds.mjs';
 
 type SymbolKind = keyof typeof symbolKinds;
@@ -47,19 +46,6 @@ function linkedPage(url: URL) {
   pages.set(key, page);
   if (pages.size > 12) pages.delete(pages.keys().next().value!);
   return page;
-}
-
-function estimateReadingMinutes(root: ParentNode, path: string[]) {
-  // Match the article indicator; do not estimate reading for lists or API entries.
-  const [section, article] = path;
-  if (!article || !['tutorials', 'guides', 'concepts'].includes(section)) return;
-
-  const content = root.querySelector('.sl-markdown-content');
-  if (!content || root.querySelector('[data-has-hero]')) return;
-  const prose = content.cloneNode(true) as Element;
-  prose.querySelectorAll('[data-onetag-ui], .expressive-code, pre, script, style').forEach(node => node.remove());
-  if (!prose.textContent?.trim()) return;
-  return minutes(prose.textContent, { minMinutes: 1, wordsPerMinute: 220, charsPerMinute: 400 }) as number;
 }
 
 function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPreview {
@@ -115,11 +101,8 @@ function readPreview(root: ParentNode, url: URL, fallback: LinkPreview): LinkPre
   const lines = code?.querySelectorAll('.ec-line .code');
   const declaration = lines?.length ? [...lines].map(line => line.textContent?.replace(/\n$/, '') ?? '').join('\n').trimEnd() : text(code);
   const blockLanguage = code?.closest('pre')?.getAttribute('data-language');
-  const readingMinutes = estimateReadingMinutes(root, path);
-  const readingTime = sectionName === 'blog' && path[1] && !['tags', 'authors'].includes(path[1])
-    ? text(root.querySelector('main .sl-markdown-content > .sl-blog-metadata .sl-blog-metadata-reading-time'))
-      .replace(/^[-–—]\s*/, '') || undefined
-    : readingMinutes === undefined ? undefined : `${readingMinutes} min read`;
+  const readingTime = sectionName === 'reference' ? undefined
+    : root.querySelector('meta[property="hlds:reading-time"]')?.getAttribute('content') || undefined;
   return {
     title: text(heading) || title,
     detail: heading && text(heading) !== title ? title : section,
