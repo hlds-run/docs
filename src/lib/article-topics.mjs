@@ -20,6 +20,8 @@ export const articleTopics = {
   'concepts/amxx-map-manager-graphical-vote': ['Pawn', 'Engine hooks', 'Plugin architecture'],
   'concepts/amxx-client-signals-and-moderation': ['Pawn', 'Engine hooks', 'Server administration'],
   'concepts/amxx-box-with-boxes-world-space-editor': ['GoldSrc', 'Entities', 'Vectors and angles'],
+  'concepts/next21-kart-racing-physics': ['Pawn', 'Plugin architecture', 'Vectors and angles'],
+  'concepts/next21-kart-racing-sprite-ui': ['Pawn', 'Plugin architecture', 'Entities'],
   'concepts/next21-kart-racing-checkpoint-state': ['Pawn', 'Plugin architecture', 'Lifecycle'],
   'concepts/next21-lifebar-per-viewer-sprites': ['Pawn', 'Engine hooks', 'Entities'],
   'concepts/amxx-mapbalance-round-layouts': ['Pawn', 'Plugin architecture', 'Lifecycle'],
@@ -237,6 +239,8 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'concepts/next21-kart-racing-physics',
+    'concepts/next21-kart-racing-sprite-ui',
     'concepts/goldsrc-weaponlist-inventory-hud',
     'concepts/amxx-snowball-weapon-identity',
     'concepts/hedgehog-fog-zombie-panic-sprite-crosshair',

@@ -7,6 +7,8 @@ A kart can cross a finish trigger without having driven the course. It can also 
 
 This case study follows [Kart Racing][project] at commit `5ee1fb0`. The plugin is credited to **Quake’R** [in its source][credit] and is published by the [Next21Team community][team]. It is one example of their GoldSrc work; the [official project README][readme] links a demonstration. The trace below is from the pinned code, not a local game run.
 
+Also in this series: [how the kart drives](../next21-kart-racing-physics/) and [how its camera and race panel stay aligned](../next21-kart-racing-sprite-ui/).
+
 ## A checkpoint is a trigger, not a spawn point
 
 During map setup, [the loader][load] scans `trigger_multiple` entities and looks for targetnames with the `checkpoint` prefix. It parses the numeric suffix, marks the entity as a checkpoint and computes a reference point from the midpoint of the trigger’s bounds. It also looks up separately named markers for that number: `resetN` for the recovery pose and `ufoN` for a different game mechanic. A trigger flags where progress can occur; it doesn’t have to be a safe location or orientation for a car to resume.
