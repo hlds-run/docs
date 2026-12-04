@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-labelledby="heading details">
+  <title id="heading">Place a marker at a world-surface hit</title>
+  <desc id="details">The view ray from the player's eye stops at a wall. Move the marker from the impact back out of the wall along its perpendicular surface normal. The requested endpoint is beyond the wall and is not the hit.</desc>
+  <defs>
+    <pattern id="wall" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M-4 4 4-4M0 16 16 0M12 20 20 12" stroke="#455672" stroke-width="2"/></pattern>
+    <marker id="ray-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8z" fill="#9dbaff"/></marker>
+    <marker id="normal-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 8 4 0 8z" fill="#f3a56d"/></marker>
+  </defs>
+  <rect x="1" y="1" width="838" height="358" rx="18" fill="#111a28" stroke="#3a4b67" stroke-width="2"/>
+  <rect x="555" y="67" width="244" height="239" fill="url(#wall)" opacity=".6"/>
+  <path d="M555 65v243" stroke="#d3dcee" stroke-width="3"/>
+  <g font-family="system-ui,sans-serif" fill="#eef2fa">
+    <text x="38" y="40" font-weight="700" font-size="25">From the crosshair to a placement point</text>
+    <text x="580" y="96" font-size="19">Solid world</text>
+    <text x="47" y="275" font-size="19">Player’s eye</text>
+    <path d="m104 239 437-61" fill="none" stroke="#9dbaff" stroke-width="4" marker-end="url(#ray-arrow)"/>
+    <path d="m555 176 174-24" fill="none" stroke="#91a2bb" stroke-width="2" stroke-dasharray="7 7"/>
+    <text x="644" y="194" font-size="17" fill="#c6d1e4">Requested end</text>
+    <text x="210" y="213" font-size="17" fill="#b9ceff">View ray</text>
+    <circle cx="103" cy="239" r="6" fill="#e1eaff"/>
+    <circle cx="729" cy="152" r="4" fill="#a2afc5"/>
+    <circle cx="555" cy="176" r="7" fill="#e1eaff"/>
+    <text x="563" y="151" font-size="17">Impact</text>
+    <path d="M552 176h-89" fill="none" stroke="#f3a56d" stroke-width="3" marker-end="url(#normal-arrow)"/>
+    <circle cx="483" cy="176" r="7" fill="#9de6c3" stroke="#111a28" stroke-width="2"/>
+    <path d="M483 166v-29h-46" fill="none" stroke="#9de6c3" stroke-width="2"/>
+    <text x="370" y="129" font-size="19" fill="#9de6c3">Marker</text>
+    <text x="328" y="257" font-size="17" fill="#ffd0ad">Surface normal points out</text>
+    <text x="38" y="332" font-size="18" fill="#c6d1e4">marker = impact + normal × gap; clearance shown exaggerated</text>
+  </g>
+</svg>
