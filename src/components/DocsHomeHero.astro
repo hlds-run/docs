@@ -730,6 +730,10 @@ const stack = [
   .case-controls button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: var(--panel); color: var(--link); border: 1px solid var(--line); border-radius: var(--hlds-control-radius); cursor: pointer; }
   .case-controls button[aria-disabled="true"] { color: var(--muted); opacity: .55; cursor: default; }
   .case-controls button:not([aria-disabled="true"]):hover { border-color: var(--link); }
+  @media (hover: none) and (pointer: coarse) {
+    .case-controls button { display: none; }
+    .case-count { min-width: 0; text-align: start; }
+  }
   .case-back svg { transform: rotate(180deg); }
   .case-track { --case-gap: .7rem; --case-width: calc((100% - var(--case-gap) * 2) / 3); display: flex; gap: var(--case-gap); margin: .55rem 0 0; padding: .2rem 0 .45rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .case-track:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
