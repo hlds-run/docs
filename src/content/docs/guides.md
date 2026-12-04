@@ -36,6 +36,7 @@ For entity **fields** rather than function calls, [replace hardcoded pdata offse
 
 - [Turn toward a point by the shortest yaw](./amxx-shortest-yaw-turn/), including the wrap across 360°.
 - [Select or place an object at the crosshair](./amxx-pick-or-place-at-crosshair/), including misses, walls and surface clearance.
+- [Check whether a player-sized hull fits](./amxx-check-hull-clearance/) before choosing a placement point.
 - [Use local offsets and test view cones](./amxx-local-offsets-and-view-cones/) with a dot product.
 - [Choose VecToAngles, AngleVectors, or MakeVectors](./goldsrc-choose-vector-angle-apis/) without confusing pitch or shared engine state.
 
