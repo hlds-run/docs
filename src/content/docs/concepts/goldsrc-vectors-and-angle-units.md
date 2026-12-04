@@ -34,6 +34,8 @@ A radian is the angle whose arc length equals the radius. Since a circle’s cir
 | Half | 180° | π |
 | Full | 360° | 2π |
 
+![Turn wheel with equivalent degree and radian labels for zero, quarter, half, three-quarter and full turns](../../../assets/goldsrc-degree-radian-wheel.svg)
+
 GoldSrc’s [`AngleVectors` implementation][basis] takes degrees and converts to radians before calling sine and cosine. Pawn’s [`floatcos`](../../reference/amxx/float/floatcos/) and `floatsin` default to radians. If the value came from an engine angle, select `degrees` explicitly. `floatcos(90.0, degrees)` is approximately 0; `floatcos(90.0)` means 90 **radians**, a different direction. In inverse functions, such as [`floatacos`](../../reference/amxx/float/floatacos/), the unit flag controls the **result**. Its input is a cosine, not an angle.
 
 The AMXX float API also names `grades` (gradians): a full turn is 400 gon, a right angle is 100 gon. That mode is available in the math natives, not the unit of GoldSrc entity angles.
