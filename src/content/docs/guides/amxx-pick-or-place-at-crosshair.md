@@ -120,7 +120,7 @@ stock bool:TraceAim(id, &hit, Float:impact[3], Float:normal[3])
 }
 ```
 
-![AMX Mod X 1.10.0.5490 compiler output for aim_pick_place.sma](../../../assets/goldsrc-aim-placement-compiler.webp)
+![Top-down diagram showing the view ray, its impact on a wall, and a marker moved toward open space along the surface normal](../../../assets/goldsrc-aim-placement-diagram.svg)
 
 ## Verify three cases, then choose a real entity type if needed
 
@@ -128,9 +128,9 @@ stock bool:TraceAim(id, &hit, Float:impact[3], Float:normal[3])
 2. **Solid entity:** aim at a door or player and pick. You should get an index and classname. Aim at the wall in front of one: the wall blocks the ray, so you should not pick what is behind it. Non-solid decoration may not be traceable at all.
 3. **No hit within range:** aim into an unobstructed stretch beyond the set distance. Neither command should treat the projected endpoint as a collision.
 
-For placement, the demo looks up its own marker by classname before moving it rather than storing an edict index indefinitely. Use a unique classname on your test map. A real pickup or prop needs the mod’s entity type, its normal initialization and a space check for its dimensions. Two units along the normal are only clearance for a **point**, not a guarantee that a solid object fits: test the intended hull or bounds before spawning it. If an object must follow a moving door, a world coordinate by itself is not enough; use a different placement policy.
+For placement, the demo looks up its own marker by classname before moving it rather than storing an edict index indefinitely. Use a unique classname on your test map. A real pickup or prop needs the mod’s entity type, its normal initialization and a space check for its dimensions. Two units along the normal are only clearance for a **point**, not a guarantee that a solid object fits: [test the intended hull or bounds](../amxx-check-hull-clearance/) before spawning it. If an object must follow a moving door, a world coordinate by itself is not enough; use a different placement policy.
 
-The screenshot records compilation, not a live game test. For a smaller read-only recipe, use [Find the entity under a player’s crosshair](../amxx-find-entity-under-crosshair/), and use the [view-vector tutorial](../../tutorials/amxx-first-view-vectors/) to check the ray’s direction independently.
+For a smaller read-only recipe, use [Find the entity under a player’s crosshair](../amxx-find-entity-under-crosshair/), and use the [view-vector tutorial](../../tutorials/amxx-first-view-vectors/) to check the ray’s direction independently.
 
 [place-models]: https://github.com/igorkfmoura/amxx-plugins/blob/557de9f01a9d29e127edd54143a8fe43c732065b/place_models.sma
 [tr2]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/modules/fakemeta/fm_tr2.cpp#L160-L174

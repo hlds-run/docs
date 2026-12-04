@@ -59,8 +59,6 @@ public CmdInspectLayers(id)
 
 From the scripting directory, run `./amxxpc layer_probe.sma` on Linux or `amxxpc.exe layer_probe.sma` on Windows. The build should end with `Done.` and produce `layer_probe.amxx`.
 
-![Actual AMX Mod X 1.10.0.5490 compiler transcript for layer_probe.sma, showing Done and the resulting layer_probe.amxx file.](../../../assets/amxx-first-layer-calls-compiler.webp)
-
 *The output is from compiling this exact file. It does not show the plugin running on a server.*
 
 ## Compare the results

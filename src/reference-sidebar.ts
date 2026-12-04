@@ -43,6 +43,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'Vectors & angles': [
       ['amxx-shortest-yaw-turn', 'Turn by the shortest yaw'],
       ['amxx-pick-or-place-at-crosshair', 'Pick or place at the crosshair'],
+      ['amxx-check-hull-clearance', 'Check hull clearance'],
       ['amxx-local-offsets-and-view-cones', 'Use offsets & view cones'],
       ['goldsrc-choose-vector-angle-apis', 'Choose a vector conversion API'],
     ],

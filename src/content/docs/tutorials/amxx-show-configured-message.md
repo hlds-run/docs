@@ -43,8 +43,6 @@ public ShowNotice(id)
 }
 ~~~
 
-![The AMX Mod X compiler reports Done and writes configured_message.amxx.](../../../assets/beginner-configured-message-compiler.webp)
-
 *Real compilation with AMX Mod X 1.10.0.5490. The server and client steps below are a separate exercise.*
 
 ## Change the text without rebuilding

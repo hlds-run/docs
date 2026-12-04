@@ -36,10 +36,6 @@ Build both from the AMX Mod X scripting directory, then put the respective `.amx
 ./amxxpc order_probe_b.sma
 ~~~
 
-![Two successful builds of order_probe_a.sma and order_probe_b.sma, with the two resulting AMXX files listed separately.](../../../assets/amxx-plugin-startup-order-build.webp)
-
-*Actual build output from AMX Mod X 1.10.0.5490 and an offline file size check. The screenshot does not show startup output.*
-
 ## 2. Predict, then observe
 
 Append these lines to the active `plugins.ini` on your test server. This block is an **addition** to your list, not a replacement for it. Keep the two probes out of any other list.

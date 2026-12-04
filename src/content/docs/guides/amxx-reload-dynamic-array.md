@@ -81,10 +81,6 @@ public plugin_end()
 }
 ~~~
 
-![AMX Mod X compiler 1.10.0.5490 reports Done for reload_notices.sma and writes reload_notices.amxx.](../../../assets/reload-notices-amxxpc.webp)
-
-*The screenshot is live compiler output shown in a log viewer. Run the server-console sequence below to check behavior on your installation.*
-
 ## Run a successful and a rejected reload
 
 Paste these commands one at a time into the **server console**. The text in the last column is what to look for; the timestamps and prefixes may differ by host.

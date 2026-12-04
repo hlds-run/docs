@@ -56,8 +56,6 @@ stock PrintVector(id, const label[], const Float:value[3])
 }
 ```
 
-![AMX Mod X 1.10.0.5490 compiler output for view_vectors_probe.sma](../../../assets/goldsrc-view-vectors-compiler.webp)
-
 ## 3. Check what changes when you look around
 
 Run `view_vectors_probe` in the player console. Stand still, look around and run it again. The eye position should stay roughly the same, and the forward vector and point ahead should change. Then look sharply up; forward Z should be positive. Compare values with a tolerance instead of requiring an exact zero after a quarter turn.
@@ -68,6 +66,6 @@ For a longer community walkthrough, see the [AlliedModders player-view vector tu
 
 For an actual impact point or a placed marker, try [select or place at the crosshair](../../guides/amxx-pick-or-place-at-crosshair/).
 
-Return to the [vector and angle explanation](../../concepts/goldsrc-vectors-and-angle-units/) or continue with [local offsets and field-of-view tests](../../guides/amxx-local-offsets-and-view-cones/). The screenshot shows compilation, not a live game test.
+Return to the [vector and angle explanation](../../concepts/goldsrc-vectors-and-angle-units/) or continue with [local offsets and field-of-view tests](../../guides/amxx-local-offsets-and-view-cones/).
 
 [basis]: https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/mathlib.cpp#L208-L243

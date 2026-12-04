@@ -54,9 +54,7 @@ public CmdProbe()
 }
 ```
 
-![AMX Mod X 1.10.0.5490 compiler output for angle_conversion_probe.sma](../../../assets/goldsrc-angle-conversion-compiler.webp)
-
-Expected: about `-0.707` and `+0.707`, respectively. Compare direction, not magnitude: an angle encodes neither length nor the original roll. For a vertical direction, the engine chooses a fallback yaw of zero; keep your previous yaw if continuity matters. For a zero vector, skip conversion rather than relying on an arbitrary fallback. The screenshot shows compilation only.
+Expected: about `-0.707` and `+0.707`, respectively. Compare direction, not magnitude: an angle encodes neither length nor the original roll. For a vertical direction, the engine chooses a fallback yaw of zero; keep your previous yaw if continuity matters. For a zero vector, skip conversion rather than relying on an arbitrary fallback.
 
 See [how to compute a shortest yaw-only turn](../amxx-shortest-yaw-turn/) and [how to measure separation with a dot product](../amxx-local-offsets-and-view-cones/). If the next question is how these natives reach C++, see the [general Fakemeta and Ham trace](../goldsrc-trace-fakemeta-ham-calls/).
 

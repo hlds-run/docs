@@ -108,6 +108,10 @@ Repeat `note` for separate ranges. Count lines from the start of the snippet,
 including blank lines. Hover over the highlighted code or open **Line notes**
 to read the explanation.
 
+## Illustrations
+
+Use a diagram when it makes a relationship, a calculation, or a sequence easier to see. Use a screenshot when readers need to recognize a UI state, diagnose an error, or compare a real game result. If text or a compact expected-output block does the job, leave the image out. Do not add a compiler screenshot just to show that a sample built; report that check in the pull request instead.
+
 ## Offline book
 
 GitHub Pages publishes the book when the repository Actions variable
