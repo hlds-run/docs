@@ -13,6 +13,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [How third-person cameras shorten their boom near walls](./amxx-third-person-camera-collision/).
 - [ReGameDLL_CS entity classes and what to reuse](./regamedll-entity-classes/) with a [complete factory index](./regamedll-entity-factory-index/).
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
+- [Why rented servers once used an Engine Updater plugin](./goldsrc-engine-updater-history/).
 - [Choose the native or scripting layer](./metamod-sdk-and-module-choices/)
 - [How Fakemeta resolves entity fields from gamedata](./amxx-fakemeta-entity-gamedata/)
 - [Follow a GoldSrc server call into Pawn](./goldsrc-call-path-into-pawn/)
