@@ -74,6 +74,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxxpack-guide', 'Build with amxxpack'],
       ['amxx-spider-online-compiler', 'Try Pawn in Spider'],
       ['amxx-debugger-guide', 'Debug Pawn plugins'],
+      ['goldsrc-monitor-plugin-debugging', 'Inspect GoldSrc client state'],
     ],
     'Migration & loading': [
       ['amxx-migrate-182-to-110', 'Migrate from AMXX 1.8.2'],
@@ -102,7 +103,13 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
       ['amxx-events-and-message-hooks', 'Events vs. message hooks'],
       ['amxx-map-manager-vote-pipeline', 'Map Manager voting pipeline'],
+      ['amxx-map-manager-time-window-lists', 'Map Manager time-window lists'],
+      ['amxx-map-manager-online-checker', 'Map Manager population checks'],
       ['redeathmatch-tickets-hud-layout', 'ReDeathmatch ticket HUD'],
+    ],
+    'Hedgehog Fog case studies': [
+      ['hedgehog-fog-modding-kit-entity-lifecycle', 'Modding Kit entity lifecycle'],
+      ['hedgehog-fog-zombie-panic-infection-events', 'Zombie Panic infection events'],
     ],
     Lifecycles: [
       ['amxx-forward-lifecycle', 'Plugin & player lifecycle'],
@@ -118,6 +125,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Compilers & tools': [
       ['amxx-compilation-pipeline', 'How Pawn compiles'],
+      ['amxx-nova-pawn-compiler', 'AMXX Nova Pawn Compiler'],
       ['amxx-tooling-survey', 'Compare Pawn tools'],
       ['amxx-tooling-history', 'History of Pawn tools'],
       ['amxx-ai-assisted-workflow', 'AI-assisted development'],
