@@ -113,6 +113,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Next21Team case studies': [
       ['next21-kart-racing-checkpoint-state', 'Kart Racing checkpoints and laps'],
+      ['next21-kart-racing-physics', 'Kart Racing driving physics'],
+      ['next21-kart-racing-sprite-ui', 'Kart Racing camera and interface'],
       ['next21-lifebar-per-viewer-sprites', 'Lifebar per-viewer sprites'],
     ],
     'Mistrick case studies': [
