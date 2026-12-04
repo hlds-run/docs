@@ -615,12 +615,21 @@ const stack = [
     .search-panel,.contribute { grid-template-columns: minmax(0,1fr); }
     .contribute .actions { justify-content: start; }
   }
+  @media (max-width: 39.999rem) {
+    :global(.main-pane .content-panel:has(> .sl-container > .docs-landing)) {
+      padding-inline: 0;
+    }
+    .docs-landing { border-inline: 0; border-radius: 0; }
+    .atlas-hero, .landing-section, .quick-path {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+  }
   @media (max-width: 32rem) {
     .route-grid { grid-template-columns: minmax(0, 1fr); }
     .stack { grid-template-columns: repeat(2,minmax(0, 1fr)); }
     .stack li:nth-child(2)::after { display: none; }
     .hero-copy h1 { font-size: clamp(2.25rem, 10.1vw, 3.4rem); }
-    .atlas-hero,.landing-section,.quick-path { padding-inline: 1rem; }
     .workbench-head { gap: .35rem; padding-inline: .5rem; }
   }
 </style>
