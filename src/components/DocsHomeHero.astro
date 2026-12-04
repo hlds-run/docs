@@ -53,7 +53,6 @@ const stack = [
       <div class="workbench-head">
         <span class="example-file"><span aria-hidden="true" class="file-dot"></span> hello.sma</span>
         <span class="language">PAWN</span>
-        <button type="button" class="workbench-button" data-code-tools aria-controls="hello-code-editor" disabled>Code tools</button>
         <button type="button" class="workbench-button copy" data-copy hidden>Copy code</button>
       </div>
       <div class="source" data-source>
@@ -78,7 +77,6 @@ const stack = [
             <a href={href('reference/amxx/amxmodx/server_print/')}><code>server_print</code></a>
           </span>
         </p>
-        <p class="sr-only" data-code-tools-status role="status"></p>
         <p class="copy-status" data-status role="status"></p>
         <textarea data-copy-text class="copy-text" aria-label="Pawn source to copy" readonly hidden>{source}</textarea>
       </div>
@@ -276,12 +274,10 @@ const stack = [
       const source = this.querySelector<HTMLElement>('[data-static-source]');
       const editor = this.querySelector<HTMLElement>('[data-editor]');
       const copy = this.querySelector<HTMLButtonElement>('[data-copy]');
-      const tools = this.querySelector<HTMLButtonElement>('[data-code-tools]');
-      const toolsStatus = this.querySelector<HTMLElement>('[data-code-tools-status]');
       const fallback = this.querySelector<HTMLTextAreaElement>('[data-copy-text]');
       const status = this.querySelector<HTMLElement>('[data-status]');
       const { sourceBefore, sourceAfter } = this.dataset;
-      if (!input || !controls || !result || !consoleMessage || !build || !source || !editor || !copy || !tools || !toolsStatus || !fallback || !status || !sourceBefore || !sourceAfter) return;
+      if (!input || !controls || !result || !consoleMessage || !build || !source || !editor || !copy || !fallback || !status || !sourceBefore || !sourceAfter) return;
       const greeting = input.defaultValue;
       const line = Array.from(source.querySelectorAll('.ec-line .code')).find(element =>
         element.textContent?.includes('server_print('));
@@ -316,7 +312,6 @@ const stack = [
       this.simulated = true;
       controls.hidden = false;
       copy.hidden = false;
-      tools.disabled = false;
       const update = () => {
         const value = input.value;
         // Format strings are special in server_print; use a fixed %s format.
@@ -347,8 +342,6 @@ const stack = [
       let pending: Promise<void> | undefined;
       const loadEditor = () => {
         if (this.view || pending) return pending;
-        tools.setAttribute('aria-busy', 'true');
-        toolsStatus.textContent = 'Loading code tools…';
         pending = import('../lib/code-viewer').then(async ({ codeHighlighting, createCodeViewer }) => {
           const extensions = await codeHighlighting('pawn');
           if (signal.aborted || !this.isConnected) return;
@@ -370,20 +363,13 @@ const stack = [
           source.inert = true;
           editor.hidden = false;
           this.view.requestMeasure();
-          toolsStatus.textContent = 'Code tools ready.';
         }).catch(() => {
           // The highlighted source, API links, input and Copy remain usable.
-          toolsStatus.textContent = 'Code tools unavailable. Press Code tools to retry.';
         }).finally(() => {
           pending = undefined;
-          if (!signal.aborted) tools.removeAttribute('aria-busy');
         });
         return pending;
       };
-      tools.addEventListener('click', async () => {
-        await loadEditor();
-        if (document.activeElement === tools) this.view?.contentDOM.focus({ preventScroll: true });
-      }, { signal });
       // Real mouse movement over the source prepares the existing symbol hover
       // cards. Opening or scrolling the page without interacting does not load it.
       const onSourceIntent = (event: PointerEvent) => {
@@ -405,11 +391,6 @@ const stack = [
         source.inert = false;
       }
       if (editor) editor.hidden = true;
-      const tools = this.querySelector<HTMLButtonElement>('[data-code-tools]');
-      if (tools) {
-        tools.removeAttribute('aria-busy');
-        tools.disabled = true;
-      }
       delete this.dataset.ready;
     }
   }
@@ -541,8 +522,6 @@ const stack = [
   .file-dot { width: .42rem; height: .42rem; }
   .language { margin-left: auto; font-size: .7rem; color: var(--muted); }
   .workbench-button { color: var(--link); font: inherit; font-size: .78rem; min-height: 2rem; background: var(--hlds-selection); border: 1px solid var(--hlds-field-border); border-radius: var(--hlds-control-radius); padding: .24rem .46rem; }
-  [data-code-tools]:disabled { visibility: hidden; }
-  [data-code-tools][aria-busy] { cursor: progress; }
   .source { display: grid; min-width: 0; background: var(--hlds-panel); }
   [data-static-source], [data-editor] { grid-area: 1 / 1; min-width: 0; }
   [data-static-source][aria-hidden] { visibility: hidden; }

@@ -67,14 +67,10 @@ if (isBlogListing) {
 <DocumentLinkPreview />
 
 <script>
-  import { enableMarkdownCodeTools } from '../lib/markdown-code-tools';
-  enableMarkdownCodeTools();
-
   if (document.querySelector('.sl-markdown-content pre.mermaid')) {
     const { mountMermaidViewers } = await import('../lib/mermaid-viewer');
     mountMermaidViewers();
   }
-
 </script>
 
 <style>
@@ -85,14 +81,11 @@ if (isBlogListing) {
   :global(.expressive-code pre:has(.ec-line:nth-child(10)) .gutter .ln) {
     min-width: var(--lnWidth, 2ch);
   }
-  :global(.expressive-code pre.markdown-code-static[hidden]) {
-    display: none;
-  }
   :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child)) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > :is(pre, .markdown-code-editor, .copy)) {
+  :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > :is(pre, .copy)) {
     grid-area: 2 / 1;
   }
   :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > .copy) {
@@ -111,62 +104,6 @@ if (isBlogListing) {
   :global(.expressive-code .frame:has(> pre > code > .ec-line:only-child) > .copy button::after) {
     margin: 0.3125rem;
   }
-  :global(.markdown-code-editor .cm-editor) {
-    background: var(--ec-codeBg);
-    color: var(--ec-codeFg);
-  }
-  :global(.markdown-code-editor .cm-foldGutter) {
-    inline-size: calc(1ch + 2px);
-    text-align: center;
-  }
-  :global(.is-terminal .markdown-code-editor .cm-editor),
-  :global(.has-title .markdown-code-editor .cm-editor) {
-    border-top: 0;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-  }
-  :global(.markdown-code-editor .cm-search [name='close']) {
-    inset-inline-end: 3rem;
-  }
-  :global(.markdown-code-editor .markdown-code-token) {
-    color: var(--1, inherit);
-    background-color: var(--1bg, transparent);
-    font-style: var(--1fs, inherit);
-    font-weight: var(--1fw, inherit);
-    text-decoration: var(--1td, inherit);
-  }
-  :global(:root[data-theme='dark'] .markdown-code-editor .markdown-code-token) {
-    color: var(--0, inherit);
-    background-color: var(--0bg, transparent);
-    font-style: var(--0fs, inherit);
-    font-weight: var(--0fw, inherit);
-    text-decoration: var(--0td, inherit);
-  }
-  :global(.markdown-code-editor .cm-code-marker-mark) {
-    background: var(--ec-tm-markBg);
-    box-shadow: inset 2px 0 var(--ec-tm-markBrdCol);
-  }
-  :global(.markdown-code-editor .cm-code-marker-ins) {
-    background: var(--ec-tm-insBg);
-    box-shadow: inset 2px 0 var(--ec-tm-insBrdCol);
-  }
-  :global(.markdown-code-editor .cm-code-marker-del) {
-    background: var(--ec-tm-delBg);
-    box-shadow: inset 2px 0 var(--ec-tm-delBrdCol);
-  }
-  :global(.markdown-code-editor .cm-tooltip:has(.cm-code-line-note)) {
-    background: var(--sl-color-bg);
-    color: var(--sl-color-text);
-    border-color: var(--sl-color-gray-5);
-    border-radius: 0.375rem;
-    box-shadow: var(--sl-shadow-md);
-  }
-  :global(.markdown-code-editor .cm-code-line-note) {
-    max-inline-size: min(24rem, calc(100vw - 3rem));
-    padding: 0.5rem 0.75rem;
-    font: 0.875rem/1.5 var(--sl-font);
-    overflow-wrap: anywhere;
-  }
   :global(.expressive-code .code-line-notes) {
     margin-block-start: 0.5rem;
     padding: 0.375rem 0.75rem;
@@ -178,13 +115,5 @@ if (isBlogListing) {
   }
   :global(.expressive-code .code-line-notes ul) {
     margin-block: 0.5rem 0;
-  }
-  @media print {
-    :global(.markdown-code-editor) {
-      display: none;
-    }
-    :global(.expressive-code pre.markdown-code-static[hidden]) {
-      display: flex;
-    }
   }
 </style>
