@@ -77,7 +77,7 @@ If you also load the normal build on a private server, run `docs_vm_score 0`, `d
 
 - **Listing versus runtime.** The text is compiler output, not a trace of instructions that executed. The [interpreter's dispatch loop][interpreter] executes VM opcodes; a JIT-enabled AMX Mod X build can translate them to host machine code when it loads a plugin. The [plugin loader][loader] distinguishes that path from loading a source-level debug plugin. Compiler options that add symbols to the file do not themselves prove which execution path a server uses.
 - **Timing.** This does not measure native calls, interpreter overhead, or JIT speed. If a change is meant to improve server responsiveness, measure the real callback or [server frame stability][measure] under comparable load. Fewer text lines in a listing are not a benchmark.
-- **Scope.** The names and examples are for the pinned AMX Mod X compiler and VM. Do not treat local offsets, native-table indices or optimizer choices as a stable interface. For how the container, VM image and runtime fit together, read [The AMX Mod X compilation pipeline][pipeline].
+- **Scope.** The names and examples are for the pinned AMX Mod X compiler and VM. Do not treat local offsets, native-table indices or optimizer choices as a stable interface. For how the `.amxx` container, [AMX image (its binary payload)](../../concepts/amxx-plugin-file-format/#what-is-an-amx-image), and runtime fit together, read [The AMX Mod X compilation pipeline][pipeline].
 
 [release]: https://github.com/alliedmodders/amxmodx/releases/tag/1.10.0.5490
 [first]: ../../tutorials/amxx-first-plugin/
