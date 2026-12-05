@@ -1,6 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Code } from '@astrojs/starlight/components';
+import OpenInPlayground from '../../components/OpenInPlayground.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const source = `#include <amxmodx>
@@ -25,6 +26,22 @@ public TimerLater() {
     server_print("timer:later");
 }
 `;
+const localExample = `#include <amxmodx>
+
+public plugin_init() {
+    register_plugin("Second Timing Fixture", "1.0", "HLDS.run");
+    set_task(0.25, "CustomEarly");
+    set_task(0.75, "CustomLate");
+}
+
+public CustomEarly() {
+    server_print("custom:early");
+}
+
+public CustomLate() {
+    server_print("custom:late");
+}
+`;
 ---
 <StarlightPage frontmatter={{
   title: 'HLDS Simulator',
@@ -34,7 +51,8 @@ public TimerLater() {
   <p class="sim-crumb"><a href={`${base}/tools/`}>Tools</a><span aria-hidden="true"> / </span>GoldSrc</p>
   <div class="sim-intro">
     <strong class="sim-badge">In development</strong>
-    <p>Run a real AMX Mod X 1.10.0.5490 plugin in a Go WebAssembly worker. Advance the virtual clock and watch its three callbacks fire without waiting for real time.</p>
+    <p>Check exactly when a Pawn timer runs, and in what order. The simulator executes real compiled Pawn in your browser and advances a virtual clock instead of waiting in real time.</p>
+    <p><a href="#how-to-use">How to use the simulator</a> · <a href="#test-your-own-plugin">Test your own plugin</a></p>
   </div>
   <section class="sim-demo not-content" aria-labelledby="sim-heading" data-hlds-sim data-worker={`${base}/hlds-simulator-runtime/worker.js`} data-local-worker={`${base}/hlds-simulator-runtime/local-worker.js`}>
     <header class="sim-run-header">
@@ -103,11 +121,58 @@ public TimerLater() {
     </section>
     <noscript>Enable JavaScript to run the example.</noscript>
   </section>
-  <details class="sim-source">
-    <summary>View the Pawn example</summary>
-    <Code code={source} lang="pawn" meta='title="timers.sma"' />
-  </details>
-  <p class="sim-explanation"><strong>Prototype limits:</strong> The runner covers parameterless one-shot tasks and literal console output; it does not simulate game frames, players, networking, or the full AMX Mod X API. Most compiled plugins still use unsupported instructions or natives. No plugin or trace is uploaded. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
+  <section class="sim-guide" aria-labelledby="how-to-use">
+    <h2 id="how-to-use">What the simulator is for</h2>
+    <p>Use it to answer small, precise questions about your plugin: <em>Does this task run before its deadline? If two are due together, which one runs first? Did my change move a callback?</em> You can stop a run at any virtual time, inspect the queue, then replay it without starting a game or waiting for the timer.</p>
+    <p>This is a repeatable test for supported Pawn code, not a live GoldSrc server. It is useful for isolating timer logic; confirm engine behavior and real frame timing on HLDS.</p>
+
+    <h3 id="walk-through-the-demo">Example 1: Two tasks with the same deadline</h3>
+    <ol>
+      <li>Click <strong>Start demo</strong>. The simulator calls <code>plugin_init</code>; the queue shows three pending tasks.</li>
+      <li>Click <strong>Step to 499 ms</strong>, then <strong>Step to 500 ms</strong>. Compare the queue and the execution log with the table below.</li>
+      <li>Step to <strong>1,000 ms</strong>. Click a checkpoint to replay from zero up to that time. <strong>Run to end</strong> goes straight to the final checkpoint.</li>
+    </ol>
+    <div class="sim-table">
+      <table>
+        <caption>Expected state at each checkpoint</caption>
+        <thead><tr><th scope="col">Time</th><th scope="col">Pending</th><th scope="col">Callbacks at this time</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0 ms</th><td>3</td><td>None. <code>plugin_init</code> schedules the tasks.</td></tr>
+          <tr><th scope="row">499 ms</th><td>3</td><td>None. The first deadline has not arrived.</td></tr>
+          <tr><th scope="row">500 ms</th><td>1</td><td><code>TimerFirst</code>, then <code>TimerSecond</code>.</td></tr>
+          <tr><th scope="row">1,000 ms</th><td>0</td><td><code>TimerLater</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Read <strong>Scheduled</strong> as “added to the queue,” not “executed.” <strong>Callback</strong> tells you which function actually ran and when. <strong>Console</strong> is the text it printed. At 500 ms, check the two <strong>Callback</strong> rows, not their identical timestamps, to see which ran first.</p>
+    <details class="sim-source">
+      <summary>View the built-in Pawn example</summary>
+      <Code code={source} lang="pawn" meta='title="timers.sma"' />
+    </details>
+
+    <h3 id="test-your-own-plugin">Example 2: Test your own compiled plugin</h3>
+    <p>Save the code below as <code>local_probe.sma</code>. Compile it with stock AMX Mod X <code>1.10.0.5490</code> and debug information off (<code>-d0</code>). The Playground icon on the example opens it with the matching compiler and <strong>Debug and optimization</strong> set to <strong>0 · No checks or debug symbols</strong>. Click <strong>Compile</strong>, then <strong>Download .amxx</strong>. With the command-line compiler, run:</p>
+    <Code code="amxxpc local_probe.sma -d0 -olocal_probe.amxx" lang="bash" />
+    <details class="sim-source">
+      <summary>View or copy the example to compile</summary>
+      <OpenInPlayground code={localExample} filename="local_probe.sma" files={[{ name: 'local_probe.sma', source: localExample }]}
+        compiler="amxx-1.10.0.5490" options={{ debug: 0 }} />
+    </details>
+    <ol>
+      <li>Open <strong>Open a local .amxx</strong> above and select the compiled file. The simulator runs <code>plugin_init</code> at 0 ms. The queue should show <code>CustomEarly</code> due at 250 ms and <code>CustomLate</code> at 750 ms.</li>
+      <li>Under <strong>Jump to virtual time</strong>, enter <code>249</code> and click <strong>Replay to time</strong>. Both tasks should still be pending. <strong>Step to 250 ms</strong> runs <code>CustomEarly</code> and prints <code>custom:early</code>.</li>
+      <li>Step to 750 ms, or jump straight there. The final execution order is the same. Use <strong>Download trace</strong> at 750 ms on both runs and compare their JSON. The trace keeps event order and time in milliseconds.</li>
+    </ol>
+    <p><strong>Reset</strong> replays the selected plugin at time zero. <strong>Back to built-in demo</strong> leaves your local file and opens the original scenario. The simulator does not upload the plugin or persist it after the page is closed.</p>
+
+    <h3 id="what-is-supported">What works today</h3>
+    <ul>
+      <li>Stock 32-bit AMXX files, up to 2 MiB, using the small set of Pawn instructions supported by this prototype.</li>
+      <li><code>plugin_init</code>, <code>register_plugin</code>, literal <code>server_print</code> messages and one-shot <code>set_task</code> without IDs, extra parameters or flags. The prototype accepts delays from 100 ms through 60 s.</li>
+      <li>If the log reports an unsupported instruction or native, shrink the example to the supported calls. The message describes a simulator limitation, not necessarily a problem in your plugin.</li>
+    </ul>
+    <p>Players, entities, networking, game frames and most AMX Mod X natives are not simulated yet. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
+  </section>
 </StarlightPage>
 
 <script>
@@ -364,7 +429,10 @@ public TimerLater() {
 <style>
   .sim-crumb { margin: 0 0 .45rem; color: var(--sl-color-gray-3); font-size: .85rem; }
   .sim-crumb span { padding-inline: .2rem; }
-  .sim-intro, .sim-explanation, .sim-source { max-inline-size: 70ch; }
+  .sim-intro, .sim-guide { max-inline-size: 70ch; }
+  .sim-guide :is(h2,h3) { scroll-margin-block-start: 7rem; }
+  .sim-table { overflow-x: auto; margin-block: 1rem; }
+  .sim-table caption { color: var(--sl-color-gray-2); text-align: start; font-size: .9rem; margin-block-end: .4rem; }
   .sim-badge { display: inline-flex; padding: .18rem .58rem; border-radius: 999px;
     background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-size: .78rem; }
   .sim-demo { box-sizing: border-box; max-inline-size: 65rem; margin-block: 1.3rem; padding: clamp(.85rem, 3vw, 1.5rem);
