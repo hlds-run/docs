@@ -123,6 +123,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-budget-helper', title: 'Queue budget helper',
+    description: 'Call the same int-returning Go function twice with different slot budgets.',
+    source: `package main
+
+func PluginInit() {
+    public := available(32, 4)
+    warmup := available(16, 2)
+    ServerPrint("Available slots: %d public, %d warmup", public, warmup)
+}
+
+func available(total, reserved int) int {
+    return total - reserved
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main

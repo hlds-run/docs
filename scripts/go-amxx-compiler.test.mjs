@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, JUMP: 51, JZER: 53, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 51: 2, 53: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 49: 2, 51: 2, 53: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -264,6 +264,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'signed-offset': [false, ['server_print'], 1],
     'local-copies': [true, ['server_print'], 3],
     'queue-limit': [false, ['server_print'], 3],
+    'queue-budget-helper': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
@@ -450,4 +451,45 @@ test('allows real lexical block scope and rejects leaking or shadowing the playe
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc ClientPutInServer(player int) { if player > 1 { player := 2; ClientPrint(player, "x") } }'), /player argument is shadowed/);
+});
+
+test('calls forward-declared helpers across Pawn frames without exporting them', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() { ServerPrint("%d", score(5, 2)) }',
+    'func score(total, spent int) int { return doubled(total - spent) }',
+    'func doubled(x int) int { return x * 2 }',
+  ].join('\n'));
+  const { code, data } = programParts(built);
+  assert.deepEqual(built.publicNames, ['plugin_init']);
+  assert.deepEqual(built.nativeNames, ['server_print']);
+  assert.deepEqual(code.slice(5, 17), [11,2,36,11,5,36,39,8,49,code[14],17,-4],
+    'arguments are pushed right-to-left, with a byte count and no caller-side stack cleanup');
+  assert.equal(code[code[14]/4], 46);
+  const score = code[14] / 4;
+  assert.deepEqual(code.slice(score, score+10), [46,3,12,36,3,16,43,80,36,39]);
+  const double = code[score+12] / 4;
+  assert.deepEqual(code.slice(double), [46,3,12,36,11,2,43,72,48]);
+  assert.equal(Buffer.from(data).toString().replaceAll('\0','|'), '%d|');
+  verifyListing(built);
+});
+
+test('rejects unsafe or invalid helper calls and allows unnamed-value parameters', async () => {
+  const cases = [
+    ['func a(x int) int { return a(x) }', 'a(1)', /Recursive helper/],
+    ['func a(x int) int { return b(x) }; func b(x int) int { return a(x) }', 'a(1)', /Recursive helper/],
+    ['func a(x int) int { return x }', 'a()', /Expected 1 argument/],
+    ['func a(x int) int { return x }', 'a("1")', /arguments must be integers/],
+    ['func a() int { return "one" }', 'a()', /return an integer/],
+    ['func a(x string) int { return 1 }', 'a("x")', /Only int parameters/],
+    ['func a(x, x int) int { return x }', 'a(1,2)', /Duplicate helper parameter/],
+    ['func a(x int) int { var y int; return y }', 'a(1)', /one return expression/],
+    ['func a(x int) int { return x }', 'PluginInit()', /visible Go Lab helper/],
+  ];
+  for (const [decl, call, diagnostic] of cases) {
+    await assert.rejects(compileGoToAmxx(['package main', decl,
+      'func PluginInit() { ServerPrint("%d", '+call+') }'].join('\n')), diagnostic);
+  }
+  await compileGoToAmxx('package main\nfunc a(_ int, n int,) int { return n }\nfunc PluginInit() { ServerPrint("%d", a(1, 2,)) }');
+  await assert.rejects(compileGoToAmxx('package main\nconst x = a()\nfunc a() int { return 1 }\nfunc PluginInit() {}'), /runtime values, not constants/);
 });

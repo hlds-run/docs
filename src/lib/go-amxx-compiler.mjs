@@ -4,12 +4,12 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, locals: 32, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, JUMP: 51, JZER: 53, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const intMin = -(1n << 31n);
 const intMax = (1n << 31n) - 1n;
 const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
@@ -186,7 +186,20 @@ export function parseGoSubset(source) {
       const operator = consume(token.kind);
       return { kind: 'unary', operator, value: atom(depth + 1), start: token.start };
     }
-    if (token.kind === 'string' || token.kind === 'integer' || token.kind === 'identifier') return consume(token.kind);
+    if (token.kind === 'identifier') {
+      const name = consume('identifier');
+      if (peek().kind !== '(') return name;
+      consume('(');
+      const args = [];
+      while (peek().kind !== ')') {
+        if (args.length === limits.parameters) fail('A helper call may pass at most 8 integer arguments.', name);
+        args.push(expression(depth + 1));
+        if (peek().kind !== ')') consume(',', undefined, 'Separate helper arguments with commas.');
+      }
+      consume(')');
+      return { kind: 'helperCall', name: name.value, args, start: name.start };
+    }
+    if (token.kind === 'string' || token.kind === 'integer') return consume(token.kind);
     fail('Expected a string, integer, constant name, or parenthesized expression.', token);
   }
 
@@ -196,6 +209,7 @@ export function parseGoSubset(source) {
 
   const definitions = new Map();
   const functions = new Map();
+  const helpers = new Map();
   let constantCount = 0;
   let callCount = 0;
   let registered = false;
@@ -363,13 +377,56 @@ export function parseGoSubset(source) {
     return block.body;
   }
 
+  function readHelper(declaration) {
+    if (helpers.size === limits.helpers) fail('At most 16 helper functions are supported.', declaration);
+    if (['_', 'int', 'string'].includes(declaration.value) || builtin.has(declaration.value) || definitions.has(declaration.value)) {
+      fail('This helper name is already in use or is reserved.', declaration);
+    }
+    consume('(');
+    const params = new Map();
+    const names = new Set();
+    let count = 0;
+    while (peek().kind !== ')') {
+      const name = consume('identifier', undefined, 'Expected a named int parameter.');
+      // Match the common Go signature "x, y int" as well as "x int, y int".
+      const group = [name];
+      while (peek().kind === ',') {
+        consume(',');
+        group.push(consume('identifier', undefined, 'Declare the parameter type int before closing the list.'));
+        if (group.length > limits.parameters) fail('At most 8 helper parameters are supported.', name);
+      }
+      consume('identifier', 'int', 'Only int parameters are supported for helpers.');
+      for (const parameter of group) {
+        if (++count > limits.parameters) fail('At most 8 helper parameters are supported.', parameter);
+        if (parameter.value === '_') continue;
+        if (names.has(parameter.value)) fail('Duplicate helper parameter.', parameter);
+        names.add(parameter.value);
+        params.set(parameter.value, { kind: 'parameter', frame: firstPawnParameter + (count - 1) * cellBytes });
+      }
+      if (peek().kind !== ')') consume(',', undefined, 'Separate helper parameters with commas.');
+    }
+    consume(')');
+    const result = consume('identifier', 'int', 'Helper functions must return one int.');
+    consume('{', undefined, 'Expected a function body.');
+    consume('return', undefined, 'A helper body must currently be one return expression.');
+    const expr = expression();
+    if (peek().kind === ';') consume(';');
+    consume('}', undefined, 'A helper body must currently be one return expression.');
+    helpers.set(declaration.value, { name: declaration.value, token: declaration, params, count, result, expr, edges: new Set() });
+  }
+
   while (peek().kind !== 'eof') {
     if (peek().kind === 'const') {
       readConst('package');
     } else {
       consume('func', undefined, 'Expected a constant or a supported AMX Mod X callback.');
       const declaration = consume('identifier', undefined, 'Expected a callback name.');
-      if (!callbacks.has(declaration.value)) fail('Supported callbacks are PluginInit and ClientPutInServer.', declaration);
+      if (helpers.has(declaration.value)) fail('Duplicate function "' + declaration.value + '".', declaration);
+      if (!callbacks.has(declaration.value)) {
+        readHelper(declaration);
+        consume(';', undefined, 'Separate top-level declarations with a newline or semicolon.');
+        continue;
+      }
       if (functions.has(declaration.value)) fail(`Duplicate callback "${declaration.value}".`, declaration);
       activeFunction = { name: callbacks.get(declaration.value), body: [], localNames: new Set(), variableCount: 0 };
       functions.set(declaration.value, activeFunction);
@@ -386,6 +443,10 @@ export function parseGoSubset(source) {
       readBlock(activeFunction, 0);
     }
     consume(';', undefined, 'Separate top-level declarations with a newline or semicolon.');
+  }
+  for (const helper of helpers.values()) {
+    if (definitions.has(helper.name)) fail('This helper name is already in use.', helper.token);
+    if (definitions.has('int')) fail('"int" names a package declaration here, not a predeclared type.', helper.result);
   }
   if (!functions.has('PluginInit')) fail('Declare func PluginInit() { ... }.');
 
@@ -410,6 +471,7 @@ export function parseGoSubset(source) {
   }
 
   function evaluate(node, locals, fn) {
+    if (node.kind === 'helperCall') fail('Helper calls are runtime values, not constants.', node);
     if (node.kind === 'group') return evaluate(node.value, locals, fn);
     if (node.kind === 'string') {
       if (node.value.length > limits.stringBytes) fail('Use at most 240 bytes per string.', node);
@@ -419,7 +481,7 @@ export function parseGoSubset(source) {
     if (node.kind === 'identifier') {
       if (locals?.has(node.value)) {
         const value = locals.get(node.value);
-        if (value.kind === 'slot') fail('A local variable is not a constant.', node);
+        if (['slot', 'parameter'].includes(value.kind)) fail('A local variable is not a constant.', node);
         return value;
       }
       if (fn?.parameter?.value === node.value && node.value !== '_') fail('The player argument is not a constant string or integer.', node);
@@ -492,10 +554,11 @@ export function parseGoSubset(source) {
 
   function runtimeReference(node, locals, fn) {
     return node.kind === 'identifier' && node.value !== '_'
-      && (locals.has(node.value) ? locals.get(node.value).kind === 'slot' : fn.parameter?.value === node.value);
+      && (locals.has(node.value) ? ['slot', 'parameter'].includes(locals.get(node.value).kind) : fn.parameter?.value === node.value);
   }
 
   function usesRuntimeValue(node, locals, fn) {
+    if (node.kind === 'helperCall') return true;
     if (node.kind === 'group' || node.kind === 'unary') return usesRuntimeValue(node.value, locals, fn);
     if (node.kind === 'sequence') {
       return usesRuntimeValue(node.first, locals, fn) || node.rest.some(({ right }) => usesRuntimeValue(right, locals, fn));
@@ -509,11 +572,27 @@ export function parseGoSubset(source) {
       if (value.kind !== 'int') fail(error, node);
       return { immediate: Number(checkInt(value.value, node)) };
     }
+    if (node.kind === 'helperCall') {
+      const helper = helpers.get(node.name);
+      if (!helper || locals.has(node.name) || fn.parameter?.value === node.name) {
+        fail('Expected a visible Go Lab helper function returning int.', node);
+      }
+      if (node.args.length !== helper.count) fail('Expected ' + helper.count + ' argument(s) for ' + helper.name + '.', node);
+      if (++callCount > limits.calls) fail('At most 32 calls are supported.', node);
+      const instructions = [];
+      for (const arg of [...node.args].reverse()) {
+        emitInteger(instructions, integerOperand(arg, locals, fn, 'Helper arguments must be integers.'));
+        instructions.push(op.PUSH_PRI);
+      }
+      instructions.push(op.PUSH_C, helper.count * cellBytes, op.CALL, { helper: helper.name });
+      fn.edges?.add(helper);
+      return { instructions };
+    }
     if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
     if (node.kind === 'identifier') {
       if (!locals.has(node.value) && fn.parameter?.value === node.value) return { frame: firstPawnParameter };
       const found = locals.get(node.value);
-      found.read = true;
+      if (found.kind === 'slot') found.read = true;
       return { frame: found.frame };
     }
     if (node.kind === 'unary') {
@@ -595,7 +674,7 @@ export function parseGoSubset(source) {
   }
 
   for (const { token } of definitions.values()) evaluate(token);
-  return [...functions.values()].map(fn => {
+  const callbacksForEmission = [...functions.values()].map(fn => {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     let frameSize = 0;
     function lowerBlock(body, parent = new Map()) {
@@ -655,8 +734,25 @@ export function parseGoSubset(source) {
       return actions;
     }
     const actions = lowerBlock(fn.body);
-    return { name: fn.name, frameSize, actions };
+    return { name: fn.name, frameSize, actions, exported: true };
   });
+  const helpersForEmission = [...helpers.values()].map(helper => ({
+    name: helper.name,
+    frameSize: 0,
+    exported: false,
+    returnValue: integerOperand(helper.expr, helper.params, helper, 'Helpers must return an integer.'),
+    actions: [],
+  }));
+  function visit(helper, path) {
+    if (path.has(helper)) fail('Recursive helper functions are not supported.', helper.token);
+    if (helper.visited) return;
+    path.add(helper);
+    for (const next of helper.edges) visit(next, path);
+    path.delete(helper);
+    helper.visited = true;
+  }
+  for (const helper of helpers.values()) visit(helper, new Set());
+  return [...callbacksForEmission, ...helpersForEmission];
 }
 
 function emitInteger(code, operand) {
@@ -726,13 +822,20 @@ function emitImage(functions) {
     }
   }
   const publicAddresses = new Map();
+  const helperAddresses = new Map();
   for (const fn of functions) {
-    publicAddresses.set(fn.name, code.length * 4);
+    const addresses = fn.exported ? publicAddresses : helperAddresses;
+    addresses.set(fn.name, code.length * cellBytes);
     code.push(op.PROC);
     if (fn.frameSize) code.push(op.STACK, -fn.frameSize);
     emitActions(fn.actions);
     if (fn.frameSize) code.push(op.STACK, fn.frameSize);
-    code.push(op.ZERO_PRI, op.RETN);
+    if (fn.returnValue) emitInteger(code, fn.returnValue);
+    else code.push(op.ZERO_PRI);
+    code.push(op.RETN);
+  }
+  for (let i = 0; i < code.length; i++) {
+    if (typeof code[i] === 'object') code[i] = helperAddresses.get(code[i].helper);
   }
 
   // Stock amx_FindPublic binary searches a name-sorted table.
@@ -789,6 +892,7 @@ const instruction = new Map([
   [op.SUB_ALT, ['SUB.ALT', 0]],
   [op.SMUL, ['SMUL', 0]],
   [op.NEG, ['NEG', 0]],
+  [op.CALL, ['CALL', 1]],
   [op.JUMP, ['JUMP', 1]],
   [op.JZER, ['JZER', 1]],
   [compareOpcode['=='], ['EQ', 0]],
