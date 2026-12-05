@@ -2,14 +2,19 @@ import { COMPILERS, DEFAULT_COMPILER } from './registry.mjs';
 import { novaOptionTokens } from './nova-options.mjs';
 import { parseCompilerDefines } from './compiler-defines.mjs';
 
-export const ENTRY_FILE = 'plugin.sma';
+import {
+  DEFAULT_ENTRY, MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_FILES,
+  createWorkspacePaths, isPawnEntry, parentPath, projectIncludeRoots,
+} from './workspace-paths.mjs';
+
+export const ENTRY_FILE = DEFAULT_ENTRY;
 export const OUTPUT_FILE = 'plugin.amxx';
-export const MAX_FILES = 24;
-export const MAX_BYTES = 512 * 1024;
+export const MAX_FILES = MAX_WORKSPACE_FILES - 1;
+export const MAX_BYTES = MAX_WORKSPACE_BYTES;
 const MAX_LOG_LINES = 400;
 const MAX_LINE_SIZE = 2048;
 
-export function compilerArgs(options = {}, compiler = COMPILERS[0]) {
+export function compilerArgs(options = {}, compiler = COMPILERS[0], entry = ENTRY_FILE, project = []) {
   const { debug = 1, warningsAsErrors = false, warningOverrides = '', tabSize = 4, verbosity = 1, stackCells = 4096 } = options;
   if (![0, 1, 2, 3].includes(debug) || ![0, 1, 2].includes(verbosity) ||
       !Number.isInteger(tabSize) || tabSize < 2 || tabSize > 16 ||
@@ -29,36 +34,46 @@ export function compilerArgs(options = {}, compiler = COMPILERS[0]) {
     throw new Error('Nova-specific compiler options require Nova.');
   }
   const novaFlags = compiler.id === 'nova' ? novaOptionTokens(options.nova).map(token => token.text) : [];
-  return [ENTRY_FILE, '-i/extra', '-i/include', '-oplugin', `-d${debug}`, `-t${tabSize}`, `-v${verbosity}`, `-S${stackCells}`,
+  if (!isPawnEntry(entry)) throw new Error('Choose a valid .sma entry file.');
+  return [entry === ENTRY_FILE ? ENTRY_FILE : '../extra/' + entry,
+    ...projectIncludeRoots(project, entry).map(root => '-i' + root), '-oplugin', `-d${debug}`, `-t${tabSize}`, `-v${verbosity}`, `-S${stackCells}`,
     ...(warningsAsErrors ? ['-E'] : []), ...overrides.map(part => '-w' + part), ...novaFlags, ...parseCompilerDefines(options.defines)];
 }
 
 export function diagnosticFor(line) {
   const match = /^(.*?)\((\d+)(?:\s*--\s*(\d+))?\)\s*:\s*(fatal error|error|warning)\s+(\d+):\s*(.*)$/i.exec(line);
   if (!match) return null;
-  return { file: match[1].replace(/^\/(?:work|extra|include)\//, ''), line: Number(match[3] ?? match[2]),
+  const reported = match[1].replaceAll('\\', '/').replace(/^(?:\.\.\/|\/)(?:work|extra|include)\//, '');
+  const segments = [];
+  for (const part of reported.split('/')) {
+    if (part === '..' && segments.length && segments.at(-1) !== '..') segments.pop();
+    else if (part && part !== '.') segments.push(part);
+  }
+  return { file: segments.join('/'), line: Number(match[3] ?? match[2]),
     severity: match[4].toLowerCase(), code: match[5], message: match[6] };
 }
 
-function validateInputs(job, supplied) {
+function validateInputs(job, supplied, entry) {
   const encoder = new TextEncoder();
-  if (typeof job.source !== 'string' || !job.source.trim() || job.source.includes('\0') || job.source.length > MAX_BYTES)
-    throw new Error('Enter a nonempty Pawn source file (up to 512 KiB).');
-  let size = encoder.encode(job.source).byteLength;
-  if (!Array.isArray(job.includes) || job.includes.length > MAX_FILES) throw new Error(`Attach at most ${MAX_FILES} include files.`);
-  const used = new Set([...Object.keys(supplied).map(name => name.toLowerCase()), ENTRY_FILE.toLowerCase()]);
-  for (const file of job.includes) {
-    if (!file || typeof file.name !== 'string' || !/^[a-z0-9_][a-z0-9_.-]{0,80}$/i.test(file.name)
-        || file.name.includes('..') || typeof file.source !== 'string'
-        || file.source.includes('\0') || file.source.length > MAX_BYTES) {
-      throw new Error('Project files must be text with safe plain filenames.');
+  if (typeof job.source !== 'string' || !job.source.trim())
+    throw new Error('Enter a nonempty Pawn source file.');
+  if (!Array.isArray(job.includes) || job.includes.length > MAX_FILES) throw new Error(`Attach at most ${MAX_FILES} project files.`);
+  const paths = createWorkspacePaths();
+  const reserved = new Set(Object.keys(supplied).map(name => name.toLowerCase()));
+  let size = 0;
+  for (const file of [{ name: entry, source: job.source }, ...job.includes]) {
+    const problem = paths.addFile(file?.name);
+    if (problem || typeof file.source !== 'string' || file.source.includes('\0')) {
+      throw new Error(`Invalid project filename or text: ${file?.name ?? ''} (${problem || 'not text'}).`);
     }
-    const key = file.name.toLowerCase();
-    if (used.has(key)) throw new Error(`Include name is already in use: ${file.name}`);
-    used.add(key);
-    size += encoder.encode(file.source).byteLength;
+    if (!file.name.includes('/') && reserved.has(file.name.toLowerCase())) {
+      throw new Error(`Include name is already in use: ${file.name}`);
+    }
+    const bytes = encoder.encode(file.source).byteLength;
+    if (bytes > MAX_FILE_BYTES) throw new Error(`Source file ${file.name} must not exceed 1 MiB.`);
+    size += bytes;
+    if (size > MAX_BYTES) throw new Error('Total source and include size must not exceed 8 MiB.');
   }
-  if (size > MAX_BYTES) throw new Error('Total source and include size must not exceed 512 KiB.');
 }
 
 export function amxxHeaderValid(bytes) {
@@ -107,9 +122,11 @@ export async function compileJob(job, {
   try {
     const compiler = COMPILERS.find(c => c.id === (job?.compiler ?? DEFAULT_COMPILER));
     if (!compiler) throw new Error('This compiler is not available.');
-    const args = compilerArgs(job.options, compiler);
+    const entry = job.entry ?? ENTRY_FILE;
+    if (!isPawnEntry(entry)) throw new Error('Choose a valid .sma entry file.');
     const includePack = await getIncludes(compiler);
-    validateInputs(job, includePack);
+    validateInputs(job, includePack, entry);
+    const args = compilerArgs(job.options, compiler, entry, [entry, ...job.includes.map(file => file.name)]);
     const init = await loadCompiler(compiler);
     const runtime = await init({ noInitialRun: true, print: log, printErr: log });
     const fs = runtime.FS;
@@ -117,9 +134,20 @@ export async function compileJob(job, {
     fs.mkdir('/extra');
     fs.mkdir('/work');
     for (const [name, content] of Object.entries(includePack)) fs.writeFile('/include/' + name, content);
-    for (const { name, source } of job.includes) fs.writeFile('/extra/' + name, source);
+    const directories = new Set(['/extra']);
+    for (const { name, source } of [...job.includes, ...(entry === ENTRY_FILE ? [] : [{ name: entry, source: job.source }])]) {
+      const folder = parentPath(name);
+      if (folder && !directories.has('/extra/' + folder)) {
+        let path = '/extra';
+        for (const piece of folder.split('/')) {
+          path += '/' + piece;
+          if (!directories.has(path)) { fs.mkdir(path); directories.add(path); }
+        }
+      }
+      fs.writeFile('/extra/' + name, source);
+    }
     fs.chdir('/work');
-    fs.writeFile(ENTRY_FILE, job.source);
+    if (entry === ENTRY_FILE) fs.writeFile(ENTRY_FILE, job.source);
     let status;
     try {
       status = runtime.callMain(args);

@@ -1,7 +1,10 @@
+import {
+  DEFAULT_ENTRY, MAX_WORKSPACE_FILES, MAX_WORKSPACE_FOLDERS, createWorkspacePaths, isPawnEntry,
+} from '../../public/playground-runtime/workspace-paths.mjs';
+
 const KEY = '#workspace=';
 const VERSION = '1';
-const ENTRY = 'plugin.sma';
-const MAX_FILES = 25; // One entry point and up to 24 project files.
+const ENTRY = DEFAULT_ENTRY;
 const MAX_SOURCE_BYTES = 512 * 1024;
 const MAX_PAYLOAD_BYTES = 1024 * 1024;
 const MAX_FRAGMENT_LENGTH = 10_000;
@@ -14,7 +17,7 @@ const record = value => value !== null && typeof value === 'object'
   && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 const invalid = () => new Error('Invalid Playground workspace link.');
 class WorkspaceTooLarge extends Error {
-  constructor() { super('This workspace is too large to share in a link.'); }
+  constructor() { super('This workspace is too large to share in a link. Share a smaller example or send the source folder separately.'); }
 }
 
 function normalizeOption(value, depth = 0) {
@@ -42,26 +45,35 @@ function normalizeWorkspace(value) {
   const options = own(value, 'options');
   const tabs = own(value, 'tabs');
   const active = own(value, 'active');
+  const entry = own(value, 'entry');
+  const folders = own(value, 'folders');
   if (typeof compiler !== 'string' || !/^[a-z0-9][a-z0-9.+-]{0,60}$/.test(compiler) || !record(options)
-      || !Array.isArray(files) || !files.length || files.length > MAX_FILES) throw invalid();
+      || !Array.isArray(files) || !files.length || files.length > MAX_WORKSPACE_FILES) throw invalid();
   let total = 0;
   const names = new Set();
-  const canonicalNames = new Set();
+  const paths = createWorkspacePaths();
   const normalizedFiles = Array.from(files, (item, index) => {
     if (!record(item)) throw invalid();
     const name = own(item, 'name');
     const source = own(item, 'source');
-    if (typeof name !== 'string' || !/^[a-z0-9_][a-z0-9_.-]{0,80}$/i.test(name)
-        || name.includes('..') || (index === 0 && name !== ENTRY) || canonicalNames.has(name.toLowerCase())
+    if (paths.addFile(name) || (index === 0 && name !== ENTRY)
         || typeof source !== 'string' || source.includes('\0')) throw invalid();
     if (source.length > MAX_SOURCE_BYTES) throw new WorkspaceTooLarge();
     total += encoder.encode(source).length;
     if (total > MAX_SOURCE_BYTES) throw new WorkspaceTooLarge();
-    canonicalNames.add(name.toLowerCase());
     names.add(name);
     return { name, source };
   });
   const result = { files: normalizedFiles, compiler, options: normalizeOption(options) };
+  if (entry !== undefined) {
+    if (!isPawnEntry(entry) || !names.has(entry)) throw invalid();
+    result.entry = entry;
+  }
+  if (folders !== undefined) {
+    if (!Array.isArray(folders) || folders.length > MAX_WORKSPACE_FOLDERS || new Set(folders).size !== folders.length
+        || folders.some(folder => paths.addFolder(folder))) throw invalid();
+    result.folders = [...folders];
+  }
   if (tabs !== undefined) {
     if (!Array.isArray(tabs) || !tabs.length || tabs[0] !== ENTRY || tabs.length > files.length
         || Array.from(tabs).some(name => !names.has(name)) || new Set(tabs).size !== tabs.length) throw invalid();

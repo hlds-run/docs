@@ -1,3 +1,4 @@
+import { DEFAULT_ENTRY, parentPath, projectIncludeRoots } from '../../public/playground-runtime/workspace-paths.mjs';
 const namePattern = /^(?:[\w.-]+\/)*[\w.-]+$/;
 const flatFile = /^[a-z0-9_][a-z0-9_.-]*$/i;
 const extensions = ['', '.inc', '.p', '.pawn'];
@@ -37,32 +38,47 @@ export function includeToken(line) {
   return { name, from, to: from + name.length, angle: argument[0] === '<' };
 }
 
-/** Mirror the Playground's flat project, /extra and /include virtual roots.
+function normalizedPath(path) {
+  const segments = [];
+  for (const part of path.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') { if (!segments.length) return null; segments.pop(); }
+    else if (flatFile.test(part) && !part.includes('..')) segments.push(part);
+    else return null;
+  }
+  return segments.join('/');
+}
+
+/** Mirror VM filesystem roots and the selected entry's inferred include directories.
  * @param {{ name: string; angle: boolean }} token
  * @param {readonly { name: string }[]} files
  * @param {Record<string, string|null>} sources
+ * @param {string} active
+ * @param {string} entry
  * @returns {{kind: 'local'; name: string} | {kind: 'source'; href: string} | null}
  */
-export function resolveInclude(token, files, sources) {
-  const { angle } = token;
-  const name = token.name.replace(/^(?:\.\/)+/, '');
-  const absolute = /^\/(extra|include|work)\/([\w.-]+)$/.exec(name);
-  if ((!absolute && name.includes('/')) || (angle && absolute)) return null;
-  const filename = absolute?.[2] ?? name;
-  if (!flatFile.test(filename) || filename.includes('..')) return null;
-  const names = extensions.map(ext => filename + ext);
-  if (absolute?.[1] !== 'include') {
-    for (const candidate of names) {
-      if (absolute?.[1] === 'work' && candidate !== 'plugin.sma') continue;
-      if ((angle || absolute?.[1] === 'extra') && candidate === 'plugin.sma') continue;
-      if (files.some(file => file.name === candidate)) return { kind: 'local', name: candidate };
-    }
-  }
-  if (!absolute || absolute[1] === 'include') {
-    for (const candidate of names) {
-      if (Object.hasOwn(sources, candidate) && sources[candidate]) {
-        return { kind: 'source', href: sources[candidate] };
+export function resolveInclude(token, files, sources, active = DEFAULT_ENTRY, entry = DEFAULT_ENTRY) {
+  const { angle, name } = token;
+  const absolute = /^\/(extra|include|work)\/(.+)$/.exec(name);
+  if ((angle && absolute) || (name.startsWith('/') && !absolute)) return null;
+  const names = new Set(files.map(file => file.name));
+  const candidates = absolute ? [`/${absolute[1]}/${absolute[2]}`] : [
+    ...(!angle ? [`/work/${name}`, `/extra/${parentPath(active) ? parentPath(active) + '/' : ''}${name}`] : []),
+    ...projectIncludeRoots(Array.from(names), entry).map(root => `${root}/${name}`),
+  ];
+  for (const path of candidates) {
+    const normalized = normalizedPath(path);
+    if (!normalized) continue;
+    const mount = normalized.split('/')[0];
+    const relative = normalized.slice(mount.length + 1);
+    if (!relative) continue;
+    for (const ext of extensions) {
+      const file = relative + ext;
+      if ((mount === 'extra' || (mount === 'work' && entry === DEFAULT_ENTRY && file === DEFAULT_ENTRY)) && names.has(file)) {
+        if (file === DEFAULT_ENTRY && mount === 'extra' && (angle || absolute) && entry === DEFAULT_ENTRY) continue;
+        return { kind: 'local', name: file };
       }
+      if (mount === 'include' && Object.hasOwn(sources, file) && sources[file]) return { kind: 'source', href: sources[file] };
     }
   }
   return null;

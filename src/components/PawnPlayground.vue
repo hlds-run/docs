@@ -7,6 +7,11 @@ import { bracketMatching, indentService, indentUnit } from '@codemirror/language
 import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
 import { highlightSelectionMatches } from '@codemirror/search';
 import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, moveLineDown, moveLineUp, toggleLineComment } from '@codemirror/commands';
+import {
+  MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_FILES, ancestors, baseName, createWorkspacePaths,
+  isPawnEntry, parentPath, projectIncludeRoots,
+} from '../../public/playground-runtime/workspace-paths.mjs';
+import { droppedWorkspaceFiles, pickedWorkspaceFiles, readWorkspaceFiles } from '../lib/playground-folder-import.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
@@ -382,9 +387,11 @@ const examplePending = ref(false);
 const example = computed(() => examples[selectedExample.value]);
 const host = ref<HTMLElement>();
 const upload = ref<HTMLInputElement>();
+const uploadFolder = ref<HTMLInputElement>();
 const projectFolder = ref<HTMLDetailsElement>();
 const files = ref<WorkspaceFile[]>([{ name: main, source: starter }]);
 const active = ref(main);
+const entryFile = ref(main);
 const openTabs = ref([main]);
 const tabBar = ref<HTMLElement>();
 const fileName = ref('');
@@ -393,11 +400,43 @@ const fileList = ref<HTMLElement>();
 const newFileButton = ref<HTMLButtonElement>();
 const naming = ref(false);
 const renameFrom = ref('');
+const nameKind = ref<'file' | 'folder'>('file');
+const explicitFolders = ref<string[]>([]);
+const expandedFolders = ref<string[]>([]);
+const selectedFolder = ref('');
+const contextMenu = ref<{ path: string; folder: boolean; left: number; top: number }>();
+const menuRoot = ref<HTMLElement>();
 const findFiles = ref(false);
 const fileQuery = ref('');
 const fileSearch = ref<HTMLInputElement>();
 const quickIndex = ref(0);
 const sortedFiles = computed(() => [files.value[0], ...files.value.slice(1).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))]);
+const explorerRows = computed(() => {
+  const folders = new Set([...explicitFolders.value, ...files.value.flatMap(file => ancestors(file.name)),
+    ...explicitFolders.value.flatMap(ancestors)]);
+  type Row = { path: string; folder: boolean; depth: number };
+  const lookup = new Map<string, Row[]>();
+  function add(path: string, folder: boolean) {
+    const parent = parentPath(path);
+    if (!lookup.has(parent)) lookup.set(parent, []);
+    lookup.get(parent)!.push({ path, folder, depth: path.split('/').length - 1 });
+  }
+  for (const folder of folders) add(folder, true);
+  for (const file of files.value) add(file.name, false);
+  const expanded = new Set(expandedFolders.value);
+  const visible: Row[] = [];
+  function pushChildren(parent = '') {
+    const list = lookup.get(parent);
+    if (!list) return;
+    list.sort((a, b) => Number(b.folder) - Number(a.folder) || a.path.localeCompare(b.path, undefined, { numeric: true }));
+    for (const row of list) {
+      visible.push(row);
+      if (row.folder && expanded.has(row.path)) pushChildren(row.path);
+    }
+  }
+  pushChildren();
+  return visible;
+});
 const quickFiles = computed(() => sortedFiles.value.filter(file => file.name.toLowerCase().includes(fileQuery.value.trim().toLowerCase())));
 const tabFocus = ref(false);
 const useTabs = ref(false);
@@ -451,8 +490,7 @@ const output = ref<string[]>([]);
 const outputCopyNotice = ref('');
 const copiedComparison = ref('');
 const downloadUrl = ref('');
-const MAX_BYTES = 512 * 1024;
-const MAX_AUXILIARY = 24;
+
 const deadline = 25_000;
 const builtInNames = ref(new Set<string>());
 const widthExtension = new Compartment();
@@ -508,9 +546,9 @@ const commandTokens = computed(() => {
   const flag = (text: string, help: string) => ({ text, help, kind: 'flag' as const });
   return [
     { text: name, kind: 'program' as const, help: 'The compiler executable selected above.' },
-    { text: main, kind: 'file' as const, help: 'The entry source file the compiler builds.' },
-    flag('-i/extra', 'Search this directory for project files added in Explorer.'),
-    flag('-i/include', 'Search this directory for the selected compiler’s standard includes.'),
+    { text: entryFile.value === main ? main : '../extra/' + entryFile.value, kind: 'file' as const, help: 'The .sma entry selected in Explorer.' },
+    ...projectIncludeRoots(files.value.map(file => file.name), entryFile.value).map(root =>
+      flag('-i' + root, root === '/include' ? 'Search the compiler’s bundled SDK headers.' : 'Search this imported project directory for includes.')),
     flag('-oplugin', 'Set the output basename to plugin. The Playground downloads plugin.amxx.'),
     flag(`-d${debug.value}`, ['No runtime checks or debug symbols.', 'Enable runtime checks.', 'Enable runtime checks and debug symbols.', 'Enable debug symbols and turn off optimization.'][debug.value]),
     flag(`-t${tabSize.value}`, `Read tabs as ${tabSize.value} columns when checking indentation.`),
@@ -526,14 +564,14 @@ const commandTokens = computed(() => {
 });
 
 function pawnCompletion(context: CompletionContext) {
-  const match = context.matchBefore(/#(?:try)?include[ \t]+[<"][a-z0-9_.-]*/i);
+  const match = context.matchBefore(/#(?:try)?include[ \t]+[<"][a-z0-9_./-]*/i);
   if (match) {
     const from = match.from + Math.max(match.text.lastIndexOf('<'), match.text.lastIndexOf('"')) + 1;
     const standard = coreIncludes.map(label => ({ label, type: 'namespace', detail: 'AMX Mod X include' }));
     const project = auxiliaryFiles.value.map(file => ({
       label: file.name.endsWith('.inc') ? file.name.slice(0, -4) : file.name, type: 'namespace', detail: 'Project file',
     }));
-    return { from, options: [...project, ...standard], validFor: /^[a-z0-9_.-]*$/i };
+    return { from, options: [...project, ...standard], validFor: /^[a-z0-9_./-]*$/i };
   }
   const word = context.matchBefore(/\w+/);
   if (!word && !context.explicit) return null;
@@ -619,7 +657,7 @@ function updateEditorDiagnostics() {
 }
 watch(diagnostics, updateEditorDiagnostics, { flush: 'post' });
 
-watch(() => files.value.map(file => file.name).join(':'), () => refreshIncludeNavigation(view));
+watch([() => files.value.map(file => file.name).join(':'), entryFile], () => refreshIncludeNavigation(view));
 
 function showFile(name: string) {
   const file = files.value.find(entry => entry.name === name);
@@ -647,7 +685,7 @@ function showFile(name: string) {
     playgroundIncludeNavigation(() => files.value, props.includeSources, destination => {
       if (destination.kind === 'local') editFile(destination.name);
       else window.open(destination.href, '_blank', 'noopener');
-    }),
+    }, () => ({ active: file.name, entry: entryFile.value })),
     keymap.of([
       { key: 'Mod-m', mac: 'Ctrl-Shift-m', run: toggleTabFocus },
       { key: 'Mod-p', run: () => { void openQuickFiles(); return true; } },
@@ -734,21 +772,48 @@ function fileKind(name: string) {
 }
 
 function editFile(name: string) {
+  expandPath(name);
+  selectedFolder.value = parentPath(name);
   showFile(name);
   view?.focus();
 }
 
-async function startNaming(name = '') {
+function expandPath(path: string) {
+  expandedFolders.value = [...new Set([...expandedFolders.value, ...ancestors(path)])];
+}
+
+function toggleFolder(path: string, open = !expandedFolders.value.includes(path)) {
+  selectedFolder.value = path;
+  if (open) expandedFolders.value = [...new Set([...expandedFolders.value, path])];
+  else expandedFolders.value = expandedFolders.value.filter(folder => folder !== path);
+}
+
+function setEntry(path: string, focus = true) {
+  if (!isPawnEntry(path) || !files.value.some(file => file.name === path) || busy.value) return;
+  if (entryFile.value !== path) {
+    entryFile.value = path;
+    invalidateBuild();
+  }
+  if (focus) editFile(path);
+  status.value = `Entry: ${path}. Select Compile to build it.`;
+}
+
+async function startNaming(name = '', folder = selectedFolder.value, kind: 'file' | 'folder' = 'file') {
   if (!ready.value || name === main) return;
   if (projectFolder.value) projectFolder.value.open = true;
   pendingRemoval.value = '';
   fileNotice.value = '';
   renameFrom.value = name;
-  fileName.value = name;
+  nameKind.value = kind;
+  fileName.value = name || (folder ? folder + '/' : '');
   naming.value = true;
   await nextTick();
   nameInput.value?.focus();
-  if (name) nameInput.value?.setSelectionRange(0, name.lastIndexOf('.') > 0 ? name.lastIndexOf('.') : name.length);
+  if (name) {
+    const start = name.lastIndexOf('/') + 1;
+    const end = name.lastIndexOf('.');
+    nameInput.value?.setSelectionRange(start, kind === 'file' && end > start ? end : name.length);
+  }
 }
 
 function cancelNaming() {
@@ -761,21 +826,62 @@ function cancelNaming() {
   else newFileButton.value?.focus();
 }
 
-function focusFileRow(name: string) {
-  void nextTick(() => [...fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? []].find(row => row.dataset.file === name)?.focus());
+function focusFileRow(path: string) {
+  void nextTick(() => [...fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? []].find(row => row.dataset.path === path)?.focus());
 }
 
-function navigateFiles(event: KeyboardEvent, name: string) {
-  const list = sortedFiles.value;
-  const index = list.findIndex(file => file.name === name);
+function closeTreeMenu(restore = false) {
+  const path = contextMenu.value?.path;
+  contextMenu.value = undefined;
+  if (restore && path !== undefined) focusFileRow(path);
+}
+
+function dismissTreeMenu(event: PointerEvent) {
+  if (contextMenu.value && event.target instanceof Node && !menuRoot.value?.contains(event.target)) closeTreeMenu();
+}
+
+function openTreeMenu(event: MouseEvent | KeyboardEvent, path: string, folder: boolean) {
+  const button = event.currentTarget as HTMLElement;
+  const rect = button.getBoundingClientRect();
+  const x = 'clientX' in event && event.clientX ? event.clientX : rect.left + 20;
+  const y = 'clientY' in event && event.clientY ? event.clientY : rect.bottom;
+  contextMenu.value = { path, folder, left: Math.max(4, Math.min(x, innerWidth - 196)),
+    top: Math.max(4, Math.min(y, innerHeight - 190)) };
+  void nextTick(() => menuRoot.value?.querySelector('button')?.focus());
+}
+
+function treeMenuAction(action: 'file' | 'folder' | 'rename' | 'remove' | 'entry') {
+  const menu = contextMenu.value;
+  closeTreeMenu();
+  if (!menu) return;
+  if (action === 'file' || action === 'folder') {
+    void startNaming('', menu.folder ? menu.path : parentPath(menu.path), action);
+  } else if (action === 'rename') void startNaming(menu.path, '', menu.folder ? 'folder' : 'file');
+  else if (action === 'remove') requestFileRemoval(menu.path);
+  else setEntry(menu.path);
+}
+
+function navigateFiles(event: KeyboardEvent, path: string, folder: boolean) {
+  const list = explorerRows.value;
+  const index = list.findIndex(row => row.path === path);
   let next: string | undefined;
   switch (event.key) {
-    case 'ArrowDown': next = list[index + 1]?.name; break;
-    case 'ArrowUp': next = list[index - 1]?.name; break;
-    case 'Home': next = list[0]?.name; break;
-    case 'End': next = list.at(-1)?.name; break;
-    case 'F2': void startNaming(name); break;
-    case 'Delete': if (name !== main) requestFileRemoval(name); break;
+    case 'ArrowDown': next = list[index + 1]?.path; break;
+    case 'ArrowUp': next = list[index - 1]?.path; break;
+    case 'ArrowRight':
+      if (folder && !expandedFolders.value.includes(path)) toggleFolder(path, true);
+      else if (folder && parentPath(list[index + 1]?.path ?? '') === path) next = list[index + 1]?.path;
+      break;
+    case 'ArrowLeft':
+      if (folder && expandedFolders.value.includes(path)) toggleFolder(path, false);
+      else next = parentPath(path);
+      break;
+    case 'Home': next = list[0]?.path; break;
+    case 'End': next = list.at(-1)?.path; break;
+    case 'F2': if (path !== main) void startNaming(path, '', folder ? 'folder' : 'file'); break;
+    case 'Delete': if (path !== main) requestFileRemoval(path); break;
+    case 'ContextMenu': openTreeMenu(event, path, folder); break;
+    case 'F10': if (event.shiftKey) { openTreeMenu(event, path, folder); break; } return;
     default: return;
   }
   event.preventDefault();
@@ -855,27 +961,33 @@ function navigateTabs(event: KeyboardEvent, name: string) {
   focusTab();
 }
 
+function workspacePaths(except = '') {
+  const index = createWorkspacePaths();
+  for (const folder of explicitFolders.value) if (folder !== except) index.addFolder(folder);
+  for (const file of files.value) if (file.name !== except) index.addFile(file.name);
+  return index;
+}
+
 function validFileName(candidate: string, except = '') {
-  if (!/^[a-z0-9_][a-z0-9_.-]{0,80}$/i.test(candidate) || candidate.includes('..')) {
-    fileNotice.value = 'Use up to 81 letters, numbers, underscores, dots or hyphens. Folder paths are not supported.';
-  } else if (files.value.some(file => file.name !== except && file.name.toLowerCase() === candidate.toLowerCase())
-    || builtInNames.value.has(candidate.toLowerCase())) {
-    fileNotice.value = `The name ${candidate} is already in use.`;
-  } else return true;
+  const issue = workspacePaths(except).addFile(candidate);
+  if (!issue && !builtInNames.value.has(candidate.toLowerCase())) return true;
+  fileNotice.value = `Cannot use ${candidate}: ${issue || 'the name is reserved for a bundled header'}. Use relative paths, such as include/helpers.inc.`;
   return false;
 }
 
 function addFile(name: string, source: string) {
   const candidate = name.trim();
   if (!validFileName(candidate)) return false;
-  if (auxiliaryFiles.value.length >= MAX_AUXILIARY) {
-    fileNotice.value = `The workspace supports up to ${MAX_AUXILIARY} additional files.`;
-  } else if (charBytes(source) > MAX_BYTES || source.includes('\0')) {
-    fileNotice.value = `${candidate} must be a text file no larger than 512 KiB.`;
+  if (files.value.length >= MAX_WORKSPACE_FILES) {
+    fileNotice.value = `The workspace supports up to ${MAX_WORKSPACE_FILES} files.`;
+  } else if (charBytes(source) > MAX_FILE_BYTES || source.includes('\0')) {
+    fileNotice.value = `${candidate} must be a text file no larger than 1 MiB.`;
+  } else if (files.value.reduce((sum, file) => sum + charBytes(file.source), charBytes(source)) > MAX_WORKSPACE_BYTES) {
+    fileNotice.value = 'Workspace files must total no more than 8 MiB.';
   } else {
     files.value.push({ name: candidate, source });
     if (projectFolder.value) projectFolder.value.open = true;
-    showFile(candidate);
+    editFile(candidate);
     invalidateBuild();
     return true;
   }
@@ -883,9 +995,10 @@ function addFile(name: string, source: string) {
 }
 
 function addLibraryHeaders(incoming: WorkspaceFile[], title: string) {
-  if (busy.value || !ready.value) return;
+  if (busy.value || !ready.value || uploadLock.value) return;
   const existing = new Map(files.value.map(file => [file.name.toLowerCase(), file]));
   const additions: WorkspaceFile[] = [];
+  const paths = workspacePaths();
   for (const header of incoming) {
     const key = header.name.toLowerCase();
     const prior = existing.get(key);
@@ -894,7 +1007,7 @@ function addLibraryHeaders(incoming: WorkspaceFile[], title: string) {
         fileNotice.value = `Cannot add ${title}: ${header.name} conflicts with a project file. Nothing was changed.`;
         return;
       }
-    } else if (builtInNames.value.has(key) || !/^[a-z0-9_][a-z0-9_.-]{0,80}\.inc$/i.test(header.name) || header.name.includes('..')) {
+    } else if (builtInNames.value.has(key) || !/^[a-z0-9_][a-z0-9_.-]{0,80}\.inc$/i.test(header.name) || paths.addFile(header.name)) {
       fileNotice.value = `Cannot add ${title}: invalid or reserved header name ${header.name}.`;
       return;
     } else {
@@ -902,9 +1015,9 @@ function addLibraryHeaders(incoming: WorkspaceFile[], title: string) {
       existing.set(key, header);
     }
   }
-  if (files.value.length + additions.length > MAX_AUXILIARY + 1 ||
-      [...existing.values()].reduce((sum, file) => sum + charBytes(file.source), 0) > MAX_BYTES) {
-    fileNotice.value = `Cannot add ${title}: the workspace limit is ${MAX_AUXILIARY} additional files and 512 KiB.`;
+  if (files.value.length + additions.length > MAX_WORKSPACE_FILES ||
+      [...existing.values()].reduce((sum, file) => sum + charBytes(file.source), 0) > MAX_WORKSPACE_BYTES) {
+    fileNotice.value = `Cannot add ${title}: the workspace limit is ${MAX_WORKSPACE_FILES} files and 8 MiB.`;
     return;
   }
   if (!additions.length) { fileNotice.value = `${title} is already in this workspace.`; return; }
@@ -917,78 +1030,157 @@ function addLibraryHeaders(incoming: WorkspaceFile[], title: string) {
 function insertLibraryInclude(name: string) {
   if (!ready.value || busy.value || !files.value.some(file => file.name === name)) return;
   const header = name.replace(/\.inc$/i, '');
-  const source = files.value[0].source;
+  const script = files.value.find(file => file.name === entryFile.value);
+  if (!script) return;
+  const source = script.source;
   const existing = [...source.matchAll(/^\s*#(?:try)?include[ \t]+[<"]([^>"]+)[>"]/gm)]
     .some(match => match[1].replace(/\.inc$/i, '') === header);
-  if (existing) { fileNotice.value = `#include <${header}> is already in plugin.sma.`; return; }
+  if (existing) { fileNotice.value = `#include <${header}> is already in ${script.name}.`; return; }
   // Put third-party includes after the AMXX definitions if they already exist.
   const amxx = /^[ \t]*#include[ \t]+[<"]amxmodx(?:\.inc)?[>"][^\n]*(?:\n|$)/m.exec(source);
   const position = amxx ? amxx.index + amxx[0].length : 0;
-  showFile(main);
+  editFile(script.name);
   if (!view) return;
   const prefix = position && source[position - 1] !== '\n' ? '\n' : '';
   view.dispatch({ changes: { from: position, insert: `${prefix}#include <${header}>\n` } });
-  fileNotice.value = `Inserted #include <${header}> in plugin.sma.`;
+  fileNotice.value = `Inserted #include <${header}> in ${script.name}.`;
+}
+
+function renameFolder(from: string, to: string) {
+  if (from === to) return true;
+  if (to.startsWith(from + '/')) {
+    fileNotice.value = 'A folder cannot be moved inside itself.';
+    return false;
+  }
+  const inFolder = (path: string) => path === from || path.startsWith(from + '/');
+  const existingFolders = [...explicitFolders.value, ...files.value.flatMap(file => ancestors(file.name)),
+    ...explicitFolders.value.flatMap(ancestors)];
+  if (existingFolders.some(path => !inFolder(path) && path.toLowerCase() === to.toLowerCase())) {
+    fileNotice.value = `Folder ${to} already exists.`; return false;
+  }
+  const moved = (path: string) => inFolder(path) ? to + path.slice(from.length) : path;
+  const index = createWorkspacePaths();
+  const folders = [...new Set([...explicitFolders.value.map(moved), to])];
+  const issue = folders.map(path => index.addFolder(path)).find(Boolean)
+    || files.value.map(file => index.addFile(moved(file.name))).find(Boolean);
+  if (issue) { fileNotice.value = `Cannot rename ${from}: ${issue}.`; return false; }
+  const current = moved(active.value);
+  if (current !== active.value && view) {
+    editorStates.set(active.value, view.state);
+    filePositions.set(active.value, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
+    view.destroy();
+    view = undefined;
+  }
+  for (const file of files.value) {
+    const old = file.name;
+    const path = moved(old);
+    if (path === old) continue;
+    if (editorStates.has(old)) editorStates.set(path, editorStates.get(old)!);
+    if (filePositions.has(old)) filePositions.set(path, filePositions.get(old)!);
+    editorStates.delete(old);
+    filePositions.delete(old);
+    file.name = path;
+  }
+  explicitFolders.value = folders;
+  expandedFolders.value = expandedFolders.value.map(moved);
+  openTabs.value = openTabs.value.map(moved);
+  entryFile.value = moved(entryFile.value);
+  selectedFolder.value = to;
+  expandPath(to);
+  showFile(current);
+  invalidateBuild();
+  fileNotice.value = `Renamed ${from} to ${to}. Update affected #include paths.`;
+  return true;
 }
 
 function addNamedFile() {
   const name = fileName.value.trim();
   if (!name) return;
   const previous = renameFrom.value;
-  const candidate = !previous && !name.includes('.') ? `${name}.inc` : name;
-  if (previous) {
-    const file = files.value.find(entry => entry.name === previous);
-    if (!file || previous === main || !validFileName(candidate, previous)) return;
-    if (candidate !== previous) {
-      const wasActive = active.value === previous;
-      const state = wasActive ? view?.state : editorStates.get(previous);
-      const position = wasActive && view ? { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft } : filePositions.get(previous);
-      if (state) editorStates.set(candidate, state);
-      if (position) filePositions.set(candidate, position);
-      editorStates.delete(previous);
-      filePositions.delete(previous);
-      file.name = candidate;
-      const i = openTabs.value.indexOf(previous);
-      if (i !== -1) openTabs.value[i] = candidate;
-      invalidateBuild();
-      showFile(candidate);
-      fileNotice.value = `Renamed ${previous} to ${candidate}. Update any #include that refers to the old name.`;
+  if (nameKind.value === 'folder') {
+    if (previous) { if (!renameFolder(previous, name)) return; }
+    else {
+      if (explicitFolders.value.some(folder => folder === name || folder.startsWith(name + '/'))
+        || files.value.some(file => file.name.startsWith(name + '/'))) {
+        fileNotice.value = `Folder ${name} already exists.`; return;
+      }
+      const issue = workspacePaths().addFolder(name);
+      if (issue) { fileNotice.value = `Cannot create folder ${name}: ${issue}.`; return; }
+      explicitFolders.value = [...explicitFolders.value, name];
+      expandPath(name);
+      toggleFolder(name, true);
+      fileNotice.value = `Created folder ${name}.`;
     }
+    focusFileRow(name);
   } else {
-    if (!addFile(candidate, '')) return;
-    fileNotice.value = `Created ${candidate}.`;
+    const leaf = baseName(name);
+    const candidate = !previous && leaf && !leaf.includes('.') ? `${name}.inc` : name;
+    if (previous) {
+      const file = files.value.find(entry => entry.name === previous);
+      if (!file || previous === main || !validFileName(candidate, previous)) return;
+      if (candidate !== previous) {
+        const wasActive = active.value === previous;
+        const state = wasActive ? view?.state : editorStates.get(previous);
+        const position = wasActive && view ? { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft } : filePositions.get(previous);
+        if (state) editorStates.set(candidate, state);
+        if (position) filePositions.set(candidate, position);
+        editorStates.delete(previous);
+        filePositions.delete(previous);
+        file.name = candidate;
+        if (entryFile.value === previous) entryFile.value = isPawnEntry(candidate) ? candidate : main;
+        const i = openTabs.value.indexOf(previous);
+        if (i !== -1) openTabs.value[i] = candidate;
+        invalidateBuild();
+        editFile(candidate);
+        fileNotice.value = `Renamed ${previous} to ${candidate}. Update any #include that refers to the old name.`;
+      }
+    } else {
+      if (!addFile(candidate, '')) return;
+      fileNotice.value = `Created ${candidate}.`;
+    }
+    view?.focus();
   }
   naming.value = false;
   renameFrom.value = '';
   fileName.value = '';
-  view?.focus();
 }
 
 async function importFiles(event: Event) {
   const input = event.target as HTMLInputElement;
-  const selected = Array.from(input.files ?? []);
+  const selected = pickedWorkspaceFiles(Array.from(input.files ?? []));
   input.value = '';
-  await readFiles(selected);
+  await importBatch(async () => ({ files: selected, folders: [], skipped: [] }));
 }
 
-async function readFiles(selected: File[]) {
-  if (!ready.value || !selected.length || uploadLock.value) return;
+async function importBatch(getEntries: () => Promise<Awaited<ReturnType<typeof droppedWorkspaceFiles>>>) {
+  if (!ready.value || busy.value || uploadLock.value) return;
   uploadLock.value = true;
-  const problems: string[] = [];
-  let count = 0;
   try {
-    for (const file of selected.slice(0, MAX_AUXILIARY)) {
-      if (file.size > MAX_BYTES) { problems.push(`${file.name} exceeds 512 KiB.`); continue; }
-      try {
-        const source = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-        if (disposed) return;
-        if (addFile(file.name, source)) count++;
-        else problems.push(fileNotice.value);
-      } catch { problems.push(`Could not read ${file.name} as UTF-8 text.`); }
+    const incoming = await getEntries();
+    const untouched = files.value.length === 1 && files.value[0].source === starter;
+    const { added, skipped } = await readWorkspaceFiles(incoming.files, files.value, explicitFolders.value, builtInNames.value);
+    if (disposed) return;
+    files.value.push(...added);
+    const paths = workspacePaths();
+    for (const folder of incoming.folders) {
+      const issue = paths.addFolder(folder);
+      if (!issue && !explicitFolders.value.includes(folder)) explicitFolders.value.push(folder);
+      else if (issue) skipped.push(`${folder}: ${issue}.`);
     }
-    if (selected.length > MAX_AUXILIARY) problems.push(`Only the first ${MAX_AUXILIARY} files were read.`);
-    const head = count ? `Imported ${count} file${count === 1 ? '' : 's'}.` : '';
-    fileNotice.value = [head, ...problems.slice(0, 3), problems.length > 3 ? `And ${problems.length - 3} more could not be opened.` : ''].filter(Boolean).join(' ');
+    if (projectFolder.value) projectFolder.value.open = true;
+    const script = added.filter(file => isPawnEntry(file.name)).sort((a, b) =>
+      a.name.split('/').length - b.name.split('/').length || a.name.localeCompare(b.name))[0];
+    const first = script || added[0];
+    if (first) {
+      invalidateBuild();
+      if (untouched && script) setEntry(script.name);
+      else editFile(first.name);
+    }
+    const problems = [...incoming.skipped, ...skipped];
+    const head = `Imported ${added.length} text file${added.length === 1 ? '' : 's'}.`;
+    fileNotice.value = [head, ...problems.slice(0, 3), problems.length > 3 ? `Skipped ${problems.length} files or folders in total.` : ''].filter(Boolean).join(' ');
+  } catch {
+    fileNotice.value = 'Could not open this folder. Try Open Folder in the Explorer toolbar.';
   } finally { uploadLock.value = false; }
 }
 
@@ -1012,15 +1204,23 @@ async function dropFiles(event: DragEvent) {
   if (!fileDrag(event)) return;
   event.preventDefault();
   dragDepth.value = 0;
-  await readFiles(Array.from(event.dataTransfer?.files ?? []));
+  await importBatch(() => droppedWorkspaceFiles(event.dataTransfer));
 }
 
 function removeFile(name: string) {
   if (name === main || pendingRemoval.value !== name) return;
-  files.value = files.value.filter(file => file.name !== name);
-  closeTab(name);
-  editorStates.delete(name);
-  filePositions.delete(name);
+  const removes = (path: string) => path === name || path.startsWith(name + '/');
+  const removed = files.value.map(file => file.name).filter(removes);
+  files.value = files.value.filter(file => !removes(file.name));
+  explicitFolders.value = explicitFolders.value.filter(folder => !removes(folder));
+  expandedFolders.value = expandedFolders.value.filter(folder => !removes(folder));
+  if (removes(selectedFolder.value)) selectedFolder.value = parentPath(name);
+  if (removes(entryFile.value)) entryFile.value = main;
+  for (const path of removed) {
+    closeTab(path);
+    editorStates.delete(path);
+    filePositions.delete(path);
+  }
   pendingRemoval.value = '';
   fileNotice.value = `Removed ${name}.`;
   invalidateBuild();
@@ -1028,9 +1228,13 @@ function removeFile(name: string) {
 }
 
 function diagnosticFile(diagnostic: Diagnostic) {
-  const name = diagnostic.file.split(/[\\/]/).pop()?.toLowerCase();
-  return files.value.find(file => file.name.toLowerCase() === name);
+  const path = diagnostic.file.replaceAll('\\', '/').replace(/^\.\//, '');
+  const exact = files.value.find(file => file.name === path);
+  if (exact) return exact;
+  const matches = files.value.filter(file => baseName(file.name) === baseName(path));
+  return matches.length === 1 ? matches[0] : undefined;
 }
+
 function diagnosticTarget(diagnostic: Diagnostic) {
   const file = diagnosticFile(diagnostic);
   if (!file || diagnostic.line < 1) return;
@@ -1077,7 +1281,7 @@ function buildOptions(target = compiler.value) {
 
 function loadExample(confirm = false) {
   const item = example.value;
-  if (!item || !ready.value || busy.value) return;
+  if (!item || !ready.value || busy.value || uploadLock.value) return;
   if (!confirm && (files.value.length > 1 || files.value[0].source !== starter || primaryResult.value || compareId.value
     || compilerId.value !== compilers.value[0].id || debug.value !== 1 || tabSize.value !== 4 || verbosity.value !== 1
     || stackCells.value !== 4096 || warningsAsErrors.value || warningOverrides.value || defines.value
@@ -1101,6 +1305,10 @@ function loadExample(confirm = false) {
   warningOverrides.value = '';
   nova.value = { ...defaultNova };
   defines.value = item.defines ?? '';
+  entryFile.value = main;
+  explicitFolders.value = [];
+  expandedFolders.value = [];
+  selectedFolder.value = '';
   files.value = [{ name: main, source: item.source }, ...(item.files ?? []).map(file => ({ ...file }))];
   openTabs.value = [main, ...files.value.slice(1).map(file => file.name)];
   if (projectFolder.value) projectFolder.value.open = true;
@@ -1124,6 +1332,8 @@ async function copyWorkspace() {
     const fragment = await encodeWorkspace({
       files: files.value.map(file => ({ ...file })), compiler: compilerId.value, options: { ...buildOptions(), ...(compareId.value ? { compareCompiler: compareId.value } : {}), ...(compareId.value === 'nova' ? { nova: { ...nova.value } } : {}) },
       active: active.value, tabs: [...openTabs.value],
+      ...(entryFile.value !== main ? { entry: entryFile.value } : {}),
+      ...(explicitFolders.value.length ? { folders: [...explicitFolders.value] } : {}),
     });
     const url = new URL(window.location.pathname, window.location.origin);
     url.hash = fragment;
@@ -1152,6 +1362,10 @@ function restoreWorkspace(saved: SharedWorkspace) {
   if (typeof options.compareCompiler === 'string' && options.compareCompiler !== saved.compiler
     && compilers.value.some(item => item.id === options.compareCompiler)) compareId.value = options.compareCompiler;
   files.value = saved.files;
+  entryFile.value = saved.entry ?? main;
+  explicitFolders.value = saved.folders ?? [];
+  expandPath(entryFile.value);
+  if (saved.active) expandPath(saved.active);
   openTabs.value = saved.tabs ?? (saved.active && saved.active !== main ? [main, saved.active] : [main]);
   if (range(options.debug, 0, 3)) debug.value = options.debug as 0 | 1 | 2 | 3;
   if (range(options.verbosity, 0, 2)) verbosity.value = options.verbosity as 0 | 1 | 2;
@@ -1201,7 +1415,7 @@ function stop(message: string) {
   busy.value = false;
   status.value = message;
 }
-function buildSnapshot(target: Compiler, source: string, includes: WorkspaceFile[], options: ReturnType<typeof buildOptions>) {
+function buildSnapshot(target: Compiler, entry: string, source: string, includes: WorkspaceFile[], options: ReturnType<typeof buildOptions>) {
   return new Promise<(CompileReply & { error?: string }) | undefined>(resolve => {
     const id = ++sequence;
     const failure = (error: string) => ({ id, ok: false, log: [], diagnostics: [], artifact: null, error });
@@ -1221,7 +1435,7 @@ function buildSnapshot(target: Compiler, source: string, includes: WorkspaceFile
       worker.onmessage = ({ data }: MessageEvent<CompileReply>) => { if (data.id === id) finish(data); };
       worker.onerror = () => finish(failure('The compiler could not load.'));
       worker.onmessageerror = () => finish(failure('The compiler returned an unreadable response.'));
-      worker.postMessage({ id, compiler: target.id, source, includes, options });
+      worker.postMessage({ id, compiler: target.id, entry, source, includes, options });
     } catch { finish(failure('The compiler could not start in this browser.')); }
   });
 }
@@ -1238,7 +1452,7 @@ function buildSummary(result: BuildResult) {
 }
 
 async function compile() {
-  if (!ready.value || !compiler.value || busy.value) return;
+  if (!ready.value || !compiler.value || busy.value || uploadLock.value) return;
   if (definePreview.value.error || invalidOverrides.value) {
     status.value = 'Check the values in Compiler settings.';
     return;
@@ -1251,9 +1465,10 @@ async function compile() {
     status.value = 'Stack/heap size must be a whole number from 256 to 65536 cells.';
     return;
   }
-  if (!files.value[0].source.trim()) { status.value = 'Enter some Pawn code first.'; return; }
-  if (files.value.reduce((sum, file) => sum + charBytes(file.source), 0) > MAX_BYTES) {
-    status.value = 'Workspace files must total no more than 512 KiB.';
+  const script = files.value.find(file => file.name === entryFile.value);
+  if (!script?.source.trim()) { status.value = 'Enter some Pawn code in the selected .sma entry file first.'; return; }
+  if (files.value.reduce((sum, file) => sum + charBytes(file.source), 0) > MAX_WORKSPACE_BYTES) {
+    status.value = 'Workspace files must total no more than 8 MiB.';
     return;
   }
   if (files.value.some(file => file.source.includes('\0'))) { status.value = 'Source files must not contain NUL bytes.'; return; }
@@ -1262,15 +1477,15 @@ async function compile() {
   diagnostics.value = [];
   const target = compiler.value;
   const alternate = compareCompiler.value;
-  const source = files.value[0].source;
-  const includes = files.value.slice(1).map(({ name, source }) => ({ name, source }));
+  const { name: entry, source } = script;
+  const includes = files.value.filter(file => file.name !== entry).map(({ name, source }) => ({ name, source }));
   const primaryOptions = buildOptions(target);
   const alternateOptions = alternate ? buildOptions(alternate) : null;
   status.value = `Compiling with ${target.label}…`;
   busy.value = true;
   panelVisible.value = true;
   const revision = ++run;
-  const first = await buildSnapshot(target, source, includes, primaryOptions);
+  const first = await buildSnapshot(target, entry, source, includes, primaryOptions);
   if (!first || revision !== run || disposed) return;
   primaryResult.value = toBuildResult(target, first);
   output.value = first.log;
@@ -1278,7 +1493,7 @@ async function compile() {
   downloadUrl.value = primaryResult.value.download;
   if (alternate && alternateOptions) {
     status.value = `Compiling with ${alternate.label}…`;
-    const second = await buildSnapshot(alternate, source, includes, alternateOptions);
+    const second = await buildSnapshot(alternate, entry, source, includes, alternateOptions);
     if (!second || revision !== run || disposed) return;
     comparison.value = toBuildResult(alternate, second);
     stop('Comparison complete. Both results use the same source.');
@@ -1344,41 +1559,62 @@ onBeforeUnmount(() => {
       <div id="pg-expanded-workspace"></div>
     </dialog>
     <Teleport defer to="#pg-expanded-workspace" :disabled="!expanded">
-    <div class="pg-workspace" :data-expanded="expanded" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles">
-      <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files to open them</div>
+    <div class="pg-workspace" :data-expanded="expanded" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles" @pointerdown="dismissTreeMenu">
+      <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files or folders to open them</div>
       <aside class="pg-explorer" aria-labelledby="pg-explorer-title">
         <div class="pg-explorer-header">
           <h2 id="pg-explorer-title">Explorer</h2>
           <div role="group" aria-label="Explorer actions" class="pg-explorer-buttons">
             <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="Go to file" title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button>
-            <button ref="newFileButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="New file" title="New file" @click="startNaming()"><PlaygroundIcon name="add" /><span>New</span></button>
-            <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open files…" title="Open files from your device (or drop them here)" @click="upload?.click()"><PlaygroundIcon name="open" /><span>Open</span></button>
+            <button ref="newFileButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="New file" title="New file" @click="startNaming()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h8l5 5v4M5 3v17h6m2-17v6h5m0 4v8m-4-4h8"/></svg></button>
+            <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="New folder" title="New folder" @click="startNaming('', selectedFolder, 'folder')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 19V5h7l2 3h9v4M3 19h8m7-6v8m-4-4h8"/></svg></button>
+            <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open folder…" title="Open a folder from your device (or drop it here)" @click="uploadFolder?.click()"><PlaygroundIcon name="open" /></button>
+            <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open files…" title="Open individual files from your device" @click="upload?.click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3h8l5 5v12H8zM3 6v16h13M15 3v6h6"/></svg></button>
+            <button type="button" class="pg-icon-button" :disabled="!expandedFolders.length" aria-label="Collapse folders" title="Collapse folders" @click="expandedFolders = []; selectedFolder = ''"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3h13v13M3 8h13v13H3zm3 6h7"/></svg></button>
           </div>
           <input ref="upload" type="file" multiple hidden @change="importFiles">
+          <input ref="uploadFolder" type="file" multiple webkitdirectory hidden @change="importFiles">
         </div>
         <details ref="projectFolder" class="pg-project" open>
-          <summary>Pawn project <span class="pg-count">{{ files.length }}</span></summary>
-          <ul ref="fileList" class="pg-tree" aria-label="Workspace files">
-            <li v-for="file in sortedFiles" :key="file.name" class="pg-tree-row" :data-active="active === file.name">
-              <button type="button" class="pg-tree-file" :data-file="file.name" :aria-current="active === file.name ? 'true' : undefined" :title="file.name" :disabled="!ready" @click="editFile(file.name)" @keydown="navigateFiles($event, file.name)">
-                <span class="pg-file-kind" :data-kind="fileKind(file.name)" aria-hidden="true">{{ fileKind(file.name) === 'inc' ? 'I' : fileKind(file.name) === 'sma' ? 'P' : '·' }}</span><span>{{ file.name }}</span><small v-if="file.name === main">Entry</small>
+          <summary @click="selectedFolder = ''">Pawn project <span class="pg-count">{{ files.length }}</span></summary>
+          <ul ref="fileList" class="pg-tree" aria-label="Workspace files and folders">
+            <li v-for="row in explorerRows" :key="row.path" class="pg-tree-row" :data-active="row.folder ? selectedFolder === row.path : active === row.path" :style="{ '--pg-depth': row.depth }">
+              <button type="button" class="pg-tree-file" :data-path="row.path" :data-file="row.folder ? undefined : row.path"
+                :aria-current="!row.folder && active === row.path ? 'true' : undefined"
+                :aria-expanded="row.folder ? expandedFolders.includes(row.path) : undefined"
+                :title="row.path" :disabled="!ready"
+                @click="row.folder ? toggleFolder(row.path) : editFile(row.path)"
+                @keydown="navigateFiles($event, row.path, row.folder)" @contextmenu.prevent="openTreeMenu($event, row.path, row.folder)">
+                <span v-if="row.folder" class="pg-tree-chevron" :data-open="expandedFolders.includes(row.path)" aria-hidden="true">›</span>
+                <span v-else class="pg-tree-chevron" aria-hidden="true"></span>
+                <svg v-if="row.folder" class="pg-tree-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 19V5h7l2 3h9v11z"/></svg>
+                <span v-else class="pg-file-kind" :data-kind="fileKind(row.path)" aria-hidden="true">{{ fileKind(row.path) === 'inc' ? 'I' : fileKind(row.path) === 'sma' ? 'P' : '·' }}</span>
+                <span class="pg-tree-name">{{ baseName(row.path) }}</span>
+                <small v-if="row.path === entryFile">Entry</small>
               </button>
-              <div v-if="file.name !== main" class="pg-row-actions">
-                <button type="button" class="pg-icon-button" :aria-label="'Rename ' + file.name" title="Rename (F2)" @click="startNaming(file.name)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 5 5 5M4 20l5-.8L20 8l-4-4L5 15z"/></svg></button>
-                <button type="button" class="pg-icon-button" :aria-label="'Remove ' + file.name" title="Remove from workspace" @click="requestFileRemoval(file.name)">×</button>
+              <div v-if="(row.path !== main || entryFile !== main)" class="pg-row-actions">
+                <button type="button" class="pg-icon-button" :aria-label="'Actions for ' + row.path" title="More actions" @click="openTreeMenu($event, row.path, row.folder)">⋯</button>
               </div>
             </li>
           </ul>
+          <div v-if="contextMenu" ref="menuRoot" class="pg-tree-menu" role="group" :aria-label="'Actions for ' + contextMenu.path"
+            :style="{ left: contextMenu.left + 'px', top: contextMenu.top + 'px' }" @keydown.esc.stop.prevent="closeTreeMenu(true)">
+            <button v-if="contextMenu.folder" type="button" @click="treeMenuAction('file')">New File…</button>
+            <button v-if="contextMenu.folder" type="button" @click="treeMenuAction('folder')">New Folder…</button>
+            <button v-if="!contextMenu.folder && isPawnEntry(contextMenu.path)" type="button" :disabled="busy" @click="treeMenuAction('entry')">Set as Build Entry</button>
+            <button v-if="contextMenu.path !== main" type="button" @click="treeMenuAction('rename')">Rename / Move… <kbd>F2</kbd></button>
+            <button v-if="contextMenu.path !== main" type="button" @click="treeMenuAction('remove')">Delete <kbd>Del</kbd></button>
+          </div>
           <form v-if="naming" class="pg-new-file" @submit.prevent="addNamedFile" @keydown.esc.stop.prevent="cancelNaming">
-            <label for="pg-file-name" class="pg-sr">{{ renameFrom ? 'Rename file' : 'New file name' }}</label>
-            <input id="pg-file-name" ref="nameInput" v-model="fileName" type="text" placeholder="my_include.inc" maxlength="81" spellcheck="false">
+            <label for="pg-file-name" class="pg-sr">{{ renameFrom ? 'Rename ' + nameKind : 'New ' + nameKind + ' name' }}</label>
+            <input id="pg-file-name" ref="nameInput" v-model="fileName" type="text" :placeholder="nameKind === 'folder' ? 'folder/subfolder' : 'include/helper.inc'" maxlength="240" spellcheck="false">
             <button type="submit" :disabled="!fileName.trim()">{{ renameFrom ? 'Rename' : 'Create' }}</button>
-            <button type="button" class="pg-icon-button" aria-label="Cancel file name" title="Cancel (Esc)" @click="cancelNaming">×</button>
+            <button type="button" class="pg-icon-button" aria-label="Cancel name" title="Cancel (Esc)" @click="cancelNaming">×</button>
           </form>
           <div v-if="pendingRemoval" class="pg-remove-confirm" role="group" :aria-label="'Remove ' + pendingRemoval">
-            <p>Remove {{ pendingRemoval }} from the workspace?</p>
-            <button type="button" class="pg-remove" @click="removeFile(pendingRemoval)">Remove file</button>
-            <button type="button" class="pg-keep-file" @click="focusFileRow(pendingRemoval); pendingRemoval = ''">Keep file</button>
+            <p>Remove {{ pendingRemoval }} and any files inside it from the workspace?</p>
+            <button type="button" class="pg-remove" @click="removeFile(pendingRemoval)">Delete</button>
+            <button type="button" class="pg-keep-file" @click="focusFileRow(pendingRemoval); pendingRemoval = ''">Cancel</button>
           </div>
         </details>
         <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
@@ -1529,8 +1765,8 @@ onBeforeUnmount(() => {
         <section class="pg-edit" aria-label="Source editor">
           <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
             <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name">
-              <button :id="'pg-tab-' + name" type="button" role="tab" aria-controls="pg-editor-panel" :aria-selected="active === name" :tabindex="active === name ? 0 : -1" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
-                <span class="pg-file-kind" :data-kind="fileKind(name)" aria-hidden="true">{{ fileKind(name) === 'inc' ? 'I' : fileKind(name) === 'sma' ? 'P' : '·' }}</span>{{ name }}
+              <button :id="'pg-tab-' + name" type="button" role="tab" aria-controls="pg-editor-panel" :aria-selected="active === name" :title="name" :tabindex="active === name ? 0 : -1" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
+                <span class="pg-file-kind" :data-kind="fileKind(name)" aria-hidden="true">{{ fileKind(name) === 'inc' ? 'I' : fileKind(name) === 'sma' ? 'P' : '·' }}</span>{{ baseName(name) }}
               </button>
               <button v-if="name !== main" class="pg-close-tab" type="button" tabindex="-1" :aria-label="'Close ' + name" :title="'Close ' + name" @click="closeTab(name, true)">×</button>
             </div>
@@ -1651,7 +1887,22 @@ onBeforeUnmount(() => {
 .pg-project > summary { padding: .3rem .6rem; font-size: .78rem; font-weight: 650; border-block: 1px solid var(--pg-border); background: color-mix(in srgb, var(--sl-color-gray-4) 12%, var(--pg-panel)); }
 .pg-count { margin-inline-start: .25rem; color: var(--sl-color-gray-3); font-weight: 400; }
 .pg-tree { list-style: none; margin: 0; padding: .2rem 0; max-height: 17rem; overflow: auto; }
-.pg-tree-row { display: flex; min-width: 0; border-inline-start: 2px solid transparent; }
+.pg-tree-row { --pg-indent: .82rem; display: flex; min-width: 0; border-inline-start: 2px solid transparent; }
+.pg-tree-row :is(.pg-tree-file,.pg-row-actions button) { min-height: 1.65rem; }
+.pg-tree-row .pg-tree-file { padding-inline-start: calc(.26rem + var(--pg-depth) * var(--pg-indent)); }
+.pg-tree-row .pg-tree-file::before { content: ''; pointer-events: none; position: absolute; inset-block: 0;
+  inset-inline-start: .45rem; inline-size: calc(var(--pg-depth) * var(--pg-indent));
+  background: repeating-linear-gradient(to right, color-mix(in srgb, var(--sl-color-gray-3) 34%, transparent) 0 1px,
+    transparent 1px var(--pg-indent)); }
+.pg-tree-row .pg-tree-file { position: relative; }
+.pg-tree-chevron { display: inline-grid; place-items: center; flex: 0 0 .68rem; min-width: 0; font-size: 1.05rem; line-height: 1; }
+.pg-tree-chevron[data-open="true"] { transform: rotate(90deg); }
+.pg-tree-folder { flex: 0 0 1.05rem; height: 1.05rem; color: var(--sl-color-text-accent); }
+.pg-tree-menu { z-index: 20; position: fixed; min-inline-size: 11.5rem; display: grid; padding: .2rem;
+  background: var(--pg-panel); border: 1px solid var(--sl-color-gray-4); border-radius: .32rem; box-shadow: 0 .4rem 1rem #0004; }
+.pg-tree-menu button { display: flex; justify-content: space-between; gap: .75rem; text-align: start;
+  border-color: transparent; padding: .16rem .45rem; min-height: 1.85rem; font-size: .79rem; }
+.pg-tree-menu kbd { color: var(--sl-color-gray-2); font: inherit; }
 .pg-tree-row[data-active="true"] { border-inline-start-color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
 .pg-row-actions { flex: 0 0 auto; padding-inline-end: .2rem; }
 @media (hover: hover) and (pointer: fine) {
@@ -1665,7 +1916,7 @@ button:disabled, select:disabled { opacity: .58; cursor: not-allowed; }
 button:focus-visible, .pg-download:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-text-accent); }
 .pg-tree-file { width: 100%; min-width: 0; min-height: 1.8rem; display: flex; align-items: center; gap: .45rem; text-align: start; font: .81rem var(--__sl-font-mono); border-color: transparent; border-radius: 0; background: transparent; padding: .2rem .55rem .2rem 1rem; }
-.pg-tree-file span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-tree-file .pg-tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-tree-file small { margin-inline-start: auto; font: 650 .67rem var(--sl-font-system); color: var(--sl-color-gray-3); }
 .pg-tree-file[aria-current] { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-file-kind { flex: 0 0 1.1rem; display: inline-grid; place-items: center; inline-size: 1.1rem; block-size: 1.1rem; border-radius: .25rem; font: 700 .68rem var(--__sl-font-mono); }
