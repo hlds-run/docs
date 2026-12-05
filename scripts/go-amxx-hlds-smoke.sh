@@ -78,7 +78,7 @@ cd "$repo"
 node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
-const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)\n    computed := snapshot * count - 2\n    ServerPrint("GO-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1)');
+const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)\n    computed := snapshot * count - 2\n    ServerPrint("GO-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1)\n    if count < snapshot { ServerPrint("GO-HLDS-BRANCH unexpected") } else if count > snapshot { ServerPrint("GO-HLDS-BRANCH result: greater") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    if (snapshot - count) < 0 { ServerPrint("GO-HLDS-BRANCH result: negative") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }');
 if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
 await writeFile(process.argv[2], (await compileGoToAmxx(go)).file);
 JS
@@ -95,6 +95,18 @@ public plugin_init() {
     server_print("PAWN-HLDS-LOCALS after: %d %d", snapshot, count);
     new computed = snapshot * count - 2;
     server_print("PAWN-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1);
+    if (count < snapshot) {
+        server_print("PAWN-HLDS-BRANCH unexpected");
+    } else if (count > snapshot) {
+        server_print("PAWN-HLDS-BRANCH result: greater");
+    } else {
+        server_print("PAWN-HLDS-BRANCH unexpected");
+    }
+    if (snapshot - count < 0) {
+        server_print("PAWN-HLDS-BRANCH result: negative");
+    } else {
+        server_print("PAWN-HLDS-BRANCH unexpected");
+    }
     register_plugin("Pawn Control", "1.0", "HLDS.run");
 }
 public client_putinserver(id) {
@@ -136,6 +148,13 @@ done
 for tag in GO-HLDS-ARITH PAWN-HLDS-ARITH; do
   grep -F "$tag runtime: 30 -7 -7" "$root/hlds.log"
   test "$(grep -Fc "$tag runtime: 30 -7 -7" "$root/hlds.log")" -ge 2
+done
+for tag in GO-HLDS-BRANCH PAWN-HLDS-BRANCH; do
+  for line in "result: greater" "result: negative"; do
+    grep -F "$tag $line" "$root/hlds.log"
+    test "$(grep -Fc "$tag $line" "$root/hlds.log")" -ge 2
+  done
+  if grep -F "$tag unexpected" "$root/hlds.log"; then exit 1; fi
 done
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
