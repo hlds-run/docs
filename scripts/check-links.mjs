@@ -89,6 +89,10 @@ for (const relative of globSync('**/*.html', { cwd: dist, exclude: generatedView
       const fragment = decodeURIComponent(target.hash.slice(1).split(':~:', 1)[0]);
       // Source Viewer consumes line hashes in the client rather than emitting IDs in HTML.
       if (!fragment || (target.pathname.startsWith(base + '/source/') && /^L[1-9]\d*(?:-L[1-9]\d*)?$/.test(fragment))) continue;
+      // Playground decodes versioned workspace fragments in the client.
+      // Keep checking the route and do not exempt arbitrary anchors on it.
+      if (target.pathname === base + '/tools/pawn-playground/' &&
+          fragment.length <= 9_999 && /^workspace=1\.[A-Za-z0-9_-]+$/.test(fragment)) continue;
       if (!anchors.has(local)) anchors.set(local, inspect(readFileSync(local, 'utf8')).anchors);
       if (!anchors.get(local).has(fragment) && fragment.toLowerCase() !== 'top') {
         issues.push(path + ': missing link anchor ' + target.pathname + target.hash);
