@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-policy-constants': [false, ['server_print'], 1],
+    'queue-switch-init': [false, ['server_print'], 2],
     'queue-switch-predicates': [false, ['server_print'], 3],
     'queue-switch': [false, ['server_print'], 3],
     'queue-ready-bool': [false, ['server_print'], 2],
@@ -911,4 +912,26 @@ test('supports tagless switch, short-circuit case order and bool helper expressi
 
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { switch { case 1: } }'), /Use a bool variable/);
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { switch { case true: for range 64 { for range 64 { ServerPrint("x") } } } }'), /execution budget/);
+});
+
+test('supports scoped initializers in both switch forms', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  x := 3',
+    '  switch x := x + 1; x { case 4: ServerPrint("%d", x); default: ServerPrint("miss") }',
+    '  switch x++; { case x == 4: ServerPrint("%d", x) }',
+    '}',
+  ].join('\n'));
+  assert.equal(built.callCount, 3);
+  assert.match(built.listing, /\bJNZ\b/);
+  verifyListing(built);
+
+  for (const [body, diagnostic] of [
+    ['switch x := 1; x {}; ServerPrint("%d", x)', /Unknown constant "x"/],
+    ['switch x := 1 { case 1: }', /after the switch initializer/],
+    ['switch x := 1; 0 { case 0: }', /declared but not read/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
 });
