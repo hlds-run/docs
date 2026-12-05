@@ -78,7 +78,7 @@ cd "$repo"
 node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
-const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -25)');
+const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)');
 if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
 await writeFile(process.argv[2], (await compileGoToAmxx(go)).file);
 JS

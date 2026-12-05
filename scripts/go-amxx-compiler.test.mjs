@@ -291,3 +291,35 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     });
   }
 });
+
+test('folds signed integer arithmetic with Go precedence and associativity', async () => {
+  const result = await compileGoToAmxx(`package main
+const multiplier int = 4
+const quotient = -7 / 3
+const remainder = -7 % 3
+const wide = 2147483648 * 2 / 4
+func PluginInit() {
+  ServerPrint("%d %d %d %d %d %d %d %d", 3+multiplier*5, (3+multiplier)*5, quotient, remainder, 21/3*2, 20%3*3, 7%-3, wide)
+}
+`);
+  assert.deepEqual(programParts(result).data.slice(-8), [23, 35, -2, -1, 14, 6, 1, 1073741824]);
+  verifyListing(result);
+});
+
+test('rejects invalid constant operations and bounds repeated bigint expansion', async () => {
+  const invalid = [
+    ['const A = 1 / (2-2)', /division or remainder by zero/],
+    ['const A = 1 % 0', /division or remainder by zero/],
+    ['const A = "cat" * "dog"', /Only \+/],
+    ['const A int = -2147483648; const B = A / -1', /overflows/],
+    ['const A int = 1073741824; const B = A * 2 / 2', /overflows/],
+    ['const A int = 2; const B = A / 2147483648', /overflows/],
+    ['const A = 2; const B = 2 ** A', /Expected a string, integer/],
+  ];
+  for (const [declaration, error] of invalid) {
+    await assert.rejects(compileGoToAmxx(`package main\n${declaration}\nfunc PluginInit() {}`), error);
+  }
+  const growth = Array.from({ length: 25 }, (_, i) =>
+    `const C${i} = ${i ? `C${i-1} * C${i-1}` : '2'}`).join('\n');
+  await assert.rejects(compileGoToAmxx(`package main\n${growth}\nfunc PluginInit() {}`), /browser compiler limit/);
+});
