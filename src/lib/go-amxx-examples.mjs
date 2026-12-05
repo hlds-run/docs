@@ -288,6 +288,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-policy-constants', title: 'Define a queue policy with bool constants',
+    description: 'Name a compile-time rule and use it in conditions without storing it in a variable.',
+    source: `package main
+
+const (
+    allowRemote bool = true
+    reserveSlots = 2
+    publishQueue = allowRemote && reserveSlots > 0
+)
+
+func PluginInit() {
+    if publishQueue {
+        ServerPrint("The remote queue is enabled")
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
