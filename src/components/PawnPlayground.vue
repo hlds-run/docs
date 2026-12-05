@@ -22,7 +22,7 @@ type NovaOptions = {
 type Diagnostic = { file: string; line: number; severity: string; code?: string | number; message: string };
 type CompileReply = { id: number; ok: boolean; log: string[]; diagnostics: Diagnostic[]; artifact: ArrayBuffer | null };
 type BuildResult = { compiler: Compiler; log: string[]; diagnostics: Diagnostic[]; download: string; size: number; error: string };
-type Example = { title: string; description: string; source: string; compiler?: string; compare?: string; defines?: string; docs: string };
+type Example = { title: string; description: string; source: string; files?: readonly WorkspaceFile[]; compiler?: string; compare?: string; defines?: string; docs: string };
 
 const props = defineProps<{ base: string }>();
 const main = 'plugin.sma';
@@ -71,6 +71,307 @@ public plugin_init()
     client_printex(0, print_chat, "Hello from AMX Mod X!");
 }
 `, docs: 'concepts/amxx-how-pawn-playground-works/' },
+  {
+    title: 'Mini Ban · layered JSON project',
+    description: 'Trace an admin ban through command, service, domain and JSON repository. Compiles here; test only on a private Linux server with AMX Mod X 1.10.',
+    docs: 'guides/amxx-reload-json-snapshots/',
+    source: `// Demo for a private AMX Mod X 1.10 Linux server with the JSON module.
+// In the admin console: amx_miniban #42 15 "Griefing"
+// Replace #42 with a live player's userid. Reconnecting checks the saved expiry.
+// Store: addons/amxmodx/data/playground-miniban.json
+// This example trusts the server's SteamID authentication. It is not a full ban system.
+
+#include <amxmodx>
+#include <miniban_commands>
+
+// Composition root: wire entry points to the use cases.
+public plugin_init()
+{
+    register_plugin("Mini Ban", "1.0", "Playground");
+    if (!is_linux_server() || !miniban_repo_open())
+    {
+        set_fail_state("Mini Ban requires Linux and a readable JSON ban store.");
+        return;
+    }
+
+    miniban_register_commands();
+}
+
+public client_authorized(id, const authid[])
+{
+    if (miniban_has_active_ban(authid, get_systime()))
+        miniban_disconnect(id);
+}
+
+public plugin_end()
+{
+    miniban_repo_close();
+}
+`,
+    files: [
+      {
+        name: 'miniban_commands.inc',
+        source: `#if defined _miniban_commands_included
+    #endinput
+#endif
+#define _miniban_commands_included
+
+#include <amxmisc>
+#include <miniban_service>
+
+// Presentation adapter: AMXX command permissions, player lookup and feedback.
+stock miniban_register_commands()
+{
+    register_concmd("amx_miniban", "cmd_miniban", ADMIN_BAN, "<name|#userid> <minutes> <reason>");
+}
+
+public cmd_miniban(id, level, cid)
+{
+    if (!cmd_access(id, level, cid, 4))
+        return PLUGIN_HANDLED;
+
+    new targetArg[32], minutesArg[16], reason[128], authid[32];
+    read_argv(1, targetArg, charsmax(targetArg));
+    read_argv(2, minutesArg, charsmax(minutesArg));
+    read_argv(3, reason, charsmax(reason)); // Quote reasons containing spaces.
+    trim(reason);
+
+    new target = cmd_target(id, targetArg, CMDTARGET_OBEY_IMMUNITY | CMDTARGET_NO_BOTS);
+    if (!target || target == id)
+        return PLUGIN_HANDLED;
+
+    if (!is_str_num(minutesArg) || strlen(minutesArg) > 4)
+    {
+        console_print(id, "[Mini Ban] Enter a duration in whole minutes.");
+        return PLUGIN_HANDLED;
+    }
+
+    get_user_authid(target, authid, charsmax(authid));
+    switch (miniban_issue(authid, str_to_num(minutesArg), reason, get_systime()))
+    {
+        case MiniBanIssued:
+        {
+            console_print(id, "[Mini Ban] Ban saved for %s.", authid);
+            miniban_disconnect(target); // Never kick for a ban that failed to save.
+        }
+        case MiniBanInvalid: console_print(id, "[Mini Ban] Need an authorized Steam player, 1-1440 minutes and a reason of 1-63 bytes.");
+        case MiniBanAlreadyActive: console_print(id, "[Mini Ban] That player already has an active ban.");
+        case MiniBanStoreError: console_print(id, "[Mini Ban] Could not update the ban store; no ban applied.");
+    }
+    return PLUGIN_HANDLED;
+}
+
+stock miniban_disconnect(id)
+{
+    new userid = get_user_userid(id);
+    // Never interpolate a player name, SteamID or an admin-entered reason.
+    if (userid > 0)
+        server_cmd("kick #%d ^"Temporary server ban^"", userid);
+}
+`,
+      },
+      {
+        name: 'miniban_service.inc',
+        source: `#if defined _miniban_service_included
+    #endinput
+#endif
+#define _miniban_service_included
+
+#include <miniban_domain>
+#include <miniban_repository>
+
+// Application service: reject replacements of active bans, persist before enforcement.
+enum MiniBanResult
+{
+    MiniBanInvalid,
+    MiniBanAlreadyActive,
+    MiniBanStoreError,
+    MiniBanIssued
+};
+
+stock bool:miniban_has_active_ban(const authid[], now)
+{
+    if (!miniban_is_steam_id(authid))
+        return false;
+
+    new ban[MiniBanRecord];
+    return miniban_repo_read(authid, ban) == MiniBanRecordFound && miniban_is_active(ban, now);
+}
+
+stock MiniBanResult:miniban_issue(const authid[], minutes, const reason[], now)
+{
+    new proposed[MiniBanRecord], existing[MiniBanRecord];
+    if (!miniban_is_steam_id(authid) || !miniban_create(proposed, now, minutes, reason))
+        return MiniBanInvalid;
+
+    new MiniBanRead:status = miniban_repo_read(authid, existing);
+    if (status == MiniBanRecordInvalid)
+        return MiniBanStoreError;
+
+    if (status == MiniBanRecordFound && miniban_is_active(existing, now))
+        return MiniBanAlreadyActive;
+
+    return miniban_repo_save(authid, proposed) ? MiniBanIssued : MiniBanStoreError;
+}
+`,
+      },
+      {
+        name: 'miniban_domain.inc',
+        source: `#if defined _miniban_domain_included
+    #endinput
+#endif
+#define _miniban_domain_included
+
+// Domain: no menus, disk I/O or JSON. All time-dependent rules receive now explicitly.
+const MINIBAN_MAX_MINUTES = 1440;
+const MINIBAN_REASON_CAPACITY = 64;
+const MINIBAN_CELL_MAX = 2147483647;
+enum MiniBanRecord
+{
+    MiniBanCreatedAt,
+    MiniBanExpiresAt,
+    MiniBanReason[MINIBAN_REASON_CAPACITY]
+};
+
+stock bool:miniban_is_steam_id(const value[])
+{
+    // Match STEAM_U:Y:Z. Reject pending IDs, bots and anonymous/LAN identifiers.
+    new len = strlen(value);
+    if (len < 11 || len > 20 || !equal(value, "STEAM_", 6) ||
+        value[6] < '0' || value[6] > '5' || value[7] != ':' ||
+        (value[8] != '0' && value[8] != '1') || value[9] != ':')
+        return false;
+
+    for (new i = 10; i < len; i++)
+        if (value[i] < '0' || value[i] > '9')
+            return false;
+
+    return true;
+}
+
+stock bool:miniban_valid_record(const ban[MiniBanRecord])
+{
+    return ban[MiniBanCreatedAt] > 0 && ban[MiniBanExpiresAt] > ban[MiniBanCreatedAt] &&
+        ban[MiniBanExpiresAt] - ban[MiniBanCreatedAt] <= MINIBAN_MAX_MINUTES * 60 && ban[MiniBanReason][0] != 0;
+}
+
+stock bool:miniban_create(ban[MiniBanRecord], now, minutes, const reason[])
+{
+    if (minutes < 1 || minutes > MINIBAN_MAX_MINUTES || !reason[0] || strlen(reason) >= MINIBAN_REASON_CAPACITY ||
+        now <= 0 || now > MINIBAN_CELL_MAX - minutes * 60)
+        return false;
+
+    ban[MiniBanCreatedAt] = now;
+    ban[MiniBanExpiresAt] = now + minutes * 60;
+    copy(ban[MiniBanReason], MINIBAN_REASON_CAPACITY - 1, reason);
+    return true;
+}
+
+stock bool:miniban_is_active(const ban[MiniBanRecord], now)
+{
+    return now < ban[MiniBanExpiresAt]; // At the exact expiry timestamp it is no longer active.
+}
+`,
+      },
+      {
+        name: 'miniban_repository.inc',
+        source: `#if defined _miniban_repository_included
+    #endinput
+#endif
+#define _miniban_repository_included
+
+#include <amxmisc>
+#include <json>
+#include <miniban_domain>
+
+// Infrastructure: own the JSON handle and map persistent fields to the domain record.
+enum MiniBanRead
+{
+    MiniBanRecordAbsent,
+    MiniBanRecordInvalid,
+    MiniBanRecordFound
+};
+
+new g_miniBanPath[192], g_miniBanTemp[192];
+new JSON:g_miniBanStore = Invalid_JSON;
+
+stock bool:miniban_repo_open()
+{
+    new directory[128];
+    get_datadir(directory, charsmax(directory));
+    formatex(g_miniBanPath, charsmax(g_miniBanPath), "%s/playground-miniban.json", directory);
+    formatex(g_miniBanTemp, charsmax(g_miniBanTemp), "%s.tmp", g_miniBanPath);
+    g_miniBanStore = file_exists(g_miniBanPath) ? json_parse(g_miniBanPath, true) : json_init_object();
+    return g_miniBanStore != Invalid_JSON && json_get_type(g_miniBanStore) == JSONObject;
+}
+
+stock miniban_repo_close()
+{
+    if (g_miniBanStore != Invalid_JSON)
+        json_free(g_miniBanStore);
+}
+
+stock MiniBanRead:miniban_repo_read(const authid[], ban[MiniBanRecord])
+{
+    if (!json_object_has_value(g_miniBanStore, authid))
+        return MiniBanRecordAbsent;
+
+    new JSON:record = json_object_get_value(g_miniBanStore, authid);
+    if (record == Invalid_JSON)
+        return MiniBanRecordInvalid;
+
+    new bool:valid = json_get_type(record) == JSONObject &&
+        json_object_has_value(record, "created_at", JSONNumber) &&
+        json_object_has_value(record, "expires_at", JSONNumber) &&
+        json_object_has_value(record, "reason", JSONString);
+    if (valid)
+    {
+        new reason[128];
+        ban[MiniBanCreatedAt] = json_object_get_number(record, "created_at");
+        ban[MiniBanExpiresAt] = json_object_get_number(record, "expires_at");
+        json_object_get_string(record, "reason", reason, charsmax(reason));
+        copy(ban[MiniBanReason], MINIBAN_REASON_CAPACITY - 1, reason);
+        valid = strlen(reason) < MINIBAN_REASON_CAPACITY && miniban_valid_record(ban);
+    }
+
+    json_free(record);
+    return valid ? MiniBanRecordFound : MiniBanRecordInvalid;
+}
+
+stock bool:miniban_repo_save(const authid[], const ban[MiniBanRecord])
+{
+    new JSON:draft = json_deep_copy(g_miniBanStore);
+    if (draft == Invalid_JSON)
+        return false;
+
+    new JSON:record = json_init_object();
+    new bool:saved = record != Invalid_JSON
+        && json_object_set_number(record, "created_at", ban[MiniBanCreatedAt])
+        && json_object_set_number(record, "expires_at", ban[MiniBanExpiresAt])
+        && json_object_set_string(record, "reason", ban[MiniBanReason])
+        && json_object_set_value(draft, authid, record)
+        && json_serial_to_file(draft, g_miniBanTemp, true)
+        && bool:rename_file(g_miniBanTemp, g_miniBanPath, 1);
+
+    if (record != Invalid_JSON)
+        json_free(record);
+
+    if (!saved)
+    {
+        delete_file(g_miniBanTemp);
+        json_free(draft);
+        return false;
+    }
+
+    // POSIX rename replaces a same-directory file. Adopt the new state only after that succeeds.
+    json_free(g_miniBanStore);
+    g_miniBanStore = draft;
+    return true;
+}
+`,
+      },
+    ],
+  },
 ];
 const selectedExample = ref(-1);
 const examplePending = ref(false);
@@ -721,9 +1022,16 @@ function loadExample(confirm = false) {
   warningOverrides.value = '';
   nova.value = { ...defaultNova };
   defines.value = item.defines ?? '';
-  files.value = [{ name: main, source: item.source }];
-  openTabs.value = [main];
+  files.value = [{ name: main, source: item.source }, ...(item.files ?? []).map(file => ({ ...file }))];
+  openTabs.value = [main, ...files.value.slice(1).map(file => file.name)];
+  if (projectFolder.value) projectFolder.value.open = true;
   pendingRemoval.value = '';
+  naming.value = false;
+  renameFrom.value = '';
+  fileName.value = '';
+  fileNotice.value = '';
+  shareNotice.value = '';
+  fallbackLink.value = '';
   showFile(main);
   host.value?.querySelector<HTMLElement>('.cm-content')?.focus();
   status.value = compareId.value ? 'Example loaded. Select Compare builds to build it.' : 'Example loaded. Select Compile to build it.';
@@ -989,16 +1297,6 @@ onBeforeUnmount(() => {
           </div>
         </details>
         <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
-        <div class="pg-file-actions">
-          <div class="pg-share-actions">
-            <button type="button" class="pg-share pg-action" :disabled="!ready || sharing" @click="copyWorkspace"><PlaygroundIcon name="link" />Copy workspace link</button>
-            <div class="pg-share-note">
-              <small>Anyone with a workspace link can read its source and files.</small>
-              <small v-if="shareNotice" role="status">{{ shareNotice }}</small>
-              <input v-if="fallbackLink" v-model="fallbackLink" type="url" aria-label="Workspace link" readonly @focus="($event.target as HTMLInputElement).select()">
-            </div>
-          </div>
-        </div>
         <div class="pg-examples">
           <label for="pg-example">Examples
             <select id="pg-example" v-model="selectedExample" :disabled="!ready || busy" @change="examplePending = false">
@@ -1047,11 +1345,20 @@ onBeforeUnmount(() => {
                 <small>Esc, then Tab also moves out of the editor. Ctrl / ⌘ + Enter compiles.</small>
               </div>
             </details>
-            <button ref="expandButton" type="button" class="pg-expand" @click="setExpanded(!expanded)" :title="expanded ? 'Exit expanded view (Esc)' : 'Expand the editor and workspace'">
-              <svg v-if="expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h6V4m10 6h-6V4M4 14h6v6m10-6h-6v6"/></svg>
-              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
-              {{ expanded ? 'Exit expanded view' : 'Expand editor' }}
-            </button>
+            <div class="pg-editor-actions">
+              <button type="button" class="pg-copy-link pg-action" title="Copy a shareable link containing this workspace's source and files" :disabled="!ready || sharing" @click="copyWorkspace">
+                <PlaygroundIcon name="link" />Copy link
+              </button>
+              <button ref="expandButton" type="button" class="pg-expand" @click="setExpanded(!expanded)" :title="expanded ? 'Exit expanded view (Esc)' : 'Expand the editor and workspace'">
+                <svg v-if="expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h6V4m10 6h-6V4M4 14h6v6m10-6h-6v6"/></svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+                {{ expanded ? 'Exit expanded view' : 'Expand editor' }}
+              </button>
+            </div>
+          </div>
+          <div class="pg-share-feedback" v-show="shareNotice || fallbackLink">
+            <small role="status">{{ shareNotice }}</small>
+            <input v-if="fallbackLink" v-model="fallbackLink" type="url" aria-label="Workspace link" readonly @focus="($event.target as HTMLInputElement).select()">
           </div>
           <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
           <div class="pg-editor-status">
@@ -1213,8 +1520,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-file-kind { flex: 0 0 1.1rem; display: inline-grid; place-items: center; inline-size: 1.1rem; block-size: 1.1rem; border-radius: .25rem; font: 700 .68rem var(--__sl-font-mono); }
 .pg-file-kind[data-kind="sma"] { background: light-dark(#e1ebdf, #294334); color: light-dark(#285037, #a4d5ad); }
 .pg-file-kind[data-kind="inc"] { background: light-dark(#e9e2f5, #483354); color: light-dark(#61368b, #d9bce9); }
-.pg-file-actions { display: grid; gap: .4rem; padding: .65rem .65rem .85rem; border-top: 1px solid var(--pg-border); min-width: 0; }
-.pg-file-actions button { background: var(--sl-color-bg); text-align: start; overflow-wrap: anywhere; font-size: .82rem; }
 .pg-new-file { display: flex; align-items: center; gap: .2rem; padding: .3rem .42rem .45rem .8rem; }
 .pg-workspace .pg-new-file input, .pg-new-file button { min-width: 0; min-height: 1.9rem; padding: .15rem .35rem; font-size: .78rem; }
 .pg-new-file button { flex-shrink: 0; }
@@ -1245,8 +1550,14 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor-tools .pg-check { font-size: .79rem; min-height: 2rem; }
 .pg-editor-tools .pg-check input { width: .9rem; height: .9rem; }
 .pg-editor-tools small { margin-inline-start: auto; text-align: end; font-size: .74rem; }
-.pg-expand { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
-.pg-expand svg { inline-size: .95rem; block-size: .95rem; }
+.pg-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .15rem; min-width: 0; }
+.pg-copy-link, .pg-expand { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
+.pg-copy-link svg, .pg-expand svg { inline-size: .95rem; block-size: .95rem; }
+.pg-share-feedback { display: grid; gap: .25rem; padding: .3rem .6rem; border-bottom: 1px solid var(--pg-border); color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
+.pg-share-feedback input { min-width: 0; font-size: .78rem; }
+@media (pointer: coarse) {
+  .pg-copy-link, .pg-expand { min-height: 2.75rem; }
+}
 .pg-expanded-dialog { box-sizing: border-box; position: fixed; inset: .5rem; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: .6rem; color: var(--sl-color-text); background: var(--sl-color-bg); overscroll-behavior: contain; }
 .pg-expanded-dialog::backdrop { background: rgb(8 14 29 / 74%); }
 .pg-workspace[data-expanded="true"] { min-height: calc(100dvh - 1rem); box-sizing: border-box; }
@@ -1276,9 +1587,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-settings small { font-weight: 400; }
 .pg-nova-options { margin: 0 0 .65rem; min-width: 0; border: 1px solid var(--pg-border); border-radius: .4rem; padding: 0 .55rem .35rem; }
 .pg-nova-options legend { padding-inline: .3rem; font-size: .83rem; font-weight: 650; color: var(--sl-color-text-accent); }
-.pg-share-note { display: grid; gap: .15rem; overflow-wrap: anywhere; color: var(--sl-color-gray-2); font-size: .85rem; }
-.pg-share { font-size: .8rem; }
-.pg-share-actions { display: grid; gap: .3rem; padding-top: .35rem; min-width: 0; }
 .pg-defines { margin: 0 0 .65rem; }
 .pg-defines textarea { width: 100%; margin: 0; box-sizing: border-box; resize: vertical; font: .83rem/1.5 var(--__sl-font-mono); color: var(--sl-color-white); background: var(--pg-panel); border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; padding: .35rem .5rem; }
 .pg-defines textarea:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
@@ -1302,8 +1610,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-workspace[data-expanded="true"] { min-height: 100dvh; border-radius: 0; }
   .pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { height: max(40dvh, calc(100dvh - 22rem)); }
   .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
-  .pg-file-actions { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-  .pg-file-actions small, .pg-share-actions, .pg-remove-confirm { grid-column: 1 / -1; }
   .pg-tree { max-height: 9.5rem; }
   .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
 }
