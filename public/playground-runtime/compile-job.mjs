@@ -99,8 +99,8 @@ export async function compileJob(job, {
       const diagnostic = diagnosticFor(line);
       if (diagnostic && diagnostic.severity !== 'warning') foundError = true;
       if (result.log.length < MAX_LOG_LINES) {
+        if (diagnostic) result.diagnostics.push({ ...diagnostic, logIndex: result.log.length });
         result.log.push(line);
-        if (diagnostic) result.diagnostics.push(diagnostic);
       }
     }
   }

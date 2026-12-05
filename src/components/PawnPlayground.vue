@@ -9,9 +9,11 @@ import { highlightSelectionMatches } from '@codemirror/search';
 import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, moveLineDown, moveLineUp, toggleLineComment } from '@codemirror/commands';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
+import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
 import preprocessorStrings from '../../examples/preprocessor_strings.sma?raw';
 import PlaygroundIcon from './PlaygroundIcon.vue';
 import PlaygroundIncludeLibrary from './PlaygroundIncludeLibrary.vue';
+import { playgroundIncludeNavigation, refreshIncludeNavigation } from '../lib/playground-include-editor';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 
 type Compiler = { id: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
@@ -20,12 +22,12 @@ type NovaOptions = {
   traceIncludes: boolean; estimateStack: boolean; compactEncoding: 'default' | 'enabled' | 'disabled';
   semicolons: 'default' | 'required' | 'optional'; parentheses: 'default' | 'required' | 'optional';
 };
-type Diagnostic = { file: string; line: number; severity: string; code?: string | number; message: string };
+type Diagnostic = { file: string; line: number; severity: string; code?: string | number; message: string; logIndex: number };
 type CompileReply = { id: number; ok: boolean; log: string[]; diagnostics: Diagnostic[]; artifact: ArrayBuffer | null };
 type BuildResult = { compiler: Compiler; log: string[]; diagnostics: Diagnostic[]; download: string; size: number; error: string };
 type Example = { title: string; description: string; source: string; files?: readonly WorkspaceFile[]; compiler?: string; compare?: string; defines?: string; docs: string };
 
-const props = defineProps<{ base: string }>();
+const props = defineProps<{ base: string; includeSources: Record<string, string | null> }>();
 const main = 'plugin.sma';
 const starter = `#include <amxmodx>
 
@@ -554,6 +556,8 @@ function updateEditorDiagnostics() {
 }
 watch(diagnostics, updateEditorDiagnostics, { flush: 'post' });
 
+watch(() => files.value.map(file => file.name).join(':'), () => refreshIncludeNavigation(view));
+
 function showFile(name: string) {
   const file = files.value.find(entry => entry.name === name);
   if (!file || !host.value) return;
@@ -577,6 +581,10 @@ function showFile(name: string) {
   active.value = file.name;
   view = createCodeViewer(host.value, file.source, `Edit ${file.name}`, [
     highlighting,
+    playgroundIncludeNavigation(() => files.value, props.includeSources, destination => {
+      if (destination.kind === 'local') editFile(destination.name);
+      else window.open(destination.href, '_blank', 'noopener');
+    }),
     keymap.of([
       { key: 'Mod-m', mac: 'Ctrl-Shift-m', run: toggleTabFocus },
       { key: 'Mod-p', run: () => { void openQuickFiles(); return true; } },
@@ -960,12 +968,18 @@ function diagnosticFile(diagnostic: Diagnostic) {
   const name = diagnostic.file.split(/[\\/]/).pop()?.toLowerCase();
   return files.value.find(file => file.name.toLowerCase() === name);
 }
-function jumpTo(diagnostic: Diagnostic) {
+function diagnosticTarget(diagnostic: Diagnostic) {
   const file = diagnosticFile(diagnostic);
-  if (!file) return;
-  showFile(file.name);
+  if (!file || diagnostic.line < 1) return;
+  return { file: file.name, line: diagnostic.line };
+}
+function jumpTo(diagnostic: Diagnostic, markers: Diagnostic[] = diagnostics.value) {
+  const target = diagnosticTarget(diagnostic);
+  if (!target) return;
+  diagnostics.value = markers;
+  showFile(target.file);
   if (!view) return;
-  const number = Math.min(view.state.doc.lines, Math.max(1, diagnostic.line));
+  const number = Math.min(view.state.doc.lines, target.line);
   const position = view.state.doc.line(number).from;
   view.dispatch({ selection: { anchor: position }, effects: EditorView.scrollIntoView(position, { y: 'center' }) });
   view.focus();
@@ -1368,6 +1382,7 @@ onBeforeUnmount(() => {
             <button type="button" :aria-pressed="useTabs" title="Toggle spaces or tabs" @click="useTabs = !useTabs">{{ useTabs ? 'Tabs' : 'Spaces' }}: {{ tabSize }}</button>
             <span>UTF-8</span>
             <span v-if="tabFocus">Tab moves focus</span>
+            <span title="Place the caret on an include line and press F12, or Ctrl/⌘+click its filename.">Includes: Ctrl/⌘+click or F12</span>
           </div>
         </section>
 
@@ -1401,35 +1416,21 @@ onBeforeUnmount(() => {
               <h3>{{ result.compiler.label }}</h3>
               <p :data-ok="Boolean(result.download)">{{ buildSummary(result) }}</p>
               <a v-if="result.download" :href="result.download" :download="`plugin-${result.compiler.id}.amxx`" class="ym-disable-tracklink">Download {{ result.compiler.version }} .amxx</a>
-              <ul v-if="result.diagnostics.length" class="pg-diagnostics" :aria-label="`${result.compiler.label} diagnostics`">
-                <li v-for="(item, index) in result.diagnostics" :key="index">
-                  <button v-if="item.line > 0 && diagnosticFile(item)" type="button" class="pg-diagnostic-link" @click="jumpTo(item)">{{ item.file }}:{{ item.line }}</button>
-                  <span v-else>{{ item.file }}{{ item.line > 0 ? ':' + item.line : '' }}</span>
-                  <strong>{{ item.severity }} {{ item.code }}</strong> {{ item.message }}
-                </li>
-              </ul>
-              <details v-if="result.log.length">
+              <details v-if="result.log.length" open>
                 <summary>Full compiler output</summary>
                 <button class="pg-action" type="button" @click="copyComparisonOutput(result)"><PlaygroundIcon name="copy" />Copy output</button>
-                <pre class="pg-log" tabindex="0">{{ result.log.join('\n') }}</pre>
+                <PlaygroundCompilerLog :lines="result.log" :diagnostics="result.diagnostics" :source-target="diagnosticTarget"
+                  :label="`${result.compiler.label} compiler output`" @jump="item => jumpTo(item, result.diagnostics)" />
               </details>
             </section>
           </div>
           <p v-if="copiedComparison" class="pg-status" role="status">{{ copiedComparison }}</p>
-          <ul v-if="diagnostics.length && !comparison" class="pg-diagnostics" aria-label="Diagnostics">
-            <li v-for="(item, index) in diagnostics" :key="index">
-              <button v-if="item.line > 0 && diagnosticFile(item)" type="button" class="pg-diagnostic-link" @click="jumpTo(item)">{{ item.file.split(/[\\/]/).pop() }}:{{ item.line }}</button>
-              <span v-else>{{ item.file }}{{ item.line > 0 ? ':' + item.line : '' }}</span>
-              <span class="pg-severity" :data-severity="item.severity">{{ item.severity }} {{ item.code }}</span>
-              {{ item.message }}
-            </li>
-          </ul>
           <div v-if="output.length && !comparison" class="pg-log-block">
             <div class="pg-log-actions">
               <small v-if="outputCopyNotice" role="status">{{ outputCopyNotice }}</small>
               <button class="pg-action" type="button" @click="copyCompilerOutput"><PlaygroundIcon name="copy" />Copy output</button>
             </div>
-            <pre class="pg-log" tabindex="0">{{ output.join('\n') }}</pre>
+            <PlaygroundCompilerLog :lines="output" :diagnostics="diagnostics" :source-target="diagnosticTarget" @jump="jumpTo" />
           </div>
           <details class="pg-options">
             <summary>Compiler settings</summary>
@@ -1595,12 +1596,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-defines small { font-weight: normal; }
 .pg-check { display: flex; gap: .5rem; align-items: center; min-height: 2.45rem; align-self: end; }
 .pg-check input { accent-color: var(--sl-color-accent); width: 1.15rem; height: 1.15rem; }
-.pg-log { overflow: auto; max-width: 100%; max-height: 14rem; background: var(--pg-panel); border-radius: 0 0 .35rem .35rem; margin-block: 0; padding: .5rem .65rem; font: .81rem/1.55 var(--__sl-font-mono); }
-.pg-diagnostics { max-height: 12rem; overflow: auto; list-style: none; margin: 0; padding: 0; font-size: .83rem; }
-.pg-diagnostics li { margin-block: .25rem; overflow-wrap: anywhere; }
-.pg-diagnostic-link { min-height: 1.75rem; margin-inline-end: .25rem; padding: .15rem .35rem; font-family: var(--__sl-font-mono); }
-.pg-severity { font-weight: 700; color: var(--sl-color-orange-high, var(--sl-color-text)); }
-.pg-severity[data-severity="error"], .pg-severity[data-severity="fatal error"] { color: var(--sl-color-red-high, var(--sl-color-text)); }
 .pg-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 46rem) {
   .pg-workspace { grid-template-columns: minmax(0, 1fr); }

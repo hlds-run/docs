@@ -1,8 +1,11 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import PawnPlayground from '../../components/PawnPlayground.vue';
+import { provenance } from '../../lib/generated-provenance.mjs';
+import { includeSourceIndex } from '../../lib/playground-include-navigation.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const includeSources = includeSourceIndex(provenance, base);
 ---
 <StarlightPage frontmatter={{
   title: 'Pawn Playground',
@@ -16,7 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <strong>Your workspace stays in this browser.</strong> The Playground does not upload or store your source, files, compiler settings, or builds on a server. A workspace link contains the source, files, and settings; anyone with that link can read them.
       <a href={`${base}/concepts/amxx-how-pawn-playground-works/`}>How Pawn Playground works</a>
     </aside>
-    <PawnPlayground client:load base={base} />
+    <PawnPlayground client:load base={base} includeSources={includeSources} />
     <noscript>Enable JavaScript to run the local WebAssembly compiler.</noscript>
     <p class="playground-help">A successful build does not run the plugin. Follow <a href={`${base}/tutorials/amxx-first-plugin/`}>the first AMX Mod X plugin tutorial</a> to install and try the result on a test server. Workspace changes are not saved automatically. Keep a copy of your source or a workspace link before reloading. See <a href={`${base}/guides/amxx-use-compiler-options/`}>the compiler options guide</a> or <a href={`${base}/playground-runtime/README.md`}>compiler source and licenses</a>.</p>
   </div>

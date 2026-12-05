@@ -48,6 +48,10 @@ for (const { id, label, supportsWarningsAsErrors } of COMPILERS) {
     assert.equal(failed.ok,false);
     assert.equal(failed.artifact,null);
     assert.ok(failed.diagnostics.some(x => x.code === '017' && x.line === 2));
+    for (const { logIndex, ...diagnostic } of failed.diagnostics) {
+      assert.equal(Number.isInteger(logIndex), true);
+      assert.deepEqual(diagnosticFor(failed.log[logIndex]), diagnostic);
+    }
     const fatal = await compile(id, '#include <does_not_exist>\npublic plugin_init() {}\n');
     assert.equal(fatal.artifact,null);
     assert.ok(fatal.diagnostics.some(x => x.code === '100' && x.severity === 'fatal error'));
@@ -65,6 +69,16 @@ for (const { id, label, supportsWarningsAsErrors } of COMPILERS) {
     assert.ok(silenced.ok && silenced.diagnostics.length === 0, silenced.log.join('\n'));
   });
 }
+
+test('identify the original diagnostic log row for an editable include', async () => {
+  const result = await compile(stock,
+    '#include <amxmodx>\n#include <helper>\npublic plugin_init() { helper(); }\n',
+    {}, [{ name: 'helper.inc', source: '// helper file\nstock helper() { unknown_native(); }\n' }]);
+  assert.equal(result.ok, false);
+  const issue = result.diagnostics.find(diagnostic => diagnostic.file === 'helper.inc' && diagnostic.code === '017');
+  assert.equal(issue?.line, 2, result.log.join('\n'));
+  assert.match(result.log[issue.logIndex], /helper\.inc\(2\).*error 017/);
+});
 
 test('the official AMXX SDK declarations match the selected release', async () => {
   const versions = [['amxx-1.8.2',182], ['amxx-1.8.3-dev+5201',183], ['amxx-1.9.0.5303',190]];
