@@ -4,11 +4,12 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, locals: 32, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
-const op = { HALT: 120, PROC: 46, ADDR_PRI: 13, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const cellBytes = 4;
+const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const intMin = -(1n << 31n);
 const intMax = (1n << 31n) - 1n;
 const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
@@ -83,6 +84,11 @@ function tokenize(source) {
     }
     if ((ch === '+' || ch === '-') && (source[index] === ch || source[index] === '=')) {
       fail(`Unsupported operator "${ch + source[index]}".`, start);
+    }
+    if (ch === ':' && source[index] === '=') {
+      index += 1;
+      emit(':=', start);
+      continue;
     }
     if ('(){};,+-*/%='.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
@@ -227,6 +233,25 @@ export function parseGoSubset(source) {
     consume(')');
   }
 
+  function readVariable(name, shorthand) {
+    if (name.value === '_' || callbacks.has(name.value) || builtin.has(name.value)) {
+      fail(`"${name.value}" is reserved by this target.`, name);
+    }
+    if (activeFunction.localNames.has(name.value)) fail(`Duplicate local name "${name.value}".`, name);
+    if (++activeFunction.variableCount > limits.locals) fail('At most 32 local variables per callback are supported.', name);
+    const type = !shorthand && peek().kind === 'identifier'
+      ? consume('identifier', 'int', 'Only int local variables are supported.') : undefined;
+    let expr;
+    if (shorthand || peek().kind === '=') {
+      consume(shorthand ? ':=' : '=');
+      expr = expression();
+    } else if (!type) {
+      fail('Use var name int or give the variable an initializer.', name);
+    }
+    activeFunction.localNames.add(name.value);
+    activeFunction.body.push({ kind: 'var', name: name.value, token: name, expr, type });
+  }
+
   while (peek().kind !== 'eof') {
     if (peek().kind === 'const') {
       readConst('package');
@@ -235,7 +260,7 @@ export function parseGoSubset(source) {
       const declaration = consume('identifier', undefined, 'Expected a callback name.');
       if (!callbacks.has(declaration.value)) fail('Supported callbacks are PluginInit and ClientPutInServer.', declaration);
       if (functions.has(declaration.value)) fail(`Duplicate callback "${declaration.value}".`, declaration);
-      activeFunction = { name: callbacks.get(declaration.value), body: [], localNames: new Set() };
+      activeFunction = { name: callbacks.get(declaration.value), body: [], localNames: new Set(), variableCount: 0 };
       functions.set(declaration.value, activeFunction);
       consume('(');
       if (declaration.value === 'ClientPutInServer') {
@@ -251,8 +276,20 @@ export function parseGoSubset(source) {
       while (peek().kind !== '}') {
         if (peek().kind === 'const') {
           readConst('local');
+        } else if (peek().kind === 'var') {
+          consume('var');
+          readVariable(consume('identifier', undefined, 'Expected a local variable name.'), false);
         } else {
-          const identifier = consume('identifier', undefined, 'Expected a constant or an AMX Mod X API call.');
+          const identifier = consume('identifier', undefined, 'Expected a local declaration, assignment or an AMX Mod X API call.');
+          if (peek().kind === ':=' || peek().kind === '=') {
+            if (peek().kind === ':=') readVariable(identifier, true);
+            else {
+              consume('=');
+              activeFunction.body.push({ kind: 'assign', name: identifier.value, token: identifier, expr: expression() });
+            }
+            if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
+            continue;
+          }
           const spec = builtin.get(identifier.value);
           if (!spec) fail('Unsupported AMX Mod X API call; only RegisterPlugin, ServerPrint and ClientPrint are supported.', identifier);
           if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
@@ -324,7 +361,11 @@ export function parseGoSubset(source) {
     if (node.kind === 'integer') return scalar('int', node.value);
     if (node.kind === 'identifier') {
       if (fn?.parameter?.value === node.value && node.value !== '_') fail('The player argument is not a constant string or integer.', node);
-      if (locals?.has(node.value)) return locals.get(node.value);
+      if (locals?.has(node.value)) {
+        const value = locals.get(node.value);
+        if (value.kind === 'slot') fail('A local variable is not a constant.', node);
+        return value;
+      }
       if (values.has(node.value)) return values.get(node.value);
       const entry = definitions.get(node.value);
       if (!entry) {
@@ -392,6 +433,22 @@ export function parseGoSubset(source) {
     return string.value;
   }
 
+  function integerOperand(node, locals, fn, error) {
+    let direct = node;
+    while (direct.kind === 'group') direct = direct.value;
+    if (direct.kind === 'identifier' && direct.value !== '_') {
+      if (fn.parameter?.value === direct.value) return { frame: firstPawnParameter };
+      const found = locals.get(direct.value);
+      if (found?.kind === 'slot') {
+        found.read = true;
+        return { frame: found.frame };
+      }
+    }
+    const value = evaluate(node, locals, fn);
+    if (value.kind !== 'int') fail(error, node);
+    return { immediate: Number(checkInt(value.value, node)) };
+  }
+
   function printOperands(format, extra, locals, fn) {
     const text = checkedString(format, locals, fn);
     const result = [text];
@@ -408,15 +465,8 @@ export function parseGoSubset(source) {
       if (specifier === 115) {
         result.push(checkedString(arg, locals, fn));
       } else {
-        let direct = arg;
-        while (direct.kind === 'group') direct = direct.value;
-        if (direct.kind === 'identifier' && direct.value !== '_' && fn.parameter?.value === direct.value) {
-          result.push({ frameAddress: firstPawnParameter });
-        } else {
-          const integer = evaluate(arg, locals, fn);
-          if (integer.kind !== 'int') fail('%d expects an integer argument.', arg);
-          result.push({ dataCell: Number(checkInt(integer.value, arg)) });
-        }
+        const operand = integerOperand(arg, locals, fn, '%d expects an integer argument.');
+        result.push('frame' in operand ? { frameAddress: operand.frame } : { dataCell: operand.immediate });
       }
     }
     if (argument !== extra.length) fail('Too many arguments for the AMXX format string.', extra[argument]);
@@ -427,11 +477,27 @@ export function parseGoSubset(source) {
   return [...functions.values()].map(fn => {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     const locals = new Map();
-    const calls = [];
-    for (const { kind, name, args, expr, type } of fn.body) {
+    const actions = [];
+    let frameSize = 0;
+    for (const { kind, name, args, expr, type, token } of fn.body) {
       if (kind === 'const') {
         // Evaluate first: a local name's scope begins after its ConstSpec.
         locals.set(name, bindConstant(evaluate(expr, locals, fn), type, expr, locals, fn));
+        continue;
+      }
+      if (kind === 'var' || kind === 'assign') {
+        let local = locals.get(name);
+        if (kind === 'assign' && local?.kind !== 'slot') fail('Only previously declared local variables may be assigned.', token);
+        if (type && (locals.has(type.value) || definitions.has(type.value) || fn.parameter?.value === type.value)) {
+          fail('"int" names a constant or parameter here, not the predeclared type.', type);
+        }
+        const operand = expr ? integerOperand(expr, locals, fn, 'Only int local variables are supported.') : { immediate: 0 };
+        if (kind === 'var') {
+          frameSize += cellBytes;
+          local = { kind: 'slot', frame: -frameSize, token, read: false };
+          locals.set(name, local);
+        }
+        actions.push({ kind: 'store', destination: local.frame, operand });
         continue;
       }
       let operands;
@@ -445,9 +511,12 @@ export function parseGoSubset(source) {
         const [format, ...extra] = args;
         operands = printOperands(format, extra, locals, fn);
       }
-      calls.push({ name, args: operands });
+      actions.push({ kind: 'call', name, args: operands });
     }
-    return { name: fn.name, calls };
+    for (const local of locals.values()) {
+      if (local.kind === 'slot' && !local.read) fail(`Local variable "${local.token.value}" is declared but not read.`, local.token);
+    }
+    return { name: fn.name, frameSize, actions };
   });
 }
 
@@ -476,7 +545,16 @@ function emitImage(functions) {
   for (const fn of functions) {
     publicAddresses.set(fn.name, code.length * 4);
     code.push(op.PROC);
-    for (const { name, args } of fn.calls) {
+    if (fn.frameSize) code.push(op.STACK, -fn.frameSize);
+    for (const action of fn.actions) {
+      if (action.kind === 'store') {
+        const { destination, operand } = action;
+        if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
+        else code.push(op.CONST_PRI, operand.immediate);
+        code.push(op.STOR_S_PRI, destination);
+        continue;
+      }
+      const { name, args } = action;
       if (!nativeNames.includes(name)) nativeNames.push(name);
       // A Pawn variadic numeric argument is passed by reference; the format
       // native dereferences either a DATA cell or a saved callback frame slot.
@@ -490,6 +568,7 @@ function emitImage(functions) {
       code.push(op.PUSH_C, slots.length * 4, op.SYSREQ_C, nativeNames.indexOf(name),
         op.STACK, (slots.length + 1) * 4);
     }
+    if (fn.frameSize) code.push(op.STACK, fn.frameSize);
     code.push(op.ZERO_PRI, op.RETN);
   }
 
@@ -537,7 +616,10 @@ function emitImage(functions) {
 const instruction = new Map([
   [op.HALT, ['HALT', 1]],
   [op.PROC, ['PROC', 0]],
+  [op.LOAD_S_PRI, ['LOAD.S.PRI', 1]],
+  [op.CONST_PRI, ['CONST.PRI', 1]],
   [op.ADDR_PRI, ['ADDR.PRI', 1]],
+  [op.STOR_S_PRI, ['STOR.S.PRI', 1]],
   [op.PUSH_PRI, ['PUSH.PRI', 0]],
   [op.PUSH_C, ['PUSH.C', 1]],
   [op.PUSH_S, ['PUSH.S', 1]],
@@ -586,7 +668,7 @@ function formatListing(image) {
     const native = opcode === op.SYSREQ_C ? nativeNames[operands[0]] : undefined;
     const comment = [label && `public ${label}`, native && `native ${native}`].filter(Boolean).join(', ');
     const address = '0x' + offset.toString(16).toUpperCase().padStart(4, '0');
-    const operation = `${address}  ${mnemonic.padEnd(10)}${operands.join(', ')}`;
+    const operation = `${address}  ${mnemonic.padEnd(Math.max(10, mnemonic.length + 1))}${operands.join(', ')}`;
     rows.push(comment ? `${operation.padEnd(27)} ; ${comment}` : operation.trimEnd());
     cursor += (1 + operandCells) * 4;
   }
@@ -606,7 +688,7 @@ export async function compileGoToAmxx(source) {
   view.setUint8(7, 4);
   [compressed.length, image.length, stp, 24].forEach((value, i) => view.setUint32(8 + i * 4, value, true));
   file.set(compressed, 24);
-  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: functions.reduce((count, fn) => count + fn.calls.length, 0), listing: formatListing(image) };
+  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: functions.reduce((count, fn) => count + fn.actions.filter(action => action.kind === 'call').length, 0), listing: formatListing(image) };
 }
 
 export const helloGo = `package main
