@@ -256,6 +256,20 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-bit-shifts', title: 'Build queue flags with shifts',
+    description: 'Build each flag with a constant shift and extract fields from a 32-bit value.',
+    source: `package main
+
+const slotBit = 3
+
+func PluginInit() {
+    flags := 1 << slotBit
+    flags <<= 1
+    ServerPrint("Flag mask: %d; low field: %d", flags, flags >> 2)
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
