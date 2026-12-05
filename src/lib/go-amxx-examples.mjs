@@ -222,6 +222,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-compare-flags', title: 'Compare queue flags',
+    description: 'Compare two bool values or the results of grouped conditions, without converting them to integers.',
+    source: `package main
+
+func PluginInit() {
+    queued := 3
+    var paused bool
+    hasWork := queued > 0
+    needsAttention := hasWork != paused
+    if needsAttention == true && !paused == hasWork {
+        ServerPrint("Queue needs attention")
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
