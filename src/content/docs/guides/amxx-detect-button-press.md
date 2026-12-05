@@ -28,13 +28,10 @@ Reset the state when a player enters the server. If adapting this to a menu or e
 #include <amxmodx>
 #include <fakemeta>
 
-new bool:g_useWasDown[MAX_PLAYERS + 1];
+new bool:g_useWasDown[MAX_PLAYERS + 1] = {true, ...};
 
 public plugin_init() {
     register_plugin("Use press demo", "1.0", "HLDS.run Docs");
-    for (new id = 1; id <= MaxClients; id++) {
-        g_useWasDown[id] = true;
-    }
     register_forward(FM_CmdStart, "on_cmd_start");
 }
 
@@ -56,6 +53,8 @@ public on_cmd_start(id, command, randomSeed) {
     return FMRES_IGNORED;
 }
 ~~~
+
+The initializer `{true, ...}` starts every slot disarmed, including any player already connected if the plugin is loaded mid-map. The join callback still resets a reused slot. See [how Pawn fills arrays with `...`](../../concepts/amxx-pawn-array-initializers/).
 
 This observes input without modifying the command; doors and other normal Use behavior are unaffected. Checking for a new press also doesn't enforce limits like *one vote per player*. Those belong to the action's own state. [Mistrick's graphical Map Manager ballot](../../concepts/amxx-map-manager-graphical-vote/#mouse-motion-without-mouse-coordinates) demonstrates the distinction: its [input handler](https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_gui.sma#L487-L522) checks for a new attack press; a separate flag prevents voting again.
 
