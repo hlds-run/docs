@@ -42,6 +42,40 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </section>
     </div>
 
+    <details class="go-api" id="go-api">
+      <summary>API reference <small>3 functions · 2 callbacks</small></summary>
+      <div class="go-api-body">
+        <p>These are all the AMX Mod X functions and callbacks currently available in Go Lab. Names are case-sensitive and no import is needed.</p>
+        <h3>Functions you can call</h3>
+        <dl>
+          <div>
+            <dt><code>RegisterPlugin(name, version, author string)</code></dt>
+            <dd>Registers the plugin metadata shown by <code>amxx plugins</code>. Call it at most once, in <code>PluginInit</code>. AMXX: <a href={`${base}/reference/amxx/amxmodx/register_plugin/`}><code>register_plugin</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>ServerPrint(message string)</code></dt>
+            <dd>Prints to the server console, not to players. Call it in either callback. AMXX: <a href={`${base}/reference/amxx/amxmodx/server_print/`}><code>server_print</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>ClientPrint(player int, message string)</code></dt>
+            <dd>Sends chat text to just the joining player. Call it in <code>ClientPutInServer</code> and pass that callback’s player argument directly. AMXX: <a href={`${base}/reference/amxx/amxmodx/client_print/`}><code>client_print</code></a> with <code>print_chat</code>.</dd>
+          </div>
+        </dl>
+        <h3>Callbacks AMX Mod X calls</h3>
+        <dl>
+          <div>
+            <dt><code>func PluginInit()</code></dt>
+            <dd>Required. Runs when AMX Mod X initializes the plugin, once per map. AMXX: <a href={`${base}/reference/amxx/amxmodx/plugin_init/`}><code>plugin_init</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>func ClientPutInServer(player int)</code></dt>
+            <dd>Optional. Runs when a client is put into the server. <code>player</code> is the player slot, not the user ID. AMXX: <a href={`${base}/reference/amxx/amxmodx/client_putinserver/`}><code>client_putinserver</code></a>.</dd>
+          </div>
+        </dl>
+        <p class="go-api-note">The wrappers do not return values. Start with <code>package main</code>. String arguments can use literals, constants, and <code>+</code> (up to 240 bytes per string). Print messages accept plain text only, with no <code>%</code> characters. <a href="#limits">See the language limits and examples</a>.</p>
+      </div>
+    </details>
+
     <section class="docs" aria-labelledby="how-it-works">
       <h2 id="how-it-works">How Go becomes an AMXX plugin</h2>
       <p>AMX Mod X doesn't run a Go program. It loads a compiled plugin for the Pawn virtual machine. This lab reads a small subset of Go syntax and writes that bytecode directly, so there is no intermediate <code>.sma</code>, Pawn compiler, or Go runtime.</p>
@@ -248,6 +282,18 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     pre{padding:.6rem .7rem;white-space:pre-wrap;overflow-wrap:anywhere;min-height:7.25rem;background:var(--bg);border:1px solid var(--edge);border-radius:.35rem;color:var(--text);font:500 .84rem/1.55 ui-monospace,monospace}
     .status[data-state=error]{color:var(--sl-color-text-error, var(--text))}
     .status[data-state=success]{color:var(--accent)}
+    .go-api{margin-block:1rem 1.4rem;border:1px solid var(--edge);border-radius:.55rem;background:var(--panel)}
+    .go-api summary{padding:.75rem .95rem;color:var(--accent);cursor:pointer;font-weight:650}
+    .go-api summary small{margin-inline-start:.55rem;color:var(--muted);font-weight:500;white-space:nowrap}
+    .go-api[open] summary{border-bottom:1px solid var(--edge)}
+    .go-api-body{padding:.35rem .95rem .95rem;max-inline-size:80ch}
+    .go-api h3{margin:.8rem 0 .4rem;font-size:.95rem;color:var(--text)}
+    .go-api dl{margin:0}
+    .go-api dl div{padding:.45rem 0;border-bottom:1px solid var(--edge)}
+    .go-api dt{font-weight:650;overflow-wrap:anywhere}
+    .go-api dd{margin:.2rem 0 0;color:var(--muted);font-size:.9rem}
+    .go-api a{color:var(--accent)}
+    .go-api-note{margin-block:.75rem 0;font-size:.86rem;color:var(--muted)}
     .docs{max-width:75ch;color:var(--muted);margin:1.6rem 0}
     .docs h2{color:var(--text)}
     .related a{color:var(--accent)}
