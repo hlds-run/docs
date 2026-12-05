@@ -502,7 +502,7 @@ const nop = new Set(['break', 'nop']);
 // Public variables injected by the stock AMXX 1.10 SDK header.
 const stockPublicVariables = new Set(['MapName', 'MaxClients', 'NULL_STRING', 'NULL_VECTOR']);
 
-// These types and arities belong to stock amxmodx.inc. Never guess argument
+// These types and arities come from the stock AMXX 1.10 SDK. Never guess argument
 // types from a value merely looking like a valid address or Float cell.
 const nativeSpecs = new Map([
   ['register_plugin', { args: ['s', 's', 's', 's', 's'], defaults: ['""', '""'] }],
@@ -520,6 +520,8 @@ const nativeSpecs = new Map([
   ['set_cvar_string', { args: ['s', 's'] }],
   ['client_print', { args: ['i', 'i', 's'] }],
   ['client_cmd', { args: ['i', 's'] }],
+  ['cs_get_user_money', { args: ['i'], include: 'cstrike' }],
+  ['get_user_godmode', { args: ['i'], include: 'fun' }],
 ]);
 
 function pawnString(data, address) {
@@ -567,12 +569,44 @@ function typedArg(value, type, data) {
   return String(value);
 }
 
-function nativeExpression(ins, pushes, natives, data) {
+// Only report the PUSH.C / SYSREQ.C / STACK convention we can verify.
+function nativeEvidence(code, natives) {
+  const unknown = new Map();
+  let pushes = [];
+  for (let i = 0; i < code.length; i++) {
+    const ins = code[i];
+    if (nop.has(ins.mnemonic)) continue;
+    if (ins.mnemonic === 'push.c' && cell(ins.operands?.[0]) && pushes.length < 65) {
+      pushes.push(signed(ins.operands[0]));
+      continue;
+    }
+    const name = ins.mnemonic === 'sysreq.c' && natives.get(ins.operands?.[0]);
+    if (name && !nativeSpecs.has(name)) {
+      const argc = pushes.length - 1;
+      const cleanup = code[i + 1];
+      const verified = argc >= 0 && pushes.at(-1) === CELL * argc &&
+        cleanup?.mnemonic === 'stack' && cleanup.operands?.[0] === CELL * pushes.length;
+      const proof = unknown.get(name) ?? { allZero: true, nonzero: null };
+      proof.allZero &&= verified && argc === 0;
+      if (verified && argc > 0 && proof.nonzero === null) {
+        proof.nonzero = { offset: ins.offset, cells: pushes.slice(0, -1).reverse() };
+      }
+      unknown.set(name, proof);
+    }
+    pushes = [];
+  }
+  return unknown;
+}
+
+function nativeExpression(ins, pushes, natives, data, zeroArgNatives) {
   const byteCount = pushes.at(-1);
   if (byteCount === undefined || byteCount < 0 || byteCount !== CELL * (pushes.length - 1)) return null;
   const name = natives.get(ins.operands?.[0]);
   const spec = nativeSpecs.get(name);
-  if (!spec || spec.args.length !== pushes.length - 1) return null;
+  if (!spec) {
+    return byteCount === 0 && zeroArgNatives.has(name) ? { native: name, text: name + '()' } : null;
+  }
+  if (spec.args.length !== pushes.length - 1) return null;
   const ordered = pushes.slice(0, -1).reverse();
   // set_task's arbitrary cell array may not be a string; accept only the
   // empty, zero-length form. A nonzero payload requires data-flow recovery.
@@ -587,7 +621,7 @@ function nativeExpression(ins, pushes, natives, data) {
   return { native: name, text: name + '(' + args.join(', ') + ')' };
 }
 
-function recoverProcedure(code, start, end, natives, data) {
+function recoverProcedure(code, start, end, natives, data, zeroArgNatives) {
   if (end - start > MAX_INSTRUCTIONS_PER_PROCEDURE) return { reason: 'procedure is too large for source recovery' };
   const output = [];
   let constant = null;
@@ -603,7 +637,7 @@ function recoverProcedure(code, start, end, natives, data) {
       continue;
     }
     if (op === 'sysreq.c') {
-      const expression = nativeExpression(ins, pushes, natives, data);
+      const expression = nativeExpression(ins, pushes, natives, data, zeroArgNatives);
       const cleanup = code[i+1];
       if (!expression) return { reason: 'unknown native signature or arguments are not verified immediates' };
       if (i + 1 >= end || cleanup?.mnemonic !== 'stack' ||
@@ -657,12 +691,12 @@ function recoverPawn(inspection) {
   }
   const lines = [
     '// Pawn-like reconstruction, not the original source.',
-    '// Original includes, parameters, comments and return tags are not inferred.',
+    '// Original includes, forward declarations, parameters, comments and return tags are not inferred.',
     '// Known string values represent initialized DATA, not runtime memory.',
     '// Calls may omit trailing values matching stock native defaults.',
   ];
   const body = [];
-  const stockNatives = new Set();
+  const usedNatives = new Set();
   const functions = [];
   const warnings = new Set();
   const nativeNames = new Map(natives.filter(n => Number.isInteger(n?.index) && identifier(n.name)).map(n => [n.index, n.name]));
@@ -675,6 +709,13 @@ function recoverPawn(inspection) {
   for (let i = 0; i < instructions.length; i++) {
     if (instructions[i].mnemonic === 'proc') starts.push(i);
   }
+  const unknown = nativeEvidence(instructions, nativeNames);
+  const ownNames = new Set([...publics, ...(inspection.pubvars ?? [])].map(({ name }) => name));
+  for (const start of starts) ownNames.add('sub_' + (instructions[start].offset >>> 0).toString(16));
+  const zeroArgNatives = new Set();
+  for (const [name, evidence] of unknown) {
+    if (evidence.allZero && !ownNames.has(name)) zeroArgNatives.add(name);
+  }
   let recovered = 0;
   if (!starts.length) warnings.add('No procedure entries (PROC) were found.');
   if (starts.length > MAX_FUNCTIONS) warnings.add('Only the first ' + MAX_FUNCTIONS + ' procedure entries are shown.');
@@ -683,13 +724,13 @@ function recoverPawn(inspection) {
     const address = instructions[start].offset;
     const publicName = publicNames.get(address);
     const name = publicName ?? 'sub_' + (address >>> 0).toString(16);
-    const result = recoverProcedure(instructions, start, end, nativeNames, dataView);
+    const result = recoverProcedure(instructions, start, end, nativeNames, dataView, zeroArgNatives);
     const firstLine = body.length + 1;
     body.push((publicName ? 'public ' : '') + name + '() {  // CODE ' + hex(address));
     if (result.output) {
       recovered++;
       for (const item of result.output) {
-        if (item.native) stockNatives.add(item.native);
+        if (item.native) usedNatives.add(item.native);
         body.push('    ' + item.text);
       }
     } else {
@@ -703,11 +744,28 @@ function recoverPawn(inspection) {
     functions.push({ name, address, kind: result.output ? 'recovered' : 'assembly', firstLine, lastLine: body.length });
     body.push('');
   }
-  // These reconstructed calls and SDK-provided variables use the stock
-  // header. Do not invent signatures or storage for third-party symbols.
   const publicVariables = inspection.pubvars ?? [];
-  if (stockNatives.size || publicVariables.some(({ name }) => stockPublicVariables.has(name))) {
-    lines.push('', '#include <amxmodx>');
+  const includes = new Set();
+  for (const name of usedNatives) {
+    const spec = nativeSpecs.get(name);
+    if (spec) includes.add(spec.include ?? 'amxmodx');
+  }
+  if (publicVariables.some(({ name }) => stockPublicVariables.has(name))) includes.add('amxmodx');
+  if (includes.size) lines.push('', ...[...includes].sort().map((name) => '#include <' + name + '>'));
+
+  for (const name of new Set(nativeNames.values())) {
+    if (nativeSpecs.has(name)) continue;
+    if (zeroArgNatives.has(name) && usedNatives.has(name)) {
+      lines.push('', '// Verified zero arguments; original return tag and provider are unknown.',
+        '#if !defined ' + name, 'native ' + name + '();', '#endif');
+    } else {
+      const evidence = unknown.get(name)?.nonzero;
+      lines.push('', '// ' + name + ': native declaration requires the original include or signature.');
+      if (evidence) {
+        lines.push('// Call at ' + hex(evidence.offset) + ', argument cells in call order (not types or Pawn literals): ' +
+          evidence.cells.map(hex).join(', '));
+      }
+    }
   }
   const renderedPublics = new Set(functions.map(({ address, name }) => address + ':' + name));
   const missingPublic = publics.some(({ address, name }) => !renderedPublics.has(address + ':' + name));
