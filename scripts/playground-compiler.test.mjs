@@ -5,9 +5,10 @@ import { gzipSync, gunzipSync, inflateSync } from 'node:zlib';
 import { amxxHeaderValid, compileJob, compilerArgs, decodeIncludePack, diagnosticFor } from '../public/playground-runtime/compile-job.mjs';
 import { COMPILERS } from '../public/playground-runtime/registry.mjs';
 
-const includes = JSON.parse(gunzipSync(await readFile(new URL('../public/playground-runtime/amxx-1.10.0.5490/includes.json.gz', import.meta.url))));
+const getIncludes = async compiler => JSON.parse(gunzipSync(await readFile(
+  new URL(`../public/playground-runtime/${compiler.includePack ?? compiler.id}/includes.json.gz`, import.meta.url))));
 const compile = (compiler, source, options = {}, files = []) =>
-  compileJob({ id: 45, compiler, source, includes: files, options }, { getIncludes: async () => includes });
+  compileJob({ id: 45, compiler, source, includes: files, options }, { getIncludes });
 const stock = COMPILERS[0].id;
 
 test('only allowlisted flags are accepted and diagnostics retain path and line', () => {
@@ -20,7 +21,7 @@ test('only allowlisted flags are accepted and diagnostics retain path and line',
     {file:'helper.inc',line:4,severity:'fatal error',code:'100',message:'cannot read'});
 });
 
-for (const { id, label } of COMPILERS) {
+for (const { id, label, supportsWarningsAsErrors } of COMPILERS) {
   test(label + ' assembles a real plugin from a bundled include and a custom include', async () => {
     const artifact = await compile(id, '#include <amxmodx>\n#include <helper>\npublic plugin_init() { server_print("%d", helper()); }\n',
       { debug: 2 }, [{name:'helper.inc',source:'stock helper() { return 7; }\n'}]);
@@ -29,6 +30,17 @@ for (const { id, label } of COMPILERS) {
     assert.ok(amxxHeaderValid(bytes));
     const amx = inflateSync(bytes.slice(24));
     assert.equal(amx.readUInt16LE(4), 0xf1e0);
+  });
+
+  test(label + ' compiles explicitly included .sma, .h and .i files', async () => {
+    const result = await compile(id,
+      '#include <amxmodx>\n#include <header.h>\n#include <helper.sma>\n#include <data.i>\npublic plugin_init() { server_print("%d", helper() + more); }\n',
+      {}, [
+        {name:'helper.sma', source:'stock helper() { return helper_value; }\n'},
+        {name:'header.h', source:'#define helper_value 7\n'},
+        {name:'data.i', source:'const more = 3;\n'},
+      ]);
+    assert.ok(result.ok, result.log.join('\n'));
   });
 
   test(label + ' keeps independent errors and warnings and rejects malformed inputs', async () => {
@@ -44,14 +56,37 @@ for (const { id, label } of COMPILERS) {
     assert.ok(allowed.ok && allowed.diagnostics.some(x => x.code === '203' && x.severity === 'warning'), allowed.log.join('\n'));
     const blocked = await compile(id,warning,{warningsAsErrors:true});
     assert.equal(blocked.artifact,null);
-    assert.ok(blocked.diagnostics.some(x => x.code === '203' && x.severity === 'error'));
+    if (supportsWarningsAsErrors === false) {
+      assert.match(blocked.log.join('\n'), /does not support.*-E/);
+    } else {
+      assert.ok(blocked.diagnostics.some(x => x.code === '203' && x.severity === 'error'));
+    }
     const silenced = await compile(id,warning,{warningOverrides:'203-'});
     assert.ok(silenced.ok && silenced.diagnostics.length === 0, silenced.log.join('\n'));
   });
 }
 
+test('the official AMXX SDK declarations match the selected release', async () => {
+  const versions = [['amxx-1.8.2',182], ['amxx-1.8.3-dev+5201',183], ['amxx-1.9.0.5303',190]];
+  for (const [id, numeric] of versions) {
+    const result = await compile(id, `#include <amxmodx>
+#if AMXX_VERSION_NUM != ${numeric}
+#error Wrong SDK
+#endif
+public plugin_init() {}
+`);
+    assert.ok(result.ok, result.log.join('\n'));
+  }
+  const usesPrintEx = '#include <amxmodx>\n#include <message_stocks>\npublic plugin_init() { client_printex(0, print_chat, "hello"); }\n';
+  const legacy = await compile('amxx-1.8.2', usesPrintEx);
+  assert.equal(legacy.ok, false);
+  assert.ok(legacy.diagnostics.some(x => x.code === '017' && x.message.includes('client_printex')), legacy.log.join('\n'));
+  const current = await compile('amxx-1.9.0.5303', usesPrintEx);
+  assert.ok(current.ok, current.log.join('\n'));
+});
+
 test('include names cannot overwrite SDK files, escape the workspace, or exceed the storage budget', async () => {
-  for (const name of ['../foo.inc','/abs.inc','AmxModX.inc','project/test.inc']) {
+  for (const name of ['../foo.inc','/abs.inc','AmxModX.inc','project/test.inc','Plugin.SMA','space .h','.hidden','d..x','ctl\x01.i']) {
     const r = await compile(stock,'public plugin_init() {}\n',{},[{name,source:'\n'}]);
     assert.equal(r.artifact,null);
     assert.match(r.log.join('\n'),/include name|filename/i);
