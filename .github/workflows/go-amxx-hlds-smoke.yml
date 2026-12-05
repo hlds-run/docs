@@ -1,0 +1,48 @@
+name: Go AMXX real server smoke
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/go-amxx-hlds-smoke.yml'
+      - 'scripts/go-amxx-hlds-smoke.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-amxx-hlds-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hlds:
+    # Do not execute test provisioning for external forks.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install Linux i386 runtime
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends libc6-i386 lib32gcc-s1 lib32stdc++6
+      - name: Boot the private server and compare Go with Pawn
+        run: |
+          mkdir -p "$RUNNER_TEMP/go-amxx-hlds"
+          bash scripts/go-amxx-hlds-smoke.sh "$RUNNER_TEMP/go-amxx-hlds"
+      - name: Preserve server and installer evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: go-amxx-hlds-logs
+          path: |
+            ${{ runner.temp }}/go-amxx-hlds/hlds.log
+            ${{ runner.temp }}/go-amxx-hlds/steamcmd.log
+            ${{ runner.temp }}/go-amxx-hlds/valve-build.txt
+          if-no-files-found: warn
+          retention-days: 7
