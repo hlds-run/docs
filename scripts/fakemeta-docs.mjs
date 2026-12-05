@@ -1,26 +1,10 @@
 // Fakemeta's selector enums document C interfaces in end-of-line comments.
-// These are not Pawn signatures for the variadic dllfunc and engfunc natives.
+// The DLL selector comments are used only for contextual notes, not Pawn signatures.
 export function parseFakemetaDllDocs(source, firstLine, lastLine) {
   return parseSelectors(source, firstLine, lastLine, /^\s*((?:DLLFunc|MetaFunc)_\w+)\s*,?\s*(?:\/\/\s*(.*))?$/);
 }
 
-// The C engine table declares these seven selectors as returning edict_t *;
-// the Pawn include abbreviates the type as "edict".
-const entityPointerSelectors = new Set([
-  'EngFunc_FindEntityByString',
-  'EngFunc_FindEntityInSphere',
-  'EngFunc_FindClientInPVS',
-  'EngFunc_EntitiesInPVS',
-  'EngFunc_CreateEntity',
-  'EngFunc_CreateNamedEntity',
-  'EngFunc_CreateFakeClient',
-]);
-
-export function parseFakemetaEngDocs(source, firstLine, lastLine) {
-  return parseSelectors(source, firstLine, lastLine, /^\s*(EngFunc_\w+)\s*,?\s*(?:\/\/\s*(.*))?$/, true);
-}
-
-function parseSelectors(source, firstLine, lastLine, memberPattern, engine = false) {
+function parseSelectors(source, firstLine, lastLine, memberPattern) {
   const members = new Map();
   const lines = source.split(/\r?\n/);
   let notes = [];
@@ -35,18 +19,17 @@ function parseSelectors(source, firstLine, lastLine, memberPattern, engine = fal
     const member = memberPattern.exec(line);
     if (member) {
       const [, name, rawSignature] = member;
-      const [prototype, inlineNote] = engine ? (rawSignature ?? '').split(/\s*\/\/\s*/, 2) : [rawSignature ?? ''];
+      const prototype = rawSignature ?? '';
       const signature = /^([\w\s*]+?)\s*\)\s*\(([^()]*)\)\s*;?\s*$/.exec(prototype);
       const params = signature?.[2].trim();
-      const normalize = engine ? normalizeEngineType : normalizeCType;
-      const returns = signature ? normalize(signature[1]) : null;
+      const returns = signature ? normalizeCType(signature[1]) : null;
       members.set(name, {
         parameters: params === undefined ? null
-          : !params || params === 'void' ? [] : params.split(',').map(normalize),
-        returns: returns === 'edict' && entityPointerSelectors.has(name) ? 'edict_t *' : returns,
+          : !params || params === 'void' ? [] : params.split(',').map(normalizeCType),
+        returns,
         // Keep unknown formats visible instead of guessing at their fields.
         unparsed: signature ? null : prototype.trim() || null,
-        notes: engine ? formatEngineNotes(name, notes, inlineNote) : formatNotes(notes),
+        notes: formatNotes(notes),
       });
     }
     notes = [];
@@ -77,36 +60,6 @@ function formatNotes(notes) {
   });
 }
 
-function normalizeEngineType(value) {
-  // A stale inline type in the BuildSoundMsg comment is not a declaration.
-  return normalizeCType(value.replace(/\/\*[^*]*\*\//g, ' ')).replace(/\s*\*\s*/g, ' *');
-}
-
-function formatEngineNotes(name, notes, inlineNote) {
-  const preceding = notes.join(' ').replace(/\s+/g, ' ');
-  if (name === 'EngFunc_TraceLine' && preceding.startsWith('With 1.71')) {
-    return [
-      'Since AMX Mod X 1.71, Pawn callers can pass an optional trace handle. Pass 0 for the global result used by get_tr2/set_tr2, or pass a trace handle such as one from a trace hook. Omitting the argument uses the legacy global trace result.',
-    ];
-  }
-  if (name === 'EngFunc_TraceSphere') {
-    // The engine has a TraceResult pointer, but this Pawn branch always supplies
-    // Fakemeta's legacy global result and doesn't read a trace-handle argument.
-    return ['The Pawn wrapper writes to Fakemeta’s legacy global trace result; it does not take a trace handle.'];
-  }
-  if (name === 'EngFunc_CreateFakeClient' && inlineNote?.startsWith('returns NULL')) {
-    return [
-      'The C function returns NULL when it cannot create a fake client. The Pawn wrapper returns 0 on failure; otherwise it returns the client index.',
-    ];
-  }
-  if (name === 'EngFunc_GetInfoKeyBuffer' && preceding.startsWith('Returns pointer to info buffer')) {
-    return ['Returns the info buffer used by InfoKeyValue, SetKeyValue, and SetClientKeyValue.'];
-  }
-  return [preceding, inlineNote?.trim()].filter(Boolean);
-}
-
-// The Pawn wrapper is not a mechanical translation of the C prototypes.
-// Keep the call contracts here, and the case locations in the pinned source.
 const dllPawn = new Map();
 
 function dll(name, args, returns = '1 after the call.', note = '') {
@@ -162,5 +115,105 @@ export function mapFakemetaDllPawn(implementation, selectors) {
     const contract = dllPawn.get(name);
     const notes = name === 'DLLFunc_UpdateClientData' ? [] : upstream.notes;
     return [name, { sourceLine, contract: sourceLine ? contract : null, notes }];
+  }));
+}
+
+const engPawn = new Map();
+const eng = (name, args = '', returns = '1 after the call.', note = '') =>
+  engPawn.set('EngFunc_' + name, { args: args ? args.split(', ') : [], returns, note });
+
+eng('PrecacheModel', 'path[]', 'Model index, or 0 for an empty path.');
+eng('PrecacheSound', 'path[]', 'Sound index, or 0 for an empty path.');
+eng('SetModel', 'entity, model[]');
+eng('ModelIndex', 'model[]', 'Model index from the engine.');
+eng('ModelFrames', 'model_index', 'Frame count from the engine.');
+eng('SetSize', 'entity, Float:mins[3], Float:maxs[3]');
+eng('ChangeLevel', 'map[], landmark[]', undefined, 'Pass NULL_STRING for no landmark.');
+eng('VecToYaw', 'Float:direction[3], &Float:yaw', '1 after writing yaw.');
+eng('VecToAngles', 'Float:direction[3], Float:angles[3]', '1 after writing angles.');
+eng('MoveToOrigin', 'entity, Float:goal[3], Float:distance, move_type');
+eng('ChangeYaw', 'entity');
+eng('ChangePitch', 'entity');
+eng('FindEntityByString', 'start_after, field[], value[]', 'Entity index, or -1 if the engine returns no entity.', 'Pass -1 to start without a previous entity.');
+eng('GetEntityIllum', 'entity', 'Illumination value from the engine.');
+eng('FindEntityInSphere', 'start_after, Float:origin[3], Float:radius', 'Entity index, or -1 if the engine returns no entity.', 'Pass -1 to start without a previous entity.');
+eng('FindClientInPVS', 'entity', 'Client entity index from the engine result.');
+eng('EntitiesInPVS', 'entity', 'Entity index from the engine result.');
+eng('MakeVectors', 'Float:angles[3]', undefined, 'Writes the engine’s global forward, right and up vectors, not Pawn output arrays.');
+eng('AngleVectors', 'Float:angles[3], Float:forward_vec[3], Float:right_vec[3], Float:up_vec[3]', '1 after writing the three output vectors.');
+eng('CreateEntity', '', 'New entity index, or 0 if creation fails.');
+eng('RemoveEntity', 'entity', '1 after removing the entity; 0 for the world entity.');
+eng('CreateNamedEntity', 'classname_id', 'New entity index, or 0 if creation fails.', 'Pass an engine string index, such as the result of EngFunc_AllocString, not a Pawn string array.');
+eng('MakeStatic', 'entity');
+eng('EntIsOnFloor', 'entity', 'Engine floor test result.');
+eng('DropToFloor', 'entity', 'Engine drop result.');
+eng('WalkMove', 'entity, Float:yaw, Float:distance, mode', 'Engine movement result.');
+eng('SetOrigin', 'entity, Float:origin[3]');
+eng('EmitSound', 'entity, channel, sample[], Float:volume, Float:attenuation, flags, pitch');
+eng('EmitAmbientSound', 'entity, Float:position[3], sample[], Float:volume, Float:attenuation, flags, pitch');
+const trace = 'Omit tr_handle for the legacy result read with get_tr; pass 0 for the shared get_tr2 result, or pass a trace handle.';
+const traceVectors = 'Float:start[3], Float:end[3]';
+eng('TraceLine', traceVectors + ', trace_flags, skip_entity, [tr_handle]', '1 after writing the trace result.', trace + ' Pass -1 to skip no entity.');
+eng('TraceToss', 'entity, ignore_entity, [tr_handle]', '1 after writing the trace result.', trace + ' Pass -1 to ignore no entity.');
+eng('TraceMonsterHull', 'entity, ' + traceVectors + ', trace_flags, skip_entity, [tr_handle]', '1 after writing the trace result.', trace + ' The engine’s integer return is discarded. Pass 0 to skip no entity.');
+eng('TraceHull', traceVectors + ', trace_flags, hull, skip_entity, [tr_handle]', '1 after writing the trace result.', trace + ' Pass 0 to skip no entity.');
+eng('TraceModel', traceVectors + ', hull, entity, [tr_handle]', '1 after writing the trace result.', trace);
+eng('TraceTexture', 'entity, ' + traceVectors + ', buffer[], maxlen', '1 if the engine reports a texture; otherwise 0 and the buffer receives NoTexture.');
+eng('TraceSphere', traceVectors + ', trace_flags, Float:radius, skip_entity', '1 after writing the legacy global trace result.', 'Does not take a trace handle. Read with get_tr; pass 0 to skip no entity.');
+eng('GetAimVector', 'entity, Float:speed, Float:direction[3]', '1 after writing direction.');
+eng('ParticleEffect', 'Float:origin[3], Float:direction[3], Float:color, Float:count');
+eng('LightStyle', 'style, pattern[]', '1 after setting the style; 0 for an out-of-range style.');
+eng('DecalIndex', 'name[]', 'Decal index from the engine.');
+eng('PointContents', 'Float:point[3]', 'Engine contents code.');
+eng('FreeEntPrivateData', 'entity');
+eng('SzFromIndex', 'string_id, buffer[], maxlen', '1 after copying into buffer.');
+eng('AllocString', 'value[]', 'Engine string index.');
+eng('RegUserMsg', 'name[], size', 'User-message ID from the engine.');
+eng('AnimationAutomove', 'entity, Float:time');
+eng('GetBonePosition', 'entity, bone, Float:origin[3], Float:angles[3]', '1 after writing origin and angles.');
+eng('GetAttachment', 'entity, attachment, Float:origin[3], Float:angles[3]', '1 after writing origin and angles.');
+eng('SetView', 'client, view_entity');
+eng('Time', '', 'Float: engine time.', 'Use Float:engfunc(EngFunc_Time) to read the return as a Float.');
+eng('CrosshairAngle', 'client, Float:pitch, Float:yaw');
+eng('FadeClientVolume', 'client, fade_percent, fade_out_seconds, hold_seconds, fade_in_seconds');
+eng('SetClientMaxspeed', 'client, Float:max_speed');
+eng('CreateFakeClient', 'name[]', 'Client entity index, or 0 if creation fails.');
+eng('RunPlayerMove', 'fake_client, Float:view_angles[3], Float:forward_move, Float:side_move, Float:up_move, buttons, impulse, msec');
+eng('NumberOfEntities', '', 'Entity count from the engine.');
+eng('StaticDecal', 'Float:origin[3], decal_index, entity_index, model_index');
+eng('PrecacheGeneric', 'path[]', 'Generic resource index from the engine.');
+eng('BuildSoundMsg', 'entity, channel, sample[], Float:volume, Float:attenuation, flags, pitch, destination, message_type, Float:origin[3], recipient');
+eng('GetPhysicsKeyValue', 'client, key[], buffer[], maxlen', '1 after copying into buffer.');
+eng('SetPhysicsKeyValue', 'client, key[], value[]');
+eng('GetPhysicsInfoString', 'client, buffer[], maxlen', '1 after copying into buffer.');
+eng('PrecacheEvent', 'type, path[]', 'Event index from the engine.');
+eng('PlaybackEvent', 'flags, invoker, event_index, Float:delay, Float:origin[3], Float:angles[3], Float:fparam1, Float:fparam2, iparam1, iparam2, bparam1, bparam2', undefined, 'Pass -1 for no invoking entity.');
+eng('CheckVisibility', 'entity, visibility_set', 'Engine visibility result.', 'visibility_set is an opaque handle supplied by the engine, not a Pawn array.');
+eng('GetCurrentPlayer', '', 'Current-player value from the engine.');
+eng('CanSkipPlayer', 'client', 'Engine skip result.');
+eng('SetGroupMask', 'mask, op');
+eng('GetClientListening', 'receiver, sender', 'Engine listening state.');
+eng('SetClientListening', 'receiver, sender, listen', 'Engine status for changing the listening state.');
+eng('MessageBegin', 'destination, message_type, Float:origin[3], recipient', undefined, 'Fakemeta reads all four arguments. The wrapper passes no recipient when recipient is 0.');
+eng('WriteCoord', 'Float:coordinate');
+eng('WriteAngle', 'Float:angle');
+eng('InfoKeyValue', 'info_handle, key[], buffer[], maxlen', '1 after copying into buffer.');
+eng('SetKeyValue', 'info_handle, key[], value[]');
+eng('SetClientKeyValue', 'client, info_handle, key[], value[]');
+eng('CreateInstBaseline', 'classname_id, es_handle', 'Instanced baseline index from the engine.', 'Pass 0 for the global entity-state handle, or pass an entity-state handle.');
+eng('GetInfoKeyBuffer', 'entity', 'Opaque info-buffer handle, not a Pawn string.', 'Use the handle with InfoKeyValue, SetKeyValue or SetClientKeyValue.');
+eng('AlertMessage', 'alert_type, format[], ...');
+eng('ClientPrintf', 'client, print_type, message[]');
+eng('ServerPrint', 'message[]');
+
+export function mapFakemetaEngPawn(implementation, selectors) {
+  const cases = new Map();
+  for (const [i, line] of implementation.split(/\r?\n/).entries()) {
+    const name = /^\s*case\s+(EngFunc_\w+)\s*:/.exec(line)?.[1];
+    if (name) cases.set(name === 'EngFunc_CreateInstancedBaseline' ? 'EngFunc_CreateInstBaseline' : name, i + 1);
+  }
+  return new Map([...selectors].map(name => {
+    const sourceLine = cases.get(name);
+    return [name, { sourceLine, contract: sourceLine ? engPawn.get(name) : null, notes: [] }];
   }));
 }
