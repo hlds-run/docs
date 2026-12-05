@@ -49,6 +49,7 @@ fi
 find "$server" -maxdepth 3 -name appmanifest_90.acf -exec grep -iE '"(appid|buildid|InstalledDepots)"' {} \; >"$root/valve-build.txt"
 unzip -q rehlds.zip 'bin/linux32/*' -d "$root/downloads/engine"
 cp -a "$root/downloads/engine/bin/linux32/." "$server/"
+chmod 0755 "$server/hlds_linux"
 unzip -q metamod.zip addons/metamod/metamod_i386.so -d "$server/cstrike"
 tar -xzf amxx.tgz -C "$server/cstrike"
 
@@ -95,7 +96,7 @@ export LC_ALL=C
 {
   sleep 12
   for probe in 1 2 3 4 5; do
-    printf 'version\nmeta list\namxx plugins\n'
+    printf 'version\nmeta list\namxx plugins\n' || break
     sleep 4
   done
   printf 'quit\n'
