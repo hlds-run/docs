@@ -303,14 +303,25 @@ export function parseGoSubset(source) {
     return rest.length ? { kind: 'all', first, rest } : first;
   }
 
-  function readConditionTerm(depth, negated = false) {
+  function readConditionTerm(depth) {
+    let left = readComparisonOperand(depth);
+    let comparisons = 0;
+    while (Object.hasOwn(compareOpcode, peek().kind)) {
+      if (++comparisons > limits.nesting) fail('At most 16 comparisons per chain are supported.', peek());
+      const operator = consume(peek().kind);
+      left = { kind: 'compare', left, operator, right: readComparisonOperand(depth) };
+    }
+    return left;
+  }
+
+  function readComparisonOperand(depth, negated = false) {
     if (depth > limits.nesting) fail('Conditions may nest at most 16 levels.');
     const start = peek();
     if (start.kind === '!') {
       consume('!');
-      return { kind: 'not', operand: readConditionTerm(depth + 1, true) };
+      return { kind: 'not', operand: readComparisonOperand(depth + 1, true) };
     }
-    const terminators = ['{', '}', ')', ';', '&&', '||'];
+    const endsOperand = kind => ['{', '}', ')', ';', '&&', '||'].includes(kind) || Object.hasOwn(compareOpcode, kind);
     if (start.kind === '(') {
       let nesting = 0;
       let end = pointer;
@@ -319,9 +330,9 @@ export function parseGoSubset(source) {
         if (tokens[end].kind === ')') nesting--;
         if (!nesting) break;
       }
-      // A following arithmetic/comparison operator belongs to the integer
-      // expression, not to an enclosing parenthesized condition.
-      if (terminators.includes(tokens[end + 1]?.kind)) {
+      // A following arithmetic operator belongs to the numeric expression;
+      // otherwise the group can hold a bool value or a complete comparison.
+      if (endsOperand(tokens[end + 1]?.kind)) {
         consume('(');
         const condition = readCondition(depth + 1);
         consume(')');
@@ -329,20 +340,16 @@ export function parseGoSubset(source) {
       }
     }
     if (start.kind === 'identifier' && (start.value === 'true' || start.value === 'false')
-        && terminators.includes(tokens[pointer + 1]?.kind)) {
+        && endsOperand(tokens[pointer + 1]?.kind)) {
       return { kind: 'boolean', token: consume('identifier') };
     }
     if (negated) {
-      if (start.kind === 'identifier' && terminators.includes(tokens[pointer + 1]?.kind)) {
+      if (start.kind === 'identifier' && endsOperand(tokens[pointer + 1]?.kind)) {
         return { kind: 'test', value: consume('identifier'), token: start };
       }
       fail('Use ! with a boolean literal, a bool variable or a parenthesized condition.', start);
     }
-    const left = expression();
-    const operator = peek();
-    if (!Object.hasOwn(compareOpcode, operator.kind)) return { kind: 'test', value: left, token: start };
-    consume(operator.kind);
-    return { kind: 'compare', left, operator, right: expression() };
+    return { kind: 'test', value: expression(), token: start };
   }
 
   function readLocalMutation(name, block) {
@@ -787,7 +794,14 @@ export function parseGoSubset(source) {
     switch (condition.kind) {
       case 'compare': {
         const { left, operator, right } = condition;
-        return comparisonOperand(left, right, operator, locals, fn);
+        const a = integerLeaf(left, locals, fn);
+        const b = integerLeaf(right, locals, fn);
+        if (a && b) return comparisonOperand(a, b, operator, locals, fn);
+        if (a || b) fail('Cannot compare bool with a non-bool value.', operator);
+        if (operator.kind !== '==' && operator.kind !== '!=') fail('Use == or != to compare bool values.', operator);
+        return { logical: 'equals', opcode: compareOpcode[operator.kind], terms: [
+          lowerPredicate(left, locals, fn), lowerPredicate(right, locals, fn),
+        ] };
       }
       case 'boolean': {
         const { token } = condition;
@@ -1037,6 +1051,13 @@ function emitImage(functions) {
     if (predicate.logical === 'not') {
       emitPredicate(predicate.operand);
       code.push(op.NOT);
+      return;
+    }
+    if (predicate.logical === 'equals') {
+      emitPredicate(predicate.terms[0]);
+      code.push(op.PUSH_PRI);
+      emitPredicate(predicate.terms[1]);
+      code.push(op.POP_ALT, predicate.opcode);
       return;
     }
     const jump = predicate.logical === 'all' ? op.JZER : op.JNZ;
