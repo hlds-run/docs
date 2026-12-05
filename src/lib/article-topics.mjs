@@ -59,6 +59,7 @@ export const articleTopics = {
   'tutorials/goldsrc-start-a-private-half-life-server': ["GoldSrc", "Getting started", "Tooling"],
 
   'guides/amxx-fix-missing-include': ["Pawn", "Compilation", "Diagnostics"],
+  'guides/amxx-detect-button-press': ['Pawn', 'Engine hooks', 'Player sessions'],
   'guides/amxx-cache-hot-hook-inputs': ['Performance', 'Engine hooks', 'ConVars'],
   'guides/amxx-check-http-response': ['HTTP', 'Asynchronous work', 'Diagnostics'],
   'guides/amxx-close-file-handles': ['Resource ownership', 'File I/O'],
@@ -216,6 +217,7 @@ export const articleDifficulty = {
     'guides/amxx-mrcatoff-extension',
     'guides/amxx-player-session-state',
     'guides/amxx-player-task-ids',
+    'guides/amxx-detect-button-press',
     'guides/amxx-pawn-bit-flags',
     'guides/amxx-read-cvars-after-configs',
     'guides/amxx-restrict-admin-commands',

@@ -32,6 +32,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'Players & entities': [
       ['amxx-player-session-state', 'Track a player session'],
       ['amxx-player-task-ids', 'Separate player timers'],
+      ['amxx-detect-button-press', 'Detect one button press'],
       ['amxx-find-entity-under-crosshair', 'Find the aimed entity'],
       ['goldsrc-compare-hud-text', 'Compare HUD text in game'],
     ],
