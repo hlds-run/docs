@@ -8,6 +8,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div class="go-lab not-content">
     <p class="eyebrow">HLDS.RUN LAB · EXPERIMENTAL PROJECT</p>
     <p class="lead">Write a small plugin using Go syntax and download its compiled <code>.amxx</code>. This experiment emits Pawn virtual-machine instructions directly. It does not generate Pawn source or run your plugin on a server.</p>
+    <p class="related"><a href="#how-it-works">How compilation works</a> · <a href="#compare-the-bytecode">Try a bytecode comparison</a></p>
     <ol class="flow" aria-label="Compilation stages">
       <li>Go source</li><li>Pawn bytecode</li><li>Download .amxx</li>
     </ol>
@@ -27,9 +28,33 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <p class="status" id="status" role="status">Ready to compile.</p>
           <pre id="details" aria-label="Build details">Edit the message on the left, then compile.</pre>
           <a class="download ym-disable-tracklink" id="download" download="plugin.amxx" hidden>Download .amxx</a>
+          <details class="vm-output" id="vm-output" hidden>
+            <summary>Pawn VM instructions</summary>
+            <p>Offsets are bytes from the start of the CODE section. Numbers after an instruction are the values encoded in the file.</p>
+            <pre id="vm-listing" aria-label="Pawn VM instruction listing"><code></code></pre>
+            <button type="button" class="vm-copy" id="vm-copy">Copy instructions</button>
+            <span id="vm-copy-status" role="status"></span>
+          </details>
         </div>
       </section>
     </div>
+
+    <section class="docs" aria-labelledby="how-it-works">
+      <h2 id="how-it-works">How Go becomes an AMXX plugin</h2>
+      <p>AMX Mod X doesn't run a Go program. It loads a compiled plugin for the Pawn virtual machine. This lab reads a small subset of Go syntax and writes that bytecode directly, so there is no intermediate <code>.sma</code>, Pawn compiler, or Go runtime.</p>
+      <ol class="pipeline">
+        <li><strong>Parse and check.</strong> The lab reads <code>package main</code>, the <code>PluginInit</code> body, and supported string expressions. Named constants and <code>+</code> are resolved during compilation. Unsupported syntax is reported with a source line and column.</li>
+        <li><strong>Emit CODE and DATA.</strong> The entry point is exported as <code>plugin_init</code>. Strings go in DATA; CODE pushes arguments and calls a native with <code>sysreq.c</code>. For example, <code>ServerPrint("Hello!")</code> refers to a DATA string and uses the <code>server_print</code> entry in the native table.</li>
+        <li><strong>Package the result.</strong> The compiler wraps the 32-bit AMX image in an AMXX container and compresses it with zlib. <strong>Download .amxx</strong> saves that file; it does not execute it.</li>
+      </ol>
+      <h3 id="compare-the-bytecode">Try it: change a message, then add a call</h3>
+      <ol class="pipeline">
+        <li>Compile <strong>Hello World</strong> and open <strong>Pawn VM instructions</strong>. Find the line ending in <code>server_print</code>.</li>
+        <li>Change just the greeting and compile again. The call stays the same; the string bytes in DATA change. A different string length can also move DATA offsets for later strings.</li>
+        <li>Add another <code>ServerPrint("Another line")</code> and rebuild. Now CODE grows and the listing contains another <code>sysreq.c</code> for <code>server_print</code>.</li>
+      </ol>
+      <p>To inspect the downloaded file independently, open it in <a href={`${base}/tools/amxx-inspector/`}>AMXX Inspector</a>. See <a href={`${base}/guides/amxx-read-pawn-vm-opcodes/`}>How to read Pawn VM opcodes</a> for the stack and native call conventions.</p>
+    </section>
 
     <section class="docs" aria-labelledby="limits">
       <h2 id="limits">What this prototype supports</h2>
@@ -53,6 +78,10 @@ const constantsButton = root.querySelector('#constants');
 const status = root.querySelector('#status');
 const details = root.querySelector('#details');
 const download = root.querySelector('#download');
+const vmOutput = root.querySelector('#vm-output');
+const vmListing = root.querySelector('#vm-listing code');
+const vmCopy = root.querySelector('#vm-copy');
+const vmCopyStatus = root.querySelector('#vm-copy-status');
 let url;
 let busy = false;
 
@@ -61,6 +90,9 @@ function clearDownload() {
   url = undefined;
   download.hidden = true;
   download.removeAttribute('href');
+  vmOutput.hidden = true;
+  vmListing.textContent = '';
+  vmCopyStatus.textContent = '';
 }
 
 function markDirty() {
@@ -93,6 +125,8 @@ async function build() {
     url = URL.createObjectURL(new Blob([result.file], { type: 'application/octet-stream' }));
     download.href = url;
     download.hidden = false;
+    vmListing.textContent = result.listing;
+    vmOutput.hidden = false;
   } catch (error) {
     status.dataset.state = 'error';
     status.textContent = 'Build failed';
@@ -111,6 +145,14 @@ editor.addEventListener('keydown', (event) => {
   }
 });
 buildButton.addEventListener('click', () => void build());
+vmCopy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(vmListing.textContent);
+    vmCopyStatus.textContent = 'Copied.';
+  } catch {
+    vmCopyStatus.textContent = 'Select and copy the listing instead.';
+  }
+});
 function loadExample(example) {
   editor.value = example;
   markDirty();
@@ -150,6 +192,15 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     .docs{max-width:75ch;color:var(--muted);margin:1.6rem 0}
     .docs h2{color:var(--text)}
     .related a{color:var(--accent)}
+    .vm-output{margin-top:1rem}
+    .vm-output summary{cursor:pointer;color:var(--accent);font-weight:650}
+    .vm-output pre{white-space:pre;overflow:auto;max-height:23rem;min-height:0}
+    .vm-output p{font-size:.85rem;color:var(--muted)}
+    .vm-copy + span{margin-inline-start:.55rem;color:var(--muted)}
+    .pipeline{padding-inline-start:1.55rem}
+    .pipeline li{margin-block-end:.55rem}
+    .docs h3{margin-block-start:1.2rem;color:var(--text);font-size:1rem}
+    .docs :is(h2,h3){scroll-margin-block-start:7rem}
     .docs code{color:var(--text)}
     @media(max-width:46rem){.workbench{grid-template-columns:minmax(0,1fr)} textarea{min-height:15rem}}
   

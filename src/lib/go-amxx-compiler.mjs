@@ -290,6 +290,64 @@ function emitImage(calls) {
   return { image, stp, publicNames, nativeNames, codeBytes: dat - cod, dataBytes: hea - dat };
 }
 
+// Widths in operand cells for exactly the instruction subset this emitter
+// writes. The display is decoded from the serialized CODE, not from Go AST.
+const instruction = new Map([
+  [op.HALT, ['HALT', 1]],
+  [op.PROC, ['PROC', 0]],
+  [op.PUSH_C, ['PUSH.C', 1]],
+  [op.SYSREQ_C, ['SYSREQ.C', 1]],
+  [op.STACK, ['STACK', 1]],
+  [op.ZERO_PRI, ['ZERO.PRI', 0]],
+  [op.RETN, ['RETN', 0]],
+]);
+
+function formatListing(image) {
+  const view = new DataView(image.buffer, image.byteOffset, image.byteLength);
+  const u32 = (offset) => view.getUint32(offset, true);
+  const cod = u32(12);
+  const dat = u32(16);
+  const entryBytes = view.getUint16(10, true);
+  const publicNames = new Map();
+  const nativeNames = [];
+  const decoder = new TextDecoder();
+  const readName = (entry) => {
+    const start = u32(entry + 4);
+    const end = image.indexOf(0, start);
+    if (start >= cod || end < start || end >= cod) throw new Error('Emitter produced a bad AMX symbol.');
+    return decoder.decode(image.subarray(start, end));
+  };
+
+  const natives = u32(36);
+  for (let entry = u32(32); entry < natives; entry += entryBytes) {
+    publicNames.set(u32(entry), readName(entry));
+  }
+  for (let entry = natives; entry < u32(40); entry += entryBytes) {
+    nativeNames.push(readName(entry));
+  }
+
+  const rows = [];
+  for (let cursor = cod; cursor < dat;) {
+    const offset = cursor - cod;
+    const opcode = u32(cursor);
+    const spec = instruction.get(opcode);
+    if (!spec || cursor + (1 + spec[1]) * 4 > dat) {
+      throw new Error(`Emitter produced an unrecognized or truncated instruction at ${offset}.`);
+    }
+    const [mnemonic, operandCells] = spec;
+    const operands = [];
+    for (let i = 0; i < operandCells; i++) operands.push(view.getInt32(cursor + (i + 1) * 4, true));
+    const label = publicNames.get(offset);
+    const native = opcode === op.SYSREQ_C ? nativeNames[operands[0]] : undefined;
+    const comment = [label && `public ${label}`, native && `native ${native}`].filter(Boolean).join(', ');
+    const address = '0x' + offset.toString(16).toUpperCase().padStart(4, '0');
+    const operation = `${address}  ${mnemonic.padEnd(10)}${operands.join(', ')}`;
+    rows.push(comment ? `${operation.padEnd(27)} ; ${comment}` : operation.trimEnd());
+    cursor += (1 + operandCells) * 4;
+  }
+  return rows.join('\n');
+}
+
 export async function compileGoToAmxx(source) {
   const calls = parseGoSubset(source);
   const { image, stp, publicNames, nativeNames, codeBytes, dataBytes } = emitImage(calls);
@@ -303,7 +361,7 @@ export async function compileGoToAmxx(source) {
   view.setUint8(7, 4);
   [compressed.length, image.length, stp, 24].forEach((value, i) => view.setUint32(8 + i * 4, value, true));
   file.set(compressed, 24);
-  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: calls.length };
+  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: calls.length, listing: formatListing(image) };
 }
 
 export const helloGo = `package main
