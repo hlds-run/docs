@@ -78,12 +78,12 @@ cd "$repo"
 node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
-const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)\n    computed := snapshot * count - 2\n    ServerPrint("GO-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1)\n    if count < snapshot { ServerPrint("GO-HLDS-BRANCH unexpected") } else if count > snapshot { ServerPrint("GO-HLDS-BRANCH result: greater") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    if (snapshot - count) < 0 { ServerPrint("GO-HLDS-BRANCH result: negative") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }');
+const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)\n    computed := snapshot * count - 2\n    ServerPrint("GO-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1)\n    if count < snapshot { ServerPrint("GO-HLDS-BRANCH unexpected") } else if count > snapshot { ServerPrint("GO-HLDS-BRANCH result: greater") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    if (snapshot - count) < 0 { ServerPrint("GO-HLDS-BRANCH result: negative") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    ServerPrint("GO-HLDS-HELPER return: %d %d", available(32, 4), available(16, 2))');
 if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
 const join = 'func ClientPutInServer(player int) {';
 const goJoin = go.replace(join, join + '\n    ServerPrint("GO-HLDS-JOIN slot: %d", player)');
 if (goJoin === go) throw new Error('Go fixture has no expected join function');
-await writeFile(process.argv[2], (await compileGoToAmxx(goJoin)).file);
+await writeFile(process.argv[2], (await compileGoToAmxx(goJoin + '\nfunc available(total, reserved int) int { return total - reserved }\n')).file);
 JS
 
 cat > "$root/pawn_control.sma" <<'PAWN'
@@ -112,8 +112,12 @@ public plugin_init() {
     } else {
         server_print("PAWN-HLDS-BRANCH unexpected");
     }
+    server_print("PAWN-HLDS-HELPER return: %d %d", available(32, 4), available(16, 2));
     register_plugin("Pawn Control", "1.0", "HLDS.run");
     set_task(2.0, "spawn_smoke_clients");
+}
+stock available(total, reserved) {
+    return total - reserved;
 }
 public spawn_smoke_clients() {
     // Use the documented engine bot API, not an external network client.
@@ -201,6 +205,10 @@ assert.equal(maps, 2, 'two fake client joins on each map');
 assert.deepEqual([go, pawn], [[], []], 'no unmatched join callbacks at the end of the run');
 console.log('PASS: AMXX dispatched both callbacks with both real fake-client slot IDs on each map; network chat delivery not tested.');
 JS
+for tag in GO-HLDS-HELPER PAWN-HLDS-HELPER; do
+  grep -F "$tag return: 28 14" "$root/hlds.log"
+  test "$(grep -Fc "$tag return: 28 14" "$root/hlds.log")" -ge 2
+done
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
