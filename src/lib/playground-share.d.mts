@@ -5,6 +5,8 @@ export type SharedWorkspace = {
   compiler: string;
   options: { [key: string]: WorkspaceOption };
   active?: string;
+  entry?: string;
+  folders?: string[];
   tabs?: string[];
 };
 
