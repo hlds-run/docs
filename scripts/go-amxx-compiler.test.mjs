@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, JUMP: 51, JZER: 53, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 51: 2, 53: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -263,6 +263,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-capacity': [false, ['server_print'], 1],
     'signed-offset': [false, ['server_print'], 1],
     'local-copies': [true, ['server_print'], 3],
+    'queue-limit': [false, ['server_print'], 3],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
@@ -395,4 +396,58 @@ test('lowers runtime arithmetic and stores each variadic value in its own frame 
     44, 12, 89, 48,
   ]);
   verifyListing(built);
+});
+
+test('emits ordered signed comparisons and byte-addressed branch targets', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {}',
+    'func ClientPutInServer(player int) {',
+    '  if ((player < -1)) { ServerPrint("negative") } else if (player) >= 1 {',
+    '    ServerPrint("positive")',
+    '  } else { ServerPrint("boundary") }',
+    '  ServerPrint("always")',
+    '}',
+  ].join('\n'));
+  const { code } = programParts(built);
+  assert.deepEqual(code.slice(6, 14), [11, -1, 36, 3, 12, 43, 101, 53], 'PRI holds player and ALT holds -1');
+  const opcodes = new Map();
+  for (let cursor = 0; cursor < code.length;) {
+    const opcode = code[cursor];
+    const width = widthByOpcode[opcode];
+    opcodes.set(4 * cursor, { opcode, operand: width === 2 ? code[cursor + 1] : undefined });
+    cursor += width;
+  }
+  const jumps = [...opcodes.entries()].filter(([, op]) => op.opcode === 51 || op.opcode === 53);
+  assert.deepEqual(jumps.map(([_, { opcode }]) => opcode), [53, 51, 53, 51]);
+  for (const [from, { operand }] of jumps) assert.ok(operand > from && opcodes.has(operand));
+  assert.equal(opcodes.get(jumps[0][1].operand).opcode, 11, 'false goes to the next comparison');
+  assert.equal(jumps[1][1].operand, jumps[3][1].operand, 'both true branches skip to the same continuation');
+  assert.equal(built.callCount, 4);
+  verifyListing(built);
+});
+
+test('allows real lexical block scope and rejects leaking or shadowing the player destination', async () => {
+  await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  x := 1',
+    '  if x < 2 {',
+    '    x := x + 3',
+    '    ServerPrint("%d", x)',
+    '  } else { x = 7 }',
+    '  ServerPrint("%d", x)',
+    '}',
+  ].join('\n'));
+  for (const [body, error] of [
+    ['if 1 < 2 { x := 3 }; ServerPrint("%d", x)', /declared but not read/],
+    ['if 1 < 2 { x := 3; ServerPrint("%d", x) }; ServerPrint("%d", x)', /Unknown constant "x"/],
+    ['if "one" < "two" {}', /comparisons require integers/],
+    ['if 1 {}', /comparison.*condition/],
+    ['if 1 == 1 { RegisterPlugin("x", "1", "x") }', /outside a branch/],
+    ['if '+ '('.repeat(40) +'1 == 1'+ ')'.repeat(40)+' {}', /Conditions may nest/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc ClientPutInServer(player int) { if player > 1 { player := 2; ClientPrint(player, "x") } }'), /player argument is shadowed/);
 });
