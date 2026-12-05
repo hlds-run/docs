@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Compartment, EditorState, type Extension } from '@codemirror/state';
+import { Compartment, countColumn, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
-import { autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
-import { bracketMatching } from '@codemirror/language';
+import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
+import { bracketMatching, indentService, indentUnit } from '@codemirror/language';
 import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
 import { highlightSelectionMatches } from '@codemirror/search';
-import { toggleLineComment } from '@codemirror/commands';
+import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, moveLineDown, moveLineUp, toggleLineComment } from '@codemirror/commands';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundIcon from './PlaygroundIcon.vue';
@@ -83,6 +83,21 @@ const active = ref(main);
 const openTabs = ref([main]);
 const tabBar = ref<HTMLElement>();
 const fileName = ref('');
+const nameInput = ref<HTMLInputElement>();
+const fileList = ref<HTMLElement>();
+const newFileButton = ref<HTMLButtonElement>();
+const naming = ref(false);
+const renameFrom = ref('');
+const findFiles = ref(false);
+const fileQuery = ref('');
+const fileSearch = ref<HTMLInputElement>();
+const quickIndex = ref(0);
+const sortedFiles = computed(() => [files.value[0], ...files.value.slice(1).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))]);
+const quickFiles = computed(() => sortedFiles.value.filter(file => file.name.toLowerCase().includes(fileQuery.value.trim().toLowerCase())));
+const tabFocus = ref(false);
+const useTabs = ref(false);
+const cursor = ref({ line: 1, column: 1 });
+const fileLabel = new Compartment();
 const pendingRemoval = ref('');
 const auxiliaryFiles = computed(() => files.value.slice(1));
 const fileNotice = ref('');
@@ -260,16 +275,34 @@ function showFile(name: string) {
   view = createCodeViewer(host.value, file.source, `Edit ${file.name}`, [
     highlighting,
     keymap.of([
+      { key: 'Mod-m', mac: 'Ctrl-Shift-m', run: toggleTabFocus },
+      { key: 'Mod-p', run: () => { void openQuickFiles(); return true; } },
+      { key: 'Alt-ArrowUp', run: moveLineUp },
+      { key: 'Alt-ArrowDown', run: moveLineDown },
+      { key: 'Shift-Alt-ArrowUp', run: copyLineUp },
+      { key: 'Shift-Alt-ArrowDown', run: copyLineDown },
+      { key: 'Enter', run: insertNewlineAndIndent },
       { key: 'Mod-Enter', run: () => { compile(); return true; } },
       { key: 'Mod-/', run: toggleLineComment },
       ...closeBracketsKeymap, ...lintKeymap,
     ]),
     EditorState.languageData.of(() => [{ commentTokens: { line: '//', block: { open: '/*', close: '*/' } } }]),
     autocompletion({ override: [pawnCompletion], defaultKeymap: true }),
-    closeBrackets(), bracketMatching(), highlightActiveLine(), highlightActiveLineGutter(),
+    closeBrackets(), bracketMatching(),
+    indentService.of((context, position) => {
+      const line = context.state.doc.lineAt(position);
+      const before = line.text.slice(0, position - line.from);
+      if (!/\{[ \t]*$/.test(before)) return null;
+      return context.lineIndent(line.from) + context.unit;
+    }),
+    highlightActiveLine(), highlightActiveLineGutter(),
     highlightSelectionMatches(), lintGutter(),
     whitespaceExtension.of(showWhitespace.value ? highlightWhitespace() : []),
-    widthExtension.of(EditorState.tabSize.of(tabSize.value)),
+    widthExtension.of(indentationExtensions()),
+    fileLabel.of([]),
+    EditorView.updateListener.of(update => {
+      if (update.selectionSet || update.docChanged) updateCursor(update.state);
+    }),
     EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', translate: 'no' }),
   ], lineNumbers(), {
     editable: true,
@@ -280,17 +313,139 @@ function showFile(name: string) {
   updateTabSize();
   updateWhitespace();
   updateEditorDiagnostics();
+  view.dispatch({ effects: fileLabel.reconfigure(EditorView.contentAttributes.of({ 'aria-label': `Edit ${file.name}` })) });
+  updateCursor(view.state);
   const scroll = filePositions.get(file.name);
   if (scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top);
 }
 
+function indentationExtensions(): Extension {
+  const width = Number.isInteger(tabSize.value) && tabSize.value >= 2 && tabSize.value <= 16 ? tabSize.value : 4;
+  return [EditorState.tabSize.of(width), indentUnit.of(useTabs.value ? '\t' : ' '.repeat(width)),
+    ...(tabFocus.value ? [] : [keymap.of([{ key: 'Tab', run: insertIndent, shift: indentLess }])])];
+}
+
+function insertIndent(editor: EditorView) {
+  if (acceptCompletion(editor)) return true;
+  const { state } = editor;
+  if (state.selection.ranges.some(range => !range.empty)) return indentMore(editor);
+  const changes = state.changeByRange(range => {
+    const line = state.doc.lineAt(range.head);
+    const column = countColumn(line.text.slice(0, range.head - line.from), state.tabSize);
+    const insert = useTabs.value ? '\t' : ' '.repeat(state.tabSize - column % state.tabSize);
+    return { changes: { from: range.head, insert }, range: EditorSelection.cursor(range.head + insert.length) };
+  });
+  editor.dispatch(changes, { scrollIntoView: true, userEvent: 'input' });
+  return true;
+}
+
 function updateTabSize() {
-  const width = Number(tabSize.value);
-  if (Number.isInteger(width) && width >= 2 && width <= 16) {
-    view?.dispatch({ effects: widthExtension.reconfigure(EditorState.tabSize.of(width)) });
+  view?.dispatch({ effects: widthExtension.reconfigure(indentationExtensions()) });
+}
+watch([tabSize, tabFocus, useTabs], updateTabSize, { flush: 'sync' });
+
+function toggleTabFocus() {
+  tabFocus.value = !tabFocus.value;
+  return true;
+}
+
+function updateCursor(state: EditorState) {
+  const position = state.selection.main.head;
+  const line = state.doc.lineAt(position);
+  cursor.value = { line: line.number, column: position - line.from + 1 };
+}
+
+function fileKind(name: string) {
+  return /\.(inc|h|i)$/i.test(name) ? 'inc' : /\.sma$/i.test(name) ? 'sma' : 'text';
+}
+
+function editFile(name: string) {
+  showFile(name);
+  view?.focus();
+}
+
+async function startNaming(name = '') {
+  if (!ready.value || name === main) return;
+  if (projectFolder.value) projectFolder.value.open = true;
+  pendingRemoval.value = '';
+  fileNotice.value = '';
+  renameFrom.value = name;
+  fileName.value = name;
+  naming.value = true;
+  await nextTick();
+  nameInput.value?.focus();
+  if (name) nameInput.value?.setSelectionRange(0, name.lastIndexOf('.') > 0 ? name.lastIndexOf('.') : name.length);
+}
+
+function cancelNaming() {
+  const name = renameFrom.value;
+  naming.value = false;
+  renameFrom.value = '';
+  fileName.value = '';
+  fileNotice.value = '';
+  if (name) focusFileRow(name);
+  else newFileButton.value?.focus();
+}
+
+function focusFileRow(name: string) {
+  void nextTick(() => [...fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? []].find(row => row.dataset.file === name)?.focus());
+}
+
+function navigateFiles(event: KeyboardEvent, name: string) {
+  const list = sortedFiles.value;
+  const index = list.findIndex(file => file.name === name);
+  let next: string | undefined;
+  switch (event.key) {
+    case 'ArrowDown': next = list[index + 1]?.name; break;
+    case 'ArrowUp': next = list[index - 1]?.name; break;
+    case 'Home': next = list[0]?.name; break;
+    case 'End': next = list.at(-1)?.name; break;
+    case 'F2': void startNaming(name); break;
+    case 'Delete': if (name !== main) requestFileRemoval(name); break;
+    default: return;
+  }
+  event.preventDefault();
+  if (next) focusFileRow(next);
+}
+
+function requestFileRemoval(name: string) {
+  if (name === main) return;
+  naming.value = false;
+  pendingRemoval.value = name;
+  void nextTick(() => fileList.value?.parentElement?.querySelector<HTMLButtonElement>('.pg-keep-file')?.focus());
+}
+
+async function openQuickFiles() {
+  if (!ready.value) return;
+  findFiles.value = true;
+  fileQuery.value = '';
+  quickIndex.value = 0;
+  await nextTick();
+  fileSearch.value?.focus();
+}
+
+function closeQuickFiles() {
+  findFiles.value = false;
+  view?.focus();
+}
+
+function chooseQuickFile(name: string) {
+  findFiles.value = false;
+  editFile(name);
+}
+
+function navigateQuickFiles(event: KeyboardEvent) {
+  const length = quickFiles.value.length;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeQuickFiles();
+  } else if (length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    event.preventDefault();
+    quickIndex.value = (quickIndex.value + (event.key === 'ArrowDown' ? 1 : length - 1)) % length;
+    void nextTick(() => fileSearch.value?.parentElement?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }));
   }
 }
-watch(tabSize, updateTabSize);
 
 function tabIndex(name: string) {
   return openTabs.value.indexOf(name);
@@ -326,15 +481,21 @@ function navigateTabs(event: KeyboardEvent, name: string) {
   focusTab();
 }
 
-function addFile(name: string, source: string) {
-  const candidate = name.trim();
+function validFileName(candidate: string, except = '') {
   if (!/^[a-z0-9_][a-z0-9_.-]{0,80}$/i.test(candidate) || candidate.includes('..')) {
-    fileNotice.value = 'Use a plain filename of up to 81 characters (letters, numbers, underscores, dots, or hyphens).';
-  } else if (auxiliaryFiles.value.length >= MAX_AUXILIARY) {
-    fileNotice.value = `The workspace supports up to ${MAX_AUXILIARY} additional files.`;
-  } else if (files.value.some(file => file.name.toLowerCase() === candidate.toLowerCase())
+    fileNotice.value = 'Use up to 81 letters, numbers, underscores, dots or hyphens. Folder paths are not supported.';
+  } else if (files.value.some(file => file.name !== except && file.name.toLowerCase() === candidate.toLowerCase())
     || builtInNames.value.has(candidate.toLowerCase())) {
     fileNotice.value = `The name ${candidate} is already in use.`;
+  } else return true;
+  return false;
+}
+
+function addFile(name: string, source: string) {
+  const candidate = name.trim();
+  if (!validFileName(candidate)) return false;
+  if (auxiliaryFiles.value.length >= MAX_AUXILIARY) {
+    fileNotice.value = `The workspace supports up to ${MAX_AUXILIARY} additional files.`;
   } else if (charBytes(source) > MAX_BYTES || source.includes('\0')) {
     fileNotice.value = `${candidate} must be a text file no larger than 512 KiB.`;
   } else {
@@ -398,11 +559,35 @@ function insertLibraryInclude(name: string) {
 
 function addNamedFile() {
   const name = fileName.value.trim();
-  if (name && addFile(name.includes('.') ? name : `${name}.inc`, '')) {
-    fileName.value = '';
-    fileNotice.value = 'File added to the workspace.';
-    view?.focus();
+  if (!name) return;
+  const previous = renameFrom.value;
+  const candidate = !previous && !name.includes('.') ? `${name}.inc` : name;
+  if (previous) {
+    const file = files.value.find(entry => entry.name === previous);
+    if (!file || previous === main || !validFileName(candidate, previous)) return;
+    if (candidate !== previous) {
+      const wasActive = active.value === previous;
+      const state = wasActive ? view?.state : editorStates.get(previous);
+      const position = wasActive && view ? { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft } : filePositions.get(previous);
+      if (state) editorStates.set(candidate, state);
+      if (position) filePositions.set(candidate, position);
+      editorStates.delete(previous);
+      filePositions.delete(previous);
+      file.name = candidate;
+      const i = openTabs.value.indexOf(previous);
+      if (i !== -1) openTabs.value[i] = candidate;
+      invalidateBuild();
+      showFile(candidate);
+      fileNotice.value = `Renamed ${previous} to ${candidate}. Update any #include that refers to the old name.`;
+    }
+  } else {
+    if (!addFile(candidate, '')) return;
+    fileNotice.value = `Created ${candidate}.`;
   }
+  naming.value = false;
+  renameFrom.value = '';
+  fileName.value = '';
+  view?.focus();
 }
 
 async function importFiles(event: Event) {
@@ -769,38 +954,42 @@ onBeforeUnmount(() => {
     <div class="pg-workspace" :data-expanded="expanded" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles">
       <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files to open them</div>
       <aside class="pg-explorer" aria-labelledby="pg-explorer-title">
-        <h2 id="pg-explorer-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Explorer</h2>
-        <ul class="pg-tree" aria-label="Workspace files">
-          <li><button type="button" class="pg-tree-file" :aria-current="active === main ? 'true' : undefined" :disabled="!ready" @click="showFile(main)"><span class="pg-file-kind" data-kind="sma" aria-hidden="true">S</span><span>{{ main }}</span><small>Entry</small></button></li>
-          <li>
-            <details ref="projectFolder" open>
-              <summary>Project files <span class="pg-count">{{ auxiliaryFiles.length }}</span></summary>
-              <ul class="pg-folder">
-                <li v-for="file in auxiliaryFiles" :key="file.name">
-                  <button type="button" class="pg-tree-file" :aria-current="active === file.name ? 'true' : undefined" :title="file.name" @click="showFile(file.name)">
-                    <span class="pg-file-kind" :data-kind="file.name.slice(-3).toLowerCase()" aria-hidden="true">{{ file.name.toLowerCase().endsWith('.inc') ? 'I' : 'S' }}</span><span>{{ file.name }}</span>
-                  </button>
-                </li>
-              </ul>
-            </details>
-          </li>
-        </ul>
-        <div class="pg-file-actions">
-          <form class="pg-new-file" @submit.prevent="addNamedFile">
-            <label for="pg-file-name" class="pg-sr">New file name</label>
-            <input id="pg-file-name" v-model="fileName" type="text" placeholder="my_include.inc" maxlength="85" spellcheck="false">
-            <button type="submit" :disabled="!ready || !fileName.trim()" class="pg-action"><PlaygroundIcon name="add" />New file</button>
-          </form>
-          <button type="button" :disabled="!ready || uploadLock" @click="upload?.click()" class="pg-action"><PlaygroundIcon name="open" />Open files…</button>
+        <div class="pg-explorer-header">
+          <h2 id="pg-explorer-title">Explorer</h2>
+          <div role="group" aria-label="Explorer actions" class="pg-explorer-buttons">
+            <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="Go to file" title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button>
+            <button ref="newFileButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="New file" title="New file" @click="startNaming()"><PlaygroundIcon name="add" /><span>New</span></button>
+            <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open files…" title="Open files from your device (or drop them here)" @click="upload?.click()"><PlaygroundIcon name="open" /><span>Open</span></button>
+          </div>
           <input ref="upload" type="file" multiple hidden @change="importFiles">
-          <button v-if="active !== main && !pendingRemoval" class="pg-remove" type="button" @click="pendingRemoval = active">Remove {{ active }}</button>
+        </div>
+        <details ref="projectFolder" class="pg-project" open>
+          <summary>Pawn project <span class="pg-count">{{ files.length }}</span></summary>
+          <ul ref="fileList" class="pg-tree" aria-label="Workspace files">
+            <li v-for="file in sortedFiles" :key="file.name" class="pg-tree-row" :data-active="active === file.name">
+              <button type="button" class="pg-tree-file" :data-file="file.name" :aria-current="active === file.name ? 'true' : undefined" :title="file.name" :disabled="!ready" @click="editFile(file.name)" @keydown="navigateFiles($event, file.name)">
+                <span class="pg-file-kind" :data-kind="fileKind(file.name)" aria-hidden="true">{{ fileKind(file.name) === 'inc' ? 'I' : fileKind(file.name) === 'sma' ? 'P' : '·' }}</span><span>{{ file.name }}</span><small v-if="file.name === main">Entry</small>
+              </button>
+              <div v-if="file.name !== main" class="pg-row-actions">
+                <button type="button" class="pg-icon-button" :aria-label="'Rename ' + file.name" title="Rename (F2)" @click="startNaming(file.name)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 5 5 5M4 20l5-.8L20 8l-4-4L5 15z"/></svg></button>
+                <button type="button" class="pg-icon-button" :aria-label="'Remove ' + file.name" title="Remove from workspace" @click="requestFileRemoval(file.name)">×</button>
+              </div>
+            </li>
+          </ul>
+          <form v-if="naming" class="pg-new-file" @submit.prevent="addNamedFile" @keydown.esc.stop.prevent="cancelNaming">
+            <label for="pg-file-name" class="pg-sr">{{ renameFrom ? 'Rename file' : 'New file name' }}</label>
+            <input id="pg-file-name" ref="nameInput" v-model="fileName" type="text" placeholder="my_include.inc" maxlength="81" spellcheck="false">
+            <button type="submit" :disabled="!fileName.trim()">{{ renameFrom ? 'Rename' : 'Create' }}</button>
+            <button type="button" class="pg-icon-button" aria-label="Cancel file name" title="Cancel (Esc)" @click="cancelNaming">×</button>
+          </form>
           <div v-if="pendingRemoval" class="pg-remove-confirm" role="group" :aria-label="'Remove ' + pendingRemoval">
             <p>Remove {{ pendingRemoval }} from the workspace?</p>
-            <button type="button" @click="removeFile(pendingRemoval)">Remove file</button>
-            <button type="button" @click="pendingRemoval = ''">Keep file</button>
+            <button type="button" class="pg-remove" @click="removeFile(pendingRemoval)">Remove file</button>
+            <button type="button" class="pg-keep-file" @click="focusFileRow(pendingRemoval); pendingRemoval = ''">Keep file</button>
           </div>
-          <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
-          <small class="pg-explorer-help">Drop text files here or choose Open files. Use <code>#include</code> from <code>plugin.sma</code> to use them.</small>
+        </details>
+        <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
+        <div class="pg-file-actions">
           <div class="pg-share-actions">
             <button type="button" class="pg-share pg-action" :disabled="!ready || sharing" @click="copyWorkspace"><PlaygroundIcon name="link" />Copy workspace link</button>
             <div class="pg-share-note">
@@ -836,14 +1025,28 @@ onBeforeUnmount(() => {
           <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
             <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name">
               <button :id="'pg-tab-' + name" type="button" role="tab" aria-controls="pg-editor-panel" :aria-selected="active === name" :tabindex="active === name ? 0 : -1" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
-                <span class="pg-file-kind" :data-kind="name.slice(-3).toLowerCase()" aria-hidden="true">{{ name.toLowerCase().endsWith('.inc') ? 'I' : 'S' }}</span>{{ name }}
+                <span class="pg-file-kind" :data-kind="fileKind(name)" aria-hidden="true">{{ fileKind(name) === 'inc' ? 'I' : fileKind(name) === 'sma' ? 'P' : '·' }}</span>{{ name }}
               </button>
               <button v-if="name !== main" class="pg-close-tab" type="button" tabindex="-1" :aria-label="'Close ' + name" :title="'Close ' + name" @click="closeTab(name, true)">×</button>
             </div>
           </div>
+          <form v-if="findFiles" class="pg-quick-file" role="search" aria-label="Go to file" @submit.prevent="quickFiles[quickIndex] && chooseQuickFile(quickFiles[quickIndex].name)" @keydown.esc.stop.prevent="closeQuickFiles">
+            <input ref="fileSearch" v-model="fileQuery" role="combobox" aria-label="Search workspace files" aria-controls="pg-quick-results" aria-expanded="true" :aria-activedescendant="quickFiles[quickIndex] ? 'pg-quick-' + quickIndex : undefined" placeholder="Go to file…" @input="quickIndex = 0" @keydown="navigateQuickFiles">
+            <ul id="pg-quick-results" role="listbox" aria-label="Matching workspace files">
+              <li v-for="(file, index) in quickFiles" :id="'pg-quick-' + index" :key="file.name" role="option" :aria-selected="quickIndex === index" @pointerdown.prevent @click="chooseQuickFile(file.name)">{{ file.name }}</li>
+            </ul>
+            <small v-if="!quickFiles.length">No matching files.</small>
+          </form>
           <div class="pg-editor-tools">
-            <label class="pg-check"><input v-model="showWhitespace" type="checkbox"> Show whitespace</label>
-            <small>Ctrl / ⌘ + Enter to compile</small>
+            <details class="pg-editor-settings">
+              <summary>Editor</summary>
+              <div>
+                <label class="pg-check"><input v-model="showWhitespace" type="checkbox"> Show whitespace</label>
+                <label class="pg-check"><input v-model="useTabs" type="checkbox"> Insert tabs instead of spaces</label>
+                <label class="pg-check"><input v-model="tabFocus" type="checkbox"> Tab moves focus</label>
+                <small>Esc, then Tab also moves out of the editor. Ctrl / ⌘ + Enter compiles.</small>
+              </div>
+            </details>
             <button ref="expandButton" type="button" class="pg-expand" @click="setExpanded(!expanded)" :title="expanded ? 'Exit expanded view (Esc)' : 'Expand the editor and workspace'">
               <svg v-if="expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h6V4m10 6h-6V4M4 14h6v6m10-6h-6v6"/></svg>
               <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
@@ -851,6 +1054,12 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
+          <div class="pg-editor-status">
+            <span>Ln {{ cursor.line }}, Col {{ cursor.column }}</span>
+            <button type="button" :aria-pressed="useTabs" title="Toggle spaces or tabs" @click="useTabs = !useTabs">{{ useTabs ? 'Tabs' : 'Spaces' }}: {{ tabSize }}</button>
+            <span>UTF-8</span>
+            <span v-if="tabFocus">Tab moves focus</span>
+          </div>
         </section>
 
         <section class="pg-console" aria-labelledby="pg-console-title">
@@ -975,13 +1184,21 @@ onBeforeUnmount(() => {
 .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
 .pg-explorer { border-inline-end: 1px solid var(--pg-border); border-radius: .55rem 0 0 .55rem; background: var(--pg-panel); }
 .pg-explorer h2, .pg-console h2 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .9rem; }
-.pg-explorer h2 { padding: .8rem .75rem; border-bottom: 1px solid var(--pg-border); }
-.pg-explorer h2 svg { inline-size: 1rem; block-size: 1rem; color: var(--sl-color-text-accent); }
-.pg-tree, .pg-folder { list-style: none; margin: 0; padding: 0; }
-.pg-tree { padding: .4rem; }
-.pg-tree details summary { padding: .45rem; min-height: 2rem; font-size: .82rem; font-weight: 650; color: var(--sl-color-gray-2); }
-.pg-count { color: var(--sl-color-gray-3); font-weight: 400; }
-.pg-folder { margin-inline-start: .7rem; border-inline-start: 1px solid var(--pg-border); }
+.pg-explorer { min-width: 0; }
+.pg-explorer-header { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; justify-content: space-between; padding: .38rem .55rem; }
+.pg-explorer-header h2 { font-size: .73rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+.pg-explorer-buttons, .pg-row-actions { display: flex; align-items: center; gap: .12rem; }
+.pg-workspace .pg-icon-button { display: inline-flex; align-items: center; justify-content: center; gap: .24rem; min-width: 1.65rem; min-height: 1.75rem; padding: .14rem .26rem; border-color: transparent; background: transparent; color: var(--sl-color-gray-2); font-size: .75rem; }
+.pg-icon-button svg { width: .9rem; height: .9rem; }
+.pg-project > summary { padding: .3rem .6rem; font-size: .78rem; font-weight: 650; border-block: 1px solid var(--pg-border); background: color-mix(in srgb, var(--sl-color-gray-4) 12%, var(--pg-panel)); }
+.pg-count { margin-inline-start: .25rem; color: var(--sl-color-gray-3); font-weight: 400; }
+.pg-tree { list-style: none; margin: 0; padding: .2rem 0; max-height: 17rem; overflow: auto; }
+.pg-tree-row { display: flex; min-width: 0; border-inline-start: 2px solid transparent; }
+.pg-tree-row[data-active="true"] { border-inline-start-color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
+.pg-row-actions { flex: 0 0 auto; padding-inline-end: .2rem; }
+@media (hover: hover) and (pointer: fine) {
+  .pg-tree-row:not(:hover):not(:focus-within):not([data-active="true"]) .pg-row-actions { opacity: 0; }
+}
 label:not(.pg-check) { display: grid; align-content: start; gap: .25rem; font-size: .86rem; font-weight: 600; min-width: 0; }
 button, .pg-download, select, input:not([type="checkbox"]) { font: inherit; border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; min-height: 2.45rem; padding: .3rem .6rem; color: var(--sl-color-white); background: var(--pg-panel); }
 select, input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; }
@@ -989,7 +1206,7 @@ button, summary, select { cursor: pointer; }
 button:disabled, select:disabled { opacity: .58; cursor: not-allowed; }
 button:focus-visible, .pg-download:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-text-accent); }
-.pg-tree-file { width: 100%; min-width: 0; min-height: 2.1rem; display: flex; align-items: center; gap: .45rem; text-align: start; font: .81rem var(--__sl-font-mono); border-color: transparent; padding: .4rem; }
+.pg-tree-file { width: 100%; min-width: 0; min-height: 1.8rem; display: flex; align-items: center; gap: .45rem; text-align: start; font: .81rem var(--__sl-font-mono); border-color: transparent; border-radius: 0; background: transparent; padding: .2rem .55rem .2rem 1rem; }
 .pg-tree-file span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-tree-file small { margin-inline-start: auto; font: 650 .67rem var(--sl-font-system); color: var(--sl-color-gray-3); }
 .pg-tree-file[aria-current] { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
@@ -998,12 +1215,24 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-file-kind[data-kind="inc"] { background: light-dark(#e9e2f5, #483354); color: light-dark(#61368b, #d9bce9); }
 .pg-file-actions { display: grid; gap: .4rem; padding: .65rem .65rem .85rem; border-top: 1px solid var(--pg-border); min-width: 0; }
 .pg-file-actions button { background: var(--sl-color-bg); text-align: start; overflow-wrap: anywhere; font-size: .82rem; }
-.pg-new-file { display: grid; gap: .35rem; }
-.pg-new-file input { min-width: 0; font-size: .82rem; }
-.pg-explorer-help, .pg-file-notice { display: block; font-size: .78rem; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
+.pg-new-file { display: flex; align-items: center; gap: .2rem; padding: .3rem .42rem .45rem .8rem; }
+.pg-workspace .pg-new-file input, .pg-new-file button { min-width: 0; min-height: 1.9rem; padding: .15rem .35rem; font-size: .78rem; }
+.pg-new-file button { flex-shrink: 0; }
+.pg-file-notice { display: block; padding: .3rem .65rem; font-size: .78rem; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
 .pg-remove, .pg-remove-confirm p { color: var(--sl-color-red-high, var(--sl-color-text)); }
 .pg-remove-confirm p { font-size: .8rem; margin: 0; overflow-wrap: anywhere; }
-.pg-remove-confirm { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pg-remove-confirm { display: flex; flex-wrap: wrap; gap: .3rem; padding: .4rem .65rem; }
+.pg-remove-confirm button { min-height: 1.9rem; font-size: .78rem; }
+.pg-quick-file { position: relative; z-index: 1; padding: .4rem .55rem; border-bottom: 1px solid var(--pg-border); background: var(--pg-panel); }
+.pg-quick-file ul { margin: .2rem 0 0; padding: 0; list-style: none; max-height: 11rem; overflow: auto; }
+.pg-quick-file li { padding: .25rem .4rem; cursor: pointer; font: .82rem var(--__sl-font-mono); }
+.pg-quick-file li:hover, .pg-quick-file li[aria-selected="true"] { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); }
+.pg-editor-settings { position: relative; }
+.pg-editor-settings summary { padding-block: .28rem; font-size: .78rem; }
+.pg-editor-settings > div { position: absolute; inset-inline-start: 0; z-index: 2; width: min(16rem, 76vw); padding: .45rem .6rem; border: 1px solid var(--pg-border); border-radius: .35rem; background: var(--pg-panel); box-shadow: 0 .25rem .8rem #0002; }
+.pg-editor-tools .pg-editor-settings small { display: block; padding-block-start: .3rem; text-align: start; }
+.pg-editor-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .65rem; padding: .1rem .55rem; border-top: 1px solid var(--pg-border); background: var(--pg-panel); color: var(--sl-color-gray-2); font-size: .72rem; }
+.pg-editor-status button { min-height: 1.55rem; padding: .05rem .3rem; font-size: inherit; border-color: transparent; }
 .pg-remove-confirm p { flex: 1 1 100%; }
 .pg-main, .pg-edit, .pg-editor, .pg-console { min-width: 0; }
 .pg-file-tabs { display: flex; overflow: auto; border-bottom: 1px solid var(--pg-border); background: var(--pg-panel); border-start-end-radius: .55rem; }
@@ -1075,7 +1304,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
   .pg-file-actions { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   .pg-file-actions small, .pg-share-actions, .pg-remove-confirm { grid-column: 1 / -1; }
-  .pg-new-file { grid-template-columns: minmax(0, 1fr) auto; }
+  .pg-tree { max-height: 9.5rem; }
+  .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
 }
 .pg-examples { display: grid; min-width: 0; gap: .45rem; border-top: 1px solid var(--pg-border); padding: .65rem; }
 .pg-examples label { font-size: .83rem; }
