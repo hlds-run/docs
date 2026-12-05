@@ -9,6 +9,6 @@ The decorative WebP montage crops, composites and desaturates Steam Store gamepl
 
 Original game imagery belongs to its respective rightsholders. This source list is attribution, not a license grant; the repository’s software license does not apply to third-party game imagery.
 
-The supporting `goldsrc-scene-*.webp` section assets are low-resolution crops of this same credited montage, using the corresponding game's panel.
+The section backdrops use the same credited screenshots, cropped directly from the original JPGs rather than re-encoded from the homepage montage. They have a subtle baked-in Gaussian blur and come in 360-pixel and 600-pixel versions. The homepage retains its existing desktop montage and compact Counter-Strike crop.
 
 The Day of Defeat panel uses only the playable image, excluding the borders present in the official screenshot.
