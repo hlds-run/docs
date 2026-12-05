@@ -3,7 +3,7 @@ import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlig
 import { escapeText } from 'entities';
 import type { BreadcrumbList, Graph, ImageObject, Organization, TechArticle, Thing, WebPage, WebSite } from 'schema-dts';
 import { symbolKinds } from '../scripts/symbol-kinds.mjs';
-import { topicsForArticle } from './lib/article-topics.mjs';
+import { difficultyForArticle, topicsForArticle } from './lib/article-topics.mjs';
 import { narrativeDocSections } from './lib/docs-sections.mjs';
 import { getRouteSlug, isIndexableRoute } from './lib/seo-routes.mjs';
 import { getCardSection, getSocialCard, normalizeSocialCardTopics } from './lib/social-card.mjs';
@@ -75,6 +75,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   const lines = location?.split(':').at(-1);
   const section = [release, file].filter(Boolean).join(' · ') || getCardSection(slug);
   const article = Boolean(kind) || segments.length > 1 && narrativeDocSections.some(({ slug }) => slug === segments[0]);
+  const difficulty = difficultyForArticle(slug);
   const topics = normalizeSocialCardTopics(segments[0] === 'blog' ? data.tags ?? [] : topicsForArticle(slug));
   const description = data.description?.trim() || summarize(attrs['data-symbol-summary']) ||
     (kind ? `${kind} reference for ${title} in ${location ?? file} (${release}).`
@@ -83,7 +84,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   const sourceLabel = lines?.includes('–') ? location : file;
   const headTitle = [title, sourceLabel, release === title ? undefined : release, title === siteTitle ? undefined : siteTitle]
     .filter(Boolean).join(' | ');
-  const { name, alt, options: { width, height } } = getSocialCard({ title, description, kind, topics, section: article ? section : getCardSection(slug) });
+  const { name, alt, options: { width, height } } = getSocialCard({ title, description, kind, difficulty, topics, section: article ? section : getCardSection(slug) });
   const image = new URL(`og/${name}`, home).href;
 
   setHead(head, 'title', {}, escapeText(headTitle));
@@ -100,6 +101,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   if (article) og('article:section', section);
   if (kind) og('article:tag', kind);
   if (topics.length) og('hlds:og-topics', JSON.stringify(topics));
+  if (difficulty) og('hlds:og-difficulty', difficulty);
   meta('twitter:title', title);
   meta('twitter:description', description);
   meta('twitter:image', image);

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { decodeHTMLAttribute } from 'entities';
+import { difficultyLevels, isDifficulty } from './article-topics.mjs';
 import { docsSections } from './docs-sections.mjs';
 
 /** @type {Record<string, string>} */
@@ -14,6 +15,13 @@ const badgeColors = {
   Public: '#ffbddd',
   Operator: '#d0ceff',
   Variable: '#c4d9ca',
+};
+
+// Keep the OG badge aligned with the article badge's dark-theme colors.
+const difficultyPalette = {
+  Beginner: { color: '#b8d1c5', backgroundColor: '#2a3330', borderColor: '#52655c' },
+  Intermediate: { color: '#dfceb0', backgroundColor: '#39332a', borderColor: '#665c48' },
+  Advanced: { color: '#dfc3ce', backgroundColor: '#3a2f34', borderColor: '#6b535e' },
 };
 
 // Match the docs' dark forum palette, orange brand mark and blue hero accent.
@@ -59,6 +67,39 @@ export function readSocialCardTopics(head) {
   return Array.isArray(labels) ? labels.filter(label => typeof label === 'string') : [];
 }
 
+/** Read the serialized editorial level before both reading-time rewriting and PNG rendering. */
+export function readSocialCardDifficulty(head) {
+  const marker = head.match(/<meta property="hlds:og-difficulty" content="([^"]+)"/)?.[1];
+  const level = marker && decodeHTMLAttribute(marker);
+  return level && isDifficulty(level) ? level : undefined;
+}
+
+/** @returns {import('@takumi-rs/core').ContainerNode} */
+function difficultyBadge(level) {
+  const style = difficultyPalette[level];
+  const rank = difficultyLevels.indexOf(level) + 1;
+  return {
+    type: 'container',
+    style: {
+      display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+      padding: '9px 14px', borderRadius: 8,
+      border: `1px solid ${style.borderColor}`, backgroundColor: style.backgroundColor,
+    },
+    children: [
+      {
+        type: 'container',
+        style: { display: 'flex', alignItems: 'flex-end', gap: 3, height: 16 },
+        children: [6, 11, 16].map((height, index) => ({
+          type: 'container',
+          style: { width: 4, height, borderRadius: 1, backgroundColor: index < rank ? style.color : style.borderColor },
+          children: [],
+        })),
+      },
+      { type: 'text', text: level, style: { fontSize: 20, fontWeight: 700, color: style.color } },
+    ],
+  };
+}
+
 export function normalizeSocialCardTopics(topics = []) {
   const seen = new Set();
   return topics.map(label => label.trim().replace(/\s+/g, ' ')).filter(label => {
@@ -89,11 +130,28 @@ function topicRow(labels) {
   }];
 }
 
-/** @param {{ title: string, description: string, kind?: string, section: string, readingTime?: string, topics?: string[] }} card */
-export function getSocialCard({ title, description, kind, section, readingTime, topics }) {
+/** @param {{ title: string, description: string, kind?: string, section: string, readingTime?: string, topics?: string[], difficulty?: string }} card */
+export function getSocialCard({ title, description, kind, section, readingTime, topics, difficulty }) {
+  const level = !kind && difficulty && isDifficulty(difficulty) && Object.hasOwn(difficultyPalette, difficulty) ? difficulty : undefined;
   const labels = normalizeSocialCardTopics(topics);
   const home = title === 'HLDS.run Docs';
   const compact = title.length > 64;
+  /** @type {import('@takumi-rs/core').TextNode} */
+  const sectionBadge = {
+    type: 'text',
+    text: kind ? kind.toUpperCase() : section.toUpperCase(),
+    style: {
+      maxWidth: 450,
+      fontSize: 22,
+      fontWeight: 700,
+      lineClamp: 1,
+      padding: '9px 16px',
+      border: `1px solid ${palette.line}`,
+      borderRadius: 8,
+      backgroundColor: palette.panel,
+      color: kind ? badgeColors[kind] ?? palette.accent : palette.label,
+    },
+  };
   /** @type {import('@takumi-rs/core').ContainerNode} */
   const tree = {
     type: 'container',
@@ -123,21 +181,11 @@ export function getSocialCard({ title, description, kind, section, readingTime, 
               { type: 'text', text: 'Docs', style: { fontSize: 29, fontWeight: 700 } },
             ],
           },
-          {
-            type: 'text',
-            text: kind ? kind.toUpperCase() : section.toUpperCase(),
-            style: {
-              maxWidth: 450,
-              fontSize: 22,
-              fontWeight: 700,
-              lineClamp: 1,
-              padding: '9px 16px',
-              border: `1px solid ${palette.line}`,
-              borderRadius: 8,
-              backgroundColor: palette.panel,
-              color: kind ? badgeColors[kind] ?? palette.accent : palette.label,
-            },
-          },
+          level ? {
+            type: 'container',
+            style: { display: 'flex', alignItems: 'center', gap: 12 },
+            children: [difficultyBadge(level), sectionBadge],
+          } : sectionBadge,
         ],
       },
       {
@@ -180,6 +228,6 @@ export function getSocialCard({ title, description, kind, section, readingTime, 
   };
   const options = { width: 1200, height: 630 };
   const name = createHash('sha256').update(JSON.stringify([tree, options])).digest('hex') + '.png';
-  const alt = [title, kind, section, readingTime, labels.length && `Topics: ${labels.slice(0, 3).join(', ')}${labels.length > 3 ? ` (+${labels.length - 3})` : ''}`].filter(Boolean).join(' · ');
+  const alt = [title, kind, section, level && `Difficulty: ${level}`, readingTime, labels.length && `Topics: ${labels.slice(0, 3).join(', ')}${labels.length > 3 ? ` (+${labels.length - 3})` : ''}`].filter(Boolean).join(' · ');
   return { tree, options, name, alt };
 }

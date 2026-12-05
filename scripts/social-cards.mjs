@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Renderer } from '@takumi-rs/core';
 import { decodeHTMLAttribute } from 'entities';
-import { getCardSection, getSocialCard, readSocialCardTopics } from '../src/lib/social-card.mjs';
+import { getCardSection, getSocialCard, readSocialCardDifficulty, readSocialCardTopics } from '../src/lib/social-card.mjs';
 
 async function mapLimit(items, limit, task) {
   let index = 0;
@@ -39,6 +39,7 @@ export default function socialCards() {
           kind: property('article:tag'),
           readingTime: property('hlds:reading-time'),
           topics: readSocialCardTopics(head),
+          difficulty: readSocialCardDifficulty(head),
           section: property('article:section') ?? getCardSection(path),
         });
         if (!new URL(image).pathname.endsWith('/og/' + name)) {
