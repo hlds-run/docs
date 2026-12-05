@@ -87,6 +87,9 @@ const builtInNames = ref(new Set<string>());
 const widthExtension = new Compartment();
 const whitespaceExtension = new Compartment();
 const showWhitespace = ref(false);
+const expanded = ref(false);
+const expandedDialog = ref<HTMLDialogElement>();
+const expandButton = ref<HTMLButtonElement>();
 const filePositions = new Map<string, { top: number; left: number }>();
 const coreIncludes = ['amxmodx', 'amxmisc', 'cstrike', 'engine', 'fakemeta', 'fun', 'hamsandwich', 'sqlx', 'xs'];
 const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'for', 'while', 'return', 'continue', 'break'];
@@ -138,6 +141,27 @@ function pawnCompletion(context: CompletionContext) {
     ...pawnWords.map(label => ({ label, type: 'keyword' })),
     ...amxxWords.map(label => ({ label, type: 'function', detail: 'AMX Mod X' })),
   ], validFor: /^\w*$/ };
+}
+
+async function setExpanded(value: boolean) {
+  const dialog = expandedDialog.value;
+  if (!dialog || value === expanded.value || disposed) return;
+  const scroll = view && { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft };
+  if (value) {
+    try { dialog.showModal(); }
+    catch { return; }
+  } else dialog.close();
+  expanded.value = value;
+  await nextTick();
+  if (disposed || expanded.value !== value) return;
+  view?.requestMeasure();
+  if (view && scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top);
+  expandButton.value?.focus({ preventScroll: true });
+}
+
+function cancelExpanded(event: Event) {
+  event.preventDefault();
+  void setExpanded(false);
 }
 
 function updateWhitespace() {
@@ -545,7 +569,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pawn-playground not-content ym-hide-content ym-disable-keys ym-disable-clickmap">
-    <div class="pg-workspace" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles">
+    <dialog ref="expandedDialog" class="pg-expanded-dialog" aria-label="Expanded Pawn Playground" @cancel="cancelExpanded">
+      <div id="pg-expanded-workspace"></div>
+    </dialog>
+    <Teleport defer to="#pg-expanded-workspace" :disabled="!expanded">
+    <div class="pg-workspace" :data-expanded="expanded" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles">
       <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files to open them</div>
       <aside class="pg-explorer" aria-labelledby="pg-explorer-title">
         <h2 id="pg-explorer-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Explorer</h2>
@@ -604,6 +632,11 @@ onBeforeUnmount(() => {
           <div class="pg-editor-tools">
             <label class="pg-check"><input v-model="showWhitespace" type="checkbox"> Show whitespace</label>
             <small>Ctrl / ⌘ + Enter to compile</small>
+            <button ref="expandButton" type="button" class="pg-expand" @click="setExpanded(!expanded)" :title="expanded ? 'Exit expanded view (Esc)' : 'Expand the editor and workspace'">
+              <svg v-if="expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h6V4m10 6h-6V4M4 14h6v6m10-6h-6v6"/></svg>
+              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+              {{ expanded ? 'Exit expanded view' : 'Expand editor' }}
+            </button>
           </div>
           <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
         </section>
@@ -685,6 +718,7 @@ onBeforeUnmount(() => {
         </section>
       </div>
     </div>
+    </Teleport>
   </div>
 </template>
 
@@ -734,7 +768,13 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor-tools { display: flex; padding-inline: .55rem; gap: .45rem; align-items: center; justify-content: space-between; color: var(--sl-color-gray-2); border-bottom: 1px solid var(--pg-border); }
 .pg-editor-tools .pg-check { font-size: .79rem; min-height: 2rem; }
 .pg-editor-tools .pg-check input { width: .9rem; height: .9rem; }
-.pg-editor-tools small { text-align: end; font-size: .74rem; }
+.pg-editor-tools small { margin-inline-start: auto; text-align: end; font-size: .74rem; }
+.pg-expand { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
+.pg-expand svg { inline-size: .95rem; block-size: .95rem; }
+.pg-expanded-dialog { box-sizing: border-box; position: fixed; inset: .5rem; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: .6rem; color: var(--sl-color-text); background: var(--sl-color-bg); overscroll-behavior: contain; }
+.pg-expanded-dialog::backdrop { background: rgb(8 14 29 / 74%); }
+.pg-workspace[data-expanded="true"] { min-height: calc(100dvh - 1rem); box-sizing: border-box; }
+.pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { height: max(40dvh, calc(100dvh - 14rem)); max-height: none; }
 .pg-editor :deep(.cm-tooltip) { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border-color: var(--pg-border); }
 .pg-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected="true"]) { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-editor :deep(.cm-activeLine), .pg-editor :deep(.cm-activeLineGutter) { background: color-mix(in srgb, var(--sl-color-text-accent) 9%, transparent); }
@@ -776,6 +816,10 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
 .pg-explorer { border-inline-end: 0; border-bottom: 1px solid var(--pg-border); border-radius: .55rem .55rem 0 0; }
   .pg-file-tabs { border-start-end-radius: 0; }
+  .pg-editor-tools small { display: none; }
+  .pg-expanded-dialog { inset: 0; border-radius: 0; }
+  .pg-workspace[data-expanded="true"] { min-height: 100dvh; border-radius: 0; }
+  .pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { height: max(40dvh, calc(100dvh - 22rem)); }
   .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
   .pg-file-actions { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   .pg-file-actions small, .pg-share-actions, .pg-remove-confirm { grid-column: 1 / -1; }

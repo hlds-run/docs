@@ -9,7 +9,7 @@ This lesson adds a short chat notice to a GoldSrc server. A player can ask to se
 
 Save the example as `configured_message.sma`. Follow [Your first AMX Mod X plugin][first] to compile and load it on a private server.
 
-~~~pawn title="configured_message.sma"
+~~~pawn playground title="configured_message.sma"
 #include <amxmodx>
 
 new g_MessageCvar;

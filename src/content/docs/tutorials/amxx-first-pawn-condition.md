@@ -7,7 +7,7 @@ A range check sounds simple until you have to decide whether the endpoints count
 
 ## Save and compile the plugin
 
-```pawn title="range_probe.sma"
+```pawn playground title="range_probe.sma"
 #include <amxmodx>
 
 public plugin_init()

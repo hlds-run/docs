@@ -11,7 +11,7 @@ Build a greeting command, try it without an argument, then supply a name. Start 
 
 Save as `tutorial_greet.sma`. [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) uses [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) to set the plugin metadata and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/) to add the command. The three `#define` lines are the traditional way to keep the name, version, and author together at the top of the file. The Pawn preprocessor substitutes the string literals when compiling; the macros don’t register anything on their own. [`read_argc`](../../reference/amxx/amxmodx/read_argc/) includes the command itself, so a count of one means nothing followed it.
 
-~~~pawn title="tutorial_greet.sma" note="9-10: Register the plugin metadata and connect lesson_greet to its handler." note="15-18: The command itself counts as argument 0. With no name, print usage and stop." note="21-24: Read argument 1 into the name buffer and reply in the caller’s console."
+~~~pawn playground title="tutorial_greet.sma" note="9-10: Register the plugin metadata and connect lesson_greet to its handler." note="15-18: The command itself counts as argument 0. With no name, print usage and stop." note="21-24: Read argument 1 into the name buffer and reply in the caller’s console."
 #include <amxmodx>
 
 #define PLUGIN_NAME "Greeting lesson"

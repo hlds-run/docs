@@ -9,7 +9,7 @@ Two Pawn plugins can both start on a map without starting at the same moment. In
 
 Both plugins print in `plugin_init`, the same startup callback. They have no timers and don't call each other. Each prints a different letter so a console line tells you which plugin ran.
 
-~~~pawn title="order_probe_a.sma"
+~~~pawn playground title="order_probe_a.sma"
 #include <amxmodx>
 
 public plugin_init()
@@ -19,7 +19,7 @@ public plugin_init()
 }
 ~~~
 
-~~~pawn title="order_probe_b.sma"
+~~~pawn playground title="order_probe_b.sma"
 #include <amxmodx>
 
 public plugin_init()

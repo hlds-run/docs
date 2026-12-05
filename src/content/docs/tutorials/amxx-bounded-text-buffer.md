@@ -7,7 +7,7 @@ Make a short label from the current map name, then change the size of the label 
 
 ## Save and compile the command
 
-```pawn title="map_label.sma"
+```pawn playground title="map_label.sma"
 #include <amxmodx>
 
 public plugin_init()

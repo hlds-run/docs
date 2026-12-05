@@ -9,7 +9,7 @@ A successful AMX Mod X compile can still leave you with a warning. In this exerc
 
 Save this file and compile with `./amxxpc warning_probe.sma` on Linux, or `amxxpc.exe warning_probe.sma` on Windows.
 
-```pawn title="warning_probe.sma"
+```pawn playground title="warning_probe.sma"
 #include <amxmodx>
 
 new const ReadyLine[] = "[warning_probe] ready";

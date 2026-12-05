@@ -6,9 +6,8 @@ const { id, entry } = Astro.locals.starlightRoute;
 const mode = Astro.locals.starlightViewModes.modes.find(({ isCurrent }) => isCurrent)?.name;
 const discussionId = mode === 'zen-mode' ? id.replace(/^zen-mode\//, '') : id;
 const term = entry.data.discussion ?? `docs/${discussionId}`;
-// Workspace links can carry user source in the fragment. Don't run the third-party
-// discussions client on this tool, even when it opens without a fragment.
-const discussionsHidden = !discussionId || ['index', 'search', 'tools/pawn-playground'].includes(discussionId) || entry.id === '404';
+const protectWorkspace = discussionId === 'tools/pawn-playground';
+const discussionsHidden = !discussionId || ['index', 'search'].includes(discussionId) || entry.id === '404';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const repo = 'https://github.com/hlds-run/docs';
 const groups = [
@@ -33,7 +32,7 @@ const groups = [
 ];
 ---
 <DefaultFooter />
-{mode !== 'presentation-mode' && !discussionsHidden && <PageDiscussion {term} />}
+{mode !== 'presentation-mode' && !discussionsHidden && <PageDiscussion {term} {protectWorkspace} />}
 {mode !== 'presentation-mode' && (
   <div class="docs-footer-size">
     <nav class="docs-footer" aria-label="More from HLDS.run Docs">

@@ -22,7 +22,7 @@ The [AlliedModders game-message reference](https://wiki.alliedmods.net/Half-life
 
 The Pawn `enum` gives those field positions names. Set the first one to `1` because message fields start at 1; Pawn assigns `2`, `3`, and `4` to the next three. `DeathMsg_Victim` is still field 2, but the code now says what it reads.
 
-~~~pawn title="tutorial_death_counter.sma"
+~~~pawn playground title="tutorial_death_counter.sma"
 #include <amxmodx>
 
 public stock const PluginName[] = "Event counter lesson";

@@ -8,6 +8,7 @@ import { gameMessagesIntegration } from './scripts/game-messages.mjs';
 import pageContributors from './scripts/page-contributors.mjs';
 import vue from '@astrojs/vue';
 import docsMermaid from './scripts/docs-mermaid.mjs';
+import remarkPlayground from './scripts/remark-playground.mjs';
 import starlight from '@astrojs/starlight';
 import UnoCSS from '@unocss/astro';
 import { defineSidebar } from 'starlight-plugin-icons';
@@ -36,6 +37,7 @@ const thirdParty = projects.filter(project => project.category === 'third-party'
 export default defineConfig({
 	site: 'https://hlds-run.github.io',
 	base,
+	markdown: { remarkPlugins: [[remarkPlayground, { base }]] },
 	experimental: {
 		// Render prerendered routes in worker threads instead of one page at a time.
 		parallelPrerender: true,
