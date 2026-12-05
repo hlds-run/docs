@@ -16,6 +16,7 @@ export function playgroundIncludeNavigation(
   files: () => readonly File[],
   sources: Sources,
   open: (destination: Destination) => void,
+  context: () => { active: string; entry: string },
 ): Extension {
   function targetAt(state: EditorState, row: number, position?: number) {
     const line = state.doc.line(row);
@@ -25,7 +26,8 @@ export function playgroundIncludeNavigation(
     const tree = syntaxTree(state);
     const directive = tree.resolveInner(line.from + line.text.indexOf('#'), 1);
     if (directive.name !== 'meta') return null;
-    const destination = resolveInclude(token, files(), sources);
+    const { active, entry } = context();
+    const destination = resolveInclude(token, files(), sources, active, entry);
     if (!destination) return null;
     return { from: line.from + token.from, to: line.from + token.to, destination };
   }
