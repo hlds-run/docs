@@ -57,12 +57,12 @@ test('rejects path traversal, duplicates, unknown tabs and unsafe option records
   const invalidFiles = [
     [{ name: 'other.sma', source: '' }],
     [entry, { name: '../config.inc', source: '' }],
-    [entry, { name: 'a/b.inc', source: '' }],
+    [entry, { name: 'a', source: '' }, { name: 'a/b.inc', source: '' }],
     [entry, { name: 'a..b.inc', source: '' }],
     [entry, { name: 'has a space.h', source: '' }],
     [entry, { name: 'PLUGIN.sma', source: '' }],
     [entry, { name: 'a.inc', source: '\0' }],
-    [entry, ...Array.from({ length: 25 }, (_, n) => ({ name: `include_${n}.inc`, source: '' }))],
+    [entry, { name: 'Helpers/x.inc', source: '' }, { name: 'helpers/y.inc', source: '' }],
   ];
   for (const files of invalidFiles) {
     await assert.rejects(decodeWorkspace(pack(JSON.stringify({ ...workspace, files, active: undefined, tabs: undefined }))), /Invalid/);
@@ -72,4 +72,16 @@ test('rejects path traversal, duplicates, unknown tabs and unsafe option records
   const unsafe = JSON.stringify(workspace).replace('"debug":2', '"__proto__":{"polluted":true}');
   await assert.rejects(decodeWorkspace(pack(unsafe)), /Invalid/);
   assert.equal({}.polluted, undefined);
+});
+
+test('a small workspace link restores nested files, the selected build entry and empty folders', async () => {
+  const nested = {
+    ...workspace,
+    files: [workspace.files[0], { name: 'scripting/main.sma', source: '' }, { name: 'scripting/include/main.inc', source: '' }],
+    folders: ['scripting/empty'],
+    entry: 'scripting/main.sma', tabs: ['plugin.sma', 'scripting/main.sma'], active: 'scripting/main.sma',
+  };
+  assert.deepEqual(await decodeWorkspace(await encodeWorkspace(nested)), nested);
+  await assert.rejects(encodeWorkspace({ ...nested, entry: 'scripting/include/main.inc' }), /Invalid/);
+  await assert.rejects(encodeWorkspace({ ...nested, folders: ['scripting/main.sma'] }), /Invalid/);
 });
