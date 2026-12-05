@@ -48,7 +48,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <aside class="ai-detail" data-detail>
             <strong>Instruction details</strong>
             <p>Select any instruction to see its meaning and operands.</p>
-            <pre data-operand-detail hidden></pre>
+            <pre data-operand-detail hidden><code></code></pre>
             <button type="button" data-jump-target hidden>Go to target instruction</button>
           </aside>
           <div class="ai-table">
@@ -74,7 +74,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </section>
     </div>
     <template data-row>
-      <tr><td><code></code></td><td><button type="button"></button><small hidden></small></td><td><code></code></td></tr>
+      <tr><td><code class="ai-offset"></code></td><td><button type="button"></button><small class="ai-symbol" hidden></small></td><td><code></code></td></tr>
     </template>
     <noscript>Enable JavaScript to inspect the file inside your browser.</noscript>
   </section>
@@ -95,8 +95,41 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const maxFileBytes = 8 * 1024 * 1024;
 const pageSize = 48;
 const symbolLimit = 256;
+// Keep the full source and clipboard available even for unusually large listings.
+const pawnHighlightLimit = 256_000;
 const deadline = 12_000;
 const hex = (integer) => `0x${(integer >>> 0).toString(16).toUpperCase().padStart(4, '0')}`;
+
+function syntaxToken(kind, value) {
+  const part = document.createElement('span');
+  part.className = 'ai-' + kind;
+  part.textContent = String(value);
+  return part;
+}
+
+function formatOperands(operands, limit = operands.length) {
+  const result = document.createDocumentFragment();
+  operands.slice(0, limit).forEach((value, i) => {
+    if (i) result.append(', ');
+    result.append(syntaxToken('number', value));
+  });
+  if (operands.length > limit) result.append(` (+${operands.length - limit})`);
+  if (!operands.length) result.append('·');
+  return result;
+}
+
+function highlightEmbeddedAssembly(fragment) {
+  // The decompiler emits exact VM rows as Pawn comments when recovery is incomplete.
+  for (const comment of fragment.querySelectorAll('span')) {
+    const raw = comment.textContent;
+    const match = raw.match(/^(\/\/ )(0x[0-9a-f]+)(  )([a-z][a-z0-9_.]*)( ?)([^()]*?)(?: \(([a-z_@][a-z0-9_@]*)\))?$/i);
+    if (!match) continue;
+    const [, prefix, offset, spacer, opcode, gap, operands, native] = match;
+    const rest = operands.split(/(0x[0-9a-f]+)/i).map((text, i) => i % 2 ? syntaxToken('number', text) : text);
+    comment.replaceChildren(prefix, syntaxToken('offset', offset), spacer, syntaxToken('opcode', opcode), gap, ...rest);
+    if (native) comment.append(' (', syntaxToken('symbol', native), ')');
+  }
+}
 
 function mountInspector(root) {
   const get = (selector) => root.querySelector(selector);
@@ -117,6 +150,7 @@ function mountInspector(root) {
   const detailTitle = get('[data-detail] strong');
   const detailText = get('[data-detail] p');
   const more = get('[data-operand-detail]');
+  const operandDetail = more.querySelector('code');
   const targetButton = get('[data-jump-target]');
   const next = get('[data-next]');
   const previous = get('[data-prev]');
@@ -126,6 +160,7 @@ function mountInspector(root) {
   const copy = get('[data-copy]');
   let inspection;
   let recovery;
+  let highlightedRecovery;
   let active;
   let page = 0;
   let runId = 0;
@@ -138,26 +173,47 @@ function mountInspector(root) {
     input.disabled = example.disabled = value;
   }
 
+  async function highlightRecovery() {
+    const current = recovery;
+    if (!current?.source || current === highlightedRecovery || current.source.length > pawnHighlightLimit) return;
+    highlightedRecovery = current;
+    try {
+      const { highlightedSnippet } = await import('../../lib/source-highlighting');
+      if (current !== recovery) return;
+      const fragment = await highlightedSnippet(current.source, 'pawn');
+      highlightEmbeddedAssembly(fragment);
+      if (current === recovery) source.replaceChildren(fragment);
+    } catch {
+      // The unstyled source remains usable if the optional highlighter cannot load.
+    }
+  }
+
   function switchView() {
     vm.hidden = !inspection || !vmMode.checked;
     pawn.hidden = !inspection || vmMode.checked;
+    if (!pawn.hidden) void highlightRecovery();
   }
 
   function displayDetail(instruction) {
     active = instruction?.offset;
-    detailTitle.textContent = instruction ? `${hex(instruction.offset)} · ${instruction.mnemonic}` : 'Instruction details';
-    detailText.textContent = instruction
-      ? [
-        instruction.description,
-        instruction.operandType ? `Operand: ${instruction.operandType}.` : '',
-        instruction.source ? `${instruction.source.file}:${instruction.source.line}` : '',
-        instruction.target === undefined ? '' : `Target: ${hex(instruction.target)}${instruction.targetName ? ' · ' + instruction.targetName : ''}.`,
-        instruction.nativeName ? `Native: ${instruction.nativeName}.` : '',
-      ].filter(Boolean).join(' ')
-      : 'Select any instruction to see its meaning and operands.';
+    if (!instruction) {
+      detailTitle.textContent = 'Instruction details';
+      detailText.textContent = 'Select any instruction to see its meaning and operands.';
+      operandDetail.replaceChildren();
+    } else {
+      detailTitle.replaceChildren(syntaxToken('offset', hex(instruction.offset)), ' · ', syntaxToken('opcode', instruction.mnemonic));
+      detailText.textContent = instruction.description;
+      if (instruction.operandType) detailText.append(' Operand: ', syntaxToken('symbol', instruction.operandType), '.');
+      if (instruction.source) detailText.append(' ', syntaxToken('source-location', `${instruction.source.file}:${instruction.source.line}`));
+      if (instruction.target !== undefined) {
+        detailText.append(' Target: ', syntaxToken('offset', hex(instruction.target)));
+        if (instruction.targetName) detailText.append(' · ', syntaxToken('symbol', instruction.targetName));
+        detailText.append('.');
+      }
+      if (instruction.nativeName) detailText.append(' Native: ', syntaxToken('symbol', instruction.nativeName), '.');
+      operandDetail.replaceChildren('Operands: ', syntaxToken('number', instruction.operands.join(', ')));
+    }
     more.hidden = !instruction?.operands.length;
-    more.textContent = instruction?.operands.length
-      ? `Operands: ${instruction.operands.join(', ')}` : '';
     targetButton.hidden = instruction?.target === undefined;
     if (!targetButton.hidden) targetButton.dataset.offset = String(instruction.target);
     for (const button of tbody.querySelectorAll('button')) {
@@ -178,7 +234,7 @@ function mountInspector(root) {
       const [address, operands] = row.querySelectorAll('code');
       address.textContent = hex(i.offset);
       const button = row.querySelector('button');
-      button.textContent = i.mnemonic;
+      button.append(syntaxToken('opcode', i.mnemonic));
       button.dataset.offset = String(i.offset);
       button.setAttribute('aria-label', `${i.mnemonic} at ${hex(i.offset)}`);
       button.setAttribute('aria-pressed', String(active === i.offset));
@@ -186,8 +242,7 @@ function mountInspector(root) {
       const symbol = row.querySelector('small');
       symbol.textContent = i.publicName ?? i.nativeName ?? i.functionName ?? i.label ?? '';
       symbol.hidden = !symbol.textContent;
-      const limit = 6;
-      operands.textContent = i.operands.length ? i.operands.slice(0, limit).join(', ') + (i.operands.length > limit ? ` (+${i.operands.length - limit})` : '') : '·';
+      operands.append(formatOperands(i.operands, 6));
       return row;
     }));
     empty.hidden = matching.length > 0;
@@ -215,11 +270,11 @@ function mountInspector(root) {
       if (isPublic) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = `${symbol.name} · ${hex(symbol.address)}`;
+        button.append(syntaxToken('symbol', symbol.name), ' · ', syntaxToken('offset', hex(symbol.address)));
         button.addEventListener('click', () => jumpTo(symbol.address));
         row.append(button);
       } else {
-        row.textContent = `${symbol.index} · ${symbol.name}`;
+        row.append(syntaxToken('number', symbol.index), ' · ', syntaxToken('symbol', symbol.name));
       }
       return row;
     });
@@ -357,7 +412,13 @@ function mountInspector(root) {
   .ai-intro { max-inline-size: 73ch; }
   .ai-badge { display: inline-flex; padding: .18rem .58rem; border-radius: 999px;
     background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-size: .78rem; }
-  .ai-workbench { max-inline-size: 70rem; margin-block: 1.25rem 2rem; }
+  .ai-workbench { max-inline-size: 70rem; margin-block: 1.25rem 2rem; color-scheme: dark; }
+  :global([data-theme="light"]) .ai-workbench { color-scheme: light; }
+  .ai-workbench :global(.ai-offset) { color: light-dark(#395b80, #a6c5e8); }
+  .ai-workbench :global(.ai-opcode) { color: light-dark(#84233a, #ffa1a6); font-weight: 650; }
+  .ai-workbench :global(.ai-number) { color: light-dark(#80500e, #f8c784); }
+  .ai-workbench :global(.ai-symbol) { color: light-dark(#64419f, #d6afff); }
+  .ai-workbench :global(.ai-source-location) { color: light-dark(#186045, #9ae6bd); font-family: var(--sl-font-mono); }
   .ai-layout { display: grid; grid-template-columns: minmax(0, .66fr) minmax(0, 1.8fr); gap: .75rem; align-items: start; }
   .ai-input, .ai-output { min-inline-size: 0; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem;
     padding: clamp(.85rem, 3vw, 1.25rem); background: var(--sl-color-bg-nav); overflow-wrap: anywhere; }
@@ -389,7 +450,7 @@ function mountInspector(root) {
   .ai-table th, .ai-table td { text-align: start; padding: .22rem .4rem; border-block-end: 1px solid var(--sl-color-gray-5); }
   .ai-table :global(tbody button) { font-family: var(--sl-font-mono); color: var(--sl-color-text-accent); }
   .ai-table :global(tbody button[aria-pressed="true"]) { background: var(--sl-color-accent-low); }
-  .ai-table :global(tbody small) { display: block; color: var(--sl-color-gray-2); }
+  .ai-table :global(tbody small) { display: block; }
   .ai-table :global(tbody small[hidden]) { display: none; }
   .ai-paging { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; margin-block-start: .6rem; }
   .ai-paging output { font-size: .8rem; }
