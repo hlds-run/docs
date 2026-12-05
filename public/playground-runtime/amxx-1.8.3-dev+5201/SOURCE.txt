@@ -1,0 +1,4 @@
+AMX Mod X 1.8.3-dev+5201
+Corresponding compiler and include source: https://github.com/alliedmodders/amxmodx/tree/8c0f97d6bbf7290641eb7c49c4f7f2c4cf322610
+Browser port and build instructions: scripts/build-playground-legacy-amxx.sh
+zlib source for the browser port: https://github.com/alliedmodders/amxmodx/tree/8c0f97d6bbf7290641eb7c49c4f7f2c4cf322610/third_party/zlib
