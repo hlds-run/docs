@@ -318,7 +318,13 @@ export function parseGoSubset(source) {
     activeBlock = block;
     consume('{', undefined, depth ? 'Expected a braced block.' : 'Callbacks cannot return a value.');
     while (peek().kind !== '}') {
-      if (peek().kind === 'if') {
+      if (peek().kind === 'return') {
+        const token = consume('return');
+        const hasValue = peek().kind !== ';' && peek().kind !== '}';
+        if (hasValue && !activeFunction.result) fail('AMX Mod X callbacks cannot return a value.', token);
+        if (!hasValue && activeFunction.result) fail('Return an integer from this helper.', token);
+        activeBlock.body.push({ kind: 'return', token, expr: hasValue ? expression() : undefined });
+      } else if (peek().kind === 'if') {
         activeBlock.body.push(readBranch(depth));
       } else if (peek().kind === 'const') {
         readConst('local');
@@ -336,6 +342,7 @@ export function parseGoSubset(source) {
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
           continue;
         }
+        if (activeFunction.result) fail('AMX Mod X API calls belong in callbacks, not in integer helpers.', identifier);
         const spec = builtin.get(identifier.value);
         if (!spec) fail('Unsupported AMX Mod X API call; only RegisterPlugin, ServerPrint and ClientPrint are supported.', identifier);
         if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
@@ -407,12 +414,12 @@ export function parseGoSubset(source) {
     }
     consume(')');
     const result = consume('identifier', 'int', 'Helper functions must return one int.');
-    consume('{', undefined, 'Expected a function body.');
-    consume('return', undefined, 'A helper body must currently be one return expression.');
-    const expr = expression();
-    if (peek().kind === ';') consume(';');
-    consume('}', undefined, 'A helper body must currently be one return expression.');
-    helpers.set(declaration.value, { name: declaration.value, token: declaration, params, count, result, expr, edges: new Set() });
+    const helper = { name: declaration.value, token: declaration, params, count, result,
+      body: [], localNames: names, edges: new Set(), variableCount: 0 };
+    activeFunction = helper;
+    readBlock(helper, 0);
+    if (!endsInReturn(helper.body)) fail('Every path through an integer helper must return a value.', result);
+    helpers.set(helper.name, helper);
   }
 
   while (peek().kind !== 'eof') {
@@ -674,7 +681,7 @@ export function parseGoSubset(source) {
   }
 
   for (const { token } of definitions.values()) evaluate(token);
-  const callbacksForEmission = [...functions.values()].map(fn => {
+  function lowerFunction(fn) {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     let frameSize = 0;
     function lowerBlock(body, parent = new Map()) {
@@ -682,6 +689,10 @@ export function parseGoSubset(source) {
       const ownedSlots = [];
       const actions = [];
       for (const { kind, name, args, expr, type, token, condition, yes, no } of body) {
+        if (kind === 'return') {
+          actions.push({ kind: 'return', operand: expr ? integerOperand(expr, locals, fn, 'Helpers must return an integer.') : undefined });
+          continue;
+        }
         if (kind === 'if') {
           const { left, right, operator } = condition;
           const predicate = comparisonOperand(left, right, operator, locals, fn);
@@ -695,7 +706,7 @@ export function parseGoSubset(source) {
         }
         if (kind === 'var' || kind === 'assign') {
           let local = locals.get(name);
-          if (kind === 'assign' && local?.kind !== 'slot') fail('Only previously declared local variables may be assigned.', token);
+          if (kind === 'assign' && !['slot', 'parameter'].includes(local?.kind)) fail('Only previously declared local variables may be assigned.', token);
           if (type && (locals.has(type.value) || definitions.has(type.value) || fn.parameter?.value === type.value)) {
             fail('"int" names a constant or parameter here, not the predeclared type.', type);
           }
@@ -733,16 +744,11 @@ export function parseGoSubset(source) {
       }
       return actions;
     }
-    const actions = lowerBlock(fn.body);
-    return { name: fn.name, frameSize, actions, exported: true };
-  });
-  const helpersForEmission = [...helpers.values()].map(helper => ({
-    name: helper.name,
-    frameSize: 0,
-    exported: false,
-    returnValue: integerOperand(helper.expr, helper.params, helper, 'Helpers must return an integer.'),
-    actions: [],
-  }));
+    const actions = lowerBlock(fn.body, fn.params);
+    return { name: fn.name, frameSize, actions, exported: !fn.result };
+  }
+  const callbacksForEmission = [...functions.values()].map(lowerFunction);
+  const helpersForEmission = [...helpers.values()].map(lowerFunction);
   function visit(helper, path) {
     if (path.has(helper)) fail('Recursive helper functions are not supported.', helper.token);
     if (helper.visited) return;
@@ -753,6 +759,14 @@ export function parseGoSubset(source) {
   }
   for (const helper of helpers.values()) visit(helper, new Set());
   return [...callbacksForEmission, ...helpersForEmission];
+}
+
+function endsInReturn(body) {
+  const last = body.at(-1);
+  if (!last) return false;
+  if (last.kind === 'return') return true;
+  if (last.kind !== 'if' && last.kind !== 'branch') return false;
+  return endsInReturn(last.yes) && endsInReturn(last.no);
 }
 
 function emitInteger(code, operand) {
@@ -782,18 +796,28 @@ function emitImage(functions) {
     strings.set(key, address);
     return address;
   }
-  function emitActions(actions) {
+  function emitReturn(frameSize, operand) {
+    if (operand) emitInteger(code, operand);
+    if (frameSize) code.push(op.STACK, frameSize);
+    if (!operand) code.push(op.ZERO_PRI);
+    code.push(op.RETN);
+  }
+  function emitActions(actions, frameSize) {
     for (const action of actions) {
+      if (action.kind === 'return') {
+        emitReturn(frameSize, action.operand);
+        continue;
+      }
       if (action.kind === 'branch') {
         emitInteger(code, action.predicate);
         code.push(op.JZER, 0);
         const falseTarget = code.length - 1;
-        emitActions(action.yes);
+        emitActions(action.yes, frameSize);
         if (action.no.length) {
           code.push(op.JUMP, 0);
           const endTarget = code.length - 1;
           code[falseTarget] = code.length * cellBytes;
-          emitActions(action.no);
+          emitActions(action.no, frameSize);
           code[endTarget] = code.length * cellBytes;
         } else {
           code[falseTarget] = code.length * cellBytes;
@@ -828,11 +852,10 @@ function emitImage(functions) {
     addresses.set(fn.name, code.length * cellBytes);
     code.push(op.PROC);
     if (fn.frameSize) code.push(op.STACK, -fn.frameSize);
-    emitActions(fn.actions);
-    if (fn.frameSize) code.push(op.STACK, fn.frameSize);
-    if (fn.returnValue) emitInteger(code, fn.returnValue);
-    else code.push(op.ZERO_PRI);
-    code.push(op.RETN);
+    emitActions(fn.actions, fn.frameSize);
+    // Keep an epilogue at the end even when all paths return: the bytecode
+    // verifier still requires every jump target to name an instruction.
+    if (!endsInReturn(fn.actions) || fn.actions.at(-1)?.kind !== 'return') emitReturn(fn.frameSize);
   }
   for (let i = 0; i < code.length; i++) {
     if (typeof code[i] === 'object') code[i] = helperAddresses.get(code[i].helper);
