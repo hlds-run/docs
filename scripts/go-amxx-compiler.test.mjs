@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 86, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 86: 1, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 84: 1, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -268,6 +268,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
+    'queue-compare-flags': [false, ['server_print'], 1],
     'queue-counter-updates': [false, ['server_print'], 1],
     'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
@@ -538,7 +539,7 @@ test('emits short-circuit boolean jumps with Go precedence', async () => {
   // OR must skip the whole conjunction. AND must skip the negated comparison.
   const cursor = 6;
   assert.deepEqual(code.slice(cursor, cursor+24), [
-    11,2,36,3,12,43,103,54,108,11,1,53,108,11,1,36,3,12,43,95,86,53,148,39,
+    11,2,36,3,12,43,103,54,108,11,1,53,108,11,1,36,3,12,43,95,84,53,148,39,
   ]);
   assert.equal(code[108/4], 53, 'both short-circuit paths arrive at the if dispatch');
   verifyListing(built);
@@ -568,7 +569,7 @@ test('stores zero-valued and computed bool locals in frame cells', async () => {
     '}',
   ].join('\n'));
   const { code } = programParts(built);
-  assert.deepEqual(code.slice(2, 16), [46,44,-12,11,0,17,-4,3,-4,86,53,64,11,1]);
+  assert.deepEqual(code.slice(2, 16), [46,44,-12,11,0,17,-4,3,-4,84,53,64,11,1]);
   assert.deepEqual(code.slice(15, 23), [1,17,-8,3,-8,17,-12,11]);
   assert.equal(built.callCount, 1);
   verifyListing(built);
@@ -689,4 +690,34 @@ test('rejects invalid mutation targets or use of increment as a value', async ()
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
   }
   await compileGoToAmxx('package main\nfunc increment(x int) int { x++; return x }\nfunc PluginInit() { ServerPrint("%d", increment(1)) }');
+});
+
+test('compares booleans, nested predicates and parenthesized integer expressions', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  x := 2',
+    '  ready := (1 + x) > (2)',
+    '  var paused bool',
+    '  needsAttention := ready != paused',
+    '  if !paused == (ready && needsAttention) && true == false == false { ServerPrint("yes") }',
+    '}',
+  ].join('\n'));
+  assert.ok(programParts(built).code.includes(84), "AMXX OP_NOT canonicalizes boolean cells to 0 or 1");
+  assert.match(built.listing, /\bEQ\b/);
+  assert.match(built.listing, /\bNEQ\b/);
+  verifyListing(built);
+  await compileGoToAmxx('package main\nfunc PluginInit() { var true int = 4; if true == 4 { ServerPrint("int") } }');
+});
+
+test('rejects ordered bool comparisons and mixed types without treating 0 as false', async () => {
+  for (const [body, diagnostic] of [
+    ['if true < false {}', /Use == or != to compare bool/],
+    ['if true == 1 {}', /Cannot compare bool/],
+    ['if (1 < 2) != 0 {}', /Cannot compare bool/],
+    ['if 1 < 2 < 3 {}', /Cannot compare bool/],
+    ['if (1 + 2) == true {}', /Cannot compare bool/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
 });
