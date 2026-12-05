@@ -11,10 +11,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 }}>
   <div class="playground-layout">
     <p class="playground-breadcrumb"><a href={`${base}/tools/`}>Tools</a><span aria-hidden="true"> / </span>AMX Mod X</p>
-    <p class="playground-lead">Edit Pawn, choose a compiler, and build an AMX Mod X plugin. WebAssembly runs the compiler in your browser. The Playground does not upload your source or custom includes.</p>
+    <p class="playground-lead">Edit Pawn, choose a compiler, and build an AMX Mod X plugin. WebAssembly compiles locally in your browser.</p>
+    <aside class="playground-privacy" aria-label="Workspace privacy">
+      <strong>Your workspace stays in this browser.</strong> The Playground does not upload or store your source, files, compiler settings, or builds on a server. A workspace link contains the source, files, and settings; anyone with that link can read them.
+      <a href={`${base}/concepts/amxx-how-pawn-playground-works/`}>How Pawn Playground works</a>
+    </aside>
     <PawnPlayground client:load base={base} />
     <noscript>Enable JavaScript to run the local WebAssembly compiler.</noscript>
-    <p class="playground-help">A successful build does not run the plugin. Follow <a href={`${base}/tutorials/amxx-first-plugin/`}>the first AMX Mod X plugin tutorial</a> to install and try the result on a test server. Copy your source before leaving: workspace edits are not saved across page reloads. See <a href={`${base}/guides/amxx-use-compiler-options/`}>the compiler options guide</a> or <a href={`${base}/playground-runtime/README.md`}>compiler source and licenses</a>.</p>
+    <p class="playground-help">A successful build does not run the plugin. Follow <a href={`${base}/tutorials/amxx-first-plugin/`}>the first AMX Mod X plugin tutorial</a> to install and try the result on a test server. Workspace changes are not saved automatically. Keep a copy of your source or a workspace link before reloading. See <a href={`${base}/guides/amxx-use-compiler-options/`}>the compiler options guide</a> or <a href={`${base}/playground-runtime/README.md`}>compiler source and licenses</a>.</p>
   </div>
 </StarlightPage>
 <style>
@@ -24,4 +28,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .playground-lead, .playground-help { color: var(--sl-color-gray-2); max-width: 78ch; }
   .playground-lead { margin-block: 0 1.15rem; }
   .playground-help { margin-block: 1rem 0; }
+  .playground-privacy { max-width: 90ch; margin-block: 0 1rem; border-inline-start: .2rem solid var(--sl-color-text-accent); padding: .3rem .7rem; font-size: .89rem; color: var(--sl-color-gray-2); }
+  .playground-privacy strong { color: var(--sl-color-white); }
+  .playground-privacy a { display: inline-block; }
 </style>

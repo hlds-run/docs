@@ -45,6 +45,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 
 ## Tooling and languages
 
+- [How Pawn Playground works](./amxx-how-pawn-playground-works/), from the local compiler worker to shareable workspace links.
 - [Choose tools for AMX Mod X development](./amxx-tooling-survey/)
 - [What AMXX Nova Pawn Compiler changes](./amxx-nova-pawn-compiler/) and how to evaluate a development snapshot.
 - [How AMX Mod X development tools evolved](./amxx-tooling-history/)

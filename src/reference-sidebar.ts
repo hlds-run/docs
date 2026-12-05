@@ -159,6 +159,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Compilers & tools': [
       ['amxx-compilation-pipeline', 'How Pawn compiles'],
+      ['amxx-how-pawn-playground-works', 'How Pawn Playground works'],
       ['amxx-nova-pawn-compiler', 'AMXX Nova Pawn Compiler'],
       ['amxx-tooling-survey', 'Compare Pawn tools'],
       ['amxx-tooling-history', 'History of Pawn tools'],
