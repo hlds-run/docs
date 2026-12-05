@@ -343,6 +343,18 @@ export function parseGoSubset(source) {
   function readBranch(depth) {
     if (depth >= limits.nesting) fail('Blocks may nest at most 16 levels.');
     consume('if');
+    const parent = activeBlock;
+    const initializer = { body: [], localNames: new Set() };
+    if (peek().kind === 'identifier' && [':=', '='].includes(tokens[pointer + 1]?.kind)) {
+      activeBlock = initializer;
+      const name = consume('identifier');
+      if (peek().kind === ':=') readVariable(name, true);
+      else {
+        consume('=');
+        initializer.body.push({ kind: 'assign', name: name.value, token: name, expr: readCondition() });
+      }
+      consume(';', undefined, 'Use ";" between the if initializer and the condition.');
+    }
     const condition = readCondition();
     const yes = readBlock({ body: [], localNames: new Set() }, depth + 1);
     let no = [];
@@ -350,7 +362,11 @@ export function parseGoSubset(source) {
       consume('else');
       no = peek().kind === 'if' ? [readBranch(depth + 1)] : readBlock({ body: [], localNames: new Set() }, depth + 1);
     }
-    return { kind: 'if', condition, yes, no };
+    activeBlock = parent;
+    const branch = { kind: 'if', condition, yes, no };
+    if (!initializer.body.length) return branch;
+    initializer.body.push(branch);
+    return { kind: 'scope', body: initializer.body };
   }
 
   function readBlock(block, depth) {
@@ -775,7 +791,11 @@ export function parseGoSubset(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested } of body) {
+        if (kind === 'scope') {
+          actions.push(...lowerBlock(nested, locals));
+          continue;
+        }
         if (kind === 'return') {
           actions.push({ kind: 'return', operand: expr ? integerOperand(expr, locals, fn, 'Helpers must return an integer.') : undefined });
           continue;
@@ -861,6 +881,7 @@ function endsInReturn(body) {
   const last = body.at(-1);
   if (!last) return false;
   if (last.kind === 'return') return true;
+  if (last.kind === 'scope') return endsInReturn(last.body);
   if (last.kind !== 'if' && last.kind !== 'branch') return false;
   return endsInReturn(last.yes) && endsInReturn(last.no);
 }
