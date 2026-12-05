@@ -11,6 +11,7 @@ sidebar:
     aria-label: "EINVAL (Macro)"
     data-symbol-location: "EnvironmentVariables.inc:8"
     data-source-file: "Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc"
+    data-symbol-summary: "Invalid argument"
 head:
   - tag: meta
     attrs:
@@ -21,7 +22,7 @@ head:
 
 [API Reference](../../../) / [EnvironmentVariables](../../) / [EnvironmentVariables.inc](../) / EINVAL
 
-
+Invalid argument
 
 ## Declaration
 

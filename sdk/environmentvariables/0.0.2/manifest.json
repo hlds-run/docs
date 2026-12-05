@@ -9,7 +9,6 @@
   "parser": "pawn",
   "category": "third-party",
   "catalog": true,
-  "referenceDeclarationsOnly": true,
   "notices": ["LICENSE"],
   "files": ["Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc"],
   "publicSymbols": {

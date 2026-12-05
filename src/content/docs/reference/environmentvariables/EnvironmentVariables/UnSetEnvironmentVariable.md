@@ -11,6 +11,7 @@ sidebar:
     aria-label: "UnSetEnvironmentVariable (Native)"
     data-symbol-location: "EnvironmentVariables.inc:66"
     data-source-file: "Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc"
+    data-symbol-summary: "Deletes the variable 'name' from the environment. If 'name' does not exist in the environment, then the function succeeds, and the environment is unchanged."
 head:
   - tag: meta
     attrs:
@@ -21,7 +22,7 @@ head:
 
 [API Reference](../../../) / [EnvironmentVariables](../../) / [EnvironmentVariables.inc](../) / UnSetEnvironmentVariable
 
-
+Deletes the variable 'name' from the environment. If 'name' does not exist in the environment, then the function succeeds, and the environment is unchanged.
 
 ## Declaration
 
@@ -38,10 +39,14 @@ native · [EnvironmentVariables.inc line 66](../../../../source/environmentvaria
 <table class="api-table parameter-table">
 <thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>name</code></th><td>—</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Environment name</td></tr>
 <tr><th scope="row"><code>_error</code></th><td>Receives the OS error code on failure, or 0 on success.</td></tr>
 </tbody>
 </table>
 
+
+## Return value
+
+0 on success, or -1 on error.
 
 [API reference overview](../../../)
