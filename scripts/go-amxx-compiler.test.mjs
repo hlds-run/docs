@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { compileGoToAmxx, constantsGo, helloGo, scopedConstantsGo } from '../src/lib/go-amxx-compiler.mjs';
+import { compileGoToAmxx, constantsGo, helloGo, scopedConstantsGo, welcomeGo } from '../src/lib/go-amxx-compiler.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'PUSH.C': 39, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
-const widthByOpcode = { 120: 2, 46: 1, 39: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
+const widthByOpcode = { 120: 2, 46: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -111,4 +111,53 @@ test('rejects invalid local declarations rather than emitting a partial plugin',
   for (const [body, error] of cases) {
     await assert.rejects(compileGoToAmxx(`package main\nfunc PluginInit() { ${body} }`), error);
   }
+});
+
+
+test('exports name-sorted callbacks and forwards the actual Pawn argument to client_print', async () => {
+  const sources = [
+    welcomeGo,
+    `package main
+func ClientPutInServer(slot int) { ClientPrint(slot, "Welcome to the server!") }
+func PluginInit() { RegisterPlugin("Go Welcome", "1.0", "HLDS.run") }`,
+  ];
+  for (const source of sources) {
+    const result = await compileGoToAmxx(source);
+    verifyListing(result);
+    assert.deepEqual(result.publicNames, ['client_putinserver', 'plugin_init']);
+    assert.equal(result.callCount, 2);
+    assert.match(result.listing, /PUSH\.S +12/);
+    const image = inflateSync(result.file.subarray(24));
+    const i32 = position => image.readInt32LE(position);
+    const code = i32(12), data = i32(16), publics = i32(32);
+    let pc = code + i32(publics); // client_putinserver, first in sorted table.
+    const stringAddress = i32(pc + 8);
+    assert.deepEqual(Array.from({ length: 14 }, (_, i) => i32(pc + i * 4)), [
+      46, 39, stringAddress, 39, 3, 41, 12, 39, 12, 123,
+      result.nativeNames.indexOf('client_print'), 44, 16, 89,
+    ]);
+    const str = [];
+    for (let cursor = data + stringAddress; i32(cursor) !== 0; cursor += 4) str.push(i32(cursor));
+    assert.equal(Buffer.from(str).toString(), 'Welcome to the server!');
+  }
+});
+
+test('rejects invalid callback signatures and misdirected player prints', async () => {
+  const cases = [
+    ['func ClientPutInServer() {}', /one player argument/],
+    ['func ClientPutInServer(slot string) {}', /one int argument/],
+    ['func ClientPutInServer(slot int, other int) {}', /Unexpected callback argument/],
+    ['func ClientPutInServer(slot int) { ClientPrint(other, "x") }', /Pass the callback player argument/],
+    ['func ClientPutInServer(slot int) { ClientPrint(slot, "%i") }', /format string/],
+    ['func ClientPutInServer(slot int) { const slot = "x" }', /Duplicate constant/],
+    ['func ClientPutInServer(slot int) { ServerPrint(slot) }', /not a string/],
+    ['func ClientPutInServer(slot int) { RegisterPlugin("a", "b", "c") }', /from PluginInit/],
+    ['func ClientPutInServer(slot int) {}\nfunc ClientPutInServer(slot int) {}', /Duplicate callback/],
+    ['func ClientPutInServer(_ int) { ClientPrint(_, "x") }', /named player argument/],
+    ['const int = "x"\nfunc ClientPutInServer(slot int) {}', /not the predeclared type/],
+  ];
+  for (const [source, error] of cases) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\n' + source), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { ClientPrint(slot, "x") }'), /named player argument/);
 });
