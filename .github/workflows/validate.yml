@@ -31,6 +31,22 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Fingerprint static asset renderers
+        id: asset-cache
+        env:
+          RENDERER_REVISION: ${{ hashFiles('package-lock.json', 'astro.config.mjs', 'ec.config.mjs', 'scripts/export-markdown.ts', 'scripts/docs-mermaid.mjs', 'scripts/remark-playground.mjs', 'syntax/**') }}
+        run: |
+          echo "revision=$RENDERER_REVISION" >> "$GITHUB_OUTPUT"
+          echo "REFERENCE_MARKDOWN_CACHE_REVISION=$RENDERER_REVISION" >> "$GITHUB_ENV"
+      - name: Restore generated images and reference Markdown
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            .astro/reference-markdown
+            .astro/social-cards
+            node_modules/.astro/assets
+          key: docs-render-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset-cache.outputs.revision }}-${{ github.sha }}
+          restore-keys: docs-render-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset-cache.outputs.revision }}-
       - run: node --test scripts/*.test.mjs
       - run: npm run build
       - name: Check that generation matches the committed reference
