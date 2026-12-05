@@ -265,6 +265,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'local-copies': [true, ['server_print'], 3],
     'queue-limit': [false, ['server_print'], 3],
     'queue-budget-helper': [false, ['server_print'], 1],
+    'queue-budget-floor': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
@@ -483,7 +484,7 @@ test('rejects unsafe or invalid helper calls and allows unnamed-value parameters
     ['func a() int { return "one" }', 'a()', /return an integer/],
     ['func a(x string) int { return 1 }', 'a("x")', /Only int parameters/],
     ['func a(x, x int) int { return x }', 'a(1,2)', /Duplicate helper parameter/],
-    ['func a(x int) int { var y int; return y }', 'a(1)', /one return expression/],
+    ['func a(x int) int { if x > 0 { return x } }', 'a(1)', /Every path through an integer helper/],
     ['func a(x int) int { return x }', 'PluginInit()', /visible Go Lab helper/],
   ];
   for (const [decl, call, diagnostic] of cases) {
@@ -492,4 +493,31 @@ test('rejects unsafe or invalid helper calls and allows unnamed-value parameters
   }
   await compileGoToAmxx('package main\nfunc a(_ int, n int,) int { return n }\nfunc PluginInit() { ServerPrint("%d", a(1, 2,)) }');
   await assert.rejects(compileGoToAmxx('package main\nconst x = a()\nfunc a() int { return 1 }\nfunc PluginInit() {}'), /runtime values, not constants/);
+});
+
+test('returns from a helper branch while releasing its local stack slots', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() { ServerPrint("%d", limited(5)) }',
+    'func limited(x int) int {',
+    '  x = x - 1',
+    '  remaining := x',
+    '  if remaining < 0 { return 0 }',
+    '  return remaining',
+    '}',
+  ].join('\n'));
+  const { code } = programParts(built);
+  const target = code[code.indexOf(49)+1]/4;
+  assert.deepEqual(code.slice(target, target+3), [46,44,-4]);
+  const jz = code.indexOf(53, target);
+  assert.deepEqual(code.slice(jz+2, jz+7), [11,0,44,4,48], 'early return releases one cell');
+  assert.deepEqual(code.slice(code[jz+1]/4), [3,-4,44,4,48], 'normal return also releases one cell');
+  verifyListing(built);
+});
+
+test('accepts returns in both branches and bare callback returns, not stray values', async () => {
+  await compileGoToAmxx('package main\nfunc a(x int) int { if x > 0 { return 1 } else { return 0 } }\nfunc PluginInit() { if a(5) == 1 { return }; ServerPrint("skipped") }');
+  await assert.rejects(compileGoToAmxx('package main\nfunc a(x int) int { if x > 0 { return 1 } }\nfunc PluginInit() {}'), /Every path through/);
+  await assert.rejects(compileGoToAmxx('package main\nfunc a() int { ServerPrint("x"); return 0 }\nfunc PluginInit() {}'), /calls belong in callbacks/);
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { return 1 }'), /callbacks cannot return a value/);
 });
