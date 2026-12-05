@@ -195,6 +195,54 @@ public Pulse() {
 }
 `;
 const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFeksLBYKxEkKP4hBNFAYjSwnkdyilbrejseQzZzy+5cjNik8GOkSJEiiIUfwsJCwc5WrCxE9Auoz9w+K+uqV1g78OPZ9++872xwTOT9V9/viC99T+RuWySAL1gT+Y6zKCL3wR45AEfgFXKfQQX6AvKS7MN+B/XBBynPZ+o36qxX6jx0BnqS9mlngwvAB8sA4yyH0KvSG6eFkkGqlbFRoovByBg1sCqpfNnYalOofEflkqXjoTaRMkn1qY22kquhLqzKo9IpZXaU5dpYGDaycbH1s9/EezPOuvG2gu6uTPyFdG+HYbTZ31jvXi+/71xb6d/akLV0FFvsscs9F8Ap915eqYfUPWpGna8UPGHtGXCc9c8Zn2HcY9xnXKifvF/tjw37Le03r8MrTk+wX4v9AnAPnK3N/oU1bfd/wBz9c6xts7bTqG3T1wcXwWL5Lyc7XaI9y13Og8teWe9yE97ZaU3fO2z922wu5+mU3s3cw1pu/T2n3fP//H42gQI52Kl9ByAEGjykfwAeU1P6XF6PNSPwgH53zkn5v6q3v8Geq7x3gXVjYBpzbYMYZGCJcxiqZU6PtW6WonZvdR7Rl3LmEftWeRljMfeqdl+q7RfzXar7h6w17Gf5BkntLt14S8X4n/ZS7PW3uGU/N/8Wc34ApSSSEQ==";
+const playerQueryExample = `#include <amxmodx>
+
+public plugin_init() {
+    register_plugin("Player Query Probe", "1.0", "HLDS.run");
+    set_task(0.20, "CountPlayers");
+}
+
+public client_putinserver(id) {
+    if (is_user_connected(id)) {
+        server_print("join:connected");
+    }
+
+    if (get_user_userid(id) == 1000) {
+        server_print("join:first-userid");
+    }
+
+    if (get_user_userid(id) == 1001) {
+        server_print("join:new-userid");
+    }
+}
+
+public client_disconnected(id, bool:drop, message[], maxlen) {
+    if (is_user_connected(id)) {
+        server_print("leave:slot-still-connected-in-forward");
+    }
+    if (get_user_userid(id) == 1000) {
+        server_print("leave:first-userid-still-visible");
+    }
+}
+
+public CountPlayers() {
+    if (get_playersnum() == 1) {
+        server_print("count:one-in-game");
+    }
+
+    if (get_playersnum(1) == 1) {
+        server_print("count:one-including-connecting");
+    }
+
+    if (!is_user_connected(2) && get_user_userid(2) == -1) {
+        server_print("slot-two:empty");
+    }
+
+    if (!is_user_connected(33) && get_user_userid(33) == 0) {
+        server_print("slot-33:out-of-range");
+    }
+}`;
+const playerQueryBinary = "WFhNQQADAQS/AgAAmAoAAJhKAAAYAAAAeJztVD1v01AUvYlbKaIMDAwMIMFUgQgCtSAUIagUvopCSNuAQKpk3OQ1PHBty35uE9EfwMDQgSFDRwZGxNSNPwASEgwMDB0Qgg34A3BdnydeQ3BddeVJJ8fvfhyf+16S/j6izR+l0gEq0WqB6OkoUZ9j/RtEv3idJ6K7jCfAC8ZLxoUi0SvmPve8Zn7OeM8oMb5Qun6Ci4WUx8BHwCfAFeYR5mnsZ5I9Y55RYjxgWERTivkSVf3YUw3X6YkwopYrhafstoxavueJlhJtHQtiJb1IhMsipMCNO9KzpScVhaIjIyVCOw1SJJStnOgRyciOud7+o5R220EoPUUdrtvKJx+yvbUPUhtevEQ3naDuLAnmbnXLQET127WaPdecna5fS5/vXKk2b83SVdd3FM/ZxfmcYozjLBN+Bg7A98EHNTMeo/ck4xD6CfyhsH3/bmC/jv3bN7WLCR+GXgF6Rxn3GKfh7ThjP3pHUFtEbXLfZxnfkf9Y2F5nGXXDdEaMvGR8tVK9KT1rcW9636C3Br35DL3dzvwZmut79KhnnoTOpJXPo3mnunZ0QLsAr2vQ3sjQHkd9Hr1N6CWFWXrFjDNsQqtmDa8dPKfk/0jXj8HLBKNhpeeS5LrQWt3B17Ecvj5Zw2tNX+dQZ/rZNPyU4GMjw4++0//r79VguAyH0WMIRkjpf9QMIzZiPcQb2PuMBeSTdYbS340+6+uMGuMyYw65EJregI8q9HROZXiLBnofoleit8JoIeYBAjGF53ZG7yL2+l1JTxneIsOH3EFHv3clR7+LeDLrMp4rqHehrX1oTxI5F/E8M5cNj2XM6sPPCt4f5vC12zPK8r2MWAReMN5Lxlzmd6NizCqGzNWB56U96LTgI8YMOt7Jcd5mLf3jHhXO3IcPAb8Bcr2M3glA+4+NnI/7KeMOHMOLPovfB773bw==";
 ---
 <StarlightPage frontmatter={{
   title: 'HLDS Simulator',
@@ -356,9 +404,10 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
     <h3 id="server-lifecycle">Example 6: Start, pause, and change a map</h3>
     <p>The lifecycle example calls real Pawn forwards on a virtual clock. Pause at 199 ms and click Advance: the clock and pending timer stay put. Resume and advance 1 ms to run the timer.</p>
   <section class="sim-demo sim-lifecycle not-content" aria-labelledby="lifecycle-heading" data-lifecycle
-    data-worker={`${base}/hlds-simulator-runtime/local-worker.js`} data-plugin={lifecycleBinary}>
+    data-worker={`${base}/hlds-simulator-runtime/local-worker.js`} data-plugin={lifecycleBinary} data-query-plugin={playerQueryBinary}>
     <h2 id="lifecycle-heading">Server lifecycle</h2>
     <p>Start a simulated server, join or leave a synthetic slot, change the map label, or stop. No BSP file or network connection is loaded.</p>
+    <p data-life-fixture>Active fixture: Lifecycle</p>
     <p role="status" data-life-status>Stopped. No map selected.</p>
     <div class="sim-life-fields">
       <label>Map name <input data-life-map type="text" value="de_first" maxlength="31" pattern="[A-Za-z0-9_\-]+" /></label>
@@ -375,9 +424,15 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
       <button type="button" data-action="map" disabled>Change map</button>
       <button type="button" data-action="stop" disabled>Stop server</button>
       <button type="button" data-life-example disabled>Run lifecycle example</button>
+      <button type="button" data-life-query disabled>Run slot reuse example</button>
       <button type="button" data-life-reset disabled>Reset history</button>
     </div>
     <p data-life-queue>No pending timers.</p>
+    <div class="sim-roster">
+      <h3 id="roster-heading">Synthetic player roster</h3>
+      <p data-life-empty>No occupied slots.</p>
+      <ul data-life-roster aria-labelledby="roster-heading" hidden></ul>
+    </div>
     <ol class="sim-events" data-life-log hidden aria-label="Server lifecycle log"></ol>
     <template data-life-row><li><time></time><span></span><code></code></li></template>
   </section>
@@ -387,12 +442,20 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
         compiler="amxx-1.10.0.5490" options={{ debug: 0 }} />
     </details>
     <p>Joining calls <code>client_putinserver</code>. Leaving calls <code>client_disconnected</code> as a voluntary leave with no reason text; the deprecated forward also runs first if a plugin exposes it. The model clears synthetic players and tasks on a map change or stop, calls <code>plugin_end</code>, and starts a fresh <code>plugin_init</code> only on the next map. The global trace clock continues; map time restarts at zero.</p>
+    <h3 id="player-queries">Example 7: Same slot, new user ID</h3>
+    <p>Click <strong>Run slot reuse example</strong>. Slot 1 joins, leaves, and joins again. The roster now shows user ID 1001, not 1000. The disconnect forward can still read the old ID; after it returns, the slot becomes empty. Use the synthetic user ID when checking whether a delayed action still belongs to the same connection.</p>
+    <details class="sim-source">
+      <summary>View the player query example</summary>
+      <OpenInPlayground code={playerQueryExample} filename="player_queries.sma" files={[{ name: 'plugin.sma', source: playerQueryExample }]}
+        compiler="amxx-1.10.0.5490" options={{ debug: 0 }} />
+    </details>
     <h3 id="what-is-supported">What works today</h3>
     <ul>
       <li>Stock 32-bit AMXX files, up to 2 MiB, using the small set of Pawn instructions supported by this prototype.</li>
       <li><code>plugin_init</code>, <code>register_plugin</code>, literal <code>server_print</code> messages, and <code>set_task</code> with a task ID. Use <code>"a"</code> for a fixed number of calls or <code>"b"</code> to repeat until canceled. The supported interval is at most 60 s; intervals below 100 ms are rounded up to 100 ms.</li>
       <li><code>task_exists</code>, <code>remove_task</code> and <code>change_task</code> operate in the current plugin. <code>change_task</code> accepts 1 ms through 60 s without applying <code>set_task</code>’s 100 ms floor. Timer argument arrays, other plugins and map-relative flags are not simulated.</li>
       <li><code>client_print</code> supports literal UTF-8 text with <code>print_chat</code>, <code>print_console</code> or <code>print_center</code>, using Counter-Strike 1.6’s newline and console-length rules. Format arguments, percent directives, colored chat and actual in-game rendering are not simulated.</li>
+      <li><code>is_user_connected</code>, <code>get_user_userid</code> and <code>get_playersnum</code> read the synthetic roster. Each Join assigns a new user ID. Clients enter immediately, so <code>get_playersnum(1)</code> counts the same players as <code>get_playersnum()</code>; no connecting phase, Steam IDs, or networking is simulated.</li>
       <li>If the log reports an unsupported instruction or native, shrink the example to the supported calls. The message describes a simulator limitation, not necessarily a problem in your plugin.</li>
     </ul>
     <p>Real clients, entities, networking, BSP maps, game frames and most AMX Mod X natives are not simulated yet. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
@@ -400,7 +463,7 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
 </StarlightPage>
 
 <script>
-  type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number; taskId?: number; intervalMs?: number; clientId?: number; destination?: string };
+  type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number; taskId?: number; intervalMs?: number; clientId?: number; userId?: number; destination?: string };
   type PendingTask = { id: number; callback: string; dueMs: number; repeat: 'once' | 'finite' | 'infinite'; remaining?: number };
   type Trace = { timeMs: number; plugin: { name: string }; events: TraceEvent[]; queue?: PendingTask[] };
   type Result = { id: number; source?: 'local' | 'demo'; error?: string; trace?: Trace };
@@ -676,12 +739,19 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
   }
   type LifeAction = { kind: string; map?: string; slot?: number; ms?: number };
   type LifeState = { status: 'running' | 'paused' | 'stopped'; map: string; mapTimeMs: number; clients: number[] };
-  type LifeTrace = Trace & { server: LifeState };
+  type LifeTrace = Trace & { server: LifeState; players?: { slot: number; userId: number }[] };
 
   for (const element of document.querySelectorAll<HTMLElement>('[data-lifecycle]')) {
-    const script = Uint8Array.from(atob(element.dataset.plugin!), (c) => c.charCodeAt(0)).buffer;
+    const decode = (encoded: string) => Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer;
+    const lifecycleScript = decode(element.dataset.plugin!);
+    const queryScript = decode(element.dataset.queryPlugin!);
+    let script = lifecycleScript;
+    const fixture = element.querySelector<HTMLElement>('[data-life-fixture]')!;
+    const rosterList = element.querySelector<HTMLUListElement>('[data-life-roster]')!;
+    const rosterEmpty = element.querySelector<HTMLElement>('[data-life-empty]')!;
     const buttons = [...element.querySelectorAll<HTMLButtonElement>('[data-action]')];
     const example = element.querySelector<HTMLButtonElement>('[data-life-example]')!;
+    const query = element.querySelector<HTMLButtonElement>('[data-life-query]')!;
     const reset = element.querySelector<HTMLButtonElement>('[data-life-reset]')!;
     const mapName = element.querySelector<HTMLInputElement>('[data-life-map]')!;
     const slot = element.querySelector<HTMLInputElement>('[data-life-slot]')!;
@@ -716,12 +786,23 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
           : current === 'running';
         button.disabled = busy || exhausted || !allowed;
       }
-      example.disabled = busy;
+      example.disabled = query.disabled = busy;
       reset.disabled = busy || history.length === 0;
       if (exhausted) status.textContent += ' Reset history to start a new run.';
     }
 
     function paint() {
+      fixture.textContent = script === queryScript ? 'Active fixture: Player queries' : 'Active fixture: Lifecycle';
+      const players = snapshot?.players;
+      const playerLabels = players ? players.map(({ slot, userId }) => `Slot ${slot} · user ID ${userId}`)
+        : (snapshot?.server.clients ?? []).map((slot) => `Slot ${slot}`);
+      rosterEmpty.hidden = playerLabels.length !== 0;
+      rosterList.hidden = playerLabels.length === 0;
+      rosterList.replaceChildren(...playerLabels.map((label) => {
+        const item = document.createElement('li');
+        item.textContent = label;
+        return item;
+      }));
       const state = snapshot?.server;
       if (!state || !snapshot) {
         status.textContent = 'Stopped. No map selected.';
@@ -741,13 +822,13 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
         row.querySelector('time')!.textContent = ms(event.timeMs);
         row.querySelector('span')!.textContent = labels[event.kind] ?? event.kind;
         const payload = row.querySelector('code')!;
-        const recipient = event.clientId === undefined ? '' : `slot ${event.clientId}${event.destination ? ' · ' + event.destination : ''}: `;
+        const recipient = event.clientId === undefined ? '' : `slot ${event.clientId}${event.userId === undefined ? '' : ' (user ID ' + event.userId + ')'}${event.destination ? ' · ' + event.destination : ''}: `;
         payload.textContent = recipient + event.value + (event.dueMs === undefined ? '' : ` (due ${ms(event.dueMs)})`);
         return row;
       }));
     }
 
-    function run(next: LifeAction[]) {
+    function run(next: LifeAction[], requestedScript = script) {
       if (busy) return;
       busy = true;
       status.textContent = 'Running lifecycle actions…';
@@ -770,6 +851,7 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
           }
           snapshot = data.trace;
           history = next;
+          script = requestedScript;
           finish();
         };
         worker.onerror = () => {
@@ -782,7 +864,7 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
           worker = undefined;
           finish('The lifecycle worker timed out.');
         }, 12_000);
-        worker.postMessage({ id, plugin: script, actions: next });
+        worker.postMessage({ id, plugin: requestedScript, actions: next });
       } catch {
         worker?.terminate();
         worker = undefined;
@@ -825,7 +907,11 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
       { kind: 'advance', ms: 199 }, { kind: 'pause' }, { kind: 'advance', ms: 500 },
       { kind: 'resume' }, { kind: 'advance', ms: 1 }, { kind: 'leave', slot: 2 },
       { kind: 'map', map: 'de_next' }, { kind: 'join', slot: 1 }, { kind: 'stop' },
-    ]));
+    ], lifecycleScript));
+    query.addEventListener('click', () => run([
+      { kind: 'start', map: 'de_first' }, { kind: 'join', slot: 1 },
+      { kind: 'leave', slot: 1 }, { kind: 'join', slot: 1 }, { kind: 'advance', ms: 200 },
+    ], queryScript));
     window.addEventListener('pagehide', (event) => {
       if (!event.persisted) worker?.terminate();
     });
@@ -901,6 +987,9 @@ const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFe
     .sim-events li { grid-template-columns: auto minmax(0, 1fr); }
     .sim-events li code { grid-column: 1 / -1; }
   }
+  .sim-roster { border-inline-start: .2rem solid var(--sl-color-accent); padding-inline-start: .75rem; }
+  .sim-roster :is(h3, p, ul) { margin-block: .2rem; }
+  .sim-roster ul { padding-inline-start: 1.25rem; }
   .sim-life-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .55rem; }
   .sim-life-fields label { display: grid; gap: .2rem; }
   .sim-life-fields input { min-width: 0; width: 100%; }

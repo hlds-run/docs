@@ -369,6 +369,7 @@ const (
 	maxClientSlots         = 32
 	firstSyntheticClient  = 1
 	lastSyntheticClient   = 2
+	firstSyntheticUserID  = 1000
 	printConsole          = 2
 	printChat             = 3
 	printCenter           = 4
@@ -389,6 +390,7 @@ type Event struct {
 	TaskID      *int32 `json:"taskId,omitempty"`
 	IntervalMS  int64  `json:"intervalMs,omitempty"`
 	ClientID    int32  `json:"clientId,omitempty"`
+	UserID      int32  `json:"userId,omitempty"`
 	Destination string `json:"destination,omitempty"`
 }
 
@@ -407,7 +409,8 @@ type Snapshot struct {
 	// Keep legacy one-shot snapshots unchanged. An extended run always includes
 	// queue, including [] when no task is left.
 	Queue  *[]PendingTask `json:"queue,omitempty"`
-	Server *ServerState  `json:"server,omitempty"`
+	Server  *ServerState  `json:"server,omitempty"`
+	Players *[]SyntheticPlayer `json:"players,omitempty"`
 }
 
 type task struct {
@@ -429,7 +432,7 @@ type Session struct {
 	now      int64
 	failed   error
 	extended bool
-	clients  *[maxClientSlots+1]bool // nil preserves the fixed roster of the original print demo
+	clients  *[maxClientSlots+1]int32 // nil preserves the fixed roster of the original print demo
 	disconnecting int32
 }
 
@@ -630,9 +633,24 @@ func (s *Session) isClientInGame(slot int32) bool {
 		return false
 	}
 	if s.clients != nil {
-		return s.clients[slot]
+		return s.clients[slot] != 0
 	}
 	return slot >= firstSyntheticClient && slot <= lastSyntheticClient
+}
+
+// userID is the model's connection identity, not an engine or Steam ID.
+// A lifecycle slot can be reused with a new connection identity.
+func (s *Session) userID(slot int32) int32 {
+	if slot < 1 || slot > maxClientSlots {
+		return 0
+	}
+	if !s.isClientInGame(slot) {
+		return -1
+	}
+	if s.clients != nil {
+		return s.clients[slot]
+	}
+	return firstSyntheticUserID + slot - firstSyntheticClient
 }
 
 // clientPrint models the literal-message path for official Counter-Strike 1.6.
@@ -702,6 +720,9 @@ func (s *Session) clientPrint(args []int32) (int32, error) {
 		event := &s.events[len(s.events)-1]
 		event.ClientID = recipient
 		event.Destination = destination
+		if s.clients != nil {
+			event.UserID = s.userID(recipient)
+		}
 	}
 	// The stock native returns the last delivered message's byte length,
 	// including trailing newlines, not the number of recipients.
@@ -741,6 +762,30 @@ func (s *Session) native(name string, args []int32) (int32, error) {
 		return int32(len(msg)), nil
 	case "client_print":
 		return s.clientPrint(args)
+	case "is_user_connected", "get_user_userid":
+		if len(args) != 1 {
+			return 0, fmt.Errorf("%s: expected exactly one player slot", name)
+		}
+		if name == "get_user_userid" {
+			return s.userID(args[0]), nil
+		}
+		if s.isClientInGame(args[0]) {
+			return 1, nil
+		}
+		return 0, nil
+	case "get_playersnum":
+		if len(args) != 1 {
+			return 0, fmt.Errorf("get_playersnum: expected the AMXX connection flag")
+		}
+		// The scenario's Join action makes a player ingame immediately.
+		// Both values of the flag count the same roster.
+		var count int32
+		for slot := int32(1); slot <= maxClientSlots; slot++ {
+			if s.isClientInGame(slot) {
+				count++
+			}
+		}
+		return count, nil
 	case "set_task":
 		if len(args) != 7 || args[4] != 0 {
 			return 0, fmt.Errorf("set_task: expected seven AMXX arguments and no callback data")
@@ -820,6 +865,11 @@ func (s *Session) native(name string, args []int32) (int32, error) {
 }
 
 // ServerState is an explicit in-browser scenario, not an HLDS server instance.
+type SyntheticPlayer struct {
+	Slot   int32 `json:"slot"`
+	UserID int32 `json:"userId"`
+}
+
 type ServerState struct {
 	Status    string  `json:"status"`
 	Map       string  `json:"map"`
@@ -841,6 +891,7 @@ type lifecycleSession struct {
 	mapName    string
 	mapStarted int64
 	emptyReason int32
+	nextUserID  int32
 }
 
 func RunLifecycle(file []byte, actions []LifecycleAction) (Snapshot, error) {
@@ -856,10 +907,11 @@ func RunLifecycle(file []byte, actions []LifecycleAction) (Snapshot, error) {
 	emptyReason := int32(len(p.data))
 	p.data = append(p.data, 0, 0, 0, 0)
 	l := lifecycleSession{
-		core: &Session{program: p, extended: true, clients: new([maxClientSlots+1]bool), events: make([]Event, 0)},
+		core: &Session{program: p, extended: true, clients: new([maxClientSlots+1]int32), events: make([]Event, 0)},
 		program: p,
 		status:  "stopped",
 		emptyReason: emptyReason,
+		nextUserID:  firstSyntheticUserID,
 	}
 	for i, action := range actions {
 		if err := l.apply(action); err != nil {
@@ -871,11 +923,14 @@ func RunLifecycle(file []byte, actions []LifecycleAction) (Snapshot, error) {
 	if l.status != "stopped" {
 		result.Server.MapTimeMS = l.core.now - l.mapStarted
 	}
+	players := make([]SyntheticPlayer, 0)
 	for slot := int32(1); slot <= maxClientSlots; slot++ {
 		if l.core.isClientInGame(slot) {
 			result.Server.Clients = append(result.Server.Clients, slot)
+			players = append(players, SyntheticPlayer{Slot: slot, UserID: l.core.userID(slot)})
 		}
 	}
+	result.Players = &players
 	return result, nil
 }
 
@@ -895,7 +950,11 @@ func (l *lifecycleSession) record(kind, value string, slot int32) error {
 	if err := l.core.record(kind, value, 0); err != nil {
 		return err
 	}
-	l.core.events[len(l.core.events)-1].ClientID = slot
+	event := &l.core.events[len(l.core.events)-1]
+	event.ClientID = slot
+	if slot != 0 {
+		event.UserID = l.core.userID(slot)
+	}
 	return nil
 }
 
@@ -918,7 +977,7 @@ func (l *lifecycleSession) openMap(name, event string) error {
 	old := l.core
 	l.core = &Session{
 		program: l.program, now: old.now, events: old.events, extended: true,
-		clients: new([maxClientSlots+1]bool),
+		clients: new([maxClientSlots+1]int32),
 	}
 	l.mapName, l.mapStarted, l.status = name, old.now, "running"
 	if err := l.record(event, name, 0); err != nil {
@@ -941,7 +1000,7 @@ func (l *lifecycleSession) leave(slot int32) error {
 		return err
 	}
 	l.core.disconnecting = 0
-	l.core.clients[slot] = false
+	l.core.clients[slot] = 0
 	return nil
 }
 
@@ -1006,7 +1065,8 @@ func (l *lifecycleSession) apply(action LifecycleAction) error {
 		if occupied {
 			return fmt.Errorf("player slot %d is already occupied", action.Slot)
 		}
-		l.core.clients[action.Slot] = true
+		l.core.clients[action.Slot] = l.nextUserID
+		l.nextUserID++
 		if err := l.record("player:join", "synthetic player", action.Slot); err != nil {
 			return err
 		}
