@@ -499,6 +499,8 @@ const cell = (n) => Number.isInteger(n) && n >= -0x80000000 && n <= 0xffffffff;
 const identifier = (value) => typeof value === 'string' && /^[a-zA-Z_@][a-zA-Z_@0-9]{0,62}$/.test(value);
 const safeComment = (value) => String(value).replace(/[\r\n\x00-\x1f\x7f\u2028\u2029]/g, ' ').slice(0, 100);
 const nop = new Set(['break', 'nop']);
+// Public variables injected by the stock AMXX 1.10 SDK header.
+const stockPublicVariables = new Set(['MapName', 'MaxClients', 'NULL_STRING', 'NULL_VECTOR']);
 
 // These types and arities belong to stock amxmodx.inc. Never guess argument
 // types from a value merely looking like a valid address or Float cell.
@@ -582,7 +584,7 @@ function nativeExpression(ins, pushes, natives, data) {
     if (args.at(-1) !== spec.defaults[defaultIndex]) break;
     args.pop();
   }
-  return name + '(' + args.join(', ') + ')';
+  return { native: name, text: name + '(' + args.join(', ') + ')' };
 }
 
 function recoverProcedure(code, start, end, natives, data) {
@@ -608,7 +610,7 @@ function recoverProcedure(code, start, end, natives, data) {
           cleanup.operands?.[0] !== CELL * pushes.length) {
         return { reason: 'native call does not have the verified stack cleanup pattern' };
       }
-      output.push({ offset: ins.offset, text: expression + ';' });
+      output.push({ offset: ins.offset, native: expression.native, text: expression.text + ';' });
       pushes = [];
       constant = null;
       callResult = true;
@@ -655,11 +657,12 @@ function recoverPawn(inspection) {
   }
   const lines = [
     '// Pawn-like reconstruction, not the original source.',
-    '// Parameters, source names, includes, comments and original return tags are not inferred.',
+    '// Original includes, parameters, comments and return tags are not inferred.',
     '// Known string values represent initialized DATA, not runtime memory.',
     '// Calls may omit trailing values matching stock native defaults.',
-    '',
   ];
+  const body = [];
+  const stockNatives = new Set();
   const functions = [];
   const warnings = new Set();
   const nativeNames = new Map(natives.filter(n => Number.isInteger(n?.index) && identifier(n.name)).map(n => [n.index, n.name]));
@@ -681,23 +684,47 @@ function recoverPawn(inspection) {
     const publicName = publicNames.get(address);
     const name = publicName ?? 'sub_' + (address >>> 0).toString(16);
     const result = recoverProcedure(instructions, start, end, nativeNames, dataView);
-    const firstLine = lines.length + 1;
-    lines.push((publicName ? 'public ' : '') + name + '(/* parameters unknown */) {  // CODE ' + hex(address));
+    const firstLine = body.length + 1;
+    body.push((publicName ? 'public ' : '') + name + '() {  // CODE ' + hex(address));
     if (result.output) {
       recovered++;
-      for (const item of result.output) lines.push('    ' + item.text);
+      for (const item of result.output) {
+        if (item.native) stockNatives.add(item.native);
+        body.push('    ' + item.text);
+      }
     } else {
       warnings.add('Some procedures require manual inspection; unrecovered bodies are shown as assembly.');
-      lines.push('    // Not recovered: ' + result.reason + '.');
+      body.push('    // Not recovered: ' + result.reason + '.');
       const upper = Math.min(end, start + MAX_FALLBACK_INSTRUCTIONS);
-      for (let j = start; j < upper; j++) lines.push(asmLine(instructions[j]));
-      if (upper < end) lines.push('    // … ' + (end - upper) + ' instructions omitted; use the assembly view.');
+      for (let j = start; j < upper; j++) body.push(asmLine(instructions[j]));
+      if (upper < end) body.push('    // … ' + (end - upper) + ' instructions omitted; use the assembly view.');
     }
-    lines.push('}');
-    functions.push({ name, address, kind: result.output ? 'recovered' : 'assembly', firstLine, lastLine: lines.length });
-    lines.push('');
+    body.push('}');
+    functions.push({ name, address, kind: result.output ? 'recovered' : 'assembly', firstLine, lastLine: body.length });
+    body.push('');
   }
-  return { source: lines.join('\n'), functions, warnings: [...warnings], recovered, total: starts.length };
+  // These reconstructed calls and SDK-provided variables use the stock
+  // header. Do not invent signatures or storage for third-party symbols.
+  const publicVariables = inspection.pubvars ?? [];
+  if (stockNatives.size || publicVariables.some(({ name }) => stockPublicVariables.has(name))) {
+    lines.push('', '#include <amxmodx>');
+  }
+  const renderedPublics = new Set(functions.map(({ address, name }) => address + ':' + name));
+  const missingPublic = publics.some(({ address, name }) => !renderedPublics.has(address + ':' + name));
+  const missingVariable = publicVariables.some(({ name }) => !stockPublicVariables.has(name));
+  const needsReview = !recovered || recovered !== starts.length || missingPublic || missingVariable;
+  if (needsReview) {
+    if (missingPublic || missingVariable) warnings.add('Some public symbols could not be reconstructed.');
+    // An assembly-only procedure has no Pawn implementation here. Prevent
+    // accidentally building it as an empty callback with different behavior.
+    lines.push('', '#error Incomplete recovery: review the assembly and replace unrecovered declarations before compiling.');
+  }
+  lines.push('');
+  for (const fn of functions) {
+    fn.firstLine += lines.length;
+    fn.lastLine += lines.length;
+  }
+  return { source: lines.concat(body).join('\n'), functions, warnings: [...warnings], recovered, total: starts.length };
 }
 
 return recoverPawn;
