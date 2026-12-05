@@ -9,6 +9,7 @@ import { highlightSelectionMatches } from '@codemirror/search';
 import { toggleLineComment } from '@codemirror/commands';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
+import PlaygroundIcon from './PlaygroundIcon.vue';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 
 type Compiler = { id: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
@@ -79,6 +80,7 @@ const ready = ref(false);
 const status = ref('Loading compilers…');
 const diagnostics = ref<Diagnostic[]>([]);
 const output = ref<string[]>([]);
+const outputCopyNotice = ref('');
 const downloadUrl = ref('');
 const MAX_BYTES = 512 * 1024;
 const MAX_AUXILIARY = 24;
@@ -460,6 +462,18 @@ function restoreWorkspace(saved: SharedWorkspace) {
 }
 
 
+async function copyCompilerOutput() {
+  const lines = output.value;
+  if (!lines.length) return;
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    if (output.value === lines) outputCopyNotice.value = 'Compiler output copied.';
+  } catch {
+    if (output.value === lines) outputCopyNotice.value = 'Could not copy. Select and copy the output below.';
+  }
+}
+watch(output, () => { outputCopyNotice.value = ''; }, { flush: 'sync' });
+
 function stop(message: string) {
   worker?.terminate();
   worker = undefined;
@@ -596,9 +610,9 @@ onBeforeUnmount(() => {
           <form class="pg-new-file" @submit.prevent="addNamedFile">
             <label for="pg-file-name" class="pg-sr">New file name</label>
             <input id="pg-file-name" v-model="fileName" type="text" placeholder="my_include.inc" maxlength="85" spellcheck="false">
-            <button type="submit" :disabled="!ready || !fileName.trim()">New file</button>
+            <button type="submit" :disabled="!ready || !fileName.trim()" class="pg-action"><PlaygroundIcon name="add" />New file</button>
           </form>
-          <button type="button" :disabled="!ready || uploadLock" @click="upload?.click()">Open files…</button>
+          <button type="button" :disabled="!ready || uploadLock" @click="upload?.click()" class="pg-action"><PlaygroundIcon name="open" />Open files…</button>
           <input ref="upload" type="file" multiple hidden @change="importFiles">
           <button v-if="active !== main && !pendingRemoval" class="pg-remove" type="button" @click="pendingRemoval = active">Remove {{ active }}</button>
           <div v-if="pendingRemoval" class="pg-remove-confirm" role="group" :aria-label="'Remove ' + pendingRemoval">
@@ -609,7 +623,7 @@ onBeforeUnmount(() => {
           <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
           <small class="pg-explorer-help">Drop text files here or choose Open files. Use <code>#include</code> from <code>plugin.sma</code> to use them.</small>
           <div class="pg-share-actions">
-            <button type="button" class="pg-share" :disabled="!ready || sharing" @click="copyWorkspace">Copy workspace link</button>
+            <button type="button" class="pg-share pg-action" :disabled="!ready || sharing" @click="copyWorkspace"><PlaygroundIcon name="link" />Copy workspace link</button>
             <div class="pg-share-note">
               <small>Anyone with a workspace link can read its source and files.</small>
               <small v-if="shareNotice" role="status">{{ shareNotice }}</small>
@@ -643,7 +657,7 @@ onBeforeUnmount(() => {
 
         <section class="pg-console" aria-labelledby="pg-console-title">
           <div class="pg-console-header">
-            <h2 id="pg-console-title">Compiler output</h2>
+            <h2 id="pg-console-title"><PlaygroundIcon name="terminal" />Compiler output</h2>
             <div class="pg-controls">
               <label class="pg-compiler" for="pg-compiler"><span class="pg-sr">Compiler</span>
                 <select id="pg-compiler" v-model="compilerId" :disabled="!ready || busy">
@@ -651,9 +665,9 @@ onBeforeUnmount(() => {
                   <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
                 </select>
               </label>
-              <button type="button" class="pg-primary" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy" @click="compile">Compile</button>
-              <button v-if="busy" type="button" @click="stop('Build canceled.')">Cancel</button>
-              <a v-if="downloadUrl" :href="downloadUrl" download="plugin.amxx" class="pg-download ym-disable-tracklink">Download .amxx</a>
+              <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy" @click="compile"><PlaygroundIcon name="play" />Compile</button>
+              <button v-if="busy" class="pg-action" type="button" @click="stop('Build canceled.')"><PlaygroundIcon name="stop" />Cancel</button>
+              <a v-if="downloadUrl" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
             </div>
           </div>
           <p class="pg-status" role="status">{{ status }}</p>
@@ -665,7 +679,13 @@ onBeforeUnmount(() => {
               {{ item.message }}
             </li>
           </ul>
-          <pre v-if="output.length" class="pg-log" tabindex="0">{{ output.join('\n') }}</pre>
+          <div v-if="output.length" class="pg-log-block">
+            <div class="pg-log-actions">
+              <small v-if="outputCopyNotice" role="status">{{ outputCopyNotice }}</small>
+              <button class="pg-action" type="button" @click="copyCompilerOutput"><PlaygroundIcon name="copy" />Copy output</button>
+            </div>
+            <pre class="pg-log" tabindex="0">{{ output.join('\n') }}</pre>
+          </div>
           <details class="pg-options">
             <summary>Compiler settings</summary>
             <div class="pg-settings">
@@ -786,7 +806,12 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-console-header { justify-content: space-between; }
 .pg-compiler { flex: 1 1 13.5rem; min-width: 11rem; }
 .pg-primary { background: var(--sl-color-accent-high); color: var(--sl-color-accent-low); border-color: transparent; font-weight: 700; }
-.pg-download { display: inline-flex; align-items: center; text-decoration: none; }
+.pg-action, .pg-download { display: inline-flex; align-items: center; gap: .35rem; }
+.pg-download { text-decoration: none; }
+.pg-log-block { min-width: 0; border: 1px solid var(--pg-border); border-radius: .35rem; }
+.pg-log-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .3rem; padding: .2rem .35rem; }
+.pg-log-actions button { min-height: 1.95rem; font-size: .78rem; }
+.pg-log-actions small { color: var(--sl-color-gray-2); }
 .pg-status { margin-block: .45rem; font-size: .86rem; color: var(--sl-color-gray-2); }
 .pg-options { border-top: 1px solid var(--pg-border); padding-block-start: .45rem; margin-block-start: .5rem; }
 .pg-options summary { font-size: .88rem; font-weight: 600; }
@@ -804,7 +829,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-defines small { font-weight: normal; }
 .pg-check { display: flex; gap: .5rem; align-items: center; min-height: 2.45rem; align-self: end; }
 .pg-check input { accent-color: var(--sl-color-accent); width: 1.15rem; height: 1.15rem; }
-.pg-log { overflow: auto; max-width: 100%; max-height: 14rem; background: var(--pg-panel); border-radius: .35rem; margin-block: .25rem 0; padding: .5rem .65rem; font: .81rem/1.55 var(--__sl-font-mono); }
+.pg-log { overflow: auto; max-width: 100%; max-height: 14rem; background: var(--pg-panel); border-radius: 0 0 .35rem .35rem; margin-block: 0; padding: .5rem .65rem; font: .81rem/1.55 var(--__sl-font-mono); }
 .pg-diagnostics { max-height: 12rem; overflow: auto; list-style: none; margin: 0; padding: 0; font-size: .83rem; }
 .pg-diagnostics li { margin-block: .25rem; overflow-wrap: anywhere; }
 .pg-diagnostic-link { min-height: 1.75rem; margin-inline-end: .25rem; padding: .15rem .35rem; font-family: var(--__sl-font-mono); }
