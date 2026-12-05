@@ -7,7 +7,7 @@ Use [Spider](https://spider.limetech.io/) to check a short Pawn example before i
 
 ## Compile one example
 
-1. Open Spider and select **AMX Mod X**, not **SourceMod**. SourceMod uses a different compiler and API.
+1. Open Spider and select **AMX Mod X** as the compiler target.
 2. Replace the sample in the editor with this one. It declares two named numbers in an enum. The first is `1`, so the second is `2`.
 
 ~~~pawn
