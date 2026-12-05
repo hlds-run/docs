@@ -235,7 +235,7 @@ test('checks integer ranges, operand types, and every format placeholder', async
     ['const bad = 09', /Invalid Go integer literal/],
     ['const bad = 0x', /Invalid Go integer literal/],
     ['const bad = 1__2', /Invalid Go integer literal/],
-    ['const bad = 2--1', /Unsupported operator/],
+    ['const bad = 2--1', /Separate statements/],
     ['ServerPrint("%d", 2147483648)', /overflows/],
     ['ServerPrint("%d", "x")', /expects an integer/],
     ['ServerPrint("%s", -2)', /Expected a string argument/],
@@ -268,6 +268,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
+    'queue-counter-updates': [false, ['server_print'], 1],
     'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
@@ -653,4 +654,39 @@ test('rejects unbounded or excessive loop work and keeps range variables scoped'
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
   }
   await compileGoToAmxx('package main\nfunc PluginInit() { const n = 3; for range n { for range 2 { break }; continue } }');
+});
+
+test('mutates local ints in statements and if initializers with grouping and placement', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  x := 3',
+    '  y := 2',
+    '  x += y',
+    '  x *= 1 + y',
+    '  x -= 1 + y',
+    '  x++ // comment at the end of the statement',
+    '  x--',
+    '  if x++; x > 0 { ServerPrint("%d", x) }',
+    '}',
+  ].join('\n'));
+  assert.match(built.listing, /SMUL/);
+  assert.match(built.listing, /SUB\.ALT/);
+  assert.equal(built.callCount, 1);
+  verifyListing(built);
+});
+
+test('rejects invalid mutation targets or use of increment as a value', async () => {
+  for (const [body, diagnostic] of [
+    ['var ready bool; ready++; if ready {}', /previously declared int/],
+    ['const count = 2; count += 1', /previously declared int/],
+    ['count++', /previously declared int/],
+    ['count := 1; count += "x"; ServerPrint("%d", count)', /integer operand/],
+    ['count := 1; count /= 2; ServerPrint("%d", count)', /Unsupported runtime operator/],
+    ['count := 1; ServerPrint("%d", count++)', /Expected "\)"/],
+    ['count := 1; count++', /declared but not read/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+  await compileGoToAmxx('package main\nfunc increment(x int) int { x++; return x }\nfunc PluginInit() { ServerPrint("%d", increment(1)) }');
 });
