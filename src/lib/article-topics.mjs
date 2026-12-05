@@ -146,6 +146,7 @@ export const articleTopics = {
   'concepts/redeathmatch-spawn-fallback': ['Pawn', 'Engine hooks', 'Plugin architecture'],
   'concepts/redeathmatch-tickets-hud-layout': ['Pawn', 'HUD'],
   'concepts/amxx-pawn-compiler-directives': ["Pawn", "Compilation", "Bytecode"],
+  'concepts/amxx-pawn-preprocessor-strings': ['Pawn', 'Compilation'],
   'concepts/amxx-plugin-file-format': ["Pawn", "Compilation", "Bytecode"],
 
   'contributing': ['Documentation', 'Open source', 'Community'],
@@ -190,6 +191,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/amxx-pawn-preprocessor-strings',
     'guides/amxx-use-compiler-options',
     'guides/amxx-read-compiler-diagnostics',
     'concepts/goldsrc-engine-updater-history',
