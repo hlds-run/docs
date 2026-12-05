@@ -4,12 +4,12 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, rangeIterations: 64, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 86, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 86, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const intMin = -(1n << 31n);
 const intMax = (1n << 31n) - 1n;
 const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
@@ -369,6 +369,21 @@ export function parseGoSubset(source) {
     return { kind: 'scope', body: initializer.body };
   }
 
+  function readRange(depth) {
+    const token = consume('for');
+    let index;
+    if (peek().kind === 'identifier' && tokens[pointer + 1]?.kind === ':=') {
+      index = consume('identifier');
+      consume(':=');
+      if (callbacks.has(index.value) || builtin.has(index.value)) fail('This loop variable name is reserved.', index);
+      if (index.value !== '_' && ++activeFunction.variableCount > limits.locals) fail('At most 32 local variables per callback are supported.', index);
+    }
+    consume('range', undefined, 'Use "for range count" or "for i := range count" with a constant integer.');
+    const bound = expression();
+    const body = readBlock({ body: [], localNames: new Set() }, depth + 1);
+    return { kind: 'range', token, index, bound, body };
+  }
+
   function readBlock(block, depth) {
     if (depth > limits.nesting) fail('Blocks may nest at most 16 levels.');
     const parent = activeBlock;
@@ -383,6 +398,11 @@ export function parseGoSubset(source) {
         activeBlock.body.push({ kind: 'return', token, expr: hasValue ? expression() : undefined });
       } else if (peek().kind === 'if') {
         activeBlock.body.push(readBranch(depth));
+      } else if (peek().kind === 'for') {
+        activeBlock.body.push(readRange(depth));
+      } else if (peek().kind === 'break' || peek().kind === 'continue') {
+        const token = consume(peek().kind);
+        activeBlock.body.push({ kind: token.kind, token });
       } else if (peek().kind === 'const') {
         readConst('local');
       } else if (peek().kind === 'var') {
@@ -787,13 +807,37 @@ export function parseGoSubset(source) {
   function lowerFunction(fn) {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     let frameSize = 0;
-    function lowerBlock(body, parent = new Map()) {
+    function lowerBlock(body, parent = new Map(), withinLoop = false) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index } of body) {
         if (kind === 'scope') {
-          actions.push(...lowerBlock(nested, locals));
+          actions.push(...lowerBlock(nested, locals, withinLoop));
+          continue;
+        }
+        if (kind === 'break' || kind === 'continue') {
+          if (!withinLoop) fail('Use ' + kind + ' only inside a range loop.', token);
+          actions.push({ kind });
+          continue;
+        }
+        if (kind === 'range') {
+          const value = evaluate(bound, locals, fn);
+          if (value.kind !== 'int') fail('Integer range requires a constant int bound.', bound);
+          const count = Number(checkInt(value.value, bound));
+          if (count > limits.rangeIterations) fail('Integer range permits at most 64 iterations.', bound);
+          frameSize += cellBytes;
+          const counter = -frameSize;
+          const scope = new Map(locals);
+          let indexSlot;
+          if (index && index.value !== '_') {
+            frameSize += cellBytes;
+            indexSlot = { kind: 'slot', frame: -frameSize, token: index, valueType: 'int', read: false };
+            scope.set(index.value, indexSlot);
+          }
+          const steps = lowerBlock(nested, scope, true);
+          if (indexSlot && !indexSlot.read) fail('Loop variable "' + index.value + '" is declared but not read.', index);
+          actions.push({ kind: 'range', token, count: Math.max(0, count), counter, index: indexSlot?.frame, body: steps });
           continue;
         }
         if (kind === 'return') {
@@ -802,7 +846,7 @@ export function parseGoSubset(source) {
         }
         if (kind === 'if') {
           const predicate = lowerPredicate(condition, locals, fn);
-          actions.push({ kind: 'branch', predicate, yes: lowerBlock(yes, locals), no: lowerBlock(no, locals) });
+          actions.push({ kind: 'branch', predicate, yes: lowerBlock(yes, locals, withinLoop), no: lowerBlock(no, locals, withinLoop) });
           continue;
         }
         if (kind === 'const') {
@@ -874,7 +918,49 @@ export function parseGoSubset(source) {
     helper.visited = true;
   }
   for (const helper of helpers.values()) visit(helper, new Set());
-  return [...callbacksForEmission, ...helpersForEmission];
+  const lowered = [...callbacksForEmission, ...helpersForEmission];
+  checkRangeWork(lowered, token => fail('The range body exceeds the estimated 16,384-cell execution budget.', token));
+  return lowered;
+}
+
+function checkRangeWork(functions, fail) {
+  function firstRange(actions) {
+    for (const action of actions) {
+      if (action.kind === 'range') return action.token;
+      if (action.kind === 'branch') {
+        const found = firstRange(action.yes) ?? firstRange(action.no);
+        if (found) return found;
+      }
+    }
+  }
+  const witness = functions.map(fn => firstRange(fn.actions)).find(Boolean);
+  if (!witness) return;
+  const byName = new Map(functions.map(fn => [fn.name, fn]));
+  const memo = new Map();
+  function fnCost(fn) {
+    if (!memo.has(fn)) memo.set(fn, 8 + blockCost(fn.actions));
+    return memo.get(fn);
+  }
+  function valueCost(operand) {
+    if (!operand) return 2;
+    if (operand.logical === 'not') return 1 + valueCost(operand.operand);
+    if (operand.logical) return operand.terms.reduce((cost, term) => cost + 2 + valueCost(term), 0);
+    if (operand.instructions) {
+      return operand.instructions.reduce((cost, cell) => cost + 1 + (typeof cell === 'object' ? fnCost(byName.get(cell.helper)) : 0), 0);
+    }
+    return 2;
+  }
+  function blockCost(actions) {
+    return actions.reduce((sum, action) => {
+      if (action.kind === 'range') return sum + 16 + action.count * (16 + blockCost(action.body));
+      if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
+      if (action.kind === 'call') return sum + 8 + 4 * action.args.length;
+      return sum + 4 + valueCost(action.operand);
+    }, 0);
+  }
+  // Estimate executable Pawn cells, conservatively including both short-circuit
+  // operands, loop bookkeeping, and callees. This is not a wall-clock limit.
+  if (functions.some(fn => fnCost(fn) > limits.rangeWork)) fail(witness);
 }
 
 function endsInReturn(body) {
@@ -941,8 +1027,28 @@ function emitImage(functions) {
     const target = code.length * cellBytes;
     for (const placeholder of pending) code[placeholder] = target;
   }
-  function emitActions(actions, frameSize) {
+  function emitActions(actions, frameSize, loop) {
     for (const action of actions) {
+      if (action.kind === 'break' || action.kind === 'continue') {
+        code.push(op.JUMP, 0);
+        loop[action.kind].push(code.length - 1);
+        continue;
+      }
+      if (action.kind === 'range') {
+        const context = { break: [], continue: [] };
+        code.push(op.CONST_PRI, 0, op.STOR_S_PRI, action.counter);
+        const test = code.length * cellBytes;
+        code.push(op.LOAD_S_PRI, action.counter, op.CONST_ALT, action.count, compareOpcode['<'], op.JZER, 0);
+        context.break.push(code.length - 1);
+        if (action.index !== undefined) code.push(op.LOAD_S_PRI, action.counter, op.STOR_S_PRI, action.index);
+        emitActions(action.body, frameSize, context);
+        const next = code.length * cellBytes;
+        for (const fix of context.continue) code[fix] = next;
+        code.push(op.INC_S, action.counter, op.JUMP, test);
+        const end = code.length * cellBytes;
+        for (const fix of context.break) code[fix] = end;
+        continue;
+      }
       if (action.kind === 'return') {
         emitReturn(frameSize, action.operand);
         continue;
@@ -951,12 +1057,12 @@ function emitImage(functions) {
         emitPredicate(action.predicate);
         code.push(op.JZER, 0);
         const falseTarget = code.length - 1;
-        emitActions(action.yes, frameSize);
+        emitActions(action.yes, frameSize, loop);
         if (action.no.length) {
           code.push(op.JUMP, 0);
           const endTarget = code.length - 1;
           code[falseTarget] = code.length * cellBytes;
-          emitActions(action.no, frameSize);
+          emitActions(action.no, frameSize, loop);
           code[endTarget] = code.length * cellBytes;
         } else {
           code[falseTarget] = code.length * cellBytes;
@@ -1046,6 +1152,8 @@ const instruction = new Map([
   [op.PROC, ['PROC', 0]],
   [op.LOAD_S_PRI, ['LOAD.S.PRI', 1]],
   [op.CONST_PRI, ['CONST.PRI', 1]],
+  [op.CONST_ALT, ['CONST.ALT', 1]],
+  [op.INC_S, ['INC.S', 1]],
   [op.ADDR_PRI, ['ADDR.PRI', 1]],
   [op.STOR_S_PRI, ['STOR.S.PRI', 1]],
   [op.PUSH_PRI, ['PUSH.PRI', 0]],
@@ -1121,7 +1229,7 @@ function formatListing(image) {
 
 function countCalls(actions) {
   return actions.reduce((sum, action) => sum + (action.kind === 'call' ? 1
-    : action.kind === 'branch' ? countCalls(action.yes) + countCalls(action.no) : 0), 0);
+    : action.kind === 'branch' ? countCalls(action.yes) + countCalls(action.no) : action.kind === 'range' ? countCalls(action.body) : 0), 0);
 }
 
 export async function compileGoToAmxx(source) {
