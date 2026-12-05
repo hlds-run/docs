@@ -265,14 +265,14 @@ export function parseGoSubset(source) {
     }
     if (activeBlock.localNames.has(name.value)) fail(`Duplicate local name "${name.value}".`, name);
     if (++activeFunction.variableCount > limits.locals) fail('At most 32 local variables per callback are supported.', name);
-    const type = !shorthand && peek().kind === 'identifier'
-      ? consume('identifier', 'int', 'Only int local variables are supported.') : undefined;
+    const type = !shorthand && peek().kind === 'identifier' ? consume('identifier') : undefined;
+    if (type && type.value !== 'int' && type.value !== 'bool') fail('Only int and bool local variables are supported.', type);
     let expr;
     if (shorthand || peek().kind === '=') {
       consume(shorthand ? ':=' : '=');
-      expr = expression();
+      expr = readCondition();
     } else if (!type) {
-      fail('Use var name int or give the variable an initializer.', name);
+      fail('Specify int or bool, or give the variable an initializer.', name);
     }
     activeBlock.localNames.add(name.value);
     activeBlock.body.push({ kind: 'var', name: name.value, token: name, expr, type });
@@ -305,7 +305,7 @@ export function parseGoSubset(source) {
       consume('!');
       return { kind: 'not', operand: readConditionTerm(depth + 1, true) };
     }
-    const terminators = ['{', ')', '&&', '||'];
+    const terminators = ['{', '}', ')', ';', '&&', '||'];
     if (start.kind === '(') {
       let nesting = 0;
       let end = pointer;
@@ -327,10 +327,15 @@ export function parseGoSubset(source) {
         && terminators.includes(tokens[pointer + 1]?.kind)) {
       return { kind: 'boolean', token: consume('identifier') };
     }
-    if (negated) fail('Use ! with a boolean literal or a parenthesized condition.', start);
+    if (negated) {
+      if (start.kind === 'identifier' && terminators.includes(tokens[pointer + 1]?.kind)) {
+        return { kind: 'test', value: consume('identifier'), token: start };
+      }
+      fail('Use ! with a boolean literal, a bool variable or a parenthesized condition.', start);
+    }
     const left = expression();
     const operator = peek();
-    if (!Object.hasOwn(compareOpcode, operator.kind)) fail('Use a boolean literal or an integer comparison as the if condition.', start);
+    if (!Object.hasOwn(compareOpcode, operator.kind)) return { kind: 'test', value: left, token: start };
     consume(operator.kind);
     return { kind: 'compare', left, operator, right: expression() };
   }
@@ -373,7 +378,7 @@ export function parseGoSubset(source) {
           if (peek().kind === ':=') readVariable(identifier, true);
           else {
             consume('=');
-            activeBlock.body.push({ kind: 'assign', name: identifier.value, token: identifier, expr: expression() });
+            activeBlock.body.push({ kind: 'assign', name: identifier.value, token: identifier, expr: readCondition() });
           }
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
           continue;
@@ -597,7 +602,7 @@ export function parseGoSubset(source) {
 
   function runtimeReference(node, locals, fn) {
     return node.kind === 'identifier' && node.value !== '_'
-      && (locals.has(node.value) ? ['slot', 'parameter'].includes(locals.get(node.value).kind) : fn.parameter?.value === node.value);
+      && (locals.has(node.value) ? ['slot', 'parameter'].includes(locals.get(node.value).kind) && locals.get(node.value).valueType !== 'bool' : fn.parameter?.value === node.value);
   }
 
   function usesRuntimeValue(node, locals, fn) {
@@ -716,6 +721,21 @@ export function parseGoSubset(source) {
     return { instructions: code };
   }
 
+  function boolSlot(value, locals) {
+    while (value.kind === 'group') value = value.value;
+    const binding = value.kind === 'identifier' ? locals.get(value.value) : undefined;
+    return binding?.kind === 'slot' && binding.valueType === 'bool' ? binding : undefined;
+  }
+
+  function integerLeaf(expr, locals, fn) {
+    if (expr.kind === 'test' && !boolSlot(expr.value, locals)) return expr.value;
+    if (expr.kind === 'boolean' && !boolSlot(expr.token, locals)) {
+      const name = expr.token.value;
+      if (locals.has(name) || definitions.has(name) || fn.parameter?.value === name) return expr.token;
+    }
+    return undefined;
+  }
+
   function lowerPredicate(condition, locals, fn) {
     switch (condition.kind) {
       case 'compare': {
@@ -724,10 +744,21 @@ export function parseGoSubset(source) {
       }
       case 'boolean': {
         const { token } = condition;
+        const binding = boolSlot(token, locals);
+        if (binding) {
+          binding.read = true;
+          return { frame: binding.frame };
+        }
         if (locals.has(token.value) || definitions.has(token.value) || helpers.has(token.value) || fn.parameter?.value === token.value) {
           fail('This condition name shadows the predeclared boolean.', token);
         }
         return { immediate: token.value === 'true' ? 1 : 0 };
+      }
+      case 'test': {
+        const binding = boolSlot(condition.value, locals);
+        if (!binding) fail('Use a bool variable, boolean literal or an integer comparison as the condition.', condition.token);
+        binding.read = true;
+        return { frame: binding.frame };
       }
       case 'not':
         return { logical: 'not', operand: lowerPredicate(condition.operand, locals, fn) };
@@ -762,13 +793,23 @@ export function parseGoSubset(source) {
         if (kind === 'var' || kind === 'assign') {
           let local = locals.get(name);
           if (kind === 'assign' && !['slot', 'parameter'].includes(local?.kind)) fail('Only previously declared local variables may be assigned.', token);
-          if (type && (locals.has(type.value) || definitions.has(type.value) || fn.parameter?.value === type.value)) {
-            fail('"int" names a constant or parameter here, not the predeclared type.', type);
+          if (type && (locals.has(type.value) || definitions.has(type.value) || helpers.has(type.value) || fn.parameter?.value === type.value)) {
+            fail('"' + type.value + '" names a declaration here, not the predeclared type.', type);
           }
-          const operand = expr ? integerOperand(expr, locals, fn, 'Only int local variables are supported.') : { immediate: 0 };
+          const existingType = local?.valueType ?? 'int';
+          const numericExpr = expr ? integerLeaf(expr, locals, fn) : undefined;
+          const valueType = kind === 'assign' ? existingType : type?.value ?? (numericExpr ? 'int' : 'bool');
+          let operand = { immediate: 0 };
+          if (expr) {
+            if (valueType === 'bool') operand = lowerPredicate(expr, locals, fn);
+            else {
+              if (!numericExpr) fail('Cannot assign a boolean value to an int variable.', token);
+              operand = integerOperand(numericExpr, locals, fn, 'Only int and bool local variables are supported.');
+            }
+          }
           if (kind === 'var') {
             frameSize += cellBytes;
-            local = { kind: 'slot', frame: -frameSize, token, read: false };
+            local = { kind: 'slot', frame: -frameSize, token, valueType, read: false };
             locals.set(name, local);
             ownedSlots.push(local);
           }
@@ -903,7 +944,7 @@ function emitImage(functions) {
       }
       if (action.kind === 'store') {
         const { destination, operand } = action;
-        emitInteger(code, operand);
+        emitPredicate(operand);
         code.push(op.STOR_S_PRI, destination);
         continue;
       }
