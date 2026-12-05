@@ -4,7 +4,7 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, nesting: 16, stringBytes: 240, formatArgs: 16 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
@@ -84,7 +84,7 @@ function tokenize(source) {
     if ((ch === '+' || ch === '-') && (source[index] === ch || source[index] === '=')) {
       fail(`Unsupported operator "${ch + source[index]}".`, start);
     }
-    if ('(){};,+-='.includes(ch)) { emit(ch, start); continue; }
+    if ('(){};,+-*/%='.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
     const literal = [];
     let closed = false;
@@ -143,11 +143,19 @@ export function parseGoSubset(source) {
     return token;
   };
   function expression(depth = 0) {
-    const first = atom(depth);
+    return sequence(depth, multiplicative, ['+', '-']);
+  }
+
+  function multiplicative(depth) {
+    return sequence(depth, atom, ['*', '/', '%']);
+  }
+
+  function sequence(depth, readOperand, operators) {
+    const first = readOperand(depth);
     const rest = [];
-    while (peek().kind === '+' || peek().kind === '-') {
+    while (operators.includes(peek().kind)) {
       const operator = consume(peek().kind);
-      rest.push({ operator, right: atom(depth) });
+      rest.push({ operator, right: readOperand(depth) });
     }
     return rest.length ? { kind: 'sequence', first, rest, start: first.start } : first;
   }
@@ -350,11 +358,26 @@ export function parseGoSubset(source) {
         }
         left = scalar('string', [...left.value, ...right.value], typed);
       } else {
-        const result = operator.kind === '+' ? left.value + right.value : left.value - right.value;
         if (typed) {
           checkInt(left.value, operator);
           checkInt(right.value, next);
-          checkInt(result, operator);
+        }
+        let result;
+        switch (operator.kind) {
+          case '+': result = left.value + right.value; break;
+          case '-': result = left.value - right.value; break;
+          case '*': result = left.value * right.value; break;
+          case '/':
+          case '%':
+            if (right.value === 0n) fail('Constant division or remainder by zero.', next);
+            // BigInt, like Go integer arithmetic, truncates division toward zero.
+            result = operator.kind === '/' ? left.value / right.value : left.value % right.value;
+            break;
+          default: fail('Unsupported constant operator.', operator);
+        }
+        if (typed) checkInt(result, operator);
+        else if (result.toString(2).replace('-', '').length > limits.constantBits) {
+          fail('Untyped integer exceeds the browser compiler limit (32768 bits).', operator);
         }
         left = scalar('int', result, typed);
       }
