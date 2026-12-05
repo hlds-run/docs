@@ -19,6 +19,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div class="actions">
           <button type="button" class="primary" id="compile" disabled title="Compile (Ctrl or Cmd + Enter)">Compile .amxx</button>
           <button type="button" id="constants" disabled>Try constants example</button>
+          <button type="button" id="welcome" disabled>Try player welcome</button>
           <button type="button" id="scoped-constants" disabled>Try local constants</button>
           <button type="button" id="reset" disabled>Restore Hello World</button>
         </div>
@@ -44,8 +45,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2 id="how-it-works">How Go becomes an AMXX plugin</h2>
       <p>AMX Mod X doesn't run a Go program. It loads a compiled plugin for the Pawn virtual machine. This lab reads a small subset of Go syntax and writes that bytecode directly, so there is no intermediate <code>.sma</code>, Pawn compiler, or Go runtime.</p>
       <ol class="pipeline">
-        <li><strong>Parse and check.</strong> The lab reads <code>package main</code>, the <code>PluginInit</code> body, and supported string expressions. Package and local string constants and <code>+</code> are resolved during compilation. Unsupported syntax is reported with a source line and column.</li>
-        <li><strong>Emit CODE and DATA.</strong> The entry point is exported as <code>plugin_init</code>. Strings go in DATA; CODE pushes arguments and calls a native with <code>sysreq.c</code>. For example, <code>ServerPrint("Hello!")</code> refers to a DATA string and uses the <code>server_print</code> entry in the native table.</li>
+        <li><strong>Parse and check.</strong> The lab reads <code>package main</code>, the <code>PluginInit</code> body, and supported string expressions. It also recognizes the optional <code>ClientPutInServer(player int)</code> callback. Package and local string constants and <code>+</code> are resolved during compilation. Unsupported syntax is reported with a source line and column.</li>
+        <li><strong>Emit CODE and DATA.</strong> <code>PluginInit</code> becomes <code>plugin_init</code>; <code>ClientPutInServer</code> becomes <code>client_putinserver</code>. Strings go in DATA; CODE pushes arguments and calls a native with <code>sysreq.c</code>. For example, <code>ServerPrint("Hello!")</code> refers to a DATA string and uses the <code>server_print</code> entry in the native table.</li>
         <li><strong>Package the result.</strong> The compiler wraps the 32-bit AMX image in an AMXX container and compresses it with zlib. <strong>Download .amxx</strong> saves that file; it does not execute it.</li>
       </ol>
       <h3 id="compare-the-bytecode">Try it: change a message, then add a call</h3>
@@ -60,10 +61,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <section class="docs" aria-labelledby="limits">
       <h2 id="limits">What this prototype supports</h2>
       <p>Start with <code>package main</code> and one <code>func PluginInit()</code>. The compiler exports it as AMX Mod X’s <code>plugin_init</code> callback. Inside it, use <code>ServerPrint("message")</code> and optionally <code>RegisterPlugin("name", "version", "author")</code>. Use literal strings, named constants, <code>+</code> and parentheses. The compiler joins strings before building the plugin; <strong>Try constants example</strong> loads a complete example.</p>
+      <h3 id="player-welcome">Try it: greet a player on join</h3>
+      <p>Click <strong>Try player welcome</strong> and compile. The listing now has two public callbacks. <code>ClientPutInServer(player int)</code> receives the player slot from AMX Mod X. <code>ClientPrint(player, "Welcome!")</code> sends chat text to just that slot. In the bytecode, <code>PUSH.S 12</code> takes the slot from the callback frame; it isn't written as a fixed ID.</p>
+      <p>To test on a private AMX Mod X 1.10 server, upload the download as <code>go_welcome.amxx</code> to <code>addons/amxmodx/plugins/</code>, add that name to <code>configs/plugins.ini</code>, then change the map. Check <code>amxx plugins</code> in the server console and connect a client. The message should go only to that client. The Lab itself does not connect to or run HLDS.</p>
       <h3 id="local-constants">Try it: local constants and declaration groups</h3>
       <p>Click <strong>Try local constants</strong>. The first print uses the package constant <code>label</code>. The second uses a local <code>label</code> declared inside <code>PluginInit</code>. Compile and inspect the file in <a href={`${base}/tools/hlds-simulator/`}>HLDS Simulator</a>: the two console messages are <code>global</code> and <code>local greeting</code>.</p>
       <p>Use individual <code>const Name = ...</code> declarations or <code>const (...)</code> groups. A declaration may have a <code>string</code> annotation. Each group entry needs an explicit value. Package constants may refer to later package constants. A local constant is available only after its declaration, so <code>const label = label + "!"</code> reads the outer <code>label</code> in its initializer. A name already declared in the same scope cannot be declared again.</p>
-      <p>This is a small, target-specific subset, not the standard Go compiler. Each string is limited to 240 bytes after concatenation. Imports, variables, control flow, implicitly repeated constant values, <code>iota</code>, non-string types, the Go runtime, concurrent code and other AMX Mod X APIs are not supported. <code>ServerPrint</code> accepts plain text, not percent format directives.</p>
+      <p>This is a small, target-specific subset, not the standard Go compiler. Each string is limited to 240 bytes after concatenation. Imports, variables, control flow, implicitly repeated constant values, <code>iota</code>, non-string types, the Go runtime, concurrent code and other AMX Mod X APIs are not supported. <code>ServerPrint</code> and <code>ClientPrint</code> accept plain text, not percent format directives.</p>
       <p>Source is compiled inside your browser. Nothing is uploaded or saved. The download contains bytecode, not the original Go file. To see the output on a real server, load the file in a private AMX Mod X test server and check its console.</p>
     </section>
     <p class="related"><a href={`${base}/tools/amxx-inspector/`}>Inspect the generated bytecode</a> · <a href={`${base}/tools/hlds-simulator/`}>Try it in HLDS Simulator</a></p>
@@ -71,7 +75,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
 </StarlightPage>
 <script>
-  import { compileGoToAmxx, helloGo, constantsGo, scopedConstantsGo } from '../../lib/go-amxx-compiler.mjs';
+  import { compileGoToAmxx, helloGo, constantsGo, scopedConstantsGo, welcomeGo } from '../../lib/go-amxx-compiler.mjs';
   if (document.querySelector('.go-lab')) {
   
 const root = document.querySelector('.go-lab');
@@ -79,6 +83,7 @@ const root = document.querySelector('.go-lab');
 const buildButton = root.querySelector('#compile');
 const resetButton = root.querySelector('#reset');
 const constantsButton = root.querySelector('#constants');
+const welcomeButton = root.querySelector('#welcome');
 const scopedConstantsButton = root.querySelector('#scoped-constants');
 const status = root.querySelector('#status');
 const details = root.querySelector('#details');
@@ -110,7 +115,7 @@ function markDirty() {
 async function build() {
   if (busy) return;
   busy = true;
-  buildButton.disabled = resetButton.disabled = constantsButton.disabled = scopedConstantsButton.disabled = true;
+  buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = true;
   editor.readOnly = true;
   clearDownload();
   status.dataset.state = '';
@@ -138,10 +143,10 @@ async function build() {
     details.textContent = error instanceof Error ? error.message : 'Compilation failed.';
   } finally {
     busy = false;
-    buildButton.disabled = resetButton.disabled = constantsButton.disabled = scopedConstantsButton.disabled = editor.readOnly = false;
+    buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = editor.readOnly = false;
   }
 }
-buildButton.disabled = resetButton.disabled = constantsButton.disabled = scopedConstantsButton.disabled = false;
+buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = false;
 editor.addEventListener('input', markDirty);
 editor.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
@@ -165,6 +170,7 @@ function loadExample(example) {
 }
 resetButton.addEventListener('click', () => loadExample(helloGo));
 constantsButton.addEventListener('click', () => loadExample(constantsGo));
+welcomeButton.addEventListener('click', () => loadExample(welcomeGo));
 scopedConstantsButton.addEventListener('click', () => loadExample(scopedConstantsGo));
 window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDownload(); });
 
