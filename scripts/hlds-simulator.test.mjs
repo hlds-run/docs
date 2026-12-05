@@ -17,7 +17,9 @@ const clientMessages = Buffer.from('WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EU
 
 const lifecycleFixture = Buffer.from('WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFeksLBYKxEkKP4hBNFAYjSwnkdyilbrejseQzZzy+5cjNik8GOkSJEiiIUfwsJCwc5WrCxE9Auoz9w+K+uqV1g78OPZ9++872xwTOT9V9/viC99T+RuWySAL1gT+Y6zKCL3wR45AEfgFXKfQQX6AvKS7MN+B/XBBynPZ+o36qxX6jx0BnqS9mlngwvAB8sA4yyH0KvSG6eFkkGqlbFRoovByBg1sCqpfNnYalOofEflkqXjoTaRMkn1qY22kquhLqzKo9IpZXaU5dpYGDaycbH1s9/EezPOuvG2gu6uTPyFdG+HYbTZ31jvXi+/71xb6d/akLV0FFvsscs9F8Ap915eqYfUPWpGna8UPGHtGXCc9c8Zn2HcY9xnXKifvF/tjw37Le03r8MrTk+wX4v9AnAPnK3N/oU1bfd/wBz9c6xts7bTqG3T1wcXwWL5Lyc7XaI9y13Og8teWe9yE97ZaU3fO2z922wu5+mU3s3cw1pu/T2n3fP//H42gQI52Kl9ByAEGjykfwAeU1P6XF6PNSPwgH53zkn5v6q3v8Geq7x3gXVjYBpzbYMYZGCJcxiqZU6PtW6WonZvdR7Rl3LmEftWeRljMfeqdl+q7RfzXar7h6w17Gf5BkntLt14S8X4n/ZS7PW3uGU/N/8Wc34ApSSSEQ==', 'base64');
 
-test('WASM simulator executes timers, client prints and server lifecycle events', { timeout: 180_000 }, async (t) => {
+const queryFixture = Buffer.from('WFhNQQADAQS/AgAAmAoAAJhKAAAYAAAAeJztVD1v01AUvYlbKaIMDAwMIMFUgQgCtSAUIagUvopCSNuAQKpk3OQ1PHBty35uE9EfwMDQgSFDRwZGxNSNPwASEgwMDB0Qgg34A3BdnydeQ3BddeVJJ8fvfhyf+16S/j6izR+l0gEq0WqB6OkoUZ9j/RtEv3idJ6K7jCfAC8ZLxoUi0SvmPve8Zn7OeM8oMb5Qun6Ci4WUx8BHwCfAFeYR5mnsZ5I9Y55RYjxgWERTivkSVf3YUw3X6YkwopYrhafstoxavueJlhJtHQtiJb1IhMsipMCNO9KzpScVhaIjIyVCOw1SJJStnOgRyciOud7+o5R220EoPUUdrtvKJx+yvbUPUhtevEQ3naDuLAnmbnXLQET127WaPdecna5fS5/vXKk2b83SVdd3FM/ZxfmcYozjLBN+Bg7A98EHNTMeo/ck4xD6CfyhsH3/bmC/jv3bN7WLCR+GXgF6Rxn3GKfh7ThjP3pHUFtEbXLfZxnfkf9Y2F5nGXXDdEaMvGR8tVK9KT1rcW9636C3Br35DL3dzvwZmut79KhnnoTOpJXPo3mnunZ0QLsAr2vQ3sjQHkd9Hr1N6CWFWXrFjDNsQqtmDa8dPKfk/0jXj8HLBKNhpeeS5LrQWt3B17Ecvj5Zw2tNX+dQZ/rZNPyU4GMjw4++0//r79VguAyH0WMIRkjpf9QMIzZiPcQb2PuMBeSTdYbS340+6+uMGuMyYw65EJregI8q9HROZXiLBnofoleit8JoIeYBAjGF53ZG7yL2+l1JTxneIsOH3EFHv3clR7+LeDLrMp4rqHehrX1oTxI5F/E8M5cNj2XM6sPPCt4f5vC12zPK8r2MWAReMN5Lxlzmd6NizCqGzNWB56U96LTgI8YMOt7Jcd5mLf3jHhXO3IcPAb8Bcr2M3glA+4+NnI/7KeMOHMOLPovfB773bw==', 'base64');
+
+test('WASM simulator executes timers, client prints, lifecycle and player identity queries', { timeout: 180_000 }, async (t) => {
   const env = { ...process.env, GOENV: 'off', GOTOOLCHAIN: 'local', GOWORK: 'off' };
   const exec = { env, encoding: 'utf8', stdio: 'pipe', timeout: 2500 };
   let goRoot;
@@ -218,4 +220,32 @@ test('WASM simulator executes timers, client prints and server lifecycle events'
     assert.equal(trace, undefined);
     assert.match(error, detail);
   }
+
+  const query = actions => replay(actions, queryFixture);
+  const started = [{ kind: 'start', map: 'de_first' }];
+  const firstJoin = [...started, { kind: 'join', slot: 1 }];
+  assert.deepEqual(query(firstJoin).players, [{ slot: 1, userId: 1000 }]);
+  const left = [...firstJoin, { kind: 'leave', slot: 1 }];
+  const disconnected = query(left);
+  assert.deepEqual(disconnected.players, []);
+  assert.deepEqual(disconnected.events.filter(e => e.kind === 'console').map(e => e.value), [
+    'join:connected', 'join:first-userid', 'leave:slot-still-connected-in-forward',
+    'leave:first-userid-still-visible',
+  ]);
+  assert.equal(disconnected.events.find(e => e.kind === 'player:leave').userId, 1000);
+
+  const rejoined = [...left, { kind: 'join', slot: 1 }];
+  const waited = query([...rejoined, { kind: 'advance', ms: 200 }]);
+  assert.deepEqual(waited.players, [{ slot: 1, userId: 1001 }]);
+  assert.deepEqual(query([...rejoined, { kind: 'advance', ms: 199 }, { kind: 'advance', ms: 1 }]), waited);
+  assert.deepEqual(waited.events.filter(e => e.kind === 'player:join').map(e => [e.clientId, e.userId]), [
+    [1, 1000], [1, 1001],
+  ]);
+  assert.deepEqual(waited.events.filter(e => e.kind === 'console').map(e => e.value).slice(4), [
+    'join:connected', 'join:new-userid', 'count:one-in-game', 'count:one-including-connecting',
+    'slot-two:empty', 'slot-33:out-of-range',
+  ]);
+  const acrossMap = query([...rejoined, { kind: 'map', map: 'de_next' }, { kind: 'join', slot: 1 }]);
+  assert.deepEqual(acrossMap.players, [{ slot: 1, userId: 1002 }]);
+  assert.equal(run(timers, [1000]).players, undefined);
 });
