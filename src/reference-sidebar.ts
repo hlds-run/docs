@@ -106,6 +106,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-fakemeta-entity-gamedata', 'Entity fields and gamedata'],
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
       ['goldsrc-addtofullpack-per-viewer', 'Per-viewer entity snapshots'],
+      ['amxx-render-effects-and-state', 'Rendering fields and effects'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
       ['amxx-events-and-message-hooks', 'Events vs. message hooks'],

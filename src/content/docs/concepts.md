@@ -18,6 +18,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [How Fakemeta resolves entity fields from gamedata](./amxx-fakemeta-entity-gamedata/)
 - [Follow a GoldSrc server call into Pawn](./goldsrc-call-path-into-pawn/)
 - [How AddToFullPack changes what each player sees](./goldsrc-addtofullpack-per-viewer/), including when to exclude an entity and when to edit its outgoing state.
+- [Effects flags, render fields, and per-viewer state](./amxx-render-effects-and-state/): choose between ReAPI, Fakemeta, Engine, and outgoing snapshot fields.
 - [What AMX Mod X compilation produces](./amxx-compilation-pipeline/)
 - [Client slots, connections, and account identity](./amxx-client-identity/)
 - [AMX Mod X forwards and lifecycle](./amxx-forward-lifecycle/)
