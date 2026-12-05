@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
 printf 'go_welcome.amxx\npawn_control.amxx\n' > "$config/plugins.ini"
-# No test clients or game server outside the loopback interface.
+# Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
 # with the legacy steamclient.so that may be shipped in app 90.
@@ -80,11 +80,16 @@ import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
 const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)\n    computed := snapshot * count - 2\n    ServerPrint("GO-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1)\n    if count < snapshot { ServerPrint("GO-HLDS-BRANCH unexpected") } else if count > snapshot { ServerPrint("GO-HLDS-BRANCH result: greater") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    if (snapshot - count) < 0 { ServerPrint("GO-HLDS-BRANCH result: negative") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }');
 if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
-await writeFile(process.argv[2], (await compileGoToAmxx(go)).file);
+const join = 'func ClientPutInServer(player int) {';
+const goJoin = go.replace(join, join + '\n    ServerPrint("GO-HLDS-JOIN slot: %d", player)');
+if (goJoin === go) throw new Error('Go fixture has no expected join function');
+await writeFile(process.argv[2], (await compileGoToAmxx(goJoin)).file);
 JS
 
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
+#include <fakemeta>
+
 public plugin_init() {
     server_print("PAWN-HLDS-SMOKE init: %s %d%%", "format", -25);
     new count;
@@ -108,8 +113,22 @@ public plugin_init() {
         server_print("PAWN-HLDS-BRANCH unexpected");
     }
     register_plugin("Pawn Control", "1.0", "HLDS.run");
+    set_task(2.0, "spawn_smoke_clients");
+}
+public spawn_smoke_clients() {
+    // Use the documented engine bot API, not an external network client.
+    new first = engfunc(EngFunc_CreateFakeClient, "SmokeFakeA");
+    new second = engfunc(EngFunc_CreateFakeClient, "SmokeFakeB");
+    if (first < 1 || second < 1 || first == second ||
+        !is_user_connected(first) || !is_user_connected(second) ||
+        !is_user_bot(first) || !is_user_bot(second)) {
+        server_print("HLDS-FAKE-SLOTS unavailable");
+        return;
+    }
+    server_print("HLDS-FAKE-SLOTS: %d %d", first, second);
 }
 public client_putinserver(id) {
+    server_print("PAWN-HLDS-JOIN slot: %d", id);
     client_print(id, print_chat, "Welcome to the server!");
 }
 PAWN
@@ -156,8 +175,34 @@ for tag in GO-HLDS-BRANCH PAWN-HLDS-BRANCH; do
   done
   if grep -F "$tag unexpected" "$root/hlds.log"; then exit 1; fi
 done
+# Require both generated and control callbacks for each of the two allocated
+# fake player slots on each map. This does not assert chat delivery.
+node --input-type=module - "$root/hlds.log" <<'JS'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = (await readFile(process.argv[2], 'utf8')).split(/\r?\n/);
+let go = [];
+let pawn = [];
+let maps = 0;
+for (const line of rows) {
+  const match = line.match(/^(GO|PAWN)-HLDS-JOIN slot: (\d+)\s*$/);
+  if (match) (match[1] === 'GO' ? go : pawn).push(Number(match[2]));
+  const slots = line.match(/^HLDS-FAKE-SLOTS: (\d+) (\d+)\s*$/);
+  if (!slots) continue;
+  const expected = slots.slice(1).map(Number);
+  assert.notEqual(expected[0], expected[1]);
+  assert.deepEqual(go, expected, 'Go receives both actual fake client slots in creation order');
+  assert.deepEqual(pawn, expected, 'Pawn control receives the same slots');
+  maps++;
+  go = [];
+  pawn = [];
+}
+assert.equal(maps, 2, 'two fake client joins on each map');
+assert.deepEqual([go, pawn], [[], []], 'no unmatched join callbacks at the end of the run');
+console.log('PASS: AMXX dispatched both callbacks with both real fake-client slot IDs on each map; network chat delivery not tested.');
+JS
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 if grep -Fi 'FATAL ERROR (shutting down)' "$root/hlds.log"; then exit 1; fi
-echo 'PASS: both plugins initialized before and after a map change and printed their exact formatted messages, and were reported running by AMX Mod X. No clients were connected.'
+echo 'PASS: both plugins initialized before and after a map change and printed their exact formatted messages, and were reported running by AMX Mod X. No external game clients were connected.'
