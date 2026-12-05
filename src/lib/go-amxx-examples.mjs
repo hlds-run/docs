@@ -192,6 +192,20 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-range', title: 'Count queue batches with range',
+    description: 'Iterate over a small constant number of batches without blocking on an unbounded loop.',
+    source: `package main
+
+func PluginInit() {
+    total := 0
+    for batch := range 4 {
+        total = total + (batch + 1) * 2
+    }
+    ServerPrint("Total slots across batches: %d", total)
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
