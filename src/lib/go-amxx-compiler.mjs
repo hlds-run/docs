@@ -5,12 +5,17 @@
  */
 const encoder = new TextEncoder();
 const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, rangeIterations: 64, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
-const localMutations = new Set(['+=', '-=', '*=', '++', '--']);
+const localMutations = new Set(['+=', '-=', '*=', '&=', '|=', '^=', '&^=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const binaryInstructions = Object.freeze({
+  '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
+  '&': [op.AND], '|': [op.OR], '^': [op.XOR], '&^': [op.INVERT, op.AND],
+});
+
 const intMin = -(1n << 31n);
 const intMax = (1n << 31n) - 1n;
 const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
@@ -84,6 +89,12 @@ function tokenize(source) {
       emit('integer', start, BigInt(/^0[0-7]+$/.test(digits) ? '0o' + digits.slice(1) : digits));
       continue;
     }
+    if (ch === '&' && source[index] === '^') {
+      index += 1;
+      if (source[index] === '=') { index += 1; emit('&^=', start); }
+      else emit('&^', start);
+      continue;
+    }
     if (localMutations.has(ch + source[index])) {
       emit(ch + source[index++], start);
       continue;
@@ -106,7 +117,7 @@ function tokenize(source) {
       emit(':=', start);
       continue;
     }
-    if ('(){};,+-*/%=<>!'.includes(ch)) { emit(ch, start); continue; }
+    if ('(){};,+-*/%=<>!&|^'.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
     const literal = [];
     let closed = false;
@@ -165,11 +176,11 @@ export function parseGoSubset(source) {
     return token;
   };
   function expression(depth = 0) {
-    return sequence(depth, multiplicative, ['+', '-']);
+    return sequence(depth, multiplicative, ['+', '-', '|', '^']);
   }
 
   function multiplicative(depth) {
-    return sequence(depth, atom, ['*', '/', '%']);
+    return sequence(depth, atom, ['*', '/', '%', '&', '&^']);
   }
 
   function sequence(depth, readOperand, operators) {
@@ -192,7 +203,7 @@ export function parseGoSubset(source) {
       // Preserve grouping for constant diagnostics and a parenthesized player argument.
       return { kind: 'group', value, start: token.start };
     }
-    if (token.kind === '+' || token.kind === '-') {
+    if (token.kind === '+' || token.kind === '-' || token.kind === '^') {
       const operator = consume(token.kind);
       return { kind: 'unary', operator, value: atom(depth + 1), start: token.start };
     }
@@ -603,8 +614,8 @@ export function parseGoSubset(source) {
     }
     if (node.kind === 'unary') {
       const operand = evaluate(node.value, locals, fn);
-      if (operand.kind !== 'int') fail('Unary + and - require an integer.', node.operator);
-      const result = node.operator.kind === '-' ? -operand.value : operand.value;
+      if (operand.kind !== 'int') fail('Unary +, - and ^ require an integer.', node.operator);
+      const result = node.operator.kind === '-' ? -operand.value : node.operator.kind === '^' ? ~operand.value : operand.value;
       if (operand.typed) checkInt(result, node.operator);
       return scalar('int', result, operand.typed);
     }
@@ -629,6 +640,10 @@ export function parseGoSubset(source) {
           case '+': result = left.value + right.value; break;
           case '-': result = left.value - right.value; break;
           case '*': result = left.value * right.value; break;
+          case '&': result = left.value & right.value; break;
+          case '|': result = left.value | right.value; break;
+          case '^': result = left.value ^ right.value; break;
+          case '&^': result = left.value & ~right.value; break;
           case '/':
           case '%':
             if (right.value === 0n) fail('Constant division or remainder by zero.', next);
@@ -702,7 +717,7 @@ export function parseGoSubset(source) {
       if (node.operator.kind === '+') return operand;
       const instructions = [];
       emitInteger(instructions, operand);
-      instructions.push(op.NEG);
+      instructions.push(node.operator.kind === '^' ? op.INVERT : op.NEG);
       return { instructions };
     }
     const startIsRuntime = usesRuntimeValue(node.first, locals, fn);
@@ -713,11 +728,11 @@ export function parseGoSubset(source) {
     const instructions = [];
     emitInteger(instructions, integerOperand(prefix, locals, fn, error));
     for (const { operator, right } of node.rest.slice(firstDynamic)) {
-      const opcode = { '+': op.ADD, '-': op.SUB_ALT, '*': op.SMUL }[operator.kind];
-      if (!opcode) fail('Runtime division and remainder are not supported yet; use constants for / and %.', operator);
+      const sequence = binaryInstructions[operator.kind];
+      if (!sequence) fail('Runtime division and remainder are not supported yet; use constants for / and %.', operator);
       instructions.push(op.PUSH_PRI);
       emitInteger(instructions, integerOperand(right, locals, fn, error));
-      instructions.push(op.POP_ALT, opcode);
+      instructions.push(op.POP_ALT, ...sequence);
     }
     return { instructions };
   }
@@ -888,7 +903,8 @@ export function parseGoSubset(source) {
           // implicit target load is not an explicit use of the variable.
           const instructions = [op.LOAD_S_PRI, local.frame, op.PUSH_PRI];
           emitInteger(instructions, integerOperand(value, locals, fn, 'Mutation requires an integer operand.'));
-          instructions.push(op.POP_ALT, { '+': op.ADD, '-': op.SUB_ALT, '*': op.SMUL }[operator.kind[0]]);
+          const kind = operator.kind === '++' ? '+' : operator.kind === '--' ? '-' : operator.kind.slice(0, -1);
+          instructions.push(op.POP_ALT, ...binaryInstructions[kind]);
           actions.push({ kind: 'store', destination: local.frame, operand: { instructions } });
           continue;
         }
@@ -1211,6 +1227,10 @@ const instruction = new Map([
   [op.JUMP, ['JUMP', 1]],
   [op.JZER, ['JZER', 1]],
   [op.JNZ, ['JNZ', 1]],
+  [op.AND, ['AND', 0]],
+  [op.OR, ['OR', 0]],
+  [op.XOR, ['XOR', 0]],
+  [op.INVERT, ['INVERT', 0]],
   [op.NOT, ['NOT', 0]],
   [compareOpcode['=='], ['EQ', 0]],
   [compareOpcode['!='], ['NEQ', 0]],

@@ -238,6 +238,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-bitmasks', title: 'Update queue flags with bit masks',
+    description: 'Set, clear and toggle option bits in a signed 32-bit Go integer.',
+    source: `package main
+
+const slotOpen = 1
+const notify = 4
+
+func PluginInit() {
+    flags := slotOpen
+    flags |= notify
+    flags &^= slotOpen
+    if flags & notify != 0 {
+        ServerPrint("Notify bit remains: %d", flags)
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
