@@ -11,6 +11,7 @@ sidebar:
     aria-label: "SetEnvironmentVariable (Native)"
     data-symbol-location: "EnvironmentVariables.inc:54"
     data-source-file: "Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc"
+    data-symbol-summary: "Adds the variable 'name' to the environment with the value 'value', if 'name' does not already exist.  If 'name' does exist in the environment, then its value is changed to 'value' if 'overwrite' is nonzero; if 'overwrite' is zero, then the value of 'name' is not changed (and returns a success status)."
 head:
   - tag: meta
     attrs:
@@ -21,7 +22,7 @@ head:
 
 [API Reference](../../../) / [EnvironmentVariables](../../) / [EnvironmentVariables.inc](../) / SetEnvironmentVariable
 
-
+Adds the variable 'name' to the environment with the value 'value', if 'name' does not already exist.  If 'name' does exist in the environment, then its value is changed to 'value' if 'overwrite' is nonzero; if 'overwrite' is zero, then the value of 'name' is not changed (and returns a success status).
 
 ## Declaration
 
@@ -38,12 +39,16 @@ native · [EnvironmentVariables.inc line 54](../../../../source/environmentvaria
 <table class="api-table parameter-table">
 <thead><tr><th scope="col">Parameter</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>name</code></th><td>—</td></tr>
-<tr><th scope="row"><code>value</code></th><td>—</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Environment name</td></tr>
+<tr><th scope="row"><code>value</code></th><td>Value to set</td></tr>
 <tr><th scope="row"><code>overwrite</code></th><td>If false, leave an existing variable unchanged and report success.</td></tr>
 <tr><th scope="row"><code>_error</code></th><td>Receives the OS error code on failure, or 0 on success.</td></tr>
 </tbody>
 </table>
 
+
+## Return value
+
+0 on success, or -1 on error
 
 [API reference overview](../../../)

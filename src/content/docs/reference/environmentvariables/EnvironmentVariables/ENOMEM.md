@@ -11,6 +11,7 @@ sidebar:
     aria-label: "ENOMEM (Macro)"
     data-symbol-location: "EnvironmentVariables.inc:12"
     data-source-file: "Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc"
+    data-symbol-summary: "Not enough space/cannot allocate memory"
 head:
   - tag: meta
     attrs:
@@ -21,7 +22,7 @@ head:
 
 [API Reference](../../../) / [EnvironmentVariables](../../) / [EnvironmentVariables.inc](../) / ENOMEM
 
-
+Not enough space/cannot allocate memory
 
 ## Declaration
 

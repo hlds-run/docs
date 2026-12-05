@@ -16,8 +16,8 @@ sidebar:
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
 <tr><td><a href="./GetEnvironmentVariable/"><code>GetEnvironmentVariable</code></a></td><td>Read a variable from the server process environment. The native writes to the output array even though the original declaration marks it const. An empty or unavailable value cannot be distinguished from an unset variable through this call.</td></tr>
-<tr><td><a href="./SetEnvironmentVariable/"><code>SetEnvironmentVariable</code></a></td><td>—</td></tr>
-<tr><td><a href="./UnSetEnvironmentVariable/"><code>UnSetEnvironmentVariable</code></a></td><td>—</td></tr>
+<tr><td><a href="./SetEnvironmentVariable/"><code>SetEnvironmentVariable</code></a></td><td>Adds the variable 'name' to the environment with the value 'value', if 'name' does not already exist.  If 'name' does exist in the environment, then its value is changed to 'value' if 'overwrite' is nonzero; if 'overwrite' is zero, then the value of 'name' is not changed (and returns a success status).</td></tr>
+<tr><td><a href="./UnSetEnvironmentVariable/"><code>UnSetEnvironmentVariable</code></a></td><td>Deletes the variable 'name' from the environment. If 'name' does not exist in the environment, then the function succeeds, and the environment is unchanged.</td></tr>
 </tbody>
 </table>
 
@@ -26,7 +26,7 @@ sidebar:
 <table class="api-table" data-pagefind-ignore>
 <thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead>
 <tbody>
-<tr><td><a href="./EINVAL/"><code>EINVAL</code></a></td><td>—</td></tr>
-<tr><td><a href="./ENOMEM/"><code>ENOMEM</code></a></td><td>—</td></tr>
+<tr><td><a href="./EINVAL/"><code>EINVAL</code></a></td><td>Invalid argument</td></tr>
+<tr><td><a href="./ENOMEM/"><code>ENOMEM</code></a></td><td>Not enough space/cannot allocate memory</td></tr>
 </tbody>
 </table>
