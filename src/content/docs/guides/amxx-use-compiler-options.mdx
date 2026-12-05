@@ -79,7 +79,7 @@ To verify warning behavior, temporarily add `new unused;` inside `plugin_init()`
 
 Give the source a fallback that only runs when the compiler has not already received the constant:
 
-<Code code={repeatSource} lang="pawn" />
+<OpenInPlayground code={repeatSource} filename="plugin.sma" files={exampleFiles} tabs={['plugin.sma', 'greeting.inc']} compiler="amxx-1.10.0.5490" options={{ defines: 'GREETING_REPEAT=3' }} />
 
 Add this fragment to the previous plugin and replace its call to `print_greeting()` inside `plugin_init()` with `repeat_greeting()`. To build it for three greetings, pass `NAME=value` as an argument **after** the command:
 
@@ -90,9 +90,7 @@ Add this fragment to the previous plugin and replace its call to `print_greeting
 `GREETING_REPEAT=3 ./amxxpc …` sets a shell environment variable instead. An unconditional source `#define` is not a fallback. Use decimal integers for portability; the Playground's **Build-time constants** field accepts one assignment per line.
 
 
-Run the same example in your browser with both files and `GREETING_REPEAT=3` already filled in. Click **Compile** when you’re ready.
-
-<OpenInPlayground files={exampleFiles} tabs={['plugin.sma', 'greeting.inc']} compiler="amxx-1.10.0.5490" options={{ defines: 'GREETING_REPEAT=3' }} />
+Use the Playground icon next to **Copy** on the Pawn block above to open the full project with both files and `GREETING_REPEAT=3` already filled in. Then click **Compile**.
 
 ## Inspect what the compiler sees
 
