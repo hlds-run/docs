@@ -37,26 +37,57 @@ public TimerLater() {
     <p>Run a real AMX Mod X 1.10.0.5490 plugin in a Go WebAssembly worker. Advance the virtual clock and watch its three callbacks fire without waiting for real time.</p>
   </div>
   <section class="sim-demo not-content" aria-labelledby="sim-heading" data-hlds-sim data-worker={`${base}/hlds-simulator-runtime/worker.js`}>
-    <header>
-      <h2 id="sim-heading">Deterministic Task Probe</h2>
-      <output data-clock aria-label="Virtual time">0 ms</output>
+    <header class="sim-run-header">
+      <div>
+        <p class="sim-caption">SCENARIO / 01</p>
+        <h2 id="sim-heading">Deterministic Task Probe</h2>
+      </div>
+      <output data-clock aria-label="Virtual time" aria-live="off">0 ms</output>
     </header>
-    <div class="sim-controls" aria-label="Simulator controls">
+    <div class="sim-controls" role="group" aria-label="Simulator controls">
       <button class="sim-primary" type="button" data-start disabled>Start demo</button>
-      <button type="button" data-advance="499" disabled>+499 ms</button>
-      <button type="button" data-advance="1" disabled>+1 ms</button>
-      <button type="button" data-advance="500" disabled>+500 ms</button>
-      <button type="button" data-scenario disabled>Run scenario</button>
+      <button class="sim-primary" type="button" data-step hidden disabled>Next checkpoint</button>
+      <button type="button" data-scenario disabled>Run to end</button>
       <button type="button" data-reset disabled>Reset</button>
     </div>
-    <p class="sim-status" role="status" data-status>Start to load the simulator in your browser.</p>
-    <figure>
-      <figcaption>Execution trace</figcaption>
-      <pre aria-label="Execution trace" data-trace>No plugin loaded yet.</pre>
-    </figure>
+    <p class="sim-status" role="status" data-status>Start the demo, or run straight to the end.</p>
+
+    <div class="sim-workbench">
+      <section aria-labelledby="sim-timeline">
+        <h3 id="sim-timeline">Timeline <span>Virtual milliseconds</span></h3>
+        <div class="sim-track" aria-hidden="true">
+          <div class="sim-rail"><div class="sim-fill"></div></div>
+          <div class="sim-ticks"><span>0</span><span>500</span><span>1,000 ms</span></div>
+        </div>
+        <p class="sim-hint">Jump to a checkpoint. Going back replays the plugin from a fresh start.</p>
+        <ol class="sim-checkpoints" aria-label="Scenario checkpoints">
+          <li><button type="button" data-goto="0" disabled><time>0 ms</time><span>Plugin starts</span></button></li>
+          <li><button type="button" data-goto="499" disabled><time>499 ms</time><span>Just before the deadline</span></button></li>
+          <li><button type="button" data-goto="500" disabled><time>500 ms</time><span>Two tasks share a deadline</span></button></li>
+          <li><button type="button" data-goto="1000" disabled><time>1,000 ms</time><span>Last task is due</span></button></li>
+        </ol>
+      </section>
+      <section aria-labelledby="sim-queue">
+        <h3 id="sim-queue">Task queue <span data-count>Not started</span></h3>
+        <p class="sim-hint">What is still pending, and in what order?</p>
+        <p data-queue-empty>No plugin loaded yet.</p>
+        <ol class="sim-queue" data-queue hidden></ol>
+        <template data-task-template><li><code></code><time></time><span></span></li></template>
+      </section>
+    </div>
+
+    <section class="sim-log" aria-labelledby="sim-log-title">
+      <div class="sim-log-head">
+        <h3 id="sim-log-title">Execution log</h3>
+        <button type="button" data-export disabled>Download trace</button>
+      </div>
+      <p class="sim-hint">Events are shown in execution order. Use the JSON trace to compare runs.</p>
+      <p data-log-empty>No events yet.</p>
+      <ol class="sim-events" data-events hidden></ol>
+      <template data-event-template><li><time></time><span></span><code></code></li></template>
+    </section>
     <noscript>Enable JavaScript to run the example.</noscript>
   </section>
-  <p class="sim-explanation">Try <strong>+499 ms</strong>, then <strong>+1 ms</strong>: no callback runs before 500 ms, then the two tied callbacks run in the order they were registered. <strong>+500 ms</strong> runs the third. <strong>Run scenario</strong> replays all three steps from a fresh start.</p>
   <details class="sim-source">
     <summary>View the Pawn example</summary>
     <Code code={source} lang="pawn" meta='title="timers.sma"' />
@@ -69,21 +100,53 @@ public TimerLater() {
   type Trace = { timeMs: number; plugin: { name: string }; events: TraceEvent[] };
   type Result = { id: number; error?: string; trace?: Trace };
   type Pending = { resolve: (trace: Trace) => void; reject: (error: Error) => void };
+  type Task = { callback: string; due: number; ran: boolean; order: number };
+  const labels: Record<string, string> = {
+    'plugin:register': 'Plugin',
+    'task:schedule': 'Scheduled',
+    'task:run': 'Callback',
+    'console': 'Console',
+  };
+  const ms = (value: number) => `${value.toLocaleString('en-US')} ms`;
+
+  // Match each execution with the first unconsumed scheduling event at that
+  // deadline. Callback names are not unique, even within a single deadline.
+  function queueFrom(events: TraceEvent[]) {
+    const tasks: Task[] = [];
+    for (const event of events) {
+      if (event.kind === 'task:schedule' && event.dueMs !== undefined) {
+        tasks.push({ callback: event.value, due: event.dueMs, ran: false, order: tasks.length });
+      } else if (event.kind === 'task:run') {
+        const match = tasks.find((task) => !task.ran && task.callback === event.value && task.due === event.timeMs);
+        if (match) match.ran = true;
+      }
+    }
+    return tasks.sort((a, b) => a.due - b.due || a.order - b.order);
+  }
 
   for (const demo of document.querySelectorAll<HTMLElement>('[data-hlds-sim]')) {
     const clock = demo.querySelector<HTMLOutputElement>('[data-clock]')!;
     const status = demo.querySelector('[data-status]')!;
-    const trace = demo.querySelector('[data-trace]')!;
     const start = demo.querySelector<HTMLButtonElement>('[data-start]')!;
+    const step = demo.querySelector<HTMLButtonElement>('[data-step]')!;
     const reset = demo.querySelector<HTMLButtonElement>('[data-reset]')!;
     const scenario = demo.querySelector<HTMLButtonElement>('[data-scenario]')!;
-    const advance = [...demo.querySelectorAll<HTMLButtonElement>('[data-advance]')];
-    const controls = [...advance, reset, scenario, start];
-    let steps: number[] = [];
+    const download = demo.querySelector<HTMLButtonElement>('[data-export]')!;
+    const checkpoints = [...demo.querySelectorAll<HTMLButtonElement>('[data-goto]')];
+    const milestones = checkpoints.map((button) => Number(button.dataset.goto));
+    const end = milestones.at(-1)!;
+    const queue = demo.querySelector<HTMLOListElement>('[data-queue]')!;
+    const queueEmpty = demo.querySelector<HTMLElement>('[data-queue-empty]')!;
+    const queuedCount = demo.querySelector('[data-count]')!;
+    const log = demo.querySelector<HTMLOListElement>('[data-events]')!;
+    const logEmpty = demo.querySelector<HTMLElement>('[data-log-empty]')!;
+    const taskTemplate = demo.querySelector<HTMLTemplateElement>('[data-task-template]')!;
+    const eventTemplate = demo.querySelector<HTMLTemplateElement>('[data-event-template]')!;
     let worker: Worker | undefined;
     let pending: Pending | undefined;
+    let latest: Trace | undefined;
     let id = 0;
-    let loaded = false;
+    let busy = false;
 
     function startWorker() {
       const current = new Worker(demo.dataset.worker!, { name: 'HLDS Simulator' });
@@ -98,23 +161,76 @@ public TimerLater() {
       return current;
     }
 
-    async function run(next: number[]) {
-      controls.forEach((button) => { button.disabled = true; });
-      status.textContent = loaded ? 'Advancing virtual time…' : 'Loading the simulator…';
+    function nextCheckpoint() {
+      return latest ? milestones.find((time) => time > latest!.timeMs) : undefined;
+    }
+
+    function controls() {
+      const next = nextCheckpoint();
+      start.hidden = Boolean(latest);
+      step.hidden = !latest;
+      start.disabled = busy;
+      step.disabled = busy || next === undefined;
+      step.textContent = next === undefined ? 'End reached' : `Step to ${ms(next)}`;
+      reset.disabled = busy || !latest;
+      scenario.disabled = busy;
+      download.disabled = busy || !latest;
+      checkpoints.forEach((button, index) => {
+        button.disabled = busy || !latest;
+        if (latest?.timeMs === milestones[index]) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+    }
+
+    function paint(result: Trace) {
+      clock.value = ms(result.timeMs);
+      demo.style.setProperty('--sim-progress', `${Math.min(100, result.timeMs / end * 100)}%`);
+      const tasks = queueFrom(result.events);
+      const waiting = tasks.filter((task) => !task.ran).length;
+      queuedCount.textContent = `${waiting} pending`;
+      queue.hidden = tasks.length === 0;
+      queueEmpty.hidden = tasks.length !== 0;
+      if (!tasks.length) queueEmpty.textContent = 'No tasks scheduled.';
+      queue.replaceChildren(...tasks.map((task) => {
+        const row = taskTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        row.querySelector('code')!.textContent = task.callback;
+        row.querySelector('time')!.textContent = ms(task.due);
+        row.querySelector('span')!.textContent = task.ran ? 'Ran' : 'Pending';
+        if (task.ran) row.dataset.ran = '';
+        return row;
+      }));
+      log.hidden = result.events.length === 0;
+      logEmpty.hidden = result.events.length !== 0;
+      log.replaceChildren(...result.events.map((event) => {
+        const row = eventTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        row.querySelector('time')!.textContent = ms(event.timeMs);
+        row.querySelector('span')!.textContent = labels[event.kind] ?? event.kind;
+        row.querySelector('code')!.textContent = event.dueMs === undefined ? event.value :
+          `${event.value} (due ${ms(event.dueMs)})`;
+        if (event.kind === 'task:run') row.dataset.callback = '';
+        return row;
+      }));
+      const ran = result.events.filter((event) => event.kind === 'task:run' && event.timeMs === result.timeMs).length;
+      const atTarget = ran === 1 ? '1 callback ran here.' : ran > 1 ? `${ran} callbacks ran here in registration order.` : 'No callbacks at this checkpoint.';
+      status.textContent = `${ms(result.timeMs)} · ${atTarget}`;
+    }
+
+    async function run(target: number, trigger: HTMLButtonElement) {
+      if (busy) return;
+      const restoreFocus = document.activeElement === trigger;
+      busy = true;
+      controls();
+      status.textContent = latest ? 'Replaying to checkpoint…' : 'Loading the simulator…';
       let timeout = 0;
       try {
         worker ??= startWorker();
         const result = await new Promise<Trace>((resolve, reject) => {
           pending = { resolve, reject };
           timeout = window.setTimeout(() => reject(new Error('The simulator timed out.')), 15000);
-          worker!.postMessage({ id: ++id, steps: next });
+          worker!.postMessage({ id: ++id, steps: target ? [target] : [] });
         });
-        loaded = true;
-        steps = next;
-        clock.value = `${result.timeMs} ms`;
-        trace.textContent = result.events.map(({ timeMs, kind, value, dueMs }) =>
-          `[${String(timeMs).padStart(4, ' ')} ms] ${kind}  ${value}${dueMs === undefined ? '' : ` (due ${dueMs} ms)`}`).join('\n');
-        status.textContent = `${result.plugin.name} · ${result.timeMs} ms`;
+        latest = result;
+        paint(result);
       } catch (error) {
         worker?.terminate();
         worker = undefined;
@@ -122,20 +238,36 @@ public TimerLater() {
       } finally {
         window.clearTimeout(timeout);
         pending = undefined;
-        controls.forEach((button) => { button.disabled = !loaded; });
-        start.hidden = loaded;
-        start.disabled = false;
+        busy = false;
+        controls();
+        if (restoreFocus && (document.activeElement === document.body || document.activeElement === trigger)) {
+          const focus = trigger.hidden || trigger.disabled ? (step.disabled ? reset : step) : trigger;
+          if (!focus.hidden && !focus.disabled) focus.focus({ preventScroll: true });
+        }
       }
     }
 
-    start.disabled = false;
-    start.addEventListener('click', () => void run([]));
-    reset.addEventListener('click', () => void run([]));
-    scenario.addEventListener('click', () => void run([499, 1, 500]));
-    advance.forEach((button) => button.addEventListener('click', () => void run([...steps, Number(button.dataset.advance)])));
+    controls();
+    start.addEventListener('click', () => void run(0, start));
+    reset.addEventListener('click', () => void run(0, reset));
+    scenario.addEventListener('click', () => void run(end, scenario));
+    step.addEventListener('click', () => {
+      const next = nextCheckpoint();
+      if (next !== undefined) void run(next, step);
+    });
+    checkpoints.forEach((button, index) => button.addEventListener('click', () => void run(milestones[index], button)));
+    download.addEventListener('click', () => {
+      if (!latest) return;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(latest, null, 2) + '\n'], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `hlds-sim-timers-${latest.timeMs}ms.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
     window.addEventListener('pagehide', (event) => {
       if (!event.persisted) worker?.terminate();
-    }, { once: true });
+    });
   }
 </script>
 
@@ -143,30 +275,54 @@ public TimerLater() {
   .sim-crumb { margin: 0 0 .45rem; color: var(--sl-color-gray-3); font-size: .85rem; }
   .sim-crumb span { padding-inline: .2rem; }
   .sim-intro, .sim-explanation, .sim-source { max-inline-size: 70ch; }
-  .sim-badge { display: inline-flex; align-items: center; padding: .18rem .58rem; border-radius: 999px;
+  .sim-badge { display: inline-flex; padding: .18rem .58rem; border-radius: 999px;
     background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-size: .78rem; }
-  .sim-demo { box-sizing: border-box; max-inline-size: 52rem; padding: 1rem; margin-block: 1.25rem;
-    color: var(--sl-color-text); background: var(--sl-color-bg-nav);
-    border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; }
-  .sim-demo header { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: baseline; justify-content: space-between; }
-  .sim-demo h2 { font-size: 1.15rem; color: var(--sl-color-white); margin: 0; }
-  .sim-demo output { font: 600 1.4rem var(--sl-font-mono); color: var(--sl-color-text-accent); }
-  .sim-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .8rem .35rem; }
-  .sim-controls button { border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; line-height: 1.25;
-    padding: .47rem .68rem; min-block-size: 2.75rem; color: var(--sl-color-white); background: var(--sl-color-gray-6); }
-  .sim-controls .sim-primary { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-color: var(--sl-color-text-accent); }
-  .sim-controls button:enabled { cursor: pointer; }
-  .sim-controls button:enabled:is(:hover, :focus-visible) { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
-  .sim-controls button:disabled { opacity: .58; }
-  .sim-controls button[hidden] { display: none; }
-  .sim-status { margin-block: .55rem .85rem; color: var(--sl-color-gray-2); font-size: .89rem; }
-  .sim-demo figure { margin: 0; }
-  .sim-demo figcaption { margin-block: 0 .32rem; font-weight: 600; }
-  .sim-demo pre { font-size: .82rem; padding: .65rem; margin: 0; min-block-size: 9.4rem;
-    background: var(--sl-color-bg); border: 1px solid var(--sl-color-gray-5); border-radius: .4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sim-demo { box-sizing: border-box; max-inline-size: 65rem; margin-block: 1.3rem; padding: clamp(.85rem, 3vw, 1.5rem);
+    color: var(--sl-color-text); background: var(--sl-color-bg-nav); border: 1px solid var(--sl-color-gray-5); border-radius: .75rem; }
+  .sim-demo [hidden] { display: none; }
+  .sim-run-header, .sim-log-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+  .sim-demo h2, .sim-demo h3 { color: var(--sl-color-white); margin: 0; line-height: 1.25; }
+  .sim-demo h2 { font-size: clamp(1.12rem, 3vw, 1.45rem); }
+  .sim-demo h3 { font-size: 1rem; display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .6rem; }
+  .sim-demo h3 span, .sim-caption, .sim-ticks { color: var(--sl-color-gray-2); font: .74rem var(--sl-font-mono); }
+  .sim-caption { letter-spacing: .06em; margin: 0 0 .2rem; }
+  .sim-demo output { font: 700 clamp(1.2rem, 4vw, 2.15rem) var(--sl-font-mono); color: var(--sl-color-text-accent); }
+  .sim-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .9rem .4rem; }
+  .sim-demo button { border: 1px solid var(--sl-color-gray-4); border-radius: .36rem; line-height: 1.25;
+    padding: .5rem .7rem; min-block-size: 2.75rem; color: var(--sl-color-white); background: var(--sl-color-gray-6); }
+  .sim-controls .sim-primary { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-color: var(--sl-color-text-accent); font-weight: 650; }
+  .sim-demo button:enabled { cursor: pointer; }
+  .sim-demo button:enabled:is(:hover, :focus-visible) { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+  .sim-demo button:disabled { opacity: .63; }
+  .sim-status, .sim-hint { color: var(--sl-color-gray-2); font-size: .85rem; }
+  .sim-status { margin-block: .4rem 1rem; min-block-size: 1.5rem; }
+  .sim-hint { margin-block: .35rem .7rem; }
+  .sim-workbench { display: grid; grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr); gap: .7rem; }
+  .sim-workbench section, .sim-log { min-inline-size: 0; padding: .8rem; background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-5); border-radius: .52rem; }
+  .sim-track { padding-block-start: .7rem; }
+  .sim-rail { block-size: .4rem; background: var(--sl-color-gray-5); border-radius: 999px; overflow: hidden; }
+  .sim-fill { block-size: 100%; inline-size: var(--sim-progress, 0%); background: var(--sl-color-text-accent); }
+  .sim-ticks { display: grid; grid-template-columns: repeat(3, 1fr); margin-block-start: .25rem; }
+  .sim-ticks span:nth-child(2) { text-align: center; }
+  .sim-ticks span:nth-child(3) { text-align: end; }
+  .sim-checkpoints, .sim-queue, .sim-events { list-style: none; padding: 0; margin: 0; }
+  .sim-checkpoints { display: grid; gap: .3rem; }
+  .sim-checkpoints button { display: grid; inline-size: 100%; grid-template-columns: 5.3rem minmax(0, 1fr); gap: .4rem; align-items: center; text-align: start; font-size: .79rem; }
+  .sim-checkpoints button[aria-current] { border-color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+  .sim-demo time { font: .76rem var(--sl-font-mono); }
+  .sim-queue li, .sim-events li { display: grid; gap: .28rem .6rem; align-items: baseline; padding-block: .32rem; border-block-end: 1px solid var(--sl-color-gray-6); }
+  .sim-queue li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .sim-demo :is(code, [data-queue-empty], [data-log-empty]) { overflow-wrap: anywhere; font-size: .82rem; }
+  .sim-queue li span, .sim-events li span { color: var(--sl-color-gray-2); font-size: .75rem; }
+  .sim-queue li[data-ran] span, .sim-events li[data-callback] span { color: var(--sl-color-text-accent); font-weight: 650; }
+  .sim-log { margin-block-start: .7rem; }
+  .sim-events li { grid-template-columns: 4.7rem 5.4rem minmax(0, 1fr); }
   .sim-source summary { cursor: pointer; }
+  @media (max-width: 46rem) { .sim-workbench { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 32rem) {
-    .sim-demo { padding: .8rem; }
-    .sim-controls button { flex: 1 1 28%; }
+    .sim-controls button { flex: 1 1 auto; }
+    .sim-events li { grid-template-columns: auto minmax(0, 1fr); }
+    .sim-events li code { grid-column: 1 / -1; }
   }
 </style>
