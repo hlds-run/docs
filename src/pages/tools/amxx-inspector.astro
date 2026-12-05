@@ -69,7 +69,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <p>Names, type tags and control flow can be missing. Review every result before using it as source.</p>
           <ul data-warnings hidden></ul>
           <button type="button" data-copy>Copy recovered Pawn</button>
-          <pre aria-label="Recovered Pawn listing"><code data-source></code></pre>
+          <div class="ai-pawn-viewer" data-source-viewer hidden></div>
+          <pre data-source-fallback aria-label="Recovered Pawn listing"><code></code></pre>
         </div>
       </section>
     </div>
@@ -95,8 +96,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const maxFileBytes = 8 * 1024 * 1024;
 const pageSize = 48;
 const symbolLimit = 256;
-// Keep the full source and clipboard available even for unusually large listings.
-const pawnHighlightLimit = 256_000;
 const deadline = 12_000;
 const hex = (integer) => `0x${(integer >>> 0).toString(16).toUpperCase().padStart(4, '0')}`;
 
@@ -116,19 +115,6 @@ function formatOperands(operands, limit = operands.length) {
   if (operands.length > limit) result.append(` (+${operands.length - limit})`);
   if (!operands.length) result.append('·');
   return result;
-}
-
-function highlightEmbeddedAssembly(fragment) {
-  // The decompiler emits exact VM rows as Pawn comments when recovery is incomplete.
-  for (const comment of fragment.querySelectorAll('span')) {
-    const raw = comment.textContent;
-    const match = raw.match(/^(\/\/ )(0x[0-9a-f]+)(  )([a-z][a-z0-9_.]*)( ?)([^()]*?)(?: \(([a-z_@][a-z0-9_@]*)\))?$/i);
-    if (!match) continue;
-    const [, prefix, offset, spacer, opcode, gap, operands, native] = match;
-    const rest = operands.split(/(0x[0-9a-f]+)/i).map((text, i) => i % 2 ? syntaxToken('number', text) : text);
-    comment.replaceChildren(prefix, syntaxToken('offset', offset), spacer, syntaxToken('opcode', opcode), gap, ...rest);
-    if (native) comment.append(' (', syntaxToken('symbol', native), ')');
-  }
 }
 
 function mountInspector(root) {
@@ -155,12 +141,16 @@ function mountInspector(root) {
   const next = get('[data-next]');
   const previous = get('[data-prev]');
   const count = get('[data-count]');
-  const source = get('[data-source]');
+  const sourceViewer = root.querySelector<HTMLElement>('[data-source-viewer]')!;
+  const sourceFallback = root.querySelector<HTMLElement>('[data-source-fallback]')!;
+  const rawSource = sourceFallback.querySelector('code')!;
   const warnings = get('[data-warnings]');
   const copy = get('[data-copy]');
   let inspection;
   let recovery;
-  let highlightedRecovery;
+  let loadingViewer;
+  let pawnViewer: ReturnType<typeof import('../../lib/code-viewer').createCodeViewer> | undefined;
+  let disposed = false;
   let active;
   let page = 0;
   let runId = 0;
@@ -173,25 +163,43 @@ function mountInspector(root) {
     input.disabled = example.disabled = value;
   }
 
-  async function highlightRecovery() {
+  function resetPawnViewer() {
+    pawnViewer?.destroy();
+    pawnViewer = undefined;
+    loadingViewer = undefined;
+    sourceViewer.hidden = true;
+    sourceFallback.hidden = false;
+  }
+
+  async function showPawnViewer() {
     const current = recovery;
-    if (!current?.source || current === highlightedRecovery || current.source.length > pawnHighlightLimit) return;
-    highlightedRecovery = current;
+    if (disposed || !current?.source) return;
+    if (pawnViewer) {
+      pawnViewer.requestMeasure();
+      return;
+    }
+    if (loadingViewer === current) return;
+    loadingViewer = current;
     try {
-      const { highlightedSnippet } = await import('../../lib/source-highlighting');
-      if (current !== recovery) return;
-      const fragment = await highlightedSnippet(current.source, 'pawn');
-      highlightEmbeddedAssembly(fragment);
-      if (current === recovery) source.replaceChildren(fragment);
+      const { createCodeViewer, codeHighlighting } = await import('../../lib/code-viewer');
+      const extensions = await codeHighlighting('pawn');
+      if (disposed || current !== recovery || pawn.hidden) return;
+      sourceViewer.hidden = false;
+      pawnViewer = createCodeViewer(sourceViewer, current.source, 'Recovered Pawn listing', extensions);
+      sourceFallback.hidden = true;
     } catch {
-      // The unstyled source remains usable if the optional highlighter cannot load.
+      // Keep plain text available if the optional shared viewer fails to load.
+      if (disposed || current !== recovery) return;
+      resetPawnViewer();
+    } finally {
+      if (loadingViewer === current) loadingViewer = undefined;
     }
   }
 
   function switchView() {
     vm.hidden = !inspection || !vmMode.checked;
     pawn.hidden = !inspection || vmMode.checked;
-    if (!pawn.hidden) void highlightRecovery();
+    if (!pawn.hidden) void showPawnViewer();
   }
 
   function displayDetail(instruction) {
@@ -288,6 +296,7 @@ function mountInspector(root) {
   }
 
   function paint(result, name, size) {
+    resetPawnViewer();
     inspection = result.inspection;
     recovery = result.recovery;
     const metadata = [
@@ -305,7 +314,7 @@ function mountInspector(root) {
     meta.hidden = false;
     renderSymbols(publics, inspection.publics, true);
     renderSymbols(natives, inspection.natives, false);
-    source.textContent = recovery.source || 'No Pawn could be recovered from this file. The VM listing is available above.';
+    rawSource.textContent = recovery.source || 'No Pawn could be recovered from this file. The VM listing is available above.';
     warnings.replaceChildren(...(recovery.warnings ?? []).slice(0, 30).map(warning => {
       const li = document.createElement('li');
       li.textContent = warning;
@@ -398,7 +407,10 @@ function mountInspector(root) {
     }
   });
   window.addEventListener('pagehide', (event) => {
-    if (!event.persisted) cleanup();
+    if (event.persisted) return;
+    disposed = true;
+    resetPawnViewer();
+    cleanup();
   });
   setBusy(false);
 }
@@ -455,6 +467,7 @@ function mountInspector(root) {
   .ai-paging { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; margin-block-start: .6rem; }
   .ai-paging output { font-size: .8rem; }
   .ai-detail pre { max-block-size: 7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ai-pawn-viewer { min-inline-size: 0; margin-block-start: .65rem; background: var(--sl-color-bg); }
   .ai-output pre { padding: .75rem; max-block-size: 36rem; overflow: auto; background: var(--sl-color-bg);
     border: 1px solid var(--sl-color-gray-5); border-radius: .35rem; }
   @media (max-width: 46rem) { .ai-layout { grid-template-columns: minmax(0, 1fr); } }
