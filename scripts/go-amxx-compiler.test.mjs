@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
-const widthByOpcode = { 120: 2, 46: 1, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -262,6 +262,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'public-slots': [true, ['register_plugin', 'server_print', 'client_print'], 3],
     'queue-capacity': [false, ['server_print'], 1],
     'signed-offset': [false, ['server_print'], 1],
+    'local-copies': [true, ['server_print'], 3],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
@@ -287,7 +288,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']);
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, /PUSH\.S +12/, 'pass the actual player slot');
+      if (join) assert.match(result.listing, id === 'local-copies' ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -322,4 +323,53 @@ test('rejects invalid constant operations and bounds repeated bigint expansion',
   const growth = Array.from({ length: 25 }, (_, i) =>
     `const C${i} = ${i ? `C${i-1} * C${i-1}` : '2'}`).join('\n');
   await assert.rejects(compileGoToAmxx(`package main\n${growth}\nfunc PluginInit() {}`), /browser compiler limit/);
+});
+
+test('allocates local integer cells, preserves assignment order and passes frame addresses', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {}',
+    'func ClientPutInServer(player int) {',
+    '  var count int',
+    '  ServerPrint("%d", count)',
+    '  count = player',
+    '  copy := (count)',
+    '  count = 8',
+    '  ClientPrint(player, "%d %d", copy, count)',
+    '}',
+  ].join('\n'));
+  const { code, data } = programParts(built);
+  const stack = 44, constant = 11, store = 17, load = 3, address = 13;
+  assert.deepEqual(code, [
+    120, 0, 46, 89, 48, 46, stack, -8,
+    constant, 0, store, -4,
+    address, -4, 36, 39, 0, 39, 8, 123, 0, stack, 12,
+    load, 12, store, -4,
+    load, -4, store, -8,
+    constant, 8, store, -4,
+    address, -4, 36, address, -8, 36, 39, 12, 39, 3, 41, 12, 39, 20, 123, 1, stack, 24,
+    stack, 8, 89, 48,
+  ]);
+  assert.equal(Buffer.from(data).toString().replaceAll('\0', '|'), '%d|%d %d|');
+  assert.equal(built.callCount, 2);
+  verifyListing(built);
+});
+
+test('rejects invalid local declarations, use before declaration and accidental folding', async () => {
+  const cases = [
+    ['var x string = "value"', /Only int local/],
+    ['var x = "value"', /Only int local/],
+    ['var x int; x = 1', /declared but not read/],
+    ['x = 1; var x int', /previously declared/],
+    ['var x int; x := 1', /Duplicate local/],
+    ['const x = 1; x = 2', /previously declared/],
+    ['var x int; const y = x', /not a constant/],
+    ['var x int; ServerPrint("%d", x + 1)', /not a constant/],
+    ['ServerPrint("%d", x); var x int', /not yet in scope/],
+    ['var x int = 0x80000000', /overflows/],
+  ];
+  for (const [body, error] of cases) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+  await compileGoToAmxx('package main\nconst x = 7\nfunc PluginInit() { var x int = x; ServerPrint("%d", x) }');
 });

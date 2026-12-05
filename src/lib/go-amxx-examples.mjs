@@ -86,6 +86,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'local-copies', title: 'Local integer variables',
+    description: 'Update a local in the startup callback and copy a player slot passed at runtime.',
+    source: `package main
+
+func PluginInit() {
+    var queued int
+    ServerPrint("Queue before setup: %d", queued)
+    queued = 4
+    ServerPrint("Queue after setup: %d", queued)
+}
+
+func ClientPutInServer(player int) {
+    slot := player
+    ServerPrint("Player arrived in slot %d", slot)
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
