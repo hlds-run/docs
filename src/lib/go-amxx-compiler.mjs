@@ -5,12 +5,12 @@
  */
 const encoder = new TextEncoder();
 const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, rangeIterations: 64, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
-const localMutations = new Set(['+=', '-=', '*=', '&=', '|=', '^=', '&^=', '++', '--']);
+const localMutations = new Set(['+=', '-=', '*=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const binaryInstructions = Object.freeze({
   '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
   '&': [op.AND], '|': [op.OR], '^': [op.XOR], '&^': [op.INVERT, op.AND],
@@ -87,6 +87,12 @@ function tokenize(source) {
       const digits = literal.replaceAll('_', '');
       // A leading zero without an explicit base prefix is octal in Go.
       emit('integer', start, BigInt(/^0[0-7]+$/.test(digits) ? '0o' + digits.slice(1) : digits));
+      continue;
+    }
+    if ((ch === '<' || ch === '>') && source[index] === ch) {
+      index += 1;
+      if (source[index] === '=') { index += 1; emit(ch + ch + '=', start); }
+      else emit(ch + ch, start);
       continue;
     }
     if (ch === '&' && source[index] === '^') {
@@ -180,7 +186,7 @@ export function parseGoSubset(source) {
   }
 
   function multiplicative(depth) {
-    return sequence(depth, atom, ['*', '/', '%', '&', '&^']);
+    return sequence(depth, atom, ['*', '/', '%', '<<', '>>', '&', '&^']);
   }
 
   function sequence(depth, readOperand, operators) {
@@ -622,6 +628,26 @@ export function parseGoSubset(source) {
     let left = evaluate(node.first, locals, fn);
     for (const { operator, right: next } of node.rest) {
       const right = evaluate(next, locals, fn);
+      if (operator.kind === '<<' || operator.kind === '>>') {
+        if (left.kind !== 'int' || right.kind !== 'int' || right.value < 0n) {
+          fail('Shift requires an integer and a non-negative integer count.', operator);
+        }
+        let result;
+        if (operator.kind === '<<') {
+          if (left.value === 0n) result = 0n;
+          else {
+            // Reject excessive shifts before constructing a huge bigint.
+            if (right.value >= BigInt(limits.constantBits)) fail('Untyped integer exceeds the browser compiler limit (32768 bits).', operator);
+            result = left.value << right.value;
+            if (result.toString(2).replace('-', '').length > limits.constantBits) fail('Untyped integer exceeds the browser compiler limit (32768 bits).', operator);
+          }
+        } else {
+          result = right.value >= BigInt(limits.constantBits) ? (left.value < 0n ? -1n : 0n) : left.value >> right.value;
+        }
+        if (left.typed) checkInt(result, operator);
+        left = scalar('int', result, left.typed);
+        continue;
+      }
       if (left.kind !== right.kind) fail('Cannot mix string and integer operands.', operator);
       const typed = left.typed || right.typed;
       if (left.kind === 'string') {
@@ -683,6 +709,21 @@ export function parseGoSubset(source) {
     return runtimeReference(node, locals, fn);
   }
 
+  function emitShift(instructions, operator, rhs, locals, fn) {
+    if (usesRuntimeValue(rhs, locals, fn)) fail('Shift counts must be compile-time integer constants.', rhs);
+    const count = evaluate(rhs, locals, fn);
+    if (count.kind !== 'int' || count.value < 0n) fail('Shift count must be a non-negative integer.', rhs);
+    if (count.value === 0n) return;
+    if (operator === '<<') {
+      if (count.value >= 32n) instructions.push(op.ZERO_PRI);
+      else instructions.push(op.SHL_C_PRI, Number(count.value));
+    } else {
+      // Arithmetic right shifts past the cell keep only the sign; never
+      // let x86 mask an out-of-range shift count back into the low 5 bits.
+      instructions.push(op.CONST_ALT, count.value >= 32n ? 31 : Number(count.value), op.SSHR);
+    }
+  }
+
   function integerOperand(node, locals, fn, error) {
     if (!usesRuntimeValue(node, locals, fn)) {
       const value = evaluate(node, locals, fn);
@@ -728,6 +769,10 @@ export function parseGoSubset(source) {
     const instructions = [];
     emitInteger(instructions, integerOperand(prefix, locals, fn, error));
     for (const { operator, right } of node.rest.slice(firstDynamic)) {
+      if (operator.kind === '<<' || operator.kind === '>>') {
+        emitShift(instructions, operator.kind, right, locals, fn);
+        continue;
+      }
       const sequence = binaryInstructions[operator.kind];
       if (!sequence) fail('Runtime division and remainder are not supported yet; use constants for / and %.', operator);
       instructions.push(op.PUSH_PRI);
@@ -901,10 +946,14 @@ export function parseGoSubset(source) {
           }
           // Keep the entire RHS grouped and evaluate it only once. The
           // implicit target load is not an explicit use of the variable.
-          const instructions = [op.LOAD_S_PRI, local.frame, op.PUSH_PRI];
-          emitInteger(instructions, integerOperand(value, locals, fn, 'Mutation requires an integer operand.'));
+          const instructions = [op.LOAD_S_PRI, local.frame];
           const kind = operator.kind === '++' ? '+' : operator.kind === '--' ? '-' : operator.kind.slice(0, -1);
-          instructions.push(op.POP_ALT, ...binaryInstructions[kind]);
+          if (kind === '<<' || kind === '>>') emitShift(instructions, kind, value, locals, fn);
+          else {
+            instructions.push(op.PUSH_PRI);
+            emitInteger(instructions, integerOperand(value, locals, fn, 'Mutation requires an integer operand.'));
+            instructions.push(op.POP_ALT, ...binaryInstructions[kind]);
+          }
           actions.push({ kind: 'store', destination: local.frame, operand: { instructions } });
           continue;
         }
@@ -1231,6 +1280,8 @@ const instruction = new Map([
   [op.OR, ['OR', 0]],
   [op.XOR, ['XOR', 0]],
   [op.INVERT, ['INVERT', 0]],
+  [op.SHL_C_PRI, ['SHL.C.PRI', 1]],
+  [op.SSHR, ['SSHR', 0]],
   [op.NOT, ['NOT', 0]],
   [compareOpcode['=='], ['EQ', 0]],
   [compareOpcode['!='], ['NEQ', 0]],
