@@ -266,6 +266,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-limit': [false, ['server_print'], 3],
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
+    'queue-ready-bool': [false, ['server_print'], 2],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
@@ -360,8 +361,8 @@ test('allocates local integer cells, preserves assignment order and passes frame
 
 test('rejects invalid local declarations, use before declaration and accidental folding', async () => {
   const cases = [
-    ['var x string = "value"', /Only int local/],
-    ['var x = "value"', /Only int local/],
+    ['var x string = "value"', /Only int and bool local/],
+    ['var x = "value"', /Only int and bool local/],
     ['var x int; x = 1', /declared but not read/],
     ['x = 1; var x int', /previously declared/],
     ['var x int; x := 1', /Duplicate local/],
@@ -543,10 +544,43 @@ test('emits short-circuit boolean jumps with Go precedence', async () => {
 test('accepts nested conditions but does not coerce integers or shadowed booleans', async () => {
   await compileGoToAmxx('package main\nfunc PluginInit() { if !false && ((1 + 2) > 2 || false) { ServerPrint("yes") } }');
   for (const [body, diagnostic] of [
-    ['if !1 < 2 {}', /boolean literal or a parenthesized/],
+    ['if !1 < 2 {}', /boolean literal, a bool variable or a parenthesized/],
     ['if true && 3 {}', /boolean literal or an integer comparison/],
     ['const true = 0; if true {}', /shadows the predeclared boolean/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
   }
+});
+
+test('stores zero-valued and computed bool locals in frame cells', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  var paused bool',
+    '  ready := !paused && 5 > 1',
+    '  copy := ready',
+    '  paused = true',
+    '  ready = !paused',
+    '  if copy && !ready { ServerPrint("ready before pause") }',
+    '}',
+  ].join('\n'));
+  const { code } = programParts(built);
+  assert.deepEqual(code.slice(2, 16), [46,44,-12,11,0,17,-4,3,-4,86,53,64,11,1]);
+  assert.deepEqual(code.slice(15, 23), [1,17,-8,3,-8,17,-12,11]);
+  assert.equal(built.callCount, 1);
+  verifyListing(built);
+});
+
+test('enforces bool assignments, leaves int truthiness disabled and respects shadowing', async () => {
+  for (const [body, diagnostic] of [
+    ['var ready bool = 1; if ready {}', /bool variable.*condition/],
+    ['var count int = true; ServerPrint("%d", count)', /Cannot assign a boolean/],
+    ['var ready bool; ready = 7; if ready {}', /bool variable.*condition/],
+    ['var ready bool; ServerPrint("%d", ready)', /not a constant/],
+    ['var count int = 1; if count {}', /bool variable.*condition/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+  await compileGoToAmxx('package main\nfunc PluginInit() { var true int = 3; x := true; ServerPrint("%d", x) }');
+  await compileGoToAmxx('package main\nfunc PluginInit() { var true bool; true = false; if !true { ServerPrint("local") } }');
 });

@@ -157,6 +157,26 @@ func available(total, reserved int) int {
 `,
   },
   {
+    id: 'queue-ready-bool', title: 'Queue ready flag',
+    description: 'Store a comparison in a local bool and update the flag before choosing a branch.',
+    source: `package main
+
+func PluginInit() {
+    var paused bool
+    queued := 3
+    ready := !paused && queued < 8
+    if ready {
+        ServerPrint("Queue is ready")
+    }
+    paused = true
+    ready = !paused && queued < 8
+    if !ready {
+        ServerPrint("Queue is paused")
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
