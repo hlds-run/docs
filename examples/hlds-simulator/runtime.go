@@ -407,6 +407,7 @@ type Snapshot struct {
 	// Keep legacy one-shot snapshots unchanged. An extended run always includes
 	// queue, including [] when no task is left.
 	Queue  *[]PendingTask `json:"queue,omitempty"`
+	Server *ServerState  `json:"server,omitempty"`
 }
 
 type task struct {
@@ -428,6 +429,8 @@ type Session struct {
 	now      int64
 	failed   error
 	extended bool
+	clients  *[maxClientSlots+1]bool // nil preserves the fixed roster of the original print demo
+	disconnecting int32
 }
 
 func New(file []byte) (*Session, error) {
@@ -622,6 +625,16 @@ func (s *Session) changeTask(id int32, interval int64) (int32, error) {
 	return matched, nil
 }
 
+func (s *Session) isClientInGame(slot int32) bool {
+	if slot < 1 || slot > maxClientSlots {
+		return false
+	}
+	if s.clients != nil {
+		return s.clients[slot]
+	}
+	return slot >= firstSyntheticClient && slot <= lastSyntheticClient
+}
+
 // clientPrint models the literal-message path for official Counter-Strike 1.6.
 // The trace records intended deliveries without adding wire-protocol padding.
 func (s *Session) clientPrint(args []int32) (int32, error) {
@@ -643,8 +656,20 @@ func (s *Session) clientPrint(args []int32) (int32, error) {
 	default:
 		return 0, fmt.Errorf("client_print: use print_console, print_chat or print_center")
 	}
-	if index > lastSyntheticClient {
-		return 0, nil // An empty slot in the fixed roster accepts no message.
+	recipients := make([]int32, 0)
+	if index != 0 {
+		if s.isClientInGame(index) && index != s.disconnecting {
+			recipients = append(recipients, index)
+		}
+	} else {
+		for slot := int32(1); slot <= maxClientSlots; slot++ {
+			if s.isClientInGame(slot) && slot != s.disconnecting {
+				recipients = append(recipients, slot)
+			}
+		}
+	}
+	if len(recipients) == 0 {
+		return 0, nil
 	}
 	msg, err := s.program.readString(args[2])
 	if err != nil {
@@ -667,14 +692,10 @@ func (s *Session) clientPrint(args []int32) (int32, error) {
 		// AMX Mod X translates LF to CR for Counter-Strike center text.
 		msg = strings.ReplaceAll(msg, "\n", "\r")
 	}
-	first, last := index, index
-	if index == 0 {
-		first, last = firstSyntheticClient, lastSyntheticClient
-	}
-	if len(s.events)+int(last-first+1) > maxEvents {
+	if len(s.events)+len(recipients) > maxEvents {
 		return 0, fmt.Errorf("simulation trace budget exhausted")
 	}
-	for recipient := first; recipient <= last; recipient++ {
+	for _, recipient := range recipients {
 		if err := s.record("client:print", msg, 0); err != nil {
 			return 0, err
 		}
@@ -798,6 +819,221 @@ func (s *Session) native(name string, args []int32) (int32, error) {
 	}
 }
 
+// ServerState is an explicit in-browser scenario, not an HLDS server instance.
+type ServerState struct {
+	Status    string  `json:"status"`
+	Map       string  `json:"map"`
+	MapTimeMS int64   `json:"mapTimeMs"`
+	Clients   []int32 `json:"clients"`
+}
+
+type LifecycleAction struct {
+	Kind string `json:"kind"`
+	Map  string `json:"map,omitempty"`
+	Slot int32  `json:"slot,omitempty"`
+	MS   int64  `json:"ms,omitempty"`
+}
+
+type lifecycleSession struct {
+	core       *Session
+	program    *program // The VM only reads CODE and DATA in this subset.
+	status     string
+	mapName    string
+	mapStarted int64
+	emptyReason int32
+}
+
+func RunLifecycle(file []byte, actions []LifecycleAction) (Snapshot, error) {
+	if len(actions) > maxSteps {
+		return Snapshot{}, fmt.Errorf("too many lifecycle actions (maximum %d)", maxSteps)
+	}
+	p, err := loadAMXX(file)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	// A voluntary leave uses the pinned AMXX empty reason and maxlen=0.
+	// Add a real read-only NUL cell instead of pointing at arbitrary Pawn DATA.
+	emptyReason := int32(len(p.data))
+	p.data = append(p.data, 0, 0, 0, 0)
+	l := lifecycleSession{
+		core: &Session{program: p, extended: true, clients: new([maxClientSlots+1]bool), events: make([]Event, 0)},
+		program: p,
+		status:  "stopped",
+		emptyReason: emptyReason,
+	}
+	for i, action := range actions {
+		if err := l.apply(action); err != nil {
+			return Snapshot{}, fmt.Errorf("lifecycle action %d (%s): %w", i+1, action.Kind, err)
+		}
+	}
+	result := l.core.Snapshot()
+	result.Server = &ServerState{Status: l.status, Map: l.mapName, Clients: make([]int32, 0)}
+	if l.status != "stopped" {
+		result.Server.MapTimeMS = l.core.now - l.mapStarted
+	}
+	for slot := int32(1); slot <= maxClientSlots; slot++ {
+		if l.core.isClientInGame(slot) {
+			result.Server.Clients = append(result.Server.Clients, slot)
+		}
+	}
+	return result, nil
+}
+
+func validMapName(name string) bool {
+	if len(name) < 1 || len(name) > 31 {
+		return false
+	}
+	for _, c := range name {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func (l *lifecycleSession) record(kind, value string, slot int32) error {
+	if err := l.core.record(kind, value, 0); err != nil {
+		return err
+	}
+	l.core.events[len(l.core.events)-1].ClientID = slot
+	return nil
+}
+
+func (l *lifecycleSession) runForward(name string, slot int32, args ...int32) error {
+	_, exists := l.program.publics[name]
+	if !exists {
+		if name == "plugin_init" {
+			return fmt.Errorf("plugin_init public is required")
+		}
+		return nil
+	}
+	if err := l.record("plugin:forward", name, slot); err != nil {
+		return err
+	}
+	_, err := l.core.call(name, args...)
+	return err
+}
+
+func (l *lifecycleSession) openMap(name, event string) error {
+	old := l.core
+	l.core = &Session{
+		program: l.program, now: old.now, events: old.events, extended: true,
+		clients: new([maxClientSlots+1]bool),
+	}
+	l.mapName, l.mapStarted, l.status = name, old.now, "running"
+	if err := l.record(event, name, 0); err != nil {
+		return err
+	}
+	return l.runForward("plugin_init", 0)
+}
+
+func (l *lifecycleSession) leave(slot int32) error {
+	if err := l.record("player:leave", "synthetic player", slot); err != nil {
+		return err
+	}
+	// In the pinned engine both forwards run before the entity is released,
+	// but messages no longer reach the departing player.
+	l.core.disconnecting = slot
+	if err := l.runForward("client_disconnect", slot, slot); err != nil {
+		return err
+	}
+	if err := l.runForward("client_disconnected", slot, slot, 0, l.emptyReason, 0); err != nil {
+		return err
+	}
+	l.core.disconnecting = 0
+	l.core.clients[slot] = false
+	return nil
+}
+
+func (l *lifecycleSession) closeMap() error {
+	for slot := int32(1); slot <= maxClientSlots; slot++ {
+		if l.core.isClientInGame(slot) {
+			if err := l.leave(slot); err != nil {
+				return err
+			}
+		}
+	}
+	if err := l.runForward("plugin_end", 0); err != nil {
+		return err
+	}
+	l.core.tasks = nil
+	return nil
+}
+
+func (l *lifecycleSession) apply(action LifecycleAction) error {
+	if action.Kind != "advance" && action.MS != 0 ||
+		action.Kind != "join" && action.Kind != "leave" && action.Slot != 0 ||
+		action.Kind != "start" && action.Kind != "map" && action.Map != "" {
+		return fmt.Errorf("unexpected fields for action")
+	}
+	switch action.Kind {
+	case "start":
+		if l.status != "stopped" || !validMapName(action.Map) {
+			return fmt.Errorf("start requires a stopped server and a simple map name")
+		}
+		return l.openMap(action.Map, "server:start")
+	case "pause":
+		if l.status != "running" {
+			return fmt.Errorf("pause requires a running server")
+		}
+		l.status = "paused"
+		return l.record("server:pause", l.mapName, 0)
+	case "resume":
+		if l.status != "paused" {
+			return fmt.Errorf("resume requires a paused server")
+		}
+		l.status = "running"
+		return l.record("server:resume", l.mapName, 0)
+	case "advance":
+		if l.status == "stopped" || action.MS < 0 || action.MS > maxTimeMS-l.core.now {
+			return fmt.Errorf("invalid virtual clock advance")
+		}
+		if l.status == "paused" {
+			return nil // No timer callbacks or time movement during a pause.
+		}
+		return l.core.Advance(action.MS)
+	case "join", "leave":
+		if l.status != "running" || action.Slot < 1 || action.Slot > maxClientSlots {
+			return fmt.Errorf("player action requires a running server and a slot from 1 to 32")
+		}
+		occupied := l.core.isClientInGame(action.Slot)
+		if action.Kind == "leave" {
+			if !occupied {
+				return fmt.Errorf("player slot %d is already empty", action.Slot)
+			}
+			return l.leave(action.Slot)
+		}
+		if occupied {
+			return fmt.Errorf("player slot %d is already occupied", action.Slot)
+		}
+		l.core.clients[action.Slot] = true
+		if err := l.record("player:join", "synthetic player", action.Slot); err != nil {
+			return err
+		}
+		return l.runForward("client_putinserver", action.Slot, action.Slot)
+	case "map":
+		if l.status != "running" || !validMapName(action.Map) {
+			return fmt.Errorf("map change requires a running server and a simple map name")
+		}
+		if err := l.closeMap(); err != nil {
+			return err
+		}
+		return l.openMap(action.Map, "server:map")
+	case "stop":
+		if l.status == "stopped" {
+			return fmt.Errorf("server is already stopped")
+		}
+		if err := l.closeMap(); err != nil {
+			return err
+		}
+		oldMap := l.mapName
+		l.status, l.mapName = "stopped", ""
+		return l.record("server:stop", oldMap, 0)
+	default:
+		return fmt.Errorf("unknown lifecycle action")
+	}
+}
+
 // Snapshot of cmd/wasm/main.go.
 
 type result struct {
@@ -837,8 +1073,44 @@ func invoke(_ js.Value, args []js.Value) any {
 	return string(encoded)
 }
 
+func invokeLifecycle(_ js.Value, args []js.Value) any {
+	r := func() result {
+		if len(args) != 2 || !args[0].InstanceOf(js.Global().Get("Uint8Array")) || args[1].Type() != js.TypeString {
+			return result{Error: "expected a Uint8Array and JSON lifecycle actions"}
+		}
+		size := args[0].Get("byteLength").Float()
+		if size > MaxInputBytes {
+			return result{Error: fmt.Sprintf("AMXX input exceeds %d bytes", MaxInputBytes)}
+		}
+		commands := strings.TrimSpace(args[1].String())
+		if len(commands) > 8192 || !strings.HasPrefix(commands, "[") {
+			return result{Error: "expected a lifecycle action array no larger than 8192 bytes"}
+		}
+		var actions []LifecycleAction
+		decoder := json.NewDecoder(strings.NewReader(commands))
+		decoder.DisallowUnknownFields()
+		if decoder.Decode(&actions) != nil || decoder.Decode(new(any)) != io.EOF {
+			return result{Error: "invalid lifecycle action array"}
+		}
+		file := make([]byte, int(size))
+		js.CopyBytesToGo(file, args[0])
+		snapshot, err := RunLifecycle(file, actions)
+		if err != nil {
+			return result{Error: err.Error()}
+		}
+		return result{Trace: &snapshot}
+	}()
+	encoded, err := json.Marshal(r)
+	if err != nil {
+		return `{"error":"serializing lifecycle result failed"}`
+	}
+	return string(encoded)
+}
+
 func main() {
 	handler := js.FuncOf(invoke)
+	lifecycle := js.FuncOf(invokeLifecycle)
 	js.Global().Set("hldsSimRun", handler)
+	js.Global().Set("hldsSimRunLifecycle", lifecycle)
 	select {}
 }
