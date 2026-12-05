@@ -9,13 +9,13 @@ const snapshots = [
   ['environmentvariables', '6acc8a82782acdb901ee1a09fa6b39de0688dafa', 'Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc', 3],
 ];
 
-test('new AMXX modules use pinned public includes with no local source mirror', () => {
+test('new AMXX module viewers use their pinned public includes', () => {
   for (const [sdk, revision, path, count] of snapshots) {
     const release = sdkReleases().find(entry => entry.sdk === sdk);
     assert.equal(release.revision, revision);
     assert.equal(release.category, 'third-party');
     assert.deepEqual(release.sources, [path]);
-    assert.ok(!publishedSourceReleases().includes(release));
+    assert.ok(publishedSourceReleases().includes(release));
     const native = extractRelease(release).filter(record => record.kind === 'native');
     assert.equal(native.length, count);
     for (const item of native) {
