@@ -3,7 +3,7 @@ title: How newer AMX Mod X block editors differ from Blockmaker
 description: Compare classic Blockmaker with FLWL’s HNS editor and the 2026 Bollnas changes by layout files, snapping, collision, and behavior.
 ---
 
-Two AMX Mod X block editors can look familiar in game and still differ where it matters: what they save, how they fit blocks together, and what happens when a player lands on one. [Necro's Blockmaker v4.01](../amxx-blockmaker-necro/) is the historical baseline. The comparisons below are from pinned Counter-Strike 1.6 Pawn source, not SourceMod plugins and not installation recommendations.
+Two AMX Mod X block editors can look familiar in game and still differ where it matters: what they save, how they fit blocks together, and what happens when a player lands on one. [Necro's Blockmaker v4.01](../amxx-blockmaker-necro/) is the historical baseline. The comparisons below are based on pinned Counter-Strike 1.6 Pawn source. They describe the implementations, not what to install.
 
 ## Compare the editing model, not the version number
 
