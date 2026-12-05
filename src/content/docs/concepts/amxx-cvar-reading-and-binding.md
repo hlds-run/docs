@@ -7,6 +7,8 @@ Both approaches give your plugin the current value of a [ConVar](../amxx-glossar
 
 ## Older pattern: read through a stored pointer
 
+The pointer is an [opaque handle in Pawn](../amxx-cvar-pointer-handles/), not the value of the ConVar.
+
 Older plugins commonly use [`register_cvar`](../../reference/amxx/cvars/register_cvar/) in [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) and save the pointer it returns. When the plugin needs the integer value, it calls [`get_pcvar_num`](../../reference/amxx/cvars/get_pcvar_num/) with that pointer. This is a live read, not a cached value.
 
 ~~~pawn
