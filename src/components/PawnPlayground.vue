@@ -9,6 +9,7 @@ import { highlightSelectionMatches } from '@codemirror/search';
 import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, moveLineDown, moveLineUp, toggleLineComment } from '@codemirror/commands';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
+import preprocessorStrings from '../../examples/preprocessor_strings.sma?raw';
 import PlaygroundIcon from './PlaygroundIcon.vue';
 import PlaygroundIncludeLibrary from './PlaygroundIncludeLibrary.vue';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
@@ -35,6 +36,7 @@ public plugin_init()
 }
 `;
 const examples: Example[] = [
+  { title: 'Build strings at compile time', description: 'Build a namespaced server command and dictionary-style keys from one macro.', docs: 'concepts/amxx-pawn-preprocessor-strings/', source: preprocessorStrings, compiler: 'amxx-1.10.0.5490' },
   { title: 'Hello AMX Mod X', description: 'Register a first plugin and print to the server console.', source: starter, docs: 'tutorials/amxx-first-plugin/' },
   { title: 'Show a HUD message', description: 'Register a player command that shows a HUD message.', source: `#include <amxmodx>
 
