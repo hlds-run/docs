@@ -66,7 +66,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           </div>
         </div>
         <div data-pawn hidden>
-          <p>Names, type tags and control flow can be missing. Review every result before using it as source.</p>
+          <p>Recognized AMX Mod X calls use the stock SDK include. If any procedure is shown as assembly, the listing contains a <code>#error</code> guard: recover those bodies before trying to compile.</p>
           <ul data-warnings hidden></ul>
           <button type="button" data-copy>Copy recovered Pawn</button>
           <div class="ai-pawn-viewer" data-source-viewer hidden></div>
@@ -85,7 +85,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <ol>
       <li>Click <strong>Try the timer example</strong>. It opens the same plugin as the <a href={`${base}/tools/hlds-simulator/`}>HLDS Simulator</a>.</li>
       <li>Under <strong>Public functions</strong>, select <code>plugin_init</code> to jump to its first instruction. Select an opcode to see what it does. Offsets in the table are byte offsets from the start of the code, not line numbers.</li>
-      <li>Switch to <strong>Recovered Pawn</strong> to compare the approximate result with the original example. Use the VM listing when you need the exact instructions.</li>
+      <li>Switch to <strong>Recovered Pawn</strong>, copy the timer example and compile it in <a href={`${base}/tools/pawn-playground/`}>Pawn Playground</a> with AMX Mod X 1.10. Use the VM listing when you need the exact instructions from the uploaded file.</li>
     </ol>
     <p>No plugin is uploaded or executed. The inspector currently targets stock AMX Mod X 32-bit files. It does not interpret SourcePawn / SourceMod binaries. For more background, see <a href={`${base}/guides/amxx-read-pawn-vm-opcodes/`}>How to read Pawn VM opcodes</a> and <a href={`${base}/guides/amxx-decompile-with-lysis/`}>Decompile with Lysis</a>.</p>
   </section>
