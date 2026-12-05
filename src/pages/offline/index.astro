@@ -1,0 +1,35 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<StarlightPage frontmatter={{ title: 'Install and use offline', description: 'Download HLDS.run Docs and its browser tools before you lose your connection.' }}>
+  <p>Install HLDS.run Docs as a Chromium app, then download the content you need before going offline. Installing by itself does not download the documentation.</p>
+  <p>Use <strong>Install HLDS.run Docs</strong> in your browser’s address bar or menu. In Chrome on Android, look under <strong>Add to Home screen</strong>.</p>
+  <div data-hlds-offline class="offline-panel">
+    <button id="hlds-install" hidden>Install HLDS.run Docs</button>
+    <h2>Offline downloads</h2>
+    <p>Essentials includes articles, tutorials, guides, search, HUD Generator and Pawn Playground with its compiler builds and downloadable headers. For full API pages and include sources, save the SDKs you need separately.</p>
+    <button data-essentials disabled>Download essentials</button>
+    <label for="hlds-sdk">Add an API reference</label>
+    <div class="offline-options">
+      <select id="hlds-sdk"><option value="">Choose an SDK</option></select>
+      <button data-additional disabled>Download SDK</button>
+    </div>
+    <progress hidden value="0" max="1" aria-label="Download progress"></progress>
+    <p role="status" aria-live="polite"></p>
+    <p><strong>Saved:</strong> <span data-saved>None</span></p>
+    <button data-clear disabled>Clear offline downloads</button>
+    <noscript><p>JavaScript is required to download documents.</p></noscript>
+  </div>
+  <p>Search results can point to API pages you haven’t saved. Comments, the forum, GitHub links and other external services still require the internet. Private browsing and storage cleanup may remove downloads. Use this same browser profile to read them.</p>
+  <p><a href={base + '/tools/'}>Open tools</a> · <a href={base + '/reference/'}>Browse API reference</a> · <a href={base + '/search/'}>Search the docs</a></p>
+</StarlightPage>
+<style>
+  .offline-panel { max-width: 46rem; border: 1px solid var(--sl-color-gray-5); padding: 1rem; border-radius: .65rem; }
+  .offline-panel label { display: block; font-weight: 600; margin-block: 1rem .25rem; }
+  .offline-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .offline-panel button, .offline-panel select { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; padding: .45rem .7rem; }
+  .offline-panel button:enabled { cursor: pointer; border-color: var(--sl-color-text-accent); }
+  .offline-panel button:disabled { opacity: .6; }
+  .offline-panel progress { max-width: 100%; }
+</style>

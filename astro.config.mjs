@@ -8,6 +8,7 @@ import { gameMessagesIntegration } from './scripts/game-messages.mjs';
 import pageContributors from './scripts/page-contributors.mjs';
 import vue from '@astrojs/vue';
 import docsMermaid from './scripts/docs-mermaid.mjs';
+import offlineDocs from './scripts/offline-docs.mjs';
 import remarkPlayground from './scripts/remark-playground.mjs';
 import starlight from '@astrojs/starlight';
 import UnoCSS from '@unocss/astro';
@@ -62,6 +63,8 @@ export default defineConfig({
 			editLink: { baseUrl: 'https://github.com/hlds-run/docs/edit/main/' },
 			customCss: ['./src/styles/brand.css'],
 			head: [
+				{ tag: 'link', attrs: { rel: 'manifest', href: `${base}/hlds.webmanifest` } },
+				{ tag: 'script', attrs: { defer: true, src: `${base}/hlds-offline.js` } },
 				{ tag: 'link', attrs: { rel: 'stylesheet', href: `${base}/docs-analytics.css` } },
 				{ tag: 'script', attrs: { type: 'module', src: `${base}/docs-analytics.mjs` } },
 			],
@@ -131,5 +134,6 @@ export default defineConfig({
 				] : [{ autogenerate: { directory: slug } }])],
 			}))),
 		}),
+		offlineDocs(),
 	],
 });
