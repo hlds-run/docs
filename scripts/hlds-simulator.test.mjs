@@ -15,7 +15,9 @@ const changed = Buffer.from('WFhNQQADAQRPAgAA3AcAANxHAAAYAAAAeJztUzFrU1EY/V5S8A1
 
 const clientMessages = Buffer.from('WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EUfPZF5BRRuKCgoEhHEyMoQCgFRDogQTIGxQFBZc5mFZ+47Fm358QoTQoKCgqEKCjMD+AfgERBRUVHS0GRgg5RU8AsN4vWxtgUlKw0mn375n2e7NGiyKevYViTUGoVkduByAhvo3WR7zjnRWQD6BGPgCfAR2ifgkPghZTnJfk1+R35A7BgY2gfWhvxX2w8+BsYZdcWcb8orV62FyldqFz66WA70e1EJ4XkajsxeGyXj2JUvmutPNGFdNMEETSMKtpFbO7LtbjfjHcUeBj9FBhp3mw02q2tzavN9fJ+63K0dX1TrqRZXNjehuzxFHASeF4p+Rm5T75LPuYY2GfsCnCc8SP6F+iv0B/S/57+gLaQj1Jfpb4GJMAR4KyNo+5wTv5GteQq7cqc/EvMv+Lmrc7OXwvG+w9m5D8HPGTejWB2XreHN8G4/WrCfvzLPrhg+QTzBcy3DNwBTnvf9K1X29/NvJ2scRefZ/Tuav0/v58ISKXcqQI0YH90y8ANIKdv2nsGdBhnzxkpv6fbtf2PagCXgBZ9Nm7AfP4xzGP9u959lXU0+3xAfY+alMj43vF6i4F7QJd3wxlWqVG0B7RtjTrnNbx3WLOg3nj9urpuL65Pt4/uH3Zbp8/pDe8pdX/Tn/byDzin66/u9bHn9aBlfAY90b/L4fT+d1D0T5u9Tu55WjeH5R2gT437fi3qM/YYTezI1fVPk+9DapamzOb2Pi3Xv/juPwACcKc9', 'base64');
 
-test('WASM simulator executes timer and client print scenarios', { timeout: 180_000 }, async (t) => {
+const lifecycleFixture = Buffer.from('WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFeksLBYKxEkKP4hBNFAYjSwnkdyilbrejseQzZzy+5cjNik8GOkSJEiiIUfwsJCwc5WrCxE9Auoz9w+K+uqV1g78OPZ9++872xwTOT9V9/viC99T+RuWySAL1gT+Y6zKCL3wR45AEfgFXKfQQX6AvKS7MN+B/XBBynPZ+o36qxX6jx0BnqS9mlngwvAB8sA4yyH0KvSG6eFkkGqlbFRoovByBg1sCqpfNnYalOofEflkqXjoTaRMkn1qY22kquhLqzKo9IpZXaU5dpYGDaycbH1s9/EezPOuvG2gu6uTPyFdG+HYbTZ31jvXi+/71xb6d/akLV0FFvsscs9F8Ap915eqYfUPWpGna8UPGHtGXCc9c8Zn2HcY9xnXKifvF/tjw37Le03r8MrTk+wX4v9AnAPnK3N/oU1bfd/wBz9c6xts7bTqG3T1wcXwWL5Lyc7XaI9y13Og8teWe9yE97ZaU3fO2z922wu5+mU3s3cw1pu/T2n3fP//H42gQI52Kl9ByAEGjykfwAeU1P6XF6PNSPwgH53zkn5v6q3v8Geq7x3gXVjYBpzbYMYZGCJcxiqZU6PtW6WonZvdR7Rl3LmEftWeRljMfeqdl+q7RfzXar7h6w17Gf5BkntLt14S8X4n/ZS7PW3uGU/N/8Wc34ApSSSEQ==', 'base64');
+
+test('WASM simulator executes timers, client prints and server lifecycle events', { timeout: 180_000 }, async (t) => {
   const env = { ...process.env, GOENV: 'off', GOTOOLCHAIN: 'local', GOWORK: 'off' };
   const exec = { env, encoding: 'utf8', stdio: 'pipe', timeout: 2500 };
   let goRoot;
@@ -140,5 +142,80 @@ test('WASM simulator executes timer and client print scenarios', { timeout: 180_
     const { trace, error } = JSON.parse(globalThis.hldsSimRun(modifyBroadcast(change), '[]'));
     assert.equal(trace, undefined);
     assert.match(error, expected);
+  }
+
+  const replay = (actions, binary = lifecycleFixture) => {
+    const { trace, error } = JSON.parse(globalThis.hldsSimRunLifecycle(binary, JSON.stringify(actions)));
+    assert.ok(trace, error);
+    return trace;
+  };
+  const display = t => t.events.filter(e => ['console', 'client:print'].includes(e.kind))
+    .map(e => [e.timeMs, e.clientId, e.destination, e.value]);
+  assert.deepEqual(replay([]).server, { status: 'stopped', map: '', mapTimeMs: 0, clients: [] });
+  const commands = [
+    { kind: 'start', map: 'de_first' },
+    { kind: 'join', slot: 2 },
+    { kind: 'join', slot: 1 },
+    { kind: 'advance', ms: 199 },
+    { kind: 'pause' },
+    { kind: 'advance', ms: 500 },
+  ];
+  const paused = replay(commands);
+  assert.equal(paused.timeMs, 199);
+  assert.deepEqual(paused.server, { status: 'paused', map: 'de_first', mapTimeMs: 199, clients: [1, 2] });
+  assert.deepEqual(paused.queue.map(q => q.dueMs), [200]);
+  assert.deepEqual(display(paused), [
+    [0, undefined, undefined, 'map:init'], [0, 2, 'chat', 'welcome'], [0, 1, 'chat', 'welcome'],
+  ]);
+
+  const resumedCommands = [
+    ...commands,
+    { kind: 'resume' }, { kind: 'advance', ms: 1 }, { kind: 'leave', slot: 2 }, { kind: 'map', map: 'de_next' },
+  ];
+  const newMap = replay(resumedCommands);
+  assert.equal(newMap.timeMs, 200);
+  assert.deepEqual(newMap.server, { status: 'running', map: 'de_next', mapTimeMs: 0, clients: [] });
+  assert.deepEqual(newMap.queue.map(q => q.dueMs), [400]);
+  assert.deepEqual(display(newMap).slice(3), [
+    [200, 1, 'center', 'map:tick'], [200, 2, 'center', 'map:tick'],
+    [200, undefined, undefined, 'player:leaving'], [200, undefined, undefined, 'player:leaving'],
+    [200, undefined, undefined, 'map:end'], [200, undefined, undefined, 'map:init'],
+  ]);
+  assert.deepEqual(newMap.events.filter(e => e.kind === 'plugin:forward').map(e => [e.value, e.clientId]),
+    [['plugin_init', undefined], ['client_putinserver', 2], ['client_putinserver', 1],
+      ['client_disconnected', 2], ['client_disconnected', 1], ['plugin_end', undefined], ['plugin_init', undefined]]);
+
+  const stopped = replay([...resumedCommands, { kind: 'join', slot: 3 }, { kind: 'stop' }]);
+  assert.deepEqual(stopped.server, { status: 'stopped', map: '', mapTimeMs: 0, clients: [] });
+  assert.deepEqual(stopped.queue, []);
+  assert.equal(stopped.events.at(-1).kind, 'server:stop');
+  assert.equal(stopped.events.at(-2).value, 'map:end');
+  assert.deepEqual(display(stopped).slice(-3), [
+    [200, 3, 'chat', 'welcome'], [200, undefined, undefined, 'player:leaving'], [200, undefined, undefined, 'map:end'],
+  ]);
+
+  // A map change before the old timer is due must discard it, not just
+  // shift its eventual output. A new task has a new absolute deadline.
+  const earlyMap = replay([...commands.slice(0, 1), { kind: 'advance', ms: 100 }, { kind: 'map', map: 'de_next' },
+    { kind: 'join', slot: 32 }, { kind: 'advance', ms: 100 }]);
+  assert.equal(earlyMap.timeMs, 200);
+  assert.equal(earlyMap.server.mapTimeMs, 100);
+  assert.deepEqual(earlyMap.queue.map(q => q.dueMs), [300]);
+  assert.equal(earlyMap.events.filter(e => e.kind === 'task:run').length, 0);
+  assert.deepEqual(replay([{ kind: 'start', map: 'no_forwards' }], timers).queue.map(q => q.dueMs), [500, 500, 1000]);
+  assert.equal(replay([{ kind: 'start', map: 'no_forwards' }, { kind: 'join', slot: 1 }, { kind: 'stop' }], timers)
+    .events.filter(e => e.kind === 'plugin:forward').length, 1);
+  for (const [invalid, detail] of [
+    [[{ kind: 'map', map: 'de_next' }], /map change requires a running server/],
+    [[{ kind: 'start', map: '../invalid' }], /simple map name/],
+    [[...commands.slice(0, 2), { kind: 'join', slot: 2 }], /already occupied/],
+    [[...commands.slice(0, 1), { kind: 'leave', slot: 2 }], /already empty/],
+    [[...commands.slice(0, 1), { kind: 'join', slot: 33 }], /slot from 1 to 32/],
+    [[...commands.slice(0, 1), { kind: 'advance', ms: -1 }], /invalid virtual clock advance/],
+    [[{ kind: 'resume', unknown: true }], /invalid lifecycle action array/],
+  ]) {
+    const { trace, error } = JSON.parse(globalThis.hldsSimRunLifecycle(lifecycleFixture, JSON.stringify(invalid)));
+    assert.equal(trace, undefined);
+    assert.match(error, detail);
   }
 });
