@@ -268,6 +268,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
+    'queue-compare-flags': [false, ['server_print'], 1],
     'queue-counter-updates': [false, ['server_print'], 1],
     'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
@@ -689,4 +690,33 @@ test('rejects invalid mutation targets or use of increment as a value', async ()
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
   }
   await compileGoToAmxx('package main\nfunc increment(x int) int { x++; return x }\nfunc PluginInit() { ServerPrint("%d", increment(1)) }');
+});
+
+test('compares booleans, nested predicates and parenthesized integer expressions', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  x := 2',
+    '  ready := (1 + x) > (2)',
+    '  var paused bool',
+    '  needsAttention := ready != paused',
+    '  if !paused == (ready && needsAttention) && true == false == false { ServerPrint("yes") }',
+    '}',
+  ].join('\n'));
+  assert.match(built.listing, /\bEQ\b/);
+  assert.match(built.listing, /\bNEQ\b/);
+  verifyListing(built);
+  await compileGoToAmxx('package main\nfunc PluginInit() { var true int = 4; if true == 4 { ServerPrint("int") } }');
+});
+
+test('rejects ordered bool comparisons and mixed types without treating 0 as false', async () => {
+  for (const [body, diagnostic] of [
+    ['if true < false {}', /Use == or != to compare bool/],
+    ['if true == 1 {}', /Cannot compare bool/],
+    ['if (1 < 2) != 0 {}', /Cannot compare bool/],
+    ['if 1 < 2 < 3 {}', /Cannot compare bool/],
+    ['if (1 + 2) == true {}', /Cannot compare bool/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
 });
