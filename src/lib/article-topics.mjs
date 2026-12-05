@@ -140,6 +140,7 @@ export const articleTopics = {
   'concepts/goldsrc-server-frame-budget': ['Performance', 'GoldSrc', 'Engine hooks'],
   'concepts/goldsrc-server-plugin-layers': ['GoldSrc', 'Metamod', 'Engine hooks'],
   'concepts/metamod-sdk-and-module-choices': ['Metamod', 'GoldSrc', 'Compilation'],
+  'concepts/redeathmatch-spawn-fallback': ['Pawn', 'Engine hooks', 'Plugin architecture'],
   'concepts/redeathmatch-tickets-hud-layout': ['Pawn', 'HUD'],
   'concepts/amxx-pawn-compiler-directives': ["Pawn", "Compilation", "Bytecode"],
   'concepts/amxx-plugin-file-format': ["Pawn", "Compilation", "Bytecode"],
@@ -291,6 +292,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-call-path-into-pawn',
     'concepts/goldsrc-hud-message-cadence',
     'concepts/goldsrc-server-frame-budget',
+    'concepts/redeathmatch-spawn-fallback',
     'concepts/redeathmatch-tickets-hud-layout',
   ],
 };
