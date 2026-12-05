@@ -17,7 +17,7 @@ AMX Mod X’s [`angle_vector`](../../reference/amxx/vector/angle_vector/) return
 
 Save this as `view_vectors_probe.sma`, compile it, and load it on your test server:
 
-```pawn title="view_vectors_probe.sma"
+```pawn playground title="view_vectors_probe.sma"
 #include <amxmodx>
 #include <fakemeta>
 #include <xs>

@@ -9,7 +9,7 @@ Build one console command that asks the GoldSrc engine for a direction's yaw, th
 
 Save the complete file as `layer_probe.sma`.
 
-```pawn title="layer_probe.sma"
+```pawn playground title="layer_probe.sma"
 #include <amxmodx>
 #include <fakemeta>
 #include <fakemeta_stocks>

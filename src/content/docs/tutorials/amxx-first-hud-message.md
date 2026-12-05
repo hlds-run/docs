@@ -9,7 +9,7 @@ In this lesson you'll put **Practice is ready** on your own game screen, without
 
 Save this as `first_hud_message.sma`. Compile it using the AMX Mod X base package, install the resulting `.amxx`, and load it using the steps in the first-plugin lesson.
 
-~~~pawn title="first_hud_message.sma"
+~~~pawn playground title="first_hud_message.sma"
 #include <amxmodx>
 
 public plugin_init()

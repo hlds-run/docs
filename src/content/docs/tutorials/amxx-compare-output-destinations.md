@@ -9,7 +9,7 @@ A message for a player and a diagnostic for a server operator belong in differen
 
 Use a private GoldSrc server and have both its **server console** and a connected player's **game console** available. Save the example as `output_destinations.sma`, then build and install it using [the first-plugin lesson][first].
 
-~~~pawn title="output_destinations.sma"
+~~~pawn playground title="output_destinations.sma"
 #include <amxmodx>
 
 public plugin_init()

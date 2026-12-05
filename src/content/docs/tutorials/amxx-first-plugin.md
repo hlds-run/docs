@@ -24,7 +24,7 @@ Keep the `.sma` to edit later. Install the `.amxx` on the server. Changing the e
 
 Save this as `announce_ready.sma` in the package's `addons/amxmodx/scripting` directory.
 
-```pawn title="announce_ready.sma"
+```pawn playground title="announce_ready.sma"
 #include <amxmodx>
 
 public plugin_init()
@@ -41,6 +41,8 @@ public announce_ready(id)
 ```
 
 AMX Mod X calls [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) after server activation. The plugin calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and registers a chat command with [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). Its handler passes the caller's client index to [`client_print`](../../reference/amxx/amxmodx/client_print/), which sends the reply to that player using [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat). [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command.
+
+**Open in Playground** loads this file into an editor for a browser-only compile check. Click **Compile** there to try it. To follow the server installation steps below, use the local command or rename the browser download from `plugin.amxx` to `announce_ready.amxx`.
 
 Run the compiler from the scripting directory so it can find the packaged includes.
 
