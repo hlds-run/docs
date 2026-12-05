@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-policy-constants': [false, ['server_print'], 1],
+    'queue-switch': [false, ['server_print'], 3],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
     'queue-admission-helper': [false, ['server_print'], 1],
@@ -848,4 +849,43 @@ test('supports package and local bool constants, including forward references an
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }\nfunc check(x bool) bool { return x }'), diagnostic);
   }
   await assert.rejects(compileGoToAmxx('package main\nconst a = b\nconst b = !a\nfunc PluginInit() {}'), /Cyclic constant/);
+});
+
+test('supports an integer switch with case scope, default placement, and loop control', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  total := 0',
+    '  for i := range 4 {',
+    '    switch i {',
+    '    default: total += 10',
+    '    case 0, 1:',
+    '      increment := i + 1',
+    '      total += increment',
+    '      if i == 1 { break }',
+    '    case 2: continue',
+    '    }',
+    '    total += 2',
+    '  }',
+    '  ServerPrint("%d", total)',
+    '}',
+  ].join('\n'));
+  assert.equal(built.callCount, 1);
+  assert.match(built.listing, /\bJNZ\b/);
+  verifyListing(built);
+
+  const main = 'func PluginInit() { ServerPrint("%d", grade(2)) }';
+  await compileGoToAmxx('package main\n' + main + '\nfunc grade(level int) int { switch level { case 2: return 1; default: return 0 } }');
+  for (const [body, diagnostic] of [
+    ['switch 1 { case 1: case 2-1: }', /Duplicate integer case/],
+    ['switch 1 { default: default: }', /only one default/],
+    ['switch 0 { case 0: continue }', /only inside a range loop/],
+    ['switch 1 { case 1: fallthrough }', /Fallthrough is not supported/],
+    ['switch 1 { case 1: n := 0; ServerPrint("%d", n); default: ServerPrint("%d", n) }', /Unknown constant "n"/],
+    ['x := 1; switch x { case x: }', /not a constant/],
+    ['switch 1 { case ' + [...Array(33).keys()].join(',') + ': }', /At most 32 case values/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+  await assert.rejects(compileGoToAmxx('package main\n' + main + '\nfunc grade(level int) int { switch level { case 2: if level == 2 { break }; return 1; default: return 0 } }'), /Every path through a helper/);
 });
