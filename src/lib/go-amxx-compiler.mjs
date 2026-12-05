@@ -338,7 +338,7 @@ export function parseGoSubset(source) {
       consume('!');
       return { kind: 'not', operand: readComparisonOperand(depth + 1, true) };
     }
-    const endsOperand = kind => ['{', '}', ')', ';', ',', '&&', '||'].includes(kind) || Object.hasOwn(compareOpcode, kind);
+    const endsOperand = kind => ['{', '}', ')', ':', ';', ',', '&&', '||'].includes(kind) || Object.hasOwn(compareOpcode, kind);
     if (start.kind === '(') {
       let nesting = 0;
       let end = pointer;
@@ -424,8 +424,8 @@ export function parseGoSubset(source) {
 
   function readSwitch(depth) {
     const token = consume('switch');
-    const tag = expression();
-    consume('{', undefined, 'Use an integer switch expression and a braced case list.');
+    const tag = peek().kind === '{' ? undefined : expression();
+    consume('{', undefined, 'Use a braced case list, optionally after an integer switch expression.');
     const cases = [];
     let fallback;
     let labels = 0;
@@ -442,7 +442,7 @@ export function parseGoSubset(source) {
       do {
         if (values.length) consume(',');
         if (++labels > limits.switchValues) fail('At most 32 case values are supported per switch.');
-        values.push(expression());
+        values.push(tag ? expression() : readCondition());
       } while (peek().kind === ',');
       consume(':', undefined, 'Expected ":" after the case values.');
       cases.push({ values, body: readBlock({ body: [], localNames: new Set() }, depth + 1, true) });
@@ -1053,12 +1053,16 @@ export function parseGoSubset(source) {
           continue;
         }
         if (kind === 'switch') {
-          const operand = integerOperand(tag, locals, fn, 'Switch expression must be an integer.');
-          frameSize += cellBytes;
-          const slot = -frameSize;
+          const operand = tag ? integerOperand(tag, locals, fn, 'Switch expression must be an integer.') : undefined;
+          let slot;
+          if (operand) {
+            frameSize += cellBytes;
+            slot = -frameSize;
+          }
           const seen = new Set();
           const branches = cases.map(clause => ({
             values: clause.values.map(expr => {
+              if (!tag) return lowerPredicate(expr, locals, fn);
               const value = evaluate(expr, locals, fn);
               if (value.kind !== 'int') fail('Case values must be constant integers.', expr);
               const cell = Number(checkInt(value.value, expr));
@@ -1219,8 +1223,9 @@ function checkRangeWork(functions, fail) {
     return actions.reduce((sum, action) => {
       if (action.kind === 'range') return sum + 16 + action.count * (16 + blockCost(action.body));
       if (action.kind === 'switch') {
-        return sum + 2 + valueCost(action.operand)
-          + action.cases.reduce((cost, clause) => cost + 4 + 7 * clause.values.length, 0)
+        return sum + (action.operand ? 2 + valueCost(action.operand) : 0)
+          + action.cases.reduce((cost, clause) => cost + 4 + clause.values.reduce(
+            (checks, value) => checks + (action.operand ? 7 : 2 + valueCost(value)), 0), 0)
           + Math.max(blockCost(action.fallback ?? []), ...action.cases.map(clause => blockCost(clause.body)));
       }
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
@@ -1338,13 +1343,17 @@ function emitImage(functions) {
         continue;
       }
       if (action.kind === 'switch') {
-        emitPredicate(action.operand);
-        code.push(op.STOR_S_PRI, action.slot);
+        if (action.operand) {
+          emitPredicate(action.operand);
+          code.push(op.STOR_S_PRI, action.slot);
+        }
         const context = { break: [], continue: loop?.continue };
         for (const clause of action.cases) {
           const matches = [];
           for (const value of clause.values) {
-            code.push(op.LOAD_S_PRI, action.slot, op.CONST_ALT, value, compareOpcode['=='], op.JNZ, 0);
+            if (action.operand) code.push(op.LOAD_S_PRI, action.slot, op.CONST_ALT, value, compareOpcode['==']);
+            else emitPredicate(value);
+            code.push(op.JNZ, 0);
             matches.push(code.length - 1);
           }
           code.push(op.JUMP, 0);
