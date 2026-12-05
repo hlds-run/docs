@@ -1,0 +1,54 @@
+---
+title: Join and stringize macros in Pawn
+description: Build command names and translation keys at compile time with string-literal concatenation, macro stringizing, and token substitution in AMX Mod X.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import OpenInPlayground from '../../../components/OpenInPlayground.astro';
+import source from '../../../../examples/preprocessor_strings.sma?raw';
+
+If both halves of a command name are known at build time, AMX Mod X Pawn can join them without a buffer or a runtime formatting call. Use `+` between **string literals**, even when macros supply both literals. Use `#%0` in a macro replacement when you want the **spelling of its argument**, not its value.
+
+## One name, two uses
+
+The sample registers `arena_status` by joining two macros. Its table also uses one short input, `Ranked`, to produce both an enum identifier and a translation-style key:
+
+| Source | What the compiler sees after expansion |
+| --- | --- |
+| `STATUS_COMMAND` | `"arena_" + "status"`, one literal: `"arena_status"` |
+| `MODE_ROW(Ranked)` | `{ ArenaMode_Ranked, "ARENA_MODE_" + "Ranked" }` |
+| `SPELLING(ARENA_SLOTS)` | `"ARENA_SLOTS"`, not `"8"` |
+| `ARENA_SLOTS` outside the stringizer | `8`, an integer |
+
+The Pawn preprocessor substitutes the captured text directly into `ArenaMode_%0`. That makes an **identifier**, not a string. For the second field, `#%0` wraps the captured text in double quotes, and the lexer joins the two string literals. You do not need C's `##` token-paste operator. The stock [Restrict Weapons menu][restmenu] uses the same idea to keep an item identifier and its dictionary key in sync.
+
+<Code code={source} lang="pawn" meta='title="preprocessor_strings.sma"' />
+
+<OpenInPlayground files={[{ name: 'plugin.sma', source }]} compiler="amxx-1.10.0.5490" />
+
+Compile with AMX Mod X 1.10.0.5490. Playground downloads a plugin; it does not run it. If you load it on a test server and enter `arena_status` in its **server console**, the expected output is:
+
+~~~text
+0 -> ARENA_MODE_Casual
+1 -> ARENA_MODE_Ranked
+ARENA_SLOTS = 8
+~~~
+
+Change `STATUS_SUFFIX` to `"modes"` and rebuild. The registration and startup message both use the same new name, `arena_modes`. Change `ARENA_SLOTS` to `12`: the number changes, but the label stays `ARENA_SLOTS`.
+
+## Where it breaks
+
+- **Don't omit the operator.** Unlike C, `"arena_" "status"` was rejected by the tested AMX Mod X builds. Use `"arena_" + "status"`.
+- **Don't use this for runtime strings.** `"arena_" + suffix` fails if `suffix` is an array, even a `new const` array. Use `formatex(buffer, charsmax(buffer), "arena_%s", suffix)` with a suitably sized buffer.
+- **Don't pre-quote a stringized argument.** `SPELLING("Ranked")` doesn't produce an escaped string: the compiler adds quotes around the captured text. Pass a bare label such as `Ranked`, or write a normal Pawn string with the needed escapes.
+- **Don't treat a wrapper as an expand-then-stringize recipe from C.** With `#define FORWARD_SPELLING(%0) SPELLING(%0)`, `FORWARD_SPELLING(ARENA_SLOTS)` still produced `"ARENA_SLOTS"`. If you want the displayed number, format the numeric value separately, as the example does.
+
+## Compiler compatibility
+
+The complete example compiles with the Playground's AMX Mod X 1.8.3-dev+5201 snapshot, 1.9.0.5303, 1.10.0.5490 and Nova 0.6.7 preview. Stock AMX Mod X **1.8.2** in Playground lacks both stringizing and the string-literal `+` syntax used here. If you still target that version, write the assembled literals and dictionary keys explicitly, or format dynamic values at runtime. Try **Compare with → AMX Mod X 1.8.2** to see the difference without changing the source.
+
+See the compiler's [macro substitution][substitution] and [string lexer][lexer] for the two separate steps, or read [Pawn compiler directives](../amxx-pawn-compiler-directives/) for the broader compilation flow.
+
+[restmenu]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/cstrike/restmenu.sma#L43-L74
+[substitution]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/compiler/libpc300/sc2.c#L1622-L1648
+[lexer]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/compiler/libpc300/sc2.c#L2053-L2132
