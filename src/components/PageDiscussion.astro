@@ -1,28 +1,47 @@
 ---
-interface Props { term: string }
-const { term } = Astro.props;
+interface Props { term: string; protectWorkspace?: boolean }
+const { term, protectWorkspace = false } = Astro.props;
 const discussions = 'https://github.com/hlds-run/docs/discussions/categories/general';
 ---
 <section aria-label="Discussion" data-pagefind-ignore>
   <p id="discussion-status" role="status"></p>
-  <p id="discussion-fallback" hidden><a href={discussions}>Open GitHub Discussions</a></p>
-  <noscript><p><a href={discussions}>Open GitHub Discussions</a></p></noscript>
+  <p id="discussion-fallback" hidden><a href={discussions} rel="noreferrer">Open GitHub Discussions</a></p>
+  <noscript><p><a href={discussions} rel="noreferrer">Open GitHub Discussions</a></p></noscript>
   <div id="discussion" class="giscus"></div>
 </section>
 
-<script is:inline define:vars={{ term }}>
+<script is:inline define:vars={{ term, protectWorkspace }}>
   const container = document.querySelector('#discussion');
   const status = document.querySelector('#discussion-status');
   const fallback = document.querySelector('#discussion-fallback');
   const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
+  let observer;
+  let stopComments;
+  let fallbackOnly = false;
+  function canLoadComments() {
+    const { protocol, username, password, hash } = new URL(location.href);
+    if (!fallbackOnly && protocol === 'https:' && !username && !password
+      && !(protectWorkspace && hash.startsWith('#workspace='))) return true;
+
+    fallbackOnly = true;
+    observer?.disconnect();
+    stopComments?.();
+    status.textContent = '';
+    fallback.hidden = false;
+    return false;
+  }
+
   function loadComments() {
+    // The address may have changed while waiting for the footer to come into view.
+    if (!canLoadComments()) return;
     status.textContent = 'Loading comments…';
     const origin = 'https://giscus.app';
     const client = document.createElement('script');
     client.src = origin + '/client.js';
     client.async = true;
     client.crossOrigin = 'anonymous';
+    client.referrerPolicy = 'no-referrer';
     Object.assign(client.dataset, {
       repo: 'hlds-run/docs',
       repoId: 'R_kgDOVont6Q',
@@ -42,10 +61,11 @@ const discussions = 'https://github.com/hlds-run/docs/discussions/categories/gen
       fallback.hidden = false;
     };
     const timeout = window.setTimeout(unavailable, 12000);
+    const lifecycle = new AbortController();
     client.addEventListener('error', () => {
       window.clearTimeout(timeout);
       unavailable();
-    });
+    }, { signal: lifecycle.signal });
     const updateTheme = () => {
       container.querySelector('iframe.giscus-frame')?.contentWindow?.postMessage(
         { giscus: { setConfig: { theme: theme() } } }, origin,
@@ -61,22 +81,33 @@ const discussions = 'https://github.com/hlds-run/docs/discussions/categories/gen
         status.textContent = '';
         fallback.hidden = true;
       }
-    });
-    new MutationObserver(updateTheme).observe(document.documentElement, {
+    }, { signal: lifecycle.signal });
+    const themeObserver = new MutationObserver(updateTheme);
+    themeObserver.observe(document.documentElement, {
       attributes: true, attributeFilter: ['data-theme'],
     });
+    stopComments = () => {
+      lifecycle.abort();
+      window.clearTimeout(timeout);
+      themeObserver.disconnect();
+      container.replaceChildren();
+      stopComments = undefined;
+    };
     container.append(client);
   }
 
-  if (new URLSearchParams(location.search).has('giscus') || !('IntersectionObserver' in window)) {
-    loadComments();
-  } else {
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
+  if (canLoadComments()) {
+    if (protectWorkspace) window.addEventListener('hashchange', canLoadComments);
+    if (new URLSearchParams(location.search).has('giscus') || !('IntersectionObserver' in window)) {
       loadComments();
-    }, { rootMargin: '0px 0px 300px 0px' });
-    observer.observe(container.closest('section'));
+    } else {
+      observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        loadComments();
+      }, { rootMargin: '0px 0px 300px 0px' });
+      observer.observe(container.closest('section'));
+    }
   }
 </script>
 
