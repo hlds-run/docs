@@ -28,3 +28,39 @@ reference/hlsdk/2024-10-02/common/const.h/edict_t:
 
 reference/hlsdk/2024-10-02/engine/edict.h/edict_s:
   description: Server entity record. Its v field stores [entvars_t](../progdefs/#type-entvars_t).
+
+reference/environmentvariables/0.0.2/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc/GetEnvironmentVariable:
+  description: Read a variable from the server process environment. The native writes to the output array even though the original declaration marks it const. An empty or unavailable value cannot be distinguished from an unset variable through this call.
+  parameters:
+    name: Case-sensitive variable name on Linux. Not a player index.
+    buffer: Writable array that receives the value.
+    buffLength: Maximum number of characters to copy, excluding the terminator. Pass charsmax(buffer).
+  returns: Number of characters copied, or 0 if no nonempty value was copied.
+
+reference/environmentvariables/0.0.2/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc/SetEnvironmentVariable:
+  parameters:
+    overwrite: If false, leave an existing variable unchanged and report success.
+    _error: Receives the OS error code on failure, or 0 on success.
+
+reference/environmentvariables/0.0.2/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc/UnSetEnvironmentVariable:
+  parameters:
+    _error: Receives the OS error code on failure, or 0 on success.
+
+reference/addtofullpack-manager/1.1.0/include/addtofullpack_manager.inc/fullpack_reset:
+  description: Clear all outgoing snapshot overrides keyed by this viewer, for every target in that viewer’s table.
+  returns: 1 if a viewer entry was removed, otherwise 0.
+
+reference/addtofullpack-manager/1.1.0/include/addtofullpack_manager.inc/fullpack_nocollision_enable:
+  description: Add a no-collision rule for the supplied entity pair. The name enables the rule, not collision itself.
+
+reference/addtofullpack-manager/1.1.0/include/addtofullpack_manager.inc/fullpack_nocollision_disable:
+  description: Remove a no-collision rule for the supplied entity pair. Other collision rules may still apply.
+
+reference/addtofullpack-manager/1.1.0/include/addtofullpack_manager.inc/fullpack_nocollision_reset:
+  description: Clear no-collision rules keyed by this entity. This does not clear rules stored under other entity keys.
+
+reference/addtofullpack-manager/1.1.0/include/addtofullpack_manager.inc/fullpack_reset_all:
+  description: Clear the four top-level tables keyed by this entity index. Entries keyed by other entities that refer to this index as a target are not removed.
+  parameters:
+    index: Top-level entity index to clear.
+  returns: 1, even if none of the tables contained the index.

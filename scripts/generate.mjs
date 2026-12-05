@@ -150,12 +150,19 @@ function renderSymbol(record, alternatives) {
         declarationSource(links, 'Line ' + alternative.location.line), '');
     }
   }
+  const parameterOverrides = editorial?.parameters ?? {};
+  for (const parameter of Object.keys(parameterOverrides)) {
+    if (!params.some(({ name }) => name === parameter))
+      throw new Error('Unknown editorial parameter ' + parameter + ' for ' + symbolId(record));
+  }
   if (params.length) content.push('', '## Parameters', '',
-    ...table(['Parameter', 'Description'], params.map(({ name, description }) =>
-      '<tr><th scope="row">' + code(name) + '</th><td>' +
-      (description ? escapeText(description).replaceAll('\n', '<br />') : '—') + '</td></tr>'),
+    ...table(['Parameter', 'Description'], params.map(({ name, description }) => {
+      const descriptionText = Object.hasOwn(parameterOverrides, name) ? parameterOverrides[name] : description;
+      return '<tr><th scope="row">' + code(name) + '</th><td>' +
+        (descriptionText ? escapeText(descriptionText).replaceAll('\n', '<br />') : '—') + '</td></tr>';
+    }),
     ' class="api-table parameter-table"'));
-  if (returns || noReturn) content.push('', '## Return value', '', upstreamText(returns) ?? 'No return value.');
+  if (editorial?.returns || returns || noReturn) content.push('', '## Return value', '', editorial?.returns ?? upstreamText(returns) ?? 'No return value.');
   if (notes?.length) {
     for (const [kind, entries] of Object.entries(Object.groupBy(notes, note => note.tag))) {
       content.push('', kind === 'error' ? '## Errors' : kind === 'extra' ? '## Additional information' : '## Notes', '',

@@ -25,3 +25,9 @@
 [submodule "sdk/weaponmod/2025-10-05/upstream"]
 	path = sdk/weaponmod/2025-10-05/upstream
 	url = https://github.com/tmp64/weaponmod.git
+[submodule "sdk/addtofullpack-manager/1.1.0/upstream"]
+	path = sdk/addtofullpack-manager/1.1.0/upstream
+	url = https://github.com/Garey27/addtofullpack_manager.git
+[submodule "sdk/environmentvariables/0.0.2/upstream"]
+	path = sdk/environmentvariables/0.0.2/upstream
+	url = https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables.git

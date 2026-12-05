@@ -1,0 +1,19 @@
+{
+  "sdk": "environmentvariables",
+  "version": "0.0.2",
+  "title": "EnvironmentVariables",
+  "repository": "https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables",
+  "revision": "6acc8a82782acdb901ee1a09fa6b39de0688dafa",
+  "license": "[GNU GPL version 3 notice in the pinned repository](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/LICENSE)",
+  "language": "pawn",
+  "parser": "pawn",
+  "category": "third-party",
+  "catalog": true,
+  "sourcePublication": "upstream-only",
+  "files": ["Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc"],
+  "publicSymbols": {
+    "Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc": [
+      "EINVAL", "ENOMEM", "GetEnvironmentVariable", "SetEnvironmentVariable", "UnSetEnvironmentVariable"
+    ]
+  }
+}
