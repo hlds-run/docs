@@ -1,6 +1,8 @@
 # HLDS.run Docs
 
 [![Deploy to GitHub Pages](https://github.com/hlds-run/docs/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/hlds-run/docs/actions/workflows/deploy.yml)
+[![Pull request checks](https://github.com/hlds-run/docs/actions/workflows/validate.yml/badge.svg?event=pull_request)](https://github.com/hlds-run/docs/actions/workflows/validate.yml)
+[![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)](#run-locally)
 [![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
