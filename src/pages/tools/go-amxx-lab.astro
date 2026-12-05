@@ -14,8 +14,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </ol>
     <div class="workbench">
       <section class="panel" aria-labelledby="edit-title">
-        <header class="bar"><h2 id="edit-title"><label for="source">Go source</label></h2><small>plugin.go</small></header>
-        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="8192">{helloGo}</textarea>
+        <header class="bar"><h2 id="edit-title">Go source</h2><small>plugin.go</small></header>
+        <div id="source-editor" class="source-editor"></div>
+        <textarea id="source" aria-labelledby="edit-title" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="8192">{helloGo}</textarea>
         <div class="actions">
           <button type="button" class="primary" id="compile" disabled title="Compile (Ctrl or Cmd + Enter)">Compile .amxx</button>
           <button type="button" id="constants" disabled>Try constants example</button>
@@ -75,11 +76,27 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
 </StarlightPage>
 <script>
+  import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+  import { go } from '@codemirror/lang-go';
+  import { HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
+  import { Compartment, EditorState } from '@codemirror/state';
+  import { EditorView, keymap, lineNumbers } from '@codemirror/view';
+  import { tags } from '@lezer/highlight';
   import { compileGoToAmxx, helloGo, constantsGo, scopedConstantsGo, welcomeGo } from '../../lib/go-amxx-compiler.mjs';
   if (document.querySelector('.go-lab')) {
   
 const root = document.querySelector('.go-lab');
-  const editor = root.querySelector('#source');
+const fallback = root.querySelector<HTMLTextAreaElement>('#source')!;
+const mount = root.querySelector<HTMLElement>('#source-editor')!;
+const readOnly = new Compartment();
+const highlighting = HighlightStyle.define([
+  { tag: [tags.keyword, tags.modifier, tags.definitionKeyword], class: 'go-keyword' },
+  { tag: [tags.string, tags.character], class: 'go-string' },
+  { tag: tags.comment, class: 'go-comment' },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], class: 'go-literal' },
+  { tag: [tags.typeName, tags.standard(tags.typeName)], class: 'go-type' },
+  { tag: [tags.function(tags.definition(tags.variableName)), tags.function(tags.variableName)], class: 'go-function' },
+]);
 const buildButton = root.querySelector('#compile');
 const resetButton = root.querySelector('#reset');
 const constantsButton = root.querySelector('#constants');
@@ -94,6 +111,25 @@ const vmCopy = root.querySelector('#vm-copy');
 const vmCopyStatus = root.querySelector('#vm-copy-status');
 let url;
 let busy = false;
+const editor = new EditorView({
+  parent: mount,
+  state: EditorState.create({
+    doc: fallback.value,
+    extensions: [
+      go(), syntaxHighlighting(highlighting), lineNumbers(), history(), indentOnInput(),
+      indentUnit.of('\t'), EditorState.tabSize.of(4),
+      readOnly.of(EditorState.readOnly.of(false)),
+      EditorState.changeFilter.of((transaction) => transaction.newDoc.length <= fallback.maxLength),
+      EditorView.contentAttributes.of({ 'aria-labelledby': 'edit-title', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' }),
+      EditorView.updateListener.of((update) => { if (update.docChanged) markDirty(); }),
+      keymap.of([
+        { key: 'Mod-Enter', run: () => { void build(); return true; } },
+        ...defaultKeymap, ...historyKeymap,
+      ]),
+    ],
+  }),
+});
+fallback.hidden = true;
 
 function clearDownload() {
   if (url) URL.revokeObjectURL(url);
@@ -116,13 +152,13 @@ async function build() {
   if (busy) return;
   busy = true;
   buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = true;
-  editor.readOnly = true;
+  editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(true)) });
   clearDownload();
   status.dataset.state = '';
   status.textContent = 'Compiling Go subset to Pawn bytecode…';
   details.textContent = '';
   try {
-    const result = await compileGoToAmxx(editor.value);
+    const result = await compileGoToAmxx(editor.state.doc.toString());
     status.dataset.state = 'success';
     status.textContent = `Build succeeded · ${result.file.length.toLocaleString('en-US')} bytes`;
     details.textContent = [
@@ -143,17 +179,11 @@ async function build() {
     details.textContent = error instanceof Error ? error.message : 'Compilation failed.';
   } finally {
     busy = false;
-    buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = editor.readOnly = false;
+    buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = false;
+    editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(false)) });
   }
 }
 buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = false;
-editor.addEventListener('input', markDirty);
-editor.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-    event.preventDefault();
-    void build();
-  }
-});
 buildButton.addEventListener('click', () => void build());
 vmCopy.addEventListener('click', async () => {
   try {
@@ -164,8 +194,11 @@ vmCopy.addEventListener('click', async () => {
   }
 });
 function loadExample(example) {
-  editor.value = example;
-  markDirty();
+  editor.dispatch({
+    changes: { from: 0, to: editor.state.doc.length, insert: example },
+    selection: { anchor: 0 },
+    scrollIntoView: true,
+  });
   editor.focus();
 }
 resetButton.addEventListener('click', () => loadExample(helloGo));
@@ -191,6 +224,20 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     .bar{border-bottom:1px solid var(--edge)}
     .bar small{color:var(--muted);font:500 .8rem ui-monospace,monospace}
     textarea{display:block;width:100%;min-height:18rem;resize:vertical;border:0;border-bottom:1px solid var(--edge);padding:.9rem 1rem;background:var(--bg);color:var(--text);font:500 max(16px,1rem)/1.55 ui-monospace,monospace;tab-size:4;outline-offset:-3px}
+    .source-editor{--go-keyword:#d6a8ff;--go-string:#b3dc89;--go-comment:#a1aab8;--go-literal:#ffbd80;--go-type:#80dce5;--go-function:#9dc8ff}
+    :global([data-theme="light"]) .source-editor{--go-keyword:#7323a0;--go-string:#356319;--go-comment:#52606f;--go-literal:#93400d;--go-type:#00616b;--go-function:#164e98}
+    .source-editor :global(.cm-editor){border-bottom:1px solid var(--edge);background:var(--bg);color:var(--text);font:500 max(16px,1rem)/1.55 ui-monospace,monospace}
+    .source-editor :global(.cm-scroller){min-height:18rem;max-height:28rem;overflow:auto;font:inherit}
+    .source-editor :global(.cm-content){padding:.9rem 0;caret-color:var(--text)}
+    .source-editor :global(.cm-line){padding:0 .65rem}
+    .source-editor :global(.cm-gutters){padding-inline:.25rem;background:var(--panel);color:var(--muted);border-inline-end:1px solid var(--edge)}
+    .source-editor :global(.cm-editor.cm-focused){outline:2px solid var(--accent);outline-offset:-2px}
+    .source-editor :global(.go-keyword){color:var(--go-keyword)}
+    .source-editor :global(.go-string){color:var(--go-string)}
+    .source-editor :global(.go-comment){color:var(--go-comment)}
+    .source-editor :global(.go-literal){color:var(--go-literal)}
+    .source-editor :global(.go-type){color:var(--go-type)}
+    .source-editor :global(.go-function){color:var(--go-function)}
     .body{padding:.75rem .95rem}
     button,a.download{font:650 .88rem system-ui;line-height:1.3;min-height:2.55rem;border:1px solid var(--edge);border-radius:.4rem;padding:.55rem .85rem;color:var(--text);background:var(--bg);text-decoration:none;cursor:pointer}
     button:disabled{opacity:.55;cursor:default}
@@ -214,6 +261,6 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     .docs h3{margin-block-start:1.2rem;color:var(--text);font-size:1rem}
     .docs :is(h2,h3){scroll-margin-block-start:7rem}
     .docs code{color:var(--text)}
-    @media(max-width:46rem){.workbench{grid-template-columns:minmax(0,1fr)} textarea{min-height:15rem}}
+    @media(max-width:46rem){.workbench{grid-template-columns:minmax(0,1fr)} textarea,.source-editor :global(.cm-scroller){min-height:15rem}}
   
 </style>
