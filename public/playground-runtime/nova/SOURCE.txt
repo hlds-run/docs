@@ -1,0 +1,15 @@
+AMXX Nova Pawn Compiler 0.6.7 — preview (not an upstream release)
+-----------------------------------------------------------------
+Original project: https://github.com/hlds-run/amxx-nova-pc
+Exact source: https://github.com/hlds-run/amxx-nova-pc/tree/26a615bc52f668e37d82bc783652b9252dd3452f
+The source includes the legacy Pawn compiler, the Nova AMXX container writer,
+and the zlib compression library. See LICENSE.txt and zlib-license.txt.
+Port: scripts/build-playground-nova.sh in https://github.com/hlds-run/docs
+Build: activate Emscripten SDK 4.0.10, then run that script from a checkout.
+Requires Bash, Git, Python 3 and standard shell/archive tools. A local Git
+mirror with the pinned commit can be used via NOVA_SOURCE_REPO. The script
+fetches the immutable source revision and applies the two read-only iterator
+compatibility substitutions before building the compiler and container writer.
+The generated ES module and WebAssembly contain a compiler, not a game
+runtime. This port uses the same pinned AMX Mod X include pack as the
+Playground's official compiler selection.
