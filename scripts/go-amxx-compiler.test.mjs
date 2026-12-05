@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { compileGoToAmxx, constantsGo, helloGo } from '../src/lib/go-amxx-compiler.mjs';
+import { compileGoToAmxx, constantsGo, helloGo, scopedConstantsGo } from '../src/lib/go-amxx-compiler.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
 const opcodeByName = { HALT: 120, PROC: 46, 'PUSH.C': 39, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
@@ -9,6 +9,7 @@ const widthByOpcode = { 120: 2, 46: 1, 39: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
 const expects = [
   helloGo,
   constantsGo,
+  scopedConstantsGo,
   'package main\nfunc PluginInit() {}',
   'package main\nfunc PluginInit() { ServerPrint("first"); RegisterPlugin("second", "0.1", "lab"); ServerPrint("last") }',
 ];
@@ -57,6 +58,57 @@ test('disassembles the final serialized bytes and annotates symbols from their t
 });
 
 test('empty bodies still report the loader prologue, public entry, and return', async () => {
-  const empty = await compileGoToAmxx(expects[2]);
+  const empty = await compileGoToAmxx(expects[3]);
   assert.match(empty.listing, /^0x0000  HALT +0\n0x0008  PROC +; public plugin_init\n0x000C  ZERO\.PRI\n0x0010  RETN$/);
+});
+
+
+test('local groups, typed constants and shadowing emit the same artifact as literal calls', async () => {
+  const cases = [
+    [scopedConstantsGo, `
+package main
+func PluginInit() {
+  RegisterPlugin("Go Scoped Constants", "0.3", "HLDS.run")
+  ServerPrint("global")
+  ServerPrint("local greeting")
+}
+`.trimStart()],
+    [`
+package main
+const (
+  greeting string = later
+  later = "outer"
+)
+func PluginInit() {
+  ServerPrint(greeting)
+  const greeting string = greeting + "!"
+  ServerPrint(greeting)
+  const (copy = greeting; ending string = copy + "?")
+  ServerPrint(ending)
+}
+`.trimStart(), 'package main\nfunc PluginInit() { ServerPrint("outer"); ServerPrint("outer!"); ServerPrint("outer!?") }'],
+  ];
+
+  for (const [source, literal] of cases) {
+    const actual = await compileGoToAmxx(source);
+    const expected = await compileGoToAmxx(literal);
+    assert.deepEqual(actual.file, expected.file);
+    assert.equal(actual.listing, expected.listing);
+    verifyListing(actual);
+  }
+});
+
+test('rejects invalid local declarations rather than emitting a partial plugin', async () => {
+  const cases = [
+    ['ServerPrint(later); const later = "x"', /not yet in scope/],
+    ['const first = later; const later = "x"', /not yet in scope/],
+    ['const value = "a"; const value = "b"', /Duplicate constant "value"/],
+    ['const value int = "a"', /Only the string type/],
+    ['const (first = "a"; second)', /explicit string expression/],
+    ['const value = iota', /iota is not supported/],
+    ['const string = "x"; const message string = "y"', /not the predeclared type/],
+  ];
+  for (const [body, error] of cases) {
+    await assert.rejects(compileGoToAmxx(`package main\nfunc PluginInit() { ${body} }`), error);
+  }
 });

@@ -146,19 +146,55 @@ export function parseGoSubset(source) {
   consume(';', undefined, 'Put declarations on a new line after package main.');
 
   const definitions = new Map();
-  const calls = [];
+  const localNames = new Set();
+  const body = [];
+  let constantCount = 0;
+  let callCount = 0;
+  let registered = false;
   let pluginInit = false;
+
+  function readConstSpec(scope) {
+    const name = consume('identifier', undefined, 'Expected a name in a string constant declaration.');
+    if (name.value === '_' || name.value === 'PluginInit' || builtin.has(name.value)) {
+      fail(`"${name.value}" is reserved by this target.`, name);
+    }
+    const names = scope === 'package' ? definitions : localNames;
+    if (names.has(name.value)) fail(`Duplicate constant "${name.value}".`, name);
+    if (++constantCount > limits.constants) fail('At most 32 named constants are supported.', name);
+    const type = peek().kind === 'identifier'
+      ? consume('identifier', 'string', 'Only the string type is supported for a constant annotation.')
+      : undefined;
+    if (peek().kind === ';' || peek().kind === ')') {
+      fail('Each constant needs an explicit string expression. Implicit values and iota are not supported.', name);
+    }
+    consume('=', undefined, 'Expected "=" after the constant name or its string type.');
+    const expr = expression();
+    if (scope === 'package') {
+      definitions.set(name.value, { token: name, expr, type });
+    } else {
+      localNames.add(name.value);
+      body.push({ kind: 'const', name: name.value, expr, type });
+    }
+  }
+
+  function readConst(scope) {
+    consume('const');
+    if (peek().kind !== '(') {
+      readConstSpec(scope);
+      return;
+    }
+    consume('(');
+    while (peek().kind !== ')') {
+      readConstSpec(scope);
+      // Go permits omitting a semicolon directly before a closing parenthesis.
+      if (peek().kind !== ')') consume(';', undefined, 'Separate constants in a group with newlines or semicolons.');
+    }
+    consume(')');
+  }
+
   while (peek().kind !== 'eof') {
     if (peek().kind === 'const') {
-      consume('const');
-      const name = consume('identifier', undefined, 'Expected a constant name in "const Name = ...". Constant blocks are not supported.');
-      if (name.value === '_' || name.value === 'PluginInit' || builtin.has(name.value)) {
-        fail(`"${name.value}" is reserved by this target.`, name);
-      }
-      if (definitions.has(name.value)) fail(`Duplicate constant "${name.value}".`, name);
-      if (definitions.size >= limits.constants) fail('At most 32 named constants are supported.', name);
-      consume('=', undefined, 'Expected "=" after the constant name. Explicit type annotations are not supported.');
-      definitions.set(name.value, { token: name, expr: expression() });
+      readConst('package');
     } else {
       consume('func', undefined, 'Expected a string constant or func PluginInit() { ... }. Other declarations are not supported.');
       if (pluginInit) fail('Only one PluginInit function is supported.');
@@ -166,22 +202,29 @@ export function parseGoSubset(source) {
       consume('identifier', 'PluginInit', 'Only the PluginInit entry point is supported.');
       for (const token of ['(', ')', '{']) consume(token, undefined, 'PluginInit must accept no arguments and return no values.');
       while (peek().kind !== '}') {
-        const identifier = consume('identifier', undefined, 'Expected RegisterPlugin(...) or ServerPrint(...).');
-        const spec = builtin.get(identifier.value);
-        if (!spec) fail('Only RegisterPlugin and ServerPrint calls are supported; no variables or control flow.', identifier);
-        if (calls.length >= limits.calls) fail('At most 32 calls are supported.', identifier);
-        if (spec.name === 'register_plugin' && calls.some(call => call.name === spec.name)) fail('RegisterPlugin may only be called once.', identifier);
-        consume('(');
-        const args = [];
-        for (let i = 0; i < spec.arguments; i++) {
-          if (i) consume(',', undefined, `Expected ${spec.arguments} string arguments.`);
-          args.push(expression());
+        if (peek().kind === 'const') {
+          readConst('local');
+        } else {
+          const identifier = consume('identifier', undefined, 'Expected a string constant, RegisterPlugin(...) or ServerPrint(...).');
+          const spec = builtin.get(identifier.value);
+          if (!spec) fail('Only RegisterPlugin and ServerPrint calls are supported; no variables or control flow.', identifier);
+          if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
+          if (spec.name === 'register_plugin') {
+            if (registered) fail('RegisterPlugin may only be called once.', identifier);
+            registered = true;
+          }
+          consume('(');
+          const args = [];
+          for (let i = 0; i < spec.arguments; i++) {
+            if (i) consume(',', undefined, `Expected ${spec.arguments} string arguments.`);
+            args.push(expression());
+          }
+          // A trailing comma is valid in a Go argument list.
+          if (peek().kind === ',') consume(',');
+          consume(')', undefined, `Expected exactly ${spec.arguments} string argument(s).`);
+          body.push({ kind: 'call', name: spec.name, args });
         }
-        // A trailing comma is valid in a Go argument list.
-        if (peek().kind === ',') consume(',');
-        consume(')', undefined, `Expected exactly ${spec.arguments} string argument(s).`);
-        calls.push({ name: spec.name, args });
-        if (peek().kind !== '}') consume(';', undefined, 'Put each call on a new line or separate them with a semicolon.');
+        if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
       }
       consume('}');
     }
@@ -193,15 +236,20 @@ export function parseGoSubset(source) {
   // forward references. Memoization and per-result size limits bound expansion.
   const values = new Map();
   const visiting = new Set();
-  function evaluate(node) {
+  function evaluate(node, locals) {
     if (node.kind === 'string') {
       if (node.value.length > limits.stringBytes) fail('Use at most 240 bytes per string.', node);
       return node.value;
     }
     if (node.kind === 'identifier') {
+      if (locals?.has(node.value)) return locals.get(node.value);
       if (values.has(node.value)) return values.get(node.value);
       const entry = definitions.get(node.value);
-      if (!entry) fail(`Unknown string constant "${node.value}".`, node);
+      if (!entry) {
+        if (node.value === 'iota') fail('iota is not supported: this target only evaluates string expressions.', node);
+        if (locals && localNames.has(node.value)) fail(`Local constant "${node.value}" is not yet in scope.`, node);
+        fail(`Unknown string constant "${node.value}".`, node);
+      }
       if (visiting.has(node.value)) fail(`Cyclic string constant "${node.value}".`, node);
       visiting.add(node.value);
       const bytes = evaluate(entry.expr);
@@ -211,25 +259,43 @@ export function parseGoSubset(source) {
     }
     const result = [];
     for (const part of node.parts) {
-      const bytes = evaluate(part);
+      const bytes = evaluate(part, locals);
       if (result.length + bytes.length > limits.stringBytes) fail('Use at most 240 bytes per string after concatenation.', part);
       result.push(...bytes);
     }
     return result;
   }
 
-  for (const { token } of definitions.values()) evaluate(token);
-  return calls.map(({ name, args }) => {
+  function checkDeclaredType(type, locals) {
+    if (type && (locals?.has('string') || definitions.has('string'))) {
+      fail('"string" names a constant here, not the predeclared type.', type);
+    }
+  }
+
+  for (const { token, type } of definitions.values()) {
+    checkDeclaredType(type);
+    evaluate(token);
+  }
+  const locals = new Map();
+  const calls = [];
+  for (const { kind, name, args, expr, type } of body) {
+    if (kind === 'const') {
+      checkDeclaredType(type, locals);
+      // Evaluate first: a local name's scope begins after its ConstSpec.
+      locals.set(name, evaluate(expr, locals));
+      continue;
+    }
     const bytes = args.map(arg => {
-      const string = evaluate(arg);
+      const string = evaluate(arg, locals);
       if (string.includes(0)) fail('AMX strings cannot contain NUL bytes.', arg);
       if (name === 'server_print' && string.includes(37)) {
         fail('Percent characters are unsupported: AMX server_print reads a format string.', arg);
       }
       return string;
     });
-    return { name, args: name === 'register_plugin' ? [...bytes, [], []] : bytes };
-  });
+    calls.push({ name, args: name === 'register_plugin' ? [...bytes, [], []] : bytes });
+  }
+  return calls;
 }
 
 function emitImage(calls) {
@@ -384,5 +450,25 @@ func PluginInit() {
     RegisterPlugin(pluginName, "0.2", "HLDS.run")
     ServerPrint(greeting + "!")
     ServerPrint("AMXX " + ("folds " + "strings"))
+}
+`;
+
+
+export const scopedConstantsGo = `package main
+
+const (
+    pluginName string = "Go Scoped Constants"
+    label = "global"
+)
+
+func PluginInit() {
+    RegisterPlugin(pluginName, "0.3", "HLDS.run")
+    ServerPrint(label)
+
+    const (
+        label string = "local"
+        message = label + " greeting"
+    )
+    ServerPrint(message)
 }
 `;
