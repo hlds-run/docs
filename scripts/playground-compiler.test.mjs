@@ -100,14 +100,14 @@ public plugin_init() {}
 });
 
 test('include names cannot overwrite SDK files, escape the workspace, or exceed the storage budget', async () => {
-  for (const name of ['../foo.inc','/abs.inc','AmxModX.inc','project/test.inc','Plugin.SMA','space .h','.hidden','d..x','ctl\x01.i']) {
+  for (const name of ['../foo.inc','/abs.inc','AmxModX.inc','project/../test.inc','Plugin.SMA','space .h','.hidden','d..x','ctl\x01.i']) {
     const r = await compile(stock,'public plugin_init() {}\n',{},[{name,source:'\n'}]);
     assert.equal(r.artifact,null);
     assert.match(r.log.join('\n'),/include name|filename/i);
   }
-  const huge = await compile(stock,'é'.repeat(270000));
+  const huge = await compile(stock,'é'.repeat(550000));
   assert.equal(huge.artifact,null);
-  assert.match(huge.log.join('\n'),/512 KiB/);
+  assert.match(huge.log.join('\n'),/1 MiB/);
 });
 
 test('include pack works served raw or already decoded by HTTP', async () => {
@@ -115,4 +115,33 @@ test('include pack works served raw or already decoded by HTTP', async () => {
   const expected = { 'test.inc': 'stock test() {}' };
   assert.deepEqual(await decodeIncludePack(raw), expected);
   assert.deepEqual(await decodeIncludePack(gzipSync(raw)), expected);
+});
+
+test('compile a selected nested Pawn script with its own SDK include folder and local headers', async () => {
+  const entry = 'scripting/cstrike/file.sma';
+  const files = [
+    { name: 'plugin.sma', source: '// Unselected starter.' },
+    { name: 'scripting/include/project.inc', source: '#define FROM_PROJECT 14\n' },
+    { name: 'scripting/cstrike/ui/main.inc', source: '#include "../shared.inc"\nstock helper() { return FROM_PROJECT + FROM_LOCAL; }\n' },
+    { name: 'scripting/cstrike/shared.inc', source: '#define FROM_LOCAL 17\n' },
+  ];
+  files[2].source += 'stock missing() { bad_native(); }\n';
+  const error = await compileJob({ entry, source: '#include <project>\n#include "ui/main"\npublic plugin_init() { missing(); }\n',
+    includes: files, compiler: stock }, { getIncludes });
+  assert.equal(error.diagnostics.find(diagnostic => diagnostic.code === '017')?.file, 'scripting/cstrike/ui/main.inc', error.log.join('\n'));
+  files[2].source = files[2].source.slice(0, files[2].source.lastIndexOf('stock missing'));
+  for (const compiler of COMPILERS) {
+    const source = '#include <amxmodx>\n#include <project>\n#include "ui/main"\npublic plugin_init() { server_print("%d", helper()); }\n';
+    const result = await compileJob({ entry, source, includes: files, compiler: compiler.id }, { getIncludes });
+    assert.ok(result.ok, compiler.id + ': ' + result.log.join('\n'));
+  }
+
+});
+
+test('rejects project paths where a file would also be a folder', async () => {
+  const failed = await compile(stock, 'public plugin_init() {}\n', {}, [
+    { name: 'scripting/helpers.inc', source: '' }, { name: 'scripting/helpers.inc/other.inc', source: '' },
+  ]);
+  assert.equal(failed.ok, false);
+  assert.match(failed.log.join('\n'), /conflict/);
 });
