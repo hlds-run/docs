@@ -8,10 +8,17 @@ const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, nest
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
-const op = { HALT: 120, PROC: 46, PUSH_C: 39, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const callbacks = new Map([
+  ['PluginInit', 'plugin_init'],
+  ['ClientPutInServer', 'client_putinserver'],
+]);
+const firstPawnParameter = 12; // saved frame, return address, parameter byte count
+const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ['RegisterPlugin', { name: 'register_plugin', arguments: 3 }],
   ['ServerPrint', { name: 'server_print', arguments: 1 }],
+  ['ClientPrint', { name: 'client_print', arguments: 2 }],
 ]);
 
 export class CompileError extends Error {
@@ -146,19 +153,18 @@ export function parseGoSubset(source) {
   consume(';', undefined, 'Put declarations on a new line after package main.');
 
   const definitions = new Map();
-  const localNames = new Set();
-  const body = [];
+  const functions = new Map();
   let constantCount = 0;
   let callCount = 0;
   let registered = false;
-  let pluginInit = false;
+  let activeFunction;
 
   function readConstSpec(scope) {
     const name = consume('identifier', undefined, 'Expected a name in a string constant declaration.');
-    if (name.value === '_' || name.value === 'PluginInit' || builtin.has(name.value)) {
+    if (name.value === '_' || callbacks.has(name.value) || builtin.has(name.value)) {
       fail(`"${name.value}" is reserved by this target.`, name);
     }
-    const names = scope === 'package' ? definitions : localNames;
+    const names = scope === 'package' ? definitions : activeFunction.localNames;
     if (names.has(name.value)) fail(`Duplicate constant "${name.value}".`, name);
     if (++constantCount > limits.constants) fail('At most 32 named constants are supported.', name);
     const type = peek().kind === 'identifier'
@@ -172,8 +178,8 @@ export function parseGoSubset(source) {
     if (scope === 'package') {
       definitions.set(name.value, { token: name, expr, type });
     } else {
-      localNames.add(name.value);
-      body.push({ kind: 'const', name: name.value, expr, type });
+      activeFunction.localNames.add(name.value);
+      activeFunction.body.push({ kind: 'const', name: name.value, expr, type });
     }
   }
 
@@ -196,33 +202,54 @@ export function parseGoSubset(source) {
     if (peek().kind === 'const') {
       readConst('package');
     } else {
-      consume('func', undefined, 'Expected a string constant or func PluginInit() { ... }. Other declarations are not supported.');
-      if (pluginInit) fail('Only one PluginInit function is supported.');
-      pluginInit = true;
-      consume('identifier', 'PluginInit', 'Only the PluginInit entry point is supported.');
-      for (const token of ['(', ')', '{']) consume(token, undefined, 'PluginInit must accept no arguments and return no values.');
+      consume('func', undefined, 'Expected a string constant or a supported AMX Mod X callback.');
+      const declaration = consume('identifier', undefined, 'Expected a callback name.');
+      if (!callbacks.has(declaration.value)) fail('Supported callbacks are PluginInit and ClientPutInServer.', declaration);
+      if (functions.has(declaration.value)) fail(`Duplicate callback "${declaration.value}".`, declaration);
+      activeFunction = { name: callbacks.get(declaration.value), body: [], localNames: new Set() };
+      functions.set(declaration.value, activeFunction);
+      consume('(');
+      if (declaration.value === 'ClientPutInServer') {
+        const parameter = consume('identifier', undefined, 'Declare one player argument, for example player int.');
+        if (callbacks.has(parameter.value) || builtin.has(parameter.value)) fail('Choose a player argument name that is not an API name.', parameter);
+        activeFunction.parameter = parameter;
+        activeFunction.localNames.add(parameter.value);
+        activeFunction.parameterType = consume('identifier', 'int', 'ClientPutInServer requires one int argument.');
+        if (peek().kind === ',') consume(',');
+      }
+      consume(')', undefined, 'Unexpected callback argument. PluginInit takes none; ClientPutInServer takes one int.');
+      consume('{', undefined, 'Callbacks cannot return a value.');
       while (peek().kind !== '}') {
         if (peek().kind === 'const') {
           readConst('local');
         } else {
-          const identifier = consume('identifier', undefined, 'Expected a string constant, RegisterPlugin(...) or ServerPrint(...).');
+          const identifier = consume('identifier', undefined, 'Expected a string constant or an AMX Mod X API call.');
           const spec = builtin.get(identifier.value);
-          if (!spec) fail('Only RegisterPlugin and ServerPrint calls are supported; no variables or control flow.', identifier);
+          if (!spec) fail('Unsupported AMX Mod X API call; only RegisterPlugin, ServerPrint and ClientPrint are supported.', identifier);
           if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
           if (spec.name === 'register_plugin') {
+            if (activeFunction.name !== 'plugin_init') fail('Call RegisterPlugin from PluginInit.', identifier);
             if (registered) fail('RegisterPlugin may only be called once.', identifier);
             registered = true;
           }
           consume('(');
           const args = [];
           for (let i = 0; i < spec.arguments; i++) {
-            if (i) consume(',', undefined, `Expected ${spec.arguments} string arguments.`);
-            args.push(expression());
+            if (i) consume(',', undefined, `Expected ${spec.arguments} arguments.`);
+            if (spec.name === 'client_print' && i === 0) {
+              if (!activeFunction.parameter || activeFunction.parameter.value === '_') {
+                fail('ClientPrint requires the named player argument of ClientPutInServer.', identifier);
+              }
+              const recipient = consume('identifier', activeFunction.parameter.value, 'Pass the callback player argument to ClientPrint.');
+              args.push({ ...recipient, kind: 'player' });
+            } else {
+              args.push(expression());
+            }
           }
           // A trailing comma is valid in a Go argument list.
           if (peek().kind === ',') consume(',');
-          consume(')', undefined, `Expected exactly ${spec.arguments} string argument(s).`);
-          body.push({ kind: 'call', name: spec.name, args });
+          consume(')', undefined, `Expected exactly ${spec.arguments} argument(s).`);
+          activeFunction.body.push({ kind: 'call', name: spec.name, args });
         }
         if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
       }
@@ -230,24 +257,25 @@ export function parseGoSubset(source) {
     }
     consume(';', undefined, 'Separate top-level declarations with a newline or semicolon.');
   }
-  if (!pluginInit) fail('Declare func PluginInit() { ... }.');
+  if (!functions.has('PluginInit')) fail('Declare func PluginInit() { ... }.');
 
   // Evaluate the constant graph only after parsing package scope, as Go allows
   // forward references. Memoization and per-result size limits bound expansion.
   const values = new Map();
   const visiting = new Set();
-  function evaluate(node, locals) {
+  function evaluate(node, locals, fn) {
     if (node.kind === 'string') {
       if (node.value.length > limits.stringBytes) fail('Use at most 240 bytes per string.', node);
       return node.value;
     }
     if (node.kind === 'identifier') {
+      if (fn?.parameter?.value === node.value && node.value !== '_') fail('The player argument is not a string.', node);
       if (locals?.has(node.value)) return locals.get(node.value);
       if (values.has(node.value)) return values.get(node.value);
       const entry = definitions.get(node.value);
       if (!entry) {
         if (node.value === 'iota') fail('iota is not supported: this target only evaluates string expressions.', node);
-        if (locals && localNames.has(node.value)) fail(`Local constant "${node.value}" is not yet in scope.`, node);
+        if (fn?.localNames.has(node.value)) fail(`Local constant "${node.value}" is not yet in scope.`, node);
         fail(`Unknown string constant "${node.value}".`, node);
       }
       if (visiting.has(node.value)) fail(`Cyclic string constant "${node.value}".`, node);
@@ -259,15 +287,15 @@ export function parseGoSubset(source) {
     }
     const result = [];
     for (const part of node.parts) {
-      const bytes = evaluate(part, locals);
+      const bytes = evaluate(part, locals, fn);
       if (result.length + bytes.length > limits.stringBytes) fail('Use at most 240 bytes per string after concatenation.', part);
       result.push(...bytes);
     }
     return result;
   }
 
-  function checkDeclaredType(type, locals) {
-    if (type && (locals?.has('string') || definitions.has('string'))) {
+  function checkDeclaredType(type, locals, fn) {
+    if (type && (locals?.has('string') || definitions.has('string') || fn?.parameter?.value === 'string')) {
       fail('"string" names a constant here, not the predeclared type.', type);
     }
   }
@@ -276,30 +304,36 @@ export function parseGoSubset(source) {
     checkDeclaredType(type);
     evaluate(token);
   }
-  const locals = new Map();
-  const calls = [];
-  for (const { kind, name, args, expr, type } of body) {
-    if (kind === 'const') {
-      checkDeclaredType(type, locals);
-      // Evaluate first: a local name's scope begins after its ConstSpec.
-      locals.set(name, evaluate(expr, locals));
-      continue;
-    }
-    const bytes = args.map(arg => {
-      const string = evaluate(arg, locals);
-      if (string.includes(0)) fail('AMX strings cannot contain NUL bytes.', arg);
-      if (name === 'server_print' && string.includes(37)) {
-        fail('Percent characters are unsupported: AMX server_print reads a format string.', arg);
+  return [...functions.values()].map(fn => {
+    if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
+    const locals = new Map();
+    const calls = [];
+    for (const { kind, name, args, expr, type } of fn.body) {
+      if (kind === 'const') {
+        checkDeclaredType(type, locals, fn);
+        // Evaluate first: a local name's scope begins after its ConstSpec.
+        locals.set(name, evaluate(expr, locals, fn));
+        continue;
       }
-      return string;
-    });
-    calls.push({ name, args: name === 'register_plugin' ? [...bytes, [], []] : bytes });
-  }
-  return calls;
+      const operands = args.map(arg => {
+        if (arg.kind === 'player') return { frame: firstPawnParameter };
+        const string = evaluate(arg, locals, fn);
+        if (string.includes(0)) fail('AMX strings cannot contain NUL bytes.', arg);
+        if ((name === 'server_print' || name === 'client_print') && string.includes(37)) {
+          fail('Percent characters are unsupported: AMX prints read a format string.', arg);
+        }
+        return string;
+      });
+      if (name === 'register_plugin') operands.push([], []);
+      if (name === 'client_print') operands.splice(1, 0, printChat);
+      calls.push({ name, args: operands });
+    }
+    return { name: fn.name, calls };
+  });
 }
 
-function emitImage(calls) {
-  const code = [op.HALT, 0, op.PROC];
+function emitImage(functions) {
+  const code = [op.HALT, 0];
   const data = [];
   const nativeNames = [];
   const strings = new Map();
@@ -311,16 +345,26 @@ function emitImage(calls) {
     strings.set(key, address);
     return address;
   }
-  for (const { name, args } of calls) {
-    if (!nativeNames.includes(name)) nativeNames.push(name);
-    const slots = args.map(stringAddress);
-    for (const address of slots.reverse()) code.push(op.PUSH_C, address);
-    code.push(op.PUSH_C, slots.length * 4, op.SYSREQ_C, nativeNames.indexOf(name),
-      op.STACK, (slots.length + 1) * 4);
+  const publicAddresses = new Map();
+  for (const fn of functions) {
+    publicAddresses.set(fn.name, code.length * 4);
+    code.push(op.PROC);
+    for (const { name, args } of fn.calls) {
+      if (!nativeNames.includes(name)) nativeNames.push(name);
+      // Allocate literal strings in argument order; put operands on Pawn's stack in reverse.
+      const slots = args.map(arg => Array.isArray(arg) ? stringAddress(arg) : arg);
+      for (const arg of slots.reverse()) {
+        if (typeof arg === 'number') code.push(op.PUSH_C, arg);
+        else code.push(op.PUSH_S, arg.frame);
+      }
+      code.push(op.PUSH_C, slots.length * 4, op.SYSREQ_C, nativeNames.indexOf(name),
+        op.STACK, (slots.length + 1) * 4);
+    }
+    code.push(op.ZERO_PRI, op.RETN);
   }
-  code.push(op.ZERO_PRI, op.RETN);
 
-  const publicNames = ['plugin_init'];
+  // Stock amx_FindPublic binary searches a name-sorted table.
+  const publicNames = [...publicAddresses.keys()].sort();
   const names = new Map();
   const publics = 56;
   const natives = publics + publicNames.length * 8;
@@ -346,8 +390,10 @@ function emitImage(calls) {
   view.setUint16(10, 8, true);
   [cod, dat, hea, stp, -1, publics, natives, libraries, libraries, libraries, nametable]
     .forEach((value, i) => view.setInt32(12 + i * 4, value, true));
-  view.setUint32(publics, 8, true); // plugin_init begins after HALT 0.
-  view.setUint32(publics + 4, names.get('plugin_init').offset, true);
+  publicNames.forEach((name, i) => {
+    view.setUint32(publics + i * 8, publicAddresses.get(name), true);
+    view.setUint32(publics + i * 8 + 4, names.get(name).offset, true);
+  });
   nativeNames.forEach((name, i) => view.setUint32(natives + i * 8 + 4, names.get(name).offset, true));
   view.setUint16(nametable, Math.max(...[...names.keys()].map(name => name.length)), true);
   for (const { bytes, offset } of names.values()) image.set(bytes, offset);
@@ -362,6 +408,7 @@ const instruction = new Map([
   [op.HALT, ['HALT', 1]],
   [op.PROC, ['PROC', 0]],
   [op.PUSH_C, ['PUSH.C', 1]],
+  [op.PUSH_S, ['PUSH.S', 1]],
   [op.SYSREQ_C, ['SYSREQ.C', 1]],
   [op.STACK, ['STACK', 1]],
   [op.ZERO_PRI, ['ZERO.PRI', 0]],
@@ -415,8 +462,8 @@ function formatListing(image) {
 }
 
 export async function compileGoToAmxx(source) {
-  const calls = parseGoSubset(source);
-  const { image, stp, publicNames, nativeNames, codeBytes, dataBytes } = emitImage(calls);
+  const functions = parseGoSubset(source);
+  const { image, stp, publicNames, nativeNames, codeBytes, dataBytes } = emitImage(functions);
   const stream = new Blob([image]).stream().pipeThrough(new CompressionStream('deflate'));
   const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
   const file = new Uint8Array(24 + compressed.length);
@@ -427,7 +474,7 @@ export async function compileGoToAmxx(source) {
   view.setUint8(7, 4);
   [compressed.length, image.length, stp, 24].forEach((value, i) => view.setUint32(8 + i * 4, value, true));
   file.set(compressed, 24);
-  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: calls.length, listing: formatListing(image) };
+  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: functions.reduce((count, fn) => count + fn.calls.length, 0), listing: formatListing(image) };
 }
 
 export const helloGo = `package main
@@ -470,5 +517,18 @@ func PluginInit() {
         message = label + " greeting"
     )
     ServerPrint(message)
+}
+`;
+
+
+export const welcomeGo = `package main
+
+func PluginInit() {
+    RegisterPlugin("Go Welcome", "1.0", "HLDS.run")
+}
+
+func ClientPutInServer(player int) {
+    const greeting = "Welcome to the server!"
+    ClientPrint(player, greeting)
 }
 `;
