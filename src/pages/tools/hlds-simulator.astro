@@ -95,6 +95,75 @@ public NeverRuns() {
 }
 `;
 const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgtepaCSiQghoAmdi1PMid/EXBM693Etuyd7esbs5F2wsLCzTRlJYWFhYWIqksTaChYJFivwFgq2NzvC+vXt3JssGYueD776dNzPfzJt9t+EQ0e7PXG6EcuSkiC4fIQp5L7xF9JvXBBE1GOvAO8Z7xlaG6IPsMX9k3swSfWLeSRN9Yx5le5c5x/hBev0CD6U0HwOfAp9j5jSagD0tNuM2I8d4wOBy00vMUzRru3agaE5ZXlBTVkAl1VFeec31qaKc5YLlLimHKkGr3QtpO2srtluVTPLUiu0HyqvqTfJVUA0sf5UdzVZH6Wf5qaqQA30O8DoS7tluQHesdslqKuaw4NjKZX/pXrFYrSyUb5Zu6Of7M4WF+TLNOi0uzSvE+S8wTjNepTRvgkNwA3w8YsZT5J6X2SKfwF9S/fZ32Dbs17A/b29fFT4JvRT08gN62fTeegr2TleveC1OLwM+s4/eMuzhrv9ZrF6U/3AfvRXY4/C/3Ng4FL3FQ9JrwH7e1TsxlUQv6iOHuDTihkm/Y7GvMN6k4/MyRt6CkXMUtS8x3rL9CL6v0NsCZ6GThY7oSuw49e60rLOoEddzCjUWM/F5e/UsOWbPjzO9nl9AbzSTvOfiAWKT9Cl9jGS1P/gH2g6012O0zXugaP93MdjDToJ+/6+/V5n0nNtgiyEffbnrLun/Yp70HRafz1jF3l2Gx2gxasiXdZH0e4lmPscoMq4zKvBJ3hpqmKsCHYf0d7aAuhK3ZPgINaM1Z/Tv4Qw16j+TmTNrnNGGP+rfApew1wF7mFfUt2/UTxpbQS2ZWfsAfdeh1cb5bcwjipH4SeS2sCff7THoir8JX9RjHdo+9c98MkFOI2HfyzFz9gdmMYnnJ4gfQ04dzxbOHN3PjqE1g3kL5sGilzfmNHiHovPkDc0m9d5fHhzlyvoDO87kRQ==";
+const changeExample = `#include <amxmodx>
+
+enum {
+    Task_Repeater = 201,
+    Task_Peers,
+    Task_ChangePeers
+};
+
+public plugin_init() {
+    register_plugin("Changing Task Probe", "1.0", "HLDS.run");
+
+    set_task(0.20, "Tick", Task_Repeater, _, _, "a", 3);
+    set_task(0.50, "FirstPeer", Task_Peers);
+    set_task(0.80, "SecondPeer", Task_Peers);
+    set_task(0.10, "ChangePeers", Task_ChangePeers);
+
+    if (change_task(999, 0.30) == 0) {
+        server_print("unknown:no-match");
+    }
+}
+
+public ChangePeers() {
+    if (change_task(Task_Peers, 0.30) == 2) {
+        server_print("peers:both-changed");
+    }
+}
+
+public Tick(taskId) {
+    // Change the next repeat while this callback is still executing.
+    if (change_task(taskId, 0.05) == 1) {
+        server_print("tick:interval-50ms");
+    }
+}
+
+public FirstPeer() {
+    server_print("peer:first");
+}
+
+public SecondPeer() {
+    server_print("peer:second");
+}
+`;
+const changeBinary = "WFhNQQADAQRPAgAA3AcAANxHAAAYAAAAeJztUzFrU1EY/V5S8A1FOoh0cKggiGClDooGaguxaYUYQ/MUBSE+k2vySPoS3rutBRd/gD/AikNHcRanDh1ctBUcHTI4CDpk0MFZz807j8T4IlE7+sHh3O/e757zve8mnUMiH77a9pTYsmiJ3J4Q6WCvsyzyHXFBRO4AD4lt4BnQRe1z8KuUyEvwF/Au+CZ4D2wD7ySKDrlL/ka2oAE7OWxF+VGTA8cBG5gF0iKLF8ELkq27fk0VlQpCyXlBqM1SSqrS8qu9peNVGtJurtc8v+z5npZA1bxQq6AcbUqodFm7YUMqPaloHapgw5QEnq/lqtsuuGsKvJltesrXoRSu5/PlkrN6pbAcrW8sZZ1rq5JrtlwtsslvOQOcBJ5aET8ma3KVfCRm4AHvngameT9NfsE6Yb7D/DXzbeZv9/OXDB+jnkW9Gfn5/ucRem+Y7/bPFw5Cr9vv75/09phPp2K9/flx9J5sbfXm8ikd5ZOsT7F+CjgPfKTPCvUnWJdmnfkd3wLmpP/Gwx7xNyd5eMzPAUV6PPoLL8xx/hQ9fudl0WuHHu//wOtEevza4hi1/+PXyAJ1wAV8oCbRu8XrGcDheQg0uFcEAqAF3AUU9c5K9CbxvFeAPHAZKPHM3Funx2A49K7QR+gbR47nAXvR7EMRwUBtiXsV9mi8qiPqk2agEmpD1se9N8hG/z7XmYG9WWCNupq91KnRTtDOcJYt1tepEd8b7q9KLT00t4z031APeGxQo0ld87+cY4/xtw33ZbTuJcx9VG04Yu4mfgDL8bpq";
+const clientPrintExample = `#include <amxmodx>
+
+public plugin_init() {
+    register_plugin("Client Print Probe", "1.0", "HLDS.run");
+
+    server_print("server:only");
+    if (client_print(0, print_chat, "hello") == 6) {
+        server_print("broadcast:return-is-bytes");
+    }
+    if (client_print(1, print_console, "slot one") == 10) {
+        server_print("client-console:return-includes-newlines");
+    }
+    if (client_print(3, print_chat, "not delivered") == 0) {
+        server_print("slot-three:empty");
+    }
+
+    set_task(0.25, "ShowCenter");
+}
+
+public ShowCenter() {
+    if (client_print(2, print_center, "Next^nline") == 10) {
+        server_print("center:return-is-bytes");
+    }
+}
+`;
+const clientPrintBinary = "WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EUfPZF5BRRuKCgoEhHEyMoQCgFRDogQTIGxQFBZc5mFZ+47Fm358QoTQoKCgqEKCjMD+AfgERBRUVHS0GRgg5RU8AsN4vWxtgUlKw0mn375n2e7NGiyKevYViTUGoVkduByAhvo3WR7zjnRWQD6BGPgCfAR2ifgkPghZTnJfk1+R35A7BgY2gfWhvxX2w8+BsYZdcWcb8orV62FyldqFz66WA70e1EJ4XkajsxeGyXj2JUvmutPNGFdNMEETSMKtpFbO7LtbjfjHcUeBj9FBhp3mw02q2tzavN9fJ+63K0dX1TrqRZXNjehuzxFHASeF4p+Rm5T75LPuYY2GfsCnCc8SP6F+iv0B/S/57+gLaQj1Jfpb4GJMAR4KyNo+5wTv5GteQq7cqc/EvMv+Lmrc7OXwvG+w9m5D8HPGTejWB2XreHN8G4/WrCfvzLPrhg+QTzBcy3DNwBTnvf9K1X29/NvJ2scRefZ/Tuav0/v58ISKXcqQI0YH90y8ANIKdv2nsGdBhnzxkpv6fbtf2PagCXgBZ9Nm7AfP4xzGP9u959lXU0+3xAfY+alMj43vF6i4F7QJd3wxlWqVG0B7RtjTrnNbx3WLOg3nj9urpuL65Pt4/uH3Zbp8/pDe8pdX/Tn/byDzin66/u9bHn9aBlfAY90b/L4fT+d1D0T5u9Tu55WjeH5R2gT437fi3qM/YYTezI1fVPk+9DapamzOb2Pi3Xv/juPwACcKc9";
 ---
 <StarlightPage frontmatter={{
   title: 'HLDS Simulator',
@@ -220,7 +289,7 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
 
     <h3 id="repeating-tasks">Example 3: Repeat and cancel by task ID</h3>
     <p>Open the bundled example to try it immediately, or compile the source yourself with the same settings. In the queue, notice the task ID, the next deadline, and the difference between a finite repeat and a task that runs until it is canceled.</p>
-    <button class="sim-try" type="button" data-repeat-example={repeatBinary} disabled>Try the repeating task example</button>
+    <button class="sim-try" type="button" data-amxx-example={repeatBinary} data-example-file="repeating_tasks.amxx" disabled>Try the repeating task example</button>
     <details class="sim-source">
       <summary>View the repeating task example</summary>
       <OpenInPlayground code={repeatExample} filename="repeating_tasks.sma" files={[{ name: 'plugin.sma', source: repeatExample }]}
@@ -231,11 +300,34 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
       <li>At 599 ms, <code>Heartbeat</code> and <code>StopHeartbeat</code> are both due at 600 ms. Replay to 600 ms: the log shows <code>heartbeat</code> and then the cancellation.</li>
       <li>At 750 ms, the finite timer prints for the third and last time. Replay to 1,200 ms: nothing is pending and no further heartbeat appears.</li>
     </ul>
+    <h3 id="changing-tasks">Example 4: Change a timer while it is running</h3>
+    <p>Click <strong>Try changing timers</strong> and follow the queue. At 100 ms, <code>change_task</code> moves both queued tasks with ID 202 to 400 ms. For a queued task the new deadline is relative to <em>now</em>, not to its old deadline.</p>
+    <button class="sim-try" type="button" data-amxx-example={changeBinary} data-example-file="change_tasks.amxx" disabled>Try changing timers</button>
+    <details class="sim-source">
+      <summary>View the timer changes example</summary>
+      <OpenInPlayground code={changeExample} filename="change_tasks.sma" files={[{ name: 'plugin.sma', source: changeExample }]}
+        compiler="amxx-1.10.0.5490" options={{ debug: 0 }} />
+    </details>
+    <p>At 200 ms, <code>Tick</code> changes its own interval to 50 ms. It runs next at 250 ms, then at 300 ms. The callback count does not reset: there is no fourth <code>Tick</code>. In the log, <strong>Changed</strong> lists the new interval and the next deadline, if another call remains.</p>
+    <h3 id="client-prints">Example 5: Send a message to simulated clients</h3>
+    <p>Click <strong>Try client prints</strong>. The simulator gives you two fixed test recipients, in slots 1 and 2. They are not real players, and the simulator does not open a game connection.</p>
+    <button class="sim-try" type="button" data-amxx-example={clientPrintBinary} data-example-file="client_prints.amxx" disabled>Try client prints</button>
+    <details class="sim-source">
+      <summary>View the client print example</summary>
+      <OpenInPlayground code={clientPrintExample} filename="client_prints.sma" files={[{ name: 'plugin.sma', source: clientPrintExample }]}
+        compiler="amxx-1.10.0.5490" options={{ debug: 0 }} />
+    </details>
+    <ul>
+      <li>At 0 ms, <code>server_print</code> logs one server-console message. <code>client_print(0, print_chat, "hello")</code> logs one delivery each for slots 1 and 2. Targeted <code>print_console</code> appears only for slot 1.</li>
+      <li>Slot 3 is empty: its <code>client_print</code> returns 0 and the log shows no delivery. Step to 250 ms to see <code>print_center</code> for slot 2.</li>
+      <li>Client print returns the byte length of the last delivery including appended newlines, not the number of recipients. The log shows the message without that padding.</li>
+    </ul>
     <h3 id="what-is-supported">What works today</h3>
     <ul>
       <li>Stock 32-bit AMXX files, up to 2 MiB, using the small set of Pawn instructions supported by this prototype.</li>
       <li><code>plugin_init</code>, <code>register_plugin</code>, literal <code>server_print</code> messages, and <code>set_task</code> with a task ID. Use <code>"a"</code> for a fixed number of calls or <code>"b"</code> to repeat until canceled. The supported interval is at most 60 s; intervals below 100 ms are rounded up to 100 ms.</li>
-      <li><code>task_exists</code> and <code>remove_task</code> operate in the current plugin. Timer argument arrays, other plugins and map-relative flags are not simulated.</li>
+      <li><code>task_exists</code>, <code>remove_task</code> and <code>change_task</code> operate in the current plugin. <code>change_task</code> accepts 1 ms through 60 s without applying <code>set_task</code>’s 100 ms floor. Timer argument arrays, other plugins and map-relative flags are not simulated.</li>
+      <li><code>client_print</code> supports literal UTF-8 text with <code>print_chat</code>, <code>print_console</code> or <code>print_center</code>, using Counter-Strike 1.6’s newline and console-length rules. Format arguments, percent directives, colored chat, player lifecycle and actual in-game rendering are not simulated.</li>
       <li>If the log reports an unsupported instruction or native, shrink the example to the supported calls. The message describes a simulator limitation, not necessarily a problem in your plugin.</li>
     </ul>
     <p>Players, entities, networking, game frames and most AMX Mod X natives are not simulated yet. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
@@ -243,7 +335,7 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
 </StarlightPage>
 
 <script>
-  type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number; taskId?: number };
+  type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number; taskId?: number; intervalMs?: number; clientId?: number; destination?: string };
   type PendingTask = { id: number; callback: string; dueMs: number; repeat: 'once' | 'finite' | 'infinite'; remaining?: number };
   type Trace = { timeMs: number; plugin: { name: string }; events: TraceEvent[]; queue?: PendingTask[] };
   type Result = { id: number; source?: 'local' | 'demo'; error?: string; trace?: Trace };
@@ -256,7 +348,9 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
     'task:schedule': 'Scheduled',
     'task:run': 'Callback',
     'task:cancel': 'Canceled',
+    'task:change': 'Changed',
     'console': 'Console',
+    'client:print': 'Client print',
   };
   const ms = (value: number) => `${value.toLocaleString('en-US')} ms`;
 
@@ -303,7 +397,7 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
     const target = demo.querySelector<HTMLFormElement>('[data-target]')!;
     const targetInput = target.querySelector<HTMLInputElement>('input')!;
     const targetButton = target.querySelector<HTMLButtonElement>('button')!;
-    const repeatExample = document.querySelector<HTMLButtonElement>('[data-repeat-example]');
+    const exampleButtons = document.querySelectorAll<HTMLButtonElement>('[data-amxx-example]');
     let localInput: PluginInput | undefined;
     let sentLocal = false;
     let workerIsLocal = false;
@@ -346,7 +440,7 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
       scenario.disabled = busy;
       scenario.hidden = Boolean(localInput);
       chooseFile.disabled = busy;
-      if (repeatExample) repeatExample.disabled = busy;
+      exampleButtons.forEach((button) => { button.disabled = busy; });
       toDemo.disabled = busy;
       toDemo.hidden = !localInput;
       timeline.hidden = track.hidden = hint.hidden = Boolean(localInput);
@@ -392,8 +486,10 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
         row.querySelector('time')!.textContent = ms(event.timeMs);
         row.querySelector('span')!.textContent = labels[event.kind] ?? event.kind;
         const signature = event.taskId === undefined ? event.value : `${event.value} · #${event.taskId}`;
-        row.querySelector('code')!.textContent = event.dueMs === undefined ? signature :
-          `${signature} (due ${ms(event.dueMs)})`;
+        const interval = event.intervalMs === undefined ? '' : `, interval ${ms(event.intervalMs)}`;
+        const deadline = event.dueMs === undefined ? '' : ` (due ${ms(event.dueMs)})`;
+        const recipient = event.clientId === undefined ? '' : `Slot ${event.clientId} · ${event.destination ?? 'client'}: `;
+        row.querySelector('code')!.textContent = recipient + signature + interval + deadline;
         if (event.kind === 'task:run') row.dataset.callback = '';
         return row;
       }));
@@ -479,14 +575,18 @@ const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgt
       }
       void run(0, chooseFile, { name: file.name, bytes });
     });
-    repeatExample?.addEventListener('click', async () => {
-      const file = { name: 'repeating_tasks.amxx', bytes: Uint8Array.from(atob(repeatExample.dataset.repeatExample!), (c) => c.charCodeAt(0)).buffer, example: true };
-      await run(0, repeatExample, file);
+    exampleButtons.forEach((button) => button.addEventListener('click', async () => {
+      const file = {
+        name: button.dataset.exampleFile!,
+        bytes: Uint8Array.from(atob(button.dataset.amxxExample!), (c) => c.charCodeAt(0)).buffer,
+        example: true,
+      };
+      await run(0, button, file);
       if (localInput === file) {
         demo.scrollIntoView({ block: 'start' });
         step.focus({ preventScroll: true });
       }
-    });
+    }));
     toDemo.addEventListener('click', () => void run(0, toDemo, undefined, true));
     target.addEventListener('submit', (event) => {
       event.preventDefault();
