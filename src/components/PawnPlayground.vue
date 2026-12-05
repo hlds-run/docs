@@ -461,6 +461,35 @@ const showWhitespace = ref(false);
 const expanded = ref(false);
 const expandedDialog = ref<HTMLDialogElement>();
 const expandButton = ref<HTMLButtonElement>();
+const mainPane = ref<HTMLElement>();
+const panel = ref<HTMLElement>();
+const panelVisible = ref(true);
+const preferredPanelHeight = ref(264);
+const mainHeight = ref(0);
+const panelMaximum = computed(() => expanded.value && mainHeight.value
+  ? Math.floor(Math.min(720, mainHeight.value * 0.55, Math.max(0, mainHeight.value - 150)))
+  : 720);
+const panelMinimum = computed(() => Math.min(108, panelMaximum.value));
+const panelHeight = computed(() => Math.min(panelMaximum.value, Math.max(panelMinimum.value, preferredPanelHeight.value)));
+let panelResizeObserver: ResizeObserver | undefined;
+let panelDrag: { pointerId: number; y: number; height: number } | undefined;
+const compilerSettings = ref<HTMLDialogElement>();
+const editorSettings = ref<HTMLDialogElement>();
+const editorSettingsButton = ref<HTMLButtonElement>();
+const compilerSettingsButton = ref<HTMLButtonElement>();
+
+function openCompilerSettings() {
+  const dialog = compilerSettings.value;
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+function closeCompilerSettings() {
+  compilerSettings.value?.close();
+}
+
+function restoreCompilerSettingsFocus() {
+  compilerSettingsButton.value?.focus({ preventScroll: true });
+}
 const filePositions = new Map<string, { top: number; left: number }>();
 const coreIncludes = ['amxmodx', 'amxmisc', 'cstrike', 'engine', 'fakemeta', 'fun', 'hamsandwich', 'sqlx', 'xs'];
 const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'for', 'while', 'return', 'continue', 'break'];
@@ -528,6 +557,40 @@ async function setExpanded(value: boolean) {
   view?.requestMeasure();
   if (view && scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top);
   expandButton.value?.focus({ preventScroll: true });
+}
+
+function togglePanel() {
+  panelVisible.value = !panelVisible.value;
+}
+
+function beginPanelResize(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary || !panel.value) return;
+  const handle = event.currentTarget as HTMLElement;
+  panelDrag = { pointerId: event.pointerId, y: event.clientY, height: panel.value.getBoundingClientRect().height };
+  handle.setPointerCapture(event.pointerId);
+  handle.focus({ preventScroll: true });
+  event.preventDefault();
+}
+
+function resizePanel(event: PointerEvent) {
+  if (panelDrag?.pointerId !== event.pointerId) return;
+  const requested = Math.round(panelDrag.height + panelDrag.y - event.clientY);
+  preferredPanelHeight.value = Math.min(panelMaximum.value, Math.max(panelMinimum.value, requested));
+}
+
+function endPanelResize(event: PointerEvent) {
+  if (panelDrag?.pointerId === event.pointerId) panelDrag = undefined;
+}
+
+function resizePanelWithKeys(event: KeyboardEvent) {
+  const step = event.shiftKey ? 48 : 16;
+  const heights: Record<string, number> = {
+    ArrowUp: panelHeight.value + step, ArrowDown: panelHeight.value - step,
+    Home: panelMinimum.value, End: panelMaximum.value,
+  };
+  if (!Object.hasOwn(heights, event.key)) return;
+  event.preventDefault();
+  preferredPanelHeight.value = Math.min(panelMaximum.value, Math.max(panelMinimum.value, heights[event.key]));
 }
 
 function cancelExpanded(event: Event) {
@@ -1205,6 +1268,7 @@ async function compile() {
   const alternateOptions = alternate ? buildOptions(alternate) : null;
   status.value = `Compiling with ${target.label}…`;
   busy.value = true;
+  panelVisible.value = true;
   const revision = ++run;
   const first = await buildSnapshot(target, source, includes, primaryOptions);
   if (!first || revision !== run || disposed) return;
@@ -1224,6 +1288,10 @@ async function compile() {
 }
 
 onMounted(async () => {
+  if (mainPane.value) {
+    panelResizeObserver = new ResizeObserver(([entry]) => { mainHeight.value = entry.contentRect.height; });
+    panelResizeObserver.observe(mainPane.value);
+  }
   try {
     const registryUrl = new URL(`${props.base}/playground-runtime/registry.mjs`, window.location.origin).href;
     const novaUrl = new URL('./nova-options.mjs', registryUrl).href;
@@ -1263,6 +1331,7 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => {
   disposed = true;
+  panelResizeObserver?.disconnect();
   stop('');
   clearArtifact();
   view?.destroy();
@@ -1334,7 +1403,129 @@ onBeforeUnmount(() => {
         <PlaygroundIncludeLibrary :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
       </aside>
 
-      <div class="pg-main">
+      <div ref="mainPane" class="pg-main">
+        <dialog id="pg-compiler-settings" ref="compilerSettings" class="pg-compiler-settings" aria-labelledby="pg-compiler-settings-title"
+          aria-describedby="pg-compiler-settings-description" @cancel.stop @close="restoreCompilerSettingsFocus">
+          <div class="pg-settings-header">
+            <h2 id="pg-compiler-settings-title">Compiler settings</h2>
+            <button type="button" autofocus @click="closeCompilerSettings">Done</button>
+          </div>
+          <div class="pg-settings-body">
+            <p id="pg-compiler-settings-description">Changes apply to the next build. The command at the bottom reflects the primary compiler.</p>
+            <fieldset class="pg-settings-group">
+              <legend>Compiler and comparison</legend>
+              <div class="pg-settings">
+                <label for="pg-settings-compiler">Primary compiler
+                  <select id="pg-settings-compiler" v-model="compilerId" :disabled="!ready || busy" aria-describedby="pg-compiler-help">
+                    <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
+                  </select>
+                  <small id="pg-compiler-help">Selects the compiler version and its bundled standard includes. Match the version you use to build locally; project files are shared across compiler versions.</small>
+                </label>
+                <label for="pg-compare">Compare with
+                  <select id="pg-compare" v-model="compareId" :disabled="!ready || busy" aria-describedby="pg-compare-help">
+                    <option value="">Off</option>
+                    <option v-for="entry in compilers.filter(c => c.id !== compilerId)" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
+                  </select>
+                  <small id="pg-compare-help">Builds the same project with a second compiler and shows both results. Common flags are shared, but each compiler keeps its own standard includes and only uses the options it supports.</small>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="pg-settings-group">
+              <legend>Build options</legend>
+              <div class="pg-settings">
+                <label for="pg-debug">Debug and optimization <code>-d</code>
+                  <select id="pg-debug" v-model.number="debug" aria-describedby="pg-debug-help">
+                    <option :value="0">0 · No checks or debug symbols</option>
+                    <option :value="1">1 · Runtime checks</option>
+                    <option :value="2">2 · Runtime checks and symbols</option>
+                    <option :value="3">3 · Debug, no optimization</option>
+                  </select>
+                  <small id="pg-debug-help">Level 0 turns off runtime checks and debug symbols. Level 1 enables checks such as array bounds. Level 2 also preserves debug symbols and source positions. Level 3 disables optimization for debugging.</small>
+                </label>
+                <label for="pg-verbosity">Output verbosity <code>-v</code>
+                  <select id="pg-verbosity" v-model.number="verbosity" aria-describedby="pg-verbosity-help">
+                    <option :value="0">0 · Quiet</option><option :value="1">1 · Normal</option><option :value="2">2 · Verbose</option>
+                  </select>
+                  <small id="pg-verbosity-help">Changes the amount of information printed by the compiler, not the plugin's behavior. Use Normal for everyday builds and Verbose when investigating a build.</small>
+                </label>
+                <label for="pg-tab">Tab width <code>-t</code>
+                  <input id="pg-tab" v-model.number="tabSize" type="number" min="2" max="16" step="1" aria-describedby="pg-tab-help">
+                  <small id="pg-tab-help">Sets how many columns a tab spans in the editor and compiler indentation checks. This does not rewrite existing tabs or change plugin behavior.</small>
+                </label>
+                <label for="pg-stack">Stack / heap size <code>-S</code>
+                  <input id="pg-stack" v-model.number="stackCells" type="number" min="256" max="65536" step="1" aria-describedby="pg-stack-help">
+                  <small id="pg-stack-help">Reserves shared runtime space in Pawn cells for the stack and heap. A cell is 4 bytes in AMXX; the 4096-cell default is 16 KiB. Large local arrays and deep calls can need more space.</small>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="pg-settings-group">
+              <legend>Warnings and constants</legend>
+              <div class="pg-settings">
+                <div v-if="supportsWarningsAsErrors" class="pg-setting-with-help">
+                  <label class="pg-check"><input v-model="warningsAsErrors" type="checkbox" aria-describedby="pg-warnings-as-errors-help"> Treat warnings as errors <code>-E</code></label>
+                  <small id="pg-warnings-as-errors-help">Any compiler warning that remains enabled fails the build instead of producing a downloadable plugin.</small>
+                </div>
+                <small v-else>This compiler does not support <code>-E</code> (treat warnings as errors).</small>
+                <label v-if="supportsWarningOverrides" for="pg-warning">Warning overrides <code>-w</code>
+                  <input id="pg-warning" v-model="warningOverrides" type="text" spellcheck="false" maxlength="160" placeholder="203-,204+" aria-describedby="pg-warning-help" :aria-invalid="invalidOverrides">
+                  <small id="pg-warning-help">{{ invalidOverrides ? 'Use distinct warning numbers with + or -, separated by commas.' : 'Use a comma-separated list of warning numbers. A minus disables the warning and a plus enables it: 203-,204+. This does not suppress errors.' }}</small>
+                </label>
+                <small v-else>This compiler does not support individual warning overrides through <code>-w</code>.</small>
+              </div>
+              <p v-if="compiler?.warningPragmas" class="pg-pragma-note">This compiler also supports <code>#pragma warning</code> in Pawn source.</p>
+              <label class="pg-defines" for="pg-defines">Build-time constants
+                <textarea id="pg-defines" v-model="defines" rows="2" maxlength="2048" placeholder="LIMIT=32" spellcheck="false" aria-describedby="pg-defines-help" :aria-invalid="Boolean(definePreview.error)"></textarea>
+                <small id="pg-defines-help">{{ definePreview.error || 'Pass one NAME=decimal value per line to set constants without editing the source. Use #if !defined NAME before a source fallback; this does not replace an unconditional #define.' }}</small>
+              </label>
+            </fieldset>
+
+            <fieldset v-if="usingNova || compareId === 'nova'" class="pg-settings-group pg-nova-options">
+              <legend>Nova-only options</legend>
+              <div class="pg-settings">
+                <div class="pg-setting-with-help">
+                  <label class="pg-check"><input v-model="nova.traceIncludes" type="checkbox" aria-describedby="pg-trace-includes-help"> Trace include files</label>
+                  <small id="pg-trace-includes-help">Lists files included during preprocessing. Use it to see which include was resolved and follow nested includes.</small>
+                </div>
+                <div class="pg-setting-with-help">
+                  <label class="pg-check"><input v-model="nova.estimateStack" type="checkbox" aria-describedby="pg-estimate-stack-help"> Estimate stack usage</label>
+                  <small id="pg-estimate-stack-help">Reports the compiler's stack estimate. It is not a measurement of runtime memory usage. Use verbose output or debug level 2 or 3 to show it.</small>
+                </div>
+                <label for="pg-compact">Compact bytecode
+                  <select id="pg-compact" v-model="nova.compactEncoding" aria-describedby="pg-compact-help"><option value="default">Compiler default</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select>
+                  <small id="pg-compact-help">Packs the emitted AMX bytecode cells more tightly without changing the instructions they represent. Leave this at the compiler default unless testing a different encoding.</small>
+                </label>
+                <label for="pg-semicolons">Semicolons
+                  <select id="pg-semicolons" v-model="nova.semicolons" aria-describedby="pg-semicolons-help"><option value="default">Compiler default</option><option value="required">Required</option><option value="optional">Optional</option></select>
+                  <small id="pg-semicolons-help">Controls whether source statements must end with a semicolon. Requiring them can catch omitted separators; optional permits Pawn's newline-terminated style where valid.</small>
+                </label>
+                <label for="pg-parentheses">Function call parentheses
+                  <select id="pg-parentheses" v-model="nova.parentheses" aria-describedby="pg-parentheses-help"><option value="default">Compiler default</option><option value="required">Required</option><option value="optional">Optional</option></select>
+                  <small id="pg-parentheses-help">Controls whether calls must use parentheses. Optional accepts Pawn's shorthand in contexts where the grammar permits it; it does not change call behavior.</small>
+                </label>
+              </div>
+            </fieldset>
+
+            <PlaygroundCommand :tokens="commandTokens" />
+          </div>
+        </dialog>
+        <dialog id="pg-editor-settings" ref="editorSettings" class="pg-compiler-settings pg-editor-settings-dialog"
+          aria-labelledby="pg-editor-settings-title" @cancel.stop @close="editorSettingsButton?.focus({ preventScroll: true })">
+          <div class="pg-settings-header">
+            <h2 id="pg-editor-settings-title">Editor settings</h2>
+            <button type="button" autofocus @click="editorSettings?.close()">Done</button>
+          </div>
+          <div class="pg-settings-body">
+            <label class="pg-check"><input v-model="showWhitespace" type="checkbox" aria-describedby="pg-whitespace-help"> Show whitespace</label>
+            <p id="pg-whitespace-help">Draw visible markers for spaces and tabs without changing the source.</p>
+            <label class="pg-check"><input v-model="useTabs" type="checkbox" aria-describedby="pg-editor-tabs-help"> Insert tabs instead of spaces</label>
+            <p id="pg-editor-tabs-help">Use tab characters for new indents. This does not rewrite existing indentation.</p>
+            <label class="pg-check"><input v-model="tabFocus" type="checkbox" aria-describedby="pg-editor-focus-help"> Tab moves focus</label>
+            <p id="pg-editor-focus-help">Use Tab to leave the editor instead of indenting. You can also press Esc then Tab to leave it once.</p>
+            <p class="pg-editor-shortcut">Ctrl / ⌘ + Enter compiles.</p>
+          </div>
+        </dialog>
         <section class="pg-edit" aria-label="Source editor">
           <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
             <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name">
@@ -1352,23 +1543,31 @@ onBeforeUnmount(() => {
             <small v-if="!quickFiles.length">No matching files.</small>
           </form>
           <div class="pg-editor-tools">
-            <details class="pg-editor-settings">
-              <summary>Editor</summary>
-              <div>
-                <label class="pg-check"><input v-model="showWhitespace" type="checkbox"> Show whitespace</label>
-                <label class="pg-check"><input v-model="useTabs" type="checkbox"> Insert tabs instead of spaces</label>
-                <label class="pg-check"><input v-model="tabFocus" type="checkbox"> Tab moves focus</label>
-                <small>Esc, then Tab also moves out of the editor. Ctrl / ⌘ + Enter compiles.</small>
-              </div>
-            </details>
+            <button ref="editorSettingsButton" type="button" class="pg-editor-settings-button"
+              aria-haspopup="dialog" aria-controls="pg-editor-settings" aria-label="Editor settings"
+              title="Editor settings" @click="editorSettings?.showModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9.3 3-.8 2.4-2 .9-2.3-.9-1.5 2.6 1.8 1.8-.2 2.2-1.8 1.8L4 16.4l2.5-.5 1.8 1.3.5 2.5h3l.7-2.4 2.1-.9 2.3.9 1.5-2.6-1.7-1.8.1-2.2 1.8-1.8-1.5-2.6-2.5.5-1.8-1.3L12.3 3z" transform="translate(1.3 1)"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
             <div class="pg-editor-actions">
+              <button type="button" class="pg-panel-toggle" :aria-expanded="panelVisible" aria-controls="pg-console"
+                :title="panelVisible ? 'Hide compiler output' : 'Show compiler output'" @click="togglePanel">
+                <PlaygroundIcon name="terminal" /><span>{{ panelVisible ? 'Hide output' : 'Show output' }}</span>
+              </button>
+              <button ref="compilerSettingsButton" type="button" class="pg-compiler-settings-button pg-action"
+                aria-haspopup="dialog" aria-controls="pg-compiler-settings" :disabled="!ready || busy"
+                title="Change compiler options" @click="openCompilerSettings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>Compiler settings
+              </button>
               <button type="button" class="pg-copy-link pg-action" title="Copy a shareable link containing this workspace's source and files" :disabled="!ready || sharing" @click="copyWorkspace">
                 <PlaygroundIcon name="link" />Copy link
               </button>
-              <button ref="expandButton" type="button" class="pg-expand" @click="setExpanded(!expanded)" :title="expanded ? 'Exit expanded view (Esc)' : 'Expand the editor and workspace'">
+              <button ref="expandButton" type="button" class="pg-expand" @click="setExpanded(!expanded)" :title="expanded ? 'Exit fullscreen (Esc)' : 'Open Playground fullscreen'">
                 <svg v-if="expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h6V4m10 6h-6V4M4 14h6v6m10-6h-6v6"/></svg>
                 <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
-                {{ expanded ? 'Exit expanded view' : 'Expand editor' }}
+                {{ expanded ? 'Exit fullscreen' : 'Fullscreen' }}
               </button>
             </div>
           </div>
@@ -1386,7 +1585,14 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <section class="pg-console" aria-labelledby="pg-console-title">
+        <div v-if="panelVisible" class="pg-panel-splitter" role="separator" aria-label="Resize compiler output"
+          aria-orientation="horizontal" aria-controls="pg-console" tabindex="0"
+          :aria-valuemin="panelMinimum" :aria-valuemax="panelMaximum" :aria-valuenow="panelHeight"
+          :aria-valuetext="`${panelHeight} pixels`" title="Drag to resize · Up/Down keys"
+          @pointerdown="beginPanelResize" @pointermove="resizePanel" @pointerup="endPanelResize"
+          @pointercancel="endPanelResize" @lostpointercapture="endPanelResize" @keydown="resizePanelWithKeys"></div>
+        <section v-show="panelVisible" id="pg-console" ref="panel" class="pg-console" aria-labelledby="pg-console-title"
+          :style="{ blockSize: `${panelHeight}px` }">
           <div class="pg-console-header">
             <h2 id="pg-console-title"><PlaygroundIcon name="terminal" />Compiler output</h2>
             <div class="pg-controls">
@@ -1400,15 +1606,6 @@ onBeforeUnmount(() => {
               <button v-if="busy" class="pg-action" type="button" @click="stop('Build canceled.')"><PlaygroundIcon name="stop" />Cancel</button>
               <a v-if="downloadUrl && !compareId" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
             </div>
-          </div>
-          <div class="pg-compare-control">
-            <label for="pg-compare">Compare with
-              <select id="pg-compare" v-model="compareId" :disabled="!ready || busy">
-                <option value="">Off</option>
-                <option v-for="entry in compilers.filter(c => c.id !== compilerId)" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
-              </select>
-            </label>
-            <small v-if="compareId">Same files and common flags. Nova-only options apply to Nova; versions without <code>-E</code> build without it.</small>
           </div>
           <p class="pg-status" role="status">{{ status }}</p>
           <div v-if="comparison && primaryResult" class="pg-comparison" aria-label="Build comparison">
@@ -1432,55 +1629,6 @@ onBeforeUnmount(() => {
             </div>
             <PlaygroundCompilerLog :lines="output" :diagnostics="diagnostics" :source-target="diagnosticTarget" @jump="jumpTo" />
           </div>
-          <details class="pg-options">
-            <summary>Compiler settings</summary>
-            <div class="pg-settings">
-              <label for="pg-debug">Debug and optimization
-                <select id="pg-debug" v-model.number="debug">
-                  <option :value="0">0 · No checks or debug symbols</option>
-                  <option :value="1">1 · Runtime checks</option>
-                  <option :value="2">2 · Runtime checks and symbols</option>
-                  <option :value="3">3 · Debug, no optimization</option>
-                </select>
-              </label>
-              <label for="pg-verbosity">Output verbosity
-                <select id="pg-verbosity" v-model.number="verbosity">
-                  <option :value="0">0 · Quiet</option><option :value="1">1 · Normal</option><option :value="2">2 · Verbose</option>
-                </select>
-              </label>
-              <label for="pg-tab">Tab width<input id="pg-tab" v-model.number="tabSize" type="number" min="2" max="16" step="1"></label>
-              <label for="pg-stack">Stack / heap size (cells)<input id="pg-stack" v-model.number="stackCells" type="number" min="256" max="65536" step="1" aria-describedby="pg-stack-help"><small id="pg-stack-help">Playground default: 4096 cells.</small></label>
-              <label v-if="supportsWarningsAsErrors" class="pg-check"><input v-model="warningsAsErrors" type="checkbox"> Treat warnings as errors</label>
-              <label v-if="supportsWarningOverrides" for="pg-warning">Warning overrides
-                <input id="pg-warning" v-model="warningOverrides" type="text" spellcheck="false" maxlength="160" placeholder="203-,204+" aria-describedby="pg-warning-help" :aria-invalid="invalidOverrides">
-                <small id="pg-warning-help">{{ invalidOverrides ? 'Use distinct warning numbers with + or -, separated by commas.' : 'Use − to disable a warning or + to enable it. Example: 203-,204+.' }}</small>
-              </label>
-            </div>
-            <label class="pg-defines" for="pg-defines">Build-time constants
-              <textarea id="pg-defines" v-model="defines" rows="2" maxlength="2048" placeholder="LIMIT=32" spellcheck="false" aria-describedby="pg-defines-help" :aria-invalid="Boolean(definePreview.error)"></textarea>
-              <small id="pg-defines-help">{{ definePreview.error || 'One NAME=decimal value per line. These are compiler inputs, not replacements for unconditional #define directives.' }}</small>
-            </label>
-            <fieldset v-if="usingNova || compareId === 'nova'" class="pg-nova-options">
-              <legend>Nova options</legend>
-              <div class="pg-settings">
-                <label class="pg-check"><input v-model="nova.traceIncludes" type="checkbox"> Trace include files</label>
-                <label class="pg-check"><input v-model="nova.estimateStack" type="checkbox"> Estimate stack usage</label>
-                <label for="pg-compact">Compact bytecode
-                  <select id="pg-compact" v-model="nova.compactEncoding"><option value="default">Compiler default</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select>
-                </label>
-                <label for="pg-semicolons">Semicolons
-                  <select id="pg-semicolons" v-model="nova.semicolons"><option value="default">Compiler default</option><option value="required">Required</option><option value="optional">Optional</option></select>
-                </label>
-                <label for="pg-parentheses">Function call parentheses
-                  <select id="pg-parentheses" v-model="nova.parentheses"><option value="default">Compiler default</option><option value="required">Required</option><option value="optional">Optional</option></select>
-                </label>
-              </div>
-              <small v-if="nova.estimateStack && verbosity !== 2 && debug < 2">Use verbose output or debug level 2 or 3 to show the stack estimate.</small>
-            </fieldset>
-            <p v-if="compiler?.warningPragmas" class="pg-pragma-note">This compiler also supports <code>#pragma warning</code> in Pawn source.</p>
-            <p v-if="!supportsWarningsAsErrors" class="pg-pragma-note">This compiler does not support <code>-E</code> (treat warnings as errors).</p>
-            <PlaygroundCommand :tokens="commandTokens" />
-          </details>
         </section>
       </div>
     </div>
@@ -1535,10 +1683,13 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-quick-file ul { margin: .2rem 0 0; padding: 0; list-style: none; max-height: 11rem; overflow: auto; }
 .pg-quick-file li { padding: .25rem .4rem; cursor: pointer; font: .82rem var(--__sl-font-mono); }
 .pg-quick-file li:hover, .pg-quick-file li[aria-selected="true"] { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); }
-.pg-editor-settings { position: relative; }
-.pg-editor-settings summary { padding-block: .28rem; font-size: .78rem; }
-.pg-editor-settings > div { position: absolute; inset-inline-start: 0; z-index: 2; width: min(16rem, 76vw); padding: .45rem .6rem; border: 1px solid var(--pg-border); border-radius: .35rem; background: var(--pg-panel); box-shadow: 0 .25rem .8rem #0002; }
-.pg-editor-tools .pg-editor-settings small { display: block; padding-block-start: .3rem; text-align: start; }
+.pg-editor-settings-button { display: inline-grid; place-items: center; flex: 0 0 auto; padding: .2rem;
+  inline-size: 2rem; min-block-size: 2rem; border-color: transparent; }
+.pg-editor-settings-button svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.pg-editor-settings-dialog { inline-size: min(27rem, calc(100% - 1.5rem)); }
+.pg-editor-settings-dialog .pg-settings-body p { margin-inline-start: 1.65rem; color: var(--sl-color-gray-2); }
+.pg-editor-settings-dialog .pg-settings-body .pg-editor-shortcut { margin: .85rem 0 0; border-top: 1px solid var(--pg-border); padding-top: .55rem; }
+@media (pointer: coarse) { .pg-editor-settings-button { inline-size: 2.75rem; min-block-size: 2.75rem; } }
 .pg-editor-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .65rem; padding: .1rem .55rem; border-top: 1px solid var(--pg-border); background: var(--pg-panel); color: var(--sl-color-gray-2); font-size: .72rem; }
 .pg-editor-status button { min-height: 1.55rem; padding: .05rem .3rem; font-size: inherit; border-color: transparent; }
 .pg-remove-confirm p { flex: 1 1 100%; }
@@ -1561,17 +1712,42 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 @media (pointer: coarse) {
   .pg-copy-link, .pg-expand { min-height: 2.75rem; }
 }
-.pg-expanded-dialog { box-sizing: border-box; position: fixed; inset: .5rem; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: .6rem; color: var(--sl-color-text); background: var(--sl-color-bg); overscroll-behavior: contain; }
-.pg-expanded-dialog::backdrop { background: rgb(8 14 29 / 74%); }
-.pg-workspace[data-expanded="true"] { min-height: calc(100dvh - 1rem); box-sizing: border-box; }
-.pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { height: max(40dvh, calc(100dvh - 14rem)); max-height: none; }
+:global(html:has(.pg-expanded-dialog[open])) { overflow: hidden; overscroll-behavior: none; }
+.pg-expanded-dialog { position: fixed; inset: 0; box-sizing: border-box; inline-size: 100%; block-size: 100%;
+  block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0;
+  overflow: hidden; overscroll-behavior: none; color: var(--sl-color-text); background: var(--sl-color-bg); }
+.pg-expanded-dialog::backdrop { background: var(--sl-color-bg); }
+#pg-expanded-workspace { block-size: 100%; min-block-size: 0; }
+.pg-workspace[data-expanded="true"] { block-size: 100%; min-block-size: 0; box-sizing: border-box; overflow: hidden;
+  border: 0; border-radius: 0; grid-template-rows: minmax(0, 1fr);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.pg-workspace[data-expanded="true"] .pg-explorer { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.pg-workspace[data-expanded="true"] .pg-main,
+.pg-workspace[data-expanded="true"] .pg-edit { display: flex; flex-direction: column; min-block-size: 0; }
+.pg-workspace[data-expanded="true"] .pg-edit,
+.pg-workspace[data-expanded="true"] .pg-editor { flex: 1 1 0; min-block-size: 0; }
+.pg-workspace[data-expanded="true"] .pg-edit > :not(.pg-editor) { flex-shrink: 0; }
+.pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-editor) { block-size: 100%; }
+.pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; }
+.pg-panel-toggle { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
+.pg-panel-toggle svg { width: .95rem; height: .95rem; }
+.pg-panel-splitter { position: relative; flex: 0 0 .65rem; block-size: .65rem; cursor: row-resize; touch-action: none; user-select: none;
+  background: var(--pg-panel); border-block: 1px solid var(--pg-border); }
+.pg-panel-splitter::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 2.3rem; block-size: 2px; background: var(--sl-color-gray-3); border-radius: 1rem; }
+.pg-panel-splitter:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
+.pg-panel-splitter:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
+@media (pointer: coarse) {
+  .pg-panel-toggle { min-height: 2.75rem; }
+  .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
+}
 .pg-editor :deep(.cm-tooltip) { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border-color: var(--pg-border); }
 .pg-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected="true"]) { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-editor :deep(.cm-activeLine), .pg-editor :deep(.cm-activeLineGutter) { background: color-mix(in srgb, var(--sl-color-text-accent) 9%, transparent); }
 .pg-editor :deep(.cm-editor) { border: 0; border-radius: 0; }
 .pg-editor :deep(.cm-editor.cm-focused) { outline-offset: -2px; }
 .pg-editor :deep(.cm-scroller) { min-height: 18rem; max-height: min(58dvh, 39rem); }
-.pg-console { border-top: 1px solid var(--pg-border); padding: .55rem .65rem .7rem; border-end-end-radius: .55rem; }
+.pg-console { box-sizing: border-box; flex: 0 0 auto; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
+  padding: .55rem .65rem .7rem; border-end-end-radius: .55rem; background: var(--sl-color-bg); }
 .pg-console-header, .pg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .pg-console-header { justify-content: space-between; }
 .pg-compiler { flex: 1 1 13.5rem; min-width: 11rem; }
@@ -1583,13 +1759,27 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-log-actions button { min-height: 1.95rem; font-size: .78rem; }
 .pg-log-actions small { color: var(--sl-color-gray-2); }
 .pg-status { margin-block: .45rem; font-size: .86rem; color: var(--sl-color-gray-2); }
-.pg-options { border-top: 1px solid var(--pg-border); padding-block-start: .45rem; margin-block-start: .5rem; }
-.pg-options summary { font-size: .88rem; font-weight: 600; }
+
+.pg-compiler-settings-button { min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
+.pg-compiler-settings-button svg { inline-size: .95rem; block-size: .95rem; }
+.pg-compiler-settings { box-sizing: border-box; inline-size: min(44rem, calc(100% - 1.5rem)); max-block-size: min(45rem, calc(100dvh - 1.5rem)); padding: 0; border: 1px solid var(--pg-border); border-radius: .65rem; background: var(--sl-color-bg); color: var(--sl-color-text); overflow: hidden; overscroll-behavior: contain; }
+.pg-compiler-settings[open] { display: flex; flex-direction: column; }
+.pg-compiler-settings::backdrop { background: rgb(8 14 29 / 62%); }
+.pg-settings-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem 1rem; border-bottom: 1px solid var(--pg-border); background: var(--pg-panel); }
+.pg-settings-header h2 { margin: 0; font-size: 1.08rem; }
+.pg-settings-body { min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: .75rem 1rem 1rem; }
+.pg-settings-body p { margin: 0 0 .7rem; font-size: .85rem; }
+.pg-settings-group { min-inline-size: 0; margin: 0 0 .8rem; padding: 0 .65rem .55rem; border: 1px solid var(--pg-border); border-radius: .4rem; }
+.pg-settings-group legend { padding-inline: .3rem; font-size: .88rem; font-weight: 650; color: var(--sl-color-text-accent); }
+.pg-settings-group label > code, .pg-settings-group .pg-check code { font-size: .76rem; color: var(--sl-color-text-accent); }
+.pg-settings-group label:not(.pg-check) { display: block; }
+.pg-settings-group label > :is(select, input, textarea) { display: block; margin-block: .2rem; }
+.pg-settings-group label > small, .pg-setting-with-help small { display: block; margin-block-start: .2rem; }
+.pg-settings-group small { color: var(--sl-color-gray-2); font-weight: 400; line-height: 1.45; }
+@media (pointer: coarse) { .pg-compiler-settings-button { min-height: 2.75rem; } }
 .pg-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; padding-block: .7rem; }
 .pg-pragma-note { margin: 0 0 .45rem; font-size: .85rem; }
 .pg-settings small { font-weight: 400; }
-.pg-nova-options { margin: 0 0 .65rem; min-width: 0; border: 1px solid var(--pg-border); border-radius: .4rem; padding: 0 .55rem .35rem; }
-.pg-nova-options legend { padding-inline: .3rem; font-size: .83rem; font-weight: 650; color: var(--sl-color-text-accent); }
 .pg-defines { margin: 0 0 .65rem; }
 .pg-defines textarea { width: 100%; margin: 0; box-sizing: border-box; resize: vertical; font: .83rem/1.5 var(--__sl-font-mono); color: var(--sl-color-white); background: var(--pg-panel); border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; padding: .35rem .5rem; }
 .pg-defines textarea:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
@@ -1603,9 +1793,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-explorer { border-inline-end: 0; border-bottom: 1px solid var(--pg-border); border-radius: .55rem .55rem 0 0; }
   .pg-file-tabs { border-start-end-radius: 0; }
   .pg-editor-tools small { display: none; }
-  .pg-expanded-dialog { inset: 0; border-radius: 0; }
-  .pg-workspace[data-expanded="true"] { min-height: 100dvh; border-radius: 0; }
-  .pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { height: max(40dvh, calc(100dvh - 22rem)); }
+  .pg-workspace[data-expanded="true"] { grid-template-rows: minmax(0, min(23%, 9rem)) minmax(0, 1fr); }
   .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
   .pg-tree { max-height: 9.5rem; }
   .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
@@ -1615,9 +1803,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-examples select, .pg-examples button { font-size: .81rem; }
 .pg-example-summary, .pg-example-review { display: grid; gap: .35rem; font-size: .79rem; }
 .pg-example-review { color: var(--sl-color-gray-2); }
-.pg-compare-control { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem .8rem; margin-block: .45rem; }
-.pg-compare-control label { flex: 0 1 16.5rem; }
-.pg-compare-control small { font-size: .76rem; color: var(--sl-color-gray-2); }
 .pg-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .55rem; margin-block: .55rem; }
 .pg-comparison-card { min-width: 0; border: 1px solid var(--pg-border); border-radius: .4rem; padding: .55rem; font-size: .83rem; }
 .pg-comparison-card h3, .pg-comparison-card p { margin: 0 0 .35rem; }
