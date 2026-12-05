@@ -115,6 +115,7 @@ export const articleTopics = {
 
   'concepts/amxx-ai-assisted-workflow': ['Tooling', 'AI-assisted development', 'Documentation'],
   'concepts/amxx-client-identity': ['Player sessions', 'Lifecycle'],
+  'concepts/amxx-how-pawn-playground-works': ['Pawn', 'Compilation', 'Tooling'],
   'concepts/amxx-compilation-pipeline': ['Pawn', 'Compilation'],
   'concepts/amxx-cvar-reading-and-binding': ['ConVars', 'Engine hooks'],
   'concepts/amxx-cvar-pointer-handles': ['ConVars', 'Pawn', 'Resource ownership'],
@@ -184,6 +185,7 @@ export const articleDifficulty = {
     'concepts/amxx-glossary',
     'concepts/amxx-pawn-array-initializers',
     'concepts/amxx-pawn-declarations-and-tags',
+    'concepts/amxx-how-pawn-playground-works',
     'concepts/amxx-tooling-history',
     'concepts/goldsrc-server-plugin-layers',
   ],
