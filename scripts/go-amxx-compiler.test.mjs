@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -364,7 +364,7 @@ test('rejects invalid local declarations, use before declaration and accidental 
     ['var x int; x := 1', /Duplicate local/],
     ['const x = 1; x = 2', /previously declared/],
     ['var x int; const y = x', /not a constant/],
-    ['var x int; ServerPrint("%d", x + 1)', /not a constant/],
+    ['var x int; ServerPrint("%d", x / 2)', /Runtime division/],
     ['ServerPrint("%d", x); var x int', /not yet in scope/],
     ['var x int = 0x80000000', /overflows/],
   ];
@@ -372,4 +372,27 @@ test('rejects invalid local declarations, use before declaration and accidental 
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
   await compileGoToAmxx('package main\nconst x = 7\nfunc PluginInit() { var x int = x; ServerPrint("%d", x) }');
+});
+
+test('lowers runtime arithmetic and stores each variadic value in its own frame slot', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {}',
+    'func ClientPutInServer(player int) {',
+    '  x := 2147483648 - 2147483648 + player',
+    '  x = -x * 3 + 5',
+    '  ClientPrint(player, "%d %d", x - player, 7 - x)',
+    '}',
+  ].join('\n'));
+  const { code } = programParts(built);
+  assert.deepEqual(code, [
+    120, 0, 46, 89, 48, 46, 44, -12,
+    11, 0, 36, 3, 12, 43, 78, 17, -4,
+    3, -4, 85, 36, 11, 3, 43, 72, 36, 11, 5, 43, 78, 17, -4,
+    3, -4, 36, 3, 12, 43, 80, 17, -8,
+    11, 7, 36, 3, -4, 43, 80, 17, -12,
+    13, -12, 36, 13, -8, 36, 39, 0, 39, 3, 41, 12, 39, 20, 123, 0, 44, 24,
+    44, 12, 89, 48,
+  ]);
+  verifyListing(built);
 });
