@@ -126,3 +126,22 @@ test('Half-Life Stocks catalogs public declarations and links upstream without m
   assert.match(page, /Upstream declaration.*#L142/);
   assert.doesNotMatch(page, /\/source\/|m_iDeaths|ScoreInfo/);
 });
+
+test('third-party viewers keep exact native line links without replacing reviewed reference prose', () => {
+  for (const [sdk, module, name, line] of [
+    ['addtofullpack-manager', 'addtofullpack_manager', 'fullpack_nocollision_disable', 236],
+    ['environmentvariables', 'EnvironmentVariables', 'GetEnvironmentVariable', 33],
+  ]) {
+    const release = releases.get(sdk);
+    assert.ok(publishedSourceReleases().includes(release));
+    const { location, documentation } = extractRelease(release).find(record => record.name === name);
+    assert.equal(location.line, line);
+    assert.equal(documentation, null);
+    assert.match(readFileSync(sourcePath(release, location.path), 'utf8').split(/\r?\n/)[line - 1], new RegExp(name));
+    assert.match(sourceImport(release, location.path), /\/upstream\//);
+    const page = readFileSync(`src/content/docs/reference/${sdk}/${module}/${name}.md`, 'utf8');
+    assert.ok(page.includes(`/source/${sdk}/${module}/#L${line}`));
+    assert.ok(page.includes(upstreamSource(release, location.path, `#L${line}`)));
+  }
+  assert.deepEqual(releases.get('environmentvariables').notices, ['LICENSE']);
+});

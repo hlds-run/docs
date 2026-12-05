@@ -43,6 +43,8 @@ function discover() {
     if (manifest.sourcePublication !== undefined &&
         (manifest.sourcePublication !== 'upstream-only' || parser !== 'pawn' || storage !== 'submodule' || manifest.notices?.length))
       fail('upstream-only publication requires a pinned Pawn submodule without locally published notices');
+    if (manifest.referenceDeclarationsOnly !== undefined && (parser !== 'pawn' || typeof manifest.referenceDeclarationsOnly !== 'boolean'))
+      fail('referenceDeclarationsOnly requires a Pawn parser and boolean value');
     if (manifest.referenceNotes !== undefined && (typeof manifest.referenceNotes !== 'string' || !/^[a-z][a-z0-9-]*$/.test(manifest.referenceNotes)))
       fail('invalid reference notes slug');
 
