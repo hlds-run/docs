@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { gunzipSync, inflateSync } from 'node:zlib';
+import { amxxHeaderValid, compileJob, compilerArgs, diagnosticFor } from '../public/playground-runtime/compile-job.mjs';
+import { COMPILERS } from '../public/playground-runtime/registry.mjs';
+
+const includes = JSON.parse(gunzipSync(await readFile(new URL('../public/playground-runtime/amxx-1.10.0.5490/includes.json.gz', import.meta.url))));
+const compile = (compiler, source, options = {}, files = []) =>
+  compileJob({ id: 45, compiler, source, includes: files, options }, { getIncludes: async () => includes });
+const stock = COMPILERS[0].id;
+
+test('only allowlisted flags are accepted and diagnostics retain path and line', () => {
+  assert.deepEqual(compilerArgs({debug: 3, warningsAsErrors: true, warningOverrides: '203-,204+', tabSize: 8, verbosity: 2}),
+    ['plugin.sma', '-i/extra', '-i/include', '-oplugin', '-d3', '-t8', '-v2', '-S4096', '-E', '-w203-', '-w204+']);
+  for (const warningOverrides of ['203-,-i/host', '017-', '203-,203+', ' 203- ' + ' '.repeat(205)])
+    assert.throws(() => compilerArgs({warningOverrides}), Error);
+  assert.throws(() => compilerArgs({debug: '2'}), Error);
+  assert.deepEqual(diagnosticFor('/extra/helper.inc(2 -- 4) : fatal error 100: cannot read'),
+    {file:'helper.inc',line:4,severity:'fatal error',code:'100',message:'cannot read'});
+});
+
+for (const { id, label } of COMPILERS) {
+  test(label + ' assembles a real plugin from a bundled include and a custom include', async () => {
+    const artifact = await compile(id, '#include <amxmodx>\n#include <helper>\npublic plugin_init() { server_print("%d", helper()); }\n',
+      { debug: 2 }, [{name:'helper.inc',source:'stock helper() { return 7; }\n'}]);
+    assert.equal(artifact.ok, true, artifact.log.join('\n'));
+    const bytes = new Uint8Array(artifact.artifact);
+    assert.ok(amxxHeaderValid(bytes));
+    const amx = inflateSync(bytes.slice(24));
+    assert.equal(amx.readUInt16LE(4), 0xf1e0);
+  });
+
+  test(label + ' keeps independent errors and warnings and rejects malformed inputs', async () => {
+    const failed = await compile(id, '#include <amxmodx>\npublic plugin_init() { not_found(); }\n');
+    assert.equal(failed.ok,false);
+    assert.equal(failed.artifact,null);
+    assert.ok(failed.diagnostics.some(x => x.code === '017' && x.line === 2));
+    const fatal = await compile(id, '#include <does_not_exist>\npublic plugin_init() {}\n');
+    assert.equal(fatal.artifact,null);
+    assert.ok(fatal.diagnostics.some(x => x.code === '100' && x.severity === 'fatal error'));
+    const warning = '#include <amxmodx>\npublic plugin_init() { new unused; }\n';
+    const allowed = await compile(id,warning);
+    assert.ok(allowed.ok && allowed.diagnostics.some(x => x.code === '203' && x.severity === 'warning'), allowed.log.join('\n'));
+    const blocked = await compile(id,warning,{warningsAsErrors:true});
+    assert.equal(blocked.artifact,null);
+    assert.ok(blocked.diagnostics.some(x => x.code === '203' && x.severity === 'error'));
+    const silenced = await compile(id,warning,{warningOverrides:'203-'});
+    assert.ok(silenced.ok && silenced.diagnostics.length === 0, silenced.log.join('\n'));
+  });
+}
+
+test('include names cannot overwrite SDK files, escape the workspace, or exceed the storage budget', async () => {
+  for (const name of ['../foo.inc','/abs.inc','AmxModX.inc','project/test.inc']) {
+    const r = await compile(stock,'public plugin_init() {}\n',{},[{name,source:'\n'}]);
+    assert.equal(r.artifact,null);
+    assert.match(r.log.join('\n'),/include name|filename/i);
+  }
+  const huge = await compile(stock,'é'.repeat(270000));
+  assert.equal(huge.artifact,null);
+  assert.match(huge.log.join('\n'),/512 KiB/);
+});
