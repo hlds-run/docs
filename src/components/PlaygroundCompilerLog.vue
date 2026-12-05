@@ -13,9 +13,31 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ jump: [diagnostic: Diagnostic] }>();
 const rows = computed(() => {
-  const diagnostics = new Map(props.diagnostics.map(item => [item.logIndex, item]));
+  const indexed = new Map<number, Diagnostic>();
+  const legacy: Diagnostic[] = [];
+  for (const diagnostic of props.diagnostics) {
+    if (diagnostic.logIndex === undefined) legacy.push(diagnostic);
+    else indexed.set(diagnostic.logIndex, diagnostic);
+  }
+
+  // Static worker modules can stay cached while a new editor bundle loads.
+  // Older workers return the same diagnostics but don't attach row indexes.
+  let legacyIndex = 0;
   return props.lines.map((text, index) => {
-    const item = diagnostics.get(index);
+    let item = indexed.get(index);
+    const next = legacy[legacyIndex];
+    if (!item && next) {
+      const match = /^(.*?)\((\d+)(?:\s*--\s*(\d+))?\)\s*:\s*(fatal error|error|warning)\s+(\d+):\s*(.*)$/i.exec(text);
+      if (match
+        && match[1].replace(/^\/(?:work|extra|include)\//, '') === next.file
+        && Number(match[3] ?? match[2]) === next.line
+        && match[4].toLowerCase() === next.severity
+        && match[5] === String(next.code)
+        && match[6] === next.message) {
+        item = next;
+        legacyIndex++;
+      }
+    }
     return { text, item, target: item && props.sourceTarget(item) };
   });
 });
