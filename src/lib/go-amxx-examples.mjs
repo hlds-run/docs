@@ -104,6 +104,25 @@ func ClientPutInServer(player int) {
 `,
   },
   {
+    id: 'queue-limit', title: 'Queue limit branches',
+    description: 'Choose a server message by comparing the live queue length with a limit.',
+    source: `package main
+
+const limit int = 8
+
+func PluginInit() {
+    queued := 6
+    if queued < limit {
+        ServerPrint("Queue has room: %d / %d", queued, limit)
+    } else if queued == limit {
+        ServerPrint("Queue is full: %d / %d", queued, limit)
+    } else {
+        ServerPrint("Queue is over capacity by %d", queued - limit)
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
