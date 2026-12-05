@@ -1,0 +1,400 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<StarlightPage frontmatter={{
+  title: 'AMXX Inspector',
+  description: 'Read the instructions inside a compiled AMX Mod X plugin and recover readable Pawn where possible. Files stay in your browser.',
+  template: 'splash',
+}}>
+  <p><a href={`${base}/tools/`}>Tools</a> / Pawn bytecode</p>
+  <div class="ai-intro">
+    <strong class="ai-badge">Experimental</strong>
+    <p>Open a compiled <code>.amxx</code> to see what the Pawn virtual machine reads. The instruction listing shows the bytecode as it is; recovered Pawn is an approximation, not the original source.</p>
+  </div>
+
+  <section class="ai-workbench not-content" aria-labelledby="ai-title" data-inspector data-sample={`${base}/hlds-simulator-runtime/timers.amxx`}>
+    <h2 class="sr-only" id="ai-title">Bytecode workspace</h2>
+    <div class="ai-layout">
+      <aside class="ai-input" aria-labelledby="ai-file-heading">
+        <h3 id="ai-file-heading">AMXX file</h3>
+        <p>Use a plugin you own or have permission to inspect. This tool reads the file without running it.</p>
+        <label for="ai-file">Open .amxx</label>
+        <input id="ai-file" type="file" accept=".amxx,application/octet-stream" disabled />
+        <button type="button" data-example disabled>Try the timer example</button>
+        <dl data-meta hidden></dl>
+        <details data-symbols hidden>
+          <summary>Public functions</summary>
+          <ul data-publics></ul>
+        </details>
+        <details data-native-symbols hidden>
+          <summary>Native functions</summary>
+          <ul data-natives></ul>
+        </details>
+      </aside>
+
+      <section class="ai-output" aria-labelledby="ai-output-heading">
+        <h3 id="ai-output-heading">Inspection result</h3>
+        <p data-status role="status" aria-live="polite">Open a file or try the timer example.</p>
+        <fieldset class="ai-views" data-views hidden>
+          <legend class="sr-only">Result view</legend>
+          <label><input name="inspector-view" type="radio" value="vm" checked /> VM instructions</label>
+          <label><input name="inspector-view" type="radio" value="pawn" /> Recovered Pawn</label>
+        </fieldset>
+        <div data-vm hidden>
+          <label for="ai-filter">Filter by opcode, symbol or offset</label>
+          <input type="search" id="ai-filter" placeholder="PUSH.C, plugin_init, 0x…" spellcheck="false" />
+          <aside class="ai-detail" data-detail>
+            <strong>Instruction details</strong>
+            <p>Select any instruction to see its meaning and operands.</p>
+            <pre data-operand-detail hidden></pre>
+            <button type="button" data-jump-target hidden>Go to target instruction</button>
+          </aside>
+          <div class="ai-table">
+            <table>
+              <caption class="sr-only">Pawn instructions in bytecode order</caption>
+              <thead><tr><th scope="col">Offset</th><th scope="col">Instruction</th><th scope="col">Operands</th></tr></thead>
+              <tbody data-rows></tbody>
+            </table>
+          </div>
+          <p data-empty hidden>No matching instructions.</p>
+          <div class="ai-paging">
+            <button type="button" data-prev>Previous</button>
+            <output data-count aria-live="polite"></output>
+            <button type="button" data-next>Next</button>
+          </div>
+        </div>
+        <div data-pawn hidden>
+          <p>Names, type tags and control flow can be missing. Review every result before using it as source.</p>
+          <ul data-warnings hidden></ul>
+          <button type="button" data-copy>Copy recovered Pawn</button>
+          <pre aria-label="Recovered Pawn listing"><code data-source></code></pre>
+        </div>
+      </section>
+    </div>
+    <template data-row>
+      <tr><td><code></code></td><td><button type="button"></button><small hidden></small></td><td><code></code></td></tr>
+    </template>
+    <noscript>Enable JavaScript to inspect the file inside your browser.</noscript>
+  </section>
+
+  <section class="ai-intro" aria-labelledby="how-to-read">
+    <h2 id="how-to-read">Read the bytecode</h2>
+    <ol>
+      <li>Click <strong>Try the timer example</strong>. It opens the same plugin as the <a href={`${base}/tools/hlds-simulator/`}>HLDS Simulator</a>.</li>
+      <li>Under <strong>Public functions</strong>, select <code>plugin_init</code> to jump to its first instruction. Select an opcode to see what it does. Offsets in the table are byte offsets from the start of the code, not line numbers.</li>
+      <li>Switch to <strong>Recovered Pawn</strong> to compare the approximate result with the original example. Use the VM listing when you need the exact instructions.</li>
+    </ol>
+    <p>No plugin is uploaded or executed. The inspector currently targets stock AMX Mod X 32-bit files. It does not interpret SourcePawn / SourceMod binaries. For more background, see <a href={`${base}/guides/amxx-read-pawn-vm-opcodes/`}>How to read Pawn VM opcodes</a> and <a href={`${base}/guides/amxx-decompile-with-lysis/`}>Decompile with Lysis</a>.</p>
+  </section>
+</StarlightPage>
+
+<script>
+
+const maxFileBytes = 8 * 1024 * 1024;
+const pageSize = 48;
+const symbolLimit = 256;
+const deadline = 12_000;
+const hex = (integer) => `0x${(integer >>> 0).toString(16).toUpperCase().padStart(4, '0')}`;
+
+function mountInspector(root) {
+  const get = (selector) => root.querySelector(selector);
+  const input = get('#ai-file');
+  const example = get('[data-example]');
+  const status = get('[data-status]');
+  const meta = get('[data-meta]');
+  const publics = get('[data-publics]');
+  const natives = get('[data-natives]');
+  const views = get('[data-views]');
+  const vmMode = get('input[name="inspector-view"][value="vm"]');
+  const vm = get('[data-vm]');
+  const pawn = get('[data-pawn]');
+  const tbody = get('[data-rows]');
+  const template = get('[data-row]');
+  const empty = get('[data-empty]');
+  const filter = get('#ai-filter');
+  const detailTitle = get('[data-detail] strong');
+  const detailText = get('[data-detail] p');
+  const more = get('[data-operand-detail]');
+  const targetButton = get('[data-jump-target]');
+  const next = get('[data-next]');
+  const previous = get('[data-prev]');
+  const count = get('[data-count]');
+  const source = get('[data-source]');
+  const warnings = get('[data-warnings]');
+  const copy = get('[data-copy]');
+  let inspection;
+  let recovery;
+  let active;
+  let page = 0;
+  let runId = 0;
+  let worker;
+  let timer;
+  let busy = false;
+
+  function setBusy(value) {
+    busy = value;
+    input.disabled = example.disabled = value;
+  }
+
+  function switchView() {
+    vm.hidden = !inspection || !vmMode.checked;
+    pawn.hidden = !inspection || vmMode.checked;
+  }
+
+  function displayDetail(instruction) {
+    active = instruction?.offset;
+    detailTitle.textContent = instruction ? `${hex(instruction.offset)} · ${instruction.mnemonic}` : 'Instruction details';
+    detailText.textContent = instruction
+      ? [
+        instruction.description,
+        instruction.operandType ? `Operand: ${instruction.operandType}.` : '',
+        instruction.source ? `${instruction.source.file}:${instruction.source.line}` : '',
+        instruction.target === undefined ? '' : `Target: ${hex(instruction.target)}${instruction.targetName ? ' · ' + instruction.targetName : ''}.`,
+        instruction.nativeName ? `Native: ${instruction.nativeName}.` : '',
+      ].filter(Boolean).join(' ')
+      : 'Select any instruction to see its meaning and operands.';
+    more.hidden = !instruction?.operands.length;
+    more.textContent = instruction?.operands.length
+      ? `Operands: ${instruction.operands.join(', ')}` : '';
+    targetButton.hidden = instruction?.target === undefined;
+    if (!targetButton.hidden) targetButton.dataset.offset = String(instruction.target);
+    for (const button of tbody.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.offset) === active));
+    }
+  }
+
+  function displayRows() {
+    const query = filter.value.trim().toLowerCase();
+    const matching = query
+      ? inspection.instructions.filter(i => [i.mnemonic, i.publicName, i.nativeName, i.functionName, i.targetName, i.label, hex(i.offset), String(i.offset)].some(value => value?.toLowerCase().includes(query)))
+      : inspection.instructions;
+    page = Math.min(page, Math.max(0, Math.ceil(matching.length / pageSize) - 1));
+    const first = page * pageSize;
+    const visible = matching.slice(first, first + pageSize);
+    tbody.replaceChildren(...visible.map(i => {
+      const row = template.content.firstElementChild.cloneNode(true);
+      const [address, operands] = row.querySelectorAll('code');
+      address.textContent = hex(i.offset);
+      const button = row.querySelector('button');
+      button.textContent = i.mnemonic;
+      button.dataset.offset = String(i.offset);
+      button.setAttribute('aria-label', `${i.mnemonic} at ${hex(i.offset)}`);
+      button.setAttribute('aria-pressed', String(active === i.offset));
+      button.addEventListener('click', () => displayDetail(i));
+      const symbol = row.querySelector('small');
+      symbol.textContent = i.publicName ?? i.nativeName ?? i.functionName ?? i.label ?? '';
+      symbol.hidden = !symbol.textContent;
+      const limit = 6;
+      operands.textContent = i.operands.length ? i.operands.slice(0, limit).join(', ') + (i.operands.length > limit ? ` (+${i.operands.length - limit})` : '') : '·';
+      return row;
+    }));
+    empty.hidden = matching.length > 0;
+    previous.disabled = page === 0;
+    next.disabled = first + pageSize >= matching.length;
+    count.value = matching.length ? `${first + 1}–${first + visible.length} of ${matching.length}` : '0 instructions';
+  }
+
+  function jumpTo(offset) {
+    const at = inspection.instructions.findIndex(i => i.offset === offset);
+    if (at < 0) return;
+    vmMode.checked = true;
+    switchView();
+    filter.value = '';
+    page = Math.floor(at / pageSize);
+    displayRows();
+    displayDetail(inspection.instructions[at]);
+    const button = tbody.querySelector(`button[data-offset="${offset}"]`);
+    button?.focus();
+  }
+
+  function renderSymbols(target, symbols, isPublic) {
+    const rows = symbols.slice(0, symbolLimit).map(symbol => {
+      const row = document.createElement('li');
+      if (isPublic) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `${symbol.name} · ${hex(symbol.address)}`;
+        button.addEventListener('click', () => jumpTo(symbol.address));
+        row.append(button);
+      } else {
+        row.textContent = `${symbol.index} · ${symbol.name}`;
+      }
+      return row;
+    });
+    if (symbols.length > symbolLimit) {
+      const note = document.createElement('li');
+      note.textContent = `Showing the first ${symbolLimit} of ${symbols.length} symbols.`;
+      rows.push(note);
+    }
+    target.replaceChildren(...rows);
+    target.parentElement.hidden = !symbols.length;
+  }
+
+  function paint(result, name, size) {
+    inspection = result.inspection;
+    recovery = result.recovery;
+    const metadata = [
+      ['File', name], ['Size', `${size.toLocaleString('en-US')} bytes`],
+      ['Format', inspection.format], ['AMX version', inspection.version], ['VM version', inspection.vmVersion],
+      ['Code', `${inspection.codeBytes} bytes`], ['Data', `${inspection.dataBytes} bytes`],
+    ];
+    meta.replaceChildren(...metadata.flatMap(([label, content]) => {
+      const term = document.createElement('dt');
+      term.textContent = label;
+      const description = document.createElement('dd');
+      description.textContent = String(content ?? '—');
+      return [term, description];
+    }));
+    meta.hidden = false;
+    renderSymbols(publics, inspection.publics, true);
+    renderSymbols(natives, inspection.natives, false);
+    source.textContent = recovery.source || 'No Pawn could be recovered from this file. The VM listing is available above.';
+    warnings.replaceChildren(...(recovery.warnings ?? []).slice(0, 30).map(warning => {
+      const li = document.createElement('li');
+      li.textContent = warning;
+      return li;
+    }));
+    warnings.hidden = warnings.childElementCount === 0;
+    copy.disabled = !recovery.source;
+    views.hidden = false;
+    vmMode.checked = true;
+    page = 0;
+    filter.value = '';
+    displayDetail();
+    displayRows();
+    switchView();
+    const warning = inspection.warnings?.[0];
+    status.textContent = `${inspection.instructions.length} instructions, ${inspection.publics.length} public functions.${warning ? ' ' + warning : ''}`;
+  }
+
+  function cleanup() {
+    clearTimeout(timer);
+    worker?.terminate();
+    worker = undefined;
+    setBusy(false);
+  }
+
+  async function load(name, getBytes) {
+    if (busy) return;
+    setBusy(true);
+    status.textContent = 'Reading AMXX bytecode…';
+    const id = ++runId;
+    try {
+      const buffer = await getBytes();
+      const size = buffer.byteLength;
+      if (size === 0 || size > maxFileBytes) throw new Error('Choose a non-empty .amxx file up to 8 MiB.');
+      worker = new Worker(new URL('../../lib/amxx-inspector/runtime.mjs', import.meta.url), { type: 'module', name: 'AMXX Inspector' });
+      worker.onmessage = ({ data }) => {
+        if (data.id !== runId) return;
+        try {
+          if (data.error) status.textContent = data.error;
+          else paint(data, name, size);
+        } finally {
+          cleanup();
+        }
+      };
+      worker.onerror = () => {
+        status.textContent = 'Could not load the AMXX reader.';
+        cleanup();
+      };
+      timer = setTimeout(() => {
+        status.textContent = 'Reading this file took too long. No code ran.';
+        cleanup();
+      }, deadline);
+      worker.postMessage({ id, buffer }, [buffer]);
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Could not open this file.';
+      cleanup();
+    }
+  }
+
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!/\.amxx$/i.test(file.name) || !file.size || file.size > maxFileBytes) {
+      status.textContent = 'Choose a non-empty .amxx file up to 8 MiB.';
+      return;
+    }
+    void load(file.name, () => file.arrayBuffer());
+  });
+  example.addEventListener('click', () => void load('timers.amxx', async () => {
+    const response = await fetch(root.dataset.sample, { signal: AbortSignal.timeout(deadline) });
+    if (!response.ok) throw new Error('The timer example is unavailable in this build.');
+    return response.arrayBuffer();
+  }));
+  targetButton.addEventListener('click', () => jumpTo(Number(targetButton.dataset.offset)));
+  views.addEventListener('change', switchView);
+  filter.addEventListener('input', () => {
+    page = 0;
+    displayRows();
+  });
+  previous.addEventListener('click', () => { page -= 1; displayRows(); });
+  next.addEventListener('click', () => { page += 1; displayRows(); });
+  copy.addEventListener('click', async () => {
+    if (!recovery?.source) return;
+    try {
+      await navigator.clipboard.writeText(recovery.source);
+      status.textContent = 'Recovered Pawn copied.';
+    } catch {
+      status.textContent = 'Clipboard unavailable. Select and copy the listing instead.';
+    }
+  });
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) cleanup();
+  });
+  setBusy(false);
+}
+
+
+
+  document.querySelectorAll<HTMLElement>('[data-inspector]').forEach(mountInspector);
+</script>
+
+<style>
+  .ai-intro { max-inline-size: 73ch; }
+  .ai-badge { display: inline-flex; padding: .18rem .58rem; border-radius: 999px;
+    background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-size: .78rem; }
+  .ai-workbench { max-inline-size: 70rem; margin-block: 1.25rem 2rem; }
+  .ai-layout { display: grid; grid-template-columns: minmax(0, .66fr) minmax(0, 1.8fr); gap: .75rem; align-items: start; }
+  .ai-input, .ai-output { min-inline-size: 0; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem;
+    padding: clamp(.85rem, 3vw, 1.25rem); background: var(--sl-color-bg-nav); overflow-wrap: anywhere; }
+  .ai-workbench h3 { margin: 0 0 .45rem; color: var(--sl-color-white); }
+  .ai-workbench p { font-size: .87rem; color: var(--sl-color-gray-2); margin: .45rem 0 .75rem; }
+  .ai-workbench button, .ai-workbench input { color: var(--sl-color-white); min-block-size: 2.45rem; font: inherit; }
+  .ai-workbench button, .ai-workbench input[type="search"] { background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; padding: .3rem .6rem; }
+  .ai-workbench button:enabled, .ai-workbench summary { cursor: pointer; }
+  .ai-workbench :is(button,input,summary):focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+  .ai-workbench button:disabled { opacity: .6; }
+  .ai-workbench [hidden] { display: none; }
+  .ai-workbench input[type="file"] { display: block; max-inline-size: 100%; margin-block: .3rem .6rem; font-size: .85rem; }
+  .ai-input dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: .3rem .8rem; font-size: .83rem; }
+  .ai-input dd { margin: 0; overflow-wrap: anywhere; }
+  .ai-input details { margin-top: .75rem; }
+  .ai-input ul { max-block-size: 18rem; overflow: auto; margin-block: .45rem; padding: .2rem .3rem; list-style: none; }
+  .ai-input :global([data-publics] button) { inline-size: 100%; text-align: start; font-family: var(--sl-font-mono); }
+  .ai-input :global(dd), .ai-input :global([data-natives] li) { font-family: var(--sl-font-mono); }
+  .ai-views { display: flex; flex-wrap: wrap; gap: .35rem .85rem; border: 0; padding: 0; margin: .65rem 0; }
+  .ai-views label { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+  .ai-views input { min-block-size: unset; accent-color: var(--sl-color-text-accent); }
+  #ai-filter { display: block; inline-size: 100%; margin-top: .32rem; }
+  .ai-detail { margin-block: .65rem; padding: .75rem; border: 1px solid var(--sl-color-gray-5); border-radius: .4rem;
+    min-block-size: 5.2rem; background: var(--sl-color-bg); }
+  .ai-detail p { margin: .3rem 0 0; }
+  .ai-table { overflow-x: auto; }
+  .ai-table table { inline-size: 100%; border-collapse: collapse; table-layout: auto; font-size: .83rem; }
+  .ai-table th, .ai-table td { text-align: start; padding: .22rem .4rem; border-block-end: 1px solid var(--sl-color-gray-5); }
+  .ai-table :global(tbody button) { font-family: var(--sl-font-mono); color: var(--sl-color-text-accent); }
+  .ai-table :global(tbody button[aria-pressed="true"]) { background: var(--sl-color-accent-low); }
+  .ai-table :global(tbody small) { display: block; color: var(--sl-color-gray-2); }
+  .ai-table :global(tbody small[hidden]) { display: none; }
+  .ai-paging { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; margin-block-start: .6rem; }
+  .ai-paging output { font-size: .8rem; }
+  .ai-detail pre { max-block-size: 7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ai-output pre { padding: .75rem; max-block-size: 36rem; overflow: auto; background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-5); border-radius: .35rem; }
+  @media (max-width: 46rem) { .ai-layout { grid-template-columns: minmax(0, 1fr); } }
+</style>
