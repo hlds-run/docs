@@ -29,6 +29,14 @@ AmxxEasyHttp exposes Pawn APIs for HTTP requests and JSON handling.
 
 Declaration catalog for the community Half-Life Deathmatch Pawn include. See [compatibility and upstream notes](./hlstocks-upstream/) before choosing a build.
 
+### [AddToFullPack Manager](./addtofullpack-manager/)
+
+Garey27’s Pawn API for per-viewer snapshot overrides and separate collision and trace rules. See [the FullPack guide](../guides/amxx-optimize-add-to-full-pack/#when-a-native-module-is-worth-testing) for when to evaluate it.
+
+### [EnvironmentVariables](./environmentvariables/)
+
+Third-party Pawn API to read or change the server process environment. See [how to read a launch setting](../guides/amxx-read-server-environment/) for a practical example.
+
 ## Native plugins and SDKs · C/C++
 
 ### [Metamod](./metamod/)

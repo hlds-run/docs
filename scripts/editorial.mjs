@@ -12,8 +12,12 @@ export function readMetadata(text, ids) {
     if (!fields || typeof fields !== 'object' || Array.isArray(fields))
       throw new Error('Expected editorial fields for ' + id);
     for (const [key, value] of Object.entries(fields)) {
-      if (!['description', 'example'].includes(key) || typeof value !== 'string' || !value.trim())
-        throw new Error('Invalid editorial field ' + key + ' for ' + id);
+      const validText = text => typeof text === 'string' && Boolean(text.trim());
+      const valid = key === 'parameters'
+        ? value && typeof value === 'object' && !Array.isArray(value) &&
+          Object.keys(value).length > 0 && Object.entries(value).every(([name, text]) => /^\w+$/.test(name) && validText(text))
+        : ['description', 'example', 'returns'].includes(key) && validText(value);
+      if (!valid) throw new Error('Invalid editorial field ' + key + ' for ' + id);
     }
     const filename = ids.get(id) === 'cpp' ? /^[\w-]+\.cpp$/ : /^[\w-]+\.sma$/;
     if (fields.example && !filename.test(fields.example))

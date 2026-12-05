@@ -63,6 +63,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Settings & access': [
       ['amxx-read-cvars-after-configs', 'Read ConVars after config'],
+      ['amxx-read-server-environment', 'Read a server launch setting'],
       ['amxx-restrict-admin-commands', 'Restrict admin commands'],
       ['amxx-pawn-bit-flags', 'Combine Pawn bit flags'],
     ],
@@ -210,7 +211,7 @@ function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
     collapsed,
     badge: undefined,
   });
-  const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp', 'Half-Life WeaponMod', 'Half-Life Stocks'], false);
+  const pawn = group('AMX Mod X plugins · Pawn', ['AMX Mod X', 'ReAPI', 'AmxxEasyHttp', 'Half-Life WeaponMod', 'Half-Life Stocks', 'AddToFullPack Manager', 'EnvironmentVariables'], false);
   const native = group('Native plugins and SDKs · C/C++', ['Metamod', 'Valve Half-Life SDK', 'ReHLDS', 'ReGameDLL_CS'], true);
   const grouped = new Set([...pawn.entries, ...native.entries]);
   return [...projects.filter(project => !grouped.has(project)), pawn, native];
