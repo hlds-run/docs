@@ -103,6 +103,9 @@ export LC_ALL=C
   sleep 12
   for probe in 1 2 3 4 5; do
     printf 'version\nmeta list\namxx plugins\n' || break
+    if [[ $probe == 2 ]]; then
+      printf 'changelevel de_dust2\n' || break
+    fi
     sleep 4
   done
   printf 'quit\n' || true
@@ -114,8 +117,10 @@ tail -200 "$root/hlds.log"
 # Fail on missing evidence rather than treating a zero process exit as a pass.
 for tag in GO-HLDS-SMOKE PAWN-HLDS-SMOKE; do
   grep -F "$tag init" "$root/hlds.log"
+  test "$(grep -Fc "$tag init" "$root/hlds.log")" -ge 2
 done
-for plugin in go_welcome pawn_control; do
-  grep -E "(^|[[:space:]])${plugin}\.amxx[[:space:]]+running([[:space:]]|$)" "$root/hlds.log"
-done
-echo 'PASS: both plugins initialized and were reported running by AMX Mod X. No clients were connected.'
+# This AMXX console table prints at most 11 filename characters.
+grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
+grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
+if grep -Fi 'FATAL ERROR (shutting down)' "$root/hlds.log"; then exit 1; fi
+echo 'PASS: both plugins initialized before and after a map change and were reported running by AMX Mod X. No clients were connected.'
