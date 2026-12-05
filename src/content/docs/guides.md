@@ -30,6 +30,7 @@ These how-to guides solve specific problems in a plugin you are already building
 1. **Beginner:** [Make your first engine and Game DLL calls](../tutorials/amxx-first-engine-and-game-dll-calls/) and compare raw calls with stocks.
 2. **Intermediate:** [Read Fakemeta and Ham results](./amxx-fakemeta-ham-returns/) without mistaking a status or a hook decision for the returned game value.
 3. **Advanced:** [Trace a Fakemeta or Ham call into GoldSrc sources](./goldsrc-trace-fakemeta-ham-calls/), including ReGameDLL_CS and ReHLDS.
+4. **Advanced:** [Keep FM_AddToFullPack cheap](./amxx-optimize-add-to-full-pack/) with bound ConVars, a viewer mask, and an idle hook that unregisters.
 
 For entity **fields** rather than function calls, [replace hardcoded pdata offsets](./amxx-replace-pdata-offsets/) and [trace the field through gamedata](../concepts/amxx-fakemeta-entity-gamedata/).
 

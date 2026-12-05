@@ -52,6 +52,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Server performance': [
       ['amxx-cache-hot-hook-inputs', 'Cache hot-hook inputs'],
+      ['amxx-optimize-add-to-full-pack', 'Keep AddToFullPack cheap'],
       ['amxx-flush-round-stats', 'Write round statistics'],
       ['goldsrc-measure-server-frame-stability', 'Measure frame stability'],
       ['goldsrc-compare-client-traffic', 'Compare client traffic'],
@@ -103,6 +104,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['regamedll-entity-factory-index', 'Entity factory index'],
       ['amxx-fakemeta-entity-gamedata', 'Entity fields and gamedata'],
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
+      ['goldsrc-addtofullpack-per-viewer', 'Per-viewer entity snapshots'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
       ['amxx-events-and-message-hooks', 'Events vs. message hooks'],
