@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-policy-constants': [false, ['server_print'], 1],
+    'queue-switch-predicates': [false, ['server_print'], 3],
     'queue-switch': [false, ['server_print'], 3],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
@@ -888,4 +889,26 @@ test('supports an integer switch with case scope, default placement, and loop co
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
   }
   await assert.rejects(compileGoToAmxx('package main\n' + main + '\nfunc grade(level int) int { switch level { case 2: if level == 2 { break }; return 1; default: return 0 } }'), /Every path through a helper/);
+});
+
+test('supports tagless switch, short-circuit case order and bool helper expressions', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  x := 3',
+    '  switch {',
+    '  default: ServerPrint("default")',
+    '  case x == 0, (x > 0 && allowed(x)): ServerPrint("yes")',
+    '  case true: ServerPrint("not reached")',
+    '  }',
+    '}',
+    'func allowed(value int) bool { return value < 8 }',
+  ].join('\n'));
+  assert.equal(built.callCount, 3);
+  assert.match(built.listing, /\bCALL\b/);
+  assert.match(built.listing, /\bJNZ\b/);
+  verifyListing(built);
+
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { switch { case 1: } }'), /Use a bool variable/);
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { switch { case true: for range 64 { for range 64 { ServerPrint("x") } } } }'), /execution budget/);
 });
