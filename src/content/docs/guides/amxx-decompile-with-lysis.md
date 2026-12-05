@@ -13,7 +13,7 @@ Lysis is a family of tools, not an AMX Mod X component. The following distinctio
 
 | Implementation | What the repository establishes |
 | --- | --- |
-| [BAILOPAN's original Lysis announcement](https://forums.alliedmods.net/showthread.php?t=170898) | The original experimental C# tool targeted `.smx` files. For the `.amxx` example below, use a build with explicit AMX Mod X support. |
+| [BAILOPAN's original Lysis announcement](https://forums.alliedmods.net/showthread.php?t=170898) | BAILOPAN’s original experimental C# tool targeted SourceMod `.smx` files. For the `.amxx` example below, use a build with explicit AMX Mod X support. |
 | [Peace-Maker's lysis-java](https://github.com/peace-maker/lysis-java) | The Java port has a dedicated [AMX Mod X file reader](https://github.com/peace-maker/lysis-java/blob/b8ba93c10b93f33c69012244bdf8485a62170448/src/main/java/lysis/amxmodx/AMXModXFile.java) and is the version tested here. Its checked default-branch tip was from June 2023, and [GitHub lists no releases](https://github.com/peace-maker/lysis-java/releases). Pin a known commit instead of assuming it is actively maintained. |
 | [UnrealKaraulov's fork](https://github.com/UnrealKaraulov/lysis-java) and [Giferns' downstream fork](https://github.com/Giferns/lysis-java-karaulov) | The former was archived in September 2023. GitHub lists the latter as its fork, not a new AMXX upstream. Neither was used to generate the output below. |
 | [krotter0/lysis-java-ma](https://github.com/krotter0/lysis-java-ma) | A later commit adds [Metal Arms support](https://github.com/krotter0/lysis-java-ma/commit/f6d035eafab26c5f6408a7933c7cfd6e85a27604) for that game's own format. It's not evidence of newer GoldSrc AMXX support. |
