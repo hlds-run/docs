@@ -1,3 +1,4 @@
+import { getCollection } from 'astro:content';
 import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
 import { symbolKinds } from '../scripts/symbol-kinds.mjs';
 import { getDocsSection } from './lib/docs-sections.mjs';
@@ -222,48 +223,90 @@ function groupReferenceProjects(entries: SidebarEntry[]): SidebarEntry[] {
   return [...projects.filter(project => !grouped.has(project)), pawn, native];
 }
 
-function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarEntry[] {
+type SidebarLink = Extract<SidebarEntry, { type: 'link' }>;
+type ReferenceIndex = {
+  files: Map<string, SidebarLink[]>;
+  neighbors?: Map<string, { prev?: SidebarLink; next?: SidebarLink }>;
+};
+
+const pathnameFor = (href: string) => encodeURI(href).replace(/\/$/, '');
+const buildIndex = async (): Promise<ReferenceIndex> => {
+  const files = new Map<string, SidebarLink[]>();
+  const entries = await getCollection('docs', ({ id, data }) =>
+    id.startsWith('reference/') && !data.draft && Boolean(data.sidebar.attrs['data-symbol-kind']));
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const collator = new Intl.Collator('en');
+  // Match Starlight's ordering: explicit weight, then the entry slug.
+  entries.sort((a, b) => (a.data.sidebar.order ?? Number.MAX_VALUE) -
+    (b.data.sidebar.order ?? Number.MAX_VALUE) || collator.compare(a.id, b.id));
+  for (const { id, data } of entries) {
+    const href = `${base}/${id}/`;
+    const parent = pathnameFor(href.slice(0, href.lastIndexOf('/', href.length - 2)));
+    const symbols = files.get(parent) ?? [];
+    const badge = data.sidebar.badge;
+    symbols.push({
+      type: 'link', href, label: data.sidebar.label ?? data.title, isCurrent: false, attrs: data.sidebar.attrs,
+      badge: typeof badge === 'string' ? { text: badge, variant: 'default' } : badge,
+    });
+    files.set(parent, symbols);
+  }
+  return { files };
+};
+
+// Dev content can change without restarting the server. Cache only in builds.
+let referenceIndex: Promise<ReferenceIndex> | undefined;
+function getReferenceIndex() {
+  return import.meta.env.DEV ? buildIndex() : (referenceIndex ??= buildIndex());
+}
+
+function referenceNeighbors(index: ReferenceIndex, entries: SidebarEntry[]) {
+  if (index.neighbors) return index.neighbors;
+  const links: SidebarLink[] = [];
+  function visit(entries: SidebarEntry[]) {
+    for (const entry of entries) {
+      if (entry.type === 'group') visit(entry.entries);
+      else {
+        links.push({ ...entry, isCurrent: false });
+        if (entry.attrs['data-file-catalog'] === 'true') links.push(...index.files.get(pathnameFor(entry.href)) ?? []);
+      }
+    }
+  }
+  visit(entries);
+  return index.neighbors = new Map(links.map((link, i) => [pathnameFor(link.href), { prev: links[i - 1], next: links[i + 1] }]));
+}
+
+function showCurrentInclude(entries: SidebarEntry[], symbols: Map<string, SidebarLink[]>, pathname: string, activePath: string): SidebarEntry[] {
   let currentInclude: SidebarGroup | undefined;
 
   function catalog(entries: SidebarEntry[]): SidebarEntry[] {
-    return entries.flatMap((entry): SidebarEntry[] => {
-      if (entry.type === 'link') return [entry];
-
-      const overview = entry.entries.find(child =>
-        child.type === 'link' && child.attrs['data-file-catalog'] === 'true');
-      if (overview?.type !== 'link') {
+    return entries.map((entry): SidebarEntry => {
+      if (entry.type === 'group') {
+        const [only] = entry.entries;
+        if (entry.entries.length === 1 && only?.type === 'link' && only.attrs['data-file-catalog'] === 'true') {
+          return catalog([only])[0];
+        }
         const previousInclude = currentInclude;
         const entries = catalog(entry.entries);
-        // The current include is rendered above the catalog. Keep its parent groups open.
-        return [{ ...entry, entries, collapsed: entry.collapsed && currentInclude === previousInclude }];
+        return { ...entry, entries, collapsed: entry.collapsed && previousInclude === currentInclude };
       }
-
-      const route = overview.href.replace(/\/$/, '');
-      if (pathname !== route && !pathname.startsWith(route + '/')) return [overview];
-
-      // Large C++ headers list every declaration in the file catalog. Keep
-      // nearby declarations in the sidebar without repeating hundreds of links on each page.
-      const current = entry.entries.findIndex(child => child.type === 'link' && child.isCurrent && child !== overview);
-      const largeHeader = !overview.label.endsWith('.inc') && entry.entries.length > 100;
-      const visible = largeHeader
-        ? [overview, ...(current < 0 ? [] : entry.entries.slice(Math.max(0, current - 12), current + 13).filter(child => child !== overview))]
-        : entry.entries;
-      const entriesByKind = Object.groupBy(visible, child => child.type === 'link'
-        ? String(child.attrs['data-symbol-kind'] ?? '') : '');
+      if (entry.attrs['data-file-catalog'] !== 'true') return entry;
+      const path = pathnameFor(entry.href);
+      if (pathname !== path && !pathname.startsWith(path + '/')) return entry;
+      const members = symbols.get(path) ?? [];
+      if (!members.length) return entry;
+      const current = members.findIndex(child => pathnameFor(child.href) === activePath);
+      // Large C++ headers still have their full declaration list on the file overview.
+      const large = !entry.label.endsWith('.inc') && members.length >= 100;
+      const visible = large ? (current < 0 ? [] : members.slice(Math.max(0, current - 12), current + 13)) : members;
+      const entriesByKind = Object.groupBy(visible, child => String(child.attrs['data-symbol-kind'] ?? ''));
       const sections = Object.entries(symbolKinds).flatMap(([kind, { heading }]): SidebarGroup[] => {
-        const entries = entriesByKind[kind];
-        return entries?.length ? [{ type: 'group', label: heading, entries, collapsed: !entries.some(child => child.type === 'link' && child.isCurrent), badge: undefined }] : [];
+        const entries = entriesByKind[kind]?.map(child => ({ ...child, isCurrent: pathnameFor(child.href) === activePath }));
+        return entries?.length ? [{ type: 'group', label: heading, entries, collapsed: !entries.some(child => child.isCurrent), badge: undefined }] : [];
       });
-      if (sections.length && !entry.entries.some(child => child.type === 'link' && child.isCurrent && child !== overview)) {
-        sections[0].collapsed = false;
-      }
-
-      // Surface the current include above the catalog so its symbols have only two levels of nesting.
-      const fileOverview = { ...overview, label: 'File overview', attrs: { ...overview.attrs, 'data-file-overview': '' } };
-      const otherLinks = (entriesByKind[''] ?? []).filter(child => child !== overview);
-      currentInclude = { ...entry, label: overview.label, collapsed: false, entries: [fileOverview, ...otherLinks, ...sections] };
-      // Keep the overview available when browsing other includes in the catalog.
-      return [{ ...overview, isCurrent: false }];
+      if (sections.length && current === -1) sections[0].collapsed = false;
+      const fileOverview = { ...entry, label: 'File overview', attrs: { ...entry.attrs, 'data-file-overview': '' } };
+      currentInclude = { type: 'group', label: entry.label, badge: undefined, collapsed: false, entries: [fileOverview, ...sections] };
+      return { ...entry, isCurrent: false };
     });
   }
 
@@ -273,7 +316,7 @@ function showCurrentInclude(entries: SidebarEntry[], pathname: string): SidebarE
     entry.type === 'link' && /\/reference\/?$/.test(entry.href) ? { ...entry, label: 'All SDKs' } : entry), badge: undefined }];
 }
 
-export const onRequest = defineRouteMiddleware(({ locals, url }) => {
+export const onRequest = defineRouteMiddleware(async ({ locals, url }) => {
   const route = locals.starlightRoute;
   // Blog navigation is managed by starlight-blog.
   if (/^blog(?:[/]|$)/.test(route.id)) return;
@@ -284,9 +327,18 @@ export const onRequest = defineRouteMiddleware(({ locals, url }) => {
   const entries = sectionGroup?.entries ?? [];
   const isReference = section?.slug === 'reference';
   const pathname = url.pathname.replace('/source/', '/reference/').replace(/\/$/, '');
-  route.sidebar = isReference
-    ? showCurrentInclude(groupReferenceProjects(entries), pathname)
-    : groupArticlesFromSection(entries, section?.slug ?? '', base);
+  if (isReference) {
+    const index = await getReferenceIndex();
+    const activePath = url.pathname.replace(/\/$/, '');
+    route.sidebar = showCurrentInclude(groupReferenceProjects(entries), index.files, pathname, activePath);
+    // Keep prev/next in the same section and order as the full Starlight tree,
+    // including the declaration pages that are no longer in its global sidebar.
+    const pagination = referenceNeighbors(index, entries).get(activePath);
+    if (pagination) {
+      if (route.entry.data.prev === undefined) route.pagination.prev = pagination.prev;
+      if (route.entry.data.next === undefined) route.pagination.next = pagination.next;
+    }
+  } else route.sidebar = groupArticlesFromSection(entries, section?.slug ?? '', base);
   route.hasSidebar &&= entries.length > 0;
 
   // Keep the original page order within each section.
