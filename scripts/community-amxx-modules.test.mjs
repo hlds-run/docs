@@ -35,6 +35,14 @@ test('generated references correct misleading upstream comments without changing
   assert.doesNotMatch(get, /retrieve the server hostname/);
   const set = page('environmentvariables/EnvironmentVariables/SetEnvironmentVariable');
   assert.match(set, /<code>overwrite<\/code>[^\n]*leave an existing variable unchanged/);
+  assert.match(set, /Adds the variable/);
+  assert.match(set, /## Return value\s+0 on success, or -1 on error/);
+  const unset = page('environmentvariables/EnvironmentVariables/UnSetEnvironmentVariable');
+  assert.match(unset, /Deletes the variable/);
+  assert.match(unset, /## Return value\s+0 on success, or -1 on error/);
+  const index = readFileSync('src/content/docs/reference/environmentvariables/EnvironmentVariables/index.md', 'utf8');
+  assert.match(index, /Adds the variable/);
+  assert.match(index, /Deletes the variable/);
   const reset = page('addtofullpack-manager/addtofullpack_manager/fullpack_reset_all');
   assert.match(reset, /Entries keyed by other entities/);
   assert.match(reset, /1, even if none/);

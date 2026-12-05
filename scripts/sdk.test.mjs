@@ -136,7 +136,8 @@ test('third-party viewers keep exact native line links without replacing reviewe
     assert.ok(publishedSourceReleases().includes(release));
     const { location, documentation } = extractRelease(release).find(record => record.name === name);
     assert.equal(location.line, line);
-    assert.equal(documentation, null);
+    if (sdk === 'environmentvariables') assert.match(documentation, /Retrieves the environment variable value/);
+    else assert.equal(documentation, null);
     assert.match(readFileSync(sourcePath(release, location.path), 'utf8').split(/\r?\n/)[line - 1], new RegExp(name));
     assert.match(sourceImport(release, location.path), /\/upstream\//);
     const page = readFileSync(`src/content/docs/reference/${sdk}/${module}/${name}.md`, 'utf8');
