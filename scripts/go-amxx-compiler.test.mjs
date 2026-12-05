@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 84: 1, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -268,6 +268,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
+    'queue-bitmasks': [false, ['server_print'], 1],
     'queue-compare-flags': [false, ['server_print'], 1],
     'queue-counter-updates': [false, ['server_print'], 1],
     'queue-range': [false, ['server_print'], 1],
@@ -719,5 +720,35 @@ test('rejects ordered bool comparisons and mixed types without treating 0 as fal
     ['if (1 + 2) == true {}', /Cannot compare bool/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+});
+
+test('supports Go bitwise precedence, signed complement and clearing bits', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  mask := 13',
+    '  cleared := mask &^ 4',
+    '  inverted := ^mask',
+    '  mask &^= 4',
+    '  mask ^= 3',
+    '  mask &= 15',
+    '  mask |= 8',
+    '  ServerPrint("%d %d %d %d", cleared, inverted, mask, 1 | 2 & 4)',
+    '}',
+  ].join('\n'));
+  assert.match(built.listing, /\bINVERT\b/);
+  assert.match(built.listing, /\bAND\b/);
+  assert.match(built.listing, /\bOR\b/);
+  assert.match(built.listing, /\bXOR\b/);
+  verifyListing(built);
+
+  const source = (expr) => 'package main\nfunc PluginInit() { ServerPrint("%d %d %d", '+expr+') }';
+  assert.deepEqual(
+    (await compileGoToAmxx(source('^0, (2 | 4) &^ 2, 1 | 2 & 4'))).file,
+    (await compileGoToAmxx(source('-1, 4, 1'))).file,
+  );
+  for (const body of ['ServerPrint("%d", 2 << 3)', 'ServerPrint("%s", ^"text")', 'var ready bool; ready |= 1; if ready {}']) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'));
   }
 });
