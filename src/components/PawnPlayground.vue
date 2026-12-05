@@ -10,6 +10,7 @@ import { toggleLineComment } from '@codemirror/commands';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundIcon from './PlaygroundIcon.vue';
+import PlaygroundIncludeLibrary from './PlaygroundIncludeLibrary.vue';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 
 type Compiler = { id: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
@@ -344,6 +345,55 @@ function addFile(name: string, source: string) {
     return true;
   }
   return false;
+}
+
+function addLibraryHeaders(incoming: WorkspaceFile[], title: string) {
+  if (busy.value || !ready.value) return;
+  const existing = new Map(files.value.map(file => [file.name.toLowerCase(), file]));
+  const additions: WorkspaceFile[] = [];
+  for (const header of incoming) {
+    const key = header.name.toLowerCase();
+    const prior = existing.get(key);
+    if (prior) {
+      if (prior.name !== header.name || prior.source !== header.source) {
+        fileNotice.value = `Cannot add ${title}: ${header.name} conflicts with a project file. Nothing was changed.`;
+        return;
+      }
+    } else if (builtInNames.value.has(key) || !/^[a-z0-9_][a-z0-9_.-]{0,80}\.inc$/i.test(header.name) || header.name.includes('..')) {
+      fileNotice.value = `Cannot add ${title}: invalid or reserved header name ${header.name}.`;
+      return;
+    } else {
+      additions.push(header);
+      existing.set(key, header);
+    }
+  }
+  if (files.value.length + additions.length > MAX_AUXILIARY + 1 ||
+      [...existing.values()].reduce((sum, file) => sum + charBytes(file.source), 0) > MAX_BYTES) {
+    fileNotice.value = `Cannot add ${title}: the workspace limit is ${MAX_AUXILIARY} additional files and 512 KiB.`;
+    return;
+  }
+  if (!additions.length) { fileNotice.value = `${title} is already in this workspace.`; return; }
+  files.value.push(...additions);
+  if (projectFolder.value) projectFolder.value.open = true;
+  fileNotice.value = `Added ${additions.length} headers for ${title}.`;
+  invalidateBuild();
+}
+
+function insertLibraryInclude(name: string) {
+  if (!ready.value || busy.value || !files.value.some(file => file.name === name)) return;
+  const header = name.replace(/\.inc$/i, '');
+  const source = files.value[0].source;
+  const existing = [...source.matchAll(/^\s*#(?:try)?include[ \t]+[<"]([^>"]+)[>"]/gm)]
+    .some(match => match[1].replace(/\.inc$/i, '') === header);
+  if (existing) { fileNotice.value = `#include <${header}> is already in plugin.sma.`; return; }
+  // Put third-party includes after the AMXX definitions if they already exist.
+  const amxx = /^[ \t]*#include[ \t]+[<"]amxmodx(?:\.inc)?[>"][^\n]*(?:\n|$)/m.exec(source);
+  const position = amxx ? amxx.index + amxx[0].length : 0;
+  showFile(main);
+  if (!view) return;
+  const prefix = position && source[position - 1] !== '\n' ? '\n' : '';
+  view.dispatch({ changes: { from: position, insert: `${prefix}#include <${header}>\n` } });
+  fileNotice.value = `Inserted #include <${header}> in plugin.sma.`;
 }
 
 function addNamedFile() {
@@ -778,6 +828,7 @@ onBeforeUnmount(() => {
             <button type="button" @click="examplePending = false">Keep editing</button>
           </div>
         </div>
+        <PlaygroundIncludeLibrary :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
       </aside>
 
       <div class="pg-main">
