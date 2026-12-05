@@ -24,7 +24,13 @@ self.onmessage = async ({ data }) => {
     }
     await (boot ??= startEngine());
     const file = new Uint8Array(data.plugin);
-    self.postMessage({ id: data.id, source: 'local', ...JSON.parse(self.hldsSimRun(file, JSON.stringify(data.steps))) });
+    const lifecycle = Object.hasOwn(data, 'actions');
+    const run = lifecycle ? self.hldsSimRunLifecycle : self.hldsSimRun;
+    if (typeof run !== 'function') {
+      throw new Error('The saved simulator is out of date. Reconnect and update the offline pack.');
+    }
+    const input = lifecycle ? data.actions : data.steps;
+    self.postMessage({ id: data.id, source: 'local', ...JSON.parse(run(file, JSON.stringify(input))) });
   } catch (error) {
     self.postMessage({ id: data?.id, source: 'local', error: String(error.message ?? error) });
   }
