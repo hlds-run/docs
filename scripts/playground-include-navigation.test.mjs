@@ -45,3 +45,14 @@ test('index uses actual source slugs and declines ambiguous or non-Pawn headers'
   assert.equal(sources['EnvironmentVariables.inc'], '/docs/source/environmentvariables/EnvironmentVariables/');
   assert.equal(sources['rehlds.inc'], undefined);
 });
+
+test('navigation respects the selected project, its headers, and active file directory', () => {
+  const files = ['plugin.sma', 'scripting/cstrike/main.sma', 'scripting/cstrike/local.inc', 'scripting/shared.inc',
+    'scripting/include/amxmodx.inc'].map(name => ({ name }));
+  const active = 'scripting/cstrike/main.sma';
+  const go = line => resolveInclude(includeToken(line), files, { 'amxmodx.inc': '/source/amxmodx/' }, active, active);
+  assert.deepEqual(go('#include <amxmodx>'), { kind: 'local', name: 'scripting/include/amxmodx.inc' });
+  assert.deepEqual(go('#include "local"'), { kind: 'local', name: 'scripting/cstrike/local.inc' });
+  assert.deepEqual(go('#include "../shared"'), { kind: 'local', name: 'scripting/shared.inc' });
+  assert.deepEqual(go('#include "/include/amxmodx.inc"'), { kind: 'source', href: '/source/amxmodx/' });
+});
