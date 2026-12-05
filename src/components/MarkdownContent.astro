@@ -8,6 +8,7 @@ import { unified } from 'unified';
 import DefaultMarkdownContent from 'starlight-blog/overrides/MarkdownContent.astro';
 import DocumentLinkPreview from './DocumentLinkPreview.astro';
 import GoldSrcPageBackdrop from './GoldSrcPageBackdrop.astro';
+import { catalog } from '../lib/playground-include-endpoints';
 
 const { id, entry } = Astro.locals.starlightRoute;
 const [section, sdk] = id.split('/');
@@ -23,6 +24,14 @@ const symbol = area === 'api' && kind && /^[a-z_]\w*$/i.test(name)
 // pagination intact and add an ordinary link to each rendered preview.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const routePath = Astro.url.pathname.slice(base.length).replace(/^\/|\/$/g, '');
+const playgroundPackage = section === 'reference' && id === entry.id
+  ? catalog.find(({ manifest }) => manifest.id === sdk && (
+      id === `reference/${sdk}` || (
+        entry.data.sidebar.attrs['data-file-catalog'] === 'true' &&
+        manifest.files.includes(sourceFile?.split('/').at(-1) ?? '')
+      )
+    ))?.manifest
+  : undefined;
 const showBlogIntro = /^blog(?:\/\d+)?$/.test(routePath);
 const isBlogListing = section === 'blog' && (!sdk || /^\d+$/.test(sdk) || ['tags', 'authors'].includes(sdk));
 let blogListing: string | undefined;
@@ -57,6 +66,14 @@ if (isBlogListing) {
       <p>Project news and notes from the GoldSrc community.</p>
     </div>
   )}
+  {playgroundPackage && (
+    <p class="playground-include-link not-content" data-pagefind-ignore>
+      <a href={`${base}/tools/pawn-playground/?include=${encodeURIComponent(playgroundPackage.id)}`}>
+        Try these includes in Pawn Playground
+      </a>
+      <span> · <code>&lt;{playgroundPackage.entryFile}&gt;</code></span>
+    </p>
+  )}
   {area && <span data-pagefind-filter="area[data-area]" data-area={area} hidden />}
   {area === 'api' && sdk && <span data-pagefind-filter="sdk[data-sdk]" data-sdk={sdk} hidden />}
   {file && <span data-pagefind-filter="file[data-file]" data-file={file} hidden />}
@@ -74,6 +91,19 @@ if (isBlogListing) {
 </script>
 
 <style>
+  .playground-include-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.25rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  .playground-include-link a {
+    color: var(--sl-color-text-accent);
+    text-underline-offset: 0.16em;
+  }
+
   :global(.expressive-code pre .gutter .ln) {
     min-width: var(--lnWidth, 1ch);
     padding-inline: 0.5rem calc(0.5rem + 1ch + 3px);

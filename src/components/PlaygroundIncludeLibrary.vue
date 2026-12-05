@@ -1,0 +1,128 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import PlaygroundIcon from './PlaygroundIcon.vue';
+
+type Sdk = { id: string; title: string; version: string; entryFile: string; files: string[]; runtimeNote: string };
+type Header = { name: string; source: string };
+const props = defineProps<{ base: string; disabled: boolean; projectNames: string[] }>();
+const emit = defineEmits<{
+  add: [files: Header[], title: string];
+  insert: [name: string];
+}>();
+const shown = ref(false);
+const details = ref<HTMLDetailsElement>();
+const packages = ref<Sdk[]>([]);
+const pending = ref(false);
+const importing = ref(false);
+const error = ref('');
+const selected = ref('');
+const search = ref('');
+const entries = computed(() => {
+  const filter = search.value.trim().toLowerCase();
+  return packages.value.filter(item => !filter || [item.title, item.id, ...item.files].some(value => value.toLowerCase().includes(filter)));
+});
+const active = computed(() => packages.value.find(item => item.id === selected.value));
+const loaded = computed(() => active.value?.files.every(name => props.projectNames.includes(name)) ?? false);
+const slug = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const filename = /^[a-z0-9_][a-z0-9_.-]{0,80}\.inc$/i;
+const validName = (name: unknown): name is string => typeof name === 'string' && filename.test(name) && !name.includes('..');
+
+async function loadCatalog(preset?: string) {
+  if (pending.value || packages.value.length) return;
+  pending.value = true;
+  error.value = '';
+  try {
+    const response = await fetch(`${props.base}/playground-includes/catalog.json`);
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (!Array.isArray(data.packages) || !data.packages.every((item: Sdk) =>
+      item && slug.test(item.id) && typeof item.title === 'string' && typeof item.version === 'string' &&
+      typeof item.runtimeNote === 'string' && validName(item.entryFile) &&
+      Array.isArray(item.files) && item.files.length <= 24 && item.files.every(validName) && item.files.includes(item.entryFile))) throw new Error();
+    packages.value = data.packages;
+    if (preset && packages.value.some(item => item.id === preset)) selected.value = preset;
+  } catch {
+    error.value = 'Could not load the include library. Try again.';
+  } finally { pending.value = false; }
+}
+
+function toggle(event: Event) {
+  shown.value = (event.target as HTMLDetailsElement).open;
+  if (shown.value) void loadCatalog();
+}
+onMounted(() => {
+  const preset = new URLSearchParams(location.search).get('include');
+  if (preset && slug.test(preset) && details.value) {
+    details.value.open = true;
+    shown.value = true;
+    void loadCatalog(preset);
+  }
+});
+
+async function addSelected() {
+  const item = active.value;
+  if (!item || importing.value || props.disabled || loaded.value) return;
+  importing.value = true;
+  error.value = '';
+  try {
+    const response = await fetch(`${props.base}/playground-includes/${item.id}.json`);
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (data.id !== item.id || data.version !== item.version || !Array.isArray(data.files) ||
+      data.files.length !== item.files.length ||
+      !data.files.every((file: Header, index: number) => file && file.name === item.files[index] &&
+        typeof file.source === 'string' && !file.source.includes('\0'))) throw new Error();
+    emit('add', data.files.map(({ name, source }: Header) => ({ name, source })), item.title);
+  } catch {
+    error.value = 'Could not fetch these pinned headers. Try again.';
+  } finally { importing.value = false; }
+}
+</script>
+
+<template>
+  <details ref="details" class="pg-library" @toggle="toggle">
+    <summary>API include library</summary>
+    <div v-if="shown" class="pg-library-body">
+      <small>Standard AMX Mod X headers already match your selected compiler. Add third-party SDK headers here.</small>
+      <p v-if="pending" role="status">Loading include packages…</p>
+      <label v-else-if="packages.length" for="pg-include-search">Search packages or filenames
+        <input id="pg-include-search" v-model="search" type="search" placeholder="ReAPI, easy_http.inc…">
+      </label>
+      <ul v-if="entries.length" class="pg-library-list" aria-label="Available include packages">
+        <li v-for="item in entries" :key="item.id">
+          <button type="button" :aria-pressed="selected === item.id" :disabled="importing" @click="selected = item.id; error = ''">
+            <span>{{ item.title }}</span><small>{{ item.version }}</small>
+          </button>
+        </li>
+      </ul>
+      <small v-else-if="packages.length">No matching packages.</small>
+      <div v-if="active" class="pg-library-detail">
+        <code>{{ active.entryFile }}</code>
+        <small>{{ active.files.length }} {{ active.files.length === 1 ? 'header' : 'headers' }} · {{ active.runtimeNote }}</small>
+        <a :href="`${base}/reference/${active.id}/`">API reference</a>
+        <button v-if="!loaded" class="pg-library-action" type="button" :disabled="disabled || importing" @click="addSelected"><PlaygroundIcon name="add" />{{ importing ? 'Adding headers…' : 'Add headers' }}</button>
+        <button v-else class="pg-library-action" type="button" :disabled="disabled" @click="emit('insert', active.entryFile)">Insert #include in plugin.sma</button>
+      </div>
+      <small v-if="error" role="status">{{ error }}</small>
+      <button v-if="error && !packages.length" type="button" @click="loadCatalog()">Retry</button>
+    </div>
+  </details>
+</template>
+
+<style scoped>
+.pg-library { padding: .65rem; border-top: 1px solid var(--sl-color-gray-5); min-width: 0; font-size: .83rem; }
+.pg-library summary { cursor: pointer; font-weight: 650; }
+.pg-library-body, .pg-library-detail, .pg-library-body label { display: grid; gap: .38rem; min-width: 0; }
+.pg-library-body { padding-top: .5rem; }
+.pg-library-body p { margin: 0; }
+.pg-library-body small { overflow-wrap: anywhere; color: var(--sl-color-gray-2); }
+.pg-library-list { display: grid; gap: .23rem; padding: 0; margin: 0; list-style: none; }
+.pg-library-body :is(input, button) { font: inherit; background: var(--sl-color-bg); color: var(--sl-color-text); border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; padding: .35rem .5rem; min-height: 2rem; }
+.pg-library-body input { width: 100%; min-width: 0; box-sizing: border-box; }
+.pg-library-list button { width: 100%; display: flex; justify-content: space-between; gap: .35rem; text-align: left; }
+.pg-library-body button { cursor: pointer; }
+.pg-library-body button:disabled { opacity: .6; cursor: not-allowed; }
+.pg-library-list button[aria-pressed="true"] { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+.pg-library-action { display: inline-flex; gap: .3rem; align-items: center; }
+.pg-library-detail { border-inline-start: 2px solid var(--sl-color-gray-5); padding-inline-start: .45rem; }
+</style>
