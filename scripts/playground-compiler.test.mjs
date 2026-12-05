@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { gunzipSync, inflateSync } from 'node:zlib';
-import { amxxHeaderValid, compileJob, compilerArgs, diagnosticFor } from '../public/playground-runtime/compile-job.mjs';
+import { gzipSync, gunzipSync, inflateSync } from 'node:zlib';
+import { amxxHeaderValid, compileJob, compilerArgs, decodeIncludePack, diagnosticFor } from '../public/playground-runtime/compile-job.mjs';
 import { COMPILERS } from '../public/playground-runtime/registry.mjs';
 
 const includes = JSON.parse(gunzipSync(await readFile(new URL('../public/playground-runtime/amxx-1.10.0.5490/includes.json.gz', import.meta.url))));
@@ -59,4 +59,11 @@ test('include names cannot overwrite SDK files, escape the workspace, or exceed 
   const huge = await compile(stock,'é'.repeat(270000));
   assert.equal(huge.artifact,null);
   assert.match(huge.log.join('\n'),/512 KiB/);
+});
+
+test('include pack works served raw or already decoded by HTTP', async () => {
+  const raw = new TextEncoder().encode('{"test.inc":"stock test() {}"}');
+  const expected = { 'test.inc': 'stock test() {}' };
+  assert.deepEqual(await decodeIncludePack(raw), expected);
+  assert.deepEqual(await decodeIncludePack(gzipSync(raw)), expected);
 });
