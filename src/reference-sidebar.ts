@@ -153,6 +153,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-cvars-or-config-files', 'ConVars vs. config files'],
       ['amxx-map-config-lifecycle', 'When configs run'],
       ['amxx-cvar-reading-and-binding', 'Read or bind ConVars'],
+      ['amxx-cvar-pointer-handles', 'Opaque ConVar handles'],
     ],
     'Compilers & tools': [
       ['amxx-compilation-pipeline', 'How Pawn compiles'],
