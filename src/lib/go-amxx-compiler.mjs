@@ -4,11 +4,14 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, nesting: 16, stringBytes: 240 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, nesting: 16, stringBytes: 240, formatArgs: 16 });
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
-const op = { HALT: 120, PROC: 46, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, ADDR_PRI: 13, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const intMin = -(1n << 31n);
+const intMax = (1n << 31n) - 1n;
+const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
 const callbacks = new Map([
   ['PluginInit', 'plugin_init'],
   ['ClientPutInServer', 'client_putinserver'],
@@ -43,7 +46,7 @@ function tokenize(source) {
     tokens.push(previous);
   };
   const semicolon = (offset) => {
-    if (previous && ['identifier', 'string', ')', '}'].includes(previous.kind)) emit(';', offset);
+    if (previous && ['identifier', 'string', 'integer', ')', '}'].includes(previous.kind)) emit(';', offset);
   };
   const fail = (message, offset = index) => { throw new CompileError(message, source, offset); };
   while (index < source.length) {
@@ -69,7 +72,19 @@ function tokenize(source) {
       emit(keywords.has(name) ? name : 'identifier', start, name);
       continue;
     }
-    if ('(){};,+='.includes(ch)) { emit(ch, start); continue; }
+    if (/[0-9]/.test(ch)) {
+      while (index < source.length && /[A-Za-z0-9_]/.test(source[index])) index += 1;
+      const literal = source.slice(start, index);
+      if (!integerLiteral.test(literal)) fail('Invalid Go integer literal.', start);
+      const digits = literal.replaceAll('_', '');
+      // A leading zero without an explicit base prefix is octal in Go.
+      emit('integer', start, BigInt(/^0[0-7]+$/.test(digits) ? '0o' + digits.slice(1) : digits));
+      continue;
+    }
+    if ((ch === '+' || ch === '-') && (source[index] === ch || source[index] === '=')) {
+      fail(`Unsupported operator "${ch + source[index]}".`, start);
+    }
+    if ('(){};,+-='.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
     const literal = [];
     let closed = false;
@@ -128,24 +143,31 @@ export function parseGoSubset(source) {
     return token;
   };
   function expression(depth = 0) {
-    const start = peek();
-    if (depth > limits.nesting) fail('String expressions may nest at most 16 levels.');
-    const parts = [];
-    do {
-      if (parts.length) consume('+');
-      const atom = peek();
-      if (atom.kind === '(') {
-        consume('(');
-        parts.push(expression(depth + 1));
-        consume(')', undefined, 'Expected ")" to close the string expression.');
-      } else if (atom.kind === 'string' || atom.kind === 'identifier') {
-        consume(atom.kind);
-        parts.push(atom);
-      } else {
-        fail('Expected a string literal, a named string constant, or "(...)".', atom);
-      }
-    } while (peek().kind === '+');
-    return { kind: 'concat', parts, start: start.start };
+    const first = atom(depth);
+    const rest = [];
+    while (peek().kind === '+' || peek().kind === '-') {
+      const operator = consume(peek().kind);
+      rest.push({ operator, right: atom(depth) });
+    }
+    return rest.length ? { kind: 'sequence', first, rest, start: first.start } : first;
+  }
+
+  function atom(depth) {
+    const token = peek();
+    if (depth > limits.nesting) fail('Constant expressions may nest at most 16 levels.', token);
+    if (token.kind === '(') {
+      consume('(');
+      const value = expression(depth + 1);
+      consume(')', undefined, 'Expected ")" to close the expression.');
+      // Preserve grouping for constant diagnostics and a parenthesized player argument.
+      return { kind: 'group', value, start: token.start };
+    }
+    if (token.kind === '+' || token.kind === '-') {
+      const operator = consume(token.kind);
+      return { kind: 'unary', operator, value: atom(depth + 1), start: token.start };
+    }
+    if (token.kind === 'string' || token.kind === 'integer' || token.kind === 'identifier') return consume(token.kind);
+    fail('Expected a string, integer, constant name, or parenthesized expression.', token);
   }
 
   consume('package', undefined, 'Start with package main.');
@@ -160,18 +182,17 @@ export function parseGoSubset(source) {
   let activeFunction;
 
   function readConstSpec(scope) {
-    const name = consume('identifier', undefined, 'Expected a name in a string constant declaration.');
+    const name = consume('identifier', undefined, 'Expected a name in a constant declaration.');
     if (name.value === '_' || callbacks.has(name.value) || builtin.has(name.value)) {
       fail(`"${name.value}" is reserved by this target.`, name);
     }
     const names = scope === 'package' ? definitions : activeFunction.localNames;
     if (names.has(name.value)) fail(`Duplicate constant "${name.value}".`, name);
     if (++constantCount > limits.constants) fail('At most 32 named constants are supported.', name);
-    const type = peek().kind === 'identifier'
-      ? consume('identifier', 'string', 'Only the string type is supported for a constant annotation.')
-      : undefined;
+    const type = peek().kind === 'identifier' ? consume('identifier') : undefined;
+    if (type && type.value !== 'string' && type.value !== 'int') fail('Only string and int are supported constant types.', type);
     if (peek().kind === ';' || peek().kind === ')') {
-      fail('Each constant needs an explicit string expression. Implicit values and iota are not supported.', name);
+      fail('Each constant needs an explicit expression. Implicit values and iota are not supported.', name);
     }
     consume('=', undefined, 'Expected "=" after the constant name or its string type.');
     const expr = expression();
@@ -202,7 +223,7 @@ export function parseGoSubset(source) {
     if (peek().kind === 'const') {
       readConst('package');
     } else {
-      consume('func', undefined, 'Expected a string constant or a supported AMX Mod X callback.');
+      consume('func', undefined, 'Expected a constant or a supported AMX Mod X callback.');
       const declaration = consume('identifier', undefined, 'Expected a callback name.');
       if (!callbacks.has(declaration.value)) fail('Supported callbacks are PluginInit and ClientPutInServer.', declaration);
       if (functions.has(declaration.value)) fail(`Duplicate callback "${declaration.value}".`, declaration);
@@ -223,7 +244,7 @@ export function parseGoSubset(source) {
         if (peek().kind === 'const') {
           readConst('local');
         } else {
-          const identifier = consume('identifier', undefined, 'Expected a string constant or an AMX Mod X API call.');
+          const identifier = consume('identifier', undefined, 'Expected a constant or an AMX Mod X API call.');
           const spec = builtin.get(identifier.value);
           if (!spec) fail('Unsupported AMX Mod X API call; only RegisterPlugin, ServerPrint and ClientPrint are supported.', identifier);
           if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
@@ -246,9 +267,16 @@ export function parseGoSubset(source) {
               args.push(expression());
             }
           }
-          // A trailing comma is valid in a Go argument list.
-          if (peek().kind === ',') consume(',');
-          consume(')', undefined, `Expected exactly ${spec.arguments} argument(s).`);
+          // A trailing comma is valid in a Go argument list. Only the two
+          // printing wrappers may consume arguments beyond their fixed prefix.
+          while (peek().kind === ',') {
+            consume(',');
+            if (peek().kind === ')') break;
+            if (spec.name === 'register_plugin') fail(`Expected exactly ${spec.arguments} argument(s).`);
+            if (args.length - spec.arguments === limits.formatArgs) fail('At most 16 format arguments are supported.');
+            args.push(expression());
+          }
+          consume(')', undefined, 'Expected ")" after the arguments.');
           activeFunction.body.push({ kind: 'call', name: spec.name, args });
         }
         if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
@@ -263,69 +291,137 @@ export function parseGoSubset(source) {
   // forward references. Memoization and per-result size limits bound expansion.
   const values = new Map();
   const visiting = new Set();
+  const scalar = (kind, value, typed = false) => ({ kind, value, typed });
+  function checkInt(value, token) {
+    if (value < intMin || value > intMax) fail('Integer overflows the signed 32-bit Pawn cell.', token);
+    return value;
+  }
+
+  function bindConstant(value, type, token, locals, fn) {
+    if (!type) return value;
+    if (locals?.has(type.value) || definitions.has(type.value) || fn?.parameter?.value === type.value) {
+      fail(`"${type.value}" names a constant or parameter here, not the predeclared type.`, type);
+    }
+    if (value.kind !== type.value) fail(`Expected type ${type.value} for this constant, got ${value.kind}.`, token);
+    if (value.kind === 'int') checkInt(value.value, token);
+    return scalar(value.kind, value.value, true);
+  }
+
   function evaluate(node, locals, fn) {
+    if (node.kind === 'group') return evaluate(node.value, locals, fn);
     if (node.kind === 'string') {
       if (node.value.length > limits.stringBytes) fail('Use at most 240 bytes per string.', node);
-      return node.value;
+      return scalar('string', node.value);
     }
+    if (node.kind === 'integer') return scalar('int', node.value);
     if (node.kind === 'identifier') {
-      if (fn?.parameter?.value === node.value && node.value !== '_') fail('The player argument is not a string.', node);
+      if (fn?.parameter?.value === node.value && node.value !== '_') fail('The player argument is not a constant string or integer.', node);
       if (locals?.has(node.value)) return locals.get(node.value);
       if (values.has(node.value)) return values.get(node.value);
       const entry = definitions.get(node.value);
       if (!entry) {
-        if (node.value === 'iota') fail('iota is not supported: this target only evaluates string expressions.', node);
+        if (node.value === 'iota') fail('iota is not supported.', node);
         if (fn?.localNames.has(node.value)) fail(`Local constant "${node.value}" is not yet in scope.`, node);
-        fail(`Unknown string constant "${node.value}".`, node);
+        fail(`Unknown constant "${node.value}".`, node);
       }
-      if (visiting.has(node.value)) fail(`Cyclic string constant "${node.value}".`, node);
+      if (visiting.has(node.value)) fail(`Cyclic constant "${node.value}".`, node);
       visiting.add(node.value);
-      const bytes = evaluate(entry.expr);
+      const value = bindConstant(evaluate(entry.expr), entry.type, entry.expr);
       visiting.delete(node.value);
-      values.set(node.value, bytes);
-      return bytes;
+      values.set(node.value, value);
+      return value;
     }
-    const result = [];
-    for (const part of node.parts) {
-      const bytes = evaluate(part, locals, fn);
-      if (result.length + bytes.length > limits.stringBytes) fail('Use at most 240 bytes per string after concatenation.', part);
-      result.push(...bytes);
+    if (node.kind === 'unary') {
+      const operand = evaluate(node.value, locals, fn);
+      if (operand.kind !== 'int') fail('Unary + and - require an integer.', node.operator);
+      const result = node.operator.kind === '-' ? -operand.value : operand.value;
+      if (operand.typed) checkInt(result, node.operator);
+      return scalar('int', result, operand.typed);
     }
+    let left = evaluate(node.first, locals, fn);
+    for (const { operator, right: next } of node.rest) {
+      const right = evaluate(next, locals, fn);
+      if (left.kind !== right.kind) fail('Cannot mix string and integer operands.', operator);
+      const typed = left.typed || right.typed;
+      if (left.kind === 'string') {
+        if (operator.kind !== '+') fail('Only + is supported between strings.', operator);
+        if (left.value.length + right.value.length > limits.stringBytes) {
+          fail('Use at most 240 bytes per string after concatenation.', next);
+        }
+        left = scalar('string', [...left.value, ...right.value], typed);
+      } else {
+        const result = operator.kind === '+' ? left.value + right.value : left.value - right.value;
+        if (typed) {
+          checkInt(left.value, operator);
+          checkInt(right.value, next);
+          checkInt(result, operator);
+        }
+        left = scalar('int', result, typed);
+      }
+    }
+    return left;
+  }
+
+  function checkedString(arg, locals, fn) {
+    const string = evaluate(arg, locals, fn);
+    if (string.kind !== 'string') fail('Expected a string argument.', arg);
+    if (string.value.includes(0)) fail('AMX strings cannot contain NUL bytes.', arg);
+    return string.value;
+  }
+
+  function printOperands(format, extra, locals, fn) {
+    const text = checkedString(format, locals, fn);
+    const result = [text];
+    let argument = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] !== 37) continue; // ASCII '%'; literals are unpacked Pawn bytes.
+      const specifier = text[++i];
+      if (specifier === 37) continue;
+      if (specifier !== 100 && specifier !== 115) {
+        fail('The AMXX format string supports only %d, %s and %%.', format);
+      }
+      if (argument === extra.length) fail('Missing argument for a placeholder in the AMXX format string.', format);
+      const arg = extra[argument++];
+      if (specifier === 115) {
+        result.push(checkedString(arg, locals, fn));
+      } else {
+        let direct = arg;
+        while (direct.kind === 'group') direct = direct.value;
+        if (direct.kind === 'identifier' && direct.value !== '_' && fn.parameter?.value === direct.value) {
+          result.push({ frameAddress: firstPawnParameter });
+        } else {
+          const integer = evaluate(arg, locals, fn);
+          if (integer.kind !== 'int') fail('%d expects an integer argument.', arg);
+          result.push({ dataCell: Number(checkInt(integer.value, arg)) });
+        }
+      }
+    }
+    if (argument !== extra.length) fail('Too many arguments for the AMXX format string.', extra[argument]);
     return result;
   }
 
-  function checkDeclaredType(type, locals, fn) {
-    if (type && (locals?.has('string') || definitions.has('string') || fn?.parameter?.value === 'string')) {
-      fail('"string" names a constant here, not the predeclared type.', type);
-    }
-  }
-
-  for (const { token, type } of definitions.values()) {
-    checkDeclaredType(type);
-    evaluate(token);
-  }
+  for (const { token } of definitions.values()) evaluate(token);
   return [...functions.values()].map(fn => {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     const locals = new Map();
     const calls = [];
     for (const { kind, name, args, expr, type } of fn.body) {
       if (kind === 'const') {
-        checkDeclaredType(type, locals, fn);
         // Evaluate first: a local name's scope begins after its ConstSpec.
-        locals.set(name, evaluate(expr, locals, fn));
+        locals.set(name, bindConstant(evaluate(expr, locals, fn), type, expr, locals, fn));
         continue;
       }
-      const operands = args.map(arg => {
-        if (arg.kind === 'player') return { frame: firstPawnParameter };
-        const string = evaluate(arg, locals, fn);
-        if (string.includes(0)) fail('AMX strings cannot contain NUL bytes.', arg);
-        if ((name === 'server_print' || name === 'client_print') && string.includes(37)) {
-          fail('Percent characters are unsupported: AMX prints read a format string.', arg);
-        }
-        return string;
-      });
-      if (name === 'register_plugin') operands.push([], []);
-      if (name === 'client_print') operands.splice(1, 0, printChat);
+      let operands;
+      if (name === 'register_plugin') {
+        operands = args.map(arg => checkedString(arg, locals, fn));
+        operands.push([], []); // Optional URL and description.
+      } else if (name === 'client_print') {
+        const [, format, ...extra] = args;
+        operands = [{ frame: firstPawnParameter }, printChat, ...printOperands(format, extra, locals, fn)];
+      } else {
+        const [format, ...extra] = args;
+        operands = printOperands(format, extra, locals, fn);
+      }
       calls.push({ name, args: operands });
     }
     return { name: fn.name, calls };
@@ -337,6 +433,14 @@ function emitImage(functions) {
   const data = [];
   const nativeNames = [];
   const strings = new Map();
+  const integers = new Map();
+  function integerAddress(value) {
+    if (integers.has(value)) return integers.get(value);
+    const address = data.length * 4;
+    data.push(value);
+    integers.set(value, address);
+    return address;
+  }
   function stringAddress(bytes) {
     const key = bytes.join(',');
     if (strings.has(key)) return strings.get(key);
@@ -351,10 +455,13 @@ function emitImage(functions) {
     code.push(op.PROC);
     for (const { name, args } of fn.calls) {
       if (!nativeNames.includes(name)) nativeNames.push(name);
-      // Allocate literal strings in argument order; put operands on Pawn's stack in reverse.
-      const slots = args.map(arg => Array.isArray(arg) ? stringAddress(arg) : arg);
+      // A Pawn variadic numeric argument is passed by reference; the format
+      // native dereferences either a DATA cell or a saved callback frame slot.
+      const slots = args.map(arg => Array.isArray(arg) ? stringAddress(arg)
+        : typeof arg === 'object' && 'dataCell' in arg ? integerAddress(arg.dataCell) : arg);
       for (const arg of slots.reverse()) {
         if (typeof arg === 'number') code.push(op.PUSH_C, arg);
+        else if ('frameAddress' in arg) code.push(op.ADDR_PRI, arg.frameAddress, op.PUSH_PRI);
         else code.push(op.PUSH_S, arg.frame);
       }
       code.push(op.PUSH_C, slots.length * 4, op.SYSREQ_C, nativeNames.indexOf(name),
@@ -407,6 +514,8 @@ function emitImage(functions) {
 const instruction = new Map([
   [op.HALT, ['HALT', 1]],
   [op.PROC, ['PROC', 0]],
+  [op.ADDR_PRI, ['ADDR.PRI', 1]],
+  [op.PUSH_PRI, ['PUSH.PRI', 0]],
   [op.PUSH_C, ['PUSH.C', 1]],
   [op.PUSH_S, ['PUSH.S', 1]],
   [op.SYSREQ_C, ['SYSREQ.C', 1]],
@@ -530,5 +639,22 @@ func PluginInit() {
 func ClientPutInServer(player int) {
     const greeting = "Welcome to the server!"
     ClientPrint(player, greeting)
+}
+`;
+
+export const formattedGo = `package main
+
+const maxSlots int = 0x20
+const reserved = 2
+const available = maxSlots - reserved
+const label = "public slots"
+
+func PluginInit() {
+    RegisterPlugin("Go Formatted Output", "1.0", "HLDS.run")
+    ServerPrint("%s: %d / %d (100%% configured)", label, available, maxSlots)
+}
+
+func ClientPutInServer(player int) {
+    ClientPrint(player, "Welcome! Your slot is %d.", player)
 }
 `;
