@@ -36,11 +36,11 @@ public TimerLater() {
     <strong class="sim-badge">In development</strong>
     <p>Run a real AMX Mod X 1.10.0.5490 plugin in a Go WebAssembly worker. Advance the virtual clock and watch its three callbacks fire without waiting for real time.</p>
   </div>
-  <section class="sim-demo not-content" aria-labelledby="sim-heading" data-hlds-sim data-worker={`${base}/hlds-simulator-runtime/worker.js`}>
+  <section class="sim-demo not-content" aria-labelledby="sim-heading" data-hlds-sim data-worker={`${base}/hlds-simulator-runtime/worker.js`} data-local-worker={`${base}/hlds-simulator-runtime/local-worker.js`}>
     <header class="sim-run-header">
       <div>
-        <p class="sim-caption">SCENARIO / 01</p>
-        <h2 id="sim-heading">Deterministic Task Probe</h2>
+        <p class="sim-caption" data-mode>BUILT-IN SCENARIO</p>
+        <h2 id="sim-heading" data-plugin-title>Deterministic Task Probe</h2>
       </div>
       <output data-clock aria-label="Virtual time" aria-live="off">0 ms</output>
     </header>
@@ -50,22 +50,37 @@ public TimerLater() {
       <button type="button" data-scenario disabled>Run to end</button>
       <button type="button" data-reset disabled>Reset</button>
     </div>
+    <details class="sim-input">
+      <summary>Open a local .amxx</summary>
+      <label for="sim-file">Compiled AMX Mod X 1.10.0.5490 plugin (up to 2 MiB)</label>
+      <input id="sim-file" type="file" accept=".amxx,application/octet-stream" data-file disabled aria-describedby="sim-file-hint" />
+      <p class="sim-hint" id="sim-file-hint">Only the prototype’s small Pawn subset is supported. The file stays in this browser.</p>
+      <button type="button" data-demo hidden disabled>Back to built-in demo</button>
+    </details>
     <p class="sim-status" role="status" data-status>Start the demo, or run straight to the end.</p>
 
     <div class="sim-workbench">
       <section aria-labelledby="sim-timeline">
         <h3 id="sim-timeline">Timeline <span>Virtual milliseconds</span></h3>
-        <div class="sim-track" aria-hidden="true">
+        <div class="sim-track" data-demo-track aria-hidden="true">
           <div class="sim-rail"><div class="sim-fill"></div></div>
           <div class="sim-ticks"><span>0</span><span>500</span><span>1,000 ms</span></div>
         </div>
-        <p class="sim-hint">Jump to a checkpoint. Going back replays the plugin from a fresh start.</p>
+        <p class="sim-hint" data-demo-hint>Jump to a checkpoint. Going back replays the plugin from a fresh start.</p>
         <ol class="sim-checkpoints" aria-label="Scenario checkpoints">
           <li><button type="button" data-goto="0" disabled><time>0 ms</time><span>Plugin starts</span></button></li>
           <li><button type="button" data-goto="499" disabled><time>499 ms</time><span>Just before the deadline</span></button></li>
           <li><button type="button" data-goto="500" disabled><time>500 ms</time><span>Two tasks share a deadline</span></button></li>
           <li><button type="button" data-goto="1000" disabled><time>1,000 ms</time><span>Last task is due</span></button></li>
         </ol>
+        <form class="sim-target" data-target hidden>
+          <label for="sim-target-ms">Jump to virtual time (ms)</label>
+          <div>
+            <input id="sim-target-ms" name="time" type="number" inputmode="numeric" min="0" max="3600000" step="1" value="0" required />
+            <button type="submit">Replay to time</button>
+          </div>
+          <p class="sim-hint">Replay always starts at 0 ms. Use the step button to jump to the next pending task.</p>
+        </form>
       </section>
       <section aria-labelledby="sim-queue">
         <h3 id="sim-queue">Task queue <span data-count>Not started</span></h3>
@@ -92,15 +107,17 @@ public TimerLater() {
     <summary>View the Pawn example</summary>
     <Code code={source} lang="pawn" meta='title="timers.sma"' />
   </details>
-  <p class="sim-explanation"><strong>Prototype limits:</strong> only this bundled plugin is available. The demo models one-shot tasks; it does not simulate game frames, players, networking, or the full AMX Mod X API. No plugin or trace is uploaded. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
+  <p class="sim-explanation"><strong>Prototype limits:</strong> The runner covers parameterless one-shot tasks and literal console output; it does not simulate game frames, players, networking, or the full AMX Mod X API. Most compiled plugins still use unsupported instructions or natives. No plugin or trace is uploaded. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
 </StarlightPage>
 
 <script>
   type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number };
   type Trace = { timeMs: number; plugin: { name: string }; events: TraceEvent[] };
-  type Result = { id: number; error?: string; trace?: Trace };
+  type Result = { id: number; source?: 'local' | 'demo'; error?: string; trace?: Trace };
   type Pending = { resolve: (trace: Trace) => void; reject: (error: Error) => void };
   type Task = { callback: string; due: number; ran: boolean; order: number };
+  type PluginInput = { name: string; bytes: ArrayBuffer };
+  const maxInputBytes = 2 * 1024 * 1024;
   const labels: Record<string, string> = {
     'plugin:register': 'Plugin',
     'task:schedule': 'Scheduled',
@@ -142,17 +159,33 @@ public TimerLater() {
     const logEmpty = demo.querySelector<HTMLElement>('[data-log-empty]')!;
     const taskTemplate = demo.querySelector<HTMLTemplateElement>('[data-task-template]')!;
     const eventTemplate = demo.querySelector<HTMLTemplateElement>('[data-event-template]')!;
+    const chooseFile = demo.querySelector<HTMLInputElement>('[data-file]')!;
+    const toDemo = demo.querySelector<HTMLButtonElement>('[data-demo]')!;
+    const pluginTitle = demo.querySelector('[data-plugin-title]')!;
+    const mode = demo.querySelector('[data-mode]')!;
+    const timeline = demo.querySelector<HTMLOListElement>('.sim-checkpoints')!;
+    const track = demo.querySelector<HTMLElement>('[data-demo-track]')!;
+    const hint = demo.querySelector<HTMLElement>('[data-demo-hint]')!;
+    const target = demo.querySelector<HTMLFormElement>('[data-target]')!;
+    const targetInput = target.querySelector<HTMLInputElement>('input')!;
+    const targetButton = target.querySelector<HTMLButtonElement>('button')!;
+    let localInput: PluginInput | undefined;
+    let sentLocal = false;
+    let workerIsLocal = false;
     let worker: Worker | undefined;
     let pending: Pending | undefined;
     let latest: Trace | undefined;
     let id = 0;
     let busy = false;
 
-    function startWorker() {
-      const current = new Worker(demo.dataset.worker!, { name: 'HLDS Simulator' });
+    function startWorker(isLocal: boolean) {
+      const url = isLocal ? demo.dataset.localWorker! : demo.dataset.worker!;
+      const current = new Worker(url, { name: 'HLDS Simulator' });
       current.onmessage = ({ data }: MessageEvent<Result>) => {
         if (data.id !== id || worker !== current) return;
-        if (data.trace) pending?.resolve(data.trace);
+        if (sentLocal && data.source !== 'local' && data.trace) {
+          pending?.reject(new Error('The saved simulator is out of date. Reconnect and update the offline pack before opening a local plugin.'));
+        } else if (data.trace) pending?.resolve(data.trace);
         else pending?.reject(new Error(data.error ?? 'No trace received.'));
       };
       current.onerror = () => {
@@ -162,7 +195,9 @@ public TimerLater() {
     }
 
     function nextCheckpoint() {
-      return latest ? milestones.find((time) => time > latest!.timeMs) : undefined;
+      if (!latest) return undefined;
+      if (localInput) return queueFrom(latest.events).find((task) => !task.ran)?.due;
+      return milestones.find((time) => time > latest!.timeMs);
     }
 
     function controls() {
@@ -171,9 +206,16 @@ public TimerLater() {
       step.hidden = !latest;
       start.disabled = busy;
       step.disabled = busy || next === undefined;
-      step.textContent = next === undefined ? 'End reached' : `Step to ${ms(next)}`;
+      step.textContent = next === undefined ? (localInput ? 'No pending tasks' : 'End reached') : `Step to ${ms(next)}`;
       reset.disabled = busy || !latest;
       scenario.disabled = busy;
+      scenario.hidden = Boolean(localInput);
+      chooseFile.disabled = busy;
+      toDemo.disabled = busy;
+      toDemo.hidden = !localInput;
+      timeline.hidden = track.hidden = hint.hidden = Boolean(localInput);
+      target.hidden = !localInput;
+      targetInput.disabled = targetButton.disabled = busy;
       download.disabled = busy || !latest;
       checkpoints.forEach((button, index) => {
         button.disabled = busy || !latest;
@@ -184,6 +226,9 @@ public TimerLater() {
 
     function paint(result: Trace) {
       clock.value = ms(result.timeMs);
+      pluginTitle.textContent = result.plugin.name || localInput?.name || 'Deterministic Task Probe';
+      mode.textContent = localInput ? `LOCAL PLUGIN / ${localInput.name}` : 'BUILT-IN SCENARIO';
+      targetInput.value = String(result.timeMs);
       demo.style.setProperty('--sim-progress', `${Math.min(100, result.timeMs / end * 100)}%`);
       const tasks = queueFrom(result.events);
       const waiting = tasks.filter((task) => !task.ran).length;
@@ -215,20 +260,33 @@ public TimerLater() {
       status.textContent = `${ms(result.timeMs)} · ${atTarget}`;
     }
 
-    async function run(target: number, trigger: HTMLButtonElement) {
+    async function run(
+      time: number,
+      trigger: HTMLButtonElement | HTMLInputElement,
+      input = localInput,
+      toBuiltin = false,
+    ) {
       if (busy) return;
+      if (toBuiltin) input = undefined;
       const restoreFocus = document.activeElement === trigger;
       busy = true;
       controls();
       status.textContent = latest ? 'Replaying to checkpoint…' : 'Loading the simulator…';
       let timeout = 0;
       try {
-        worker ??= startWorker();
+        if (!worker || workerIsLocal !== Boolean(input)) {
+          worker?.terminate();
+          worker = undefined;
+          workerIsLocal = Boolean(input);
+          worker = startWorker(workerIsLocal);
+        }
         const result = await new Promise<Trace>((resolve, reject) => {
           pending = { resolve, reject };
           timeout = window.setTimeout(() => reject(new Error('The simulator timed out.')), 15000);
-          worker!.postMessage({ id: ++id, steps: target ? [target] : [] });
+          sentLocal = Boolean(input);
+          worker!.postMessage({ id: ++id, plugin: input?.bytes, steps: time ? [time] : [] });
         });
+        localInput = input;
         latest = result;
         paint(result);
       } catch (error) {
@@ -256,12 +314,44 @@ public TimerLater() {
       if (next !== undefined) void run(next, step);
     });
     checkpoints.forEach((button, index) => button.addEventListener('click', () => void run(milestones[index], button)));
+    chooseFile.addEventListener('change', async () => {
+      const file = chooseFile.files?.[0];
+      chooseFile.value = '';
+      if (!file || busy) return;
+      if (!/\.amxx$/i.test(file.name) || file.size < 7 || file.size > maxInputBytes) {
+        status.textContent = 'Choose a compiled .amxx file between 7 bytes and 2 MiB.';
+        return;
+      }
+      // Reserve the controls while the file is read, as well as during replay.
+      busy = true;
+      controls();
+      let bytes: ArrayBuffer;
+      try {
+        bytes = await file.arrayBuffer();
+      } catch {
+        status.textContent = 'Could not read the selected file.';
+        return;
+      } finally {
+        busy = false;
+        controls();
+      }
+      void run(0, chooseFile, { name: file.name, bytes });
+    });
+    toDemo.addEventListener('click', () => void run(0, toDemo, undefined, true));
+    target.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const time = targetInput.valueAsNumber;
+      if (localInput && Number.isSafeInteger(time) && time >= 0 && time <= Number(targetInput.max)) {
+        const trigger = document.activeElement === targetInput ? targetInput : targetButton;
+        void run(time, trigger);
+      }
+    });
     download.addEventListener('click', () => {
       if (!latest) return;
       const url = URL.createObjectURL(new Blob([JSON.stringify(latest, null, 2) + '\n'], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `hlds-sim-timers-${latest.timeMs}ms.json`;
+      link.download = `hlds-sim-${localInput ? 'local' : 'timers'}-${latest.timeMs}ms.json`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
@@ -318,7 +408,15 @@ public TimerLater() {
   .sim-queue li[data-ran] span, .sim-events li[data-callback] span { color: var(--sl-color-text-accent); font-weight: 650; }
   .sim-log { margin-block-start: .7rem; }
   .sim-events li { grid-template-columns: 4.7rem 5.4rem minmax(0, 1fr); }
-  .sim-source summary { cursor: pointer; }
+  .sim-source summary, .sim-input summary { cursor: pointer; }
+  .sim-input { margin-top: .65rem; }
+  .sim-input summary { color: var(--sl-color-text-accent); font-size: .86rem; }
+  .sim-input label, .sim-target label { display: block; font-size: .82rem; margin-block: .4rem; }
+  .sim-input input { max-inline-size: 100%; }
+  .sim-target > div { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .sim-target input { min-inline-size: 0; inline-size: 9rem; padding: .3rem .6rem; color: var(--sl-color-white);
+    background: var(--sl-color-bg-nav); border: 1px solid var(--sl-color-gray-4); border-radius: .36rem; }
+  .sim-caption, .sim-demo h2 { overflow-wrap: anywhere; }
   @media (max-width: 46rem) { .sim-workbench { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 32rem) {
     .sim-controls button { flex: 1 1 auto; }
