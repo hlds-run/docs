@@ -66,7 +66,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           </div>
         </div>
         <div data-pawn hidden>
-          <p>Recognized AMX Mod X calls use the stock SDK include. If any procedure is shown as assembly, the listing contains a <code>#error</code> guard: recover those bodies before trying to compile.</p>
+          <p>Recognized calls use the matching AMX Mod X headers. An unknown native with verified zero arguments gets a declaration, but still needs its provider at runtime. If the signature cannot be verified, the listing shows what the bytecode proves and adds a <code>#error</code> guard. A public export does not identify which forward declared it.</p>
           <ul data-warnings hidden></ul>
           <button type="button" data-copy>Copy recovered Pawn</button>
           <div class="ai-pawn-viewer" data-source-viewer hidden></div>
