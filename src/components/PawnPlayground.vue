@@ -474,6 +474,8 @@ const panelHeight = computed(() => Math.min(panelMaximum.value, Math.max(panelMi
 let panelResizeObserver: ResizeObserver | undefined;
 let panelDrag: { pointerId: number; y: number; height: number } | undefined;
 const compilerSettings = ref<HTMLDialogElement>();
+const editorSettings = ref<HTMLDialogElement>();
+const editorSettingsButton = ref<HTMLButtonElement>();
 const compilerSettingsButton = ref<HTMLButtonElement>();
 
 function openCompilerSettings() {
@@ -1508,6 +1510,22 @@ onBeforeUnmount(() => {
             <PlaygroundCommand :tokens="commandTokens" />
           </div>
         </dialog>
+        <dialog id="pg-editor-settings" ref="editorSettings" class="pg-compiler-settings pg-editor-settings-dialog"
+          aria-labelledby="pg-editor-settings-title" @cancel.stop @close="editorSettingsButton?.focus({ preventScroll: true })">
+          <div class="pg-settings-header">
+            <h2 id="pg-editor-settings-title">Editor settings</h2>
+            <button type="button" autofocus @click="editorSettings?.close()">Done</button>
+          </div>
+          <div class="pg-settings-body">
+            <label class="pg-check"><input v-model="showWhitespace" type="checkbox" aria-describedby="pg-whitespace-help"> Show whitespace</label>
+            <p id="pg-whitespace-help">Draw visible markers for spaces and tabs without changing the source.</p>
+            <label class="pg-check"><input v-model="useTabs" type="checkbox" aria-describedby="pg-editor-tabs-help"> Insert tabs instead of spaces</label>
+            <p id="pg-editor-tabs-help">Use tab characters for new indents. This does not rewrite existing indentation.</p>
+            <label class="pg-check"><input v-model="tabFocus" type="checkbox" aria-describedby="pg-editor-focus-help"> Tab moves focus</label>
+            <p id="pg-editor-focus-help">Use Tab to leave the editor instead of indenting. You can also press Esc then Tab to leave it once.</p>
+            <p class="pg-editor-shortcut">Ctrl / ⌘ + Enter compiles.</p>
+          </div>
+        </dialog>
         <section class="pg-edit" aria-label="Source editor">
           <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
             <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name">
@@ -1525,15 +1543,14 @@ onBeforeUnmount(() => {
             <small v-if="!quickFiles.length">No matching files.</small>
           </form>
           <div class="pg-editor-tools">
-            <details class="pg-editor-settings">
-              <summary>Editor</summary>
-              <div>
-                <label class="pg-check"><input v-model="showWhitespace" type="checkbox"> Show whitespace</label>
-                <label class="pg-check"><input v-model="useTabs" type="checkbox"> Insert tabs instead of spaces</label>
-                <label class="pg-check"><input v-model="tabFocus" type="checkbox"> Tab moves focus</label>
-                <small>Esc, then Tab also moves out of the editor. Ctrl / ⌘ + Enter compiles.</small>
-              </div>
-            </details>
+            <button ref="editorSettingsButton" type="button" class="pg-editor-settings-button"
+              aria-haspopup="dialog" aria-controls="pg-editor-settings" aria-label="Editor settings"
+              title="Editor settings" @click="editorSettings?.showModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9.3 3-.8 2.4-2 .9-2.3-.9-1.5 2.6 1.8 1.8-.2 2.2-1.8 1.8L4 16.4l2.5-.5 1.8 1.3.5 2.5h3l.7-2.4 2.1-.9 2.3.9 1.5-2.6-1.7-1.8.1-2.2 1.8-1.8-1.5-2.6-2.5.5-1.8-1.3L12.3 3z" transform="translate(1.3 1)"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
             <div class="pg-editor-actions">
               <button type="button" class="pg-panel-toggle" :aria-expanded="panelVisible" aria-controls="pg-console"
                 :title="panelVisible ? 'Hide compiler output' : 'Show compiler output'" @click="togglePanel">
@@ -1666,10 +1683,13 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-quick-file ul { margin: .2rem 0 0; padding: 0; list-style: none; max-height: 11rem; overflow: auto; }
 .pg-quick-file li { padding: .25rem .4rem; cursor: pointer; font: .82rem var(--__sl-font-mono); }
 .pg-quick-file li:hover, .pg-quick-file li[aria-selected="true"] { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); }
-.pg-editor-settings { position: relative; }
-.pg-editor-settings summary { padding-block: .28rem; font-size: .78rem; }
-.pg-editor-settings > div { position: absolute; inset-inline-start: 0; z-index: 2; width: min(16rem, 76vw); padding: .45rem .6rem; border: 1px solid var(--pg-border); border-radius: .35rem; background: var(--pg-panel); box-shadow: 0 .25rem .8rem #0002; }
-.pg-editor-tools .pg-editor-settings small { display: block; padding-block-start: .3rem; text-align: start; }
+.pg-editor-settings-button { display: inline-grid; place-items: center; flex: 0 0 auto; padding: .2rem;
+  inline-size: 2rem; min-block-size: 2rem; border-color: transparent; }
+.pg-editor-settings-button svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.pg-editor-settings-dialog { inline-size: min(27rem, calc(100% - 1.5rem)); }
+.pg-editor-settings-dialog .pg-settings-body p { margin-inline-start: 1.65rem; color: var(--sl-color-gray-2); }
+.pg-editor-settings-dialog .pg-settings-body .pg-editor-shortcut { margin: .85rem 0 0; border-top: 1px solid var(--pg-border); padding-top: .55rem; }
+@media (pointer: coarse) { .pg-editor-settings-button { inline-size: 2.75rem; min-block-size: 2.75rem; } }
 .pg-editor-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .65rem; padding: .1rem .55rem; border-top: 1px solid var(--pg-border); background: var(--pg-panel); color: var(--sl-color-gray-2); font-size: .72rem; }
 .pg-editor-status button { min-height: 1.55rem; padding: .05rem .3rem; font-size: inherit; border-color: transparent; }
 .pg-remove-confirm p { flex: 1 1 100%; }
