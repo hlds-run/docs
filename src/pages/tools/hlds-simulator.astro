@@ -164,6 +164,37 @@ public ShowCenter() {
 }
 `;
 const clientPrintBinary = "WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EUfPZF5BRRuKCgoEhHEyMoQCgFRDogQTIGxQFBZc5mFZ+47Fm358QoTQoKCgqEKCjMD+AfgERBRUVHS0GRgg5RU8AsN4vWxtgUlKw0mn375n2e7NGiyKevYViTUGoVkduByAhvo3WR7zjnRWQD6BGPgCfAR2ifgkPghZTnJfk1+R35A7BgY2gfWhvxX2w8+BsYZdcWcb8orV62FyldqFz66WA70e1EJ4XkajsxeGyXj2JUvmutPNGFdNMEETSMKtpFbO7LtbjfjHcUeBj9FBhp3mw02q2tzavN9fJ+63K0dX1TrqRZXNjehuzxFHASeF4p+Rm5T75LPuYY2GfsCnCc8SP6F+iv0B/S/57+gLaQj1Jfpb4GJMAR4KyNo+5wTv5GteQq7cqc/EvMv+Lmrc7OXwvG+w9m5D8HPGTejWB2XreHN8G4/WrCfvzLPrhg+QTzBcy3DNwBTnvf9K1X29/NvJ2scRefZ/Tuav0/v58ISKXcqQI0YH90y8ANIKdv2nsGdBhnzxkpv6fbtf2PagCXgBZ9Nm7AfP4xzGP9u959lXU0+3xAfY+alMj43vF6i4F7QJd3wxlWqVG0B7RtjTrnNbx3WLOg3nj9urpuL65Pt4/uH3Zbp8/pDe8pdX/Tn/byDzin66/u9bHn9aBlfAY90b/L4fT+d1D0T5u9Tu55WjeH5R2gT437fi3qM/YYTezI1fVPk+9DapamzOb2Pi3Xv/juPwACcKc9";
+const lifecycleExample = `#include <amxmodx>
+
+public plugin_init() {
+    register_plugin("Server Lifecycle Probe", "1.0", "HLDS.run");
+    server_print("map:init");
+    set_task(0.20, "Pulse");
+}
+
+public client_putinserver(id) {
+    client_print(id, print_chat, "welcome");
+}
+
+public client_disconnected(id, bool:drop, message[], maxlen) {
+    if (!drop && maxlen == 0) {
+        server_print("player:leaving");
+    }
+
+    // The slot still exists while the forward runs, but it no longer
+    // receives output.
+    client_print(id, print_chat, "not delivered");
+}
+
+public plugin_end() {
+    server_print("map:end");
+}
+
+public Pulse() {
+    client_print(0, print_center, "map:tick");
+}
+`;
+const lifecycleBinary = "WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFeksLBYKxEkKP4hBNFAYjSwnkdyilbrejseQzZzy+5cjNik8GOkSJEiiIUfwsJCwc5WrCxE9Auoz9w+K+uqV1g78OPZ9++872xwTOT9V9/viC99T+RuWySAL1gT+Y6zKCL3wR45AEfgFXKfQQX6AvKS7MN+B/XBBynPZ+o36qxX6jx0BnqS9mlngwvAB8sA4yyH0KvSG6eFkkGqlbFRoovByBg1sCqpfNnYalOofEflkqXjoTaRMkn1qY22kquhLqzKo9IpZXaU5dpYGDaycbH1s9/EezPOuvG2gu6uTPyFdG+HYbTZ31jvXi+/71xb6d/akLV0FFvsscs9F8Ap915eqYfUPWpGna8UPGHtGXCc9c8Zn2HcY9xnXKifvF/tjw37Le03r8MrTk+wX4v9AnAPnK3N/oU1bfd/wBz9c6xts7bTqG3T1wcXwWL5Lyc7XaI9y13Og8teWe9yE97ZaU3fO2z922wu5+mU3s3cw1pu/T2n3fP//H42gQI52Kl9ByAEGjykfwAeU1P6XF6PNSPwgH53zkn5v6q3v8Geq7x3gXVjYBpzbYMYZGCJcxiqZU6PtW6WonZvdR7Rl3LmEftWeRljMfeqdl+q7RfzXar7h6w17Gf5BkntLt14S8X4n/ZS7PW3uGU/N/8Wc34ApSSSEQ==";
 ---
 <StarlightPage frontmatter={{
   title: 'HLDS Simulator',
@@ -322,15 +353,49 @@ const clientPrintBinary = "WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EUfPZF5BRRu
       <li>Slot 3 is empty: its <code>client_print</code> returns 0 and the log shows no delivery. Step to 250 ms to see <code>print_center</code> for slot 2.</li>
       <li>Client print returns the byte length of the last delivery including appended newlines, not the number of recipients. The log shows the message without that padding.</li>
     </ul>
+    <h3 id="server-lifecycle">Example 6: Start, pause, and change a map</h3>
+    <p>The lifecycle example calls real Pawn forwards on a virtual clock. Pause at 199 ms and click Advance: the clock and pending timer stay put. Resume and advance 1 ms to run the timer.</p>
+  <section class="sim-demo sim-lifecycle not-content" aria-labelledby="lifecycle-heading" data-lifecycle
+    data-worker={`${base}/hlds-simulator-runtime/local-worker.js`} data-plugin={lifecycleBinary}>
+    <h2 id="lifecycle-heading">Server lifecycle</h2>
+    <p>Start a simulated server, join or leave a synthetic slot, change the map label, or stop. No BSP file or network connection is loaded.</p>
+    <p role="status" data-life-status>Stopped. No map selected.</p>
+    <div class="sim-life-fields">
+      <label>Map name <input data-life-map type="text" value="de_first" maxlength="31" pattern="[A-Za-z0-9_\-]+" /></label>
+      <label>Slot <input data-life-slot type="number" value="1" min="1" max="32" step="1" /></label>
+      <label>Advance (ms) <input data-life-ms type="number" value="200" min="1" max="3600000" step="1" /></label>
+    </div>
+    <div class="sim-controls" aria-label="Lifecycle controls">
+      <button type="button" class="sim-primary" data-action="start" disabled>Start server</button>
+      <button type="button" data-action="pause" disabled>Pause</button>
+      <button type="button" data-action="resume" disabled>Resume</button>
+      <button type="button" data-action="advance" disabled>Advance</button>
+      <button type="button" data-action="join" disabled>Join slot</button>
+      <button type="button" data-action="leave" disabled>Leave slot</button>
+      <button type="button" data-action="map" disabled>Change map</button>
+      <button type="button" data-action="stop" disabled>Stop server</button>
+      <button type="button" data-life-example disabled>Run lifecycle example</button>
+      <button type="button" data-life-reset disabled>Reset history</button>
+    </div>
+    <p data-life-queue>No pending timers.</p>
+    <ol class="sim-events" data-life-log hidden aria-label="Server lifecycle log"></ol>
+    <template data-life-row><li><time></time><span></span><code></code></li></template>
+  </section>
+    <details class="sim-source">
+      <summary>View the lifecycle example</summary>
+      <OpenInPlayground code={lifecycleExample} filename="lifecycle.sma" files={[{ name: 'plugin.sma', source: lifecycleExample }]}
+        compiler="amxx-1.10.0.5490" options={{ debug: 0 }} />
+    </details>
+    <p>Joining calls <code>client_putinserver</code>. Leaving calls <code>client_disconnected</code> as a voluntary leave with no reason text; the deprecated forward also runs first if a plugin exposes it. The model clears synthetic players and tasks on a map change or stop, calls <code>plugin_end</code>, and starts a fresh <code>plugin_init</code> only on the next map. The global trace clock continues; map time restarts at zero.</p>
     <h3 id="what-is-supported">What works today</h3>
     <ul>
       <li>Stock 32-bit AMXX files, up to 2 MiB, using the small set of Pawn instructions supported by this prototype.</li>
       <li><code>plugin_init</code>, <code>register_plugin</code>, literal <code>server_print</code> messages, and <code>set_task</code> with a task ID. Use <code>"a"</code> for a fixed number of calls or <code>"b"</code> to repeat until canceled. The supported interval is at most 60 s; intervals below 100 ms are rounded up to 100 ms.</li>
       <li><code>task_exists</code>, <code>remove_task</code> and <code>change_task</code> operate in the current plugin. <code>change_task</code> accepts 1 ms through 60 s without applying <code>set_task</code>’s 100 ms floor. Timer argument arrays, other plugins and map-relative flags are not simulated.</li>
-      <li><code>client_print</code> supports literal UTF-8 text with <code>print_chat</code>, <code>print_console</code> or <code>print_center</code>, using Counter-Strike 1.6’s newline and console-length rules. Format arguments, percent directives, colored chat, player lifecycle and actual in-game rendering are not simulated.</li>
+      <li><code>client_print</code> supports literal UTF-8 text with <code>print_chat</code>, <code>print_console</code> or <code>print_center</code>, using Counter-Strike 1.6’s newline and console-length rules. Format arguments, percent directives, colored chat and actual in-game rendering are not simulated.</li>
       <li>If the log reports an unsupported instruction or native, shrink the example to the supported calls. The message describes a simulator limitation, not necessarily a problem in your plugin.</li>
     </ul>
-    <p>Players, entities, networking, game frames and most AMX Mod X natives are not simulated yet. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
+    <p>Real clients, entities, networking, BSP maps, game frames and most AMX Mod X natives are not simulated yet. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
   </section>
 </StarlightPage>
 
@@ -609,6 +674,164 @@ const clientPrintBinary = "WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EUfPZF5BRRu
       if (!event.persisted) worker?.terminate();
     });
   }
+  type LifeAction = { kind: string; map?: string; slot?: number; ms?: number };
+  type LifeState = { status: 'running' | 'paused' | 'stopped'; map: string; mapTimeMs: number; clients: number[] };
+  type LifeTrace = Trace & { server: LifeState };
+
+  for (const element of document.querySelectorAll<HTMLElement>('[data-lifecycle]')) {
+    const script = Uint8Array.from(atob(element.dataset.plugin!), (c) => c.charCodeAt(0)).buffer;
+    const buttons = [...element.querySelectorAll<HTMLButtonElement>('[data-action]')];
+    const example = element.querySelector<HTMLButtonElement>('[data-life-example]')!;
+    const reset = element.querySelector<HTMLButtonElement>('[data-life-reset]')!;
+    const mapName = element.querySelector<HTMLInputElement>('[data-life-map]')!;
+    const slot = element.querySelector<HTMLInputElement>('[data-life-slot]')!;
+    const advance = element.querySelector<HTMLInputElement>('[data-life-ms]')!;
+    const status = element.querySelector<HTMLElement>('[data-life-status]')!;
+    const queue = element.querySelector<HTMLElement>('[data-life-queue]')!;
+    const log = element.querySelector<HTMLOListElement>('[data-life-log]')!;
+    const rowTemplate = element.querySelector<HTMLTemplateElement>('[data-life-row]')!;
+    let history: LifeAction[] = [];
+    let snapshot: LifeTrace | undefined;
+    let worker: Worker | undefined;
+    let timer: number | undefined;
+    let requestId = 0;
+    let busy = false;
+
+    const labels: Record<string, string> = {
+      'server:start': 'Start', 'server:pause': 'Pause', 'server:resume': 'Resume',
+      'server:map': 'Map change', 'server:stop': 'Stop', 'player:join': 'Join',
+      'player:leave': 'Leave', 'plugin:forward': 'Pawn forward',
+      'plugin:register': 'Plugin', 'task:schedule': 'Scheduled', 'task:run': 'Callback',
+      'client:print': 'Client print', 'console': 'Console',
+    };
+
+    function syncControls() {
+      const current = snapshot?.server.status ?? 'stopped';
+      const exhausted = history.length >= 128;
+      for (const button of buttons) {
+        const action = button.dataset.action;
+        const allowed = action === 'start' ? current === 'stopped'
+          : action === 'resume' ? current === 'paused'
+          : action === 'stop' || action === 'advance' ? current !== 'stopped'
+          : current === 'running';
+        button.disabled = busy || exhausted || !allowed;
+      }
+      example.disabled = busy;
+      reset.disabled = busy || history.length === 0;
+      if (exhausted) status.textContent += ' Reset history to start a new run.';
+    }
+
+    function paint() {
+      const state = snapshot?.server;
+      if (!state || !snapshot) {
+        status.textContent = 'Stopped. No map selected.';
+        queue.textContent = 'No pending timers.';
+        log.hidden = true;
+        log.replaceChildren();
+        return;
+      }
+      const roster = state.clients.length ? state.clients.join(', ') : 'none';
+      status.textContent = `${state.status[0].toUpperCase()}${state.status.slice(1)} · map ${state.map || 'none'} · time ${ms(snapshot.timeMs)} · map time ${ms(state.mapTimeMs)} · occupied slots: ${roster}`;
+      queue.textContent = snapshot.queue?.length
+        ? `Next timer: ${snapshot.queue[0].callback} at ${ms(snapshot.queue[0].dueMs)} (${snapshot.queue.length} pending).`
+        : 'No pending timers.';
+      log.hidden = snapshot.events.length === 0;
+      log.replaceChildren(...snapshot.events.map((event) => {
+        const row = rowTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        row.querySelector('time')!.textContent = ms(event.timeMs);
+        row.querySelector('span')!.textContent = labels[event.kind] ?? event.kind;
+        const payload = row.querySelector('code')!;
+        const recipient = event.clientId === undefined ? '' : `slot ${event.clientId}${event.destination ? ' · ' + event.destination : ''}: `;
+        payload.textContent = recipient + event.value + (event.dueMs === undefined ? '' : ` (due ${ms(event.dueMs)})`);
+        return row;
+      }));
+    }
+
+    function run(next: LifeAction[]) {
+      if (busy) return;
+      busy = true;
+      status.textContent = 'Running lifecycle actions…';
+      syncControls();
+      const id = ++requestId;
+      const finish = (error?: string) => {
+        window.clearTimeout(timer);
+        busy = false;
+        if (error) status.textContent = error;
+        else paint();
+        syncControls();
+      };
+      try {
+        worker ??= new Worker(element.dataset.worker!, { name: 'HLDS Lifecycle' });
+        worker.onmessage = ({ data }: MessageEvent<{ id: number; error?: string; trace?: LifeTrace }>) => {
+          if (data.id !== id) return;
+          if (!data.trace?.server) {
+            finish(data.error ?? 'This runtime does not support lifecycle actions yet.');
+            return;
+          }
+          snapshot = data.trace;
+          history = next;
+          finish();
+        };
+        worker.onerror = () => {
+          worker?.terminate();
+          worker = undefined;
+          finish('Could not load the lifecycle worker.');
+        };
+        timer = window.setTimeout(() => {
+          worker?.terminate();
+          worker = undefined;
+          finish('The lifecycle worker timed out.');
+        }, 12_000);
+        worker.postMessage({ id, plugin: script, actions: next });
+      } catch {
+        worker?.terminate();
+        worker = undefined;
+        finish('Could not start the lifecycle worker.');
+      }
+    }
+
+    buttons.forEach((button) => button.addEventListener('click', () => {
+      const kind = button.dataset.action!;
+      const action: LifeAction = { kind };
+      if (kind === 'start' || kind === 'map') {
+        action.map = mapName.value.trim();
+        if (!/^[\w-]{1,31}$/.test(action.map)) {
+          status.textContent = 'Use 1–31 letters, numbers, underscores, or hyphens for the map name.';
+          return;
+        }
+      } else if (kind === 'join' || kind === 'leave') {
+        action.slot = slot.valueAsNumber;
+        if (!Number.isInteger(action.slot) || action.slot < 1 || action.slot > 32) {
+          status.textContent = 'Choose a whole slot number from 1 to 32.';
+          return;
+        }
+      } else if (kind === 'advance') {
+        action.ms = advance.valueAsNumber;
+        if (!Number.isInteger(action.ms) || action.ms < 1 || action.ms > 3600000) {
+          status.textContent = 'Choose a positive whole number of milliseconds.';
+          return;
+        }
+      }
+      run([...history, action]);
+    }));
+    reset.addEventListener('click', () => {
+      history = [];
+      snapshot = undefined;
+      paint();
+      syncControls();
+    });
+    example.addEventListener('click', () => run([
+      { kind: 'start', map: 'de_first' }, { kind: 'join', slot: 2 },
+      { kind: 'advance', ms: 199 }, { kind: 'pause' }, { kind: 'advance', ms: 500 },
+      { kind: 'resume' }, { kind: 'advance', ms: 1 }, { kind: 'leave', slot: 2 },
+      { kind: 'map', map: 'de_next' }, { kind: 'join', slot: 1 }, { kind: 'stop' },
+    ]));
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) worker?.terminate();
+    });
+    syncControls();
+  }
+
 </script>
 
 <style>
@@ -678,4 +901,7 @@ const clientPrintBinary = "WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EUfPZF5BRRu
     .sim-events li { grid-template-columns: auto minmax(0, 1fr); }
     .sim-events li code { grid-column: 1 / -1; }
   }
+  .sim-life-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .55rem; }
+  .sim-life-fields label { display: grid; gap: .2rem; }
+  .sim-life-fields input { min-width: 0; width: 100%; }
 </style>
