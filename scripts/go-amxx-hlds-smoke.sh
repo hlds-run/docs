@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Integration test for an isolated CI install, never a production server.
+set -euo pipefail
+
+if [[ $# != 1 || ! -d $1 || -n $(ls -A -- "$1") ]]; then
+  echo 'Pass a new, empty, writable work directory.' >&2
+  exit 2
+fi
+root=$(realpath -- "$1")
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+export HOME="$root/home"
+mkdir -p "$HOME" "$root/steamcmd" "$root/server" "$root/downloads"
+cd "$root/downloads"
+
+fetch() {
+  local name=$1 hash=$2 url=$3
+  curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error \
+       --retry 2 --connect-timeout 20 --max-time 100 "$url" -o "$name"
+  printf '%s  %s\n' "$hash" "$name" | sha256sum --check
+}
+
+fetch steamcmd.tgz cebf0046bfd08cf45da6bc094ae47aa39ebf4155e5ede41373b579b8f1071e7c \
+  https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
+fetch rehlds.zip 997baeb7ef3842dab3e034d82dc651ebfe560c23b158adce660a6b97976b4e2b \
+  https://github.com/rehlds/ReHLDS/releases/download/3.15.0.896/rehlds-bin-3.15.0.896.zip
+fetch metamod.zip ede7f59c4e0220afe8c02aa348a130cce527f87d36ffdb674e37a501ce57be94 \
+  https://github.com/rehlds/Metamod-R/releases/download/1.3.0.149/metamod-bin-1.3.0.149.zip
+fetch amxx.tgz ca8aae6fa1c5fdd9951eb4aaececb4d3f48a72543a15d223176e6a0187079de0 \
+  https://www.amxmodx.org/amxxdrop/1.10/amxmodx-1.10.0-git5490-base-linux.tar.gz
+
+tar -xzf steamcmd.tgz -C "$root/steamcmd"
+steamcmd="$root/steamcmd/steamcmd.sh"
+server="$root/server"
+echo 'Installing Valve app 90, steam_legacy, cstrike'
+# App 90 can require more than one update pass to lay down the requested mod.
+for attempt in 1 2 3; do
+  timeout --kill-after=10s 145 "$steamcmd" +force_install_dir "$server" \
+    +login anonymous +app_set_config 90 mod cstrike \
+    +app_update 90 -beta steam_legacy validate +quit \
+    2>&1 | tee -a "$root/steamcmd.log" || true
+  if [[ -s $server/cstrike/maps/de_dust2.bsp && -s $server/cstrike/dlls/cs.so && -s $server/cstrike/liblist.gam ]]; then
+    break
+  fi
+done
+if [[ ! -s $server/cstrike/maps/de_dust2.bsp || ! -s $server/cstrike/dlls/cs.so || ! -s $server/cstrike/liblist.gam ]]; then
+  echo 'SteamCMD did not install the CS 1.6 legacy map, game DLL, and liblist.gam.' >&2
+  exit 1
+fi
+find "$server" -maxdepth 3 -name appmanifest_90.acf -exec grep -iE '"(appid|buildid|InstalledDepots)"' {} \; >"$root/valve-build.txt"
+unzip -q rehlds.zip 'bin/linux32/*' -d "$root/downloads/engine"
+cp -a "$root/downloads/engine/bin/linux32/." "$server/"
+unzip -q metamod.zip addons/metamod/metamod_i386.so -d "$server/cstrike"
+tar -xzf amxx.tgz -C "$server/cstrike"
+
+mod="$server/cstrike"
+printf 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so\n' >"$mod/addons/metamod/plugins.ini"
+printf 'gamedll dlls/cs.so\n' >"$mod/addons/metamod/config.ini"
+# Force a known stock rules DLL below Metamod and load only the controls.
+sed -i -E 's#^([[:space:]]*gamedll_linux[[:space:]]+).*#\1"addons/metamod/metamod_i386.so"#' "$mod/liblist.gam"
+grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"' "$mod/liblist.gam"
+
+plugins="$mod/addons/amxmodx/plugins"
+config="$mod/addons/amxmodx/configs"
+printf 'go_welcome.amxx\npawn_control.amxx\n' > "$config/plugins.ini"
+# No test clients or game server outside the loopback interface.
+mkdir -p "$HOME/.steam/sdk32"
+steamclient=$(find "$server" "$root/steamcmd/linux32" -maxdepth 3 -name steamclient.so -print -quit)
+if [[ -n $steamclient ]]; then ln -s "$steamclient" "$HOME/.steam/sdk32/steamclient.so"; fi
+
+cd "$repo"
+node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
+const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init")');
+if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
+await writeFile(process.argv[2], (await compileGoToAmxx(go)).file);
+JS
+
+cat > "$root/pawn_control.sma" <<'PAWN'
+#include <amxmodx>
+public plugin_init() {
+    server_print("PAWN-HLDS-SMOKE init");
+    register_plugin("Pawn Control", "1.0", "HLDS.run");
+}
+public client_putinserver(id) {
+    client_print(id, print_chat, "Welcome to the server!");
+}
+PAWN
+cd "$mod/addons/amxmodx/scripting"
+LD_LIBRARY_PATH="$PWD:$server" ./amxxpc "$root/pawn_control.sma" -i"$PWD/include" -d0 -o"$plugins/pawn_control"
+
+cd "$server"
+export LD_LIBRARY_PATH="$server"
+export LC_ALL=C
+{
+  sleep 12
+  for probe in 1 2 3 4 5; do
+    printf 'version\nmeta list\namxx plugins\n'
+    sleep 4
+  done
+  printf 'quit\n'
+} | timeout --kill-after=8s 55 script -qefc \
+    './hlds_linux -game cstrike -console -nomaster -insecure +ip 127.0.0.1 -port 27035 +sv_lan 1 +maxplayers 4 +map de_dust2' /dev/null \
+    > "$root/hlds.log" 2>&1 || true
+tail -200 "$root/hlds.log"
+
+# Fail on missing evidence rather than treating a zero process exit as a pass.
+for tag in GO-HLDS-SMOKE PAWN-HLDS-SMOKE; do
+  grep -F "$tag init" "$root/hlds.log"
+done
+for plugin in go_welcome pawn_control; do
+  grep -E "(^|[[:space:]])${plugin}\.amxx[[:space:]]+running([[:space:]]|$)" "$root/hlds.log"
+done
+echo 'PASS: both plugins initialized and were reported running by AMX Mod X. No clients were connected.'
