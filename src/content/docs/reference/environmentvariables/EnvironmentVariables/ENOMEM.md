@@ -31,6 +31,6 @@ head:
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Macro" hidden></span>
 
-macro · [Upstream declaration](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc#L12)
+macro · [EnvironmentVariables.inc line 12](../../../../source/environmentvariables/EnvironmentVariables/#L12) · [Upstream declaration](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc#L12)
 
 [API reference overview](../../../)
