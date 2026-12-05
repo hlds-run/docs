@@ -1,0 +1,114 @@
+---
+title: Use AMX Mod X compiler options
+description: Read amxxpc help, pass include and output paths, and choose debug, warning, and memory settings for a repeatable Pawn build.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import OpenInPlayground from '../../../components/OpenInPlayground.astro';
+
+export const greetingInclude = `stock print_greeting() {
+    server_print("[compiler options] hello");
+}
+`;
+export const starterSource = `#include <amxmodx>
+#include <greeting>
+
+public plugin_init() {
+    register_plugin("Compiler options", "1.0", "HLDS.run Docs");
+    print_greeting();
+}
+`;
+export const repeatSource = `#if !defined GREETING_REPEAT
+    #define GREETING_REPEAT 1
+#endif
+
+stock repeat_greeting() {
+    for (new i = 0; i < GREETING_REPEAT; i++) {
+        print_greeting();
+    }
+}
+`;
+export const exampleFiles = [
+  { name: 'plugin.sma', source: starterSource.replace('    print_greeting();', '    repeat_greeting();') + '\n' + repeatSource },
+  { name: 'greeting.inc', source: greetingInclude },
+];
+
+Run `./amxxpc --help` from the AMX Mod X `addons/amxmodx/scripting/` directory on Linux. On Windows PowerShell, use `.\amxxpc.exe --help`. Put `--help` first; the stock launcher checks that first argument before starting the compiler. Quoted `'-?'` does the same thing. These commands show options and wait for input; they do not compile a plugin. The [launcher’s help][launcher] leaves out some switches the [Pawn compiler accepts][options].
+
+## Build one plugin with explicit paths
+
+Use a working copy of the `scripting/` directory with its compiler library and standard `include/` folder intact. Save these two files, putting `greeting.inc` in a new `project include/` directory.
+
+<Code code={greetingInclude} lang="pawn" meta='title="project include/greeting.inc"' />
+
+<Code code={starterSource} lang="pawn" meta='title="plugin.sma"' />
+
+~~~bash
+mkdir -p build
+./amxxpc plugin.sma -iinclude "-iproject include" -obuild/plugin -d1 -t4 -v1 -S4096
+~~~
+
+`-i` names a **directory**, not an individual include. Repeat it for each library directory. Quote the whole flag if the path contains spaces so the shell passes one argument. `-o` sets the output base name; this command creates `build/plugin.amxx`. Make the output directory first. Use `-obuild/plugin`, not `-o build/plugin`: the stock launcher does not reliably recover the output path when the value is separated by a space.
+
+~~~mermaid
+flowchart LR
+  accTitle: How AMX Mod X compiler flags affect a Pawn build
+  A["plugin.sma + include directories (-i)"] --> B["Pawn compiler: debug (-d), warnings (-E, -w), memory (-S)"]
+  B --> C["Packaged .amxx at the output path (-o)"]
+~~~
+
+## Pick settings for the build you need
+
+| Setting | What to use |
+| --- | --- |
+| Debug and optimization | `-d1` keeps runtime checks without debug symbols and is the stock default. Use `-d2` for symbols and checks. Use `-d3` to also disable the compiler’s peephole optimization when comparing emitted instructions. `-d0` removes both symbols and runtime checks; don’t switch to it just to make a smaller file. |
+| Tab width | `-t4` tells the compiler how to count a tab when it checks indentation. Match the project’s tab width rather than silencing loose-indentation warnings. Stock AMXX defaults to eight positions. |
+| Verbosity | `-v0` is quiet, `-v1` normal, and `-v2` verbose. That setting applies to the Pawn compiler; the outer launcher can still print its own banner and summary. |
+| Stack and heap | `-S4096` reserves 4,096 shared stack/heap cells (16 KiB with AMXX’s 32-bit cells). `-S8192` reserves 32 KiB. Change this after checking actual memory needs, not to fix a missing include. |
+| Warnings | `-E` makes enabled warnings errors on the tested 1.10 build; it is not supported by stock 1.8.2. Use `-w203-` to disable just warning 203 for one build and `-w203+` to enable it explicitly. Spell out the sign; omitting it toggles the setting in 1.10. |
+
+For a debug build with strict warnings, give it a different output path:
+
+~~~bash
+./amxxpc plugin.sma -iinclude "-iproject include" -obuild/plugin-debug -d2 -t4 -v2 -E
+~~~
+
+To verify warning behavior, temporarily add `new unused;` inside `plugin_init()`. The strict build reports **error 203**. Without `-E`, it reports **warning 203**; adding `-w203-` hides that warning. Remove the unused declaration instead of carrying the suppression into your regular build. [Read diagnostics and scope exceptions](../amxx-read-compiler-diagnostics/) if a warning is intentional.
+
+## Pass a number into the build
+
+Give the source a fallback that only runs when the compiler has not already received the constant:
+
+<Code code={repeatSource} lang="pawn" />
+
+Add this fragment to the previous plugin and replace its call to `print_greeting()` inside `plugin_init()` with `repeat_greeting()`. To build it for three greetings, pass `NAME=value` as an argument **after** the command:
+
+~~~bash
+./amxxpc plugin.sma -iinclude "-iproject include" -obuild/plugin GREETING_REPEAT=3
+~~~
+
+`GREETING_REPEAT=3 ./amxxpc …` sets a shell environment variable instead. An unconditional source `#define` is not a fallback. Use decimal integers for portability; the Playground's **Build-time constants** field accepts one assignment per line.
+
+
+Run the same example in your browser with both files and `GREETING_REPEAT=3` already filled in. Click **Compile** when you’re ready.
+
+<OpenInPlayground files={exampleFiles} tabs={['plugin.sma', 'greeting.inc']} compiler="amxx-1.10.0.5490" options={{ defines: 'GREETING_REPEAT=3' }} />
+
+## Inspect what the compiler sees
+
+Use these options with the same source and include paths. Replace the first command’s `-o` and `-d` values where shown rather than passing duplicate flags.
+
+| Flag | Result |
+| --- | --- |
+| `-l -obuild/plugin-list` | Read `build/plugin-list.lst` to see the preprocessed source after includes and conditional directives. Useful when a symbol seems to disappear under `#if`. |
+| `-a -d3 -obuild/plugin-asm` | Read `build/plugin-asm.asm` to [inspect the emitted Pawn instructions](../amxx-read-pawn-vm-opcodes/), without peephole optimization. |
+| `-rbuild/pawn-symbols` | Write a symbol cross-reference to `build/pawn-symbols.xml` alongside a normal build. |
+| `-ebuild/diagnostics.txt` | Put errors and warnings in a file. Read that file as well as the terminal output; use a fresh filename for each check. |
+| `-sui+` | Add an estimated maximum stack usage to the summary. It’s a compiler estimate, not a measurement of a running plugin. |
+
+For the first two modes, expect the listing or assembly file, **not** an `.amxx`. On the tested build, the wrapper still looked for an intermediate `.amx` and exited with an error after writing the requested text file. Check the text file and the actual diagnostics instead of mistaking that message for a missing source file.
+
+Use a clean output path and read the log before installing. [Check the new artifact](../amxx-verify-plugin-artifact/); a stale file or a final `Done.` is not proof of success. These examples were checked with the official AMX Mod X 1.10.0.5490 Linux compiler. To compare compiler versions without installing them, open [Pawn Playground](../../tools/pawn-playground/) and look under **Compiler settings**. Its include paths refer to the browser’s virtual workspace; replace them with your own directories when copying a command to your terminal.
+
+[launcher]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/compiler/amxxpc/amxxpc.cpp#L85-L105
+[options]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/compiler/libpc300/sc1.c#L1090-L1237
