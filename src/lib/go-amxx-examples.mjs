@@ -177,6 +177,21 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-if-init', title: 'Queue check with an initializer',
+    description: 'Compute the free slots once and keep that local scoped to the if/else.',
+    source: `package main
+
+func PluginInit() {
+    queued := 3
+    if free := 8 - queued; free > 0 {
+        ServerPrint("Free slots: %d", free)
+    } else {
+        ServerPrint("Queue is full")
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
