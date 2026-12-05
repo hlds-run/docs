@@ -78,7 +78,7 @@ cd "$repo"
 node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
-const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)\n    computed := snapshot * count - 2\n    ServerPrint("GO-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1)\n    if count < snapshot { ServerPrint("GO-HLDS-BRANCH unexpected") } else if count > snapshot { ServerPrint("GO-HLDS-BRANCH result: greater") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    if (snapshot - count) < 0 { ServerPrint("GO-HLDS-BRANCH result: negative") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    ServerPrint("GO-HLDS-HELPER return: %d %d", available(32, 4), available(4, 6))');
+const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)\n    computed := snapshot * count - 2\n    ServerPrint("GO-HLDS-ARITH runtime: %d %d %d", computed, 5 - snapshot * 3, -count + 1)\n    if count < snapshot { ServerPrint("GO-HLDS-BRANCH unexpected") } else if count > snapshot { ServerPrint("GO-HLDS-BRANCH result: greater") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    if (snapshot - count) < 0 { ServerPrint("GO-HLDS-BRANCH result: negative") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    if (count > snapshot && !(snapshot == 0)) || false { ServerPrint("GO-HLDS-BRANCH result: compound") } else { ServerPrint("GO-HLDS-BRANCH unexpected") }\n    ServerPrint("GO-HLDS-HELPER return: %d %d", available(32, 4), available(4, 6))');
 if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
 const join = 'func ClientPutInServer(player int) {';
 const goJoin = go.replace(join, join + '\n    ServerPrint("GO-HLDS-JOIN slot: %d", player)');
@@ -109,6 +109,11 @@ public plugin_init() {
     }
     if (snapshot - count < 0) {
         server_print("PAWN-HLDS-BRANCH result: negative");
+    } else {
+        server_print("PAWN-HLDS-BRANCH unexpected");
+    }
+    if ((count > snapshot && !(snapshot == 0)) || false) {
+        server_print("PAWN-HLDS-BRANCH result: compound");
     } else {
         server_print("PAWN-HLDS-BRANCH unexpected");
     }
@@ -177,7 +182,7 @@ for tag in GO-HLDS-ARITH PAWN-HLDS-ARITH; do
   test "$(grep -Fc "$tag runtime: 30 -7 -7" "$root/hlds.log")" -ge 2
 done
 for tag in GO-HLDS-BRANCH PAWN-HLDS-BRANCH; do
-  for line in "result: greater" "result: negative"; do
+  for line in "result: greater" "result: negative" "result: compound"; do
     grep -F "$tag $line" "$root/hlds.log"
     test "$(grep -Fc "$tag $line" "$root/hlds.log")" -ge 2
   done

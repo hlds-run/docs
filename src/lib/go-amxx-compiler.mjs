@@ -9,7 +9,7 @@ const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 86, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const intMin = -(1n << 31n);
 const intMax = (1n << 31n) - 1n;
 const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
@@ -86,6 +86,11 @@ function tokenize(source) {
     if ((ch === '+' || ch === '-') && (source[index] === ch || source[index] === '=')) {
       fail(`Unsupported operator "${ch + source[index]}".`, start);
     }
+    if ((ch === '&' || ch === '|') && source[index] === ch) {
+      index += 1;
+      emit(ch + ch, start);
+      continue;
+    }
     if ('=!<>'.includes(ch) && source[index] === '=') {
       index += 1;
       emit(ch + '=', start);
@@ -96,7 +101,7 @@ function tokenize(source) {
       emit(':=', start);
       continue;
     }
-    if ('(){};,+-*/%=<>'.includes(ch)) { emit(ch, start); continue; }
+    if ('(){};,+-*/%=<>!'.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
     const literal = [];
     let closed = false;
@@ -274,10 +279,34 @@ export function parseGoSubset(source) {
   }
 
   function readCondition(depth = 0) {
+    const first = readConjunction(depth);
+    const rest = [];
+    while (peek().kind === '||') {
+      consume('||');
+      rest.push(readConjunction(depth));
+    }
+    return rest.length ? { kind: 'any', first, rest } : first;
+  }
+
+  function readConjunction(depth) {
+    const first = readConditionTerm(depth);
+    const rest = [];
+    while (peek().kind === '&&') {
+      consume('&&');
+      rest.push(readConditionTerm(depth));
+    }
+    return rest.length ? { kind: 'all', first, rest } : first;
+  }
+
+  function readConditionTerm(depth, negated = false) {
     if (depth > limits.nesting) fail('Conditions may nest at most 16 levels.');
-    const start = pointer;
-    // Both if (left < right) and if (left) < right are valid Go.
-    if (peek().kind === '(') {
+    const start = peek();
+    if (start.kind === '!') {
+      consume('!');
+      return { kind: 'not', operand: readConditionTerm(depth + 1, true) };
+    }
+    const terminators = ['{', ')', '&&', '||'];
+    if (start.kind === '(') {
       let nesting = 0;
       let end = pointer;
       for (; end < tokens.length; end++) {
@@ -285,18 +314,25 @@ export function parseGoSubset(source) {
         if (tokens[end].kind === ')') nesting--;
         if (!nesting) break;
       }
-      if (['{', ')'].includes(tokens[end + 1]?.kind)) {
+      // A following arithmetic/comparison operator belongs to the integer
+      // expression, not to an enclosing parenthesized condition.
+      if (terminators.includes(tokens[end + 1]?.kind)) {
         consume('(');
         const condition = readCondition(depth + 1);
         consume(')');
         return condition;
       }
     }
+    if (start.kind === 'identifier' && (start.value === 'true' || start.value === 'false')
+        && terminators.includes(tokens[pointer + 1]?.kind)) {
+      return { kind: 'boolean', token: consume('identifier') };
+    }
+    if (negated) fail('Use ! with a boolean literal or a parenthesized condition.', start);
     const left = expression();
     const operator = peek();
-    if (!Object.hasOwn(compareOpcode, operator.kind)) fail('Use an integer comparison (==, !=, <, <=, >, >=) as the if condition.', tokens[start]);
+    if (!Object.hasOwn(compareOpcode, operator.kind)) fail('Use a boolean literal or an integer comparison as the if condition.', start);
     consume(operator.kind);
-    return { left, operator, right: expression() };
+    return { kind: 'compare', left, operator, right: expression() };
   }
 
   function readBranch(depth) {
@@ -680,6 +716,26 @@ export function parseGoSubset(source) {
     return { instructions: code };
   }
 
+  function lowerPredicate(condition, locals, fn) {
+    switch (condition.kind) {
+      case 'compare': {
+        const { left, operator, right } = condition;
+        return comparisonOperand(left, right, operator, locals, fn);
+      }
+      case 'boolean': {
+        const { token } = condition;
+        if (locals.has(token.value) || definitions.has(token.value) || helpers.has(token.value) || fn.parameter?.value === token.value) {
+          fail('This condition name shadows the predeclared boolean.', token);
+        }
+        return { immediate: token.value === 'true' ? 1 : 0 };
+      }
+      case 'not':
+        return { logical: 'not', operand: lowerPredicate(condition.operand, locals, fn) };
+      default:
+        return { logical: condition.kind, terms: [condition.first, ...condition.rest].map(term => lowerPredicate(term, locals, fn)) };
+    }
+  }
+
   for (const { token } of definitions.values()) evaluate(token);
   function lowerFunction(fn) {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
@@ -694,8 +750,7 @@ export function parseGoSubset(source) {
           continue;
         }
         if (kind === 'if') {
-          const { left, right, operator } = condition;
-          const predicate = comparisonOperand(left, right, operator, locals, fn);
+          const predicate = lowerPredicate(condition, locals, fn);
           actions.push({ kind: 'branch', predicate, yes: lowerBlock(yes, locals), no: lowerBlock(no, locals) });
           continue;
         }
@@ -802,6 +857,28 @@ function emitImage(functions) {
     if (!operand) code.push(op.ZERO_PRI);
     code.push(op.RETN);
   }
+  function emitPredicate(predicate) {
+    if (!predicate.logical) {
+      emitInteger(code, predicate);
+      return;
+    }
+    if (predicate.logical === 'not') {
+      emitPredicate(predicate.operand);
+      code.push(op.NOT);
+      return;
+    }
+    const jump = predicate.logical === 'all' ? op.JZER : op.JNZ;
+    const pending = [];
+    predicate.terms.forEach((term, i) => {
+      if (i !== 0) {
+        code.push(jump, 0);
+        pending.push(code.length - 1);
+      }
+      emitPredicate(term);
+    });
+    const target = code.length * cellBytes;
+    for (const placeholder of pending) code[placeholder] = target;
+  }
   function emitActions(actions, frameSize) {
     for (const action of actions) {
       if (action.kind === 'return') {
@@ -809,7 +886,7 @@ function emitImage(functions) {
         continue;
       }
       if (action.kind === 'branch') {
-        emitInteger(code, action.predicate);
+        emitPredicate(action.predicate);
         code.push(op.JZER, 0);
         const falseTarget = code.length - 1;
         emitActions(action.yes, frameSize);
@@ -918,6 +995,8 @@ const instruction = new Map([
   [op.CALL, ['CALL', 1]],
   [op.JUMP, ['JUMP', 1]],
   [op.JZER, ['JZER', 1]],
+  [op.JNZ, ['JNZ', 1]],
+  [op.NOT, ['NOT', 0]],
   [compareOpcode['=='], ['EQ', 0]],
   [compareOpcode['!='], ['NEQ', 0]],
   [compareOpcode['<'], ['SLESS', 0]],

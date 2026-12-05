@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 49: 2, 51: 2, 53: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 86, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 49: 2, 51: 2, 53: 2, 54: 2, 86: 1, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -520,4 +520,33 @@ test('accepts returns in both branches and bare callback returns, not stray valu
   await assert.rejects(compileGoToAmxx('package main\nfunc a(x int) int { if x > 0 { return 1 } }\nfunc PluginInit() {}'), /Every path through/);
   await assert.rejects(compileGoToAmxx('package main\nfunc a() int { ServerPrint("x"); return 0 }\nfunc PluginInit() {}'), /calls belong in callbacks/);
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { return 1 }'), /callbacks cannot return a value/);
+});
+
+test('emits short-circuit boolean jumps with Go precedence', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {}',
+    'func ClientPutInServer(player int) {',
+    '  if player > 2 || true && !(player == 1) { ServerPrint("match") }',
+    '}',
+  ].join('\n'));
+  const { code } = programParts(built);
+  // OR must skip the whole conjunction. AND must skip the negated comparison.
+  const cursor = 6;
+  assert.deepEqual(code.slice(cursor, cursor+24), [
+    11,2,36,3,12,43,103,54,108,11,1,53,108,11,1,36,3,12,43,95,86,53,148,39,
+  ]);
+  assert.equal(code[108/4], 53, 'both short-circuit paths arrive at the if dispatch');
+  verifyListing(built);
+});
+
+test('accepts nested conditions but does not coerce integers or shadowed booleans', async () => {
+  await compileGoToAmxx('package main\nfunc PluginInit() { if !false && ((1 + 2) > 2 || false) { ServerPrint("yes") } }');
+  for (const [body, diagnostic] of [
+    ['if !1 < 2 {}', /boolean literal or a parenthesized/],
+    ['if true && 3 {}', /boolean literal or an integer comparison/],
+    ['const true = 0; if true {}', /shadows the predeclared boolean/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
 });
