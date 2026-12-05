@@ -139,6 +139,24 @@ func available(total, reserved int) int {
 `,
   },
   {
+    id: 'queue-budget-floor', title: 'Queue budget with a floor',
+    description: 'Use a local and an early return to keep the available slot count from going negative.',
+    source: `package main
+
+func PluginInit() {
+    ServerPrint("Available: %d / %d", available(32, 4), available(4, 6))
+}
+
+func available(total, reserved int) int {
+    remaining := total - reserved
+    if remaining < 0 {
+        return 0
+    }
+    return remaining
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
