@@ -114,6 +114,7 @@ export const articleTopics = {
   'guides/amxx-read-pawn-vm-opcodes': ["Pawn", "Compilation", "Bytecode", "Diagnostics"],
 
   'concepts/amxx-ai-assisted-workflow': ['Tooling', 'AI-assisted development', 'Documentation'],
+  'concepts/amxx-player-preferences-load-boundary': ['Player sessions', 'Asynchronous work', 'Plugin architecture'],
   'concepts/amxx-client-identity': ['Player sessions', 'Lifecycle'],
   'concepts/amxx-how-pawn-playground-works': ['Pawn', 'Compilation', 'Tooling'],
   'concepts/amxx-compilation-pipeline': ['Pawn', 'Compilation'],
@@ -233,6 +234,7 @@ export const articleDifficulty = {
     'guides/amxx-migrate-182-to-110',
     'guides/amxx-mrcatoff-extension',
     'guides/amxx-player-session-state',
+    'concepts/amxx-player-preferences-load-boundary',
     'guides/amxx-player-task-ids',
     'guides/amxx-detect-button-press',
     'guides/amxx-pawn-bit-flags',
