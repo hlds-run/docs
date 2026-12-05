@@ -5,6 +5,8 @@ description: Fix the first Pawn build error, distinguish warnings from failed bu
 
 If a Pawn build prints five diagnostics, don't start by fixing the fifth. Read the **file, line, severity and number** on the first error. Fix that cause, then rebuild. Later messages can be consequences of the first, and a final line about a missing output file may only mean the compiler could not create it.
 
+If you need to pick the build settings first, see [Use AMX Mod X compiler options](../amxx-use-compiler-options/).
+
 ## Read the diagnostic, not just the build summary
 
 Save this intentionally broken example as `diagnostics_demo.sma`:

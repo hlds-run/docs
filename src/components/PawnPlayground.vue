@@ -1,11 +1,22 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Compartment, EditorState, type Extension } from '@codemirror/state';
-import { EditorView, lineNumbers } from '@codemirror/view';
+import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
+import { autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
+import { bracketMatching } from '@codemirror/language';
+import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
+import { highlightSelectionMatches } from '@codemirror/search';
+import { toggleLineComment } from '@codemirror/commands';
+import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
+import PlaygroundCommand from './PlaygroundCommand.vue';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 
-type Compiler = { id: string; label: string; version: string; warningPragmas: boolean };
+type Compiler = { id: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
 type WorkspaceFile = { name: string; source: string };
+type NovaOptions = {
+  traceIncludes: boolean; estimateStack: boolean; compactEncoding: 'default' | 'enabled' | 'disabled';
+  semicolons: 'default' | 'required' | 'optional'; parentheses: 'default' | 'required' | 'optional';
+};
 type Diagnostic = { file: string; line: number; severity: string; code?: string | number; message: string };
 type CompileReply = { id: number; ok: boolean; log: string[]; diagnostics: Diagnostic[]; artifact: ArrayBuffer | null };
 
@@ -21,10 +32,20 @@ public plugin_init()
 `;
 const host = ref<HTMLElement>();
 const upload = ref<HTMLInputElement>();
+const projectFolder = ref<HTMLDetailsElement>();
 const files = ref<WorkspaceFile[]>([{ name: main, source: starter }]);
 const active = ref(main);
-const includeName = ref('');
+const openTabs = ref([main]);
+const tabBar = ref<HTMLElement>();
+const fileName = ref('');
+const pendingRemoval = ref('');
+const auxiliaryFiles = computed(() => files.value.slice(1));
 const fileNotice = ref('');
+const shareNotice = ref('');
+const sharing = ref(false);
+const dragDepth = ref(0);
+const canDrop = computed(() => dragDepth.value > 0);
+const uploadLock = ref(false);
 const compilers = ref<Compiler[]>([]);
 const compilerId = ref('');
 const compiler = computed(() => compilers.value.find(entry => entry.id === compilerId.value));
@@ -32,9 +53,21 @@ const debug = ref<0 | 1 | 2 | 3>(1);
 const tabSize = ref(4);
 const stackCells = ref(4096);
 const verbosity = ref<0 | 1 | 2>(1);
+const defaultNova: NovaOptions = { traceIncludes: false, estimateStack: false, compactEncoding: 'default', semicolons: 'default', parentheses: 'default' };
+const nova = ref<NovaOptions>({ ...defaultNova });
+const usingNova = computed(() => compilerId.value === 'nova');
+const novaTokenize = ref<((options: NovaOptions) => { text: string; help: string }[]) | null>(null);
 const warningsAsErrors = ref(false);
+const supportsWarningsAsErrors = computed(() => compiler.value?.supportsWarningsAsErrors !== false);
+const supportsWarningOverrides = computed(() => compiler.value?.supportsWarningOverrides !== false);
 const warningOverrides = ref('');
-const effectiveOverrides = computed(() => warningOverrides.value.trim().replace(/\s+/g, ''));
+const defines = ref('');
+const defineParser = ref<((source: string) => string[]) | null>(null);
+const definePreview = computed(() => {
+  try { return { args: defineParser.value?.(defines.value) ?? [], error: '' }; }
+  catch (error) { return { args: [], error: error instanceof Error ? error.message : 'Invalid compiler constants.' }; }
+});
+const effectiveOverrides = computed(() => supportsWarningOverrides.value ? warningOverrides.value.trim().replace(/\s+/g, '') : '');
 const invalidOverrides = computed(() => {
   if (!effectiveOverrides.value) return false;
   const overrides = effectiveOverrides.value.split(',');
@@ -48,10 +81,16 @@ const diagnostics = ref<Diagnostic[]>([]);
 const output = ref<string[]>([]);
 const downloadUrl = ref('');
 const MAX_BYTES = 512 * 1024;
-const MAX_INCLUDES = 24;
+const MAX_AUXILIARY = 24;
 const deadline = 25_000;
 const builtInNames = ref(new Set<string>());
 const widthExtension = new Compartment();
+const whitespaceExtension = new Compartment();
+const showWhitespace = ref(false);
+const filePositions = new Map<string, { top: number; left: number }>();
+const coreIncludes = ['amxmodx', 'amxmisc', 'cstrike', 'engine', 'fakemeta', 'fun', 'hamsandwich', 'sqlx', 'xs'];
+const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'for', 'while', 'return', 'continue', 'break'];
+const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'register_concmd', 'register_clcmd', 'register_event', 'get_user_name', 'server_print', 'client_print', 'set_task'];
 const editorStates = new Map<string, EditorState>();
 let disposed = false;
 let view: EditorView | undefined;
@@ -61,32 +100,113 @@ let timer: number | undefined;
 let sequence = 0;
 
 const charBytes = (value: string) => new TextEncoder().encode(value).length;
-const command = computed(() => {
-  const name = compiler.value?.label.toLowerCase().includes('nova') ? 'pawncc' : 'amxxpc';
-  const pragmas = effectiveOverrides.value.split(',').filter(Boolean)
-    .map(flag => `-w${flag}`);
-  return [name, main, '-i/extra', '-i/include', '-oplugin',
-    `-d${debug.value}`, `-t${tabSize.value}`, `-v${verbosity.value}`, `-S${stackCells.value}`,
-    ...(warningsAsErrors.value ? ['-E'] : []), ...pragmas].join(' ');
+const commandTokens = computed(() => {
+  const name = 'amxxpc';
+  const flag = (text: string, help: string) => ({ text, help, kind: 'flag' as const });
+  return [
+    { text: name, kind: 'program' as const, help: 'The compiler executable selected above.' },
+    { text: main, kind: 'file' as const, help: 'The entry source file the compiler builds.' },
+    flag('-i/extra', 'Search this directory for project files added in Explorer.'),
+    flag('-i/include', 'Search this directory for the selected compiler’s standard includes.'),
+    flag('-oplugin', 'Set the output basename to plugin. The Playground downloads plugin.amxx.'),
+    flag(`-d${debug.value}`, ['No runtime checks or debug symbols.', 'Enable runtime checks.', 'Enable runtime checks and debug symbols.', 'Enable debug symbols and turn off optimization.'][debug.value]),
+    flag(`-t${tabSize.value}`, `Read tabs as ${tabSize.value} columns when checking indentation.`),
+    flag(`-v${verbosity.value}`, ['Use quiet output.', 'Use normal output.', 'Use verbose output.'][verbosity.value]),
+    flag(`-S${stackCells.value}`, `Reserve ${stackCells.value} cells for the shared stack and heap.`),
+    ...(supportsWarningsAsErrors.value && warningsAsErrors.value ? [flag('-E', 'Treat compiler warnings as errors; do not produce a plugin when a warning occurs.')] : []),
+    ...effectiveOverrides.value.split(',').filter(Boolean).map(setting =>
+      flag(`-w${setting}`, `${setting.endsWith('-') ? 'Disable' : 'Enable'} warning ${setting.slice(0, -1)}.`)),
+    ...(usingNova.value && novaTokenize.value ? novaTokenize.value(nova.value).map(token =>
+      flag(/[^a-zA-Z0-9+_-]/.test(token.text) ? `'${token.text}'` : token.text, token.help)) : []),
+    ...definePreview.value.args.map(argument => flag(argument, 'Define a numeric compile-time constant. Use #if !defined NAME for a source fallback.')),
+  ];
 });
+
+function pawnCompletion(context: CompletionContext) {
+  const match = context.matchBefore(/#(?:try)?include[ \t]+[<"][a-z0-9_.-]*/i);
+  if (match) {
+    const from = match.from + Math.max(match.text.lastIndexOf('<'), match.text.lastIndexOf('"')) + 1;
+    const standard = coreIncludes.map(label => ({ label, type: 'namespace', detail: 'AMX Mod X include' }));
+    const project = auxiliaryFiles.value.map(file => ({
+      label: file.name.endsWith('.inc') ? file.name.slice(0, -4) : file.name, type: 'namespace', detail: 'Project file',
+    }));
+    return { from, options: [...project, ...standard], validFor: /^[a-z0-9_.-]*$/i };
+  }
+  const word = context.matchBefore(/\w+/);
+  if (!word && !context.explicit) return null;
+  return { from: word?.from ?? context.pos, options: [
+    ...pawnWords.map(label => ({ label, type: 'keyword' })),
+    ...amxxWords.map(label => ({ label, type: 'function', detail: 'AMX Mod X' })),
+  ], validFor: /^\w*$/ };
+}
+
+function updateWhitespace() {
+  view?.dispatch({ effects: whitespaceExtension.reconfigure(showWhitespace.value ? highlightWhitespace() : []) });
+}
+watch(showWhitespace, updateWhitespace);
+
+function updateEditorDiagnostics() {
+  const current = view;
+  if (!current) return;
+  const markers: EditorDiagnostic[] = [];
+  for (const item of diagnostics.value) {
+    if (item.line < 1 || item.line > current.state.doc.lines || diagnosticFile(item)?.name !== active.value) continue;
+    const line = current.state.doc.line(item.line);
+    const offset = line.text.search(/\S/);
+    const start = offset < 0 ? line.from : line.from + offset;
+    markers.push({ from: start, to: line.to, severity: item.severity === 'warning' ? 'warning' : 'error',
+      message: item.message, source: [item.severity, item.code].filter(Boolean).join(' ') });
+  }
+  current.dispatch(setDiagnostics(current.state, markers));
+}
+watch(diagnostics, updateEditorDiagnostics, { flush: 'post' });
 
 function showFile(name: string) {
   const file = files.value.find(entry => entry.name === name);
   if (!file || !host.value) return;
-  if (view && files.value.some(entry => entry.name === active.value)) editorStates.set(active.value, view.state);
+  if (!openTabs.value.includes(name)) openTabs.value.push(name);
+  void nextTick(() => {
+    const strip = tabBar.value;
+    const tab = strip?.querySelector('[aria-selected="true"]');
+    if (!strip || !tab) return;
+    const x = tab.getBoundingClientRect();
+    const area = strip.getBoundingClientRect();
+    if (x.right > area.right) strip.scrollLeft += x.right - area.right;
+    else if (x.left < area.left) strip.scrollLeft += x.left - area.left;
+  });
+  if (view && active.value === name) return;
+  pendingRemoval.value = '';
+  if (view && files.value.some(entry => entry.name === active.value)) {
+    editorStates.set(active.value, view.state);
+    filePositions.set(active.value, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
+  }
   view?.destroy();
   active.value = file.name;
   view = createCodeViewer(host.value, file.source, `Edit ${file.name}`, [
     highlighting,
+    keymap.of([
+      { key: 'Mod-Enter', run: () => { compile(); return true; } },
+      { key: 'Mod-/', run: toggleLineComment },
+      ...closeBracketsKeymap, ...lintKeymap,
+    ]),
+    EditorState.languageData.of(() => [{ commentTokens: { line: '//', block: { open: '/*', close: '*/' } } }]),
+    autocompletion({ override: [pawnCompletion], defaultKeymap: true }),
+    closeBrackets(), bracketMatching(), highlightActiveLine(), highlightActiveLineGutter(),
+    highlightSelectionMatches(), lintGutter(),
+    whitespaceExtension.of(showWhitespace.value ? highlightWhitespace() : []),
     widthExtension.of(EditorState.tabSize.of(tabSize.value)),
     EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', translate: 'no' }),
   ], lineNumbers(), {
     editable: true,
-    onChange: source => { file.source = source; },
+    onChange: source => { file.source = source; invalidateBuild(); },
   });
   const state = editorStates.get(file.name);
   if (state) view.setState(state);
   updateTabSize();
+  updateWhitespace();
+  updateEditorDiagnostics();
+  const scroll = filePositions.get(file.name);
+  if (scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top);
 }
 
 function updateTabSize() {
@@ -97,59 +217,131 @@ function updateTabSize() {
 }
 watch(tabSize, updateTabSize);
 
-function addInclude(name: string, source: string) {
+function tabIndex(name: string) {
+  return openTabs.value.indexOf(name);
+}
+
+function focusTab() {
+  requestAnimationFrame(() => tabBar.value?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus());
+}
+
+function closeTab(name: string, focus = false) {
+  if (name === main) return;
+  const index = tabIndex(name);
+  if (index < 0) return;
+  openTabs.value.splice(index, 1);
+  if (active.value === name) showFile(openTabs.value[index] ?? openTabs.value[index - 1] ?? main);
+  if (focus) focusTab();
+}
+
+function navigateTabs(event: KeyboardEvent, name: string) {
+  const count = openTabs.value.length;
+  const current = tabIndex(name);
+  let index: number;
+  switch (event.key) {
+    case 'ArrowLeft': index = (current + count - 1) % count; break;
+    case 'ArrowRight': index = (current + 1) % count; break;
+    case 'Home': index = 0; break;
+    case 'End': index = count - 1; break;
+    case 'Delete': if (name !== main) { event.preventDefault(); closeTab(name, true); } return;
+    default: return;
+  }
+  event.preventDefault();
+  showFile(openTabs.value[index]);
+  focusTab();
+}
+
+function addFile(name: string, source: string) {
   const candidate = name.trim();
-  if (!/^[a-z0-9_][a-z0-9_.-]{0,80}\.inc$/i.test(candidate) || candidate.includes('..')) {
-    fileNotice.value = 'Use a plain .inc filename (letters, numbers, underscores, dots, or hyphens).';
-  } else if (files.value.length > MAX_INCLUDES) {
-    fileNotice.value = `The workspace supports up to ${MAX_INCLUDES} custom includes.`;
+  if (!/^[a-z0-9_][a-z0-9_.-]{0,80}$/i.test(candidate) || candidate.includes('..')) {
+    fileNotice.value = 'Use a plain filename of up to 81 characters (letters, numbers, underscores, dots, or hyphens).';
+  } else if (auxiliaryFiles.value.length >= MAX_AUXILIARY) {
+    fileNotice.value = `The workspace supports up to ${MAX_AUXILIARY} additional files.`;
   } else if (files.value.some(file => file.name.toLowerCase() === candidate.toLowerCase())
     || builtInNames.value.has(candidate.toLowerCase())) {
-    fileNotice.value = `An include named ${candidate} already exists in this workspace or compiler bundle.`;
+    fileNotice.value = `The name ${candidate} is already in use.`;
   } else if (charBytes(source) > MAX_BYTES || source.includes('\0')) {
     fileNotice.value = `${candidate} must be a text file no larger than 512 KiB.`;
   } else {
     files.value.push({ name: candidate, source });
+    if (projectFolder.value) projectFolder.value.open = true;
     showFile(candidate);
+    invalidateBuild();
     return true;
   }
   return false;
 }
 
-function addNamedInclude() {
-  const name = includeName.value.trim();
-  if (name && addInclude(/\.inc$/i.test(name) ? name : `${name}.inc`, '')) {
-    includeName.value = '';
-    fileNotice.value = 'Include added. Use #include <name> in your plugin.';
+function addNamedFile() {
+  const name = fileName.value.trim();
+  if (name && addFile(name.includes('.') ? name : `${name}.inc`, '')) {
+    fileName.value = '';
+    fileNotice.value = 'File added to the workspace.';
     view?.focus();
   }
 }
 
-async function importIncludes(event: Event) {
+async function importFiles(event: Event) {
   const input = event.target as HTMLInputElement;
   const selected = Array.from(input.files ?? []);
   input.value = '';
-  if (!selected.length) return;
-  const problems: string[] = [];
-  let count = 0;
-  for (const file of selected.filter((_, index) => index < MAX_INCLUDES)) {
-    if (file.size > MAX_BYTES) { problems.push(`${file.name} exceeds 512 KiB.`); continue; }
-    try {
-      if (addInclude(file.name, await file.text())) count++;
-      else problems.push(fileNotice.value);
-    } catch { problems.push(`Could not open ${file.name}.`); }
-  }
-  if (selected.length > MAX_INCLUDES) problems.push(`Only the first ${MAX_INCLUDES} files were read.`);
-  fileNotice.value = [count ? `Imported ${count} include${count === 1 ? '' : 's'}.` : '', ...problems].filter(Boolean).join(' ');
+  await readFiles(selected);
 }
 
-function removeInclude() {
-  const name = active.value;
-  if (name === main) return;
+async function readFiles(selected: File[]) {
+  if (!ready.value || !selected.length || uploadLock.value) return;
+  uploadLock.value = true;
+  const problems: string[] = [];
+  let count = 0;
+  try {
+    for (const file of selected.slice(0, MAX_AUXILIARY)) {
+      if (file.size > MAX_BYTES) { problems.push(`${file.name} exceeds 512 KiB.`); continue; }
+      try {
+        const source = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+        if (disposed) return;
+        if (addFile(file.name, source)) count++;
+        else problems.push(fileNotice.value);
+      } catch { problems.push(`Could not read ${file.name} as UTF-8 text.`); }
+    }
+    if (selected.length > MAX_AUXILIARY) problems.push(`Only the first ${MAX_AUXILIARY} files were read.`);
+    const head = count ? `Imported ${count} file${count === 1 ? '' : 's'}.` : '';
+    fileNotice.value = [head, ...problems.slice(0, 3), problems.length > 3 ? `And ${problems.length - 3} more could not be opened.` : ''].filter(Boolean).join(' ');
+  } finally { uploadLock.value = false; }
+}
+
+function fileDrag(event: DragEvent) {
+  return event.dataTransfer?.types.includes('Files') ?? false;
+}
+function enterDropZone(event: DragEvent) {
+  if (!fileDrag(event)) return;
+  event.preventDefault();
+  dragDepth.value++;
+}
+function leaveDropZone(event: DragEvent) {
+  if (fileDrag(event)) dragDepth.value = Math.max(0, dragDepth.value - 1);
+}
+function allowDrop(event: DragEvent) {
+  if (!fileDrag(event)) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = ready.value && !uploadLock.value ? 'copy' : 'none';
+}
+async function dropFiles(event: DragEvent) {
+  if (!fileDrag(event)) return;
+  event.preventDefault();
+  dragDepth.value = 0;
+  await readFiles(Array.from(event.dataTransfer?.files ?? []));
+}
+
+function removeFile(name: string) {
+  if (name === main || pendingRemoval.value !== name) return;
   files.value = files.value.filter(file => file.name !== name);
+  closeTab(name);
   editorStates.delete(name);
-  showFile(main);
+  filePositions.delete(name);
+  pendingRemoval.value = '';
   fileNotice.value = `Removed ${name}.`;
+  invalidateBuild();
+  view?.focus();
 }
 
 function diagnosticFile(diagnostic: Diagnostic) {
@@ -171,6 +363,79 @@ function clearArtifact() {
   if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
   downloadUrl.value = '';
 }
+function invalidateBuild() {
+  if (busy.value) stop('Source or settings changed. Compile again to use the current workspace.');
+  else if (downloadUrl.value || output.value.length) status.value = 'Changes are ready to compile.';
+  clearArtifact();
+  output.value = [];
+  diagnostics.value = [];
+}
+watch([compilerId, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines], invalidateBuild, { flush: 'sync', deep: true });
+
+function buildOptions() {
+  return {
+    debug: debug.value, warningsAsErrors: supportsWarningsAsErrors.value && warningsAsErrors.value,
+    warningOverrides: effectiveOverrides.value, defines: defines.value, tabSize: tabSize.value, verbosity: verbosity.value, stackCells: stackCells.value,
+    ...(usingNova.value ? { nova: { ...nova.value } } : {}),
+  };
+}
+
+async function copyWorkspace() {
+  sharing.value = true;
+  shareNotice.value = '';
+  fallbackLink.value = '';
+  try {
+    const fragment = await encodeWorkspace({
+      files: files.value.map(file => ({ ...file })), compiler: compilerId.value, options: buildOptions(),
+      active: active.value, tabs: [...openTabs.value],
+    });
+    const url = new URL(window.location.pathname, window.location.origin);
+    url.hash = fragment;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      shareNotice.value = 'Workspace link copied.';
+    } catch {
+      shareNotice.value = 'Clipboard unavailable. Select and copy the link below.';
+      fallbackLink.value = url.href;
+    }
+  } catch (error) {
+    shareNotice.value = error instanceof Error ? error.message : 'Could not create a workspace link.';
+  } finally {
+    sharing.value = false;
+  }
+}
+const fallbackLink = ref('');
+function restoreWorkspace(saved: SharedWorkspace) {
+  if (!compilers.value.some(item => item.id === saved.compiler)) throw new Error('The saved compiler is not available.');
+  const options = saved.options;
+  const range = (value: unknown, min: number, max: number): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+  const grammar = (value: unknown): NovaOptions['semicolons'] =>
+    value === 'required' || value === 'optional' ? value : 'default';
+  compilerId.value = saved.compiler;
+  files.value = saved.files;
+  openTabs.value = saved.tabs ?? (saved.active && saved.active !== main ? [main, saved.active] : [main]);
+  if (range(options.debug, 0, 3)) debug.value = options.debug as 0 | 1 | 2 | 3;
+  if (range(options.verbosity, 0, 2)) verbosity.value = options.verbosity as 0 | 1 | 2;
+  if (range(options.tabSize, 2, 16)) tabSize.value = options.tabSize;
+  if (range(options.stackCells, 256, 65536)) stackCells.value = options.stackCells;
+  warningsAsErrors.value = options.warningsAsErrors === true;
+  if (typeof options.defines === 'string' && options.defines.length <= 2048) defines.value = options.defines;
+  if (typeof options.warningOverrides === 'string' && options.warningOverrides.length <= 160)
+    warningOverrides.value = options.warningOverrides;
+  const settings = options.nova;
+  if (settings && typeof settings === 'object' && !Array.isArray(settings)) {
+    nova.value = {
+      traceIncludes: settings.traceIncludes === true, estimateStack: settings.estimateStack === true,
+      compactEncoding: settings.compactEncoding === 'enabled' || settings.compactEncoding === 'disabled'
+        ? settings.compactEncoding : 'default',
+      semicolons: grammar(settings.semicolons), parentheses: grammar(settings.parentheses),
+    };
+  }
+  showFile(saved.active ?? main);
+}
+
+
 function stop(message: string) {
   worker?.terminate();
   worker = undefined;
@@ -180,7 +445,11 @@ function stop(message: string) {
   status.value = message;
 }
 function compile() {
-  if (!ready.value || !compiler.value || busy.value || invalidOverrides.value) return;
+  if (!ready.value || !compiler.value || busy.value) return;
+  if (definePreview.value.error || invalidOverrides.value) {
+    status.value = 'Check the values in Compiler settings.';
+    return;
+  }
   if (!Number.isInteger(tabSize.value) || tabSize.value < 2 || tabSize.value > 16) {
     status.value = 'Tab width must be a whole number from 2 to 16.';
     return;
@@ -191,7 +460,7 @@ function compile() {
   }
   if (!files.value[0].source.trim()) { status.value = 'Enter some Pawn code first.'; return; }
   if (files.value.reduce((sum, file) => sum + charBytes(file.source), 0) > MAX_BYTES) {
-    status.value = 'Source and includes must total no more than 512 KiB.';
+    status.value = 'Workspace files must total no more than 512 KiB.';
     return;
   }
   if (files.value.some(file => file.source.includes('\0'))) { status.value = 'Source files must not contain NUL bytes.'; return; }
@@ -221,8 +490,7 @@ function compile() {
     current.postMessage({
       id, compiler: compilerId.value, source: files.value[0].source,
       includes: files.value.slice(1).map(({ name, source }) => ({ name, source })),
-      options: { debug: debug.value, warningsAsErrors: warningsAsErrors.value, warningOverrides: effectiveOverrides.value,
-        tabSize: tabSize.value, verbosity: verbosity.value, stackCells: stackCells.value },
+      options: buildOptions(),
     });
   } catch {
     stop('The compiler could not start in this browser.');
@@ -232,7 +500,12 @@ function compile() {
 onMounted(async () => {
   try {
     const registryUrl = new URL(`${props.base}/playground-runtime/registry.mjs`, window.location.origin).href;
-    const [registry, language] = await Promise.all([import(/* @vite-ignore */ registryUrl), codeHighlighting('pawn')]);
+    const novaUrl = new URL('./nova-options.mjs', registryUrl).href;
+    const definesUrl = new URL('./compiler-defines.mjs', registryUrl).href;
+    const [registry, language, novaModule, definesModule] = await Promise.all([
+      import(/* @vite-ignore */ registryUrl), codeHighlighting('pawn'),
+      import(/* @vite-ignore */ novaUrl), import(/* @vite-ignore */ definesUrl),
+    ]);
     if (disposed) return;
     if (!Array.isArray(registry.COMPILERS) || !registry.COMPILERS.length) throw new Error('Empty compiler registry');
     compilers.value = registry.COMPILERS;
@@ -240,9 +513,24 @@ onMounted(async () => {
     const reserved = registry.BUILTIN_INCLUDES;
     if (Array.isArray(reserved)) builtInNames.value = new Set(reserved.map(name => String(name).toLowerCase()));
     highlighting = language;
-    showFile(main);
+    novaTokenize.value = novaModule.novaOptionTokens;
+    defineParser.value = definesModule.parseCompilerDefines;
+    try {
+      const saved = await decodeWorkspace(window.location.hash);
+      if (disposed) return;
+      if (saved) {
+        restoreWorkspace(saved);
+        status.value = 'Shared workspace loaded. Select Compile to build it.';
+      } else {
+        showFile(main);
+        status.value = 'Ready to compile.';
+      }
+    } catch (error) {
+      if (disposed) return;
+      showFile(main);
+      status.value = error instanceof Error ? error.message : 'Could not open the shared workspace.';
+    }
     ready.value = true;
-    status.value = 'Ready to compile.';
   } catch {
     if (!disposed) status.value = 'The Playground could not load. Reload the page to try again.';
   }
@@ -257,121 +545,240 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pawn-playground not-content ym-hide-content ym-disable-keys ym-disable-clickmap">
-    <div class="pg-controls">
-      <label class="pg-compiler" for="pg-compiler">Compiler
-        <select id="pg-compiler" v-model="compilerId" :disabled="!ready || busy">
-          <option value="" disabled>Loading compilers…</option>
-          <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
-        </select>
-      </label>
-      <button type="button" class="pg-primary" :disabled="!ready || busy || invalidOverrides" @click="compile">Compile</button>
-      <button v-if="busy" type="button" @click="stop('Build canceled.')">Cancel</button>
-      <a v-if="downloadUrl" :href="downloadUrl" download="plugin.amxx" class="pg-download ym-disable-tracklink">Download .amxx</a>
-    </div>
-
-    <details class="pg-options">
-      <summary>Compiler settings</summary>
-      <div class="pg-settings">
-        <label for="pg-debug">Debug and optimization
-          <select id="pg-debug" v-model.number="debug">
-            <option :value="0">0 · No checks or debug symbols</option>
-            <option :value="1">1 · Runtime checks</option>
-            <option :value="2">2 · Runtime checks and symbols</option>
-            <option :value="3">3 · Debug, no optimization</option>
-          </select>
-        </label>
-        <label for="pg-verbosity">Output verbosity
-          <select id="pg-verbosity" v-model.number="verbosity">
-            <option :value="0">0 · Quiet</option><option :value="1">1 · Normal</option><option :value="2">2 · Verbose</option>
-          </select>
-        </label>
-        <label for="pg-tab">Tab width<input id="pg-tab" v-model.number="tabSize" type="number" min="2" max="16" step="1"></label>
-        <label for="pg-stack">Stack / heap size (cells)<input id="pg-stack" v-model.number="stackCells" type="number" min="256" max="65536" step="1" aria-describedby="pg-stack-help"><small id="pg-stack-help">Playground default: 4096 cells.</small></label>
-        <label class="pg-check"><input v-model="warningsAsErrors" type="checkbox"> Treat warnings as errors</label>
-        <label for="pg-warning">Warning overrides
-          <input id="pg-warning" v-model="warningOverrides" type="text" spellcheck="false" maxlength="160" placeholder="203-,204+" aria-describedby="pg-warning-help" :aria-invalid="invalidOverrides">
-          <small id="pg-warning-help">{{ invalidOverrides ? 'Use distinct warning numbers with + or -, separated by commas.' : 'Use − to disable a warning or + to enable it. Example: 203-,204+.' }}</small>
-        </label>
-      </div>
-      <p v-if="compiler?.warningPragmas" class="pg-pragma-note">This compiler also supports <code>#pragma warning</code> in Pawn source.</p>
-      <small>Equivalent command</small>
-      <pre class="pg-command"><code>{{ command }}</code></pre>
-    </details>
-
-    <div class="pg-workspace">
-      <section class="pg-pane" aria-label="Source editor">
-        <div class="pg-file-tabs" role="group" aria-label="Workspace files">
-          <button v-for="file in files" :key="file.name" type="button" :disabled="!ready" :aria-pressed="active === file.name" @click="showFile(file.name)">{{ file.name }}</button>
-        </div>
-        <div ref="host" class="pg-editor"></div>
-        <details class="pg-files">
-          <summary>Custom includes ({{ files.length - 1 }})</summary>
-          <p>Standard AMX Mod X includes are bundled. Add third-party .inc files here; use their filenames without <code>.inc</code> in <code>#include &lt;name&gt;</code>.</p>
-          <div class="pg-file-actions">
-            <label for="pg-include-name" class="pg-sr">New include filename</label>
-            <input id="pg-include-name" v-model="includeName" type="text" placeholder="my_include.inc" maxlength="85" spellcheck="false" @keydown.enter.prevent="addNamedInclude">
-            <button type="button" :disabled="!ready || !includeName.trim()" @click="addNamedInclude">Add blank .inc</button>
-            <button type="button" :disabled="!ready" @click="upload?.click()">Open .inc files</button>
-            <input ref="upload" type="file" accept=".inc" multiple hidden @change="importIncludes">
-            <button v-if="active !== main" type="button" @click="removeInclude">Remove current include</button>
-          </div>
-          <small role="status">{{ fileNotice }}</small>
-        </details>
-      </section>
-
-      <section class="pg-pane pg-console" aria-label="Compiler output">
-        <h2>Compiler output</h2>
-        <p class="pg-status" role="status">{{ status }}</p>
-        <ul v-if="diagnostics.length" class="pg-diagnostics" aria-label="Diagnostics">
-          <li v-for="(item, index) in diagnostics" :key="index">
-            <button v-if="item.line > 0 && diagnosticFile(item)" type="button" class="pg-diagnostic-link" @click="jumpTo(item)">{{ item.file.split(/[\\/]/).pop() }}:{{ item.line }}</button>
-            <span v-else>{{ item.file }}{{ item.line > 0 ? ':' + item.line : '' }}</span>
-            <span class="pg-severity" :data-severity="item.severity">{{ item.severity }} {{ item.code }}</span>
-            {{ item.message }}
+    <div class="pg-workspace" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles">
+      <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files to open them</div>
+      <aside class="pg-explorer" aria-labelledby="pg-explorer-title">
+        <h2 id="pg-explorer-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Explorer</h2>
+        <ul class="pg-tree" aria-label="Workspace files">
+          <li><button type="button" class="pg-tree-file" :aria-current="active === main ? 'true' : undefined" :disabled="!ready" @click="showFile(main)"><span class="pg-file-kind" data-kind="sma" aria-hidden="true">S</span><span>{{ main }}</span><small>Entry</small></button></li>
+          <li>
+            <details ref="projectFolder" open>
+              <summary>Project files <span class="pg-count">{{ auxiliaryFiles.length }}</span></summary>
+              <ul class="pg-folder">
+                <li v-for="file in auxiliaryFiles" :key="file.name">
+                  <button type="button" class="pg-tree-file" :aria-current="active === file.name ? 'true' : undefined" :title="file.name" @click="showFile(file.name)">
+                    <span class="pg-file-kind" :data-kind="file.name.slice(-3).toLowerCase()" aria-hidden="true">{{ file.name.toLowerCase().endsWith('.inc') ? 'I' : 'S' }}</span><span>{{ file.name }}</span>
+                  </button>
+                </li>
+              </ul>
+            </details>
           </li>
         </ul>
-        <pre v-if="output.length" class="pg-log" tabindex="0">{{ output.join('\n') }}</pre>
-      </section>
+        <div class="pg-file-actions">
+          <form class="pg-new-file" @submit.prevent="addNamedFile">
+            <label for="pg-file-name" class="pg-sr">New file name</label>
+            <input id="pg-file-name" v-model="fileName" type="text" placeholder="my_include.inc" maxlength="85" spellcheck="false">
+            <button type="submit" :disabled="!ready || !fileName.trim()">New file</button>
+          </form>
+          <button type="button" :disabled="!ready || uploadLock" @click="upload?.click()">Open files…</button>
+          <input ref="upload" type="file" multiple hidden @change="importFiles">
+          <button v-if="active !== main && !pendingRemoval" class="pg-remove" type="button" @click="pendingRemoval = active">Remove {{ active }}</button>
+          <div v-if="pendingRemoval" class="pg-remove-confirm" role="group" :aria-label="'Remove ' + pendingRemoval">
+            <p>Remove {{ pendingRemoval }} from the workspace?</p>
+            <button type="button" @click="removeFile(pendingRemoval)">Remove file</button>
+            <button type="button" @click="pendingRemoval = ''">Keep file</button>
+          </div>
+          <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
+          <small class="pg-explorer-help">Drop text files here or choose Open files. Use <code>#include</code> from <code>plugin.sma</code> to use them.</small>
+          <div class="pg-share-actions">
+            <button type="button" class="pg-share" :disabled="!ready || sharing" @click="copyWorkspace">Copy workspace link</button>
+            <div class="pg-share-note">
+              <small>Anyone with a workspace link can read its source and files.</small>
+              <small v-if="shareNotice" role="status">{{ shareNotice }}</small>
+              <input v-if="fallbackLink" v-model="fallbackLink" type="url" aria-label="Workspace link" readonly @focus="($event.target as HTMLInputElement).select()">
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="pg-main">
+        <section class="pg-edit" aria-label="Source editor">
+          <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
+            <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name">
+              <button :id="'pg-tab-' + name" type="button" role="tab" aria-controls="pg-editor-panel" :aria-selected="active === name" :tabindex="active === name ? 0 : -1" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
+                <span class="pg-file-kind" :data-kind="name.slice(-3).toLowerCase()" aria-hidden="true">{{ name.toLowerCase().endsWith('.inc') ? 'I' : 'S' }}</span>{{ name }}
+              </button>
+              <button v-if="name !== main" class="pg-close-tab" type="button" tabindex="-1" :aria-label="'Close ' + name" :title="'Close ' + name" @click="closeTab(name, true)">×</button>
+            </div>
+          </div>
+          <div class="pg-editor-tools">
+            <label class="pg-check"><input v-model="showWhitespace" type="checkbox"> Show whitespace</label>
+            <small>Ctrl / ⌘ + Enter to compile</small>
+          </div>
+          <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
+        </section>
+
+        <section class="pg-console" aria-labelledby="pg-console-title">
+          <div class="pg-console-header">
+            <h2 id="pg-console-title">Compiler output</h2>
+            <div class="pg-controls">
+              <label class="pg-compiler" for="pg-compiler"><span class="pg-sr">Compiler</span>
+                <select id="pg-compiler" v-model="compilerId" :disabled="!ready || busy">
+                  <option v-if="!compilers.length" value="" disabled>Loading compilers…</option>
+                  <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
+                </select>
+              </label>
+              <button type="button" class="pg-primary" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy" @click="compile">Compile</button>
+              <button v-if="busy" type="button" @click="stop('Build canceled.')">Cancel</button>
+              <a v-if="downloadUrl" :href="downloadUrl" download="plugin.amxx" class="pg-download ym-disable-tracklink">Download .amxx</a>
+            </div>
+          </div>
+          <p class="pg-status" role="status">{{ status }}</p>
+          <ul v-if="diagnostics.length" class="pg-diagnostics" aria-label="Diagnostics">
+            <li v-for="(item, index) in diagnostics" :key="index">
+              <button v-if="item.line > 0 && diagnosticFile(item)" type="button" class="pg-diagnostic-link" @click="jumpTo(item)">{{ item.file.split(/[\\/]/).pop() }}:{{ item.line }}</button>
+              <span v-else>{{ item.file }}{{ item.line > 0 ? ':' + item.line : '' }}</span>
+              <span class="pg-severity" :data-severity="item.severity">{{ item.severity }} {{ item.code }}</span>
+              {{ item.message }}
+            </li>
+          </ul>
+          <pre v-if="output.length" class="pg-log" tabindex="0">{{ output.join('\n') }}</pre>
+          <details class="pg-options">
+            <summary>Compiler settings</summary>
+            <div class="pg-settings">
+              <label for="pg-debug">Debug and optimization
+                <select id="pg-debug" v-model.number="debug">
+                  <option :value="0">0 · No checks or debug symbols</option>
+                  <option :value="1">1 · Runtime checks</option>
+                  <option :value="2">2 · Runtime checks and symbols</option>
+                  <option :value="3">3 · Debug, no optimization</option>
+                </select>
+              </label>
+              <label for="pg-verbosity">Output verbosity
+                <select id="pg-verbosity" v-model.number="verbosity">
+                  <option :value="0">0 · Quiet</option><option :value="1">1 · Normal</option><option :value="2">2 · Verbose</option>
+                </select>
+              </label>
+              <label for="pg-tab">Tab width<input id="pg-tab" v-model.number="tabSize" type="number" min="2" max="16" step="1"></label>
+              <label for="pg-stack">Stack / heap size (cells)<input id="pg-stack" v-model.number="stackCells" type="number" min="256" max="65536" step="1" aria-describedby="pg-stack-help"><small id="pg-stack-help">Playground default: 4096 cells.</small></label>
+              <label v-if="supportsWarningsAsErrors" class="pg-check"><input v-model="warningsAsErrors" type="checkbox"> Treat warnings as errors</label>
+              <label v-if="supportsWarningOverrides" for="pg-warning">Warning overrides
+                <input id="pg-warning" v-model="warningOverrides" type="text" spellcheck="false" maxlength="160" placeholder="203-,204+" aria-describedby="pg-warning-help" :aria-invalid="invalidOverrides">
+                <small id="pg-warning-help">{{ invalidOverrides ? 'Use distinct warning numbers with + or -, separated by commas.' : 'Use − to disable a warning or + to enable it. Example: 203-,204+.' }}</small>
+              </label>
+            </div>
+            <label class="pg-defines" for="pg-defines">Build-time constants
+              <textarea id="pg-defines" v-model="defines" rows="2" maxlength="2048" placeholder="LIMIT=32" spellcheck="false" aria-describedby="pg-defines-help" :aria-invalid="Boolean(definePreview.error)"></textarea>
+              <small id="pg-defines-help">{{ definePreview.error || 'One NAME=decimal value per line. These are compiler inputs, not replacements for unconditional #define directives.' }}</small>
+            </label>
+            <fieldset v-if="usingNova" class="pg-nova-options">
+              <legend>Nova options</legend>
+              <div class="pg-settings">
+                <label class="pg-check"><input v-model="nova.traceIncludes" type="checkbox"> Trace include files</label>
+                <label class="pg-check"><input v-model="nova.estimateStack" type="checkbox"> Estimate stack usage</label>
+                <label for="pg-compact">Compact bytecode
+                  <select id="pg-compact" v-model="nova.compactEncoding"><option value="default">Compiler default</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select>
+                </label>
+                <label for="pg-semicolons">Semicolons
+                  <select id="pg-semicolons" v-model="nova.semicolons"><option value="default">Compiler default</option><option value="required">Required</option><option value="optional">Optional</option></select>
+                </label>
+                <label for="pg-parentheses">Function call parentheses
+                  <select id="pg-parentheses" v-model="nova.parentheses"><option value="default">Compiler default</option><option value="required">Required</option><option value="optional">Optional</option></select>
+                </label>
+              </div>
+              <small v-if="nova.estimateStack && verbosity !== 2 && debug < 2">Use verbose output or debug level 2 or 3 to show the stack estimate.</small>
+            </fieldset>
+            <p v-if="compiler?.warningPragmas" class="pg-pragma-note">This compiler also supports <code>#pragma warning</code> in Pawn source.</p>
+            <p v-if="!supportsWarningsAsErrors" class="pg-pragma-note">This compiler does not support <code>-E</code> (treat warnings as errors).</p>
+            <PlaygroundCommand :tokens="commandTokens" />
+          </details>
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.pawn-playground { display: grid; gap: .75rem; min-width: 0; }
-.pg-controls, .pg-file-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
-.pg-compiler { flex: 1 1 18rem; max-width: 24rem; }
-label:not(.pg-check) { display: grid; align-content: start; gap: .25rem; font-size: .88rem; font-weight: 600; min-width: 0; }
-button, .pg-download, select, input:not([type="checkbox"]) { font: inherit; border: 1px solid var(--sl-color-gray-4); border-radius: .4rem; min-height: 2.6rem; padding: .35rem .65rem; color: var(--sl-color-white); background: var(--sl-color-bg-nav); }
+.pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); }
+.pg-workspace { position: relative; display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--sl-color-bg); }
+.pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
+.pg-explorer { border-inline-end: 1px solid var(--pg-border); border-radius: .55rem 0 0 .55rem; background: var(--pg-panel); }
+.pg-explorer h2, .pg-console h2 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .9rem; }
+.pg-explorer h2 { padding: .8rem .75rem; border-bottom: 1px solid var(--pg-border); }
+.pg-explorer h2 svg { inline-size: 1rem; block-size: 1rem; color: var(--sl-color-text-accent); }
+.pg-tree, .pg-folder { list-style: none; margin: 0; padding: 0; }
+.pg-tree { padding: .4rem; }
+.pg-tree details summary { padding: .45rem; min-height: 2rem; font-size: .82rem; font-weight: 650; color: var(--sl-color-gray-2); }
+.pg-count { color: var(--sl-color-gray-3); font-weight: 400; }
+.pg-folder { margin-inline-start: .7rem; border-inline-start: 1px solid var(--pg-border); }
+label:not(.pg-check) { display: grid; align-content: start; gap: .25rem; font-size: .86rem; font-weight: 600; min-width: 0; }
+button, .pg-download, select, input:not([type="checkbox"]) { font: inherit; border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; min-height: 2.45rem; padding: .3rem .6rem; color: var(--sl-color-white); background: var(--pg-panel); }
 select, input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; }
 button, summary, select { cursor: pointer; }
 button:disabled, select:disabled { opacity: .58; cursor: not-allowed; }
-button:focus-visible, .pg-download:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
+button:focus-visible, .pg-download:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-text-accent); }
+.pg-tree-file { width: 100%; min-width: 0; min-height: 2.1rem; display: flex; align-items: center; gap: .45rem; text-align: start; font: .81rem var(--__sl-font-mono); border-color: transparent; padding: .4rem; }
+.pg-tree-file span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-tree-file small { margin-inline-start: auto; font: 650 .67rem var(--sl-font-system); color: var(--sl-color-gray-3); }
+.pg-tree-file[aria-current] { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+.pg-file-kind { flex: 0 0 1.1rem; display: inline-grid; place-items: center; inline-size: 1.1rem; block-size: 1.1rem; border-radius: .25rem; font: 700 .68rem var(--__sl-font-mono); }
+.pg-file-kind[data-kind="sma"] { background: light-dark(#e1ebdf, #294334); color: light-dark(#285037, #a4d5ad); }
+.pg-file-kind[data-kind="inc"] { background: light-dark(#e9e2f5, #483354); color: light-dark(#61368b, #d9bce9); }
+.pg-file-actions { display: grid; gap: .4rem; padding: .65rem .65rem .85rem; border-top: 1px solid var(--pg-border); min-width: 0; }
+.pg-file-actions button { background: var(--sl-color-bg); text-align: start; overflow-wrap: anywhere; font-size: .82rem; }
+.pg-new-file { display: grid; gap: .35rem; }
+.pg-new-file input { min-width: 0; font-size: .82rem; }
+.pg-explorer-help, .pg-file-notice { display: block; font-size: .78rem; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
+.pg-remove, .pg-remove-confirm p { color: var(--sl-color-red-high, var(--sl-color-text)); }
+.pg-remove-confirm p { font-size: .8rem; margin: 0; overflow-wrap: anywhere; }
+.pg-remove-confirm { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pg-remove-confirm p { flex: 1 1 100%; }
+.pg-main, .pg-edit, .pg-editor, .pg-console { min-width: 0; }
+.pg-file-tabs { display: flex; overflow: auto; border-bottom: 1px solid var(--pg-border); background: var(--pg-panel); border-start-end-radius: .55rem; }
+.pg-tab { flex-shrink: 0; display: flex; align-items: stretch; position: relative; border-inline-end: 1px solid var(--pg-border); }
+.pg-tab button { display: inline-flex; gap: .4rem; white-space: nowrap; align-items: center; border-radius: 0; border-color: transparent; font: .82rem var(--__sl-font-mono); }
+.pg-tab[data-active="true"] { box-shadow: inset 0 2px var(--sl-color-text-accent); background: var(--sl-color-bg); }
+.pg-tab[data-active="true"] button { background: transparent; }
+.pg-tab .pg-close-tab { min-width: 2rem; padding-inline: .4rem; color: var(--sl-color-gray-2); font-size: 1rem; }
+.pg-editor-tools { display: flex; padding-inline: .55rem; gap: .45rem; align-items: center; justify-content: space-between; color: var(--sl-color-gray-2); border-bottom: 1px solid var(--pg-border); }
+.pg-editor-tools .pg-check { font-size: .79rem; min-height: 2rem; }
+.pg-editor-tools .pg-check input { width: .9rem; height: .9rem; }
+.pg-editor-tools small { text-align: end; font-size: .74rem; }
+.pg-editor :deep(.cm-tooltip) { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border-color: var(--pg-border); }
+.pg-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected="true"]) { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+.pg-editor :deep(.cm-activeLine), .pg-editor :deep(.cm-activeLineGutter) { background: color-mix(in srgb, var(--sl-color-text-accent) 9%, transparent); }
+.pg-editor :deep(.cm-editor) { border: 0; border-radius: 0; }
+.pg-editor :deep(.cm-editor.cm-focused) { outline-offset: -2px; }
+.pg-editor :deep(.cm-scroller) { min-height: 18rem; max-height: min(58dvh, 39rem); }
+.pg-console { border-top: 1px solid var(--pg-border); padding: .55rem .65rem .7rem; border-end-end-radius: .55rem; }
+.pg-console-header, .pg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.pg-console-header { justify-content: space-between; }
+.pg-compiler { flex: 1 1 13.5rem; min-width: 11rem; }
 .pg-primary { background: var(--sl-color-accent-high); color: var(--sl-color-accent-low); border-color: transparent; font-weight: 700; }
 .pg-download { display: inline-flex; align-items: center; text-decoration: none; }
-.pg-workspace { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .75rem; }
-.pg-pane, .pg-options { min-width: 0; background: var(--sl-color-bg); border: 1px solid var(--sl-color-gray-5); border-radius: .6rem; padding: .75rem; }
-.pg-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem; padding-block: .7rem; }
+.pg-status { margin-block: .45rem; font-size: .86rem; color: var(--sl-color-gray-2); }
+.pg-options { border-top: 1px solid var(--pg-border); padding-block-start: .45rem; margin-block-start: .5rem; }
+.pg-options summary { font-size: .88rem; font-weight: 600; }
+.pg-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; padding-block: .7rem; }
 .pg-pragma-note { margin: 0 0 .45rem; font-size: .85rem; }
 .pg-settings small { font-weight: 400; }
-.pg-check { display: flex; gap: .5rem; align-items: center; min-height: 2.6rem; align-self: end; }
+.pg-nova-options { margin: 0 0 .65rem; min-width: 0; border: 1px solid var(--pg-border); border-radius: .4rem; padding: 0 .55rem .35rem; }
+.pg-nova-options legend { padding-inline: .3rem; font-size: .83rem; font-weight: 650; color: var(--sl-color-text-accent); }
+.pg-share-note { display: grid; gap: .15rem; overflow-wrap: anywhere; color: var(--sl-color-gray-2); font-size: .85rem; }
+.pg-share { font-size: .8rem; }
+.pg-share-actions { display: grid; gap: .3rem; padding-top: .35rem; min-width: 0; }
+.pg-defines { margin: 0 0 .65rem; }
+.pg-defines textarea { width: 100%; margin: 0; box-sizing: border-box; resize: vertical; font: .83rem/1.5 var(--__sl-font-mono); color: var(--sl-color-white); background: var(--pg-panel); border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; padding: .35rem .5rem; }
+.pg-defines textarea:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
+.pg-defines small { font-weight: normal; }
+.pg-check { display: flex; gap: .5rem; align-items: center; min-height: 2.45rem; align-self: end; }
 .pg-check input { accent-color: var(--sl-color-accent); width: 1.15rem; height: 1.15rem; }
-.pg-file-tabs { display: flex; overflow: auto; gap: .35rem; padding: .15rem .2rem .55rem; }
-.pg-file-tabs button { white-space: nowrap; border-color: transparent; font-family: var(--__sl-font-mono); font-size: .8rem; }
-.pg-file-tabs button[aria-pressed="true"] { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-color: var(--sl-color-accent); }
-.pg-file-actions input:not([type="file"]) { width: min(100%, 13rem); }
-.pg-files { margin-block-start: .65rem; font-size: .86rem; }
-.pg-files p { margin-block: .4rem; }
-.pg-console h2 { font-size: .99rem; margin: 0; }
-.pg-status { margin-block: .4rem .65rem; font-size: .87rem; }
-.pg-command, .pg-log { overflow: auto; max-width: 100%; background: var(--sl-color-bg-nav); border-radius: .35rem; margin-block: .25rem 0; padding: .5rem .65rem; font: .81rem/1.55 var(--__sl-font-mono); }
-.pg-log { max-height: 19rem; }
-.pg-diagnostics { max-height: 16rem; overflow: auto; list-style: none; margin-block: 0 .45rem; padding: 0; font-size: .83rem; }
+.pg-log { overflow: auto; max-width: 100%; max-height: 14rem; background: var(--pg-panel); border-radius: .35rem; margin-block: .25rem 0; padding: .5rem .65rem; font: .81rem/1.55 var(--__sl-font-mono); }
+.pg-diagnostics { max-height: 12rem; overflow: auto; list-style: none; margin: 0; padding: 0; font-size: .83rem; }
 .pg-diagnostics li { margin-block: .25rem; overflow-wrap: anywhere; }
 .pg-diagnostic-link { min-height: 1.75rem; margin-inline-end: .25rem; padding: .15rem .35rem; font-family: var(--__sl-font-mono); }
 .pg-severity { font-weight: 700; color: var(--sl-color-orange-high, var(--sl-color-text)); }
 .pg-severity[data-severity="error"], .pg-severity[data-severity="fatal error"] { color: var(--sl-color-red-high, var(--sl-color-text)); }
-.pg-editor :deep(.cm-scroller) { min-height: 19rem; max-height: min(62dvh, 37rem); }
 .pg-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 57rem) { .pg-workspace { grid-template-columns: minmax(0, 1fr); } .pg-editor :deep(.cm-scroller) { min-height: 15rem; } }
+@media (max-width: 46rem) {
+  .pg-workspace { grid-template-columns: minmax(0, 1fr); }
+  .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
+.pg-explorer { border-inline-end: 0; border-bottom: 1px solid var(--pg-border); border-radius: .55rem .55rem 0 0; }
+  .pg-file-tabs { border-start-end-radius: 0; }
+  .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
+  .pg-file-actions { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .pg-file-actions small, .pg-share-actions, .pg-remove-confirm { grid-column: 1 / -1; }
+  .pg-new-file { grid-template-columns: minmax(0, 1fr) auto; }
+}
 </style>

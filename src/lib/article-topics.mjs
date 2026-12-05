@@ -58,6 +58,7 @@ export const articleTopics = {
   'tutorials/amxx-show-configured-message': ["Getting started", "ConVars", "Console commands"],
   'tutorials/goldsrc-start-a-private-half-life-server': ["GoldSrc", "Getting started", "Tooling"],
 
+  'guides/amxx-use-compiler-options': ['Pawn', 'Compilation', 'Tooling'],
   'guides/amxx-read-compiler-diagnostics': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-fix-missing-include': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-detect-button-press': ['Pawn', 'Engine hooks', 'Player sessions'],
@@ -187,6 +188,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/amxx-use-compiler-options',
     'guides/amxx-read-compiler-diagnostics',
     'concepts/goldsrc-engine-updater-history',
     'guides/amxx-slide-along-hit-surface',

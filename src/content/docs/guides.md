@@ -51,6 +51,7 @@ For entity **fields** rather than function calls, [replace hardcoded pdata offse
 
 ## Development tools and migration
 
+- [Use AMX Mod X compiler options](./amxx-use-compiler-options/) for repeatable builds with the right debug and warning settings.
 - [Try AMX Mod X Pawn in the browser with Spider](./amxx-spider-online-compiler/) for a quick first compile.
 - [Choose VS Code language support for AMX Mod X](./amxx-vscode-extensions/) without changing compilers.
 - [Set up MrCatOff's AmxModX Language extension](./amxx-mrcatoff-extension/) and verify include discovery.

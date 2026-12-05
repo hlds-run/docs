@@ -1,4 +1,6 @@
 import { COMPILERS, DEFAULT_COMPILER } from './registry.mjs';
+import { novaOptionTokens } from './nova-options.mjs';
+import { parseCompilerDefines } from './compiler-defines.mjs';
 
 export const ENTRY_FILE = 'plugin.sma';
 export const OUTPUT_FILE = 'plugin.amxx';
@@ -7,7 +9,7 @@ export const MAX_BYTES = 512 * 1024;
 const MAX_LOG_LINES = 400;
 const MAX_LINE_SIZE = 2048;
 
-export function compilerArgs(options = {}) {
+export function compilerArgs(options = {}, compiler = COMPILERS[0]) {
   const { debug = 1, warningsAsErrors = false, warningOverrides = '', tabSize = 4, verbosity = 1, stackCells = 4096 } = options;
   if (![0, 1, 2, 3].includes(debug) || ![0, 1, 2].includes(verbosity) ||
       !Number.isInteger(tabSize) || tabSize < 2 || tabSize > 16 ||
@@ -20,8 +22,15 @@ export function compilerArgs(options = {}) {
       new Set(overrides.map(part => part.slice(0, 3))).size !== overrides.length) {
     throw new Error('Use distinct warning numbers followed by + or -, for example 203-,204+.');
   }
+  if (warningsAsErrors && compiler.supportsWarningsAsErrors === false) {
+    throw new Error(`${compiler.label} does not support treating warnings as errors (-E).`);
+  }
+  if (options.nova !== undefined && compiler.id !== 'nova') {
+    throw new Error('Nova-specific compiler options require Nova.');
+  }
+  const novaFlags = compiler.id === 'nova' ? novaOptionTokens(options.nova).map(token => token.text) : [];
   return [ENTRY_FILE, '-i/extra', '-i/include', '-oplugin', `-d${debug}`, `-t${tabSize}`, `-v${verbosity}`, `-S${stackCells}`,
-    ...(warningsAsErrors ? ['-E'] : []), ...overrides.map(part => '-w' + part)];
+    ...(warningsAsErrors ? ['-E'] : []), ...overrides.map(part => '-w' + part), ...novaFlags, ...parseCompilerDefines(options.defines)];
 }
 
 export function diagnosticFor(line) {
@@ -37,12 +46,12 @@ function validateInputs(job, supplied) {
     throw new Error('Enter a nonempty Pawn source file (up to 512 KiB).');
   let size = encoder.encode(job.source).byteLength;
   if (!Array.isArray(job.includes) || job.includes.length > MAX_FILES) throw new Error(`Attach at most ${MAX_FILES} include files.`);
-  const used = new Set(Object.keys(supplied).map(name => name.toLowerCase()));
+  const used = new Set([...Object.keys(supplied).map(name => name.toLowerCase()), ENTRY_FILE.toLowerCase()]);
   for (const file of job.includes) {
-    if (!file || typeof file.name !== 'string' || !/^[a-z0-9_][a-z0-9_.-]{0,80}\.inc$/i.test(file.name)
+    if (!file || typeof file.name !== 'string' || !/^[a-z0-9_][a-z0-9_.-]{0,80}$/i.test(file.name)
         || file.name.includes('..') || typeof file.source !== 'string'
         || file.source.includes('\0') || file.source.length > MAX_BYTES) {
-      throw new Error('Include files must be text with safe .inc filenames.');
+      throw new Error('Project files must be text with safe plain filenames.');
     }
     const key = file.name.toLowerCase();
     if (used.has(key)) throw new Error(`Include name is already in use: ${file.name}`);
@@ -62,8 +71,8 @@ export function amxxHeaderValid(bytes) {
   return size > 0 && offset === 24 && offset + size === bytes.length;
 }
 
-export async function fetchIncludePack() {
-  const path = new URL('./amxx-1.10.0.5490/includes.json.gz', import.meta.url);
+export async function fetchIncludePack(compiler = COMPILERS[0]) {
+  const path = new URL(`./${compiler.includePack ?? compiler.id}/includes.json.gz`, import.meta.url);
   const response = await fetch(path);
   if (!response.ok || !response.body) throw new Error(`Cannot load the SDK include pack (HTTP ${response.status}).`);
   return decodeIncludePack(await response.arrayBuffer());
@@ -98,8 +107,8 @@ export async function compileJob(job, {
   try {
     const compiler = COMPILERS.find(c => c.id === (job?.compiler ?? DEFAULT_COMPILER));
     if (!compiler) throw new Error('This compiler is not available.');
-    const args = compilerArgs(job.options);
-    const includePack = await getIncludes();
+    const args = compilerArgs(job.options, compiler);
+    const includePack = await getIncludes(compiler);
     validateInputs(job, includePack);
     const init = await loadCompiler(compiler);
     const runtime = await init({ noInitialRun: true, print: log, printErr: log });
