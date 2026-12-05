@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 86, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 49: 2, 51: 2, 53: 2, 54: 2, 86: 1, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 86, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 86: 1, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -268,6 +268,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
+    'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
@@ -611,4 +612,45 @@ test('if initializers shadow locally, evaluate once and remain visible into else
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
   }
   await compileGoToAmxx('package main\nfunc limit(x int) int { if y := x + 1; y > 0 { return y } else { return 0 } }\nfunc PluginInit() { ServerPrint("%d", limit(1)) }');
+});
+
+test('integer range uses an independent counter and fixes break and continue targets', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  sum := 0',
+    '  for i := range 6 { if i == 1 { continue }; if i == 4 { break }; sum = sum + i; i = 9 }',
+    '  for range -1 { ServerPrint("unreachable") }',
+    '  ServerPrint("%d", sum)',
+    '}',
+  ].join('\n'));
+  const { code } = programParts(built);
+  assert.deepEqual(code.slice(5, 24), [
+    11,0,17,-4,11,0,17,-8,3,-8,12,6,101,53,code[19],3,-8,17,-12,
+  ]);
+  assert.match(built.listing, /CONST\.ALT +0/);
+  const starts = new Map();
+  for (let at=0; at<code.length; at+=widthByOpcode[code[at]]) starts.set(at*4,{opcode:code[at],operand:code[at+1]});
+  const jumps = [...starts].filter(([,row]) => row.opcode===51);
+  assert.ok(jumps.some(([,row]) => starts.get(row.operand)?.opcode===110), 'continue must land on increment');
+  assert.ok(jumps.some(([offset,row]) => row.operand>offset && row.operand===code[19]), 'break must leave the loop');
+  assert.ok(jumps.some(([offset,row]) => row.operand<offset && row.operand===52), 'jump back to the condition, not initialization');
+  assert.equal(built.callCount, 2);
+  verifyListing(built);
+});
+
+test('rejects unbounded or excessive loop work and keeps range variables scoped', async () => {
+  for (const [body, diagnostic] of [
+    ['for {}', /constant integer/],
+    ['for i := range 65 { ServerPrint("%d",i) }', /at most 64/],
+    ['for range "four" {}', /constant int bound/],
+    ['i := 1; for range i {}', /not a constant/],
+    ['for range 64 { for range 64 { ServerPrint("x") } }', /execution budget/],
+    ['for i := range 3 { ServerPrint("%d",i) }; ServerPrint("%d",i)', /Unknown constant "i"/],
+    ['continue', /only inside a range loop/],
+    ['break', /only inside a range loop/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+  await compileGoToAmxx('package main\nfunc PluginInit() { const n = 3; for range n { for range 2 { break }; continue } }');
 });
