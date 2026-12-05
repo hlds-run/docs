@@ -33,6 +33,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
     <span class="tool-arrow" aria-hidden="true">→</span>
   </a>
+  <a class="tool-card not-content" href={`${base}/tools/amxx-inspector/`}>
+    <div class="tool-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5M8 10h4m-2-2v4" /></svg>
+    </div>
+    <div><span class="tool-tag">PAWN VM · AMX MOD X</span><strong>AMXX Inspector</strong>
+      <span class="tool-status">Experimental</span>
+      <p>Inspect a compiled plugin, look up each instruction, and recover readable Pawn where possible.</p>
+    </div>
+    <span class="tool-arrow" aria-hidden="true">→</span>
+  </a>
 </StarlightPage>
 <style>
   .tool-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .85rem;
