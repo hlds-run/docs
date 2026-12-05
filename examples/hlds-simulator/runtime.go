@@ -1,3 +1,5 @@
+//go:build js && wasm
+
 // Browser demo snapshot from the standalone HLDS Simulator prototype (2026-12-05).
 // The docs build this exact narrow demonstration until a standalone release
 // is available. The integration does not make this file a general purpose VM.
@@ -165,12 +167,20 @@ func loadAMX(raw []byte, memSize uint64) (*program, error) {
 // Numeric opcodes match AMX Mod X 1.10.0.5490's amx.cpp. These are the
 // instructions emitted by the original fixture; this is not a full Pawn VM.
 const (
-	opPushC   = 39
+	opLoadSPri = 3
+	opConstPri = 11
+	opPushPri  = 36
+	opPushC    = 39
+	opPushS    = 41
 	opStack   = 44
 	opProc    = 46
 	opRetn    = 48
-	opJump    = 51
-	opZeroPri = 89
+	opJump     = 51
+	opJzer     = 53
+	opJnz      = 54
+	opNot      = 84
+	opZeroPri  = 89
+	opEqCPri   = 105
 	opSysreqC = 123
 
 	maxInstructions = 20000
@@ -178,7 +188,7 @@ const (
 	maxStringBytes  = 1024
 )
 
-func (s *Session) call(public string) (int32, error) {
+func (s *Session) call(public string, hostArgs ...int32) (int32, error) {
 	p := s.program
 	pc, ok := p.publics[public]
 	if !ok {
@@ -187,8 +197,21 @@ func (s *Session) call(public string) (int32, error) {
 	var pri int32
 	var frame bool
 	// Model the stack as cells appended from high to low virtual addresses.
-	// The zero cells represent argument bytes and the host return address.
-	stack := []int32{0, 0}
+	// Host call frame at high addresses: pushed arguments (right to left),
+	// the byte count, a zero host return address, then PROC saves FRM.
+	stack := make([]int32, 0, maxStackCells)
+	for i := len(hostArgs) - 1; i >= 0; i-- {
+		stack = append(stack, hostArgs[i])
+	}
+	stack = append(stack, int32(len(hostArgs)*4), 0)
+	frameFloor := len(stack) + 1
+	frameRead := func(offset int32) (int32, error) {
+		index := frameFloor - 1 - int(offset/4)
+		if offset < 12 || offset%4 != 0 || index < 0 || index >= len(hostArgs) {
+			return 0, fmt.Errorf("%s: unsupported or invalid argument frame offset %d", public, offset)
+		}
+		return stack[index], nil
+	}
 	read := func() (int32, error) {
 		if pc < 0 || pc > len(p.code)-4 || pc%4 != 0 {
 			return 0, fmt.Errorf("instruction outside AMX code at %d", pc)
@@ -214,42 +237,79 @@ func (s *Session) call(public string) (int32, error) {
 			}
 			frame = true
 			stack = append(stack, 0) // saved frame
-		case opPushC:
-			value, err := read()
-			if err != nil {
-				return 0, err
+		case opPushC, opPushS, opPushPri:
+			value := pri
+			if op != opPushPri {
+				value, err = read()
+				if err != nil {
+					return 0, err
+				}
+			}
+			if op == opPushS {
+				value, err = frameRead(value)
+				if err != nil {
+					return 0, err
+				}
 			}
 			if len(stack) >= maxStackCells {
 				return 0, fmt.Errorf("%s: stack limit", public)
 			}
 			stack = append(stack, value)
+		case opLoadSPri, opConstPri, opEqCPri:
+			value, err := read()
+			if err != nil {
+				return 0, err
+			}
+			switch op {
+			case opLoadSPri:
+				pri, err = frameRead(value)
+				if err != nil {
+					return 0, err
+				}
+			case opConstPri:
+				pri = value
+			case opEqCPri:
+				if pri == value {
+					pri = 1
+				} else {
+					pri = 0
+				}
+			}
+		case opNot:
+			if pri == 0 {
+				pri = 1
+			} else {
+				pri = 0
+			}
 		case opStack:
 			bytes, err := read()
 			if err != nil {
 				return 0, err
 			}
-			if bytes < 0 || bytes%4 != 0 || int(bytes/4) > len(stack)-3 {
+			if bytes < 0 || bytes%4 != 0 || int(bytes/4) > len(stack)-frameFloor {
 				return 0, fmt.Errorf("%s: unsupported or invalid STACK adjustment", public)
 			}
 			stack = stack[:len(stack)-int(bytes/4)]
 		case opZeroPri:
 			pri = 0
-		case opJump:
+		case opJump, opJzer, opJnz:
 			target, err := read()
 			if err != nil {
 				return 0, err
 			}
-			pc = int(target)
+			if op == opJump || (op == opJzer && pri == 0) || (op == opJnz && pri != 0) {
+				pc = int(target)
+			}
 		case opSysreqC:
 			index, err := read()
 			if err != nil {
 				return 0, err
 			}
-			if index < 0 || int(index) >= len(p.natives) || len(stack) <= 3 {
+			if index < 0 || int(index) >= len(p.natives) || len(stack) <= frameFloor {
 				return 0, fmt.Errorf("%s: invalid native call at %d", public, at)
 			}
 			bytes := stack[len(stack)-1]
-			if bytes < 0 || bytes%4 != 0 || int(bytes/4) > len(stack)-4 {
+			if bytes < 0 || bytes%4 != 0 || int(bytes/4) > len(stack)-frameFloor-1 {
 				return 0, fmt.Errorf("%s: invalid native argument size at %d", public, at)
 			}
 			args := make([]int32, int(bytes/4))
@@ -261,7 +321,7 @@ func (s *Session) call(public string) (int32, error) {
 				return 0, fmt.Errorf("%s at code byte %d: %w", public, at, err)
 			}
 		case opRetn:
-			if len(stack) != 3 {
+			if len(stack) != frameFloor {
 				return 0, fmt.Errorf("%s: unbalanced stack on return", public)
 			}
 			return pri, nil
@@ -316,26 +376,45 @@ type Event struct {
 	Kind   string `json:"kind"`
 	Value  string `json:"value"`
 	DueMS  int64  `json:"dueMs,omitempty"`
+	TaskID *int32 `json:"taskId,omitempty"`
+}
+
+type PendingTask struct {
+	ID        int32  `json:"id"`
+	Callback  string `json:"callback"`
+	DueMS     int64  `json:"dueMs"`
+	Repeat    string `json:"repeat"`
+	Remaining *int32 `json:"remaining,omitempty"`
 }
 
 type Snapshot struct {
-	TimeMS int64   `json:"timeMs"`
-	Plugin Plugin  `json:"plugin"`
-	Events []Event `json:"events"`
+	TimeMS int64          `json:"timeMs"`
+	Plugin Plugin         `json:"plugin"`
+	Events []Event        `json:"events"`
+	// Keep legacy one-shot snapshots unchanged. An extended run always includes
+	// queue, including [] when no task is left.
+	Queue  *[]PendingTask `json:"queue,omitempty"`
 }
 
 type task struct {
-	due      int64
-	callback string
+	due       int64
+	interval  int64
+	callback  string
+	id        int32
+	repeat    string
+	remaining int32
+	free      bool
+	running   bool
 }
 
 type Session struct {
-	program *program
-	plugin  Plugin
-	events  []Event
-	tasks   []task
-	now     int64
-	failed  error
+	program  *program
+	plugin   Plugin
+	events   []Event
+	tasks    []*task
+	now      int64
+	failed   error
+	extended bool
 }
 
 func New(file []byte) (*Session, error) {
@@ -351,11 +430,37 @@ func New(file []byte) (*Session, error) {
 }
 
 func (s *Session) Snapshot() Snapshot {
-	return Snapshot{TimeMS: s.now, Plugin: s.plugin, Events: slices.Clone(s.events)}
+	result := Snapshot{TimeMS: s.now, Plugin: s.plugin, Events: slices.Clone(s.events)}
+	if s.extended {
+		queue := make([]PendingTask, 0)
+		for _, t := range s.tasks {
+			if t.free {
+				continue
+			}
+			item := PendingTask{ID: t.id, Callback: t.callback, DueMS: t.due, Repeat: t.repeat}
+			if t.repeat == "finite" {
+				remaining := t.remaining
+				item.Remaining = &remaining
+			}
+			queue = append(queue, item)
+		}
+		slices.SortStableFunc(queue, func(a, b PendingTask) int {
+			if a.DueMS < b.DueMS {
+				return -1
+			}
+			if a.DueMS > b.DueMS {
+				return 1
+			}
+			return 0
+		})
+		result.Queue = &queue
+	}
+	return result
 }
 
-// Advance moves virtual time, visiting each deadline rather than skipping to
-// the target. For equal deadlines choose the first scheduled callback.
+// Advance visits each virtual deadline up to the target, independent of how
+// the caller groups steps. Equal deadlines use scheduler slot order; like AMXX,
+// new tasks can reuse idle slots. This is not the engine's frame clock.
 func (s *Session) Advance(deltaMS int64) error {
 	if s.failed != nil {
 		return s.failed
@@ -365,26 +470,51 @@ func (s *Session) Advance(deltaMS int64) error {
 	}
 	target := s.now + deltaMS
 	for {
-		next := -1
-		for i, t := range s.tasks {
-			if t.due <= target && (next < 0 || t.due < s.tasks[next].due) {
-				next = i
+		var next *task
+		for _, t := range s.tasks {
+			if !t.free && t.due <= target && (next == nil || t.due < next.due) {
+				next = t
 			}
 		}
-		if next < 0 {
+		if next == nil {
 			s.now = target
 			return nil
 		}
-		t := s.tasks[next]
-		s.tasks = slices.Delete(s.tasks, next, next+1)
-		s.now = t.due
-		if err := s.record("task:run", t.callback, 0); err != nil {
+		s.now = next.due
+		if next.repeat == "finite" && next.remaining == 0 {
+			// In stock AMXX the slot exists until its first deadline, but
+			// a finite loop with zero repeats never calls its callback.
+			next.free = true
+			continue
+		}
+		if err := s.recordTask("task:run", next, 0); err != nil {
 			s.failed = err
 			return err
 		}
-		if _, err := s.call(t.callback); err != nil {
+		next.running = true
+		_, err := s.call(next.callback, next.id)
+		next.running = false
+		if err != nil {
 			s.failed = err
 			return err
+		}
+		if next.free {
+			continue // A callback can remove itself or other tasks with its ID.
+		}
+		switch next.repeat {
+		case "once":
+			next.free = true
+		case "finite":
+			next.remaining--
+			if next.remaining == 0 {
+				next.free = true
+			}
+		}
+		if !next.free {
+			next.due += next.interval
+			if next.due > maxTimeMS {
+				next.free = true
+			}
 		}
 	}
 }
@@ -412,6 +542,31 @@ func (s *Session) record(kind, value string, due int64) error {
 	}
 	s.events = append(s.events, Event{TimeMS: s.now, Kind: kind, Value: value, DueMS: due})
 	return nil
+}
+
+func (s *Session) recordTask(kind string, t *task, due int64) error {
+	if err := s.record(kind, t.callback, due); err != nil {
+		return err
+	}
+	if t.id != 0 || t.repeat != "once" || kind == "task:cancel" {
+		id := t.id
+		s.events[len(s.events)-1].TaskID = &id
+	}
+	return nil
+}
+
+func (s *Session) schedule(t *task) error {
+	for i, slot := range s.tasks {
+		if slot.free && !slot.running {
+			s.tasks[i] = t
+			return s.recordTask("task:schedule", t, t.due)
+		}
+	}
+	if len(s.tasks) >= maxTasks {
+		return fmt.Errorf("set_task: queue limit reached")
+	}
+	s.tasks = append(s.tasks, t)
+	return s.recordTask("task:schedule", t, t.due)
 }
 
 func (s *Session) native(name string, args []int32) (int32, error) {
@@ -446,14 +601,17 @@ func (s *Session) native(name string, args []int32) (int32, error) {
 		}
 		return int32(len(msg)), nil
 	case "set_task":
-		// This branch intentionally models only parameterless one-shot tasks.
-		// No game-frame jitter, clock anchoring, task removal or repeat flags.
-		if len(args) != 7 || args[2] != 0 || args[4] != 0 || args[6] != 0 {
-			return 0, fmt.Errorf("set_task: expected one-shot task without ID or parameters")
+		if len(args) != 7 || args[4] != 0 {
+			return 0, fmt.Errorf("set_task: expected seven AMXX arguments and no callback data")
 		}
 		flags, err := s.program.readString(args[5])
-		if err != nil || flags != "" {
-			return 0, fmt.Errorf("set_task: flags are unsupported")
+		if err != nil {
+			return 0, fmt.Errorf("set_task flags: %w", err)
+		}
+		for _, flag := range flags {
+			if flag != 'a' && flag != 'b' {
+				return 0, fmt.Errorf("set_task: only timer flags a and b are supported")
+			}
 		}
 		callback, err := s.program.readString(args[1])
 		if err != nil {
@@ -463,18 +621,47 @@ func (s *Session) native(name string, args []int32) (int32, error) {
 			return 0, fmt.Errorf("set_task: unknown public %q", callback)
 		}
 		delay := float64(math.Float32frombits(uint32(args[0]))) * 1000
-		if math.IsNaN(delay) || delay < minTaskMS || delay > maxTaskMS {
-			return 0, fmt.Errorf("set_task: supported interval is 0.1 to 60 seconds")
+		if math.IsNaN(delay) || math.IsInf(delay, 0) || delay > maxTaskMS {
+			return 0, fmt.Errorf("set_task: expected finite interval no longer than 60 seconds")
 		}
-		if len(s.tasks) >= maxTasks {
-			return 0, fmt.Errorf("set_task: queue limit reached")
-		}
-		due := s.now + int64(math.Round(delay))
-		if due > maxTimeMS {
+		interval := int64(math.Round(max(delay, minTaskMS)))
+		if s.now+interval > maxTimeMS {
 			return 0, fmt.Errorf("set_task: deadline exceeds the simulation limit")
 		}
-		s.tasks = append(s.tasks, task{due: due, callback: callback})
-		return 1, s.record("task:schedule", callback, due)
+		t := &task{due: s.now + interval, interval: interval, callback: callback, id: args[2], repeat: "once"}
+		switch {
+		case strings.Contains(flags, "b") || (strings.Contains(flags, "a") && args[6] == -1):
+			t.repeat = "infinite"
+		case strings.Contains(flags, "a"):
+			t.repeat = "finite"
+			t.remaining = args[6]
+			if t.remaining < 0 {
+				// Stock AMXX invokes once for values lower than the -1 sentinel.
+				t.remaining = 1
+			}
+		}
+		s.extended = s.extended || t.id != 0 || t.repeat != "once"
+		return 1, s.schedule(t)
+	case "remove_task", "task_exists":
+		if len(args) != 2 || args[1] != 0 {
+			return 0, fmt.Errorf("%s: only the current plugin is supported (outside must be 0)", name)
+		}
+		s.extended = true
+		var removed int32
+		for _, t := range s.tasks {
+			if t.free || t.id != args[0] {
+				continue
+			}
+			if name == "task_exists" {
+				return 1, nil
+			}
+			t.free = true
+			if err := s.recordTask("task:cancel", t, t.due); err != nil {
+				return 0, err
+			}
+			removed++
+		}
+		return removed, nil
 	default:
 		return 0, fmt.Errorf("unsupported AMXX native %q", name)
 	}
