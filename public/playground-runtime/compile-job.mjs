@@ -66,8 +66,16 @@ export async function fetchIncludePack() {
   const path = new URL('./amxx-1.10.0.5490/includes.json.gz', import.meta.url);
   const response = await fetch(path);
   if (!response.ok || !response.body) throw new Error(`Cannot load the SDK include pack (HTTP ${response.status}).`);
+  return decodeIncludePack(await response.arrayBuffer());
+}
+
+export async function decodeIncludePack(buffer) {
+  // If the host applied Content-Encoding: gzip, fetch already decoded it.
+  // GitHub Pages and the local Vite server need not serve the archive alike.
+  const bytes = new Uint8Array(buffer);
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
   if (typeof DecompressionStream !== 'function') throw new Error('This browser does not support gzip decompression.');
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 
 export async function compileJob(job, {
