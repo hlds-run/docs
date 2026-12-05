@@ -324,6 +324,25 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-switch-predicates', title: 'Choose a queue action by condition',
+    description: 'Use a tagless switch to evaluate boolean cases in order, until one is true.',
+    source: `package main
+
+func PluginInit() {
+    queued := 3
+    paused := false
+    switch {
+    case paused, queued == 0:
+        ServerPrint("Queue is paused or empty")
+    case queued < 8:
+        ServerPrint("Queue can accept more players")
+    default:
+        ServerPrint("Queue is full")
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
