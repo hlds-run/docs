@@ -31,7 +31,7 @@ native UnSetEnvironmentVariable(const name[], &_error = 0);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [Upstream declaration](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc#L66)
+native · [EnvironmentVariables.inc line 66](../../../../source/environmentvariables/EnvironmentVariables/#L66) · [Upstream declaration](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc#L66)
 
 ## Parameters
 

@@ -32,7 +32,7 @@ native GetEnvironmentVariable(const name[], const buffer[], const buffLength);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [Upstream declaration](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc#L33)
+native · [EnvironmentVariables.inc line 33](../../../../source/environmentvariables/EnvironmentVariables/#L33) · [Upstream declaration](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/Release/addons/amxmodx/scripting/include/EnvironmentVariables.inc#L33)
 
 ## Parameters
 

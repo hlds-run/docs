@@ -9,7 +9,7 @@
   "parser": "pawn",
   "category": "third-party",
   "catalog": true,
-  "sourcePublication": "upstream-only",
+  "referenceDeclarationsOnly": true,
   "internalDefines": ["_addtofullpack_manager_included"],
   "files": ["include/addtofullpack_manager.inc"]
 }

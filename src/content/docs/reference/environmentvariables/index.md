@@ -10,9 +10,9 @@ Version: 0.0.2.
 
 [Upstream commit](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/tree/6acc8a82782acdb901ee1a09fa6b39de0688dafa) · [GNU GPL version 3 notice in the pinned repository](https://github.com/afwn90cj93201nixr2e1re/EnvironmentVariables/blob/6acc8a82782acdb901ee1a09fa6b39de0688dafa/LICENSE)
 
-This catalog publishes declarations and links to the pinned upstream source. The raw include and its source comments are not hosted here.
-
 Third-party AMX Mod X extension.
+
+License notices: [LICENSE](../../sdk-licenses/environmentvariables/LICENSE.txt)
 
 <table class="api-table">
 <thead><tr><th scope="col">Include</th><th scope="col">Declarations</th></tr></thead>

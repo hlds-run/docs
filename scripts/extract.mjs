@@ -5,7 +5,14 @@ import { parseHlsdk } from './hlsdk.mjs';
 import { parseMetamod } from './metamod.mjs';
 import { sourcePath } from './sdk.mjs';
 
-const parsers = { pawn: (source, path, release) => parseSource(source, path, 1, { declarationOnly: release.sourcePublication === 'upstream-only' }), metamod: parseMetamod, cpp: parseCpp, hlsdk: parseHlsdk };
+const parsers = {
+  pawn: (source, path, release) => parseSource(source, path, 1, {
+    declarationOnly: release.sourcePublication === 'upstream-only' || release.referenceDeclarationsOnly === true,
+  }),
+  metamod: parseMetamod,
+  cpp: parseCpp,
+  hlsdk: parseHlsdk,
+};
 
 export function extractRelease(release, { report = console.warn } = {}) {
   const { sdk, version, parser, sources } = release;

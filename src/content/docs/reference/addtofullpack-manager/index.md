@@ -10,8 +10,6 @@ Version: 1.1.0.
 
 [Upstream commit](https://github.com/Garey27/addtofullpack_manager/tree/c83d11d80fccc137c49faed7dee7747e6f16e103) · Not specified in the pinned repository
 
-This catalog publishes declarations and links to the pinned upstream source. The raw include and its source comments are not hosted here.
-
 Third-party AMX Mod X extension.
 
 <table class="api-table">

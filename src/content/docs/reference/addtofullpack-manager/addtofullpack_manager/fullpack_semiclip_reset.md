@@ -31,7 +31,7 @@ native fullpack_semiclip_reset(toucher);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [Upstream declaration](https://github.com/Garey27/addtofullpack_manager/blob/c83d11d80fccc137c49faed7dee7747e6f16e103/include/addtofullpack_manager.inc#L168)
+native · [addtofullpack_manager.inc line 168](../../../../source/addtofullpack-manager/addtofullpack_manager/#L168) · [Upstream declaration](https://github.com/Garey27/addtofullpack_manager/blob/c83d11d80fccc137c49faed7dee7747e6f16e103/include/addtofullpack_manager.inc#L168)
 
 ## Parameters
 

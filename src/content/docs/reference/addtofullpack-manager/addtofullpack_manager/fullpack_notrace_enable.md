@@ -31,7 +31,7 @@ native fullpack_notrace_enable(id, ignore_id);
 
 <span data-pagefind-filter="kind[data-kind]" data-kind="Native" hidden></span>
 
-native · [Upstream declaration](https://github.com/Garey27/addtofullpack_manager/blob/c83d11d80fccc137c49faed7dee7747e6f16e103/include/addtofullpack_manager.inc#L182)
+native · [addtofullpack_manager.inc line 182](../../../../source/addtofullpack-manager/addtofullpack_manager/#L182) · [Upstream declaration](https://github.com/Garey27/addtofullpack_manager/blob/c83d11d80fccc137c49faed7dee7747e6f16e103/include/addtofullpack_manager.inc#L182)
 
 ## Parameters
 
