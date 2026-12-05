@@ -78,7 +78,7 @@ cd "$repo"
 node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
-const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init")');
+const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -25)');
 if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
 await writeFile(process.argv[2], (await compileGoToAmxx(go)).file);
 JS
@@ -86,7 +86,7 @@ JS
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 public plugin_init() {
-    server_print("PAWN-HLDS-SMOKE init");
+    server_print("PAWN-HLDS-SMOKE init: %s %d%%", "format", -25);
     register_plugin("Pawn Control", "1.0", "HLDS.run");
 }
 public client_putinserver(id) {
@@ -116,11 +116,11 @@ tail -200 "$root/hlds.log"
 
 # Fail on missing evidence rather than treating a zero process exit as a pass.
 for tag in GO-HLDS-SMOKE PAWN-HLDS-SMOKE; do
-  grep -F "$tag init" "$root/hlds.log"
-  test "$(grep -Fc "$tag init" "$root/hlds.log")" -ge 2
+  grep -F "$tag init: format -25%" "$root/hlds.log"
+  test "$(grep -Fc "$tag init: format -25%" "$root/hlds.log")" -ge 2
 done
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 if grep -Fi 'FATAL ERROR (shutting down)' "$root/hlds.log"; then exit 1; fi
-echo 'PASS: both plugins initialized before and after a map change and were reported running by AMX Mod X. No clients were connected.'
+echo 'PASS: both plugins initialized before and after a map change and printed their exact formatted messages, and were reported running by AMX Mod X. No clients were connected.'
