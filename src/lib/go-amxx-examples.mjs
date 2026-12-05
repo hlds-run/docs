@@ -206,6 +206,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-counter-updates', title: 'Update a queue counter',
+    description: 'Use Go compound assignments and increment or decrement statements on AMXX integer cells.',
+    source: `package main
+
+func PluginInit() {
+    queued := 3
+    queued += 2
+    queued *= 2
+    queued -= 1 + 2
+    queued++
+    queued--
+    ServerPrint("Queued: %d", queued)
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
