@@ -5,7 +5,21 @@ import { includeToken, resolveInclude } from './playground-include-navigation.mj
 
 type Sources = Record<string, string | null>;
 type File = { name: string };
-type Destination = { kind: 'local'; name: string } | { kind: 'source'; href: string };
+export type PlaygroundIncludeDestination = { kind: 'local'; name: string } | { kind: 'source'; href: string };
+type Destination = PlaygroundIncludeDestination;
+
+export function playgroundIncludeTarget(state: EditorState, row: number, files: readonly File[],
+  sources: Sources, active: string, entry: string, position?: number) {
+  const line = state.doc.line(row);
+  const token = includeToken(line.text);
+  if (!token || (position !== undefined && (position < token.from || position > token.to))) return null;
+  // A directive-looking line inside a multi-line Pawn comment is just text.
+  const directive = syntaxTree(state).resolveInner(line.from + line.text.indexOf('#'), 1);
+  if (directive.name !== 'meta') return null;
+  const destination = resolveInclude(token, files, sources, active, entry);
+  return destination && { from: line.from + token.from, to: line.from + token.to, destination };
+}
+
 const refresh = StateEffect.define<null>();
 
 export function refreshIncludeNavigation(view?: EditorView) {
@@ -19,17 +33,8 @@ export function playgroundIncludeNavigation(
   context: () => { active: string; entry: string },
 ): Extension {
   function targetAt(state: EditorState, row: number, position?: number) {
-    const line = state.doc.line(row);
-    const token = includeToken(line.text);
-    if (!token || (position !== undefined && (position < token.from || position > token.to))) return null;
-    // A directive-looking line inside a multi-line Pawn comment is just text.
-    const tree = syntaxTree(state);
-    const directive = tree.resolveInner(line.from + line.text.indexOf('#'), 1);
-    if (directive.name !== 'meta') return null;
     const { active, entry } = context();
-    const destination = resolveInclude(token, files(), sources, active, entry);
-    if (!destination) return null;
-    return { from: line.from + token.from, to: line.from + token.to, destination };
+    return playgroundIncludeTarget(state, row, files(), sources, active, entry, position);
   }
 
   function marks(view: EditorView) {

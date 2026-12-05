@@ -6,7 +6,7 @@ import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, t
 import { bracketMatching, indentService, indentUnit } from '@codemirror/language';
 import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
 import { highlightSelectionMatches } from '@codemirror/search';
-import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, moveLineDown, moveLineUp, toggleLineComment } from '@codemirror/commands';
+import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, moveLineDown, moveLineUp, redo, redoDepth, selectAll, toggleLineComment, undo, undoDepth } from '@codemirror/commands';
 import {
   MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_FILES, ancestors, baseName, createWorkspacePaths,
   isPawnEntry, parentPath, projectIncludeRoots,
@@ -18,7 +18,7 @@ import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
 import preprocessorStrings from '../../examples/preprocessor_strings.sma?raw';
 import PlaygroundIcon from './PlaygroundIcon.vue';
 import PlaygroundIncludeLibrary from './PlaygroundIncludeLibrary.vue';
-import { playgroundIncludeNavigation, refreshIncludeNavigation } from '../lib/playground-include-editor';
+import { playgroundIncludeNavigation, playgroundIncludeTarget, refreshIncludeNavigation, type PlaygroundIncludeDestination } from '../lib/playground-include-editor';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 
 type Compiler = { id: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
@@ -404,7 +404,12 @@ const nameKind = ref<'file' | 'folder'>('file');
 const explicitFolders = ref<string[]>([]);
 const expandedFolders = ref<string[]>([]);
 const selectedFolder = ref('');
-const contextMenu = ref<{ path: string; folder: boolean; left: number; top: number }>();
+type ContextTarget = { kind: 'tree'; path: string; folder: boolean } | { kind: 'tab'; path: string }
+  | { kind: 'editor'; path: string; position: number };
+type ContextAction = { label: string; run: () => void; shortcut?: string; disabled?: boolean; group?: boolean };
+const contextMenu = ref<{ target: ContextTarget; left: number; top: number }>();
+const menuNotice = ref('');
+let contextAnchor: HTMLElement | undefined;
 const menuRoot = ref<HTMLElement>();
 const findFiles = ref(false);
 const fileQuery = ref('');
@@ -584,6 +589,7 @@ function pawnCompletion(context: CompletionContext) {
 async function setExpanded(value: boolean) {
   const dialog = expandedDialog.value;
   if (!dialog || value === expanded.value || disposed) return;
+  closeContextMenu();
   const scroll = view && { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft };
   if (value) {
     try { dialog.showModal(); }
@@ -682,10 +688,20 @@ function showFile(name: string) {
   active.value = file.name;
   view = createCodeViewer(host.value, file.source, `Edit ${file.name}`, [
     highlighting,
-    playgroundIncludeNavigation(() => files.value, props.includeSources, destination => {
-      if (destination.kind === 'local') editFile(destination.name);
-      else window.open(destination.href, '_blank', 'noopener');
-    }, () => ({ active: file.name, entry: entryFile.value })),
+    playgroundIncludeNavigation(() => files.value, props.includeSources, openInclude,
+      () => ({ active: file.name, entry: entryFile.value })),
+    EditorView.domEventHandlers({
+      contextmenu(event, editor) {
+        if (!(event.target instanceof Element) || !event.target.closest('.cm-content')) return false;
+        return openEditorMenu(event, editor);
+      },
+      keydown(event, editor) {
+        if (isContextKey(event) && event.target instanceof Node && editor.contentDOM.contains(event.target)) {
+          return openEditorMenu(event, editor);
+        }
+        return false;
+      },
+    }),
     keymap.of([
       { key: 'Mod-m', mac: 'Ctrl-Shift-m', run: toggleTabFocus },
       { key: 'Mod-p', run: () => { void openQuickFiles(); return true; } },
@@ -830,35 +846,210 @@ function focusFileRow(path: string) {
   void nextTick(() => [...fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? []].find(row => row.dataset.path === path)?.focus());
 }
 
-function closeTreeMenu(restore = false) {
-  const path = contextMenu.value?.path;
+function closeContextMenu(restore = false) {
+  if (!contextMenu.value) return;
+  const anchor = contextAnchor;
+  const target = contextMenu.value.target;
   contextMenu.value = undefined;
-  if (restore && path !== undefined) focusFileRow(path);
+  contextAnchor = undefined;
+  if (restore) {
+    if (target.kind === 'editor') view?.focus();
+    else if (anchor?.isConnected) anchor.focus({ preventScroll: true });
+    else if (target.kind === 'tree') focusFileRow(target.path);
+    else focusTab();
+  }
 }
 
-function dismissTreeMenu(event: PointerEvent) {
-  if (contextMenu.value && event.target instanceof Node && !menuRoot.value?.contains(event.target)) closeTreeMenu();
+function dismissContextMenu(event: Event) {
+  if (contextMenu.value && event.target instanceof Node && !menuRoot.value?.contains(event.target)) closeContextMenu();
+}
+
+function isContextKey(event: KeyboardEvent) {
+  return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
+}
+
+function openContextMenu(event: MouseEvent | KeyboardEvent, target: ContextTarget, anchor: HTMLElement, caret?: { left: number; bottom: number } | null) {
+  event.preventDefault();
+  event.stopPropagation();
+  const bounds = caret ?? anchor.getBoundingClientRect();
+  const mouse = 'clientX' in event && Boolean(event.clientX || event.clientY);
+  const x = mouse ? event.clientX : bounds.left + 12;
+  const y = mouse ? event.clientY : bounds.bottom;
+  contextAnchor = anchor;
+  const menu = { target, left: x, top: y };
+  contextMenu.value = menu;
+  const opened = contextMenu.value;
+  void nextTick(() => {
+    const element = menuRoot.value;
+    if (!element || contextMenu.value !== opened) return;
+    const rect = element.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const left = viewport?.offsetLeft ?? 0;
+    const top = viewport?.offsetTop ?? 0;
+    contextMenu.value.left = Math.max(left + 4, Math.min(x, left + (viewport?.width ?? innerWidth) - rect.width - 4));
+    contextMenu.value.top = Math.max(top + 4, Math.min(y, top + (viewport?.height ?? innerHeight) - rect.height - 4));
+    element.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+  });
 }
 
 function openTreeMenu(event: MouseEvent | KeyboardEvent, path: string, folder: boolean) {
-  const button = event.currentTarget as HTMLElement;
-  const rect = button.getBoundingClientRect();
-  const x = 'clientX' in event && event.clientX ? event.clientX : rect.left + 20;
-  const y = 'clientY' in event && event.clientY ? event.clientY : rect.bottom;
-  contextMenu.value = { path, folder, left: Math.max(4, Math.min(x, innerWidth - 196)),
-    top: Math.max(4, Math.min(y, innerHeight - 190)) };
-  void nextTick(() => menuRoot.value?.querySelector('button')?.focus());
+  if (!ready.value) return;
+  openContextMenu(event, { kind: 'tree', path, folder }, event.currentTarget as HTMLElement);
 }
 
-function treeMenuAction(action: 'file' | 'folder' | 'rename' | 'remove' | 'entry') {
-  const menu = contextMenu.value;
-  closeTreeMenu();
-  if (!menu) return;
-  if (action === 'file' || action === 'folder') {
-    void startNaming('', menu.folder ? menu.path : parentPath(menu.path), action);
-  } else if (action === 'rename') void startNaming(menu.path, '', menu.folder ? 'folder' : 'file');
-  else if (action === 'remove') requestFileRemoval(menu.path);
-  else setEntry(menu.path);
+function openTabMenu(event: MouseEvent | KeyboardEvent, path: string) {
+  if (!ready.value) return;
+  const origin = event.currentTarget as HTMLElement;
+  const anchor = origin.matches('[role="tab"]') ? origin : origin.querySelector<HTMLElement>('[role="tab"]') ?? origin;
+  openContextMenu(event, { kind: 'tab', path }, anchor);
+}
+
+function openEditorMenu(event: MouseEvent | KeyboardEvent, editor: EditorView) {
+  if (!ready.value) return false;
+  const selection = editor.state.selection;
+  const clicked = 'clientX' in event && (event.clientX || event.clientY)
+    ? editor.posAtCoords({ x: event.clientX, y: event.clientY }, false) : null;
+  const position = clicked ?? selection.main.head;
+  // A click inside selected text must not replace the selection being copied.
+  if (clicked !== null && !selection.ranges.some(range => clicked >= range.from && clicked <= range.to)) {
+    editor.dispatch({ selection: { anchor: clicked } });
+  }
+  openContextMenu(event, { kind: 'editor', path: active.value, position }, editor.contentDOM, editor.coordsAtPos(position));
+  return true;
+}
+
+function openInclude(destination: PlaygroundIncludeDestination) {
+  if (destination.kind === 'local') editFile(destination.name);
+  else window.open(destination.href, '_blank', 'noopener');
+}
+
+function keyboardContextMenu(event: KeyboardEvent) {
+  if (event.key === 'Escape' || event.key === 'Tab') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeContextMenu(true);
+    return;
+  }
+  const enabled = Array.from(menuRoot.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+  const current = enabled.indexOf(document.activeElement as HTMLButtonElement);
+  const length = enabled.length;
+  if (!length) return;
+  let index: number;
+  switch (event.key) {
+    case 'ArrowDown': index = (current + 1) % length; break;
+    case 'ArrowUp': index = (current - 1 + length) % length; break;
+    case 'Home': index = 0; break;
+    case 'End': index = length - 1; break;
+    default: return;
+  }
+  event.preventDefault();
+  enabled[index]?.focus();
+}
+
+async function editorClipboard(editor: EditorView, action: 'cut' | 'copy' | 'paste') {
+  const start = editor.state;
+  const sameSelection = () => editor === view && start.doc === editor.state.doc && start.selection.eq(editor.state.selection);
+  try {
+    if (action === 'paste') {
+      const text = await navigator.clipboard.readText();
+      if (!sameSelection()) { menuNotice.value = 'Paste canceled because the editor changed.'; return; }
+      if (text) editor.dispatch({ ...start.replaceSelection(text), scrollIntoView: true, userEvent: 'input.paste' });
+    } else {
+      const text = start.selection.ranges.filter(range => !range.empty)
+        .map(range => start.sliceDoc(range.from, range.to)).join(start.lineBreak);
+      if (!text) return;
+      await navigator.clipboard.writeText(text);
+      if (action === 'cut') {
+        if (!sameSelection()) { menuNotice.value = 'Copied, but nothing was removed because the editor changed.'; return; }
+        editor.dispatch({ ...start.replaceSelection(''), userEvent: 'delete.cut' });
+      }
+    }
+    menuNotice.value = action === 'paste' ? 'Pasted from clipboard.' : action === 'cut' ? 'Cut to clipboard.' : 'Copied to clipboard.';
+  } catch {
+    const shortcut = action === 'cut' ? 'X' : action === 'copy' ? 'C' : 'V';
+    menuNotice.value = `Clipboard access is unavailable. Use Ctrl / ⌘ + ${shortcut} in the editor.`;
+  }
+}
+
+async function copyRelativePath(path: string) {
+  try {
+    await navigator.clipboard.writeText(path);
+    menuNotice.value = 'Relative path copied.';
+  } catch {
+    menuNotice.value = `Clipboard unavailable. Relative path: ${path}`;
+  }
+}
+
+function closeTabsMatching(keep: string, match: (name: string, index: number) => boolean) {
+  const remaining = openTabs.value.filter((name, index) => name === main || name === keep || !match(name, index));
+  openTabs.value = remaining;
+  if (!remaining.includes(active.value)) showFile(keep);
+  focusTab();
+}
+
+const contextActions = computed<ContextAction[]>(() => {
+  const target = contextMenu.value?.target;
+  if (!target) return [];
+  const { path } = target;
+  if (target.kind === 'editor') {
+    const editor = view;
+    if (!editor || active.value !== path) return [];
+    const state = editor.state;
+    const selection = state.selection.ranges.some(range => !range.empty);
+    const line = state.doc.lineAt(target.position);
+    const targetInclude = playgroundIncludeTarget(state, line.number, files.value, props.includeSources, path, entryFile.value);
+    return [
+      ...(targetInclude ? [{ label: 'Go to Include', shortcut: 'F12', run: () => openInclude(targetInclude.destination) }] : []),
+      { label: 'Undo', shortcut: 'Ctrl / ⌘ Z', disabled: !undoDepth(state), group: Boolean(targetInclude), run: () => { undo(editor); } },
+      { label: 'Redo', shortcut: 'Ctrl / ⌘ ⇧ Z', disabled: !redoDepth(state), run: () => { redo(editor); } },
+      { label: 'Cut', shortcut: 'Ctrl / ⌘ X', disabled: !selection, group: true, run: () => { void editorClipboard(editor, 'cut'); } },
+      { label: 'Copy', shortcut: 'Ctrl / ⌘ C', disabled: !selection, run: () => { void editorClipboard(editor, 'copy'); } },
+      { label: 'Paste', shortcut: 'Ctrl / ⌘ V', run: () => { void editorClipboard(editor, 'paste'); } },
+      { label: 'Select All', shortcut: 'Ctrl / ⌘ A', run: () => { selectAll(editor); } },
+      { label: 'Indent Lines', group: true, run: () => { indentMore(editor); } },
+      { label: 'Outdent Lines', run: () => { indentLess(editor); } },
+      { label: 'Toggle Line Comment', shortcut: 'Ctrl / ⌘ /', run: () => { toggleLineComment(editor); } },
+    ];
+  }
+  const common: ContextAction[] = [
+    ...(isPawnEntry(path) && !(target.kind === 'tree' && target.folder) && path !== entryFile.value ? [{ label: 'Set as Build Entry', disabled: busy.value, run: () => setEntry(path) }] : []),
+    ...(path ? [{ label: 'Copy Relative Path', run: () => { void copyRelativePath(path); } }] : []),
+  ];
+  if (target.kind === 'tab') {
+    const position = tabIndex(path);
+    return [
+      { label: 'Close', disabled: path === main, run: () => closeTab(path, true) },
+      { label: 'Close Others', disabled: !openTabs.value.some(name => name !== main && name !== path),
+        run: () => closeTabsMatching(path, () => true) },
+      { label: 'Close to the Right', disabled: openTabs.value.length <= position + 1,
+        run: () => closeTabsMatching(path, (_, index) => index > position) },
+      { ...common[0], group: true }, ...common.slice(1),
+      { label: 'Reveal in Explorer', run: () => {
+        if (projectFolder.value) projectFolder.value.open = true;
+        expandPath(path); focusFileRow(path);
+      } },
+      ...(path === main ? [] : [{ label: 'Rename / Move…', shortcut: 'F2', run: () => { void startNaming(path, '', 'file'); } }]),
+    ];
+  }
+  const { folder } = target;
+  return [
+    ...(folder ? [
+      { label: 'New File…', run: () => { void startNaming('', path, 'file'); } },
+      { label: 'New Folder…', run: () => { void startNaming('', path, 'folder'); } },
+    ] : []),
+    ...common,
+    ...(!path || path === main ? [] : [
+      { label: 'Rename / Move…', shortcut: 'F2', group: true, run: () => { void startNaming(path, '', folder ? 'folder' : 'file'); } },
+      { label: 'Delete', shortcut: 'Del', run: () => requestFileRemoval(path) },
+    ]),
+  ];
+});
+
+function runContextAction(action: ContextAction) {
+  if (action.disabled) return;
+  closeContextMenu(true);
+  menuNotice.value = '';
+  action.run();
 }
 
 function navigateFiles(event: KeyboardEvent, path: string, folder: boolean) {
@@ -947,6 +1138,7 @@ function closeTab(name: string, focus = false) {
 function navigateTabs(event: KeyboardEvent, name: string) {
   const count = openTabs.value.length;
   const current = tabIndex(name);
+  if (isContextKey(event)) { openTabMenu(event, name); return; }
   let index: number;
   switch (event.key) {
     case 'ArrowLeft': index = (current + count - 1) % count; break;
@@ -1503,6 +1695,9 @@ async function compile() {
 }
 
 onMounted(async () => {
+  document.addEventListener('pointerdown', dismissContextMenu, true);
+  document.addEventListener('scroll', dismissContextMenu, true);
+  window.addEventListener('resize', closeMenuOnResize);
   if (mainPane.value) {
     panelResizeObserver = new ResizeObserver(([entry]) => { mainHeight.value = entry.contentRect.height; });
     panelResizeObserver.observe(mainPane.value);
@@ -1544,7 +1739,11 @@ onMounted(async () => {
     if (!disposed) status.value = 'The Playground could not load. Reload the page to try again.';
   }
 });
+function closeMenuOnResize() { closeContextMenu(); }
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', dismissContextMenu, true);
+  document.removeEventListener('scroll', dismissContextMenu, true);
+  window.removeEventListener('resize', closeMenuOnResize);
   disposed = true;
   panelResizeObserver?.disconnect();
   stop('');
@@ -1559,7 +1758,15 @@ onBeforeUnmount(() => {
       <div id="pg-expanded-workspace"></div>
     </dialog>
     <Teleport defer to="#pg-expanded-workspace" :disabled="!expanded">
-    <div class="pg-workspace" :data-expanded="expanded" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles" @pointerdown="dismissTreeMenu">
+    <div class="pg-workspace" :data-expanded="expanded" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles">
+      <div v-if="contextMenu" ref="menuRoot" class="pg-context-menu" role="menu"
+        :aria-label="contextMenu.target.kind === 'editor' ? 'Editor actions' : 'Actions for ' + (contextMenu.target.path || 'Pawn project')"
+        :style="{ left: contextMenu.left + 'px', top: contextMenu.top + 'px' }" @keydown="keyboardContextMenu" @contextmenu.prevent>
+        <button v-for="action in contextActions" :key="action.label" type="button" role="menuitem" tabindex="-1"
+          :class="{ 'pg-menu-group': action.group }" :disabled="action.disabled" @click="runContextAction(action)">
+          {{ action.label }}<kbd v-if="action.shortcut">{{ action.shortcut }}</kbd>
+        </button>
+      </div>
       <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files or folders to open them</div>
       <aside class="pg-explorer" aria-labelledby="pg-explorer-title">
         <div class="pg-explorer-header">
@@ -1576,7 +1783,8 @@ onBeforeUnmount(() => {
           <input ref="uploadFolder" type="file" multiple webkitdirectory hidden @change="importFiles">
         </div>
         <details ref="projectFolder" class="pg-project" open>
-          <summary @click="selectedFolder = ''">Pawn project <span class="pg-count">{{ files.length }}</span></summary>
+          <summary @click="selectedFolder = ''" @contextmenu="openTreeMenu($event, '', true)"
+            @keydown="isContextKey($event) && openTreeMenu($event, '', true)">Pawn project <span class="pg-count">{{ files.length }}</span></summary>
           <ul ref="fileList" class="pg-tree" aria-label="Workspace files and folders">
             <li v-for="row in explorerRows" :key="row.path" class="pg-tree-row" :data-active="row.folder ? selectedFolder === row.path : active === row.path" :style="{ '--pg-depth': row.depth }">
               <button type="button" class="pg-tree-file" :data-path="row.path" :data-file="row.folder ? undefined : row.path"
@@ -1597,14 +1805,6 @@ onBeforeUnmount(() => {
               </div>
             </li>
           </ul>
-          <div v-if="contextMenu" ref="menuRoot" class="pg-tree-menu" role="group" :aria-label="'Actions for ' + contextMenu.path"
-            :style="{ left: contextMenu.left + 'px', top: contextMenu.top + 'px' }" @keydown.esc.stop.prevent="closeTreeMenu(true)">
-            <button v-if="contextMenu.folder" type="button" @click="treeMenuAction('file')">New File…</button>
-            <button v-if="contextMenu.folder" type="button" @click="treeMenuAction('folder')">New Folder…</button>
-            <button v-if="!contextMenu.folder && isPawnEntry(contextMenu.path)" type="button" :disabled="busy" @click="treeMenuAction('entry')">Set as Build Entry</button>
-            <button v-if="contextMenu.path !== main" type="button" @click="treeMenuAction('rename')">Rename / Move… <kbd>F2</kbd></button>
-            <button v-if="contextMenu.path !== main" type="button" @click="treeMenuAction('remove')">Delete <kbd>Del</kbd></button>
-          </div>
           <form v-if="naming" class="pg-new-file" @submit.prevent="addNamedFile" @keydown.esc.stop.prevent="cancelNaming">
             <label for="pg-file-name" class="pg-sr">{{ renameFrom ? 'Rename ' + nameKind : 'New ' + nameKind + ' name' }}</label>
             <input id="pg-file-name" ref="nameInput" v-model="fileName" type="text" :placeholder="nameKind === 'folder' ? 'folder/subfolder' : 'include/helper.inc'" maxlength="240" spellcheck="false">
@@ -1764,7 +1964,7 @@ onBeforeUnmount(() => {
         </dialog>
         <section class="pg-edit" aria-label="Source editor">
           <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
-            <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name">
+            <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name" @contextmenu="openTabMenu($event, name)">
               <button :id="'pg-tab-' + name" type="button" role="tab" aria-controls="pg-editor-panel" :aria-selected="active === name" :title="name" :tabindex="active === name ? 0 : -1" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
                 <span class="pg-file-kind" :data-kind="fileKind(name)" aria-hidden="true">{{ fileKind(name) === 'inc' ? 'I' : fileKind(name) === 'sma' ? 'P' : '·' }}</span>{{ baseName(name) }}
               </button>
@@ -1813,6 +2013,7 @@ onBeforeUnmount(() => {
           </div>
           <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
           <div class="pg-editor-status">
+            <span v-if="menuNotice" class="pg-menu-notice" role="status">{{ menuNotice }}</span>
             <span>Ln {{ cursor.line }}, Col {{ cursor.column }}</span>
             <button type="button" :aria-pressed="useTabs" title="Toggle spaces or tabs" @click="useTabs = !useTabs">{{ useTabs ? 'Tabs' : 'Spaces' }}: {{ tabSize }}</button>
             <span>UTF-8</span>
@@ -1898,11 +2099,15 @@ onBeforeUnmount(() => {
 .pg-tree-chevron { display: inline-grid; place-items: center; flex: 0 0 .68rem; min-width: 0; font-size: 1.05rem; line-height: 1; }
 .pg-tree-chevron[data-open="true"] { transform: rotate(90deg); }
 .pg-tree-folder { flex: 0 0 1.05rem; height: 1.05rem; color: var(--sl-color-text-accent); }
-.pg-tree-menu { z-index: 20; position: fixed; min-inline-size: 11.5rem; display: grid; padding: .2rem;
-  background: var(--pg-panel); border: 1px solid var(--sl-color-gray-4); border-radius: .32rem; box-shadow: 0 .4rem 1rem #0004; }
-.pg-tree-menu button { display: flex; justify-content: space-between; gap: .75rem; text-align: start;
-  border-color: transparent; padding: .16rem .45rem; min-height: 1.85rem; font-size: .79rem; }
-.pg-tree-menu kbd { color: var(--sl-color-gray-2); font: inherit; }
+.pg-context-menu { z-index: 20; position: fixed; box-sizing: border-box; inline-size: min(17rem, calc(100vw - 8px));
+  max-block-size: min(23rem, calc(100dvh - 8px)); overflow: auto; display: grid; padding: .23rem;
+  background: var(--pg-panel); border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; box-shadow: 0 .45rem 1.4rem #0005; }
+.pg-context-menu button { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; text-align: start;
+  border-color: transparent; padding: .15rem .5rem; min-height: 1.76rem; font-size: .79rem; white-space: normal; }
+.pg-context-menu button.pg-menu-group { border-block-start: 1px solid var(--pg-border); border-start-start-radius: 0; border-start-end-radius: 0; }
+.pg-context-menu button:enabled:is(:hover, :focus-visible) { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); border-color: transparent; }
+.pg-context-menu kbd { color: var(--sl-color-gray-2); font: inherit; white-space: nowrap; }
+.pg-menu-notice { margin-inline-end: auto; overflow-wrap: anywhere; }
 .pg-tree-row[data-active="true"] { border-inline-start-color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
 .pg-row-actions { flex: 0 0 auto; padding-inline-end: .2rem; }
 @media (hover: hover) and (pointer: fine) {
