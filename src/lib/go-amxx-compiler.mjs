@@ -4,7 +4,7 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, rangeIterations: 64, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, rangeIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const localMutations = new Set(['+=', '-=', '*=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
@@ -123,7 +123,7 @@ function tokenize(source) {
       emit(':=', start);
       continue;
     }
-    if ('(){};,+-*/%=<>!&|^'.includes(ch)) { emit(ch, start); continue; }
+    if ('(){}:;,+-*/%=<>!&|^'.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
     const literal = [];
     let closed = false;
@@ -422,12 +422,41 @@ export function parseGoSubset(source) {
     return { kind: 'range', token, index, bound, body };
   }
 
-  function readBlock(block, depth) {
+  function readSwitch(depth) {
+    const token = consume('switch');
+    const tag = expression();
+    consume('{', undefined, 'Use an integer switch expression and a braced case list.');
+    const cases = [];
+    let fallback;
+    let labels = 0;
+    while (peek().kind !== '}') {
+      if (peek().kind === 'default') {
+        const keyword = consume('default');
+        if (fallback) fail('A switch can have only one default clause.', keyword);
+        consume(':');
+        fallback = readBlock({ body: [], localNames: new Set() }, depth + 1, true);
+        continue;
+      }
+      consume('case', undefined, 'Expected case or default in the integer switch.');
+      const values = [];
+      do {
+        if (values.length) consume(',');
+        if (++labels > limits.switchValues) fail('At most 32 case values are supported per switch.');
+        values.push(expression());
+      } while (peek().kind === ',');
+      consume(':', undefined, 'Expected ":" after the case values.');
+      cases.push({ values, body: readBlock({ body: [], localNames: new Set() }, depth + 1, true) });
+    }
+    consume('}');
+    return { kind: 'switch', token, tag, cases, fallback };
+  }
+
+  function readBlock(block, depth, caseBody = false) {
     if (depth > limits.nesting) fail('Blocks may nest at most 16 levels.');
     const parent = activeBlock;
     activeBlock = block;
-    consume('{', undefined, depth ? 'Expected a braced block.' : 'Callbacks cannot return a value.');
-    while (peek().kind !== '}') {
+    if (!caseBody) consume('{', undefined, depth ? 'Expected a braced block.' : 'Callbacks cannot return a value.');
+    while (peek().kind !== '}' && !(caseBody && ['case', 'default'].includes(peek().kind))) {
       if (peek().kind === 'return') {
         const token = consume('return');
         const hasValue = peek().kind !== ';' && peek().kind !== '}';
@@ -438,6 +467,10 @@ export function parseGoSubset(source) {
         activeBlock.body.push(readBranch(depth));
       } else if (peek().kind === 'for') {
         activeBlock.body.push(readRange(depth));
+      } else if (peek().kind === 'switch') {
+        activeBlock.body.push(readSwitch(depth));
+      } else if (peek().kind === 'fallthrough') {
+        fail('Fallthrough is not supported in this integer switch subset.', peek());
       } else if (peek().kind === 'break' || peek().kind === 'continue') {
         const token = consume(peek().kind);
         activeBlock.body.push({ kind: token.kind, token });
@@ -491,7 +524,7 @@ export function parseGoSubset(source) {
       }
       if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
     }
-    consume('}');
+    if (!caseBody) consume('}');
     activeBlock = parent;
     return block.body;
   }
@@ -985,17 +1018,18 @@ export function parseGoSubset(source) {
   function lowerFunction(fn) {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     let frameSize = 0;
-    function lowerBlock(body, parent = new Map(), withinLoop = false) {
+    function lowerBlock(body, parent = new Map(), withinLoop = false, breakable = withinLoop) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, operator, value } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, operator, value, tag, cases, fallback } of body) {
         if (kind === 'scope') {
-          actions.push(...lowerBlock(nested, locals, withinLoop));
+          actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
         }
         if (kind === 'break' || kind === 'continue') {
-          if (!withinLoop) fail('Use ' + kind + ' only inside a range loop.', token);
+          if (kind === 'continue' && !withinLoop) fail('Use continue only inside a range loop.', token);
+          if (kind === 'break' && !breakable) fail('Use break only inside a range loop or integer switch.', token);
           actions.push({ kind });
           continue;
         }
@@ -1018,6 +1052,25 @@ export function parseGoSubset(source) {
           actions.push({ kind: 'range', token, count: Math.max(0, count), counter, index: indexSlot?.frame, body: steps });
           continue;
         }
+        if (kind === 'switch') {
+          const operand = integerOperand(tag, locals, fn, 'Switch expression must be an integer.');
+          frameSize += cellBytes;
+          const slot = -frameSize;
+          const seen = new Set();
+          const branches = cases.map(clause => ({
+            values: clause.values.map(expr => {
+              const value = evaluate(expr, locals, fn);
+              if (value.kind !== 'int') fail('Case values must be constant integers.', expr);
+              const cell = Number(checkInt(value.value, expr));
+              if (seen.has(cell)) fail('Duplicate integer case value.', expr);
+              seen.add(cell);
+              return cell;
+            }),
+            body: lowerBlock(clause.body, locals, withinLoop, true),
+          }));
+          actions.push({ kind: 'switch', slot, operand, cases: branches, fallback: fallback && lowerBlock(fallback, locals, withinLoop, true) });
+          continue;
+        }
         if (kind === 'return') {
           let operand;
           if (expr && fn.result.value === 'bool') operand = lowerPredicate(expr, locals, fn);
@@ -1031,7 +1084,7 @@ export function parseGoSubset(source) {
         }
         if (kind === 'if') {
           const predicate = lowerPredicate(condition, locals, fn);
-          actions.push({ kind: 'branch', predicate, yes: lowerBlock(yes, locals, withinLoop), no: lowerBlock(no, locals, withinLoop) });
+          actions.push({ kind: 'branch', predicate, yes: lowerBlock(yes, locals, withinLoop, breakable), no: lowerBlock(no, locals, withinLoop, breakable) });
           continue;
         }
         if (kind === 'const') {
@@ -1130,6 +1183,12 @@ function checkRangeWork(functions, fail) {
   function firstRange(actions) {
     for (const action of actions) {
       if (action.kind === 'range') return action.token;
+      if (action.kind === 'switch') {
+        for (const body of [...action.cases.map(item => item.body), action.fallback ?? []]) {
+          const found = firstRange(body);
+          if (found) return found;
+        }
+      }
       if (action.kind === 'branch') {
         const found = firstRange(action.yes) ?? firstRange(action.no);
         if (found) return found;
@@ -1159,6 +1218,11 @@ function checkRangeWork(functions, fail) {
   function blockCost(actions) {
     return actions.reduce((sum, action) => {
       if (action.kind === 'range') return sum + 16 + action.count * (16 + blockCost(action.body));
+      if (action.kind === 'switch') {
+        return sum + 2 + valueCost(action.operand)
+          + action.cases.reduce((cost, clause) => cost + 4 + 7 * clause.values.length, 0)
+          + Math.max(blockCost(action.fallback ?? []), ...action.cases.map(clause => blockCost(clause.body)));
+      }
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
       if (action.kind === 'call') return sum + 8 + 4 * action.args.length;
       return sum + 4 + valueCost(action.operand);
@@ -1174,8 +1238,16 @@ function endsInReturn(body) {
   if (!last) return false;
   if (last.kind === 'return') return true;
   if (last.kind === 'scope') return endsInReturn(last.body);
+  if (last.kind === 'switch') return Boolean(last.fallback) &&
+    [last.fallback, ...last.cases.map(clause => clause.body)].every(body => endsInReturn(body) && !breaksSwitch(body));
   if (last.kind !== 'if' && last.kind !== 'branch') return false;
   return endsInReturn(last.yes) && endsInReturn(last.no);
+}
+
+function breaksSwitch(body) {
+  return body.some(item => item.kind === 'break'
+    || item.kind === 'scope' && breaksSwitch(item.body)
+    || ['if', 'branch'].includes(item.kind) && (breaksSwitch(item.yes) || breaksSwitch(item.no)));
 }
 
 function emitInteger(code, operand, emitPredicate) {
@@ -1263,6 +1335,28 @@ function emitImage(functions) {
         code.push(op.INC_S, action.counter, op.JUMP, test);
         const end = code.length * cellBytes;
         for (const fix of context.break) code[fix] = end;
+        continue;
+      }
+      if (action.kind === 'switch') {
+        emitPredicate(action.operand);
+        code.push(op.STOR_S_PRI, action.slot);
+        const context = { break: [], continue: loop?.continue };
+        for (const clause of action.cases) {
+          const matches = [];
+          for (const value of clause.values) {
+            code.push(op.LOAD_S_PRI, action.slot, op.CONST_ALT, value, compareOpcode['=='], op.JNZ, 0);
+            matches.push(code.length - 1);
+          }
+          code.push(op.JUMP, 0);
+          const next = code.length - 1;
+          for (const target of matches) code[target] = code.length * cellBytes;
+          emitActions(clause.body, frameSize, context);
+          code.push(op.JUMP, 0);
+          context.break.push(code.length - 1);
+          code[next] = code.length * cellBytes;
+        }
+        if (action.fallback) emitActions(action.fallback, frameSize, context);
+        for (const target of context.break) code[target] = code.length * cellBytes;
         continue;
       }
       if (action.kind === 'return') {
@@ -1451,7 +1545,9 @@ function formatListing(image) {
 
 function countCalls(actions) {
   return actions.reduce((sum, action) => sum + (action.kind === 'call' ? 1
-    : action.kind === 'branch' ? countCalls(action.yes) + countCalls(action.no) : action.kind === 'range' ? countCalls(action.body) : 0), 0);
+    : action.kind === 'branch' ? countCalls(action.yes) + countCalls(action.no) : action.kind === 'range' ? countCalls(action.body)
+      : action.kind === 'switch' ? countCalls(action.fallback ?? []) + action.cases.reduce((n, item) => n + countCalls(item.body), 0)
+      : 0), 0);
 }
 
 export async function compileGoToAmxx(source) {
