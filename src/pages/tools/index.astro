@@ -23,6 +23,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
     <span class="tool-arrow" aria-hidden="true">→</span>
   </a>
+  <a class="tool-card not-content" href={`${base}/tools/hlds-simulator/`}>
+    <div class="tool-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2M4 19l2-2M18 17l2 2" /></svg>
+    </div>
+    <div><span class="tool-tag">GOLDSRC · AMX MOD X</span><strong>HLDS Simulator</strong>
+      <span class="tool-status">In development</span>
+      <p>Run a real Pawn plugin and step its timers on a virtual server clock.</p>
+    </div>
+    <span class="tool-arrow" aria-hidden="true">→</span>
+  </a>
 </StarlightPage>
 <style>
   .tool-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .85rem;
@@ -35,5 +45,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .tool-tag { display: block; color: var(--sl-color-gray-3); font: 600 .65rem/1.35 var(--sl-font-mono); letter-spacing: .08em; }
   .tool-card strong { display: block; color: var(--sl-color-white); margin-block: .2rem; font-size: 1.11rem; }
   .tool-card p { color: var(--sl-color-gray-2); margin: 0; font-size: .9rem; }
+  .tool-status { display: inline-block; margin-block: .08rem .32rem; padding: .17rem .48rem; border-radius: 999px;
+    background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-size: .72rem; font-weight: 700; }
   .tool-arrow { color: var(--sl-color-text-accent); }
 </style>
