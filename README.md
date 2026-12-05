@@ -4,37 +4,36 @@
 [![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> [!NOTE]
-> HLDS.run Docs is under active development. Follow the [project roadmap](https://github.com/hlds-run/docs/issues/3) for the current status, milestones, and implementation tasks.
+Community documentation for GoldSrc and Half-Life dedicated servers, including Half-Life and Counter-Strike 1.6. Learn to write AMX Mod X plugins in Pawn or native Metamod plugins, solve a problem on your server, or look up a declaration in a pinned SDK.
 
-HLDS.run Docs is an open-source documentation project for GoldSrc and Half-Life dedicated server development. It brings versioned API references and practical guides together for plugin authors, extension developers, and server maintainers. The goal is to make it easy to find a declaration, verify it against the SDK version you use, and see how it works in a real example.
+**[Open the documentation](https://hlds-run.github.io/docs/)** · [Search](https://hlds-run.github.io/docs/search/) · [Report a problem](https://github.com/hlds-run/docs/issues/new/choose)
 
-## What's available
+This repository publishes the current documentation on GitHub Pages. It is separate from the legacy API browsers and can be built without the HLDS.run forum or a PHP backend.
 
-The [GitHub Pages site](https://hlds-run.github.io/docs/) publishes the AMX Mod X
-1.10.0.5490 prerelease reference, the AlliedModders Metamod reference, and public
-API references for Valve HLSDK, ReHLDS, and ReGameDLL_CS. ReAPI and AmxxEasyHttp are grouped
-under third-party AMX Mod X extensions. The Source Viewer opens declaration
-lines and supports sharing line ranges.
+## Find what you need
 
-## How the docs are built
+The docs follow [Diátaxis](https://hlds-run.github.io/docs/blog/diataxis-and-ai-friendly-goldsrc-docs/): start with what you want to do, not with everything the engine exposes.
 
-The static site uses Astro and Starlight. A build-time generator derives signatures and source locations from pinned SDK revisions. Contributors maintain guides, examples, and editorial metadata separately so regeneration can safely replace generated pages.
+| If you want to… | Start here |
+| --- | --- |
+| Learn by building | [Tutorials](https://hlds-run.github.io/docs/tutorials/): [your first AMX Mod X plugin](https://hlds-run.github.io/docs/tutorials/amxx-first-plugin/) or [your first Metamod plugin](https://hlds-run.github.io/docs/tutorials/metamod-first-plugin/). |
+| Solve a specific problem | [Guides](https://hlds-run.github.io/docs/guides/): for example, [trigger an action once per button press](https://hlds-run.github.io/docs/guides/amxx-detect-button-press/). |
+| Understand how something works | [Concepts](https://hlds-run.github.io/docs/concepts/): see [how ReDeathmatch falls back to a normal spawn](https://hlds-run.github.io/docs/concepts/redeathmatch-spawn-fallback/). |
+| Check a signature, return value, or constant | [API Reference](https://hlds-run.github.io/docs/reference/): browse a file or symbol, then follow it to the pinned source. |
 
-```mermaid
-flowchart LR
-    SDK["Pinned upstream SDK sources"] --> Generate["Build-time API generator"]
-    Metadata["Manual metadata and examples"] --> Generate
-    Generate --> Reference["Generated API reference"]
-    Reference --> Site["Static Astro + Starlight site"]
-    Guides["Handwritten guides"] --> Site
-```
+The reference covers AMX Mod X, Valve's Half-Life SDK, Metamod, ReHLDS, and ReGameDLL_CS, plus Pawn extensions including ReAPI, AmxxEasyHttp, Half-Life Stocks, Half-Life WeaponMod, AddToFullPack Manager, and EnvironmentVariables. Coverage and versions are listed on the SDK pages. Where available, the [Source Viewer](https://hlds-run.github.io/docs/source/amxx/amxmisc/#L26) opens at the exact declaration and lets you share a line range; the upstream link stays tied to the selected revision.
 
-See the [roadmap's architecture section](https://github.com/hlds-run/docs/issues/3#technology-and-architectural-principles) for the full design and planned tooling.
+The [HUD / DHUD Generator](https://hlds-run.github.io/docs/tools/cs16-hud-generator/) previews a message layout, lets you tune its effects and timing, and exports Pawn code.
 
-## Get started
+## How it works
 
-Clone the repository, fetch the pinned SDK snapshots, and start the local site.
+- **Astro + Starlight** render a static site. Selected tools use Vue islands, including the HUD editor and the CodeMirror source viewer.
+- **Starlight extensions:** Blog and RSS, reading time, view modes, and LLM Actions for Markdown exports. Search uses Pagefind plus a separate source index; diagrams use Mermaid. See [the site configuration](astro.config.mjs) for the complete list.
+- **Reference generation:** each build regenerates the API from pinned SDK inputs and editorial metadata. GitHub Actions checks that generated pages match the repository and deploys changes from `main` to GitHub Pages. SDK versions change when their pins are updated; a build does not silently fetch the newest versions. See [how SDKs are tracked](sdk/README.md).
+
+## Run locally
+
+Use Git and **Node.js 24**, matching CI.
 
 ```sh
 git clone https://github.com/hlds-run/docs.git
@@ -44,9 +43,14 @@ npm ci
 npm run dev
 ```
 
-Run `npm run build` to check the production build.
+Open [localhost:4321/docs/](http://localhost:4321/docs/). Re-run the submodule command after changing branches if their SDK pins differ. Run `npm run build` for the production build and link checks, and `node --test scripts/*.test.mjs` after changing parsers, SDK manifests, or build scripts.
 
-- [Project roadmap](https://github.com/hlds-run/docs/issues/3) — check progress and pick a task.
-- [SDK snapshots](sdk/README.md) — source selection, adding and updating releases, and mirror recovery.
-- [Contributing guide](src/content/docs/contributing.md) — development commands and contribution conventions.
-- [Agent instructions](AGENTS.md) — repository workflow and Astro documentation links.
+## Contribute
+
+- Use **Edit page** where available, or open a pull request. Read [CONTRIBUTING.md](CONTRIBUTING.md) for examples, illustrations, and validation rules.
+- For an incorrect API entry, include the page URL and SDK version or upstream source if known. Don't hand-edit generated files: correct the parser, pin, or editorial input and regenerate.
+- Check the [project roadmap](https://github.com/hlds-run/docs/issues/3) and [open issues](https://github.com/hlds-run/docs/issues) before starting larger changes.
+
+Handwritten articles live under `src/content/docs/`; [SDK manifests](sdk/README.md), `metadata/`, and `examples/` feed the generated reference. See the [repository instructions](AGENTS.md) for workflow and the [Diátaxis writing skill](.agents/skills/diataxis-docs/SKILL.md) for how to choose an article type.
+
+The site's own code and documentation are [MIT-licensed](LICENSE). Upstream SDKs and third-party material retain their own licenses or notices.
