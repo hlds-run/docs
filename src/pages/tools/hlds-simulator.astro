@@ -42,6 +42,58 @@ public CustomLate() {
     server_print("custom:late");
 }
 `;
+const repeatExample = `#include <amxmodx>
+
+enum {
+    Task_Heartbeat = 101,
+    Task_Finite,
+    Task_CancelDuplicate,
+    Task_StopHeartbeat,
+    Task_SelfCancel
+};
+
+public plugin_init() {
+    register_plugin("Repeating Task Probe", "1.0", "HLDS.run");
+
+    set_task(0.10, "SelfCancel", Task_SelfCancel, _, _, "b");
+    set_task(0.20, "Heartbeat", Task_Heartbeat, _, _, "b");
+    set_task(0.25, "Finite", Task_Finite, _, _, "a", 3);
+    set_task(0.30, "NeverRuns", Task_CancelDuplicate);
+    set_task(0.30, "NeverRuns", Task_CancelDuplicate);
+    set_task(0.60, "StopHeartbeat", Task_StopHeartbeat);
+
+    if (remove_task(Task_CancelDuplicate) == 2 && !task_exists(Task_CancelDuplicate)) {
+        server_print("duplicate:both-removed");
+    }
+}
+
+public SelfCancel(taskId) {
+    if (remove_task(taskId) == 1 && !task_exists(taskId)) {
+        server_print("self:removed");
+    }
+}
+
+public Heartbeat() {
+    server_print("heartbeat");
+}
+
+public Finite(taskId) {
+    if (task_exists(taskId)) {
+        server_print("finite");
+    }
+}
+
+public StopHeartbeat(taskId) {
+    if (task_exists(taskId)) {
+        server_print("stop:own-id-active");
+    }
+    remove_task(Task_Heartbeat);
+}
+
+public NeverRuns() {
+    server_print("ERROR: canceled timer ran");
+}
+`;
 ---
 <StarlightPage frontmatter={{
   title: 'HLDS Simulator',
@@ -165,10 +217,23 @@ public CustomLate() {
     </ol>
     <p><strong>Reset</strong> replays the selected plugin at time zero. <strong>Back to built-in demo</strong> leaves your local file and opens the original scenario. The simulator does not upload the plugin or persist it after the page is closed.</p>
 
+    <h3 id="repeating-tasks">Example 3: Repeat and cancel by task ID</h3>
+    <p>Compile this example with the same settings. In the queue, notice the task ID, the next deadline, and the difference between a finite repeat and a task that runs until it is canceled.</p>
+    <details class="sim-source">
+      <summary>View the repeating task example</summary>
+      <OpenInPlayground code={repeatExample} filename="repeating_tasks.sma" files={[{ name: 'plugin.sma', source: repeatExample }]}
+        compiler="amxx-1.10.0.5490" options={{ debug: 0 }} />
+    </details>
+    <ul>
+      <li>At 0 ms, <code>remove_task</code> removes both jobs with the same ID. At 100 ms, a callback removes its own timer.</li>
+      <li>At 599 ms, <code>Heartbeat</code> and <code>StopHeartbeat</code> are both due at 600 ms. Replay to 600 ms: the log shows <code>heartbeat</code> and then the cancellation.</li>
+      <li>At 750 ms, the finite timer prints for the third and last time. Replay to 1,200 ms: nothing is pending and no further heartbeat appears.</li>
+    </ul>
     <h3 id="what-is-supported">What works today</h3>
     <ul>
       <li>Stock 32-bit AMXX files, up to 2 MiB, using the small set of Pawn instructions supported by this prototype.</li>
-      <li><code>plugin_init</code>, <code>register_plugin</code>, literal <code>server_print</code> messages and one-shot <code>set_task</code> without IDs, extra parameters or flags. The prototype accepts delays from 100 ms through 60 s.</li>
+      <li><code>plugin_init</code>, <code>register_plugin</code>, literal <code>server_print</code> messages, and <code>set_task</code> with a task ID. Use <code>"a"</code> for a fixed number of calls or <code>"b"</code> to repeat until canceled. The supported interval is at most 60 s; intervals below 100 ms are rounded up to 100 ms.</li>
+      <li><code>task_exists</code> and <code>remove_task</code> operate in the current plugin. Timer argument arrays, other plugins and map-relative flags are not simulated.</li>
       <li>If the log reports an unsupported instruction or native, shrink the example to the supported calls. The message describes a simulator limitation, not necessarily a problem in your plugin.</li>
     </ul>
     <p>Players, entities, networking, game frames and most AMX Mod X natives are not simulated yet. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
@@ -176,8 +241,9 @@ public CustomLate() {
 </StarlightPage>
 
 <script>
-  type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number };
-  type Trace = { timeMs: number; plugin: { name: string }; events: TraceEvent[] };
+  type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number; taskId?: number };
+  type PendingTask = { id: number; callback: string; dueMs: number; repeat: 'once' | 'finite' | 'infinite'; remaining?: number };
+  type Trace = { timeMs: number; plugin: { name: string }; events: TraceEvent[]; queue?: PendingTask[] };
   type Result = { id: number; source?: 'local' | 'demo'; error?: string; trace?: Trace };
   type Pending = { resolve: (trace: Trace) => void; reject: (error: Error) => void };
   type Task = { callback: string; due: number; ran: boolean; order: number };
@@ -187,6 +253,7 @@ public CustomLate() {
     'plugin:register': 'Plugin',
     'task:schedule': 'Scheduled',
     'task:run': 'Callback',
+    'task:cancel': 'Canceled',
     'console': 'Console',
   };
   const ms = (value: number) => `${value.toLocaleString('en-US')} ms`;
@@ -261,7 +328,7 @@ public CustomLate() {
 
     function nextCheckpoint() {
       if (!latest) return undefined;
-      if (localInput) return queueFrom(latest.events).find((task) => !task.ran)?.due;
+      if (localInput) return latest.queue ? latest.queue[0]?.dueMs : queueFrom(latest.events).find((task) => !task.ran)?.due;
       return milestones.find((time) => time > latest!.timeMs);
     }
 
@@ -295,17 +362,22 @@ public CustomLate() {
       mode.textContent = localInput ? `LOCAL PLUGIN / ${localInput.name}` : 'BUILT-IN SCENARIO';
       targetInput.value = String(result.timeMs);
       demo.style.setProperty('--sim-progress', `${Math.min(100, result.timeMs / end * 100)}%`);
-      const tasks = queueFrom(result.events);
+      const tasks = result.queue ? result.queue.map((task) => ({
+        callback: `${task.callback} · #${task.id}`,
+        due: task.dueMs,
+        ran: false,
+        state: task.repeat === 'infinite' ? 'Loop' : task.repeat === 'finite' ? `${task.remaining ?? 0} left` : 'Pending',
+      })) : queueFrom(result.events).map((task) => ({ ...task, state: task.ran ? 'Ran' : 'Pending' }));
       const waiting = tasks.filter((task) => !task.ran).length;
       queuedCount.textContent = `${waiting} pending`;
       queue.hidden = tasks.length === 0;
       queueEmpty.hidden = tasks.length !== 0;
-      if (!tasks.length) queueEmpty.textContent = 'No tasks scheduled.';
+      if (!tasks.length) queueEmpty.textContent = 'No pending tasks.';
       queue.replaceChildren(...tasks.map((task) => {
         const row = taskTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
         row.querySelector('code')!.textContent = task.callback;
         row.querySelector('time')!.textContent = ms(task.due);
-        row.querySelector('span')!.textContent = task.ran ? 'Ran' : 'Pending';
+        row.querySelector('span')!.textContent = task.state;
         if (task.ran) row.dataset.ran = '';
         return row;
       }));
@@ -315,13 +387,14 @@ public CustomLate() {
         const row = eventTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
         row.querySelector('time')!.textContent = ms(event.timeMs);
         row.querySelector('span')!.textContent = labels[event.kind] ?? event.kind;
-        row.querySelector('code')!.textContent = event.dueMs === undefined ? event.value :
-          `${event.value} (due ${ms(event.dueMs)})`;
+        const signature = event.taskId === undefined ? event.value : `${event.value} · #${event.taskId}`;
+        row.querySelector('code')!.textContent = event.dueMs === undefined ? signature :
+          `${signature} (due ${ms(event.dueMs)})`;
         if (event.kind === 'task:run') row.dataset.callback = '';
         return row;
       }));
       const ran = result.events.filter((event) => event.kind === 'task:run' && event.timeMs === result.timeMs).length;
-      const atTarget = ran === 1 ? '1 callback ran here.' : ran > 1 ? `${ran} callbacks ran here in registration order.` : 'No callbacks at this checkpoint.';
+      const atTarget = ran === 1 ? '1 callback ran here.' : ran > 1 ? `${ran} callbacks ran here in order; see the log.` : 'No callbacks at this checkpoint.';
       status.textContent = `${ms(result.timeMs)} · ${atTarget}`;
     }
 
