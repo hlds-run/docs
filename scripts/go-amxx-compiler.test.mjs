@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
+    'queue-if-init': [false, ['server_print'], 2],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
@@ -583,4 +584,31 @@ test('enforces bool assignments, leaves int truthiness disabled and respects sha
   }
   await compileGoToAmxx('package main\nfunc PluginInit() { var true int = 3; x := true; ServerPrint("%d", x) }');
   await compileGoToAmxx('package main\nfunc PluginInit() { var true bool; true = false; if !true { ServerPrint("local") } }');
+});
+
+test('if initializers shadow locally, evaluate once and remain visible into else if', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  count := 2',
+    '  if count := count + 1; count > 4 { ServerPrint("%d", count) } else if ready := count == 3; ready {',
+    '    ServerPrint("%d", count)',
+    '  }',
+    '  if count = count + 1; count == 3 { ServerPrint("%d", count) }',
+    '}',
+  ].join('\n'));
+  const { code } = programParts(built);
+  assert.deepEqual(code.slice(2, 5), [46, 44, -12], 'outer count, scoped count and scoped ready have separate frame cells');
+  assert.equal(built.callCount, 3);
+  assert.match(built.listing, /STOR\.S\.PRI -12/);
+  verifyListing(built);
+
+  for (const [body, diagnostic] of [
+    ['if free := 2; free > 0 {}; ServerPrint("%d", free)', /Unknown constant "free"/],
+    ['if free := 2 free > 0 {}', /initializer and the condition/],
+    ['if unused := 2; true {}', /declared but not read/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+  await compileGoToAmxx('package main\nfunc limit(x int) int { if y := x + 1; y > 0 { return y } else { return 0 } }\nfunc PluginInit() { ServerPrint("%d", limit(1)) }');
 });
