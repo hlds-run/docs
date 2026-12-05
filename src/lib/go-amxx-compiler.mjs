@@ -252,12 +252,12 @@ export function parseGoSubset(source) {
     if (names.has(name.value)) fail(`Duplicate constant "${name.value}".`, name);
     if (++constantCount > limits.constants) fail('At most 32 named constants are supported.', name);
     const type = peek().kind === 'identifier' ? consume('identifier') : undefined;
-    if (type && type.value !== 'string' && type.value !== 'int') fail('Only string and int are supported constant types.', type);
+    if (type && !['string', 'int', 'bool'].includes(type.value)) fail('Only string, int and bool are supported constant types.', type);
     if (peek().kind === ';' || peek().kind === ')') {
       fail('Each constant needs an explicit expression. Implicit values and iota are not supported.', name);
     }
-    consume('=', undefined, 'Expected "=" after the constant name or its string type.');
-    const expr = expression();
+    consume('=', undefined, 'Expected "=" after the constant name or type.');
+    const expr = readCondition();
     if (scope === 'package') {
       definitions.set(name.value, { token: name, expr, type });
     } else {
@@ -591,12 +591,54 @@ export function parseGoSubset(source) {
     if (locals?.has(type.value) || definitions.has(type.value) || fn?.parameter?.value === type.value) {
       fail(`"${type.value}" names a constant or parameter here, not the predeclared type.`, type);
     }
-    if (value.kind !== type.value) fail(`Expected type ${type.value} for this constant, got ${value.kind}.`, token);
+    if (value.kind !== type.value) fail(`Expected type ${type.value} for this constant, got ${value.kind}.`, type);
     if (value.kind === 'int') checkInt(value.value, token);
     return scalar(value.kind, value.value, true);
   }
 
   function evaluate(node, locals, fn) {
+    if (node.kind === 'test' || node.kind === 'boolean') return evaluate(node.value ?? node.token, locals, fn);
+    if (node.kind === 'not') {
+      const value = evaluate(node.operand, locals, fn);
+      if (value.kind !== 'bool') fail('Constant logical negation requires bool.', conditionSource(node.operand));
+      return scalar('bool', !value.value, value.typed);
+    }
+    if (node.kind === 'all' || node.kind === 'any') {
+      // Type-check both operands even when the value is already known.
+      let value = evaluate(node.first, locals, fn);
+      if (value.kind !== 'bool') fail('Constant logical operators require bool operands.', conditionSource(node.first));
+      for (const term of node.rest) {
+        const right = evaluate(term, locals, fn);
+        if (right.kind !== 'bool') fail('Constant logical operators require bool operands.', conditionSource(term));
+        value = scalar('bool', node.kind === 'all' ? value.value && right.value : value.value || right.value, value.typed || right.typed);
+      }
+      return value;
+    }
+    if (node.kind === 'compare') {
+      const a = evaluate(node.left, locals, fn);
+      const b = evaluate(node.right, locals, fn);
+      if (a.kind !== b.kind) fail('Constant comparisons require operands of the same type.', node.operator);
+      if (a.kind === 'bool' && !['==', '!='].includes(node.operator.kind)) fail('Use == or != to compare bool values.', node.operator);
+      if (a.kind === 'int' && (a.typed || b.typed)) {
+        checkInt(a.value, node.operator);
+        checkInt(b.value, node.operator);
+      }
+      let order;
+      if (a.kind === 'string') {
+        // Go compares strings lexicographically by unsigned byte.
+        const n = Math.min(a.value.length, b.value.length);
+        let i = 0;
+        while (i < n && a.value[i] === b.value[i]) i++;
+        order = i < n ? a.value[i] - b.value[i] : a.value.length - b.value.length;
+      } else {
+        order = a.value < b.value ? -1 : a.value > b.value ? 1 : 0;
+      }
+      const result = {
+        '==': order === 0, '!=': order !== 0, '<': order < 0,
+        '<=': order <= 0, '>': order > 0, '>=': order >= 0,
+      }[node.operator.kind];
+      return scalar('bool', result);
+    }
     if (node.kind === 'helperCall') fail('Helper calls are runtime values, not constants.', node);
     if (node.kind === 'group') return evaluate(node.value, locals, fn);
     if (node.kind === 'string') {
@@ -614,6 +656,7 @@ export function parseGoSubset(source) {
       if (values.has(node.value)) return values.get(node.value);
       const entry = definitions.get(node.value);
       if (!entry) {
+        if (!helpers.has(node.value) && (node.value === 'true' || node.value === 'false')) return scalar('bool', node.value === 'true');
         if (node.value === 'iota') fail('iota is not supported.', node);
         if (fn?.localNames.has(node.value)) fail(`Local constant "${node.value}" is not yet in scope.`, node);
         fail(`Unknown constant "${node.value}".`, node);
@@ -655,6 +698,7 @@ export function parseGoSubset(source) {
         left = scalar('int', result, left.typed);
         continue;
       }
+      if (left.kind === 'bool' || right.kind === 'bool') fail('Arithmetic and bitwise operators do not accept bool.', operator);
       if (left.kind !== right.kind) fail('Cannot mix string and integer operands.', operator);
       const typed = left.typed || right.typed;
       if (left.kind === 'string') {
@@ -856,6 +900,11 @@ export function parseGoSubset(source) {
     return { instructions };
   }
 
+  function conditionSource(node) {
+    return node.token ?? node.operator ?? (node.kind === 'not' ? conditionSource(node.operand) :
+      node.first ? conditionSource(node.first) : node);
+  }
+
   function ungroup(node) {
     while (node.kind === 'group') node = node.value;
     return node;
@@ -867,10 +916,21 @@ export function parseGoSubset(source) {
     return binding?.valueType === 'bool' ? binding : undefined;
   }
 
+  function boolConstant(node, locals, fn) {
+    node = ungroup(node);
+    if (node.kind !== 'identifier' || fn.parameter?.value === node.value) return undefined;
+    if (locals.has(node.value)) {
+      const binding = locals.get(node.value);
+      return binding.kind === 'bool' ? binding : undefined;
+    }
+    const binding = values.get(node.value);
+    return binding?.kind === 'bool' ? binding : undefined;
+  }
+
   function integerLeaf(expr, locals, fn) {
-    if (expr.kind === 'test' && !boolSlot(expr.value, locals)
+    if (expr.kind === 'test' && !boolSlot(expr.value, locals) && !boolConstant(expr.value, locals, fn)
       && visibleHelper(ungroup(expr.value), locals, fn)?.result.value !== 'bool') return expr.value;
-    if (expr.kind === 'boolean' && !boolSlot(expr.token, locals)) {
+    if (expr.kind === 'boolean' && !boolSlot(expr.token, locals) && !boolConstant(expr.token, locals, fn)) {
       const name = expr.token.value;
       if (locals.has(name) || definitions.has(name) || fn.parameter?.value === name) return expr.token;
     }
@@ -897,6 +957,8 @@ export function parseGoSubset(source) {
           binding.read = true;
           return { frame: binding.frame };
         }
+        const constant = boolConstant(token, locals, fn);
+        if (constant) return { immediate: constant.value ? 1 : 0 };
         if (locals.has(token.value) || definitions.has(token.value) || helpers.has(token.value) || fn.parameter?.value === token.value) {
           fail('This condition name shadows the predeclared boolean.', token);
         }
@@ -905,8 +967,10 @@ export function parseGoSubset(source) {
       case 'test': {
         const node = ungroup(condition.value);
         if (visibleHelper(node, locals, fn)?.result.value === 'bool') return lowerHelperCall(node, 'bool', locals, fn);
+        const constant = boolConstant(node, locals, fn);
+        if (constant) return { immediate: constant.value ? 1 : 0 };
         const binding = boolSlot(node, locals);
-        if (!binding) fail('Use a bool variable, boolean literal or an integer comparison as the condition.', condition.token);
+        if (!binding) fail('Use a bool variable, a named bool constant, a boolean literal or an integer comparison as the condition.', condition.token);
         binding.read = true;
         return { frame: binding.frame };
       }
