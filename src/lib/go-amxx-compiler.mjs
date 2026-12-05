@@ -219,8 +219,8 @@ export function parseGoSubset(source) {
       consume('(');
       const args = [];
       while (peek().kind !== ')') {
-        if (args.length === limits.parameters) fail('A helper call may pass at most 8 integer arguments.', name);
-        args.push(expression(depth + 1));
+        if (args.length === limits.parameters) fail('A helper call may pass at most 8 arguments.', name);
+        args.push(readCondition(depth + 1));
         if (peek().kind !== ')') consume(',', undefined, 'Separate helper arguments with commas.');
       }
       consume(')');
@@ -338,7 +338,7 @@ export function parseGoSubset(source) {
       consume('!');
       return { kind: 'not', operand: readComparisonOperand(depth + 1, true) };
     }
-    const endsOperand = kind => ['{', '}', ')', ';', '&&', '||'].includes(kind) || Object.hasOwn(compareOpcode, kind);
+    const endsOperand = kind => ['{', '}', ')', ';', ',', '&&', '||'].includes(kind) || Object.hasOwn(compareOpcode, kind);
     if (start.kind === '(') {
       let nesting = 0;
       let end = pointer;
@@ -361,8 +361,8 @@ export function parseGoSubset(source) {
       return { kind: 'boolean', token: consume('identifier') };
     }
     if (negated) {
-      if (start.kind === 'identifier' && endsOperand(tokens[pointer + 1]?.kind)) {
-        return { kind: 'test', value: consume('identifier'), token: start };
+      if (start.kind === 'identifier' && (endsOperand(tokens[pointer + 1]?.kind) || tokens[pointer + 1]?.kind === '(')) {
+        return { kind: 'test', value: expression(depth + 1), token: start };
       }
       fail('Use ! with a boolean literal, a bool variable or a parenthesized condition.', start);
     }
@@ -432,8 +432,8 @@ export function parseGoSubset(source) {
         const token = consume('return');
         const hasValue = peek().kind !== ';' && peek().kind !== '}';
         if (hasValue && !activeFunction.result) fail('AMX Mod X callbacks cannot return a value.', token);
-        if (!hasValue && activeFunction.result) fail('Return an integer from this helper.', token);
-        activeBlock.body.push({ kind: 'return', token, expr: hasValue ? expression() : undefined });
+        if (!hasValue && activeFunction.result) fail('Return a value from this helper.', token);
+        activeBlock.body.push({ kind: 'return', token, expr: hasValue ? readCondition() : undefined });
       } else if (peek().kind === 'if') {
         activeBlock.body.push(readBranch(depth));
       } else if (peek().kind === 'for') {
@@ -454,7 +454,7 @@ export function parseGoSubset(source) {
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
           continue;
         }
-        if (activeFunction.result) fail('AMX Mod X API calls belong in callbacks, not in integer helpers.', identifier);
+        if (activeFunction.result) fail('AMX Mod X API calls belong in callbacks, not in private helpers.', identifier);
         const spec = builtin.get(identifier.value);
         if (!spec) fail('Unsupported AMX Mod X API call; only RegisterPlugin, ServerPrint and ClientPrint are supported.', identifier);
         if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
@@ -498,39 +498,44 @@ export function parseGoSubset(source) {
 
   function readHelper(declaration) {
     if (helpers.size === limits.helpers) fail('At most 16 helper functions are supported.', declaration);
-    if (['_', 'int', 'string'].includes(declaration.value) || builtin.has(declaration.value) || definitions.has(declaration.value)) {
+    if (['_', 'int', 'bool', 'string'].includes(declaration.value) || builtin.has(declaration.value) || definitions.has(declaration.value)) {
       fail('This helper name is already in use or is reserved.', declaration);
     }
     consume('(');
     const params = new Map();
     const names = new Set();
-    let count = 0;
+    const paramTypes = [];
     while (peek().kind !== ')') {
-      const name = consume('identifier', undefined, 'Expected a named int parameter.');
+      const name = consume('identifier', undefined, 'Expected a named int or bool parameter.');
       // Match the common Go signature "x, y int" as well as "x int, y int".
       const group = [name];
       while (peek().kind === ',') {
         consume(',');
-        group.push(consume('identifier', undefined, 'Declare the parameter type int before closing the list.'));
+        group.push(consume('identifier', undefined, 'Declare the parameter type before closing the list.'));
         if (group.length > limits.parameters) fail('At most 8 helper parameters are supported.', name);
       }
-      consume('identifier', 'int', 'Only int parameters are supported for helpers.');
+      const type = consume('identifier', undefined, 'Declare the helper parameter type int or bool.');
+      if (type.value !== 'int' && type.value !== 'bool') fail('Only int and bool parameters are supported for helpers.', type);
       for (const parameter of group) {
-        if (++count > limits.parameters) fail('At most 8 helper parameters are supported.', parameter);
+        if (paramTypes.length === limits.parameters) fail('At most 8 helper parameters are supported.', parameter);
+        const frame = firstPawnParameter + paramTypes.length * cellBytes;
+        paramTypes.push(type);
+
         if (parameter.value === '_') continue;
         if (names.has(parameter.value)) fail('Duplicate helper parameter.', parameter);
         names.add(parameter.value);
-        params.set(parameter.value, { kind: 'parameter', frame: firstPawnParameter + (count - 1) * cellBytes });
+        params.set(parameter.value, { kind: 'parameter', frame, valueType: type.value });
       }
       if (peek().kind !== ')') consume(',', undefined, 'Separate helper parameters with commas.');
     }
     consume(')');
-    const result = consume('identifier', 'int', 'Helper functions must return one int.');
-    const helper = { name: declaration.value, token: declaration, params, count, result,
+    const result = consume('identifier', undefined, 'Helper functions must return one int or bool.');
+    if (result.value !== 'int' && result.value !== 'bool') fail('Helper functions must return one int or bool.', result);
+    const helper = { name: declaration.value, token: declaration, params, paramTypes, result,
       body: [], localNames: names, edges: new Set(), variableCount: 0 };
     activeFunction = helper;
     readBlock(helper, 0);
-    if (!endsInReturn(helper.body)) fail('Every path through an integer helper must return a value.', result);
+    if (!endsInReturn(helper.body)) fail('Every path through a helper must return a value.', result);
     helpers.set(helper.name, helper);
   }
 
@@ -565,7 +570,9 @@ export function parseGoSubset(source) {
   }
   for (const helper of helpers.values()) {
     if (definitions.has(helper.name)) fail('This helper name is already in use.', helper.token);
-    if (definitions.has('int')) fail('"int" names a package declaration here, not a predeclared type.', helper.result);
+    for (const type of [...helper.paramTypes, helper.result]) {
+      if (definitions.has(type.value)) fail('"' + type.value + '" names a package declaration here, not a predeclared type.', type);
+    }
   }
   if (!functions.has('PluginInit')) fail('Declare func PluginInit() { ... }.');
 
@@ -730,22 +737,7 @@ export function parseGoSubset(source) {
       if (value.kind !== 'int') fail(error, node);
       return { immediate: Number(checkInt(value.value, node)) };
     }
-    if (node.kind === 'helperCall') {
-      const helper = helpers.get(node.name);
-      if (!helper || locals.has(node.name) || fn.parameter?.value === node.name) {
-        fail('Expected a visible Go Lab helper function returning int.', node);
-      }
-      if (node.args.length !== helper.count) fail('Expected ' + helper.count + ' argument(s) for ' + helper.name + '.', node);
-      if (++callCount > limits.calls) fail('At most 32 calls are supported.', node);
-      const instructions = [];
-      for (const arg of [...node.args].reverse()) {
-        emitInteger(instructions, integerOperand(arg, locals, fn, 'Helper arguments must be integers.'));
-        instructions.push(op.PUSH_PRI);
-      }
-      instructions.push(op.PUSH_C, helper.count * cellBytes, op.CALL, { helper: helper.name });
-      fn.edges?.add(helper);
-      return { instructions };
-    }
+    if (node.kind === 'helperCall') return lowerHelperCall(node, 'int', locals, fn);
     if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
     if (node.kind === 'identifier') {
       if (!locals.has(node.value) && fn.parameter?.value === node.value) return { frame: firstPawnParameter };
@@ -835,14 +827,49 @@ export function parseGoSubset(source) {
     return { instructions: code };
   }
 
+  function visibleHelper(node, locals, fn) {
+    return node.kind === 'helperCall' && !locals.has(node.name) && fn.parameter?.value !== node.name
+      ? helpers.get(node.name) : undefined;
+  }
+
+  function lowerHelperCall(node, kind, locals, fn) {
+    const helper = visibleHelper(node, locals, fn);
+    if (!helper || helper.result.value !== kind) {
+      fail('Expected a visible Go Lab helper function returning ' + kind + '.', node);
+    }
+    const count = helper.paramTypes.length;
+    if (node.args.length !== count) fail('Expected ' + count + ' argument(s) for ' + helper.name + '.', node);
+    if (++callCount > limits.calls) fail('At most 32 calls are supported.', node);
+    const instructions = [];
+    for (let i = count - 1; i >= 0; i--) {
+      const expr = node.args[i];
+      if (helper.paramTypes[i].value === 'bool') instructions.push({ predicate: lowerPredicate(expr, locals, fn) });
+      else {
+        const numeric = integerLeaf(expr, locals, fn);
+        if (!numeric) fail('Helper int arguments must be integers.', node);
+        emitInteger(instructions, integerOperand(numeric, locals, fn, 'Helper int arguments must be integers.'));
+      }
+      instructions.push(op.PUSH_PRI);
+    }
+    instructions.push(op.PUSH_C, count * cellBytes, op.CALL, { helper: helper.name });
+    fn.edges?.add(helper);
+    return { instructions };
+  }
+
+  function ungroup(node) {
+    while (node.kind === 'group') node = node.value;
+    return node;
+  }
+
   function boolSlot(value, locals) {
-    while (value.kind === 'group') value = value.value;
+    value = ungroup(value);
     const binding = value.kind === 'identifier' ? locals.get(value.value) : undefined;
-    return binding?.kind === 'slot' && binding.valueType === 'bool' ? binding : undefined;
+    return binding?.valueType === 'bool' ? binding : undefined;
   }
 
   function integerLeaf(expr, locals, fn) {
-    if (expr.kind === 'test' && !boolSlot(expr.value, locals)) return expr.value;
+    if (expr.kind === 'test' && !boolSlot(expr.value, locals)
+      && visibleHelper(ungroup(expr.value), locals, fn)?.result.value !== 'bool') return expr.value;
     if (expr.kind === 'boolean' && !boolSlot(expr.token, locals)) {
       const name = expr.token.value;
       if (locals.has(name) || definitions.has(name) || fn.parameter?.value === name) return expr.token;
@@ -876,7 +903,9 @@ export function parseGoSubset(source) {
         return { immediate: token.value === 'true' ? 1 : 0 };
       }
       case 'test': {
-        const binding = boolSlot(condition.value, locals);
+        const node = ungroup(condition.value);
+        if (visibleHelper(node, locals, fn)?.result.value === 'bool') return lowerHelperCall(node, 'bool', locals, fn);
+        const binding = boolSlot(node, locals);
         if (!binding) fail('Use a bool variable, boolean literal or an integer comparison as the condition.', condition.token);
         binding.read = true;
         return { frame: binding.frame };
@@ -926,7 +955,14 @@ export function parseGoSubset(source) {
           continue;
         }
         if (kind === 'return') {
-          actions.push({ kind: 'return', operand: expr ? integerOperand(expr, locals, fn, 'Helpers must return an integer.') : undefined });
+          let operand;
+          if (expr && fn.result.value === 'bool') operand = lowerPredicate(expr, locals, fn);
+          else if (expr) {
+            const numeric = integerLeaf(expr, locals, fn);
+            if (!numeric) fail('This helper must return an integer.', token);
+            operand = integerOperand(numeric, locals, fn, 'This helper must return an integer.');
+          }
+          actions.push({ kind: 'return', operand });
           continue;
         }
         if (kind === 'if') {
@@ -1049,7 +1085,10 @@ function checkRangeWork(functions, fail) {
     if (operand.logical === 'not') return 1 + valueCost(operand.operand);
     if (operand.logical) return operand.terms.reduce((cost, term) => cost + 2 + valueCost(term), 0);
     if (operand.instructions) {
-      return operand.instructions.reduce((cost, cell) => cost + 1 + (typeof cell === 'object' ? fnCost(byName.get(cell.helper)) : 0), 0);
+      return operand.instructions.reduce((cost, cell) => {
+        if (typeof cell !== 'object') return cost + 1;
+        return cost + (cell.predicate ? valueCost(cell.predicate) : 1 + fnCost(byName.get(cell.helper)));
+      }, 0);
     }
     return 2;
   }
@@ -1075,10 +1114,13 @@ function endsInReturn(body) {
   return endsInReturn(last.yes) && endsInReturn(last.no);
 }
 
-function emitInteger(code, operand) {
+function emitInteger(code, operand, emitPredicate) {
   if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
   else if ('immediate' in operand) code.push(op.CONST_PRI, operand.immediate);
-  else for (const instruction of operand.instructions) code.push(instruction);
+  else for (const instruction of operand.instructions) {
+    if (emitPredicate && typeof instruction === 'object' && instruction.predicate) emitPredicate(instruction.predicate);
+    else code.push(instruction);
+  }
 }
 
 function emitImage(functions) {
@@ -1103,14 +1145,14 @@ function emitImage(functions) {
     return address;
   }
   function emitReturn(frameSize, operand) {
-    if (operand) emitInteger(code, operand);
+    if (operand) emitPredicate(operand);
     if (frameSize) code.push(op.STACK, frameSize);
     if (!operand) code.push(op.ZERO_PRI);
     code.push(op.RETN);
   }
   function emitPredicate(predicate) {
     if (!predicate.logical) {
-      emitInteger(code, predicate);
+      emitInteger(code, predicate, emitPredicate);
       return;
     }
     if (predicate.logical === 'not') {

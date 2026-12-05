@@ -270,6 +270,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-admission-helper', title: 'Reuse a queue admission rule',
+    description: 'Pass a bool condition to a private helper and use its bool result in a branch.',
+    source: `package main
+
+func canJoin(queued, limit int, paused bool) bool {
+    return !paused && queued < limit
+}
+
+func PluginInit() {
+    queued := 3
+    paused := false
+    if canJoin(queued, 8, paused || queued < 0) {
+        ServerPrint("Queue admission is open")
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
