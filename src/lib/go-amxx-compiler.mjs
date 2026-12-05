@@ -5,6 +5,7 @@
  */
 const encoder = new TextEncoder();
 const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, rangeIterations: 64, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const localMutations = new Set(['+=', '-=', '*=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
@@ -48,7 +49,7 @@ function tokenize(source) {
     tokens.push(previous);
   };
   const semicolon = (offset) => {
-    if (previous && ['identifier', 'string', 'integer', ')', '}'].includes(previous.kind)) emit(';', offset);
+    if (previous && ['identifier', 'string', 'integer', ')', '}', 'return', 'break', 'continue', '++', '--'].includes(previous.kind)) emit(';', offset);
   };
   const fail = (message, offset = index) => { throw new CompileError(message, source, offset); };
   while (index < source.length) {
@@ -83,8 +84,12 @@ function tokenize(source) {
       emit('integer', start, BigInt(/^0[0-7]+$/.test(digits) ? '0o' + digits.slice(1) : digits));
       continue;
     }
-    if ((ch === '+' || ch === '-') && (source[index] === ch || source[index] === '=')) {
-      fail(`Unsupported operator "${ch + source[index]}".`, start);
+    if (localMutations.has(ch + source[index])) {
+      emit(ch + source[index++], start);
+      continue;
+    }
+    if ((ch === '/' || ch === '%') && source[index] === '=') {
+      fail(`Unsupported runtime operator "${ch}=".`, start);
     }
     if ((ch === '&' || ch === '|') && source[index] === ch) {
       index += 1;
@@ -340,19 +345,28 @@ export function parseGoSubset(source) {
     return { kind: 'compare', left, operator, right: expression() };
   }
 
+  function readLocalMutation(name, block) {
+    const operator = consume(peek().kind);
+    if (operator.kind === '=') {
+      block.body.push({ kind: 'assign', name: name.value, token: name, expr: readCondition() });
+      return;
+    }
+    const value = operator.kind === '++' || operator.kind === '--'
+      ? { kind: 'integer', value: 1n, start: operator.start }
+      : expression();
+    block.body.push({ kind: 'mutate', name: name.value, token: name, operator, value });
+  }
+
   function readBranch(depth) {
     if (depth >= limits.nesting) fail('Blocks may nest at most 16 levels.');
     consume('if');
     const parent = activeBlock;
     const initializer = { body: [], localNames: new Set() };
-    if (peek().kind === 'identifier' && [':=', '='].includes(tokens[pointer + 1]?.kind)) {
+    if (peek().kind === 'identifier' && ([':=', '='].includes(tokens[pointer + 1]?.kind) || localMutations.has(tokens[pointer + 1]?.kind))) {
       activeBlock = initializer;
       const name = consume('identifier');
       if (peek().kind === ':=') readVariable(name, true);
-      else {
-        consume('=');
-        initializer.body.push({ kind: 'assign', name: name.value, token: name, expr: readCondition() });
-      }
+      else readLocalMutation(name, initializer);
       consume(';', undefined, 'Use ";" between the if initializer and the condition.');
     }
     const condition = readCondition();
@@ -410,12 +424,9 @@ export function parseGoSubset(source) {
         readVariable(consume('identifier', undefined, 'Expected a local variable name.'), false);
       } else {
         const identifier = consume('identifier', undefined, 'Expected a local declaration, assignment or an AMX Mod X API call.');
-        if (peek().kind === ':=' || peek().kind === '=') {
+        if (peek().kind === ':=' || peek().kind === '=' || localMutations.has(peek().kind)) {
           if (peek().kind === ':=') readVariable(identifier, true);
-          else {
-            consume('=');
-            activeBlock.body.push({ kind: 'assign', name: identifier.value, token: identifier, expr: readCondition() });
-          }
+          else readLocalMutation(identifier, activeBlock);
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
           continue;
         }
@@ -811,7 +822,7 @@ export function parseGoSubset(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, operator, value } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop));
           continue;
@@ -852,6 +863,19 @@ export function parseGoSubset(source) {
         if (kind === 'const') {
           // Evaluate first: a local name's scope begins after its ConstSpec.
           locals.set(name, bindConstant(evaluate(expr, locals, fn), type, expr, locals, fn));
+          continue;
+        }
+        if (kind === 'mutate') {
+          const local = locals.get(name);
+          if (!['slot', 'parameter'].includes(local?.kind) || local.valueType === 'bool') {
+            fail('Mutation requires a previously declared int variable.', token);
+          }
+          // Keep the entire RHS grouped and evaluate it only once. The
+          // implicit target load is not an explicit use of the variable.
+          const instructions = [op.LOAD_S_PRI, local.frame, op.PUSH_PRI];
+          emitInteger(instructions, integerOperand(value, locals, fn, 'Mutation requires an integer operand.'));
+          instructions.push(op.POP_ALT, { '+': op.ADD, '-': op.SUB_ALT, '*': op.SMUL }[operator.kind[0]]);
+          actions.push({ kind: 'store', destination: local.frame, operand: { instructions } });
           continue;
         }
         if (kind === 'var' || kind === 'assign') {
