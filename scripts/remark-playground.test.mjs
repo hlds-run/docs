@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { test } from 'node:test';
+import { ExpressiveCode } from 'expressive-code';
+import { toHtml } from 'hast-util-to-html';
 import { gunzipSync } from 'node:zlib';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
@@ -8,7 +10,7 @@ import { visit } from 'unist-util-visit';
 import { amxxHeaderValid, compileJob } from '../public/playground-runtime/compile-job.mjs';
 import { DEFAULT_COMPILER } from '../public/playground-runtime/registry.mjs';
 import { decodeWorkspace } from '../src/lib/playground-share.mjs';
-import remarkPlayground from './remark-playground.mjs';
+import remarkPlayground, { playgroundCodeAction } from './remark-playground.mjs';
 
 const renderer = base => unified().use(remarkParse).use(remarkPlayground, { base });
 const testBase = '/goldsrc-docs/';
@@ -16,20 +18,22 @@ const tutorials = new URL('../src/content/docs/tutorials/', import.meta.url);
 
 function renderedLinks(tree) {
   const links = [];
-  visit(tree, 'link', node => {
-    if (node.children[0]?.value === 'Open in Playground') links.push(node.url);
+  visit(tree, 'code', node => {
+    const match = /(?:^|\s)playground-workspace="([^"]+)"/.exec(node.meta ?? '');
+    if (match) links.push(match[1]);
   });
   return links;
 }
 
-test('place an accessible link only after an opted-in fence, preserving existing code metadata', async () => {
+test('attach a workspace only to an opted-in fence, preserving existing code metadata', async () => {
   const engine = renderer(testBase);
   const title = 'title="sample.sma" note="1: First line."';
   const code = 'public plugin_init() {}';
   const tree = await engine.run(engine.parse(`~~~pawn playground ${title}\n${code}\n~~~\n\n~~~pawn\nserver_print("Fragment");\n~~~\n\n~~~bash\n./amxxpc --help\n~~~`));
 
-  assert.deepEqual(tree.children.map(node => node.type), ['code', 'paragraph', 'code', 'code']);
-  assert.equal(tree.children[0].meta, title);
+  assert.deepEqual(tree.children.map(node => node.type), ['code', 'code', 'code']);
+  assert.ok(tree.children[0].meta.startsWith(title + ' '));
+  assert.equal(renderedLinks(tree).length, 1);
   const [url] = renderedLinks(tree);
   assert.match(url, /^\/goldsrc-docs\/tools\/pawn-playground\/#workspace=1\./);
   assert.deepEqual(await decodeWorkspace(new URL(url, 'https://test.invalid').hash), {
@@ -39,6 +43,18 @@ test('place an accessible link only after an opted-in fence, preserving existing
   await assert.rejects(engine.run(engine.parse(invalid)), /complete Pawn fence/);
   const root = renderer('/');
   assert.match(renderedLinks(await root.run(root.parse(`~~~pawn playground ${title}\n${code}\n~~~`)))[0], /^\/tools\/pawn-playground\//);
+});
+
+test('put the Playground link and native copy button in the same title bar', async () => {
+  const renderer = new ExpressiveCode({ plugins: [playgroundCodeAction()], shiki: false });
+  const href = '/docs/tools/pawn-playground/#workspace=1.sample';
+  const base = { code: 'public plugin_init() {}', language: 'pawn' };
+  const rendered = await renderer.render({ ...base, meta: `title="sample.sma" playground-workspace="${href}"` });
+  const html = toHtml(rendered.renderedGroupAst);
+  assert.match(html, /<figcaption[^>]*>.*class="copy playground-code-actions".*<button.*<a[^>]*aria-label="Open in Playground".*<\/figcaption>/s);
+  assert.ok(html.includes(`href="${href}"`));
+  assert.doesNotMatch(toHtml((await renderer.render(base)).renderedGroupAst), /playground-code-action/);
+  await assert.rejects(renderer.render({ ...base, meta: 'title="sample.sma" playground-workspace="javascript:alert(1)"' }), /Invalid Playground workspace URL/);
 });
 
 test('all complete tutorial Pawn fences compile from their actual links and only the warning exercise warns', async () => {
