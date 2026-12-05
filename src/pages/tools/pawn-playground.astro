@@ -1,0 +1,27 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import PawnPlayground from '../../components/PawnPlayground.vue';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<StarlightPage frontmatter={{
+  title: 'Pawn Playground',
+  description: 'Compile AMX Mod X plugins in your browser. Choose a Pawn compiler, tune build settings, and download an .amxx file.',
+  template: 'splash',
+}}>
+  <div class="playground-layout">
+    <p class="playground-breadcrumb"><a href={`${base}/tools/`}>Tools</a><span aria-hidden="true"> / </span>AMX Mod X</p>
+    <p class="playground-lead">Edit Pawn, choose a compiler, and build an AMX Mod X plugin. WebAssembly runs the compiler in your browser. The Playground does not upload your source or custom includes.</p>
+    <PawnPlayground client:load base={base} />
+    <noscript>Enable JavaScript to run the local WebAssembly compiler.</noscript>
+    <p class="playground-help">A successful build does not run the plugin. Follow <a href={`${base}/tutorials/amxx-first-plugin/`}>the first AMX Mod X plugin tutorial</a> to install and try the result on a test server. Copy your source before leaving: workspace edits are not saved across page reloads. See <a href={`${base}/playground-runtime/README.md`}>compiler source and licenses</a>.</p>
+  </div>
+</StarlightPage>
+<style>
+  :global(.main-pane:has(.playground-layout)) { --sl-content-width: 81rem; }
+  .playground-breadcrumb { color: var(--sl-color-gray-3); margin-block: 0 .25rem; font-size: .83rem; }
+  .playground-breadcrumb span { padding-inline: .15rem; }
+  .playground-lead, .playground-help { color: var(--sl-color-gray-2); max-width: 78ch; }
+  .playground-lead { margin-block: 0 1.15rem; }
+  .playground-help { margin-block: 1rem 0; }
+</style>

@@ -14,10 +14,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
     <span class="tool-arrow" aria-hidden="true">→</span>
   </a>
+  <a class="tool-card not-content" href={`${base}/tools/pawn-playground/`}>
+    <div class="tool-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-13-4 16" /></svg>
+    </div>
+    <div><span class="tool-tag">PAWN · AMX MOD X</span><strong>Pawn Playground</strong>
+      <p>Try Pawn in your browser, switch compilers, tune build options, and download the compiled plugin.</p>
+    </div>
+    <span class="tool-arrow" aria-hidden="true">→</span>
+  </a>
 </StarlightPage>
 <style>
   .tool-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .85rem;
-    padding: 1.1rem; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; max-width: 39rem;
+    margin-block: .7rem; padding: 1.1rem; border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; max-width: 39rem;
     background: var(--sl-color-bg-nav); color: var(--sl-color-text); text-decoration: none; }
   .tool-card:is(:hover, :focus-visible) { border-color: var(--sl-color-text-accent); }
   .tool-icon { display: grid; place-items: center; padding: .6rem; border-radius: .45rem;
