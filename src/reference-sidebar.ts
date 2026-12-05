@@ -75,6 +75,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'Editors & debugging': [
       ['amxx-vscode-extensions', 'Choose a VS Code extension'],
       ['amxx-mrcatoff-extension', 'Set up MrCatOff’s extension'],
+      ['amxx-use-compiler-options', 'Use AMX Mod X compiler options'],
       ['amxxpack-guide', 'Build with amxxpack'],
       ['amxx-spider-online-compiler', 'Try Pawn in Spider'],
       ['amxx-debugger-guide', 'Debug Pawn plugins'],
