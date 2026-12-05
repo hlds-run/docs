@@ -1,0 +1,136 @@
+import { constantsGo, formattedGo, helloGo, scopedConstantsGo, welcomeGo } from './go-amxx-compiler.mjs';
+
+export const goAmxxExamples = [
+  {
+    id: 'hello-world', title: 'Hello World',
+    description: 'Register a plugin and print a startup message in the server console.',
+    source: helloGo,
+  },
+  {
+    id: 'startup-checklist', title: 'Startup checklist',
+    description: 'Send several console lines on map load with a shared module prefix.',
+    source: `package main
+
+const prefix = "[Workshop] "
+
+func PluginInit() {
+    RegisterPlugin("Workshop Startup", "1.0", "HLDS.run")
+    ServerPrint(prefix + "Plugin initialized.")
+    ServerPrint(prefix + "Check amxx plugins for the loaded version.")
+    ServerPrint(prefix + "Ready for players.")
+}
+`,
+  },
+  {
+    id: 'plugin-metadata', title: 'Plugin metadata only',
+    description: 'Set the name, version and author shown by amxx plugins, without printing to the console.',
+    source: `package main
+
+const (
+    name string = "Map Notes"
+    version     = "1.2.0"
+    author      = "HLDS.run"
+)
+
+func PluginInit() {
+    RegisterPlugin(name, version, author)
+}
+`,
+  },
+  {
+    id: 'string-constants', title: 'String constants',
+    description: 'Join constant strings at compile time, with no runtime concatenation.',
+    source: constantsGo,
+  },
+  {
+    id: 'local-constants', title: 'Local constants and shadowing',
+    description: 'Compare a package constant with a same-named local constant declared later.',
+    source: scopedConstantsGo,
+  },
+  {
+    id: 'public-slots', title: 'Public slot calculation',
+    description: 'Compute a slot budget and combine %s, %d and %% in the same format string.',
+    source: formattedGo,
+  },
+  {
+    id: 'queue-capacity', title: 'Queue capacity in different bases',
+    description: 'Use hex, binary, octal and underscore-separated decimal constants in an operator-facing log.',
+    source: `package main
+
+const (
+    capacity   int = 0x20
+    reserved   int = 0b0010
+    warming    int = 0o4
+    intervalMs int = 1_000
+)
+
+func PluginInit() {
+    const open = capacity - (reserved + warming)
+    ServerPrint("Queue settings: %d available of %d; poll interval: %d ms", open, capacity, intervalMs)
+}
+`,
+  },
+  {
+    id: 'signed-offset', title: 'Signed timing offset',
+    description: 'Combine unary minus, addition and subtraction to print a signed offset in milliseconds.',
+    source: `package main
+
+const baselineMs int = 100
+const expectedMs int = 125
+const correctionMs int = -5
+
+func PluginInit() {
+    const offsetMs int = baselineMs - expectedMs + correctionMs
+    ServerPrint("Clock offset: %d ms", offsetMs)
+}
+`,
+  },
+  {
+    id: 'raw-string', title: 'Raw string for a path',
+    description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
+    source: `package main
+
+const logPath = \`C:\\hlds\\cstrike\\addons\\amxmodx\\logs\`
+
+func PluginInit() {
+    ServerPrint("Windows log directory: %s", logPath)
+}
+`,
+  },
+  {
+    id: 'unicode-console', title: 'Unicode console message',
+    description: 'Use UTF-8 text and a Go Unicode escape in a console message.',
+    source: `package main
+
+const greeting = "Привет, сервер!"
+const arrow = "\\u2192"
+
+func PluginInit() {
+    ServerPrint("%s %s %s", arrow, greeting, "HLDS")
+}
+`,
+  },
+  {
+    id: 'player-welcome', title: 'Player welcome',
+    description: 'Export a join callback and send one chat message to the joining player only.',
+    source: welcomeGo,
+  },
+  {
+    id: 'player-help', title: 'Player help and join log',
+    description: 'Use the actual player slot in a console log and send two help lines only to that player.',
+    source: `package main
+
+const serverName = "Workshop"
+
+func PluginInit() {
+    RegisterPlugin("Workshop Help", "1.1", "HLDS.run")
+}
+
+func ClientPutInServer(slot int) {
+    ServerPrint("[%s] Player joined in slot %d", serverName, slot)
+    ClientPrint(slot, "Welcome to %s! Your slot is %d.", serverName, slot)
+    ClientPrint(slot, "Need help? Ask an admin in chat.")
+}
+`,
+  },
+];
