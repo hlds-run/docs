@@ -78,7 +78,7 @@ cd "$repo"
 node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx, welcomeGo } from './src/lib/go-amxx-compiler.mjs';
-const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)');
+const go = welcomeGo.replace('func PluginInit() {', 'func PluginInit() {\n    ServerPrint("GO-HLDS-SMOKE init: %s %d%%", "format", -8 / 3 * 12 + -7 % 3)\n    var count int\n    ServerPrint("GO-HLDS-LOCALS before: %d", count)\n    count = 4\n    snapshot := count\n    count = 8\n    ServerPrint("GO-HLDS-LOCALS after: %d %d", snapshot, count)');
 if (go === welcomeGo) throw new Error('Go fixture has no expected init function');
 await writeFile(process.argv[2], (await compileGoToAmxx(go)).file);
 JS
@@ -87,6 +87,12 @@ cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 public plugin_init() {
     server_print("PAWN-HLDS-SMOKE init: %s %d%%", "format", -25);
+    new count;
+    server_print("PAWN-HLDS-LOCALS before: %d", count);
+    count = 4;
+    new snapshot = count;
+    count = 8;
+    server_print("PAWN-HLDS-LOCALS after: %d %d", snapshot, count);
     register_plugin("Pawn Control", "1.0", "HLDS.run");
 }
 public client_putinserver(id) {
@@ -118,6 +124,12 @@ tail -200 "$root/hlds.log"
 for tag in GO-HLDS-SMOKE PAWN-HLDS-SMOKE; do
   grep -F "$tag init: format -25%" "$root/hlds.log"
   test "$(grep -Fc "$tag init: format -25%" "$root/hlds.log")" -ge 2
+done
+for tag in GO-HLDS-LOCALS PAWN-HLDS-LOCALS; do
+  for line in "before: 0" "after: 4 8"; do
+    grep -F "$tag $line" "$root/hlds.log"
+    test "$(grep -Fc "$tag $line" "$root/hlds.log")" -ge 2
+  done
 done
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
