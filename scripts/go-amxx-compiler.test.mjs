@@ -266,6 +266,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-limit': [false, ['server_print'], 3],
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
+    'queue-policy-constants': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
     'queue-admission-helper': [false, ['server_print'], 1],
@@ -817,4 +818,34 @@ test('rejects helper signature mismatches, recursion and bad returns', async () 
   ]) {
     await assert.rejects(compileGoToAmxx('package main\n'+source), diagnostic);
   }
+});
+
+test('supports package and local bool constants, including forward references and shadowing', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'const enabled bool = valid && !false',
+    'const valid = ("a" < "z") && 3 < 8',
+    'func PluginInit() {',
+    '  const local = enabled == true',
+    '  if local { ServerPrint("on") }',
+    '  if other := local; other { ServerPrint("copy") }',
+    '  const true bool = false',
+    '  if !true && check(enabled) { ServerPrint("shadowed") }',
+    '}',
+    'func check(value bool) bool { return value }',
+  ].join('\n'));
+  assert.equal(built.callCount, 3);
+  assert.match(built.listing, /\bCALL\b/);
+  verifyListing(built);
+
+  for (const [body, diagnostic] of [
+    ['const x = false && 3', /logical operators require bool/],
+    ['const x = true + 1', /do not accept bool/],
+    ['const x int = true', /got bool/],
+    ['const x = false && check(true)', /runtime values, not constants/],
+    ['const x = true > false', /Use == or != to compare bool/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }\nfunc check(x bool) bool { return x }'), diagnostic);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nconst a = b\nconst b = !a\nfunc PluginInit() {}'), /Cyclic constant/);
 });
