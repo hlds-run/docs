@@ -1,0 +1,172 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const source = `#include <amxmodx>
+
+public plugin_init() {
+    register_plugin("Deterministic Task Probe", "1.0", "HLDS.run");
+    server_print("plugin_init");
+    set_task(0.5, "TimerFirst");
+    set_task(0.5, "TimerSecond");
+    set_task(1.0, "TimerLater");
+}
+
+public TimerFirst() {
+    server_print("timer:first");
+}
+
+public TimerSecond() {
+    server_print("timer:second");
+}
+
+public TimerLater() {
+    server_print("timer:later");
+}
+`;
+---
+<StarlightPage frontmatter={{
+  title: 'HLDS Simulator',
+  description: 'Run a real Pawn timer example in your browser and advance the virtual server clock. Early GoldSrc and AMX Mod X prototype.',
+  template: 'splash',
+}}>
+  <p class="sim-crumb"><a href={`${base}/tools/`}>Tools</a><span aria-hidden="true"> / </span>GoldSrc</p>
+  <div class="sim-intro">
+    <strong class="sim-badge">In development</strong>
+    <p>Run a real AMX Mod X 1.10.0.5490 plugin in a Go WebAssembly worker. Advance the virtual clock and watch its three callbacks fire without waiting for real time.</p>
+  </div>
+  <section class="sim-demo not-content" aria-labelledby="sim-heading" data-hlds-sim data-worker={`${base}/hlds-simulator-runtime/worker.js`}>
+    <header>
+      <h2 id="sim-heading">Deterministic Task Probe</h2>
+      <output data-clock aria-label="Virtual time">0 ms</output>
+    </header>
+    <div class="sim-controls" aria-label="Simulator controls">
+      <button class="sim-primary" type="button" data-start disabled>Start demo</button>
+      <button type="button" data-advance="499" disabled>+499 ms</button>
+      <button type="button" data-advance="1" disabled>+1 ms</button>
+      <button type="button" data-advance="500" disabled>+500 ms</button>
+      <button type="button" data-scenario disabled>Run scenario</button>
+      <button type="button" data-reset disabled>Reset</button>
+    </div>
+    <p class="sim-status" role="status" data-status>Start to load the simulator in your browser.</p>
+    <figure>
+      <figcaption>Execution trace</figcaption>
+      <pre aria-label="Execution trace" data-trace>No plugin loaded yet.</pre>
+    </figure>
+    <noscript>Enable JavaScript to run the example.</noscript>
+  </section>
+  <p class="sim-explanation">Try <strong>+499 ms</strong>, then <strong>+1 ms</strong>: no callback runs before 500 ms, then the two tied callbacks run in the order they were registered. <strong>+500 ms</strong> runs the third. <strong>Run scenario</strong> replays all three steps from a fresh start.</p>
+  <details class="sim-source">
+    <summary>View the Pawn example</summary>
+    <Code code={source} lang="pawn" meta='title="timers.sma"' />
+  </details>
+  <p class="sim-explanation"><strong>Prototype limits:</strong> only this bundled plugin is available. The demo models one-shot tasks; it does not simulate game frames, players, networking, or the full AMX Mod X API. No plugin or trace is uploaded. <a href={`${base}/hlds-simulator-runtime/LICENSE-Go.txt`}>Go runtime license</a>.</p>
+</StarlightPage>
+
+<script>
+  type TraceEvent = { timeMs: number; kind: string; value: string; dueMs?: number };
+  type Trace = { timeMs: number; plugin: { name: string }; events: TraceEvent[] };
+  type Result = { id: number; error?: string; trace?: Trace };
+  type Pending = { resolve: (trace: Trace) => void; reject: (error: Error) => void };
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-hlds-sim]')) {
+    const clock = demo.querySelector<HTMLOutputElement>('[data-clock]')!;
+    const status = demo.querySelector('[data-status]')!;
+    const trace = demo.querySelector('[data-trace]')!;
+    const start = demo.querySelector<HTMLButtonElement>('[data-start]')!;
+    const reset = demo.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const scenario = demo.querySelector<HTMLButtonElement>('[data-scenario]')!;
+    const advance = [...demo.querySelectorAll<HTMLButtonElement>('[data-advance]')];
+    const controls = [...advance, reset, scenario, start];
+    let steps: number[] = [];
+    let worker: Worker | undefined;
+    let pending: Pending | undefined;
+    let id = 0;
+    let loaded = false;
+
+    function startWorker() {
+      const current = new Worker(demo.dataset.worker!, { name: 'HLDS Simulator' });
+      current.onmessage = ({ data }: MessageEvent<Result>) => {
+        if (data.id !== id || worker !== current) return;
+        if (data.trace) pending?.resolve(data.trace);
+        else pending?.reject(new Error(data.error ?? 'No trace received.'));
+      };
+      current.onerror = () => {
+        if (worker === current) pending?.reject(new Error('Could not load the simulator worker.'));
+      };
+      return current;
+    }
+
+    async function run(next: number[]) {
+      controls.forEach((button) => { button.disabled = true; });
+      status.textContent = loaded ? 'Advancing virtual time…' : 'Loading the simulator…';
+      let timeout = 0;
+      try {
+        worker ??= startWorker();
+        const result = await new Promise<Trace>((resolve, reject) => {
+          pending = { resolve, reject };
+          timeout = window.setTimeout(() => reject(new Error('The simulator timed out.')), 15000);
+          worker!.postMessage({ id: ++id, steps: next });
+        });
+        loaded = true;
+        steps = next;
+        clock.value = `${result.timeMs} ms`;
+        trace.textContent = result.events.map(({ timeMs, kind, value, dueMs }) =>
+          `[${String(timeMs).padStart(4, ' ')} ms] ${kind}  ${value}${dueMs === undefined ? '' : ` (due ${dueMs} ms)`}`).join('\n');
+        status.textContent = `${result.plugin.name} · ${result.timeMs} ms`;
+      } catch (error) {
+        worker?.terminate();
+        worker = undefined;
+        status.textContent = error instanceof Error ? error.message : 'The simulator could not complete this step.';
+      } finally {
+        window.clearTimeout(timeout);
+        pending = undefined;
+        controls.forEach((button) => { button.disabled = !loaded; });
+        start.hidden = loaded;
+        start.disabled = false;
+      }
+    }
+
+    start.disabled = false;
+    start.addEventListener('click', () => void run([]));
+    reset.addEventListener('click', () => void run([]));
+    scenario.addEventListener('click', () => void run([499, 1, 500]));
+    advance.forEach((button) => button.addEventListener('click', () => void run([...steps, Number(button.dataset.advance)])));
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) worker?.terminate();
+    }, { once: true });
+  }
+</script>
+
+<style>
+  .sim-crumb { margin: 0 0 .45rem; color: var(--sl-color-gray-3); font-size: .85rem; }
+  .sim-crumb span { padding-inline: .2rem; }
+  .sim-intro, .sim-explanation, .sim-source { max-inline-size: 70ch; }
+  .sim-badge { display: inline-flex; align-items: center; padding: .18rem .58rem; border-radius: 999px;
+    background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-size: .78rem; }
+  .sim-demo { box-sizing: border-box; max-inline-size: 52rem; padding: 1rem; margin-block: 1.25rem;
+    color: var(--sl-color-text); background: var(--sl-color-bg-nav);
+    border: 1px solid var(--sl-color-gray-5); border-radius: .65rem; }
+  .sim-demo header { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: baseline; justify-content: space-between; }
+  .sim-demo h2 { font-size: 1.15rem; color: var(--sl-color-white); margin: 0; }
+  .sim-demo output { font: 600 1.4rem var(--sl-font-mono); color: var(--sl-color-text-accent); }
+  .sim-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .8rem .35rem; }
+  .sim-controls button { border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; line-height: 1.25;
+    padding: .47rem .68rem; min-block-size: 2.75rem; color: var(--sl-color-white); background: var(--sl-color-gray-6); }
+  .sim-controls .sim-primary { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-color: var(--sl-color-text-accent); }
+  .sim-controls button:enabled { cursor: pointer; }
+  .sim-controls button:enabled:is(:hover, :focus-visible) { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+  .sim-controls button:disabled { opacity: .58; }
+  .sim-controls button[hidden] { display: none; }
+  .sim-status { margin-block: .55rem .85rem; color: var(--sl-color-gray-2); font-size: .89rem; }
+  .sim-demo figure { margin: 0; }
+  .sim-demo figcaption { margin-block: 0 .32rem; font-weight: 600; }
+  .sim-demo pre { font-size: .82rem; padding: .65rem; margin: 0; min-block-size: 9.4rem;
+    background: var(--sl-color-bg); border: 1px solid var(--sl-color-gray-5); border-radius: .4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sim-source summary { cursor: pointer; }
+  @media (max-width: 32rem) {
+    .sim-demo { padding: .8rem; }
+    .sim-controls button { flex: 1 1 28%; }
+  }
+</style>
