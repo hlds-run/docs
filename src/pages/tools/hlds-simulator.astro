@@ -94,6 +94,7 @@ public NeverRuns() {
     server_print("ERROR: canceled timer ran");
 }
 `;
+const repeatBinary = "WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgtepaCSiQghoAmdi1PMid/EXBM693Etuyd7esbs5F2wsLCzTRlJYWFhYWIqksTaChYJFivwFgq2NzvC+vXt3JssGYueD776dNzPfzJt9t+EQ0e7PXG6EcuSkiC4fIQp5L7xF9JvXBBE1GOvAO8Z7xlaG6IPsMX9k3swSfWLeSRN9Yx5le5c5x/hBev0CD6U0HwOfAp9j5jSagD0tNuM2I8d4wOBy00vMUzRru3agaE5ZXlBTVkAl1VFeec31qaKc5YLlLimHKkGr3QtpO2srtluVTPLUiu0HyqvqTfJVUA0sf5UdzVZH6Wf5qaqQA30O8DoS7tluQHesdslqKuaw4NjKZX/pXrFYrSyUb5Zu6Of7M4WF+TLNOi0uzSvE+S8wTjNepTRvgkNwA3w8YsZT5J6X2SKfwF9S/fZ32Dbs17A/b29fFT4JvRT08gN62fTeegr2TleveC1OLwM+s4/eMuzhrv9ZrF6U/3AfvRXY4/C/3Ng4FL3FQ9JrwH7e1TsxlUQv6iOHuDTihkm/Y7GvMN6k4/MyRt6CkXMUtS8x3rL9CL6v0NsCZ6GThY7oSuw49e60rLOoEddzCjUWM/F5e/UsOWbPjzO9nl9AbzSTvOfiAWKT9Cl9jGS1P/gH2g6012O0zXugaP93MdjDToJ+/6+/V5n0nNtgiyEffbnrLun/Yp70HRafz1jF3l2Gx2gxasiXdZH0e4lmPscoMq4zKvBJ3hpqmKsCHYf0d7aAuhK3ZPgINaM1Z/Tv4Qw16j+TmTNrnNGGP+rfApew1wF7mFfUt2/UTxpbQS2ZWfsAfdeh1cb5bcwjipH4SeS2sCff7THoir8JX9RjHdo+9c98MkFOI2HfyzFz9gdmMYnnJ4gfQ04dzxbOHN3PjqE1g3kL5sGilzfmNHiHovPkDc0m9d5fHhzlyvoDO87kRQ==";
 ---
 <StarlightPage frontmatter={{
   title: 'HLDS Simulator',
@@ -218,7 +219,8 @@ public NeverRuns() {
     <p><strong>Reset</strong> replays the selected plugin at time zero. <strong>Back to built-in demo</strong> leaves your local file and opens the original scenario. The simulator does not upload the plugin or persist it after the page is closed.</p>
 
     <h3 id="repeating-tasks">Example 3: Repeat and cancel by task ID</h3>
-    <p>Compile this example with the same settings. In the queue, notice the task ID, the next deadline, and the difference between a finite repeat and a task that runs until it is canceled.</p>
+    <p>Open the bundled example to try it immediately, or compile the source yourself with the same settings. In the queue, notice the task ID, the next deadline, and the difference between a finite repeat and a task that runs until it is canceled.</p>
+    <button class="sim-try" type="button" data-repeat-example={repeatBinary} disabled>Try the repeating task example</button>
     <details class="sim-source">
       <summary>View the repeating task example</summary>
       <OpenInPlayground code={repeatExample} filename="repeating_tasks.sma" files={[{ name: 'plugin.sma', source: repeatExample }]}
@@ -247,7 +249,7 @@ public NeverRuns() {
   type Result = { id: number; source?: 'local' | 'demo'; error?: string; trace?: Trace };
   type Pending = { resolve: (trace: Trace) => void; reject: (error: Error) => void };
   type Task = { callback: string; due: number; ran: boolean; order: number };
-  type PluginInput = { name: string; bytes: ArrayBuffer };
+  type PluginInput = { name: string; bytes: ArrayBuffer; example?: boolean };
   const maxInputBytes = 2 * 1024 * 1024;
   const labels: Record<string, string> = {
     'plugin:register': 'Plugin',
@@ -301,6 +303,7 @@ public NeverRuns() {
     const target = demo.querySelector<HTMLFormElement>('[data-target]')!;
     const targetInput = target.querySelector<HTMLInputElement>('input')!;
     const targetButton = target.querySelector<HTMLButtonElement>('button')!;
+    const repeatExample = document.querySelector<HTMLButtonElement>('[data-repeat-example]');
     let localInput: PluginInput | undefined;
     let sentLocal = false;
     let workerIsLocal = false;
@@ -343,6 +346,7 @@ public NeverRuns() {
       scenario.disabled = busy;
       scenario.hidden = Boolean(localInput);
       chooseFile.disabled = busy;
+      if (repeatExample) repeatExample.disabled = busy;
       toDemo.disabled = busy;
       toDemo.hidden = !localInput;
       timeline.hidden = track.hidden = hint.hidden = Boolean(localInput);
@@ -359,7 +363,7 @@ public NeverRuns() {
     function paint(result: Trace) {
       clock.value = ms(result.timeMs);
       pluginTitle.textContent = result.plugin.name || localInput?.name || 'Deterministic Task Probe';
-      mode.textContent = localInput ? `LOCAL PLUGIN / ${localInput.name}` : 'BUILT-IN SCENARIO';
+      mode.textContent = localInput?.example ? 'REPEATING TASK EXAMPLE' : localInput ? `LOCAL PLUGIN / ${localInput.name}` : 'BUILT-IN SCENARIO';
       targetInput.value = String(result.timeMs);
       demo.style.setProperty('--sim-progress', `${Math.min(100, result.timeMs / end * 100)}%`);
       const tasks = result.queue ? result.queue.map((task) => ({
@@ -475,6 +479,14 @@ public NeverRuns() {
       }
       void run(0, chooseFile, { name: file.name, bytes });
     });
+    repeatExample?.addEventListener('click', async () => {
+      const file = { name: 'repeating_tasks.amxx', bytes: Uint8Array.from(atob(repeatExample.dataset.repeatExample!), (c) => c.charCodeAt(0)).buffer, example: true };
+      await run(0, repeatExample, file);
+      if (localInput === file) {
+        demo.scrollIntoView({ block: 'start' });
+        step.focus({ preventScroll: true });
+      }
+    });
     toDemo.addEventListener('click', () => void run(0, toDemo, undefined, true));
     target.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -503,7 +515,9 @@ public NeverRuns() {
   .sim-crumb { margin: 0 0 .45rem; color: var(--sl-color-gray-3); font-size: .85rem; }
   .sim-crumb span { padding-inline: .2rem; }
   .sim-intro, .sim-guide { max-inline-size: 70ch; }
-  .sim-guide :is(h2,h3) { scroll-margin-block-start: 7rem; }
+  .sim-guide :is(h2,h3), .sim-demo { scroll-margin-block-start: 7rem; }
+  .sim-try { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); border: 1px solid var(--sl-color-text-accent);
+    border-radius: .35rem; padding: .5rem .7rem; min-block-size: 2.75rem; cursor: pointer; }
   .sim-table { overflow-x: auto; margin-block: 1rem; }
   .sim-table caption { color: var(--sl-color-gray-2); text-align: start; font-size: .9rem; margin-block-end: .4rem; }
   .sim-badge { display: inline-flex; padding: .18rem .58rem; border-radius: 999px;
