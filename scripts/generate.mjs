@@ -4,7 +4,7 @@ import { escapeAttribute, escapeText } from 'entities';
 import { readMetadata, exampleText, editorialSummary } from './editorial.mjs';
 import { publishedSourceReleases, sdkReleases, sourceImport, sourcePath, upstreamSource } from './sdk.mjs';
 import { extractRelease } from './extract.mjs';
-import { mapFakemetaDllPawn, parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
+import { mapFakemetaDllPawn, mapFakemetaEngPawn, parseFakemetaDllDocs } from './fakemeta-docs.mjs';
 import { parseFakemetaForwardDocs } from './fakemeta-forward-docs.mjs';
 import { parseHamDocs } from './ham-docs.mjs';
 import { symbolKinds } from './symbol-kinds.mjs';
@@ -219,9 +219,14 @@ function renderGroup(group, entries) {
       readFileSync(sourcePath(releaseManifest(sdk, version), dllSource), 'utf8'),
       parseFakemetaDllDocs(readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine))
     : null;
-  const fakemetaC = isFakemetaEng
-    ? parseFakemetaEngDocs(readFileSync(sourcePath(releaseManifest(sdk, version), location.path), 'utf8'), line, endLine)
+  const engSource = 'modules/fakemeta/engfunc.cpp';
+  const fakemetaEng = isFakemetaEng
+    ? mapFakemetaEngPawn(
+      readFileSync(sourcePath(releaseManifest(sdk, version), engSource), 'utf8'),
+      members.map(entry => entry.name))
     : null;
+  const pawnCalls = fakemetaDll ?? fakemetaEng;
+  const pawnCallSource = isFakemetaDll ? dllSource : engSource;
   const fakemetaForwards = isFakemetaForward
     ? parseFakemetaForwardDocs(readFileSync(sourcePath(releaseManifest(sdk, version), forwardSource), 'utf8'))
     : null;
@@ -266,8 +271,8 @@ function renderGroup(group, entries) {
           (details?.sourceLine ? '<br>' + link(upstreamSource(releaseManifest(sdk, version), forwardSource, '#L' + details.sourceLine), 'Implementation') : ''),
       ], rowAttrs, true);
     }
-    if (fakemetaDll) {
-      const details = fakemetaDll.get(name);
+    if (pawnCalls) {
+      const details = pawnCalls.get(name);
       const contract = details?.contract;
       const caveats = [contract?.note, ...(details?.notes ?? [])].filter(Boolean);
       return row([
@@ -278,22 +283,7 @@ function renderGroup(group, entries) {
           ...caveats.map(note => '<p>' + escapeText(note) + '</p>'),
         ].join('') : details?.sourceLine ? 'Pawn call not documented yet.' : 'Not implemented by the pinned Fakemeta wrapper.',
         link(source.viewer ?? source.upstream, 'L' + member.line) +
-          (details?.sourceLine ? '<br>' + link(upstreamSource(releaseManifest(sdk, version), dllSource, '#L' + details.sourceLine), 'Implementation') : ''),
-      ], rowAttrs, true);
-    }
-    if (fakemetaC) {
-      const details = fakemetaC.get(name);
-      const parameters = details?.parameters;
-      return row([
-        memberLabel,
-        [
-          parameters ? '<div><strong>Parameters (C):</strong> ' +
-            (parameters.length ? parameters.map(code).join(', <wbr>') : 'None') + '</div>' : '',
-          details?.returns ? '<div><strong>Return type (C):</strong> ' + code(details.returns) + '</div>' : '',
-          details?.unparsed ? '<div>' + code(details.unparsed) + '</div>' : '',
-          details?.notes.length ? '<div><strong>Note:</strong> ' + escapeText(details.notes.join(' ')) + '</div>' : '',
-        ].join('') || '—',
-        link(source.viewer ?? source.upstream, 'L' + member.line),
+          (details?.sourceLine ? '<br>' + link(upstreamSource(releaseManifest(sdk, version), pawnCallSource, '#L' + details.sourceLine), 'Implementation') : ''),
       ], rowAttrs, true);
     }
     const ham = isHam ? parseHamDocs(entry.documentation, name) : null;
@@ -325,10 +315,9 @@ function renderGroup(group, entries) {
       ...declarationFence('new description[64];\ndllfunc(DLLFunc_GetGameDescription, description, charsmax(description));', language), '',
     ] : []),
     ...(isFakemetaEng ? [
-      'These constants select operations for the Fakemeta [`engfunc()` native](../../fakemeta/engfunc/). The table shows the upstream engine **C interface**, not a Pawn call signature or the value returned by `engfunc()`. The wrapper converts arguments and can write results into Pawn output arguments.',
+      'Pass a selector to Fakemeta [`engfunc()`](../../fakemeta/engfunc/), followed by the Pawn arguments listed below. Entity arguments are indices unless a handle is named explicitly. Array sizes show the expected buffer shape; `[tr_handle]` marks an optional argument. For string outputs, pass a writable array and `charsmax(buffer)` as `maxlen`.',
       '',
-      'For example, the C function behind `EngFunc_VecToYaw` returns a float. From Pawn, pass a Float variable as an output argument; see the [Fakemeta implementation](' +
-        upstreamSource(releaseManifest(sdk, version), 'modules/fakemeta/engfunc.cpp', '#L116-L125') + ').',
+      '`EngFunc_VecToYaw` writes into the supplied Float variable and returns 1. In contrast, `EngFunc_Time` returns the Float value directly when you read it as `Float:engfunc(EngFunc_Time)`.',
       '',
       ...declarationFence('new Float:direction[3] = {1.0, 0.0, 0.0};\nnew Float:yaw;\nengfunc(EngFunc_VecToYaw, direction, yaw);', language), '',
     ] : []),
@@ -339,8 +328,7 @@ function renderGroup(group, entries) {
     ...pagefindKinds(kind, ...members.map(entry => entry.kind)), '',
     '## Declaration', '',
     ...(isFakemetaReference ? ['Select a name to open a direct link to its row. The line number opens the source.', ''] : []),
-    ...(members.length ? table(isFakemetaDll ? ['Selector', 'Pawn call', 'Source']
-      : isFakemetaEng ? ['Selector', 'C interface', 'Source']
+    ...(members.length ? table(isFakemetaSelector ? ['Selector', 'Pawn call', 'Source']
       : isFakemetaForward ? ['Forward', 'Callback', 'Source'] : ['Member', 'Declaration', 'Description', 'Source'],
       rows, ` class="api-table${isFakemetaReference ? ' fakemeta-reference-table' : ''}"`) : []),
     ...(!members.length && rootDeclaration ? [...declarationFence(rootDeclaration.signature, language), ''] : []),

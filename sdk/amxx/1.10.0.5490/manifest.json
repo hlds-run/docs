@@ -19,7 +19,8 @@
   "unexpandedVersionInclude": "plugins/include/amxmodx_version.inc",
   "documentationSources": [
     "modules/fakemeta/forward.cpp",
-    "modules/fakemeta/dllfunc.cpp"
+    "modules/fakemeta/dllfunc.cpp",
+    "modules/fakemeta/engfunc.cpp"
   ],
   "globs": [
     "plugins/include/*.inc"

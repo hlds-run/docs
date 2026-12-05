@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { mapFakemetaDllPawn, parseFakemetaDllDocs, parseFakemetaEngDocs } from './fakemeta-docs.mjs';
+import { mapFakemetaDllPawn, mapFakemetaEngPawn, parseFakemetaDllDocs } from './fakemeta-docs.mjs';
 import { parseSource } from './pawn.mjs';
 import { sdkReleases, sourcePath } from './sdk.mjs';
 
@@ -77,38 +77,44 @@ test('pinned dllfunc selectors show Pawn call contracts, original anchors and up
   assert.doesNotMatch(page, /void \)\s*\( void|I know this does not fit|TeamFotrress/);
 });
 
-test('pinned EngFunc enum normalizes legacy engine prototypes and preserves useful caveats', () => {
-  const releases = sdkReleases();
-  const amxx = releases.find(entry => entry.sdk === 'amxx');
-  const hlsdk = releases.find(entry => entry.sdk === 'hlsdk');
+test('pinned EngFunc enum maps all Pawn arguments, results and anchored implementation links', () => {
+  const amxx = sdkReleases().find(entry => entry.sdk === 'amxx');
   const path = 'plugins/include/fakemeta_const.inc';
   const source = readFileSync(sourcePath(amxx, path), 'utf8');
   const rows = parseSource(source, path).records.filter(record => record.group?.id === 'enum-L41');
-  const { line, endLine } = rows[0].group;
-  const docs = parseFakemetaEngDocs(source, line, endLine);
+  const implementation = readFileSync(sourcePath(amxx, 'modules/fakemeta/engfunc.cpp'), 'utf8');
+  const lines = implementation.split(/\r?\n/);
+  const names = rows.map(row => row.name);
+  const pawn = mapFakemetaEngPawn(implementation, names);
+  const page = readFileSync(new URL('../src/content/docs/reference/amxx/fakemeta_const/enum-L41.md', import.meta.url), 'utf8');
   assert.equal(rows.length, 81);
-  assert.deepEqual([...docs.keys()], rows.map(row => row.name));
-  assert.ok([...docs.values()].every(row => row.parameters && row.returns && !row.unparsed));
-
-  assert.deepEqual(docs.get('EngFunc_VecToYaw').parameters, ['const float *rgflVector']);
-  assert.equal(docs.get('EngFunc_VecToYaw').returns, 'float');
-  assert.deepEqual(docs.get('EngFunc_Time').parameters, []);
-  assert.equal(docs.get('EngFunc_SzFromIndex').returns, 'const char *');
-  assert.deepEqual(docs.get('EngFunc_AlertMessage').parameters, ['ALERT_TYPE atype', 'char *szFmt', '...']);
-  assert.deepEqual(docs.get('EngFunc_PrecacheEvent').parameters, ['int type', 'const char *psz']);
-  assert.equal(docs.get('EngFunc_PrecacheEvent').returns, 'unsigned short');
-  assert.ok(docs.get('EngFunc_BuildSoundMsg').parameters.includes('float volume'));
-  assert.ok(!docs.get('EngFunc_BuildSoundMsg').parameters.some(argument => argument.includes('/*')));
-
-  const engineTable = readFileSync(sourcePath(hlsdk, 'engine/eiface.h'), 'utf8');
-  const entityReturns = [...docs].filter(([, signature]) => signature.returns === 'edict_t *');
-  assert.equal(entityReturns.length, 7);
-  for (const [name] of entityReturns) {
-    const field = name.replace(/^EngFunc_/, 'pfn');
-    assert.match(engineTable, new RegExp('edict_t\\s*\\*\\s*\\(\\*' + field + '\\)'));
+  assert.equal((page.match(/<tr id=/g) ?? []).length, 81);
+  assert.match(page, /<th scope="col">Pawn call<\/th>/);
+  assert.doesNotMatch(page, /Parameters \(C\)|Return type \(C\)|<code>edict_t/);
+  for (const { name, location } of rows) {
+    const { contract, sourceLine } = pawn.get(name);
+    assert.ok(contract && sourceLine, name);
+    const branch = lines.slice(sourceLine).join('\n').split(/^\s*(?:case\s+EngFunc_|default:)/m)[0];
+    const maxSlot = Math.max(1, ...[...branch.matchAll(/params\[(\d+)\]/g)].map(match => Number(match[1])));
+    if (name !== 'EngFunc_AlertMessage') {
+      assert.equal(contract.args.length, maxSlot - 1, name);
+    } else {
+      assert.deepEqual(contract.args, ['alert_type', 'format[]', '...']);
+      assert.match(branch, /MF_FormatAmxString\(amx, params, 3,/);
+    }
+    if (contract.returns.startsWith('1 after')) assert.match(branch, /return 1;/, name);
+    const html = page.split('\n').find(line => line.includes('<tr id="' + name.toLowerCase() + '"'));
+    assert.ok(html?.includes('#L' + location.line + '"'), name);
+    assert.ok(html?.includes('/engfunc.cpp#L' + sourceLine + '"'), name);
   }
-  assert.match(docs.get('EngFunc_CreateFakeClient').notes.join(' '), /C function returns NULL.*Pawn wrapper returns 0/);
-  assert.match(docs.get('EngFunc_GetInfoKeyBuffer').notes.join(' '), /InfoKeyValue, SetKeyValue, and SetClientKeyValue/);
-  assert.match(docs.get('EngFunc_TraceLine').notes.join(' '), /optional trace handle.*get_tr2\/set_tr2.*legacy global trace result/);
-  assert.match(docs.get('EngFunc_TraceSphere').notes.join(' '), /does not take a trace handle/);
+  const contract = name => pawn.get('EngFunc_' + name).contract;
+  assert.deepEqual(contract('VecToYaw').args, ['Float:direction[3]', '&Float:yaw']);
+  assert.match(contract('Time').returns, /Float/);
+  assert.deepEqual(contract('TraceTexture').args.slice(-2), ['buffer[]', 'maxlen']);
+  assert.match(contract('TraceTexture').returns, /otherwise 0/);
+  assert.ok(contract('TraceMonsterHull').args.includes('[tr_handle]'));
+  assert.match(contract('TraceMonsterHull').note, /integer return is discarded/);
+  assert.match(contract('TraceSphere').note, /Does not take a trace handle/);
+  assert.deepEqual(contract('CreateInstBaseline').args, ['classname_id', 'es_handle']);
+  assert.match(contract('GetInfoKeyBuffer').returns, /Opaque info-buffer handle/);
 });
