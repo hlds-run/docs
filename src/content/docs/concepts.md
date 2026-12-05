@@ -24,6 +24,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Map startup and config timing](./amxx-map-config-lifecycle/)
 - [Choose cvars or a separate configuration file](./amxx-cvars-or-config-files/)
 - [Read cvars on demand or bind them](./amxx-cvar-reading-and-binding/)
+- [What an AMX Mod X cvar pointer really is](./amxx-cvar-pointer-handles/), including why a zero value is not a missing handle.
 - [Resource ownership and lifetime](./amxx-resource-ownership/)
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
