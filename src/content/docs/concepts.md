@@ -27,6 +27,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Resource ownership and lifetime](./amxx-resource-ownership/)
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
+- [How ChatAdditions filters voice by listener](./amxx-voice-routing-chatadditions/) without overriding the game’s normal restrictions.
 - [How Map Manager Modular runs a vote](./amxx-map-manager-vote-pipeline/)
 - [Time-window map lists](./amxx-map-manager-time-window-lists/) and [population-based rotation](./amxx-map-manager-online-checker/) in Map Manager Modular.
 - [Map Manager Modular’s graphical vote](./amxx-map-manager-graphical-vote/) and [Box With Boxes’ world-space editor](./amxx-box-with-boxes-world-space-editor/).
