@@ -3,7 +3,6 @@ title: Join and stringize macros in Pawn
 description: Build command names and translation keys at compile time with string-literal concatenation, macro stringizing, and token substitution in AMX Mod X.
 ---
 
-import { Code } from '@astrojs/starlight/components';
 import OpenInPlayground from '../../../components/OpenInPlayground.astro';
 import source from '../../../../examples/preprocessor_strings.sma?raw';
 
@@ -22,9 +21,7 @@ The sample registers `arena_status` by joining two macros. Its table also uses o
 
 The Pawn preprocessor substitutes the captured text directly into `ArenaMode_%0`. That makes an **identifier**, not a string. For the second field, `#%0` wraps the captured text in double quotes, and the lexer joins the two string literals. You do not need C's `##` token-paste operator. The stock [Restrict Weapons menu][restmenu] uses the same idea to keep an item identifier and its dictionary key in sync.
 
-<Code code={source} lang="pawn" meta='title="preprocessor_strings.sma"' />
-
-<OpenInPlayground files={[{ name: 'plugin.sma', source }]} compiler="amxx-1.10.0.5490" />
+<OpenInPlayground code={source} filename="preprocessor_strings.sma" files={[{ name: 'plugin.sma', source }]} compiler="amxx-1.10.0.5490" />
 
 Compile with AMX Mod X 1.10.0.5490. Playground downloads a plugin; it does not run it. If you load it on a test server and enter `arena_status` in its **server console**, the expected output is:
 

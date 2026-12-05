@@ -7,37 +7,79 @@ import { encodeWorkspace } from '../src/lib/playground-share.mjs';
 const playgroundFence = /^playground(?:\s+|$)/;
 const pawnFilename = /(?:^|\s)title="([a-z0-9_][a-z0-9_.-]*\.sma)"(?:\s|$)/i;
 
+export function workspaceMeta(base, fragment) {
+  return `playground-workspace="${base.replace(/\/$/, '')}/tools/pawn-playground/${fragment}"`;
+}
+
 export default function remarkPlayground({ base = '/' } = {}) {
-  const route = base.replace(/\/$/, '') + '/tools/pawn-playground/';
   return async function addPlaygroundLinks(tree, file) {
     const examples = [];
-    visit(tree, 'code', (node, _index, parent) => {
-      if (!parent || !playgroundFence.test(node.meta ?? '')) return;
+    visit(tree, 'code', node => {
+      if (!playgroundFence.test(node.meta ?? '')) return;
       const meta = node.meta.replace(playgroundFence, '');
-      const title = pawnFilename.exec(meta)?.[1];
-      if (node.lang !== 'pawn' || !title) {
+      if (node.lang !== 'pawn' || !pawnFilename.test(meta)) {
         throw new Error(`${file.path ?? 'Markdown'}:${node.position?.start.line ?? '?'}: playground needs a complete Pawn fence with a .sma filename.`);
       }
-      examples.push({ node, parent, meta, title });
+      examples.push({ node, meta });
     });
 
-    for (const { node, parent, meta, title } of examples) {
+    await Promise.all(examples.map(async ({ node, meta }) => {
       const fragment = await encodeWorkspace({
         compiler: DEFAULT_COMPILER,
         files: [{ name: 'plugin.sma', source: node.value + '\n' }],
         options: {},
       });
       // Keep filenames, highlights and line notes for Expressive Code.
-      node.meta = meta;
-      parent.children.splice(parent.children.indexOf(node) + 1, 0, {
-        type: 'paragraph',
-        children: [{
-          type: 'link',
-          url: route + fragment,
-          data: { hProperties: { ariaLabel: `Open in Playground: ${title}`, dataPagefindIgnore: '' } },
-          children: [{ type: 'text', value: 'Open in Playground' }],
-        }],
-      });
-    }
+      node.meta = `${meta} ${workspaceMeta(base, fragment)}`;
+    }));
+  };
+}
+
+function element(tagName, properties = {}, children = []) {
+  return { type: 'element', tagName, properties, children };
+}
+
+/** @returns {import('@expressive-code/core').ExpressiveCodePlugin} */
+export function playgroundCodeAction() {
+  const hasClass = (node, name) => node?.type === 'element' && node.properties.className?.includes(name);
+  return {
+    name: 'Playground code action',
+    hooks: {
+      postprocessRenderedBlockGroup({ renderedGroupContents }) {
+        for (const { codeBlock, renderedBlockAst: frame } of renderedGroupContents) {
+          const href = codeBlock.metaOptions.getString('playground-workspace');
+          if (href === undefined) continue;
+          if (!/^\/(?:[\w.-]+\/)*tools\/pawn-playground\/#workspace=\d+\.[\w-]+$/.test(href)) {
+            throw new Error('Invalid Playground workspace URL.');
+          }
+          const header = frame.children.find(node => hasClass(node, 'header'));
+          if (!header || !hasClass(frame, 'has-title')) {
+            throw new Error('Playground code actions need a named code block.');
+          }
+
+          // Reuse the native copy button and its feedback, but put both controls
+          // in the title bar so they never cover the code on a narrow screen.
+          const index = frame.children.findIndex(node => hasClass(node, 'copy'));
+          const toolbar = index >= 0 ? frame.children.splice(index, 1)[0] : element('div');
+          toolbar.properties.className = ['copy', 'playground-code-actions'];
+          toolbar.children.push(element('a', {
+            href,
+            className: ['playground-code-action'],
+            ariaLabel: 'Open in Playground',
+            dataPagefindIgnore: '',
+          }, [
+            element('svg', {
+              ariaHidden: 'true', focusable: 'false', width: 18, height: 18, viewBox: '0 0 24 24',
+              fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+            }, [element('path', { d: 'm9 7-5 5 5 5m5-10 6 5-6 5z' })]),
+            element('span', { className: ['playground-code-tooltip'], ariaHidden: 'true' }, [
+              { type: 'text', value: 'Open in Playground' },
+            ]),
+          ]));
+          header.children.push(toolbar);
+          frame.properties.className.push('has-playground-action');
+        }
+      },
+    },
   };
 }
