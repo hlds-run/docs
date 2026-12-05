@@ -9,7 +9,7 @@ const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const intMin = -(1n << 31n);
 const intMax = (1n << 31n) - 1n;
 const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
@@ -433,23 +433,58 @@ export function parseGoSubset(source) {
     return string.value;
   }
 
-  function integerOperand(node, locals, fn, error) {
-    let direct = node;
-    while (direct.kind === 'group') direct = direct.value;
-    if (direct.kind === 'identifier' && direct.value !== '_') {
-      if (fn.parameter?.value === direct.value) return { frame: firstPawnParameter };
-      const found = locals.get(direct.value);
-      if (found?.kind === 'slot') {
-        found.read = true;
-        return { frame: found.frame };
-      }
-    }
-    const value = evaluate(node, locals, fn);
-    if (value.kind !== 'int') fail(error, node);
-    return { immediate: Number(checkInt(value.value, node)) };
+  function runtimeReference(node, locals, fn) {
+    return node.kind === 'identifier' && node.value !== '_'
+      && (fn.parameter?.value === node.value || locals.get(node.value)?.kind === 'slot');
   }
 
-  function printOperands(format, extra, locals, fn) {
+  function usesRuntimeValue(node, locals, fn) {
+    if (node.kind === 'group' || node.kind === 'unary') return usesRuntimeValue(node.value, locals, fn);
+    if (node.kind === 'sequence') {
+      return usesRuntimeValue(node.first, locals, fn) || node.rest.some(({ right }) => usesRuntimeValue(right, locals, fn));
+    }
+    return runtimeReference(node, locals, fn);
+  }
+
+  function integerOperand(node, locals, fn, error) {
+    if (!usesRuntimeValue(node, locals, fn)) {
+      const value = evaluate(node, locals, fn);
+      if (value.kind !== 'int') fail(error, node);
+      return { immediate: Number(checkInt(value.value, node)) };
+    }
+    if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
+    if (node.kind === 'identifier') {
+      if (fn.parameter?.value === node.value) return { frame: firstPawnParameter };
+      const found = locals.get(node.value);
+      found.read = true;
+      return { frame: found.frame };
+    }
+    if (node.kind === 'unary') {
+      const operand = integerOperand(node.value, locals, fn, error);
+      if (node.operator.kind === '+') return operand;
+      const instructions = [];
+      emitInteger(instructions, operand);
+      instructions.push(op.NEG);
+      return { instructions };
+    }
+    const startIsRuntime = usesRuntimeValue(node.first, locals, fn);
+    // Fold any complete constant prefix before applying signed 32-bit runtime
+    // semantics; e.g. 2147483648 - 2147483648 + player is valid.
+    const firstDynamic = startIsRuntime ? 0 : node.rest.findIndex(({ right }) => usesRuntimeValue(right, locals, fn));
+    const prefix = firstDynamic ? { ...node, rest: node.rest.slice(0, firstDynamic) } : node.first;
+    const instructions = [];
+    emitInteger(instructions, integerOperand(prefix, locals, fn, error));
+    for (const { operator, right } of node.rest.slice(firstDynamic)) {
+      const opcode = { '+': op.ADD, '-': op.SUB_ALT, '*': op.SMUL }[operator.kind];
+      if (!opcode) fail('Runtime division and remainder are not supported yet; use constants for / and %.', operator);
+      instructions.push(op.PUSH_PRI);
+      emitInteger(instructions, integerOperand(right, locals, fn, error));
+      instructions.push(op.POP_ALT, opcode);
+    }
+    return { instructions };
+  }
+
+  function printOperands(format, extra, locals, fn, materialize) {
     const text = checkedString(format, locals, fn);
     const result = [text];
     let argument = 0;
@@ -466,7 +501,9 @@ export function parseGoSubset(source) {
         result.push(checkedString(arg, locals, fn));
       } else {
         const operand = integerOperand(arg, locals, fn, '%d expects an integer argument.');
-        result.push('frame' in operand ? { frameAddress: operand.frame } : { dataCell: operand.immediate });
+        if ('frame' in operand) result.push({ frameAddress: operand.frame });
+        else if ('immediate' in operand) result.push({ dataCell: operand.immediate });
+        else result.push(materialize(operand));
       }
     }
     if (argument !== extra.length) fail('Too many arguments for the AMXX format string.', extra[argument]);
@@ -500,16 +537,21 @@ export function parseGoSubset(source) {
         actions.push({ kind: 'store', destination: local.frame, operand });
         continue;
       }
+      const materialize = operand => {
+        frameSize += cellBytes;
+        actions.push({ kind: 'store', destination: -frameSize, operand });
+        return { frameAddress: -frameSize };
+      };
       let operands;
       if (name === 'register_plugin') {
         operands = args.map(arg => checkedString(arg, locals, fn));
         operands.push([], []); // Optional URL and description.
       } else if (name === 'client_print') {
         const [, format, ...extra] = args;
-        operands = [{ frame: firstPawnParameter }, printChat, ...printOperands(format, extra, locals, fn)];
+        operands = [{ frame: firstPawnParameter }, printChat, ...printOperands(format, extra, locals, fn, materialize)];
       } else {
         const [format, ...extra] = args;
-        operands = printOperands(format, extra, locals, fn);
+        operands = printOperands(format, extra, locals, fn, materialize);
       }
       actions.push({ kind: 'call', name, args: operands });
     }
@@ -518,6 +560,12 @@ export function parseGoSubset(source) {
     }
     return { name: fn.name, frameSize, actions };
   });
+}
+
+function emitInteger(code, operand) {
+  if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
+  else if ('immediate' in operand) code.push(op.CONST_PRI, operand.immediate);
+  else for (const instruction of operand.instructions) code.push(instruction);
 }
 
 function emitImage(functions) {
@@ -549,8 +597,7 @@ function emitImage(functions) {
     for (const action of fn.actions) {
       if (action.kind === 'store') {
         const { destination, operand } = action;
-        if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
-        else code.push(op.CONST_PRI, operand.immediate);
+        emitInteger(code, operand);
         code.push(op.STOR_S_PRI, destination);
         continue;
       }
@@ -621,6 +668,11 @@ const instruction = new Map([
   [op.ADDR_PRI, ['ADDR.PRI', 1]],
   [op.STOR_S_PRI, ['STOR.S.PRI', 1]],
   [op.PUSH_PRI, ['PUSH.PRI', 0]],
+  [op.POP_ALT, ['POP.ALT', 0]],
+  [op.ADD, ['ADD', 0]],
+  [op.SUB_ALT, ['SUB.ALT', 0]],
+  [op.SMUL, ['SMUL', 0]],
+  [op.NEG, ['NEG', 0]],
   [op.PUSH_C, ['PUSH.C', 1]],
   [op.PUSH_S, ['PUSH.S', 1]],
   [op.SYSREQ_C, ['SYSREQ.C', 1]],
