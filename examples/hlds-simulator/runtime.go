@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"syscall/js"
+	"unicode/utf8"
 )
 
 // Snapshot of internal/sim/amxx.go.
@@ -363,6 +364,15 @@ const (
 	maxSteps  = 128
 	minTaskMS = 100
 	maxTaskMS = 60000
+
+	// Fixed CS 1.6 test roster. These are not real clients or bots.
+	maxClientSlots         = 32
+	firstSyntheticClient  = 1
+	lastSyntheticClient   = 2
+	printConsole          = 2
+	printChat             = 3
+	printCenter           = 4
+	clientConsoleTextBytes = 125
 )
 
 type Plugin struct {
@@ -372,11 +382,14 @@ type Plugin struct {
 }
 
 type Event struct {
-	TimeMS int64  `json:"timeMs"`
-	Kind   string `json:"kind"`
-	Value  string `json:"value"`
-	DueMS  int64  `json:"dueMs,omitempty"`
-	TaskID *int32 `json:"taskId,omitempty"`
+	TimeMS      int64  `json:"timeMs"`
+	Kind        string `json:"kind"`
+	Value       string `json:"value"`
+	DueMS       int64  `json:"dueMs,omitempty"`
+	TaskID      *int32 `json:"taskId,omitempty"`
+	IntervalMS  int64  `json:"intervalMs,omitempty"`
+	ClientID    int32  `json:"clientId,omitempty"`
+	Destination string `json:"destination,omitempty"`
 }
 
 type PendingTask struct {
@@ -548,7 +561,7 @@ func (s *Session) recordTask(kind string, t *task, due int64) error {
 	if err := s.record(kind, t.callback, due); err != nil {
 		return err
 	}
-	if t.id != 0 || t.repeat != "once" || kind == "task:cancel" {
+	if t.id != 0 || t.repeat != "once" || kind == "task:cancel" || kind == "task:change" {
 		id := t.id
 		s.events[len(s.events)-1].TaskID = &id
 	}
@@ -567,6 +580,111 @@ func (s *Session) schedule(t *task) error {
 	}
 	s.tasks = append(s.tasks, t)
 	return s.recordTask("task:schedule", t, t.due)
+}
+
+// changeTask follows the stock task manager: queued tasks restart from
+// the current time, while an active callback keeps its current deadline and
+// consumes the new interval only once when it returns.
+func (s *Session) changeTask(id int32, interval int64) (int32, error) {
+	s.extended = true
+	var matched int32
+	for _, t := range s.tasks {
+		if t.free || t.id != id {
+			continue
+		}
+		// Avoid mutating any task when the full atomic change would fail.
+		hasNext := !t.running || t.repeat == "infinite" || (t.repeat == "finite" && t.remaining > 1)
+		if hasNext && s.now+interval > maxTimeMS {
+			return 0, fmt.Errorf("change_task: deadline exceeds the simulation limit")
+		}
+		matched++
+	}
+	if len(s.events)+int(matched) > maxEvents {
+		return 0, fmt.Errorf("simulation trace budget exhausted")
+	}
+	for _, t := range s.tasks {
+		if t.free || t.id != id {
+			continue
+		}
+		t.interval = interval
+		var due int64
+		if !t.running {
+			t.due = s.now + interval
+			due = t.due
+		} else if t.repeat == "infinite" || (t.repeat == "finite" && t.remaining > 1) {
+			due = t.due + interval
+		}
+		if err := s.recordTask("task:change", t, due); err != nil {
+			return 0, err
+		}
+		s.events[len(s.events)-1].IntervalMS = interval
+	}
+	return matched, nil
+}
+
+// clientPrint models the literal-message path for official Counter-Strike 1.6.
+// The trace records intended deliveries without adding wire-protocol padding.
+func (s *Session) clientPrint(args []int32) (int32, error) {
+	if len(args) != 3 {
+		return 0, fmt.Errorf("client_print: this simulator supports exactly three arguments and a literal message")
+	}
+	index := args[0]
+	if index < 0 || index > maxClientSlots {
+		return 0, fmt.Errorf("client_print: invalid player id %d", index)
+	}
+	destination := ""
+	switch args[1] {
+	case printConsole:
+		destination = "console"
+	case printChat:
+		destination = "chat"
+	case printCenter:
+		destination = "center"
+	default:
+		return 0, fmt.Errorf("client_print: use print_console, print_chat or print_center")
+	}
+	if index > lastSyntheticClient {
+		return 0, nil // An empty slot in the fixed roster accepts no message.
+	}
+	msg, err := s.program.readString(args[2])
+	if err != nil {
+		return 0, fmt.Errorf("client_print: %w", err)
+	}
+	if !utf8.ValidString(msg) || strings.Contains(msg, "%") {
+		return 0, fmt.Errorf("client_print: expected valid UTF-8 literal text without format directives")
+	}
+	newlines := 1
+	switch args[1] {
+	case printConsole:
+		newlines = 2
+		if len(msg) > clientConsoleTextBytes {
+			msg = msg[:clientConsoleTextBytes]
+			for !utf8.ValidString(msg) {
+				msg = msg[:len(msg)-1]
+			}
+		}
+	case printCenter:
+		// AMX Mod X translates LF to CR for Counter-Strike center text.
+		msg = strings.ReplaceAll(msg, "\n", "\r")
+	}
+	first, last := index, index
+	if index == 0 {
+		first, last = firstSyntheticClient, lastSyntheticClient
+	}
+	if len(s.events)+int(last-first+1) > maxEvents {
+		return 0, fmt.Errorf("simulation trace budget exhausted")
+	}
+	for recipient := first; recipient <= last; recipient++ {
+		if err := s.record("client:print", msg, 0); err != nil {
+			return 0, err
+		}
+		event := &s.events[len(s.events)-1]
+		event.ClientID = recipient
+		event.Destination = destination
+	}
+	// The stock native returns the last delivered message's byte length,
+	// including trailing newlines, not the number of recipients.
+	return int32(len(msg) + newlines), nil
 }
 
 func (s *Session) native(name string, args []int32) (int32, error) {
@@ -600,6 +718,8 @@ func (s *Session) native(name string, args []int32) (int32, error) {
 			return 0, err
 		}
 		return int32(len(msg)), nil
+	case "client_print":
+		return s.clientPrint(args)
 	case "set_task":
 		if len(args) != 7 || args[4] != 0 {
 			return 0, fmt.Errorf("set_task: expected seven AMXX arguments and no callback data")
@@ -642,6 +762,17 @@ func (s *Session) native(name string, args []int32) (int32, error) {
 		}
 		s.extended = s.extended || t.id != 0 || t.repeat != "once"
 		return 1, s.schedule(t)
+	case "change_task":
+		if len(args) != 3 || args[2] != 0 {
+			return 0, fmt.Errorf("change_task: expected three AMXX arguments and outside=0")
+		}
+		// Unlike set_task, the stock native does not clamp its interval to
+		// 100 ms. This virtual clock requires a positive whole ms step.
+		delay := float64(math.Float32frombits(uint32(args[1]))) * 1000
+		if math.IsNaN(delay) || math.IsInf(delay, 0) || delay < 1 || delay > maxTaskMS {
+			return 0, fmt.Errorf("change_task: expected finite interval from 1 ms to 60 seconds")
+		}
+		return s.changeTask(args[0], int64(math.Round(delay)))
 	case "remove_task", "task_exists":
 		if len(args) != 2 || args[1] != 0 {
 			return 0, fmt.Errorf("%s: only the current plugin is supported (outside must be 0)", name)
