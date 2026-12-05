@@ -20,6 +20,8 @@ type NovaOptions = {
 };
 type Diagnostic = { file: string; line: number; severity: string; code?: string | number; message: string };
 type CompileReply = { id: number; ok: boolean; log: string[]; diagnostics: Diagnostic[]; artifact: ArrayBuffer | null };
+type BuildResult = { compiler: Compiler; log: string[]; diagnostics: Diagnostic[]; download: string; size: number; error: string };
+type Example = { title: string; description: string; source: string; compiler?: string; compare?: string; defines?: string; docs: string };
 
 const props = defineProps<{ base: string }>();
 const main = 'plugin.sma';
@@ -31,6 +33,47 @@ public plugin_init()
     server_print("Hello from Pawn!");
 }
 `;
+const examples: Example[] = [
+  { title: 'Hello AMX Mod X', description: 'Register a first plugin and print to the server console.', source: starter, docs: 'tutorials/amxx-first-plugin/' },
+  { title: 'Show a HUD message', description: 'Register a player command that shows a HUD message.', source: `#include <amxmodx>
+
+public plugin_init()
+{
+    register_plugin("Hello HUD", "1.0", "Playground");
+    register_clcmd("say /hello", "show_hello");
+}
+
+public show_hello(id)
+{
+    set_hudmessage(90, 200, 255, -1.0, 0.3);
+    show_hudmessage(id, "Hello from Pawn!");
+    return PLUGIN_HANDLED;
+}
+`, docs: 'tutorials/amxx-first-hud-message/' },
+  { title: 'Pass a build-time constant', description: 'Change MESSAGE_COUNT in Compiler settings and build the same source again.', defines: 'MESSAGE_COUNT=3', source: `#include <amxmodx>
+
+#if !defined MESSAGE_COUNT
+    #define MESSAGE_COUNT 1
+#endif
+
+public plugin_init()
+{
+    for (new i = 0; i < MESSAGE_COUNT; i++)
+        server_print("Configured at compile time.");
+}
+`, docs: 'guides/amxx-use-compiler-options/#pass-a-number-into-the-build' },
+  { title: 'Check API compatibility', description: 'Compare AMXX 1.8.2 and 1.9.0.5303 with the same code. The older SDK does not have client_printex.', compiler: 'amxx-1.8.2', compare: 'amxx-1.9.0.5303', source: `#include <amxmodx>
+#include <message_stocks>
+
+public plugin_init()
+{
+    client_printex(0, print_chat, "Hello from AMX Mod X!");
+}
+`, docs: 'concepts/amxx-how-pawn-playground-works/' },
+];
+const selectedExample = ref(-1);
+const examplePending = ref(false);
+const example = computed(() => examples[selectedExample.value]);
 const host = ref<HTMLElement>();
 const upload = ref<HTMLInputElement>();
 const projectFolder = ref<HTMLDetailsElement>();
@@ -49,6 +92,10 @@ const canDrop = computed(() => dragDepth.value > 0);
 const uploadLock = ref(false);
 const compilers = ref<Compiler[]>([]);
 const compilerId = ref('');
+const compareId = ref('');
+const compareCompiler = computed(() => compilers.value.find(entry => entry.id === compareId.value));
+const comparison = ref<BuildResult>();
+const primaryResult = ref<BuildResult>();
 const compiler = computed(() => compilers.value.find(entry => entry.id === compilerId.value));
 const debug = ref<0 | 1 | 2 | 3>(1);
 const tabSize = ref(4);
@@ -81,6 +128,7 @@ const status = ref('Loading compilers…');
 const diagnostics = ref<Diagnostic[]>([]);
 const output = ref<string[]>([]);
 const outputCopyNotice = ref('');
+const copiedComparison = ref('');
 const downloadUrl = ref('');
 const MAX_BYTES = 512 * 1024;
 const MAX_AUXILIARY = 24;
@@ -100,8 +148,8 @@ const editorStates = new Map<string, EditorState>();
 let disposed = false;
 let view: EditorView | undefined;
 let highlighting: Extension = [];
-let worker: Worker | undefined;
-let timer: number | undefined;
+let finishJob: ((result?: CompileReply & { error?: string }) => void) | undefined;
+let run = 0;
 let sequence = 0;
 
 const charBytes = (value: string) => new TextEncoder().encode(value).length;
@@ -388,6 +436,10 @@ function jumpTo(diagnostic: Diagnostic) {
 function clearArtifact() {
   if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
   downloadUrl.value = '';
+  if (comparison.value?.download) URL.revokeObjectURL(comparison.value.download);
+  primaryResult.value = undefined;
+  comparison.value = undefined;
+  copiedComparison.value = '';
 }
 function invalidateBuild() {
   if (busy.value) stop('Source or settings changed. Compile again to use the current workspace.');
@@ -396,14 +448,50 @@ function invalidateBuild() {
   output.value = [];
   diagnostics.value = [];
 }
-watch([compilerId, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines], invalidateBuild, { flush: 'sync', deep: true });
+watch(compilerId, id => { if (id === compareId.value) compareId.value = ''; }, { flush: 'sync' });
+watch([compilerId, compareId, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines], invalidateBuild, { flush: 'sync', deep: true });
 
-function buildOptions() {
+function buildOptions(target = compiler.value) {
   return {
-    debug: debug.value, warningsAsErrors: supportsWarningsAsErrors.value && warningsAsErrors.value,
-    warningOverrides: effectiveOverrides.value, defines: defines.value, tabSize: tabSize.value, verbosity: verbosity.value, stackCells: stackCells.value,
-    ...(usingNova.value ? { nova: { ...nova.value } } : {}),
+    debug: debug.value, warningsAsErrors: target?.supportsWarningsAsErrors !== false && warningsAsErrors.value,
+    warningOverrides: target?.supportsWarningOverrides === false ? '' : warningOverrides.value.trim().replace(/\s+/g, ''),
+    defines: defines.value, tabSize: tabSize.value, verbosity: verbosity.value, stackCells: stackCells.value,
+    ...(target?.id === 'nova' ? { nova: { ...nova.value } } : {}),
   };
+}
+
+function loadExample(confirm = false) {
+  const item = example.value;
+  if (!item || !ready.value || busy.value) return;
+  if (!confirm && (files.value.length > 1 || files.value[0].source !== starter || primaryResult.value || compareId.value
+    || compilerId.value !== compilers.value[0].id || debug.value !== 1 || tabSize.value !== 4 || verbosity.value !== 1
+    || stackCells.value !== 4096 || warningsAsErrors.value || warningOverrides.value || defines.value
+    || Object.entries(defaultNova).some(([name, value]) => nova.value[name as keyof NovaOptions] !== value))) {
+    examplePending.value = true;
+    return;
+  }
+  examplePending.value = false;
+  invalidateBuild();
+  view?.destroy();
+  view = undefined;
+  editorStates.clear();
+  filePositions.clear();
+  compilerId.value = item.compiler && compilers.value.some(c => c.id === item.compiler) ? item.compiler : compilers.value[0].id;
+  compareId.value = item.compare ?? '';
+  debug.value = 1;
+  tabSize.value = 4;
+  stackCells.value = 4096;
+  verbosity.value = 1;
+  warningsAsErrors.value = false;
+  warningOverrides.value = '';
+  nova.value = { ...defaultNova };
+  defines.value = item.defines ?? '';
+  files.value = [{ name: main, source: item.source }];
+  openTabs.value = [main];
+  pendingRemoval.value = '';
+  showFile(main);
+  host.value?.querySelector<HTMLElement>('.cm-content')?.focus();
+  status.value = compareId.value ? 'Example loaded. Select Compare builds to build it.' : 'Example loaded. Select Compile to build it.';
 }
 
 async function copyWorkspace() {
@@ -412,7 +500,7 @@ async function copyWorkspace() {
   fallbackLink.value = '';
   try {
     const fragment = await encodeWorkspace({
-      files: files.value.map(file => ({ ...file })), compiler: compilerId.value, options: buildOptions(),
+      files: files.value.map(file => ({ ...file })), compiler: compilerId.value, options: { ...buildOptions(), ...(compareId.value ? { compareCompiler: compareId.value } : {}), ...(compareId.value === 'nova' ? { nova: { ...nova.value } } : {}) },
       active: active.value, tabs: [...openTabs.value],
     });
     const url = new URL(window.location.pathname, window.location.origin);
@@ -439,6 +527,8 @@ function restoreWorkspace(saved: SharedWorkspace) {
   const grammar = (value: unknown): NovaOptions['semicolons'] =>
     value === 'required' || value === 'optional' ? value : 'default';
   compilerId.value = saved.compiler;
+  if (typeof options.compareCompiler === 'string' && options.compareCompiler !== saved.compiler
+    && compilers.value.some(item => item.id === options.compareCompiler)) compareId.value = options.compareCompiler;
   files.value = saved.files;
   openTabs.value = saved.tabs ?? (saved.active && saved.active !== main ? [main, saved.active] : [main]);
   if (range(options.debug, 0, 3)) debug.value = options.debug as 0 | 1 | 2 | 3;
@@ -462,6 +552,15 @@ function restoreWorkspace(saved: SharedWorkspace) {
 }
 
 
+async function copyComparisonOutput(result: BuildResult) {
+  try {
+    await navigator.clipboard.writeText(result.log.join('\n'));
+    if (comparison.value) copiedComparison.value = `Copied output for ${result.compiler.label}.`;
+  } catch {
+    if (comparison.value) copiedComparison.value = 'Could not copy. Expand and select the output manually.';
+  }
+}
+
 async function copyCompilerOutput() {
   const lines = output.value;
   if (!lines.length) return;
@@ -475,14 +574,48 @@ async function copyCompilerOutput() {
 watch(output, () => { outputCopyNotice.value = ''; }, { flush: 'sync' });
 
 function stop(message: string) {
-  worker?.terminate();
-  worker = undefined;
-  if (timer !== undefined) window.clearTimeout(timer);
-  timer = undefined;
+  run++;
+  finishJob?.();
   busy.value = false;
   status.value = message;
 }
-function compile() {
+function buildSnapshot(target: Compiler, source: string, includes: WorkspaceFile[], options: ReturnType<typeof buildOptions>) {
+  return new Promise<(CompileReply & { error?: string }) | undefined>(resolve => {
+    const id = ++sequence;
+    const failure = (error: string) => ({ id, ok: false, log: [], diagnostics: [], artifact: null, error });
+    let worker: Worker | undefined;
+    let timer: number | undefined;
+    const finish = (reply?: CompileReply & { error?: string }) => {
+      if (finishJob !== finish) return;
+      worker?.terminate();
+      if (timer !== undefined) window.clearTimeout(timer);
+      finishJob = undefined;
+      resolve(reply);
+    };
+    finishJob = finish;
+    try {
+      worker = new Worker(`${props.base}/playground-runtime/compile-worker.mjs`, { type: 'module' });
+      timer = window.setTimeout(() => finish(failure('Compilation timed out.')), deadline);
+      worker.onmessage = ({ data }: MessageEvent<CompileReply>) => { if (data.id === id) finish(data); };
+      worker.onerror = () => finish(failure('The compiler could not load.'));
+      worker.onmessageerror = () => finish(failure('The compiler returned an unreadable response.'));
+      worker.postMessage({ id, compiler: target.id, source, includes, options });
+    } catch { finish(failure('The compiler could not start in this browser.')); }
+  });
+}
+function toBuildResult(compiler: Compiler, reply: CompileReply & { error?: string }): BuildResult {
+  const artifact = reply.ok && reply.artifact instanceof ArrayBuffer && reply.artifact.byteLength ? reply.artifact : null;
+  return { compiler, log: reply.log, diagnostics: reply.diagnostics,
+    download: artifact ? URL.createObjectURL(new Blob([artifact], { type: 'application/octet-stream' })) : '',
+    size: artifact?.byteLength ?? 0, error: reply.error ?? (reply.ok && !artifact ? 'No .amxx was produced.' : '') };
+}
+function buildSummary(result: BuildResult) {
+  if (result.error) return result.error;
+  const counts = result.diagnostics.reduce((n, d) => n + (d.severity === 'warning' ? 1 : 0), 0);
+  return `${result.size ? `Built .amxx · ${result.size.toLocaleString()} bytes` : 'Build failed'} · ${counts} ${counts === 1 ? 'warning' : 'warnings'}`;
+}
+
+async function compile() {
   if (!ready.value || !compiler.value || busy.value) return;
   if (definePreview.value.error || invalidOverrides.value) {
     status.value = 'Check the values in Compiler settings.';
@@ -505,33 +638,29 @@ function compile() {
   clearArtifact();
   output.value = [];
   diagnostics.value = [];
-  status.value = `Compiling with ${compiler.value.label}…`;
+  const target = compiler.value;
+  const alternate = compareCompiler.value;
+  const source = files.value[0].source;
+  const includes = files.value.slice(1).map(({ name, source }) => ({ name, source }));
+  const primaryOptions = buildOptions(target);
+  const alternateOptions = alternate ? buildOptions(alternate) : null;
+  status.value = `Compiling with ${target.label}…`;
   busy.value = true;
-  const id = ++sequence;
-  try {
-    const current = new Worker(`${props.base}/playground-runtime/compile-worker.mjs`, { type: 'module' });
-    worker = current;
-    timer = window.setTimeout(() => stop('Compilation timed out. Try again with a smaller workspace.'), deadline);
-    current.onmessage = ({ data }: MessageEvent<CompileReply>) => {
-      if (worker !== current || data.id !== id) return;
-      output.value = data.log;
-      diagnostics.value = data.diagnostics;
-      if (data.ok && data.artifact instanceof ArrayBuffer && data.artifact.byteLength) {
-        downloadUrl.value = URL.createObjectURL(new Blob([data.artifact], { type: 'application/octet-stream' }));
-        stop('Build succeeded. Your .amxx file is ready.');
-      } else {
-        stop(data.ok ? 'The compiler did not produce an .amxx file.' : 'Build failed. See compiler output below.');
-      }
-    };
-    current.onerror = () => { if (worker === current) stop('The compiler could not load. Check your connection and try again.'); };
-    current.onmessageerror = () => { if (worker === current) stop('The compiler returned an unreadable response.'); };
-    current.postMessage({
-      id, compiler: compilerId.value, source: files.value[0].source,
-      includes: files.value.slice(1).map(({ name, source }) => ({ name, source })),
-      options: buildOptions(),
-    });
-  } catch {
-    stop('The compiler could not start in this browser.');
+  const revision = ++run;
+  const first = await buildSnapshot(target, source, includes, primaryOptions);
+  if (!first || revision !== run || disposed) return;
+  primaryResult.value = toBuildResult(target, first);
+  output.value = first.log;
+  diagnostics.value = first.diagnostics;
+  downloadUrl.value = primaryResult.value.download;
+  if (alternate && alternateOptions) {
+    status.value = `Compiling with ${alternate.label}…`;
+    const second = await buildSnapshot(alternate, source, includes, alternateOptions);
+    if (!second || revision !== run || disposed) return;
+    comparison.value = toBuildResult(alternate, second);
+    stop('Comparison complete. Both results use the same source.');
+  } else {
+    stop(first.error || (downloadUrl.value ? 'Build succeeded. Your .amxx file is ready.' : 'Build failed. See compiler output below.'));
   }
 }
 
@@ -631,6 +760,24 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
+        <div class="pg-examples">
+          <label for="pg-example">Examples
+            <select id="pg-example" v-model="selectedExample" :disabled="!ready || busy" @change="examplePending = false">
+              <option :value="-1" disabled>Choose an example…</option>
+              <option v-for="(sample, index) in examples" :key="sample.title" :value="index">{{ sample.title }}</option>
+            </select>
+          </label>
+          <div v-if="example" class="pg-example-summary">
+            <small>{{ example.description }}</small>
+            <a :href="`${base}/${example.docs}`">Read the guide</a>
+          </div>
+          <button v-if="!examplePending" type="button" class="pg-action" :disabled="!example || busy" @click="loadExample()">Load example</button>
+          <div v-else class="pg-example-review" role="group" aria-label="Replace workspace">
+            <small>This replaces current files and compiler settings.</small>
+            <button type="button" @click="loadExample(true)">Replace workspace</button>
+            <button type="button" @click="examplePending = false">Keep editing</button>
+          </div>
+        </div>
       </aside>
 
       <div class="pg-main">
@@ -665,13 +812,42 @@ onBeforeUnmount(() => {
                   <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
                 </select>
               </label>
-              <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy" @click="compile"><PlaygroundIcon name="play" />Compile</button>
+              <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy" @click="compile"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</button>
               <button v-if="busy" class="pg-action" type="button" @click="stop('Build canceled.')"><PlaygroundIcon name="stop" />Cancel</button>
-              <a v-if="downloadUrl" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
+              <a v-if="downloadUrl && !compareId" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
             </div>
           </div>
+          <div class="pg-compare-control">
+            <label for="pg-compare">Compare with
+              <select id="pg-compare" v-model="compareId" :disabled="!ready || busy">
+                <option value="">Off</option>
+                <option v-for="entry in compilers.filter(c => c.id !== compilerId)" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
+              </select>
+            </label>
+            <small v-if="compareId">Same files and common flags. Nova-only options apply to Nova; versions without <code>-E</code> build without it.</small>
+          </div>
           <p class="pg-status" role="status">{{ status }}</p>
-          <ul v-if="diagnostics.length" class="pg-diagnostics" aria-label="Diagnostics">
+          <div v-if="comparison && primaryResult" class="pg-comparison" aria-label="Build comparison">
+            <section v-for="result in [primaryResult, comparison]" :key="result.compiler.id" class="pg-comparison-card">
+              <h3>{{ result.compiler.label }}</h3>
+              <p :data-ok="Boolean(result.download)">{{ buildSummary(result) }}</p>
+              <a v-if="result.download" :href="result.download" :download="`plugin-${result.compiler.id}.amxx`" class="ym-disable-tracklink">Download {{ result.compiler.version }} .amxx</a>
+              <ul v-if="result.diagnostics.length" class="pg-diagnostics" :aria-label="`${result.compiler.label} diagnostics`">
+                <li v-for="(item, index) in result.diagnostics" :key="index">
+                  <button v-if="item.line > 0 && diagnosticFile(item)" type="button" class="pg-diagnostic-link" @click="jumpTo(item)">{{ item.file }}:{{ item.line }}</button>
+                  <span v-else>{{ item.file }}{{ item.line > 0 ? ':' + item.line : '' }}</span>
+                  <strong>{{ item.severity }} {{ item.code }}</strong> {{ item.message }}
+                </li>
+              </ul>
+              <details v-if="result.log.length">
+                <summary>Full compiler output</summary>
+                <button class="pg-action" type="button" @click="copyComparisonOutput(result)"><PlaygroundIcon name="copy" />Copy output</button>
+                <pre class="pg-log" tabindex="0">{{ result.log.join('\n') }}</pre>
+              </details>
+            </section>
+          </div>
+          <p v-if="copiedComparison" class="pg-status" role="status">{{ copiedComparison }}</p>
+          <ul v-if="diagnostics.length && !comparison" class="pg-diagnostics" aria-label="Diagnostics">
             <li v-for="(item, index) in diagnostics" :key="index">
               <button v-if="item.line > 0 && diagnosticFile(item)" type="button" class="pg-diagnostic-link" @click="jumpTo(item)">{{ item.file.split(/[\\/]/).pop() }}:{{ item.line }}</button>
               <span v-else>{{ item.file }}{{ item.line > 0 ? ':' + item.line : '' }}</span>
@@ -679,7 +855,7 @@ onBeforeUnmount(() => {
               {{ item.message }}
             </li>
           </ul>
-          <div v-if="output.length" class="pg-log-block">
+          <div v-if="output.length && !comparison" class="pg-log-block">
             <div class="pg-log-actions">
               <small v-if="outputCopyNotice" role="status">{{ outputCopyNotice }}</small>
               <button class="pg-action" type="button" @click="copyCompilerOutput"><PlaygroundIcon name="copy" />Copy output</button>
@@ -714,7 +890,7 @@ onBeforeUnmount(() => {
               <textarea id="pg-defines" v-model="defines" rows="2" maxlength="2048" placeholder="LIMIT=32" spellcheck="false" aria-describedby="pg-defines-help" :aria-invalid="Boolean(definePreview.error)"></textarea>
               <small id="pg-defines-help">{{ definePreview.error || 'One NAME=decimal value per line. These are compiler inputs, not replacements for unconditional #define directives.' }}</small>
             </label>
-            <fieldset v-if="usingNova" class="pg-nova-options">
+            <fieldset v-if="usingNova || compareId === 'nova'" class="pg-nova-options">
               <legend>Nova options</legend>
               <div class="pg-settings">
                 <label class="pg-check"><input v-model="nova.traceIncludes" type="checkbox"> Trace include files</label>
@@ -850,4 +1026,17 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-file-actions small, .pg-share-actions, .pg-remove-confirm { grid-column: 1 / -1; }
   .pg-new-file { grid-template-columns: minmax(0, 1fr) auto; }
 }
+.pg-examples { display: grid; min-width: 0; gap: .45rem; border-top: 1px solid var(--pg-border); padding: .65rem; }
+.pg-examples label { font-size: .83rem; }
+.pg-examples select, .pg-examples button { font-size: .81rem; }
+.pg-example-summary, .pg-example-review { display: grid; gap: .35rem; font-size: .79rem; }
+.pg-example-review { color: var(--sl-color-gray-2); }
+.pg-compare-control { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem .8rem; margin-block: .45rem; }
+.pg-compare-control label { flex: 0 1 16.5rem; }
+.pg-compare-control small { font-size: .76rem; color: var(--sl-color-gray-2); }
+.pg-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .55rem; margin-block: .55rem; }
+.pg-comparison-card { min-width: 0; border: 1px solid var(--pg-border); border-radius: .4rem; padding: .55rem; font-size: .83rem; }
+.pg-comparison-card h3, .pg-comparison-card p { margin: 0 0 .35rem; }
+.pg-comparison-card p { font-weight: 650; color: var(--sl-color-red-high, var(--sl-color-text)); }
+.pg-comparison-card p[data-ok="true"] { color: var(--sl-color-green-high, var(--sl-color-text)); }
 </style>
