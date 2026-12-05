@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, welcomeGo } from '../src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
 const opcodeByName = { HALT: 120, PROC: 46, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
@@ -52,6 +53,7 @@ function verifyListing(result) {
     pc += width * 4;
   }
   assert.equal(pc, dat, 'walk every CODE cell exactly once');
+  return { pubLabels, nativeLabels };
 }
 
 test('disassembles the final serialized bytes and annotates symbols from their tables', async () => {
@@ -248,4 +250,44 @@ test('checks integer ranges, operand types, and every format placeholder', async
     await assert.rejects(compileGoToAmxx(`package main\nfunc PluginInit() { ${body} }`), error, body);
   }
   await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("100%% ready") }');
+});
+
+test('every Go Lab example compiles to an AMXX file with the intended symbols', async (t) => {
+  const cases = {
+    'hello-world': [false, ['register_plugin', 'server_print'], 2],
+    'startup-checklist': [false, ['register_plugin', 'server_print'], 4],
+    'plugin-metadata': [false, ['register_plugin'], 1],
+    'string-constants': [false, ['register_plugin', 'server_print'], 3],
+    'local-constants': [false, ['register_plugin', 'server_print'], 3],
+    'public-slots': [true, ['register_plugin', 'server_print', 'client_print'], 3],
+    'queue-capacity': [false, ['server_print'], 1],
+    'signed-offset': [false, ['server_print'], 1],
+    'raw-string': [false, ['server_print'], 1],
+    'unicode-console': [false, ['server_print'], 1],
+    'player-welcome': [true, ['register_plugin', 'client_print'], 2],
+    'player-help': [true, ['register_plugin', 'server_print', 'client_print'], 4],
+  };
+
+  assert.deepEqual(goAmxxExamples.map(example => example.id).sort(), Object.keys(cases).sort());
+  assert.equal(new Set(goAmxxExamples.map(example => example.source)).size, goAmxxExamples.length);
+  for (const { id, title, description, source } of goAmxxExamples) {
+    await t.test(title, async () => {
+      assert.ok(description);
+      const [join, expectedNatives, expectedCalls] = cases[id];
+      const result = await compileGoToAmxx(source);
+      const wrapper = Buffer.from(result.file);
+      assert.equal(wrapper.toString('ascii', 0, 4), 'XXMA');
+      assert.equal(wrapper.readUInt16LE(4), 0x0300);
+      assert.equal(wrapper[6], 1, 'one AMX image');
+      assert.equal(wrapper[7], 4, 'four bytes per Pawn cell');
+      const imageOffset = wrapper.readUInt32LE(20);
+      assert.equal(wrapper.length - imageOffset, wrapper.readUInt32LE(8), 'compressed read ends at EOF');
+      assert.equal(inflateSync(wrapper.subarray(imageOffset)).readUInt16LE(4), 0xf1e0, 'inner AMX magic');
+      const { pubLabels, nativeLabels } = verifyListing(result);
+      assert.deepEqual(pubLabels, join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']);
+      assert.deepEqual(nativeLabels, expectedNatives);
+      assert.equal(result.callCount, expectedCalls);
+      if (join) assert.match(result.listing, /PUSH\.S +12/, 'pass the actual player slot');
+    });
+  }
 });

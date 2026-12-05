@@ -1,6 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { helloGo } from '../../lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from '../../lib/go-amxx-examples.mjs';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <StarlightPage frontmatter={{ title: 'Go to AMXX Lab', description: 'Compile a small Go subset directly to an AMX Mod X plugin. Experimental browser tool.', template: 'splash' }}>
@@ -15,14 +15,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="workbench">
       <section class="panel" aria-labelledby="edit-title">
         <header class="bar"><h2 id="edit-title">Go source</h2><small>plugin.go</small></header>
+        <div class="examples">
+          <div class="examples-row">
+            <label for="examples">Examples</label>
+            <select id="examples" disabled aria-describedby="example-description">
+              {goAmxxExamples.map(({ id, title }) => <option value={id}>{title}</option>)}
+            </select>
+            <button type="button" id="load-example" disabled>Load example</button>
+          </div>
+          <p id="example-description" aria-live="polite">{goAmxxExamples[0].description}</p>
+        </div>
         <div id="source-editor" class="source-editor"></div>
-        <textarea id="source" aria-labelledby="edit-title" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="8192">{helloGo}</textarea>
+        <textarea id="source" aria-labelledby="edit-title" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="8192">{goAmxxExamples[0].source}</textarea>
         <div class="actions">
           <button type="button" class="primary" id="compile" disabled title="Compile (Ctrl or Cmd + Enter)">Compile .amxx</button>
-          <button type="button" id="constants" disabled>Try constants example</button>
-          <button type="button" id="welcome" disabled>Try player welcome</button>
-          <button type="button" id="scoped-constants" disabled>Try local constants</button>
-          <button type="button" id="formatted" disabled>Try formatted output</button>
           <button type="button" id="reset" disabled>Restore Hello World</button>
         </div>
       </section>
@@ -96,15 +102,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     <section class="docs" aria-labelledby="limits">
       <h2 id="limits">What this prototype supports</h2>
-      <p>Start with <code>package main</code> and one <code>func PluginInit()</code>. The compiler exports it as AMX Mod X’s <code>plugin_init</code> callback. Inside it, use <code>ServerPrint("message")</code> and optionally <code>RegisterPlugin("name", "version", "author")</code>. Use literal strings, named constants, <code>+</code> and parentheses. The compiler joins strings before building the plugin; <strong>Try constants example</strong> loads a complete example.</p>
+      <p>Start with <code>package main</code> and one <code>func PluginInit()</code>. The compiler exports it as AMX Mod X’s <code>plugin_init</code> callback. Inside it, use <code>ServerPrint("message")</code> and optionally <code>RegisterPlugin("name", "version", "author")</code>. Use literal strings, named constants, <code>+</code> and parentheses. The compiler joins strings before building the plugin. Choose <strong>String constants</strong> and click <strong>Load example</strong> to replace the editor with a complete example.</p>
       <h3 id="player-welcome">Try it: greet a player on join</h3>
-      <p>Click <strong>Try player welcome</strong> and compile. The listing now has two public callbacks. <code>ClientPutInServer(player int)</code> receives the player slot from AMX Mod X. <code>ClientPrint(player, "Welcome!")</code> sends chat text to just that slot. In the bytecode, <code>PUSH.S 12</code> takes the slot from the callback frame; it isn't written as a fixed ID.</p>
+      <p>Load <strong>Player welcome</strong> and compile. The listing now has two public callbacks. <code>ClientPutInServer(player int)</code> receives the player slot from AMX Mod X. <code>ClientPrint(player, "Welcome!")</code> sends chat text to just that slot. In the bytecode, <code>PUSH.S 12</code> takes the slot from the callback frame; it isn't written as a fixed ID.</p>
       <p>To test on a private AMX Mod X 1.10 server, upload the download as <code>go_welcome.amxx</code> to <code>addons/amxmodx/plugins/</code>, add that name to <code>configs/plugins.ini</code>, then change the map. Check <code>amxx plugins</code> in the server console and connect a client. The message should go only to that client. The Lab itself does not connect to or run HLDS.</p>
       <h3 id="local-constants">Try it: local constants and declaration groups</h3>
-      <p>Click <strong>Try local constants</strong>. The first print uses the package constant <code>label</code>. The second uses a local <code>label</code> declared inside <code>PluginInit</code>. Compile and inspect the file in <a href={`${base}/tools/hlds-simulator/`}>HLDS Simulator</a>: the two console messages are <code>global</code> and <code>local greeting</code>.</p>
+      <p>Load <strong>Local constants and shadowing</strong>. The first print uses the package constant <code>label</code>. The second uses a local <code>label</code> declared inside <code>PluginInit</code>. Compile and inspect the file in <a href={`${base}/tools/hlds-simulator/`}>HLDS Simulator</a>: the two console messages are <code>global</code> and <code>local greeting</code>.</p>
       <p>Use individual <code>const Name = ...</code> declarations or <code>const (...)</code> groups. A declaration may have a <code>string</code> or <code>int</code> annotation. Each group entry needs an explicit value. Package constants may refer to later package constants. A local constant is available only after its declaration, so <code>const label = label + "!"</code> reads the outer <code>label</code> in its initializer. A name already declared in the same scope cannot be declared again.</p>
       <h3 id="formatted-output">Try it: print a setting or the player’s slot</h3>
-      <p>Click <strong>Try formatted output</strong>. The example calculates the available slots from a hex literal and a reserved-slot count. Its server line is <code>public slots: 30 / 32 (100% configured)</code>. In the join callback, the second <code>player</code> in <code>ClientPrint(player, "Welcome! Your slot is %d.", player)</code> supplies the number shown in chat. The first is the recipient. Formatted messages need AMX Mod X; the HLDS Simulator’s print natives do not support format placeholders yet.</p>
+      <p>Load <strong>Public slot calculation</strong>. The example calculates the available slots from a hex literal and a reserved-slot count. Its server line is <code>public slots: 30 / 32 (100% configured)</code>. In the join callback, the second <code>player</code> in <code>ClientPrint(player, "Welcome! Your slot is %d.", player)</code> supplies the number shown in chat. The first is the recipient. Formatted messages need AMX Mod X; the HLDS Simulator’s print natives do not support format placeholders yet.</p>
       <p>This is a small, target-specific subset, not the standard Go compiler. Strings are limited to 240 bytes after concatenation. Integer literals can be decimal, hex, octal, or binary, with Go’s underscore separators. Typed <code>int</code> constants and values passed as <code>%d</code> must fit a signed 32-bit Pawn cell; integer expressions support unary and binary <code>+</code> and <code>-</code>. Imports, variables, control flow, implicitly repeated constant values, <code>iota</code>, other types, the Go runtime, concurrent code and other AMX Mod X APIs are not supported.</p>
       <p>Source is compiled inside your browser. Nothing is uploaded or saved. The download contains bytecode, not the original Go file. To see the output on a real server, load the file in a private AMX Mod X test server and check its console.</p>
     </section>
@@ -119,7 +125,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { Compartment, EditorState } from '@codemirror/state';
   import { EditorView, keymap, lineNumbers } from '@codemirror/view';
   import { tags } from '@lezer/highlight';
-  import { compileGoToAmxx, helloGo, constantsGo, scopedConstantsGo, welcomeGo, formattedGo } from '../../lib/go-amxx-compiler.mjs';
+  import { compileGoToAmxx } from '../../lib/go-amxx-compiler.mjs';
+  import { goAmxxExamples } from '../../lib/go-amxx-examples.mjs';
   if (document.querySelector('.go-lab')) {
   
 const root = document.querySelector('.go-lab');
@@ -134,12 +141,13 @@ const highlighting = HighlightStyle.define([
   { tag: [tags.typeName, tags.standard(tags.typeName)], class: 'go-type' },
   { tag: [tags.function(tags.definition(tags.variableName)), tags.function(tags.variableName)], class: 'go-function' },
 ]);
-const buildButton = root.querySelector('#compile');
-const resetButton = root.querySelector('#reset');
-const constantsButton = root.querySelector('#constants');
-const welcomeButton = root.querySelector('#welcome');
-const scopedConstantsButton = root.querySelector('#scoped-constants');
-const formattedButton = root.querySelector('#formatted');
+const buildButton = root.querySelector<HTMLButtonElement>('#compile')!;
+const resetButton = root.querySelector<HTMLButtonElement>('#reset')!;
+const exampleSelect = root.querySelector<HTMLSelectElement>('#examples')!;
+const loadButton = root.querySelector<HTMLButtonElement>('#load-example')!;
+const exampleDescription = root.querySelector<HTMLElement>('#example-description')!;
+const examplesById = new Map(goAmxxExamples.map(example => [example.id, example]));
+const controls = [buildButton, resetButton, exampleSelect, loadButton];
 const status = root.querySelector('#status');
 const details = root.querySelector('#details');
 const download = root.querySelector('#download');
@@ -189,7 +197,7 @@ function markDirty() {
 async function build() {
   if (busy) return;
   busy = true;
-  buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = formattedButton.disabled = true;
+  for (const control of controls) control.disabled = true;
   editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(true)) });
   clearDownload();
   status.dataset.state = '';
@@ -217,11 +225,11 @@ async function build() {
     details.textContent = error instanceof Error ? error.message : 'Compilation failed.';
   } finally {
     busy = false;
-    buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = formattedButton.disabled = false;
+    for (const control of controls) control.disabled = false;
     editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(false)) });
   }
 }
-buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = formattedButton.disabled = false;
+for (const control of controls) control.disabled = false;
 buildButton.addEventListener('click', () => void build());
 vmCopy.addEventListener('click', async () => {
   try {
@@ -231,19 +239,24 @@ vmCopy.addEventListener('click', async () => {
     vmCopyStatus.textContent = 'Select and copy the listing instead.';
   }
 });
-function loadExample(example) {
+function loadExample(example: (typeof goAmxxExamples)[number]) {
+  exampleSelect.value = example.id;
+  exampleDescription.textContent = example.description;
   editor.dispatch({
-    changes: { from: 0, to: editor.state.doc.length, insert: example },
+    changes: { from: 0, to: editor.state.doc.length, insert: example.source },
     selection: { anchor: 0 },
     scrollIntoView: true,
   });
   editor.focus();
 }
-resetButton.addEventListener('click', () => loadExample(helloGo));
-constantsButton.addEventListener('click', () => loadExample(constantsGo));
-welcomeButton.addEventListener('click', () => loadExample(welcomeGo));
-scopedConstantsButton.addEventListener('click', () => loadExample(scopedConstantsGo));
-formattedButton.addEventListener('click', () => loadExample(formattedGo));
+exampleSelect.addEventListener('change', () => {
+  exampleDescription.textContent = examplesById.get(exampleSelect.value)?.description ?? '';
+});
+loadButton.addEventListener('click', () => {
+  const example = examplesById.get(exampleSelect.value);
+  if (example) loadExample(example);
+});
+resetButton.addEventListener('click', () => loadExample(goAmxxExamples[0]));
 window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDownload(); });
 
   }
@@ -263,6 +276,12 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     .bar{border-bottom:1px solid var(--edge)}
     .bar small{color:var(--muted);font:500 .8rem ui-monospace,monospace}
     textarea{display:block;width:100%;min-height:18rem;resize:vertical;border:0;border-bottom:1px solid var(--edge);padding:.9rem 1rem;background:var(--bg);color:var(--text);font:500 max(16px,1rem)/1.55 ui-monospace,monospace;tab-size:4;outline-offset:-3px}
+    .examples{padding:.75rem .95rem;border-bottom:1px solid var(--edge)}
+    .examples-row{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+    .examples label{font-size:.87rem;font-weight:650}
+    .examples select{flex:1;min-inline-size:0;max-inline-size:100%;font:inherit;font-size:.88rem;min-height:2.55rem;padding:.45rem .55rem;border:1px solid var(--edge);border-radius:.4rem;background:var(--bg);color:var(--text)}
+    .examples p{margin:.4rem 0 0;color:var(--muted);font-size:.84rem}
+    @media(max-width:30rem){.examples label{flex-basis:100%}}
     .source-editor{--go-keyword:#d6a8ff;--go-string:#b3dc89;--go-comment:#a1aab8;--go-literal:#ffbd80;--go-type:#80dce5;--go-function:#9dc8ff}
     :global([data-theme="light"]) .source-editor{--go-keyword:#7323a0;--go-string:#356319;--go-comment:#52606f;--go-literal:#93400d;--go-type:#00616b;--go-function:#164e98}
     .source-editor :global(.cm-editor){border-bottom:1px solid var(--edge);background:var(--bg);color:var(--text);font:500 max(16px,1rem)/1.55 ui-monospace,monospace}
