@@ -22,6 +22,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <button type="button" id="constants" disabled>Try constants example</button>
           <button type="button" id="welcome" disabled>Try player welcome</button>
           <button type="button" id="scoped-constants" disabled>Try local constants</button>
+          <button type="button" id="formatted" disabled>Try formatted output</button>
           <button type="button" id="reset" disabled>Restore Hello World</button>
         </div>
       </section>
@@ -53,11 +54,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <dd>Registers the plugin metadata shown by <code>amxx plugins</code>. Call it at most once, in <code>PluginInit</code>. AMXX: <a href={`${base}/reference/amxx/amxmodx/register_plugin/`}><code>register_plugin</code></a>.</dd>
           </div>
           <div>
-            <dt><code>ServerPrint(message string)</code></dt>
+            <dt><code>ServerPrint(format string, args...)</code></dt>
             <dd>Prints to the server console, not to players. Call it in either callback. AMXX: <a href={`${base}/reference/amxx/amxmodx/server_print/`}><code>server_print</code></a>.</dd>
           </div>
           <div>
-            <dt><code>ClientPrint(player int, message string)</code></dt>
+            <dt><code>ClientPrint(player int, format string, args...)</code></dt>
             <dd>Sends chat text to just the joining player. Call it in <code>ClientPutInServer</code> and pass that callback’s player argument directly. AMXX: <a href={`${base}/reference/amxx/amxmodx/client_print/`}><code>client_print</code></a> with <code>print_chat</code>.</dd>
           </div>
         </dl>
@@ -72,7 +73,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <dd>Optional. Runs when a client is put into the server. <code>player</code> is the player slot, not the user ID. AMXX: <a href={`${base}/reference/amxx/amxmodx/client_putinserver/`}><code>client_putinserver</code></a>.</dd>
           </div>
         </dl>
-        <p class="go-api-note">The wrappers do not return values. Start with <code>package main</code>. String arguments can use literals, constants, and <code>+</code> (up to 240 bytes per string). Print messages accept plain text only, with no <code>%</code> characters. <a href="#limits">See the language limits and examples</a>.</p>
+        <p class="go-api-note">The wrappers do not return values. Start with <code>package main</code>. The print wrappers accept <code>%d</code> for a 32-bit integer or the callback’s player slot, <code>%s</code> for a string, and <code>%%</code> for a literal percent sign. Give one argument per placeholder, in order; <code>%%</code> takes no argument. <a href="#limits">See the language limits and examples</a>.</p>
       </div>
     </details>
 
@@ -80,8 +81,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2 id="how-it-works">How Go becomes an AMXX plugin</h2>
       <p>AMX Mod X doesn't run a Go program. It loads a compiled plugin for the Pawn virtual machine. This lab reads a small subset of Go syntax and writes that bytecode directly, so there is no intermediate <code>.sma</code>, Pawn compiler, or Go runtime.</p>
       <ol class="pipeline">
-        <li><strong>Parse and check.</strong> The lab reads <code>package main</code>, the <code>PluginInit</code> body, and supported string expressions. It also recognizes the optional <code>ClientPutInServer(player int)</code> callback. Package and local string constants and <code>+</code> are resolved during compilation. Unsupported syntax is reported with a source line and column.</li>
-        <li><strong>Emit CODE and DATA.</strong> <code>PluginInit</code> becomes <code>plugin_init</code>; <code>ClientPutInServer</code> becomes <code>client_putinserver</code>. Strings go in DATA; CODE pushes arguments and calls a native with <code>sysreq.c</code>. For example, <code>ServerPrint("Hello!")</code> refers to a DATA string and uses the <code>server_print</code> entry in the native table.</li>
+        <li><strong>Parse and check.</strong> The lab reads <code>package main</code>, the <code>PluginInit</code> body, and supported constant expressions. It also recognizes the optional <code>ClientPutInServer(player int)</code> callback. Package and local constants, string concatenation, and integer addition and subtraction are resolved during compilation. Unsupported syntax is reported with a source line and column.</li>
+        <li><strong>Emit CODE and DATA.</strong> <code>PluginInit</code> becomes <code>plugin_init</code>; <code>ClientPutInServer</code> becomes <code>client_putinserver</code>. Strings and integer format constants go in DATA. CODE pushes arguments and calls a native with <code>sysreq.c</code>. A numeric format argument is passed by address, even when the recipient slot itself is passed by value. For example, <code>ServerPrint("Hello!")</code> refers to a DATA string and uses the <code>server_print</code> entry in the native table.</li>
         <li><strong>Package the result.</strong> The compiler wraps the 32-bit AMX image in an AMXX container and compresses it with zlib. <strong>Download .amxx</strong> saves that file; it does not execute it.</li>
       </ol>
       <h3 id="compare-the-bytecode">Try it: change a message, then add a call</h3>
@@ -101,8 +102,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <p>To test on a private AMX Mod X 1.10 server, upload the download as <code>go_welcome.amxx</code> to <code>addons/amxmodx/plugins/</code>, add that name to <code>configs/plugins.ini</code>, then change the map. Check <code>amxx plugins</code> in the server console and connect a client. The message should go only to that client. The Lab itself does not connect to or run HLDS.</p>
       <h3 id="local-constants">Try it: local constants and declaration groups</h3>
       <p>Click <strong>Try local constants</strong>. The first print uses the package constant <code>label</code>. The second uses a local <code>label</code> declared inside <code>PluginInit</code>. Compile and inspect the file in <a href={`${base}/tools/hlds-simulator/`}>HLDS Simulator</a>: the two console messages are <code>global</code> and <code>local greeting</code>.</p>
-      <p>Use individual <code>const Name = ...</code> declarations or <code>const (...)</code> groups. A declaration may have a <code>string</code> annotation. Each group entry needs an explicit value. Package constants may refer to later package constants. A local constant is available only after its declaration, so <code>const label = label + "!"</code> reads the outer <code>label</code> in its initializer. A name already declared in the same scope cannot be declared again.</p>
-      <p>This is a small, target-specific subset, not the standard Go compiler. Each string is limited to 240 bytes after concatenation. Imports, variables, control flow, implicitly repeated constant values, <code>iota</code>, non-string types, the Go runtime, concurrent code and other AMX Mod X APIs are not supported. <code>ServerPrint</code> and <code>ClientPrint</code> accept plain text, not percent format directives.</p>
+      <p>Use individual <code>const Name = ...</code> declarations or <code>const (...)</code> groups. A declaration may have a <code>string</code> or <code>int</code> annotation. Each group entry needs an explicit value. Package constants may refer to later package constants. A local constant is available only after its declaration, so <code>const label = label + "!"</code> reads the outer <code>label</code> in its initializer. A name already declared in the same scope cannot be declared again.</p>
+      <h3 id="formatted-output">Try it: print a setting or the player’s slot</h3>
+      <p>Click <strong>Try formatted output</strong>. The example calculates the available slots from a hex literal and a reserved-slot count. Its server line is <code>public slots: 30 / 32 (100% configured)</code>. In the join callback, the second <code>player</code> in <code>ClientPrint(player, "Welcome! Your slot is %d.", player)</code> supplies the number shown in chat. The first is the recipient. Formatted messages need AMX Mod X; the HLDS Simulator’s print natives do not support format placeholders yet.</p>
+      <p>This is a small, target-specific subset, not the standard Go compiler. Strings are limited to 240 bytes after concatenation. Integer literals can be decimal, hex, octal, or binary, with Go’s underscore separators. Typed <code>int</code> constants and values passed as <code>%d</code> must fit a signed 32-bit Pawn cell; integer expressions support unary and binary <code>+</code> and <code>-</code>. Imports, variables, control flow, implicitly repeated constant values, <code>iota</code>, other types, the Go runtime, concurrent code and other AMX Mod X APIs are not supported.</p>
       <p>Source is compiled inside your browser. Nothing is uploaded or saved. The download contains bytecode, not the original Go file. To see the output on a real server, load the file in a private AMX Mod X test server and check its console.</p>
     </section>
     <p class="related"><a href={`${base}/tools/amxx-inspector/`}>Inspect the generated bytecode</a> · <a href={`${base}/tools/hlds-simulator/`}>Try it in HLDS Simulator</a></p>
@@ -116,7 +119,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { Compartment, EditorState } from '@codemirror/state';
   import { EditorView, keymap, lineNumbers } from '@codemirror/view';
   import { tags } from '@lezer/highlight';
-  import { compileGoToAmxx, helloGo, constantsGo, scopedConstantsGo, welcomeGo } from '../../lib/go-amxx-compiler.mjs';
+  import { compileGoToAmxx, helloGo, constantsGo, scopedConstantsGo, welcomeGo, formattedGo } from '../../lib/go-amxx-compiler.mjs';
   if (document.querySelector('.go-lab')) {
   
 const root = document.querySelector('.go-lab');
@@ -136,6 +139,7 @@ const resetButton = root.querySelector('#reset');
 const constantsButton = root.querySelector('#constants');
 const welcomeButton = root.querySelector('#welcome');
 const scopedConstantsButton = root.querySelector('#scoped-constants');
+const formattedButton = root.querySelector('#formatted');
 const status = root.querySelector('#status');
 const details = root.querySelector('#details');
 const download = root.querySelector('#download');
@@ -185,7 +189,7 @@ function markDirty() {
 async function build() {
   if (busy) return;
   busy = true;
-  buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = true;
+  buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = formattedButton.disabled = true;
   editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(true)) });
   clearDownload();
   status.dataset.state = '';
@@ -213,11 +217,11 @@ async function build() {
     details.textContent = error instanceof Error ? error.message : 'Compilation failed.';
   } finally {
     busy = false;
-    buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = false;
+    buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = formattedButton.disabled = false;
     editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(false)) });
   }
 }
-buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = false;
+buildButton.disabled = resetButton.disabled = constantsButton.disabled = welcomeButton.disabled = scopedConstantsButton.disabled = formattedButton.disabled = false;
 buildButton.addEventListener('click', () => void build());
 vmCopy.addEventListener('click', async () => {
   try {
@@ -239,6 +243,7 @@ resetButton.addEventListener('click', () => loadExample(helloGo));
 constantsButton.addEventListener('click', () => loadExample(constantsGo));
 welcomeButton.addEventListener('click', () => loadExample(welcomeGo));
 scopedConstantsButton.addEventListener('click', () => loadExample(scopedConstantsGo));
+formattedButton.addEventListener('click', () => loadExample(formattedGo));
 window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDownload(); });
 
   }

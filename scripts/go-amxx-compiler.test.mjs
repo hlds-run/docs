@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { compileGoToAmxx, constantsGo, helloGo, scopedConstantsGo, welcomeGo } from '../src/lib/go-amxx-compiler.mjs';
+import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, welcomeGo } from '../src/lib/go-amxx-compiler.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
-const widthByOpcode = { 120: 2, 46: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48 };
+const widthByOpcode = { 120: 2, 46: 1, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1 };
 const expects = [
   helloGo,
   constantsGo,
   scopedConstantsGo,
+  formattedGo,
   'package main\nfunc PluginInit() {}',
   'package main\nfunc PluginInit() { ServerPrint("first"); RegisterPlugin("second", "0.1", "lab"); ServerPrint("last") }',
 ];
@@ -58,7 +59,7 @@ test('disassembles the final serialized bytes and annotates symbols from their t
 });
 
 test('empty bodies still report the loader prologue, public entry, and return', async () => {
-  const empty = await compileGoToAmxx(expects[3]);
+  const empty = await compileGoToAmxx(expects[4]);
   assert.match(empty.listing, /^0x0000  HALT +0\n0x0008  PROC +; public plugin_init\n0x000C  ZERO\.PRI\n0x0010  RETN$/);
 });
 
@@ -103,8 +104,8 @@ test('rejects invalid local declarations rather than emitting a partial plugin',
     ['ServerPrint(later); const later = "x"', /not yet in scope/],
     ['const first = later; const later = "x"', /not yet in scope/],
     ['const value = "a"; const value = "b"', /Duplicate constant "value"/],
-    ['const value int = "a"', /Only the string type/],
-    ['const (first = "a"; second)', /explicit string expression/],
+    ['const value int = "a"', /Expected type int/],
+    ['const (first = "a"; second)', /explicit expression/],
     ['const value = iota', /iota is not supported/],
     ['const string = "x"; const message string = "y"', /not the predeclared type/],
   ];
@@ -150,7 +151,7 @@ test('rejects invalid callback signatures and misdirected player prints', async 
     ['func ClientPutInServer(slot int) { ClientPrint(other, "x") }', /Pass the callback player argument/],
     ['func ClientPutInServer(slot int) { ClientPrint(slot, "%i") }', /format string/],
     ['func ClientPutInServer(slot int) { const slot = "x" }', /Duplicate constant/],
-    ['func ClientPutInServer(slot int) { ServerPrint(slot) }', /not a string/],
+    ['func ClientPutInServer(slot int) { ServerPrint(slot) }', /not a constant string/],
     ['func ClientPutInServer(slot int) { RegisterPlugin("a", "b", "c") }', /from PluginInit/],
     ['func ClientPutInServer(slot int) {}\nfunc ClientPutInServer(slot int) {}', /Duplicate callback/],
     ['func ClientPutInServer(_ int) { ClientPrint(_, "x") }', /named player argument/],
@@ -160,4 +161,91 @@ test('rejects invalid callback signatures and misdirected player prints', async 
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\n' + source), error);
   }
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { ClientPrint(slot, "x") }'), /named player argument/);
+});
+
+function programParts(result) {
+  const image = inflateSync(result.file.subarray(24));
+  const cell = address => image.readInt32LE(address);
+  const codeOffset = cell(12);
+  return {
+    code: Array.from({ length: result.codeBytes / 4 }, (_, n) => cell(codeOffset + n * 4)),
+    data: Array.from({ length: result.dataBytes / 4 }, (_, n) => cell(cell(16) + n * 4)),
+  };
+}
+
+test('folds signed integers, typed and inferred aliases, and Go literal bases', async () => {
+  const from = await compileGoToAmxx(`package main
+const (
+  Base int = Later
+  Later = 0x_20
+  Min = -(0b1_000 + 0o2 + 06)
+)
+func PluginInit() {
+  const Base = Base - 1
+  const Value int = (Base + 0_7) - 0X2
+  ServerPrint("%d %d %d", Value, Min, 9_000)
+}
+`);
+  const direct = await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("%d %d %d", 36, -16, 9000) }');
+  assert.deepEqual(from.file, direct.file);
+  const boundaries = await compileGoToAmxx(`package main
+const A int = -2147483648
+const B int = (2147483648 - 1)
+const C = 100000000000000000000 - 99999999999999999999
+func PluginInit() { ServerPrint("%d %d %d", A, B, C) }
+`);
+  assert.deepEqual(programParts(boundaries).data.slice(-3), [-2147483648, 2147483647, 1]);
+  verifyListing(boundaries);
+});
+
+test('passes format values by reference, and the chat recipient by value', async () => {
+  const result = await compileGoToAmxx(`package main
+func PluginInit() { ServerPrint("%d %s %%", -25, "100% configured") }
+func ClientPutInServer(slot int) { ClientPrint(slot, "%d", (slot)) }
+`);
+  const { code, data } = programParts(result);
+  const cString = address => {
+    const start = address / 4;
+    return Buffer.from(data.slice(start, data.indexOf(0, start))).toString();
+  };
+  const stdout = code.indexOf(123); // SYSREQ.C followed by native index.
+  const [string, int, format, bytes] = [code[stdout - 7], code[stdout - 5], code[stdout - 3], code[stdout - 1]];
+  assert.equal(bytes, 12);
+  assert.equal(cString(format), '%d %s %%');
+  assert.equal(cString(string), '100% configured');
+  assert.equal(data[int / 4], -25);
+  assert.deepEqual(code.slice(stdout, stdout + 4), [123, 0, 44, 16]);
+  const chat = code.lastIndexOf(123);
+  const chatFormat = code[chat - 7];
+  assert.deepEqual(code.slice(chat - 11, chat + 4), [13, 12, 36, 39, chatFormat, 39, 3, 41, 12, 39, 16, 123, 1, 44, 20]);
+  assert.equal(cString(chatFormat), '%d');
+  verifyListing(result);
+});
+
+test('checks integer ranges, operand types, and every format placeholder', async () => {
+  const cases = [
+    ['const number int = 0x80000000', /overflows/],
+    ['const int = 1; const number int = 2', /not the predeclared type/],
+    ['const maximum int = 2147483647; const bad = maximum + 1 - 1', /overflows/],
+    ['const minimum int = -2147483648; const bad = -minimum', /overflows/],
+    ['const bad = "a" + 1', /Cannot mix/],
+    ['const bad = "a" - "b"', /Only \+/],
+    ['const bad = 09', /Invalid Go integer literal/],
+    ['const bad = 0x', /Invalid Go integer literal/],
+    ['const bad = 1__2', /Invalid Go integer literal/],
+    ['const bad = 2--1', /Unsupported operator/],
+    ['ServerPrint("%d", 2147483648)', /overflows/],
+    ['ServerPrint("%d", "x")', /expects an integer/],
+    ['ServerPrint("%s", -2)', /Expected a string argument/],
+    ['ServerPrint("%d",)', /Missing argument/],
+    ['ServerPrint("literal", 3)', /Too many arguments/],
+    ['ServerPrint("%n")', /format string supports only/],
+    ['ServerPrint("%")', /format string supports only/],
+    ['RegisterPlugin("x", "y", "z", 1)', /Expected exactly 3/],
+    [`ServerPrint("${'%d'.repeat(17)}", ${Array(17).fill(1).join(', ')})`, /At most 16 format arguments/],
+  ];
+  for (const [body, error] of cases) {
+    await assert.rejects(compileGoToAmxx(`package main\nfunc PluginInit() { ${body} }`), error, body);
+  }
+  await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("100%% ready") }');
 });
