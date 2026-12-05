@@ -151,6 +151,22 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
     overflow-wrap: anywhere;
   }
 
+  .page-export :global(.page-actions-trigger) {
+    background: var(--hlds-selection);
+    border-color: var(--sl-color-accent-high);
+    color: var(--hlds-fg);
+    font-weight: 600;
+  }
+
+  .page-export :global(.page-actions-trigger:is(:hover, [aria-expanded='true'])) {
+    background: color-mix(in srgb, var(--sl-color-accent-high) 14%, var(--hlds-selection));
+    border-color: var(--sl-color-accent-high);
+  }
+
+  .page-export :global(.page-actions-trigger:focus-visible) {
+    outline-color: var(--sl-color-accent-high);
+  }
+
   .page-export :global(.page-actions-menu) {
     margin-top: 0;
     max-inline-size: calc(100vw - 2 * var(--sl-content-pad-x));
