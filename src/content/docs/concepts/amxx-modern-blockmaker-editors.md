@@ -34,6 +34,14 @@ flowchart TD
 
 The July 2026 date comes from specific Bollnas changes recorded in Git, not from a new tagged release or a claim that the project is currently maintained. The source identifies **Reverse** in the Bollnas plugin’s author field; **nohachi** published the inspected update. FLWL's source is useful for a different reason: its earlier named builds show that multiple layouts per map and precise editing already existed before that update.
 
+## Keep the last good layout when a save fails
+
+**Don't** open the only good layout with `"wt"` before you know the new layout can be written. Opening it for writing truncates the previous contents. An interrupted save can leave a file that exists and even starts with valid block rows, but ends halfway through the course.
+
+**Do** write to a temporary file next to the destination. Check the writes, close the file, and validate the saved rows against the expected format and count before making the file visible to the loader. On a server that must support both Linux and Windows, publish to a **new, unused revision name** and keep the previous revision. Keep one writer per layout so two saves cannot choose the same revision. Have the loader select the newest valid revision and ignore temporary files. Test by interrupting a save after a few rows: the previous complete layout should still load.
+
+The call is `rename_file(temporaryPath, revisionPath, 1)`: **existing file first, new path second**. Check its return value before reporting success. [AMX Mod X 1.10’s implementation][amxx-rename] calls `rename` on POSIX and [`MoveFileA`][windows-move] on Windows. The latter fails if the destination file already exists. Deleting the old layout just to make the rename work reintroduces the failure window that the temporary file was meant to avoid.
+
 [flwl]: https://github.com/FLWL/amxmodx-scripts/tree/cbcea8d5539bb791e775341d482b4975ed9d26e3/hidenseek/blockmaker
 [bollnas]: https://github.com/nohachi/bollnas-blockmaker-enchances/commit/935e3af0afd2d9c52f3cf310ed9e74b09ce1d22b
 [pole-commit]: https://github.com/nohachi/bollnas-blockmaker-enchances/commit/40dc9d4fd6df99a50697693fcdfb1f30d5ea58bf
@@ -50,3 +58,6 @@ The July 2026 date comes from specific Bollnas changes recorded in Git, not from
 [bcm-touch]: https://github.com/nohachi/bollnas-blockmaker-enchances/blob/935e3af0afd2d9c52f3cf310ed9e74b09ce1d22b/bollnas_blockmaker.sma#L1150-L1198
 [interval]: https://github.com/nohachi/bollnas-blockmaker-enchances/blob/935e3af0afd2d9c52f3cf310ed9e74b09ce1d22b/bollnas_blockmaker.sma#L154-L161
 [autosave]: https://github.com/nohachi/bollnas-blockmaker-enchances/blob/935e3af0afd2d9c52f3cf310ed9e74b09ce1d22b/bollnas_blockmaker.sma#L5419-L5469
+
+[amxx-rename]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/file.cpp#L1009-L1037
+[windows-move]: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefilea
