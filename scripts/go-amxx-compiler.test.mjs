@@ -268,6 +268,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-ready-bool': [false, ['server_print'], 2],
     'queue-if-init': [false, ['server_print'], 2],
+    'queue-admission-helper': [false, ['server_print'], 1],
     'queue-bit-shifts': [false, ['server_print'], 1],
     'queue-bitmasks': [false, ['server_print'], 1],
     'queue-compare-flags': [false, ['server_print'], 1],
@@ -489,9 +490,9 @@ test('rejects unsafe or invalid helper calls and allows unnamed-value parameters
     ['func a(x int) int { return x }', 'a()', /Expected 1 argument/],
     ['func a(x int) int { return x }', 'a("1")', /arguments must be integers/],
     ['func a() int { return "one" }', 'a()', /return an integer/],
-    ['func a(x string) int { return 1 }', 'a("x")', /Only int parameters/],
+    ['func a(x string) int { return 1 }', 'a("x")', /Only int and bool parameters/],
     ['func a(x, x int) int { return x }', 'a(1,2)', /Duplicate helper parameter/],
-    ['func a(x int) int { if x > 0 { return x } }', 'a(1)', /Every path through an integer helper/],
+    ['func a(x int) int { if x > 0 { return x } }', 'a(1)', /Every path through a helper/],
     ['func a(x int) int { return x }', 'PluginInit()', /visible Go Lab helper/],
   ];
   for (const [decl, call, diagnostic] of cases) {
@@ -784,5 +785,36 @@ test('supports constant-count shifts, Go precedence and signed 32-bit shift satu
     ['const x int = 1; ServerPrint("%d", x << 31)', /signed 32-bit Pawn cell/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+});
+
+test('supports int and bool helper arguments, boolean returns and nested predicates', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'func PluginInit() {',
+    '  available := allowed(3, 8, false && negate(true))',
+    '  if available { ServerPrint("%d", score(available || negate(false), 3)) }',
+    '}',
+    'func allowed(count, limit int, paused bool) bool { return !paused && count < limit }',
+    'func negate(ready bool) bool { return !ready }',
+    'func score(ready bool, count int) int { if ready { return count }; return 0 }',
+  ].join('\n'));
+  assert.deepEqual(built.publicNames, ['plugin_init']);
+  assert.match(built.listing, /\bJNZ\b/);
+  assert.match(built.listing, /\bJZER\b/);
+  assert.match(built.listing, /\bCALL\b/);
+  verifyListing(built);
+
+  await compileGoToAmxx('package main\nfunc PluginInit() { for range 2 { if allowed(true || false) { ServerPrint("x") } } }\nfunc allowed(ready bool) bool { ready = !ready; return !ready }');
+});
+test('rejects helper signature mismatches, recursion and bad returns', async () => {
+  for (const [source, diagnostic] of [
+    ['func check(x bool) bool { return x }; func PluginInit() { if check(1) {} }', /Use a bool variable/],
+    ['func check(x bool) bool { return x }; func PluginInit() { ServerPrint("%d", check(true)) }', /returning int/],
+    ['func check(x int) bool { return x }; func PluginInit() {}', /Use a bool variable/],
+    ['func check(x bool) int { return x }; func PluginInit() {}', /must return an integer/],
+    ['func check(x bool) bool { return check(x) }; func PluginInit() {}', /Recursive helper/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\n'+source), diagnostic);
   }
 });
