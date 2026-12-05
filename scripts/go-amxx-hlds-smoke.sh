@@ -65,8 +65,14 @@ config="$mod/addons/amxmodx/configs"
 printf 'go_welcome.amxx\npawn_control.amxx\n' > "$config/plugins.ini"
 # No test clients or game server outside the loopback interface.
 mkdir -p "$HOME/.steam/sdk32"
-steamclient=$(find "$server" "$root/steamcmd/linux32" -maxdepth 3 -name steamclient.so -print -quit)
-if [[ -n $steamclient ]]; then ln -s "$steamclient" "$HOME/.steam/sdk32/steamclient.so"; fi
+# Use the updated 32-bit SteamCMD runtime as one set; do not mix it
+# with the legacy steamclient.so that may be shipped in app 90.
+steam32="$root/steamcmd/linux32"
+test -s "$steam32/steamclient.so"
+ln -sf "$steam32/steamclient.so" "$HOME/.steam/sdk32/steamclient.so"
+for so in steamclient.so libtier0_s.so libvstdlib_s.so; do
+  if [[ -s $steam32/$so ]]; then install -m 0644 "$steam32/$so" "$server/$so"; fi
+done
 
 cd "$repo"
 node --input-type=module - "$plugins/go_welcome.amxx" <<'JS'
@@ -91,7 +97,7 @@ cd "$mod/addons/amxmodx/scripting"
 LD_LIBRARY_PATH="$PWD:$server" ./amxxpc "$root/pawn_control.sma" -i"$PWD/include" -d0 -o"$plugins/pawn_control"
 
 cd "$server"
-export LD_LIBRARY_PATH="$server"
+export LD_LIBRARY_PATH="$server:$steam32"
 export LC_ALL=C
 {
   sleep 12
@@ -99,9 +105,9 @@ export LC_ALL=C
     printf 'version\nmeta list\namxx plugins\n' || break
     sleep 4
   done
-  printf 'quit\n'
+  printf 'quit\n' || true
 } | timeout --kill-after=8s 55 script -qefc \
-    './hlds_linux -game cstrike -console -nomaster -insecure +ip 127.0.0.1 -port 27035 +sv_lan 1 +maxplayers 4 +map de_dust2' /dev/null \
+    './hlds_linux -game cstrike -console -nomaster -insecure +ip 127.0.0.1 -port 27035 -sport 27036 +sv_lan 1 +maxplayers 4 +map de_dust2' /dev/null \
     > "$root/hlds.log" 2>&1 || true
 tail -200 "$root/hlds.log"
 
