@@ -306,6 +306,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-switch', title: 'Choose a queue action with switch',
+    description: 'Select one branch for an integer state, with grouped cases and a default.',
+    source: `package main
+
+func PluginInit() {
+    state := 2
+    switch state {
+    case 0:
+        ServerPrint("Queue is closed")
+    case 1, 2:
+        ServerPrint("Queue is open")
+    default:
+        ServerPrint("Unknown queue state: %d", state)
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
