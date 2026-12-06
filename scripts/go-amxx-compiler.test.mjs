@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-policy-constants': [false, ['server_print'], 1],
+    'map-assets': [false, ['precache_model', 'precache_sound', 'register_plugin', 'server_print'], 4, ['plugin_init', 'plugin_precache']],
     'map-lifecycle': [false, ['server_print', 'register_plugin'], 5, ['plugin_cfg', 'plugin_end', 'plugin_init', 'plugin_precache']],
     'queue-switch-init': [false, ['server_print'], 2],
     'queue-switch-predicates': [false, ['server_print'], 3],
@@ -942,5 +943,23 @@ test('enforces lifecycle callback signatures and forbids register_plugin outside
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+name+'(player int) {}'), /Unexpected callback argument/);
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+name+'() { RegisterPlugin("a", "1", "b") }'), /Call RegisterPlugin from PluginInit/);
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+name+'() int { return 1 }'), /Callbacks cannot return a value/);
+  }
+});
+
+test('accepts asset precache only in PluginPrecache and checks static paths', async () => {
+  const built = await compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc PluginPrecache() { PrecacheModel("models/fixture.mdl"); PrecacheSound("door.wav") }');
+  assert.deepEqual(built.nativeNames, ['precache_model', 'precache_sound']);
+  verifyListing(built);
+
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { PrecacheModel("models/fixture.mdl") }'), /only be called from PluginPrecache/);
+  const source = call => 'package main\nfunc PluginInit() {}\nfunc PluginPrecache() { '+call+' }';
+  for (const [call, diagnostic] of [
+    ['PrecacheModel("../models/fixture.mdl")', /without traversal/],
+    ['PrecacheModel("sprites/fixture.spr")', /models\/ path/],
+    ['PrecacheSound("sound/player/step.wav")', /without the sound\/ prefix/],
+    ['PrecacheSound("step.mp3")', /WAV path/],
+    ['PrecacheSound("door.wav", "extra")', /exactly 1 argument/],
+  ]) {
+    await assert.rejects(compileGoToAmxx(source(call)), diagnostic);
   }
 });
