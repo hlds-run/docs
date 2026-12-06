@@ -31,6 +31,8 @@ const callbacks = new Map([
 const firstPawnParameter = 12; // saved frame, return address, parameter byte count
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
+  ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
+  ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
   ['RegisterPlugin', { name: 'register_plugin', arguments: 3 }],
   ['ServerPrint', { name: 'server_print', arguments: 1, formatted: true }],
   ['PrecacheModel', { name: 'precache_model', arguments: 1, path: 'model', phase: 'plugin_precache' }],
@@ -519,6 +521,7 @@ function parseGoProgram(source) {
         if (activeFunction.result) fail('AMX Mod X API calls belong in callbacks, not in private helpers.', identifier);
         const spec = builtin.get(identifier.value);
         if (!spec) fail('Unsupported AMX Mod X API call; use a documented Go Lab wrapper.', identifier);
+        if (spec.result) fail('Use the return value of ' + identifier.value + ' in an expression.', identifier);
         if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
         if (spec.name === 'register_plugin') {
           if (activeFunction.name !== 'plugin_init' || depth !== 0) fail('Call RegisterPlugin from PluginInit, outside a branch.', identifier);
@@ -918,7 +921,7 @@ function parseGoProgram(source) {
       if (value.kind !== 'int') fail(error, node);
       return { immediate: Number(checkInt(value.value, node)) };
     }
-    if (node.kind === 'helperCall') return lowerHelperCall(node, 'int', locals, fn);
+    if (node.kind === 'helperCall') return lowerCall(node, 'int', locals, fn);
     if (node.kind === 'subscript') {
       const address = subscriptAddress(node, locals, fn);
       if ('immediate' in address) return { address: address.immediate };
@@ -1026,6 +1029,33 @@ function parseGoProgram(source) {
       ? helpers.get(node.name) : undefined;
   }
 
+  function visibleNative(node, locals, fn) {
+    if (node.kind !== 'helperCall' || locals.has(node.name) || fn.parameter?.value === node.name) return undefined;
+    const spec = builtin.get(node.name);
+    return spec?.result ? spec : undefined;
+  }
+
+  function lowerCall(node, kind, locals, fn) {
+    const spec = visibleNative(node, locals, fn);
+    if (!spec) return lowerHelperCall(node, kind, locals, fn);
+    if (spec.result !== kind) fail(node.name + ' returns ' + spec.result + ', not ' + kind + '.', node);
+    if (node.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + node.name + '.', node);
+    if (++callCount > limits.calls) fail('At most 32 calls are supported.', node);
+    const instructions = [];
+    // The only non-literal native argument here is a single integer slot,
+    // passed by value rather than the address used for a variadic %d.
+    for (const arg of node.args) {
+      const numeric = integerLeaf(arg, locals, fn);
+      if (!numeric) fail(node.name + ' expects an integer slot.', node);
+      emitInteger(instructions, integerOperand(numeric, locals, fn, node.name + ' expects an integer slot.'));
+      instructions.push(op.PUSH_PRI);
+    }
+    const defaults = spec.defaultCells ?? [];
+    for (const cell of defaults) instructions.push(op.PUSH_C, cell);
+    instructions.push({ resultNative: spec.name, bytes: (node.args.length + defaults.length) * cellBytes });
+    return { instructions };
+  }
+
   function lowerHelperCall(node, kind, locals, fn) {
     const helper = visibleHelper(node, locals, fn);
     if (!helper || helper.result.value !== kind) {
@@ -1087,7 +1117,8 @@ function parseGoProgram(source) {
 
   function integerLeaf(expr, locals, fn) {
     if (expr.kind === 'test' && !boolSlot(expr.value, locals, fn) && !boolConstant(expr.value, locals, fn)
-      && visibleHelper(ungroup(expr.value), locals, fn)?.result.value !== 'bool') return expr.value;
+      && visibleHelper(ungroup(expr.value), locals, fn)?.result.value !== 'bool'
+      && visibleNative(ungroup(expr.value), locals, fn)?.result !== 'bool') return expr.value;
     if (expr.kind === 'boolean' && !boolSlot(expr.token, locals, fn) && !boolConstant(expr.token, locals, fn)) {
       const name = expr.token.value;
       if (locals.has(name) || definitions.has(name) || globals.has(name) || fn.parameter?.value === name) return expr.token;
@@ -1123,7 +1154,7 @@ function parseGoProgram(source) {
       }
       case 'test': {
         const node = ungroup(condition.value);
-        if (visibleHelper(node, locals, fn)?.result.value === 'bool') return lowerHelperCall(node, 'bool', locals, fn);
+        if (visibleNative(node, locals, fn)?.result === 'bool' || visibleHelper(node, locals, fn)?.result.value === 'bool') return lowerCall(node, 'bool', locals, fn);
         const constant = boolConstant(node, locals, fn);
         if (constant) return { immediate: constant.value ? 1 : 0 };
         const binding = boolSlot(node, locals, fn);
@@ -1376,7 +1407,7 @@ function checkRangeWork(functions, fail) {
     if (operand.instructions) {
       return operand.instructions.reduce((cost, cell) => {
         if (typeof cell !== 'object') return cost + 1;
-        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : 1 + fnCost(byName.get(cell.helper)));
+        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.resultNative ? 7 : 1 + fnCost(byName.get(cell.helper)));
       }, 0);
     }
     return 2;
@@ -1418,13 +1449,14 @@ function breaksSwitch(body) {
     || ['if', 'branch'].includes(item.kind) && (breaksSwitch(item.yes) || breaksSwitch(item.no)));
 }
 
-function emitInteger(code, operand, emitPredicate, emitDivision) {
+function emitInteger(code, operand, emitPredicate, emitDivision, emitResultNative) {
   if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
   else if ('address' in operand) code.push(op.LOAD_PRI, operand.address);
   else if ('immediate' in operand) code.push(op.CONST_PRI, operand.immediate);
   else for (const instruction of operand.instructions) {
     if (emitPredicate && typeof instruction === 'object' && instruction.predicate) emitPredicate(instruction.predicate);
     else if (emitDivision && typeof instruction === 'object' && instruction.division) emitDivision(instruction);
+    else if (emitResultNative && typeof instruction === 'object' && instruction.resultNative) emitResultNative(instruction);
     else code.push(instruction);
   }
 }
@@ -1481,9 +1513,16 @@ function emitImage(functions, dataInitializers) {
     code.push(op.POP_PRI);
     code[done] = code.length * cellBytes;
   }
+  let nativeCallSites = 0;
+  function emitResultNative({ resultNative, bytes }) {
+    if (!nativeNames.includes(resultNative)) nativeNames.push(resultNative);
+    nativeCallSites++;
+    code.push(op.PUSH_C, bytes, op.SYSREQ_C, nativeNames.indexOf(resultNative),
+      op.STACK, bytes + cellBytes);
+  }
   function emitPredicate(predicate) {
     if (!predicate.logical) {
-      emitInteger(code, predicate, emitPredicate, emitDivision);
+      emitInteger(code, predicate, emitPredicate, emitDivision, emitResultNative);
       return;
     }
     if (predicate.logical === 'not') {
@@ -1596,7 +1635,6 @@ function emitImage(functions, dataInitializers) {
         continue;
       }
       const { name, args } = action;
-      if (!nativeNames.includes(name)) nativeNames.push(name);
       // A Pawn variadic numeric argument is passed by reference; the format
       // native dereferences either a DATA cell or a saved callback frame slot.
       const slots = args.map(arg => Array.isArray(arg) ? stringAddress(arg)
@@ -1606,8 +1644,7 @@ function emitImage(functions, dataInitializers) {
         else if ('frameAddress' in arg) code.push(op.ADDR_PRI, arg.frameAddress, op.PUSH_PRI);
         else code.push(op.PUSH_S, arg.frame);
       }
-      code.push(op.PUSH_C, slots.length * 4, op.SYSREQ_C, nativeNames.indexOf(name),
-        op.STACK, (slots.length + 1) * 4);
+      emitResultNative({ resultNative: name, bytes: slots.length * cellBytes });
     }
   }
   const publicAddresses = new Map();
@@ -1662,7 +1699,7 @@ function emitImage(functions, dataInitializers) {
   for (const { bytes, offset } of names.values()) image.set(bytes, offset);
   code.forEach((value, i) => view.setInt32(cod + i * 4, value, true));
   data.forEach((value, i) => view.setInt32(dat + i * 4, value, true));
-  return { image, stp, publicNames, nativeNames, codeBytes: dat - cod, dataBytes: hea - dat };
+  return { image, stp, publicNames, nativeNames, nativeCallSites, codeBytes: dat - cod, dataBytes: hea - dat };
 }
 
 // Widths in operand cells for exactly the instruction subset this emitter
@@ -1766,16 +1803,9 @@ function formatListing(image) {
   return rows.join('\n');
 }
 
-function countCalls(actions) {
-  return actions.reduce((sum, action) => sum + (action.kind === 'call' ? 1
-    : action.kind === 'branch' ? countCalls(action.yes) + countCalls(action.no) : action.kind === 'range' ? countCalls(action.body)
-      : action.kind === 'switch' ? countCalls(action.fallback ?? []) + action.cases.reduce((n, item) => n + countCalls(item.body), 0)
-      : 0), 0);
-}
-
 export async function compileGoToAmxx(source) {
   const { functions, dataInitializers } = parseGoProgram(source);
-  const { image, stp, publicNames, nativeNames, codeBytes, dataBytes } = emitImage(functions, dataInitializers);
+  const { image, stp, publicNames, nativeNames, nativeCallSites, codeBytes, dataBytes } = emitImage(functions, dataInitializers);
   const stream = new Blob([image]).stream().pipeThrough(new CompressionStream('deflate'));
   const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
   const file = new Uint8Array(24 + compressed.length);
@@ -1786,7 +1816,7 @@ export async function compileGoToAmxx(source) {
   view.setUint8(7, 4);
   [compressed.length, image.length, stp, 24].forEach((value, i) => view.setUint32(8 + i * 4, value, true));
   file.set(compressed, 24);
-  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: functions.reduce((count, fn) => count + countCalls(fn.actions), 0), listing: formatListing(image) };
+  return { file, publicNames, nativeNames, codeBytes, dataBytes, callCount: nativeCallSites, listing: formatListing(image) };
 }
 
 export const helloGo = `package main
