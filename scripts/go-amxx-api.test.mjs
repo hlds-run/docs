@@ -328,3 +328,22 @@ test('integer outputs need an explicit review of lifetime, direction and result'
   const candidates = bindingBacklog(inventory, {}).shapeMatchesNeedingSemanticReview;
   assert.deepEqual(candidates.filter(row => row.family === 'native:int-refs').map(row => row.goName), ['ReadOutput']);
 });
+
+test('fixed output arrays require a reviewed extent, explicit defaults and call-only ownership', () => {
+  const x = buildApiInventory({ 'example.inc': [
+    'native check(cells[MAX_SLOTS], &count, const flags[] = "");',
+    'native input(const cells[MAX_SLOTS], &count, const flags[] = "");',
+    'native unsized(cells[], &count, const flags[] = "");',
+  ].join('\n') }, { version: 'pinned' });
+  const bind = (id, patch = {}) => generateScalarBindings(x, { nativeGroups: [{
+    fixture: 'roster', adapter: 'fixed-int-array-out', borrow: 'call-only-out', defaults: 'explicit',
+    array: { index: 0, dimension: 'MAX_SLOTS', cells: 32 }, symbols: ['example.inc:' + id], ...patch,
+  }] });
+  assert.deepEqual(bind('check').natives.Check.parameters, ['int-array-out:32', 'int-out', 'cstring-in']);
+  for (const [id, patch] of [['input', {}], ['unsized', {}], ['check', { borrow: 'retained' }], ['check', { defaults: undefined }],
+    ['check', { array: { index: 0, dimension: 'MAX_SLOTS', cells: 0 } }], ['check', { array: { index: 1, dimension: 'MAX_SLOTS', cells: 32 } }]]) {
+    assert.throws(() => bind(id, patch), /Not an unambiguous scalar native/);
+  }
+  assert.match(readFileSync(sdk + '/upstream/plugins/include/amxconst.inc', 'utf8'), /^#define MAX_PLAYERS 32\b/m,
+    'a change to the SDK player-array extent needs a new adapter review');
+});
