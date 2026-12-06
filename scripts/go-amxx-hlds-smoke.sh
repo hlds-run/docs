@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -274,6 +274,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'parallel-scalar-assig
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX parallel: ', 'GO-HLDS-PARALLEL: '))).file);
 PARALLEL_JS
 
+node --input-type=module - "$plugins/go_inferred.amxx" <<'INFERRED_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'inferred-fixed-array-lengths');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX inferred: ', 'GO-HLDS-INFERRED: '))).file);
+INFERRED_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -399,7 +407,16 @@ stock check_parallel() {
     server_print("PAWN-HLDS-PARALLEL: %d", 13);
 }
 
+stock check_inferred() {
+    new queue[] = {3, 5, 0, 0, 9};
+    new bool:enabled[] = {false, false, true, false};
+    if (enabled[2] && !enabled[3]) {
+        server_print("PAWN-HLDS-INFERRED: %d %d %d %d", sizeof queue, sizeof enabled, queue[1], queue[3]);
+    }
+}
+
 public plugin_init() {
+    check_inferred();
     check_parallel();
     check_iota();
     check_standard_for();
@@ -921,6 +938,15 @@ assert.deepEqual(steps('GO'), ['9 4', '13', '9 4', '13']);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go parallel scalar assignments match Pawn on both maps.');
 PARALLEL_CHECK
+node --input-type=module - "$root/hlds.log" <<'INFERRED_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-INFERRED: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(steps('GO'), ['5 4 5 0', '5 4 5 0']);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go inferred array sizes, keyed holes and values match Pawn on both maps.');
+INFERRED_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
