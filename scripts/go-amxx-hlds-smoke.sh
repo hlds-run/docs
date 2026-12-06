@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -234,6 +234,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-array-range');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX array range: ', 'GO-HLDS-ARRAY-RANGE: '))).file);
 ARRAY_RANGE_JS
 
+node --input-type=module - "$plugins/go_array_literals.amxx" <<'ARRAY_LITERAL_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-array-literals');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX literals: ', 'GO-HLDS-LITERALS: '))).file);
+ARRAY_LITERAL_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -293,7 +301,18 @@ stock check_array_range() {
     }
 }
 
+stock check_array_literals() {
+    new prices[4] = {0, 5, 9, 0};
+    new offsets[4];
+    new counter;
+    offsets[2] = ++counter * 10;
+    offsets[0] = ++counter * 10;
+    new bool:enabled[2] = {false, true};
+    if (enabled[1] && !enabled[0]) server_print("PAWN-HLDS-LITERALS: %d %d %d %d %d", prices[1], prices[2], offsets[0], offsets[2], offsets[3]);
+}
+
 public plugin_init() {
+    check_array_literals();
     check_scratch();
     check_array_range();
     check_sizes();
@@ -764,6 +783,15 @@ assert.deepEqual(steps('GO'), ['0 4 4', '2 9 99', '0 4 4', '2 9 99']);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go two-value array range snapshots the original values on both maps.');
 ARRAY_RANGE_CHECK
+node --input-type=module - "$root/hlds.log" <<'ARRAY_LITERAL_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-LITERALS: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(steps('GO'), ['5 9 20 10 0', '5 9 20 10 0']);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go keyed array literals preserve holes and evaluate values in source order on both maps.');
+ARRAY_LITERAL_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

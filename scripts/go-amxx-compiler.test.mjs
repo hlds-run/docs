@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'local-scratch-array': [false, ['server_print'], 2],
     'fixed-array-sizes': [false, ['server_print'], 1],
     'fixed-array-range': [false, ['server_print'], 1],
+    'fixed-array-literals': [false, ['server_print'], 1],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1360,4 +1361,25 @@ test('array range snapshots only when values are requested, with bool and local 
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
+});
+
+test('sets fixed array literal values by source order, fills holes and resolves lexical scopes', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var items = [4]int{1: 5, 9}', 'var flags [2]bool = [2]bool{1: true}',
+    'func PluginInit() { items := [2]int{1: items[1], 0: GetMaxPlayers()}; ServerPrint("%d %d", items[0], items[1]) }',
+  ].join('\n'));
+  assert.deepEqual(programParts(built).data.slice(0, 6), [0,5,9,0,0,1]);
+  assert.match(built.listing, /FILL +8[\s\S]*LOAD\.PRI +4[\s\S]*native get_maxplayers/);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['var a [2]int = [3]int{}; ServerPrint("%d", len(a))', /must match the declaration/],
+    ['var a = [1]int{true}; ServerPrint("%d", len(a))', /only integer elements/],
+    ['a := [2]int{0: 1, 0: 2}; ServerPrint("%d", len(a))', /Duplicate array literal index/],
+    ['a := [2]int{2: 1}; ServerPrint("%d", len(a))', /constant index within range/],
+    ['a := [2]int{1, 2, 3}; ServerPrint("%d", len(a))', /entry is out of bounds/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nvar items = [2]int{GetMaxPlayers()}\nfunc PluginInit() {}'), /runtime values, not constants/);
 });

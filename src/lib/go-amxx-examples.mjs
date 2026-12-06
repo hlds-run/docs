@@ -697,6 +697,28 @@ func PluginInit() {
 `,
   },
   {
+    id: 'fixed-array-literals', title: 'Initialize fixed arrays with literals',
+    description: 'Seed a package lookup table, then build local arrays in the order written.',
+    source: `package main
+const slots = 4
+var prices = [slots]int{1: 5, 9}
+var sequence int
+
+func step() int {
+    sequence++
+    return sequence * 10
+}
+
+func PluginInit() {
+    offsets := [slots]int{2: step(), 0: step()}
+    var enabled [2]bool = [2]bool{1: true}
+    if enabled[1] && !enabled[0] {
+        ServerPrint("AMXX literals: %d %d %d %d %d", prices[1], prices[2], offsets[0], offsets[2], offsets[3])
+    }
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main
