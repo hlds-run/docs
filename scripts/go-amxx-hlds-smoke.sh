@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -378,6 +378,13 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-mixed-output');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX text lookup: ', 'GO-HLDS-GENERATED-TEXT: '))).file);
 GENERATED_TEXT_JS
+node --input-type=module - "$plugins/go_string_forwards.amxx" <<'STRING_FORWARDS_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-string-forwards');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX callback text: ', 'GO-HLDS-STRING-FORWARDS: '))).file);
+STRING_FORWARDS_JS
 
 node --input-type=module - "$plugins/go_generated_player.amxx" <<'GENERATED_PLAYER_JS'
 import { writeFile } from 'node:fs/promises';
@@ -847,6 +854,20 @@ public client_disconnected(id, bool:drop, message[], maxlen) {
     server_print("PAWN-HLDS-ARRAY: cleared %d %d", id, g_visits[id]);
     server_print("PAWN-HLDS-DEPARTURE: slot %d", id);
 }
+public client_authorized(id, const authid[]) {
+    if (equal(authid, "BOT")) {
+        server_print("PAWN-HLDS-STRING-FORWARDS: bot %d %d", id, strlen(authid));
+    } else {
+        server_print("PAWN-HLDS-STRING-FORWARDS: authorized %d %d", id, strlen(authid));
+    }
+}
+public client_remove(id, bool:drop, const message[]) {
+    if (drop) {
+        server_print("PAWN-HLDS-STRING-FORWARDS: dropped %d %d", id, strlen(message));
+    } else {
+        server_print("PAWN-HLDS-STRING-FORWARDS: removed %d %d", id, strlen(message));
+    }
+}
 stock bool:admits(queued, limit, bool:paused) {
     return !paused && queued < limit;
 }
@@ -1283,6 +1304,14 @@ for (const line of configurations) {
 }
 assert.deepEqual(textResults.filter(line => line.startsWith('player ')).map(line => line.split(' ')[1]), ['1', '2', '1', '2']);
 console.log('PASS: Go and Pawn read identical mod, cvar and info text; self-assignment preserves input keys through map reload.');
+const forwardSteps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-STRING-FORWARDS: ')).map(line => line.split(': ')[1]);
+const forwardText = forwardSteps('GO');
+assert.deepEqual(forwardText, forwardSteps('PAWN'));
+assert.deepEqual(forwardText.filter(line => line.startsWith('bot ') || line.startsWith('authorized '))
+  .map(line => line.split(' ')[1]), ['1', '2', '1', '2']);
+assert.ok(forwardText.some(line => /^(?:bot|authorized) [12] [1-9][0-9]*$/.test(line)), 'observed nonempty borrowed authorization text');
+assert.ok(forwardText.some(line => /^(?:removed|dropped) [12] [0-9]+$/.test(line)), 'observed a real removal forward');
+console.log('PASS: Go and Pawn receive identical borrowed authorization and removal payloads, with scalar slot and drop arguments.');
 GENERATED_API_CHECK
 node --input-type=module - "$root/hlds.log" <<'STRING_SLICES_CHECK'
 import assert from 'node:assert/strict';
