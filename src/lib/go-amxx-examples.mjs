@@ -706,6 +706,23 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-inverse-trig', title: 'Find an angle and preserve its quadrant',
+    description: 'Compare inverse trig units and use atan2 with y first, x second.',
+    source: `package main
+const degrees = 1
+const grades = 2
+
+func PluginInit() {}
+func PluginCfg() {
+    a := FloatAtan(1, degrees)
+    b := FloatAcos(0.5, degrees)
+    c := FloatAsin(-0.5, grades)
+    bearing := FloatAtan2(1, -1, degrees)
+    ServerPrint("AMXX inverse angles: %f %f %f %f", a, b, c, bearing)
+}
+`,
+  },
+  {
     id: 'generated-extended-float', title: 'Convert integers and use extended float math',
     description: 'Convert a runtime cell to float32, compute a logarithm and compare hyperbolic functions.',
     source: `package main
