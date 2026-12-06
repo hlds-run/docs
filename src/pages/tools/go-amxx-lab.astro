@@ -50,7 +50,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
 
     <details class="go-api" id="go-api">
-      <summary>API reference <small>10 functions · 6 callbacks</small></summary>
+      <summary>API reference <small>12 functions · 7 callbacks</small></summary>
       <div class="go-api-body">
         <p>These are all the AMX Mod X functions and callbacks currently available in Go Lab. Names are case-sensitive and no import is needed.</p>
         <h3>Functions you can call</h3>
@@ -95,6 +95,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <dt><code>GetCvarNum(name string) int</code></dt>
             <dd>Reads a named ConVar at runtime. Fractions are truncated and an unknown name returns 0. Use this for occasional reads, not hot per-frame hooks. AMXX: <a href={`${base}/reference/amxx/cvars/get_cvar_num/`}><code>get_cvar_num</code></a>.</dd>
           </div>
+          <div>
+            <dt><code>SetTask(delayMs int, id int)</code></dt>
+            <dd>Schedules a one-shot callback from <code>PluginInit</code>, outside branches and loops. Use a constant delay from 100 to 3,600,000 milliseconds and a positive constant ID. AMXX: <a href={`${base}/reference/amxx/amxmodx/set_task/`}><code>set_task</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>CancelTask(id int)</code></dt>
+            <dd>Cancels tasks with a positive constant ID in the current plugin only. AMXX: <a href={`${base}/reference/amxx/amxmodx/remove_task/`}><code>remove_task</code></a>.</dd>
+          </div>
         </dl>
         <h3>Callbacks AMX Mod X calls</h3>
         <dl>
@@ -121,6 +129,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <div>
             <dt><code>func ClientDisconnected(player int)</code></dt>
             <dd>Optional. Receives the departing player's slot when AMXX dispatches <a href={`${base}/reference/amxx/amxmodx/client_disconnected/`}><code>client_disconnected</code></a>. Use it to log or clear slot-specific state, not send a message to the departing client. Go Lab exposes only the slot, not the drop flag or the reason buffer.</dd>
+          </div>
+          <div>
+            <dt><code>func TaskTick(taskId int)</code></dt>
+            <dd>Required when calling <code>SetTask</code>. AMXX passes the ID of the due task; use named constants for IDs and dispatch in one callback.</dd>
           </div>
         </dl>
         <p class="go-api-note">Use the getters in expressions and call the other wrappers as statements. Start with <code>package main</code>. The print wrappers accept <code>%d</code> for a 32-bit integer or a local integer or the callback’s player slot, <code>%s</code> for a string, and <code>%%</code> for a literal percent sign. Give one argument per placeholder, in order; <code>%%</code> takes no argument. <a href="#limits">See the language limits and examples</a>.</p>
@@ -157,6 +169,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <p>Load <strong>Log player departures</strong> to export <code>client_disconnected</code>. The slot can be reused by the next player. If you track a count of clients that finished joining, do not decrement on every disconnect: AMXX can also report clients who never reached <code>ClientPutInServer</code>.</p>
       <p>Load <strong>Read connected slots and player count</strong> to use AMXX return values in a Go condition or assignment. The plugin checks if the joining slot is in-game and prints the current count. These values come from the server at runtime, not from the browser.</p>
       <p>Load <strong>Read an integer server setting</strong>. It creates <code>go_lab_budget</code> with a default of <code>7</code>. After installing the plugin, type <code>go_lab_budget 12</code> in the server console. The next join logs <code>12</code> without recompiling. A ConVar is an engine setting, not a package variable: AMXX does not reapply the default on every map.</p>
+      <p>Load <strong>Schedule and cancel one-shot tasks</strong>. It schedules three tasks and cancels one in <code>PluginCfg</code>; the console logs only the two remaining IDs. The timing is handled by AMX Mod X on the server, not by the browser. Repeating tasks and custom arguments are not supported yet.</p>
       <h3 id="player-arrays">Try it: keep state per player slot</h3>
       <p>Load <strong>Keep state per player slot</strong>. A package declaration <code>var visits [33]int</code> starts with 33 zeroed cells. Use indices 1 through 32 for player slots and leave index 0 unused. Read or assign an element with <code>visits[player]</code>; clear it when the player disconnects so a new occupant never inherits the old value. Package arrays support <code>int</code> or <code>bool</code> elements, a constant length from 1 to 64, and simple element assignment. Load <strong>Track active sessions by slot</strong> to store boolean state and test it directly, for example <code>if !active[player]</code>. A constant out-of-range index is a compile error; a runtime one aborts the callback with an AMX bounds error. Other element types, local arrays, slices, whole-array assignment and array literals are not supported yet.</p>
       <h3 id="local-constants">Try it: local constants and declaration groups</h3>
