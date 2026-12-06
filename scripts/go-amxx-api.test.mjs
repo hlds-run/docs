@@ -92,3 +92,19 @@ test('the compiled-in API table matches the pinned SDK and policy', () => {
     env: { ...process.env, GO_AMXX_SDK_DIR: sdk },
   });
 });
+
+test('the C-string adapter accepts only reviewed unsized const char cells', () => {
+  const x = buildApiInventory({ 'example.inc': [
+    'native check_read(const name[]);',
+    'native copy_write(name[]);',
+    'native check_wide(const name[8]);',
+    'native check_matrix(const name[][]);',
+    'native check_tagged(const Float:name[]);',
+    'native check_extra(const name[], limit = 0);',
+  ].join('\n') }, {});
+  const declaration = name => ({ nativeGroups: [{ fixture: 'fixture', adapter: 'cstring-in', symbols: ['example.inc:' + name] }] });
+  assert.deepEqual(generateScalarBindings(x, declaration('check_read')).natives.CheckRead.parameters, ['cstring-in']);
+  for (const name of ['copy_write', 'check_wide', 'check_matrix', 'check_tagged', 'check_extra']) {
+    assert.throws(() => generateScalarBindings(x, declaration(name)), /Not an unambiguous scalar native/);
+  }
+});
