@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -398,6 +398,17 @@ const fixture = source.replace('"admin.amxx"', '"pawn_control.amxx"')
   .replace('AMXX missing dependencies: ', 'GO-HLDS-CAPABILITY-MISSING: ');
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 CAPABILITY_LOOKUPS_JS
+
+node --input-type=module - "$plugins/go_cvar_handles.amxx" <<'CVAR_HANDLES_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-cvar-handles');
+const fixture = source.replace('"sv_gravity"', '"go_lab_budget"')
+  .replaceAll('AMXX gravity: ', 'GO-HLDS-CVAR-HANDLE: ')
+  .replace('AMXX unknown ConVar: ', 'GO-HLDS-CVAR-UNKNOWN: ');
+await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
+CVAR_HANDLES_JS
 
 node --input-type=module - "$plugins/go_enum_selectors.amxx" <<'ENUM_SELECTORS_JS'
 import { writeFile } from 'node:fs/promises';
@@ -918,6 +929,14 @@ stock previewRotation(const scenario[]) {
 }
 
 public plugin_cfg() {
+    new cv = get_cvar_pointer("go_lab_budget");
+    if (cv) {
+        server_print("PAWN-HLDS-CVAR-HANDLE: %d %f %d %d", get_pcvar_num(cv), get_pcvar_float(cv), get_pcvar_bool(cv), get_pcvar_flags(cv));
+    }
+    if (!get_cvar_pointer("go_lab_never_registered_4f19")) {
+        server_print("PAWN-HLDS-CVAR-UNKNOWN: not found");
+    }
+
     new Float:vertical = floatsin(90.0, degrees);
     new Float:horizontal = floatcos(200.0, grades);
     new Float:slope = floattan(45.0, degrees);
@@ -1548,6 +1567,21 @@ for (const line of modes('GO')) {
   assert.deepEqual(values.slice(3), [-2, -1]);
 }
 console.log('PASS: Go and Pawn agree on compile-time angle and rounding selectors.');
+const handleProbe = (tag, mode) => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-CVAR-' + mode + ': ')).map(line => line.split(': ')[1]);
+const valuesByHandle = handleProbe('GO', 'HANDLE');
+assert.deepEqual(valuesByHandle, handleProbe('PAWN', 'HANDLE'));
+assert.equal(valuesByHandle.length, 2);
+for (const [index, expect] of [7, 12].entries()) {
+  const values = valuesByHandle[index].split(' ').map(Number);
+  assert.equal(values[0], expect);
+  assert.ok(Math.abs(values[1] - expect) < 0.000002);
+  assert.equal(values[2], 1);
+  assert.ok(Number.isInteger(values[3]));
+}
+assert.deepEqual(handleProbe('GO', 'UNKNOWN'), ['not found', 'not found']);
+assert.deepEqual(handleProbe('GO', 'UNKNOWN'), handleProbe('PAWN', 'UNKNOWN'));
+console.log('PASS: Go and Pawn read live ConVar values through handles and handle absent names.');
+
 
 
 
