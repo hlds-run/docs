@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pawnToolDefaults, normalizePawnToolSettings, formatPawnOptions, pawnFormatChange, pawnToolColumn }
+  from '../src/lib/playground-pawn-tools-settings.mjs';
+
+test('defaults are inert; only validated options survive local storage', () => {
+  assert.deepEqual(normalizePawnToolSettings(null), pawnToolDefaults);
+  assert.deepEqual(normalizePawnToolSettings({ style: 'wat', indent: 'tabs', width: 999, todo: 'warn', scope: 'workspace' }),
+    { ...pawnToolDefaults, indent: 'tabs', scope: 'workspace' });
+  assert.deepEqual(formatPawnOptions({ ...pawnToolDefaults, style: 'stock-tabs', indent: 'spaces', width: '2', braces: 'space' }),
+    { style: 'stock-tabs', indent: 'spaces', width: 2, braces: 'space' });
+});
+
+test('lint settings accept only the rules and severities described by the actual engine', () => {
+  const manifest = [
+    { id: 'scope.unused-private-stock', title: 'Unused stock', defaultSeverity: 'warning' },
+    { id: 'tags.repeated-cast', title: 'Repeated cast', defaultSeverity: 'off' },
+  ];
+  const result = normalizePawnToolSettings({
+    rules: { 'scope.unused-private-stock': 'quiet', 'tags.repeated-cast': 'error', 'unknown': 'error' },
+  }, manifest);
+  assert.deepEqual(result.rules, { 'scope.unused-private-stock': 'warning', 'tags.repeated-cast': 'error' });
+  assert.deepEqual(normalizePawnToolSettings(JSON.parse(JSON.stringify(result)), manifest), result);
+});
+
+test('formatting emits no edit for identical source and one small undoable change otherwise', () => {
+  assert.equal(pawnFormatChange('unchanged', 'unchanged'), null);
+  assert.deepEqual(pawnFormatChange('a  b\n', 'a b\n'), { from: 2, to: 3, insert: '' });
+  assert.deepEqual(pawnFormatChange('x😀y', 'x😃y'), { from: 1, to: 3, insert: '😃' });
+  for (const [before, after] of [['', 'hi'], ['hi', ''], ['x😀y', 'z😀y'], ['👩‍🔬', '👨‍🔬'], ['🐈 a', '🐈  b']]) {
+    const { from, to, insert } = pawnFormatChange(before, after);
+    assert.equal(before.slice(0, from) + insert + before.slice(to), after);
+  }
+});
+
+test('diagnostic columns convert to UTF-16 without entering an incomplete code point', () => {
+  const line = 'aé🐱яz';
+  assert.deepEqual([1, 2, 3, 4, 5, 8, 10, 11, 99].map(col => pawnToolColumn(line, col)),
+    [0, 1, 1, 2, 2, 4, 5, 6, 6]);
+});
