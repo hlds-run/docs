@@ -225,10 +225,11 @@ function bindingShape(entry, kind, group, enumDomains = {}, literalMacros = {}) 
   const fixedArrayCells = group.array?.cells;
   const fixedArrayOutEligible = entry?.candidate === 'adapter-required'
     && !entry.alias && params.length <= 8 && group.borrow === 'call-only-out'
-    && entry.returnTag === null && group.result === undefined
+    && entry.returnTag === null && (group.result === undefined || group.result === 'bool')
     && Number.isInteger(fixedArrayIndex) && fixedArrayIndex >= 0 && fixedArrayIndex < params.length
     && Number.isInteger(fixedArrayCells) && fixedArrayCells > 0 && fixedArrayCells <= 32
     && typeof group.array?.dimension === 'string' && group.array.dimension.length > 0
+    && (!/^\d+$/.test(group.array.dimension) || Number(group.array.dimension) === fixedArrayCells)
     && params.every((p, index) => {
       if (p.variadic || p.tag !== null || (p.default !== null && group.defaults !== 'explicit')) return false;
       if (index === fixedArrayIndex)
