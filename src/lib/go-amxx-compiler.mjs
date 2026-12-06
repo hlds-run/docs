@@ -10,7 +10,7 @@ const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, FILL: 119, MOVS: 117, ADDR_ALT: 14, BOUNDS: 121, LOAD_I: 9, STOR_I: 23, IDXADDR: 27, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, MOVE_ALT: 34, XCHG: 35, SHL: 65, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, FILL: 119, CMPS: 118, MOVS: 117, ADDR_ALT: 14, BOUNDS: 121, LOAD_I: 9, STOR_I: 23, IDXADDR: 27, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, MOVE_ALT: 34, XCHG: 35, SHL: 65, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const binaryInstructions = Object.freeze({
   '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
   '&': [op.AND], '|': [op.OR], '^': [op.XOR], '&^': [op.INVERT, op.AND],
@@ -1055,9 +1055,28 @@ function parseGoProgram(source) {
 
   function visibleArray(node, locals, fn) {
     if (node.kind !== 'subscript') return undefined;
-    const array = locals.has(node.name) ? locals.get(node.name)
-      : fn.parameter?.value === node.name ? undefined : globals.get(node.name);
+    return namedArray(node.name, locals, fn);
+  }
+
+  function namedArray(name, locals, fn) {
+    const array = locals.has(name) ? locals.get(name)
+      : fn.parameter?.value === name ? undefined : globals.get(name);
     return array?.kind === 'array' ? array : undefined;
+  }
+
+  function arrayValue(expr, locals, fn) {
+    const leaf = expr?.kind === 'test' ? ungroup(expr.value) : expr?.kind === 'boolean' ? expr.token : undefined;
+    if (leaf?.kind === 'identifier') return namedArray(leaf.value, locals, fn);
+    return undefined;
+  }
+
+  function sameArrayType(left, right) {
+    return left && right && left.cells === right.cells && left.type.value === right.type.value;
+  }
+
+  function arrayAddress(array, primary) {
+    if ('frame' in array) return [primary ? op.ADDR_PRI : op.ADDR_ALT, array.frame];
+    return [primary ? op.CONST_PRI : op.CONST_ALT, array.address];
   }
 
   function subscriptAddress(node, locals, fn, forAssignment = false) {
@@ -1070,7 +1089,7 @@ function parseGoProgram(source) {
       const offset = index.immediate * cellBytes;
       return 'frame' in array ? { frame: array.frame + offset } : { immediate: array.address + offset };
     }
-    const base = 'frame' in array ? [op.ADDR_ALT, array.frame] : [op.CONST_ALT, array.address];
+    const base = arrayAddress(array, false);
     const addressCells = [op.BOUNDS, array.cells - 1, ...base, op.IDXADDR];
     if (forAssignment) return { index, addressCells };
     const instructions = [];
@@ -1305,6 +1324,20 @@ function parseGoProgram(source) {
     switch (condition.kind) {
       case 'compare': {
         const { left, operator, right } = condition;
+        const arrayLeft = arrayValue(left, locals, fn);
+        const arrayRight = arrayValue(right, locals, fn);
+        if (arrayLeft || arrayRight) {
+          if (!['==', '!='].includes(operator.kind)) fail('Fixed arrays can only be compared with == or !=.', operator);
+          if (!sameArrayType(arrayLeft, arrayRight)) fail('Compared arrays must have the same size and element type.', operator);
+          if ('frame' in arrayLeft) arrayLeft.read = true;
+          if ('frame' in arrayRight) arrayRight.read = true;
+          if (arrayLeft === arrayRight) return { immediate: Number(operator.kind === '==') };
+          return { arrayCells: arrayLeft.cells, instructions: [
+            ...arrayAddress(arrayLeft, true), ...arrayAddress(arrayRight, false),
+            op.CMPS, arrayLeft.cells * cellBytes, op.NOT,
+            ...(operator.kind === '!=' ? [op.NOT] : []),
+          ] };
+        }
         const a = integerLeaf(left, locals, fn);
         const b = integerLeaf(right, locals, fn);
         if (a && b) return comparisonOperand(a, b, operator, locals, fn);
@@ -1421,7 +1454,7 @@ function parseGoProgram(source) {
             localArrayCells += array.cells;
             if (localArrayCells > limits.localArrayCells) fail('At most 128 local array cells per function are supported, including range snapshots.', token);
             frameSize += array.cells * cellBytes;
-            copy = { source: 'frame' in array ? [op.ADDR_PRI, array.frame] : [op.CONST_PRI, array.address], frame: -frameSize, bytes: array.cells * cellBytes };
+            copy = { source: arrayAddress(array, true), frame: -frameSize, bytes: array.cells * cellBytes };
             elementSlot = { kind: 'slot', frame: fn.allocateSlot(), token: element, valueType: array.type.value, read: false };
             scope.set(element.value, elementSlot);
           }
@@ -1529,6 +1562,23 @@ function parseGoProgram(source) {
           continue;
         }
         if (kind === 'var' || kind === 'assign') {
+          const sourceArray = arrayValue(expr, locals, fn);
+          let targetArray = kind === 'assign' ? namedArray(name, locals, fn) : undefined;
+          if (sourceArray || targetArray) {
+            if (kind === 'var' && sourceArray && !type) {
+              localArrayCells += sourceArray.cells;
+              if (localArrayCells > limits.localArrayCells) fail('At most 128 local array cells per function are supported.', token);
+              frameSize += sourceArray.cells * cellBytes;
+              targetArray = { kind: 'array', type: sourceArray.type, cells: sourceArray.cells, frame: -frameSize, token, read: false };
+              locals.set(name, targetArray);
+              ownedSlots.push(targetArray);
+            }
+            if (!sameArrayType(targetArray, sourceArray)) fail('Array assignment requires matching named fixed arrays.', token);
+            if ('frame' in sourceArray) sourceArray.read = true;
+            if (sourceArray !== targetArray) actions.push({ kind: 'array-copy', source: sourceArray, sourceCode: arrayAddress(sourceArray, true),
+              targetCode: arrayAddress(targetArray, false), bytes: sourceArray.cells * cellBytes });
+            continue;
+          }
           let local = variableBinding(name, locals, fn);
           if (kind === 'assign') {
             if (!['slot', 'parameter', 'global'].includes(local?.kind)) fail('Only previously declared variables may be assigned.', token);
@@ -1645,7 +1695,7 @@ function checkRangeWork(functions, fail) {
       return operand.instructions.reduce((cost, cell) => {
         if (typeof cell !== 'object') return cost + 1;
         return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.dynamicShift ? 31 : cell.resultNative ? 9 : 1 + fnCost(byName.get(cell.helper)));
-      }, 0);
+      }, operand.arrayCells ?? 0);
     }
     return 2;
   }
@@ -1660,6 +1710,7 @@ function checkRangeWork(functions, fail) {
       }
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
       if (action.kind === 'array-zero') return sum + 5 + action.cells;
+      if (action.kind === 'array-copy') return sum + 6 + action.source.cells;
       if (action.kind === 'array-set') return sum + 8 + action.addressCells.length + valueCost(action.index) + valueCost(action.operand);
       if (action.kind === 'call') return sum + 8 + 4 * action.args.length;
       return sum + 4 + valueCost(action.operand);
@@ -1886,6 +1937,10 @@ function emitImage(functions, dataInitializers) {
         }
         continue;
       }
+      if (action.kind === 'array-copy') {
+        code.push(...action.sourceCode, ...action.targetCode, op.MOVS, action.bytes);
+        continue;
+      }
       if (action.kind === 'array-zero') {
         code.push(op.ZERO_PRI, op.ADDR_ALT, action.frame, op.FILL, action.cells * cellBytes);
         continue;
@@ -1985,6 +2040,7 @@ const instruction = new Map([
   [op.SHL, ['SHL', 0]],
   [op.ADDR_ALT, ['ADDR.ALT', 1]],
   [op.MOVS, ['MOVS', 1]],
+  [op.CMPS, ['CMPS', 1]],
   [op.FILL, ['FILL', 1]],
   [op.MOVE_ALT, ['MOVE.ALT', 0]],
   [op.IDXADDR, ['IDXADDR', 0]],
