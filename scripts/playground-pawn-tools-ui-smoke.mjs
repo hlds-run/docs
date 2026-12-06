@@ -98,6 +98,12 @@ try {
   await controls('Lint').click();
   await page.getByText('Lint found no issues', {exact: false}).waitFor();
   await compilerSelect.selectOption(selectedStock);
+  await enterCode('#include <amxmodx>\npublic plugin_init() {\n  no_such_demo();\n}\n', 'no_such_demo');
+  await controls('Compile').click();
+  await page.locator('.pg-log-block').getByRole('button', { name: /no_such_demo/ }).first().waitFor();
+  await content.press('Control+Home');
+  await content.press('F8');
+  await page.getByRole('button', { name: 'Ln 3, Col 1', exact: true }).waitFor();
   await enterCode(code, 'unused_func');
   await addFile('lib/test.inc', '// TODO: side file', 'side file');
   const analysis = `#pragma semicolon 1
@@ -136,6 +142,14 @@ public main() {
     assert.equal(await content.getAttribute('aria-label'), 'Edit analysis.sma');
     assert.equal(await page.evaluate(() => getSelection().toString()), selected);
   }
+  await page.getByRole('tab', { name: 'plugin.sma', exact: true }).click();
+  await content.press('Control+Home');
+  await content.press('F8');
+  assert.match(await page.evaluate(() => getSelection().toString()), /TODO/);
+  await content.press('F8');
+  assert.equal(await content.getAttribute('aria-label'), 'Edit lib/test.inc');
+  await content.press('Shift+F8');
+  assert.equal(await content.getAttribute('aria-label'), 'Edit plugin.sma');
   await result.click();
   const match = /plugin\.sma:(\d+):(\d+)/.exec(await result.textContent());
   assert.equal(Number(match[1]), 2);
