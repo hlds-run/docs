@@ -38,7 +38,7 @@ function normalizeOption(value, depth = 0) {
   throw invalid();
 }
 
-function normalizeWorkspace(value) {
+export function normalizeWorkspace(value) {
   if (!record(value)) throw invalid();
   const files = own(value, 'files');
   const compiler = own(value, 'compiler');
