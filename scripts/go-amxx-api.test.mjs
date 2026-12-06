@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildApiInventory, generateScalarBindings, inventorySummary, readApiInventory } from './go-amxx-api.mjs';
+
+const sdk = process.env.GO_AMXX_SDK_DIR ?? 'sdk/amxx/1.10.0.5490';
+
+test('carries signature provenance without treating Pawn ABI guesses as verified', () => {
+  const x = buildApiInventory({ 'demo.inc': `
+native bool:matches(value, bool:ignorecase = false);
+native Fx:complex(&Float:out, const input[3], output[], const format[] = "a,b", any:...);
+native legacy() = replacement;
+forward event(const message[], &reason);
+stock helper() { return 1; }
+` }, { version: 'test-pinned' });
+  assert.deepEqual(x.diagnostics, []);
+  assert.equal(x.entries.length, 4);
+  const [scalar, complex, legacy, event] = x.entries;
+  assert.equal(scalar.returnTag, 'bool');
+  assert.equal(scalar.parameters[1].default, 'false');
+  assert.equal(scalar.source.line, 2);
+  assert.equal(scalar.candidate, 'scalar-native');
+  assert.equal(complex.returnTag, 'Fx');
+  assert.deepEqual(complex.traits, ['array-or-buffer', 'by-reference', 'pawn-default',
+    'tagged-parameter', 'tagged-result', 'variadic']);
+  assert.equal(complex.parameters[0].reference, true);
+  assert.equal(complex.parameters[1].const, true);
+  assert.deepEqual(complex.parameters[1].dimensions, ['3']);
+  assert.equal(complex.parameters[3].default, '"a,b"');
+  assert.equal(legacy.alias, 'replacement');
+  assert.equal(event.candidate, 'forward-policy');
+});
+
+test('flags name collisions, guarded variants and unsupported declarations', () => {
+  const x = buildApiInventory({ 'demo.inc': `
+native get_item();
+native GetItem();
+#if X
+forward chosen();
+#else
+forward chosen(player);
+#endif
+native broken(@unsupported);
+` }, {});
+  assert.equal(x.entries.length, 4);
+  assert.ok(x.entries.every(e => e.candidate === 'name-or-variant-review'));
+  assert.equal(x.diagnostics.length, 1);
+  assert.match(x.diagnostics[0], /demo.inc:9: unsupported parameter/);
+});
+
+test('inventories the pinned AMXX SDK and checks against an independent declaration census', () => {
+  const x = readApiInventory(sdk);
+  const root = join(sdk, 'upstream', 'plugins', 'include');
+  const expected = [];
+  for (const file of readdirSync(root).filter(name => name.endsWith('.inc')).sort()) {
+    const source = readFileSync(join(root, file), 'utf8');
+    // Count declarations independently of the docs parser and their type grammar.
+    const normalized = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:(?:\^.)|[^"\r\n])*"/g,
+      text => text.replace(/[^\r\n]/g, ' '));
+    for (const [i, line] of normalized.split('\n').entries()) {
+      const match = /^\s*(native|forward)\s+/.exec(line);
+      if (match) expected.push(`${file}:${i + 1}:${match[1]}`);
+    }
+  }
+  assert.deepEqual(x.diagnostics, []);
+  assert.deepEqual(x.entries.map(e => e.source.path.split('/').at(-1) + ':' + e.source.line + ':' + e.kind).sort(),
+    expected.sort());
+  assert.equal(x.sdk.revision.length, 40);
+  assert.equal(x.entries.find(e => e.pawnName === 'get_user_health').candidate, 'scalar-native');
+  assert.equal(x.entries.find(e => e.pawnName === 'get_user_name').candidate, 'adapter-required');
+  assert.equal(x.entries.find(e => e.pawnName === 'plugin_init').candidate, 'forward-policy');
+  assert.equal(inventorySummary(x).parserDiagnostics, 0);
+});
+
+test('generates scalar native and forward descriptors from headers plus grouped policy', () => {
+  const x = readApiInventory(sdk);
+  const report = generateScalarBindings(x, {
+    nativeGroups: [{ fixture: 'player-stats-smoke', symbols: ['amxmodx.inc:get_user_health', 'amxmodx.inc:get_user_deaths'] }],
+    forwardGroups: [{ fixture: 'plugin-lifecycle-smoke', result: 'ignored', symbols: ['amxmodx.inc:plugin_pause'] }],
+  });
+  assert.deepEqual(report.natives.GetUserHealth, { name: 'get_user_health', parameters: ['int'], result: 'int', fixture: 'player-stats-smoke' });
+  assert.deepEqual(report.forwards.PluginPause, { name: 'plugin_pause', parameters: [], result: 'ignored', fixture: 'plugin-lifecycle-smoke' });
+  assert.throws(() => generateScalarBindings(x, { nativeGroups: [{ fixture: 'bad', symbols: ['amxmodx.inc:get_user_name'] }] }), /Not an unambiguous scalar native/);
+  assert.throws(() => generateScalarBindings(x, { forwardGroups: [{ fixture: 'bad', symbols: ['amxmodx.inc:plugin_pause'] }] }), /Explicit forward result policy required/);
+  assert.throws(() => generateScalarBindings(x, { forwardGroups: [{ fixture: 'bad', result: 'ignored', symbols: ['amxmodx.inc:client_disconnected'] }] }), /Not an unambiguous scalar forward/);
+});
