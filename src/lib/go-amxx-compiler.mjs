@@ -5,12 +5,12 @@
  */
 const encoder = new TextEncoder();
 const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, globals: 32, locals: 32, rangeIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
-const localMutations = new Set(['+=', '-=', '*=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
+const localMutations = new Set(['+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const binaryInstructions = Object.freeze({
   '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
   '&': [op.AND], '|': [op.OR], '^': [op.XOR], '&^': [op.INVERT, op.AND],
@@ -109,9 +109,6 @@ function tokenize(source) {
     if (localMutations.has(ch + source[index])) {
       emit(ch + source[index++], start);
       continue;
-    }
-    if ((ch === '/' || ch === '%') && source[index] === '=') {
-      fail(`Unsupported runtime operator "${ch}=".`, start);
     }
     if ((ch === '&' || ch === '|') && source[index] === ch) {
       index += 1;
@@ -899,13 +896,24 @@ function parseGoProgram(source) {
         emitShift(instructions, operator.kind, right, locals, fn);
         continue;
       }
-      const sequence = binaryInstructions[operator.kind];
-      if (!sequence) fail('Runtime division and remainder are not supported yet; use constants for / and %.', operator);
-      instructions.push(op.PUSH_PRI);
-      emitInteger(instructions, integerOperand(right, locals, fn, error));
-      instructions.push(op.POP_ALT, ...sequence);
+      emitBinary(instructions, operator, right, locals, fn, error);
     }
     return { instructions };
+  }
+
+  function emitBinary(instructions, operator, right, locals, fn, error) {
+    const kind = operator.kind;
+    const division = kind === '/' || kind === '%';
+    const rhs = integerOperand(right, locals, fn, error);
+    if (division && rhs.immediate === 0) fail('Division or remainder by zero.', right);
+    instructions.push(op.PUSH_PRI);
+    emitInteger(instructions, rhs);
+    instructions.push(op.POP_ALT);
+    if (division) {
+      instructions.push({ division: kind, left: fn.allocateSlot(), right: fn.allocateSlot() });
+    } else {
+      instructions.push(...binaryInstructions[kind]);
+    }
   }
 
   function printOperands(format, extra, locals, fn, materialize) {
@@ -1187,11 +1195,7 @@ function parseGoProgram(source) {
           const instructions = local.kind === 'global' ? [op.LOAD_PRI, local.address] : [op.LOAD_S_PRI, local.frame];
           const kind = operator.kind === '++' ? '+' : operator.kind === '--' ? '-' : operator.kind.slice(0, -1);
           if (kind === '<<' || kind === '>>') emitShift(instructions, kind, value, locals, fn);
-          else {
-            instructions.push(op.PUSH_PRI);
-            emitInteger(instructions, integerOperand(value, locals, fn, 'Mutation requires an integer operand.'));
-            instructions.push(op.POP_ALT, ...binaryInstructions[kind]);
-          }
+          else emitBinary(instructions, { ...operator, kind }, value, locals, fn, 'Mutation requires an integer operand.');
           actions.push(storeBinding(local, { instructions }));
           continue;
         }
@@ -1303,7 +1307,7 @@ function checkRangeWork(functions, fail) {
     if (operand.instructions) {
       return operand.instructions.reduce((cost, cell) => {
         if (typeof cell !== 'object') return cost + 1;
-        return cost + (cell.predicate ? valueCost(cell.predicate) : 1 + fnCost(byName.get(cell.helper)));
+        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : 1 + fnCost(byName.get(cell.helper)));
       }, 0);
     }
     return 2;
@@ -1344,12 +1348,13 @@ function breaksSwitch(body) {
     || ['if', 'branch'].includes(item.kind) && (breaksSwitch(item.yes) || breaksSwitch(item.no)));
 }
 
-function emitInteger(code, operand, emitPredicate) {
+function emitInteger(code, operand, emitPredicate, emitDivision) {
   if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
   else if ('address' in operand) code.push(op.LOAD_PRI, operand.address);
   else if ('immediate' in operand) code.push(op.CONST_PRI, operand.immediate);
   else for (const instruction of operand.instructions) {
     if (emitPredicate && typeof instruction === 'object' && instruction.predicate) emitPredicate(instruction.predicate);
+    else if (emitDivision && typeof instruction === 'object' && instruction.division) emitDivision(instruction);
     else code.push(instruction);
   }
 }
@@ -1381,9 +1386,34 @@ function emitImage(functions, dataInitializers) {
     if (!operand) code.push(op.ZERO_PRI);
     code.push(op.RETN);
   }
+  function emitDivision({ division, left, right }) {
+    function absolutePri() {
+      code.push(op.CONST_ALT, 0, op.JSGEQ, 0);
+      const nonNegative = code.length - 1;
+      code.push(op.NEG);
+      code[nonNegative] = code.length * cellBytes;
+    }
+    // Pawn signed division rounds down. Work in unsigned magnitudes so even
+    // abs(MinInt32) fits, then restore Go's quotient or dividend sign.
+    code.push(op.STOR_S_ALT, left, op.STOR_S_PRI, right, op.LOAD_S_PRI, left);
+    absolutePri();
+    code.push(op.PUSH_PRI, op.LOAD_S_PRI, right);
+    absolutePri();
+    code.push(op.POP_ALT, op.UDIV_ALT); // A zero divisor raises AMX_ERR_DIVIDE.
+    if (division === '%') code.push(op.MOVE_PRI);
+    code.push(op.PUSH_PRI, op.LOAD_S_PRI, left);
+    if (division === '/') code.push(op.LOAD_S_ALT, right, op.XOR);
+    code.push(op.CONST_ALT, 0, op.JSGEQ, 0);
+    const nonNegative = code.length - 1;
+    code.push(op.POP_PRI, op.NEG, op.JUMP, 0);
+    const done = code.length - 1;
+    code[nonNegative] = code.length * cellBytes;
+    code.push(op.POP_PRI);
+    code[done] = code.length * cellBytes;
+  }
   function emitPredicate(predicate) {
     if (!predicate.logical) {
-      emitInteger(code, predicate, emitPredicate);
+      emitInteger(code, predicate, emitPredicate, emitDivision);
       return;
     }
     if (predicate.logical === 'not') {
@@ -1560,6 +1590,12 @@ function emitImage(functions, dataInitializers) {
 const instruction = new Map([
   [op.HALT, ['HALT', 1]],
   [op.PROC, ['PROC', 0]],
+  [op.LOAD_S_ALT, ['LOAD.S.ALT', 1]],
+  [op.STOR_S_ALT, ['STOR.S.ALT', 1]],
+  [op.MOVE_PRI, ['MOVE.PRI', 0]],
+  [op.POP_PRI, ['POP.PRI', 0]],
+  [op.JSGEQ, ['JSGEQ', 1]],
+  [op.UDIV_ALT, ['UDIV.ALT', 0]],
   [op.LOAD_S_PRI, ['LOAD.S.PRI', 1]],
   [op.CONST_PRI, ['CONST.PRI', 1]],
   [op.CONST_ALT, ['CONST.ALT', 1]],
