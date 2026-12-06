@@ -88,7 +88,7 @@ function docsFields(comment, { includeParts = false } = {}) {
   return fields.map(({ tag, parts }) => ({ tag, text: docFieldText(parts), ...(includeParts ? { parts } : {}) }));
 }
 
-export function parseSource(source, path, firstLine = 1, { declarationOnly = false } = {}) {
+export function parseSource(source, path, firstLine = 1, { declarationOnly = false, includeCallableShape = false } = {}) {
   // Preserve every offset and quoted default while removing upstream prose.
   if (declarationOnly) source = source.replace(commentsAndStrings, text => text.startsWith('/') ? blank(text) : text)
     .replace(/^([ \t]*#pragma[ \t]+deprecated)([^\r\n]*)/gm, (_, pragma, message) => pragma + blank(message));
@@ -235,6 +235,7 @@ export function parseSource(source, path, firstLine = 1, { declarationOnly = fal
       return true;
     }
     const params = [];
+    const shape = [];
     for (const [from, to] of splitDeclarations(code, open + 1, close, ',')) {
       const parameter = code.slice(from, to).trim();
       if (!parameter && open + 1 === from && to === close) continue;
@@ -246,11 +247,32 @@ export function parseSource(source, path, firstLine = 1, { declarationOnly = fal
         return true;
       }
       params.push(name);
+      if (includeCallableShape && prototype) {
+        const assignment = code.slice(nameEnd, to).trimStart();
+        shape.push({
+          name,
+          declarator,
+          const: /\bconst\b/.test(declarator),
+          reference: declarator.includes('&'),
+          tag: /(?:\{[^}]+\}|[A-Za-z_]\w*)\s*:/.exec(declarator)?.[0].slice(0, -1).trim() ?? null,
+          dimensions: [...declarator.matchAll(/\[([^\]]*)\]/g)].map(([, size]) => size.trim()),
+          default: assignment.startsWith('=') ? source.slice(nameEnd + code.slice(nameEnd, to).indexOf('=') + 1, to).trim() : null,
+          variadic: name === '...',
+        });
+      }
     }
     const group = name.startsWith('operator') && !/^\w+$/.test(name)
       ? { id: 'operators', title: 'Float operators', kind: 'operator' }
       : undefined;
-    record(kind, name, start, prototype ? close + 1 + terminator[0].length : close + 1, params, [], group);
+    const entry = record(kind, name, start, prototype ? close + 1 + terminator[0].length : close + 1, params, [], group);
+    if (includeCallableShape && prototype) {
+      const prefix = structural.slice(start + kind.length, open - name.length).trim();
+      entry.callable = {
+        returnTag: /^(\{[^}]+\}|[A-Za-z_]\w*)\s*:/.exec(prefix)?.[1] ?? null,
+        alias: /=\s*([A-Za-z_]\w*)\s*;/.exec(terminator[0])?.[1] ?? null,
+        parameters: shape,
+      };
+    }
     return true;
   }
 
