@@ -706,6 +706,32 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-cvar-value-roundtrip', title: 'Update and read an owned ConVar',
+    description: 'Try integer, bool, float, and string setters on a demo ConVar; verify each update by reading it back.',
+    source: `package main
+func PluginInit() {
+    CreateIntCvar("go_lab_demo_tuning", 7)
+}
+
+func PluginCfg() {
+    setting := GetCvarPointer("go_lab_demo_tuning")
+    if !CvarHandleValid(setting) { return }
+    if SetPcvarNum(setting, -8) {
+        ServerPrint("AMXX tuning int: %d", GetPcvarNum(setting))
+    }
+    if SetPcvarBool(setting, true) {
+        ServerPrint("AMXX tuning bool string: %s", GetPcvarString(setting))
+    }
+    if SetPcvarFloat(setting, 2.5) {
+        ServerPrint("AMXX tuning float: %f", GetPcvarFloat(setting))
+    }
+    if SetPcvarString(setting, "demo-mode") {
+        ServerPrint("AMXX tuning text: %s", GetPcvarString(setting))
+    }
+}
+`,
+  },
+  {
     id: 'generated-cvar-handles', title: 'Read one ConVar through a checked handle',
     description: 'Resolve a server setting once in the callback, then read the live value in three representations and read its flags.',
     source: `package main
