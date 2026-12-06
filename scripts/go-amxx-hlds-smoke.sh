@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -109,6 +109,10 @@ const fixture = source.replace('models/player/leet/leet.mdl', 'models/go_lab_fix
   .replace('Model and sound precached', 'GO-HLDS-ASSETS: init');
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 PRECACHE_JS
+for suffix in before after; do
+  cp "$mod/models/go_lab_fixture.mdl" "$mod/models/go_lab_${suffix}.mdl"
+  cp "$mod/sound/go_lab_fixture.wav" "$mod/sound/go_lab_${suffix}.wav"
+done
 
 node --input-type=module - "$plugins/go_lifecycle.amxx" <<'LIFECYCLE_JS'
 import { writeFile } from 'node:fs/promises';
@@ -259,19 +263,10 @@ public spawn_smoke_clients() {
     server_print("HLDS-FAKE-SLOTS: %d %d", first, second);
 }
 public plugin_precache() {
-    register_forward(FM_PrecacheModel, "check_model_precache", 1);
-    register_forward(FM_PrecacheSound, "check_sound_precache", 1);
+    new model = precache_model("models/go_lab_before.mdl");
+    new sound = precache_sound("go_lab_before.wav");
+    server_print("PAWN-HLDS-ASSETS: before %d %d", model, sound);
     server_print("PAWN-HLDS-LIFECYCLE: precache");
-}
-public check_model_precache(const asset[]) {
-    if (equal(asset, "models/go_lab_fixture.mdl")) {
-        server_print("GO-HLDS-ASSETS: model");
-    }
-}
-public check_sound_precache(const asset[]) {
-    if (equal(asset, "go_lab_fixture.wav")) {
-        server_print("GO-HLDS-ASSETS: sound");
-    }
 }
 public plugin_cfg() {
     server_print("PAWN-HLDS-LIFECYCLE: cfg");
@@ -288,8 +283,23 @@ stock bool:admits(queued, limit, bool:paused) {
 }
 
 PAWN
+# AMXX calls through Metamod's engine table; Fakemeta forwards need not see
+# native-to-engine calls. Bracket the Go plugin with unique Pawn cache entries,
+# then query the Go names after the second marker. A duplicate keeps its index.
+cat > "$root/pawn_assets_after.sma" <<'PAWN_ASSETS'
+#include <amxmodx>
+
+public plugin_precache() {
+    new modelAfter = precache_model("models/go_lab_after.mdl");
+    new soundAfter = precache_sound("go_lab_after.wav");
+    new goModel = precache_model("models/go_lab_fixture.mdl");
+    new goSound = precache_sound("go_lab_fixture.wav");
+    server_print("PAWN-HLDS-ASSETS: after %d %d %d %d", modelAfter, soundAfter, goModel, goSound);
+}
+PAWN_ASSETS
 cd "$mod/addons/amxmodx/scripting"
 LD_LIBRARY_PATH="$PWD:$server" ./amxxpc "$root/pawn_control.sma" -i"$PWD/include" -d0 -o"$plugins/pawn_control"
+LD_LIBRARY_PATH="$PWD:$server" ./amxxpc "$root/pawn_assets_after.sma" -i"$PWD/include" -d0 -o"$plugins/pawn_assets_after"
 
 cd "$server"
 export LD_LIBRARY_PATH="$server:$steam32"
@@ -374,10 +384,24 @@ assert.deepEqual(go.slice(0, 7), beforeQuit, 'map transition ends the first map 
 assert.ok(go.length === 7 || go.length === 8 && go[7] === 'end', 'only an optional final quit event can follow');
 console.log('PASS: Go and Pawn lifecycle match across two maps: ' + go.join(' '));
 LIFECYCLE_CHECK
-for phase in model sound init; do
-  test "$(grep -Fc "GO-HLDS-ASSETS: $phase" "$root/hlds.log")" -eq 2
-done
-echo 'PASS: both Go precache natives reached the engine on both maps.'
+test "$(grep -Fc 'GO-HLDS-ASSETS: init' "$root/hlds.log")" -eq 2
+node --input-type=module - "$root/hlds.log" <<'ASSETS_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const log = await readFile(process.argv[2], 'utf8');
+const before = [...log.matchAll(/^PAWN-HLDS-ASSETS: before (\d+) (\d+)\r?$/gm)];
+const after = [...log.matchAll(/^PAWN-HLDS-ASSETS: after (\d+) (\d+) (\d+) (\d+)\r?$/gm)];
+assert.equal(before.length, 2, 'two first-cache markers');
+assert.equal(after.length, 2, 'two second-cache markers');
+for (let map = 0; map < 2; map++) {
+  const [, model, sound] = before[map].map(Number);
+  assert.ok(model > 0 && sound > 0, 'real engine resource indices');
+  assert.ok(before[map].index < after[map].index, 'markers bracket Go precache');
+  assert.deepEqual(after[map].slice(1).map(Number), [model + 2, sound + 2, model + 1, sound + 1],
+    'Go inserted both resources before Pawn queried their existing indices');
+}
+console.log('PASS: both Go precache natives reached the engine on both maps.');
+ASSETS_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
