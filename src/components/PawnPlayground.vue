@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { Compartment, countColumn, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
 import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
@@ -15,6 +15,7 @@ import { droppedWorkspaceFiles, pickedWorkspaceFiles, readWorkspaceFiles } from 
 import { clampPaneSize, playgroundLayoutDefaults, playgroundLayoutKey, readPlaygroundLayout } from '../lib/playground-layout.mjs';
 import { searchWorkspace, workspaceSearchQueryLimit } from '../lib/playground-workspace-search.mjs';
 import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-navigation.mjs';
+import { readWorkspaceRecovery, recoveryBlockedByLink, workspaceRecoveryKey, writeWorkspaceRecovery, type RecoveryState } from '../lib/playground-recovery.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
@@ -466,6 +467,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
       { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
       { key: 'compiler-settings', name: 'Compiler settings', run: openCompilerSettings },
+      { key: 'workspace-recovery', name: 'Workspace recovery', run: () => editorSettings.value?.showModal() },
       { key: 'editor-settings', name: 'Editor settings', run: () => editorSettings.value?.showModal() },
       { key: 'explorer', name: explorerVisible.value ? 'Hide Explorer' : 'Show Explorer', run: () => { explorerVisible.value = !explorerVisible.value; } },
       { key: 'output', name: panelVisible.value ? 'Hide compiler output' : 'Show compiler output', run: togglePanel },
@@ -579,6 +581,21 @@ let panelResizeObserver: ResizeObserver | undefined;
 let panelDrag: { pointerId: number; y: number; height: number } | undefined;
 const compilerSettings = ref<HTMLDialogElement>();
 const editorSettings = ref<HTMLDialogElement>();
+const recovery = shallowRef<RecoveryState>({ state: 'off', raw: null, draft: null, valid: true });
+const recoveryPending = ref(false);
+const recoveryConfirm = ref(false);
+const recoveryNotice = ref('');
+const recoveryOnSharedUrl = ref(false);
+let recoveryTimer: number | undefined;
+const recoveryTimestamp = computed(() => recovery.value.draft
+  ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(recovery.value.draft.savedAt)
+  : '');
+const recoverySummary = computed(() => {
+  const draft = recovery.value.draft?.workspace;
+  if (!draft) return '';
+  const count = draft.files.length;
+  return `${count} ${count === 1 ? 'file' : 'files'} · Entry: ${draft.entry ?? main}`;
+});
 const editorSettingsButton = ref<HTMLButtonElement>();
 const compilerSettingsButton = ref<HTMLButtonElement>();
 
@@ -1748,17 +1765,124 @@ function loadExample(confirm = false) {
   status.value = compareId.value ? 'Example loaded. Select Compare builds to build it.' : 'Example loaded. Select Compile to build it.';
 }
 
+function snapshotWorkspace(): SharedWorkspace {
+  return {
+    files: files.value.map(file => ({ ...file })), compiler: compilerId.value,
+    options: { ...buildOptions(), ...(compareId.value ? { compareCompiler: compareId.value } : {}),
+      ...(compareId.value === 'nova' ? { nova: { ...nova.value } } : {}) },
+    active: active.value, tabs: [...openTabs.value],
+    ...(entryFile.value !== main ? { entry: entryFile.value } : {}),
+    ...(explicitFolders.value.length ? { folders: [...explicitFolders.value] } : {}),
+  };
+}
+
+function readRecovery(initial = false) {
+  try { recovery.value = readWorkspaceRecovery(localStorage); }
+  catch { recovery.value = { state: 'unavailable', raw: null, draft: null, valid: false }; }
+  if (initial) recoveryPending.value = Boolean(recovery.value.draft);
+}
+
+function clearRecoveryTimer() {
+  if (recoveryTimer !== undefined) window.clearTimeout(recoveryTimer);
+  recoveryTimer = undefined;
+}
+
+function mutateRecovery(action: 'save' | 'clear' | 'disable', workspace?: SharedWorkspace) {
+  let result: ReturnType<typeof writeWorkspaceRecovery>;
+  try { result = writeWorkspaceRecovery(localStorage, recovery.value.raw, action, workspace); }
+  catch { result = 'unavailable'; }
+  if (result === 'saved') {
+    readRecovery();
+    recoveryPending.value = false;
+    recoveryNotice.value = action === 'disable' ? 'Workspace recovery is off.'
+      : action === 'clear' ? 'Saved copy discarded. Current edits are unchanged.'
+      : workspace ? 'Workspace saved on this browser.' : 'Workspace recovery is on.';
+    return true;
+  }
+  if (result === 'changed') {
+    readRecovery(true);
+    recoveryNotice.value = 'Recovery changed in another tab. This tab did not overwrite it.';
+  } else recoveryNotice.value = result === 'too-large' ? 'Workspace exceeds the recovery size limit. An existing copy was not overwritten.'
+    : result === 'invalid' ? 'This workspace could not be saved for recovery.'
+    : 'Browser storage is disabled or full. Keep a separate copy of your source.';
+  return false;
+}
+
+function syncRecoveryUrl() {
+  recoveryOnSharedUrl.value = recoveryBlockedByLink(window.location.hash);
+  if (recoveryOnSharedUrl.value) {
+    clearRecoveryTimer();
+    recoveryConfirm.value = false;
+  }
+}
+
+function handleRecoveryStorage(event: StorageEvent) {
+  if (event.key !== workspaceRecoveryKey && event.key !== null) return;
+  clearRecoveryTimer();
+  recoveryConfirm.value = false;
+  readRecovery(true);
+  recoveryNotice.value = 'Recovery changed in another tab. Current edits are unchanged.';
+}
+
+function setWorkspaceRecovery(event: Event) {
+  clearRecoveryTimer();
+  recoveryConfirm.value = false;
+  const checkbox = event.target as HTMLInputElement;
+  if (!checkbox.checked) mutateRecovery('disable');
+  else if (mutateRecovery('save') && !recoveryBlockedByLink(window.location.hash)) scheduleWorkspaceRecovery();
+  checkbox.checked = recovery.value.state === 'on';
+}
+
+function discardWorkspaceRecovery() {
+  clearRecoveryTimer();
+  recoveryConfirm.value = false;
+  mutateRecovery(recovery.value.state === 'invalid' ? 'disable' : 'clear');
+}
+
+function flushWorkspaceRecovery() {
+  if (recoveryTimer === undefined) return;
+  clearRecoveryTimer();
+  if (!ready.value || recovery.value.state !== 'on' || recoveryPending.value || recoveryBlockedByLink(window.location.hash)) return;
+  mutateRecovery('save', snapshotWorkspace());
+}
+
+function scheduleWorkspaceRecovery() {
+  if (!ready.value || recovery.value.state !== 'on' || recoveryPending.value || recoveryBlockedByLink(window.location.hash)) return;
+  clearRecoveryTimer();
+  recoveryTimer = window.setTimeout(flushWorkspaceRecovery, 550);
+}
+
+function restoreWorkspaceRecovery() {
+  if (!recoveryConfirm.value || !ready.value || busy.value || uploadLock.value || recoveryBlockedByLink(window.location.hash)) return;
+  // Do not restore a different snapshot than the one the confirmation described.
+  const expected = recovery.value.raw;
+  readRecovery();
+  recoveryConfirm.value = false;
+  if (recovery.value.raw !== expected || !recovery.value.draft) {
+    recoveryPending.value = Boolean(recovery.value.draft);
+    recoveryNotice.value = 'The saved copy changed. Review it before restoring.';
+    return;
+  }
+  clearRecoveryTimer();
+  try {
+    restoreWorkspace(recovery.value.draft.workspace);
+    recoveryPending.value = false;
+    recoveryNotice.value = 'Workspace restored. Nothing was uploaded.';
+    status.value = 'Workspace restored. Select Compile to build it.';
+  } catch (error) {
+    recoveryNotice.value = error instanceof Error ? error.message : 'The saved copy could not be restored.';
+  }
+}
+
+watch([files, explicitFolders, openTabs, active, entryFile, compilerId, compareId, debug, tabSize, stackCells,
+  verbosity, warningsAsErrors, warningOverrides, nova, defines], scheduleWorkspaceRecovery, { deep: true });
+
 async function copyWorkspace() {
   sharing.value = true;
   shareNotice.value = '';
   fallbackLink.value = '';
   try {
-    const fragment = await encodeWorkspace({
-      files: files.value.map(file => ({ ...file })), compiler: compilerId.value, options: { ...buildOptions(), ...(compareId.value ? { compareCompiler: compareId.value } : {}), ...(compareId.value === 'nova' ? { nova: { ...nova.value } } : {}) },
-      active: active.value, tabs: [...openTabs.value],
-      ...(entryFile.value !== main ? { entry: entryFile.value } : {}),
-      ...(explicitFolders.value.length ? { folders: [...explicitFolders.value] } : {}),
-    });
+    const fragment = await encodeWorkspace(snapshotWorkspace());
     const url = new URL(window.location.pathname, window.location.origin);
     url.hash = fragment;
     try {
@@ -1782,15 +1906,39 @@ function restoreWorkspace(saved: SharedWorkspace) {
     typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
   const grammar = (value: unknown): NovaOptions['semicolons'] =>
     value === 'required' || value === 'optional' ? value : 'default';
+  invalidateBuild();
+  view?.destroy();
+  view = undefined;
+  editorStates.clear();
+  filePositions.clear();
+  recentFiles.value = [];
+  expandedFolders.value = [];
+  selectedFolder.value = '';
+  pendingRemoval.value = '';
+  examplePending.value = false;
+  naming.value = false;
+  renameFrom.value = '';
+  fileName.value = '';
+  fileNotice.value = '';
+  shareNotice.value = '';
+  fallbackLink.value = '';
+  compareId.value = '';
+  debug.value = 1;
+  tabSize.value = 4;
+  stackCells.value = 4096;
+  verbosity.value = 1;
+  warningOverrides.value = '';
+  nova.value = { ...defaultNova };
+  defines.value = '';
   compilerId.value = saved.compiler;
   if (typeof options.compareCompiler === 'string' && options.compareCompiler !== saved.compiler
     && compilers.value.some(item => item.id === options.compareCompiler)) compareId.value = options.compareCompiler;
-  files.value = saved.files;
+  files.value = saved.files.map(file => ({ ...file }));
   entryFile.value = saved.entry ?? main;
-  explicitFolders.value = saved.folders ?? [];
+  explicitFolders.value = [...(saved.folders ?? [])];
   expandPath(entryFile.value);
   if (saved.active) expandPath(saved.active);
-  openTabs.value = saved.tabs ?? (saved.active && saved.active !== main ? [main, saved.active] : [main]);
+  openTabs.value = saved.tabs ? [...saved.tabs] : (saved.active && saved.active !== main ? [main, saved.active] : [main]);
   if (range(options.debug, 0, 3)) debug.value = options.debug as 0 | 1 | 2 | 3;
   if (range(options.verbosity, 0, 2)) verbosity.value = options.verbosity as 0 | 1 | 2;
   if (range(options.tabSize, 2, 16)) tabSize.value = options.tabSize;
@@ -1927,6 +2075,10 @@ async function compile() {
 }
 
 onMounted(async () => {
+  syncRecoveryUrl();
+  window.addEventListener('hashchange', syncRecoveryUrl);
+  window.addEventListener('storage', handleRecoveryStorage);
+  window.addEventListener('pagehide', flushWorkspaceRecovery);
   narrowQuery = window.matchMedia('(max-width: 46rem)');
   updateNarrowWorkspace();
   narrowQuery.addEventListener('change', updateNarrowWorkspace);
@@ -1984,6 +2136,7 @@ onMounted(async () => {
       showFile(main);
       status.value = error instanceof Error ? error.message : 'Could not open the shared workspace.';
     }
+    readRecovery(true);
     ready.value = true;
   } catch {
     if (!disposed) status.value = 'The Playground could not load. Reload the page to try again.';
@@ -1991,6 +2144,10 @@ onMounted(async () => {
 });
 function closeMenuOnResize() { closeContextMenu(); }
 onBeforeUnmount(() => {
+  flushWorkspaceRecovery();
+  window.removeEventListener('hashchange', syncRecoveryUrl);
+  window.removeEventListener('storage', handleRecoveryStorage);
+  window.removeEventListener('pagehide', flushWorkspaceRecovery);
   document.removeEventListener('pointerdown', dismissContextMenu, true);
   document.removeEventListener('scroll', dismissContextMenu, true);
   window.removeEventListener('resize', closeMenuOnResize);
@@ -2246,7 +2403,7 @@ onBeforeUnmount(() => {
           </div>
         </dialog>
         <dialog id="pg-editor-settings" ref="editorSettings" class="pg-compiler-settings pg-editor-settings-dialog"
-          aria-labelledby="pg-editor-settings-title" @cancel.stop @close="editorSettingsButton?.focus({ preventScroll: true })">
+          aria-labelledby="pg-editor-settings-title" @cancel.stop @close="recoveryConfirm = false; editorSettingsButton?.focus({ preventScroll: true })">
           <div class="pg-settings-header">
             <h2 id="pg-editor-settings-title">Editor settings</h2>
             <button type="button" autofocus @click="editorSettings?.close()">Done</button>
@@ -2260,6 +2417,36 @@ onBeforeUnmount(() => {
             <p id="pg-editor-focus-help">Use Tab to leave the editor instead of indenting. You can also press Esc then Tab to leave it once.</p>
             <p class="pg-editor-shortcut">Ctrl / ⌘ + Enter compiles.</p>
             <button type="button" class="pg-action" @click="resetLayout">Reset panel layout</button>
+            <fieldset class="pg-recovery">
+              <legend>Workspace recovery</legend>
+              <label class="pg-check"><input type="checkbox" :checked="recovery.state === 'on'"
+                :disabled="!ready || recovery.state === 'unavailable' || recovery.state === 'invalid'"
+                aria-describedby="pg-recovery-help" @change="setWorkspaceRecovery"> Keep a recovery copy on this browser</label>
+              <p id="pg-recovery-help">Off by default. When on, changes are saved in this browser profile only,
+                up to 512 KiB of source. Turning recovery off deletes the saved copy. Avoid saving secrets on a shared device.</p>
+              <p v-if="recoveryOnSharedUrl">Recovery is paused for shared links. Open Playground without the workspace link to recover a local copy.</p>
+              <p v-if="recovery.state === 'unavailable'">Browser storage is not available.</p>
+              <template v-if="recovery.draft">
+                <p><strong>Saved {{ recoveryTimestamp }}</strong> · {{ recoverySummary }}</p>
+                <p v-if="recoveryPending">Your current workspace remains open until you choose to restore the saved copy.</p>
+                <div class="pg-recovery-actions">
+                  <button type="button" :disabled="recoveryOnSharedUrl || busy || uploadLock" @click="recoveryConfirm = true">Restore saved workspace</button>
+                  <button type="button" @click="discardWorkspaceRecovery">Discard saved copy</button>
+                </div>
+                <div v-if="recoveryConfirm" class="pg-recovery-confirm" role="group" aria-label="Confirm restoring workspace">
+                  <p>Restoring replaces the files and compiler settings currently open in this tab.</p>
+                  <div class="pg-recovery-actions">
+                    <button type="button" :disabled="recoveryOnSharedUrl || busy || uploadLock" @click="restoreWorkspaceRecovery">Replace with saved copy</button>
+                    <button type="button" @click="recoveryConfirm = false">Keep editing</button>
+                  </div>
+                </div>
+              </template>
+              <template v-if="recovery.state === 'invalid'">
+                <p>The local recovery copy is invalid or too large to open.</p>
+                <button type="button" @click="discardWorkspaceRecovery">Clear invalid copy</button>
+              </template>
+              <p v-if="recoveryNotice" role="status">{{ recoveryNotice }}</p>
+            </fieldset>
           </div>
         </dialog>
         <section class="pg-edit" aria-label="Source editor">
@@ -2306,6 +2493,8 @@ onBeforeUnmount(() => {
                 title="Change compiler options" @click="openCompilerSettings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>Compiler settings
               </button>
+              <button v-if="recoveryPending && !recoveryOnSharedUrl" type="button" class="pg-action"
+                aria-haspopup="dialog" aria-controls="pg-editor-settings" @click="editorSettings?.showModal()">Workspace recovery</button>
               <button type="button" class="pg-copy-link pg-action" title="Copy a shareable link containing this workspace's source and files" :disabled="!ready || sharing" @click="copyWorkspace">
                 <PlaygroundIcon name="link" />Copy link
               </button>
@@ -2479,6 +2668,10 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   inline-size: 2rem; min-block-size: 2rem; border-color: transparent; }
 .pg-editor-settings-button svg { inline-size: 1.1rem; block-size: 1.1rem; }
 .pg-editor-settings-dialog { inline-size: min(27rem, calc(100% - 1.5rem)); }
+.pg-recovery { margin-block-start: 1rem; border: 1px solid var(--pg-border); border-radius: .4rem; padding: .55rem; }
+.pg-editor-settings-dialog .pg-settings-body .pg-recovery p { margin: .25rem 0; }
+.pg-recovery-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .35rem; }
+.pg-recovery-confirm { border-inline-start: 2px solid var(--sl-color-text-accent); padding-inline-start: .5rem; }
 .pg-editor-settings-dialog .pg-settings-body p { margin-inline-start: 1.65rem; color: var(--sl-color-gray-2); }
 .pg-editor-settings-dialog .pg-settings-body .pg-editor-shortcut { margin: .85rem 0 0; border-top: 1px solid var(--pg-border); padding-top: .55rem; }
 @media (pointer: coarse) { .pg-editor-settings-button { inline-size: 2.75rem; min-block-size: 2.75rem; } }
