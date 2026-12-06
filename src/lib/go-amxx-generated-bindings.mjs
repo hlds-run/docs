@@ -6,6 +6,43 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "GetPcvarBounds": {
+      "name": "get_pcvar_bounds",
+      "parameters": [
+        "cvar-handle",
+        "enum-selector",
+        "float32-out"
+      ],
+      "fixture": "generated-cvar-bounds",
+      "result": "bool",
+      "adapter": "cvar-handle-bounds",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    "SetPcvarBounds": {
+      "name": "set_pcvar_bounds",
+      "parameters": [
+        "cvar-handle",
+        "enum-selector",
+        "bool",
+        "float32"
+      ],
+      "fixture": "generated-cvar-bounds",
+      "result": "bool",
+      "adapter": "cvar-handle-bounds",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
     "IsLinuxServer": {
       "name": "is_linux_server",
       "parameters": [],
@@ -648,6 +685,23 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "GetPcvarBounds": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar",
+        "type",
+        "value"
+      ]
+    },
+    "SetPcvarBounds": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar",
+        "type",
+        "set",
+        "value"
+      ]
+    },
     "IsLinuxServer": {
       "include": "amxmodx",
       "parameters": []
@@ -1035,7 +1089,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 61
+      "inPolicy": 63
     },
     "forward": {
       "declarations": 78,
