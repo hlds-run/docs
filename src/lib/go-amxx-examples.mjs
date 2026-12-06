@@ -740,6 +740,25 @@ func PluginInit() {
 `,
   },
   {
+    id: 'standard-for-loops', title: 'Loop with a condition and a post statement',
+    description: 'Try the three-part for syntax and observe that continue still runs the post statement.',
+    source: `package main
+func PluginInit() {
+    sum := 0
+    for i := 1; i <= 5; i++ {
+        if i == 2 { continue }
+        if i == 5 { break }
+        sum += i
+    }
+    remaining := 3
+    for remaining > 0 { remaining-- }
+    rounds := 0
+    for rounds < 64 { rounds++ }
+    ServerPrint("AMXX for: %d %d %d", sum, remaining, rounds)
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main
