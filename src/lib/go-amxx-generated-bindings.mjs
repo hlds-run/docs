@@ -6,6 +6,79 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "FloatFromInt": {
+      "name": "float",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-extended-float",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatLog": {
+      "name": "floatlog",
+      "parameters": [
+        "float32",
+        "float32"
+      ],
+      "fixture": "generated-extended-float",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatSinh": {
+      "name": "floatsinh",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-extended-float",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatCosh": {
+      "name": "floatcosh",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-extended-float",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatTanh": {
+      "name": "floattanh",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-extended-float",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
     "StrToLong": {
       "name": "strtol",
       "parameters": [
@@ -771,6 +844,40 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "FloatFromInt": {
+      "include": "float",
+      "parameters": [
+        "value"
+      ]
+    },
+    "FloatLog": {
+      "include": "float",
+      "parameters": [
+        "value",
+        "base"
+      ]
+    },
+    "FloatSinh": {
+      "include": "float",
+      "parameters": [
+        "angle",
+        "mode"
+      ]
+    },
+    "FloatCosh": {
+      "include": "float",
+      "parameters": [
+        "angle",
+        "mode"
+      ]
+    },
+    "FloatTanh": {
+      "include": "float",
+      "parameters": [
+        "angle",
+        "mode"
+      ]
+    },
     "StrToLong": {
       "include": "string",
       "parameters": [
@@ -1240,7 +1347,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 72
+      "inPolicy": 77
     },
     "forward": {
       "declarations": 78,
