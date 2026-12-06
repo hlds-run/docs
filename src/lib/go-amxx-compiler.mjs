@@ -3,6 +3,8 @@
  * No generated Pawn; no host compiler or WASM runtime is needed to emit .amxx.
  * The wire format and instruction ABI are pinned in ../README.md.
  */
+import { goAmxxBindings } from './go-amxx-generated-bindings.mjs';
+
 const encoder = new TextEncoder();
 const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, globals: 32, arrayCells: 64, localArrayCells: 128, locals: 32, rangeIterations: 64, forIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const localMutations = new Set(['+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
@@ -22,9 +24,8 @@ const intMax = (1n << 31n) - 1n;
 const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:_?[0-7])*|0[bB]_?[01](?:_?[01])*|0(?:_?[0-7])*|[1-9](?:_?[0-9])*)$/;
 const compareOpcode = { '==': 95, '!=': 96, '<': 101, '<=': 102, '>': 103, '>=': 104 };
 const callbacks = new Map([
-  ['PluginInit', 'plugin_init'],
+  ...Object.entries(goAmxxBindings.forwards).map(([go, spec]) => [go, spec.name]),
   ['PluginPrecache', 'plugin_precache'],
-  ['PluginCfg', 'plugin_cfg'],
   ['PluginEnd', 'plugin_end'],
   ['ClientPutInServer', 'client_putinserver'],
   ['ClientDisconnected', 'client_disconnected'],
@@ -42,6 +43,9 @@ const runtimeTextValueBytes = runtimeTextLengthOffset + cellBytes;
 const maxRuntimeTextBuffers = 8;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
+  ...Object.entries(goAmxxBindings.natives).map(([go, spec]) => [go, {
+    name: spec.name, arguments: spec.parameters.length, result: spec.result, scalarTypes: spec.parameters,
+  }]),
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
   ['GetMaxPlayers', { name: 'get_maxplayers', arguments: 0, result: 'int' }],
@@ -781,10 +785,26 @@ function parseGoProgram(source) {
         continue;
       }
       if (functions.has(declaration.value)) fail(`Duplicate callback "${declaration.value}".`, declaration);
-      activeFunction = { name: callbacks.get(declaration.value), body: [], localNames: new Set(), variableCount: 0 };
+      const generated = Object.hasOwn(goAmxxBindings.forwards, declaration.value)
+        ? goAmxxBindings.forwards[declaration.value] : undefined;
+      activeFunction = { name: callbacks.get(declaration.value), token: declaration, body: [], localNames: new Set(), variableCount: 0 };
+      if (generated) activeFunction.params = new Map();
       functions.set(declaration.value, activeFunction);
       consume('(');
-      if (['ClientPutInServer', 'ClientDisconnected', 'TaskTick'].includes(declaration.value)) {
+      if (generated) {
+        for (const [index, type] of generated.parameters.entries()) {
+          if (index) consume(',', undefined, 'Separate forward parameters with commas.');
+          const parameter = consume('identifier', undefined, 'Expected a named forward parameter.');
+          const annotation = consume('identifier', type, 'Expected forward parameter type ' + type + '.');
+          if (parameter.value === '_') continue;
+          if (callbacks.has(parameter.value) || builtin.has(parameter.value) || activeFunction.localNames.has(parameter.value)) {
+            fail('Duplicate or reserved forward parameter.', parameter);
+          }
+          activeFunction.localNames.add(parameter.value);
+          activeFunction.params.set(parameter.value, { kind: 'parameter', frame: firstPawnParameter + index * cellBytes, valueType: annotation.value });
+        }
+        if (generated.parameters.length && peek().kind === ',') consume(',');
+      } else if (['ClientPutInServer', 'ClientDisconnected', 'TaskTick'].includes(declaration.value)) {
         const parameter = consume('identifier', undefined, declaration.value === 'TaskTick' ? 'Declare one task ID argument, for example taskId int.' : 'Declare one player argument, for example player int.');
         if (callbacks.has(parameter.value) || builtin.has(parameter.value)) fail('Choose a player argument name that is not an API name.', parameter);
         activeFunction.parameter = parameter;
@@ -1417,6 +1437,25 @@ function parseGoProgram(source) {
     if (spec.stringName) {
       const bytes = checkedCvarName(node.args[0], locals, fn);
       return { instructions: [{ resultNative: spec.name, bytes: cellBytes, nameBytes: bytes }] };
+    }
+    if (spec.scalarTypes) {
+      const slots = [];
+      for (const [index, arg] of node.args.entries()) {
+        const type = spec.scalarTypes[index];
+        const numeric = type === 'int' ? integerLeaf(arg, locals, fn) : null;
+        if (type === 'int' && !numeric) fail('Generated native argument ' + (index + 1) + ' must be int.', arg.token ?? node);
+        if (type === 'bool') instructions.push({ predicate: lowerPredicate(arg, locals, fn) });
+        else emitInteger(instructions, integerOperand(numeric, locals, fn, 'Generated native argument must be int.'));
+        if (node.args.length === 1) instructions.push(op.PUSH_PRI);
+        else {
+          const slot = fn.allocateSlot();
+          instructions.push(op.STOR_S_PRI, slot);
+          slots.push(slot);
+        }
+      }
+      for (const slot of slots.reverse()) instructions.push(op.PUSH_S, slot);
+      instructions.push({ resultNative: spec.name, bytes: node.args.length * cellBytes });
+      return { instructions };
     }
     // A native slot argument is passed by value rather than the address used
     // for a variadic %d.

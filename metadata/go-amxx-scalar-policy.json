@@ -1,0 +1,29 @@
+{
+  "nativeGroups": [
+    {
+      "fixture": "generated-server-scalars",
+      "result": "bool",
+      "symbols": [
+        "amxmodx.inc:is_linux_server",
+        "amxmodx.inc:is_dedicated_server"
+      ]
+    },
+    {
+      "fixture": "generated-server-scalars",
+      "defaults": "explicit",
+      "symbols": [
+        "core.inc:clamp"
+      ]
+    }
+  ],
+  "forwardGroups": [
+    {
+      "fixture": "generated-server-scalars",
+      "result": "ignored",
+      "symbols": [
+        "amxmodx.inc:plugin_init",
+        "amxmodx.inc:plugin_cfg"
+      ]
+    }
+  ]
+}

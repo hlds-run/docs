@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -343,6 +343,13 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'string-helper-values');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX string helpers: ', 'GO-HLDS-STRING-HELPERS: '))).file);
 STRING_HELPERS_JS
+node --input-type=module - "$plugins/go_generated_api.amxx" <<'GENERATED_API_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-server-scalars');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX generated: ', 'GO-HLDS-GENERATED: '))).file);
+GENERATED_API_JS
 
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
@@ -546,6 +553,11 @@ stock check_string_helpers() {
 public plugin_init() {
     check_concat_strings();
     check_string_helpers();
+    if (is_dedicated_server() && is_linux_server()) {
+        server_print("PAWN-HLDS-GENERATED: init %d", clamp(40, 1, 16));
+    } else {
+        server_print("PAWN-HLDS-GENERATED: init %d", clamp(-4, 1, 16));
+    }
     new text[] = "π!", byteIndex = strlen(text) - 2;
     server_print("PAWN-HLDS-STRING-BYTES: %d %d %d", text[0], text[byteIndex], text[2]);
     check_compare_strings();
@@ -716,6 +728,7 @@ public check_one_shot(id) {
     server_print("PAWN-HLDS-TASK: fired %d", id);
 }
 public plugin_cfg() {
+    server_print("PAWN-HLDS-GENERATED: cfg %d", clamp(-4, 1, 16));
     remove_task(102);
     server_print("PAWN-HLDS-CONVAR: cfg %d", get_cvar_num("go_lab_budget_control"));
     server_print("PAWN-HLDS-LIFECYCLE: cfg");
@@ -1169,6 +1182,16 @@ assert.deepEqual(steps('GO'), [...map, ...map]);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go and Pawn preserve helper string argument and result lifetimes before and after reload.');
 STRING_HELPERS_CHECK
+node --input-type=module - "$root/hlds.log" <<'GENERATED_API_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-GENERATED: ')).map(line => line.split(': ')[1]);
+const map = ['init 16', 'cfg 1'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go and Pawn use the same native argument order, server flags and forward dispatch before and after reload.');
+GENERATED_API_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

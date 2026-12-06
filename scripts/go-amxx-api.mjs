@@ -92,13 +92,19 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       if (!group.fixture || !Array.isArray(group.symbols) || !group.symbols.length) throw new Error('ABI groups need a fixture and symbols');
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
+        const traits = entry?.traits ?? [];
         if (!entry || entry.kind !== kind || entry.candidate !== (kind === 'native' ? 'scalar-native' : 'forward-policy')
-          || entry.traits.length) throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
+          || traits.some(trait => kind !== 'native' || trait !== 'pawn-default' || group.defaults !== 'explicit')) {
+          throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
+        }
         const go = entry.suggestedGoName;
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
         const spec = { name: entry.pawnName, parameters: entry.parameters.map(p => type(p.tag)), fixture: group.fixture };
-        if (kind === 'native') spec.result = type(entry.returnTag);
+        if (kind === 'native') {
+          if (group.result !== undefined && group.result !== 'bool') throw new Error('Unsupported native result policy: ' + id);
+          spec.result = group.result ?? type(entry.returnTag);
+        }
         else {
           // Most untagged Pawn forwards do not promise a meaningful result.
           // Return-valued engine dispatch needs its own explicit policy.
