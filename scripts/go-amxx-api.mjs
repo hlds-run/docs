@@ -117,7 +117,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           && entry.returnTag === null && params.length >= 2 && params.length <= 8 && group.result === 'written-byte-count'
           && cleanCell(buffer) && !buffer.const && buffer.dimensions.length === 1 && buffer.dimensions[0] === ''
           && cleanCell(capacity) && !capacity.dimensions.length
-          && inputCells.every(p => cleanCell(p) && !p.dimensions.length);
+          && inputCells.every(p => cleanCell(p) && (!p.dimensions.length || isCStringInput(p)));
         const forwardPrefix = kind === 'forward' && group.adapter === 'scalar-prefix';
         const visibleParams = forwardPrefix ? params.slice(0, group.keep) : params;
         const forwardPrefixEligible = entry?.candidate === 'forward-policy' && !entry.alias
@@ -134,7 +134,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
         if (typeof go !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(go)) throw new Error('Invalid Go binding name: ' + id);
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
-        const spec = { name: entry.pawnName, parameters: (cStringOut ? inputCells : visibleParams).map(p => cString && isCStringInput(p) ? 'cstring-in' : type(p.tag)), fixture: group.fixture };
+        const spec = { name: entry.pawnName, parameters: (cStringOut ? inputCells : visibleParams).map(p => (cString || cStringOut) && isCStringInput(p) ? 'cstring-in' : type(p.tag)), fixture: group.fixture };
         if (cStringOut) {
           spec.result = 'string';
           spec.adapter = 'cstring-out';
