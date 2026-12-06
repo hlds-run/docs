@@ -293,6 +293,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'fixed-array-range': [false, ['server_print'], 1],
     'fixed-array-literals': [false, ['server_print'], 1],
     'fixed-array-values': [false, ['server_print'], 3],
+    'standard-for-loops': [false, ['server_print'], 1],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -666,9 +667,8 @@ test('integer range uses an independent counter and fixes break and continue tar
   verifyListing(built);
 });
 
-test('rejects unbounded or excessive loop work and keeps range variables scoped', async () => {
+test('rejects excessive range work and keeps range variables scoped', async () => {
   for (const [body, diagnostic] of [
-    ['for {}', /with an integer/],
     ['for i := range 65 { ServerPrint("%d",i) }', /at most 64/],
     ['for range "four" {}', /int bound/],
     ['for range 64 { for range 64 { ServerPrint("x") } }', /execution budget/],
@@ -1407,5 +1407,28 @@ test('copies and compares matching fixed arrays with no copy for self-assignment
     ['var spare int = source; ServerPrint("%d", spare)', /assignment requires matching/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nvar source [2]bool\nfunc PluginInit() { '+body+' }'), error);
+  }
+});
+
+test('compiles three-part and condition-only for loops with guarded body and scoped init', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var count int',
+    'func PluginInit() {',
+    ' for i := 0; i < 4; i++ { if i == 1 { continue }; count += i }',
+    ' for count > 0 { count-- }',
+    ' for { break }',
+    ' for ; count < 0; { count++ }',
+    '}',
+  ].join('\n'));
+  assert.equal((built.listing.match(/\bBOUNDS +63\b/g) ?? []).length, 4);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['for i := 0; i < 4; i++ {}; ServerPrint("%d", i)', /Unknown constant "i"/],
+    ['for 4 {}', /Use a bool variable/],
+    ['for ; true; i := 0 {}', /post statement needs an assignment/],
+    ['for { for { ServerPrint("x") } }', /execution budget/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
 });
