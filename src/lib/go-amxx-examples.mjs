@@ -610,6 +610,21 @@ func PluginInit() {
 `,
   },
   {
+    id: 'concat-runtime-strings', title: 'Build a string at runtime',
+    description: 'Append UTF-8 text with + and += without overwriting an operand.',
+    source: `package main
+
+func PluginInit() {
+    label := "π"
+    path := label + "42"
+    path += "/" + label
+    label += label + "!"
+    ServerPrint("AMXX concat text: %s %d", path, len(path))
+    ServerPrint("AMXX concat text: %s %d", label, len(label))
+}
+`,
+  },
+  {
     id: 'compare-local-strings', title: 'Compare local strings by byte order',
     description: 'Compare stored strings to literals, including prefixes, case and non-ASCII bytes.',
     source: `package main
