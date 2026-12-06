@@ -475,6 +475,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'find-in-files', name: 'Find in Files', detail: 'Ctrl / ⌘ + Shift + F', run: () => { void openWorkspaceSearch(); } },
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
       { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
+      { key: 'word-wrap', name: 'Toggle Word Wrap', detail: 'Alt / ⌥ + Z', run: toggleWordWrap },
       { key: 'compiler-settings', name: 'Compiler settings', run: openCompilerSettings },
       { key: 'workspace-recovery', name: 'Workspace recovery', run: () => editorSettings.value?.showModal() },
       { key: 'editor-settings', name: 'Editor settings', run: () => editorSettings.value?.showModal() },
@@ -553,6 +554,9 @@ const builtInNames = ref(new Set<string>());
 const widthExtension = new Compartment();
 const whitespaceExtension = new Compartment();
 const showWhitespace = ref(false);
+const wordWrapExtension = new Compartment();
+const wordWrap = ref(false);
+const wordWrapKey = 'pawn-playground-word-wrap-v1';
 const expanded = ref(false);
 const expandedDialog = ref<HTMLDialogElement>();
 const expandButton = ref<HTMLButtonElement>();
@@ -1077,6 +1081,24 @@ function updateWhitespace() {
 }
 watch(showWhitespace, updateWhitespace);
 
+function wordWrapExtensions() {
+  return wordWrap.value ? EditorView.lineWrapping : [];
+}
+
+function updateWordWrap() {
+  paneViews.forEach(editor => editor?.dispatch({ effects: wordWrapExtension.reconfigure(wordWrapExtensions()) }));
+}
+
+function toggleWordWrap() {
+  wordWrap.value = !wordWrap.value;
+  return true;
+}
+
+watch(wordWrap, () => {
+  updateWordWrap();
+  try { localStorage.setItem(wordWrapKey, wordWrap.value ? 'on' : 'off'); } catch { /* Word wrap still works without storage. */ }
+});
+
 function updateEditorDiagnostics() {
   paneViews.forEach((current, pane) => {
     if (!current) return;
@@ -1149,6 +1171,8 @@ function showFile(name: string, preferredPane = focusedPane) {
       { key: 'F1', run: openCommandPalette },
       { key: 'F8', run: () => navigateIssue(1) },
       { key: 'Shift-F8', run: () => navigateIssue(-1) },
+      { key: 'Alt-z', run: toggleWordWrap },
+      { mac: 'Alt-Ω', run: toggleWordWrap },
       { key: 'Alt-ArrowUp', run: moveLineUp },
       { key: 'Alt-ArrowDown', run: moveLineDown },
       { key: 'Shift-Alt-ArrowUp', run: copyLineUp },
@@ -1171,6 +1195,7 @@ function showFile(name: string, preferredPane = focusedPane) {
     highlightActiveLine(), highlightActiveLineGutter(),
     highlightSelectionMatches(), lintGutter(),
     whitespaceExtension.of(showWhitespace.value ? highlightWhitespace() : []),
+    wordWrapExtension.of(wordWrapExtensions()),
     widthExtension.of(indentationExtensions()),
     fileLabel.of([]),
     EditorView.updateListener.of(update => {
@@ -1187,6 +1212,7 @@ function showFile(name: string, preferredPane = focusedPane) {
   focusPane(pane);
   updateTabSize();
   updateWhitespace();
+  updateWordWrap();
   updateEditorDiagnostics();
   editor.dispatch({ effects: fileLabel.reconfigure(EditorView.contentAttributes.of({ 'aria-label': `Edit ${file.name}` })) });
   const scroll = filePositions.get(file.name);
@@ -2443,6 +2469,7 @@ async function compile() {
 }
 
 onMounted(async () => {
+  try { wordWrap.value = localStorage.getItem(wordWrapKey) === 'on'; } catch { /* Default to no wrapping. */ }
   try { pawnToolSettings.value = normalizePawnToolSettings(JSON.parse(localStorage.getItem(pawnToolSettingsKey) ?? 'null'), pawnLintRules); }
   catch { /* Use defaults if settings are missing or browser storage is blocked. */ }
   syncRecoveryUrl();
@@ -2782,6 +2809,8 @@ onBeforeUnmount(() => {
           <div class="pg-settings-body">
             <label class="pg-check"><input v-model="showWhitespace" type="checkbox" aria-describedby="pg-whitespace-help"> Show whitespace</label>
             <p id="pg-whitespace-help">Draw visible markers for spaces and tabs without changing the source.</p>
+            <label class="pg-check"><input v-model="wordWrap" type="checkbox" aria-describedby="pg-word-wrap-help"> Word wrap</label>
+            <p id="pg-word-wrap-help">Fit long lines to the editor width (Alt / ⌥ + Z) without adding line breaks to your file.</p>
             <label class="pg-check"><input v-model="useTabs" type="checkbox" aria-describedby="pg-editor-tabs-help"> Insert tabs instead of spaces</label>
             <p id="pg-editor-tabs-help">Use tab characters for new indents. This does not rewrite existing indentation.</p>
             <label class="pg-check"><input v-model="tabFocus" type="checkbox" aria-describedby="pg-editor-focus-help"> Tab moves focus</label>
