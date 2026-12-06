@@ -4,13 +4,14 @@ import { goAmxxExamples } from '../../lib/go-amxx-examples.mjs';
 import { goAmxxBindings } from '../../lib/go-amxx-generated-bindings.mjs';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const describedNatives = new Set(['GetMapName', 'GetUserName']);
+const displayAbiType = type => type === 'cvar-handle' ? 'CvarHandle' : type;
 const generatedNatives = Object.entries(goAmxxBindings.natives)
   .filter(([name]) => !describedNatives.has(name))
   .map(([name, spec]) => {
     const reference = goAmxxBindings.nativeReference[name];
-    const args = spec.parameters.map((type, i) => reference.parameters[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type === 'enum-selector' ? 'int' : type.startsWith('int-array-out:') ? '*[' + type.split(':')[1] + ']int' : type));
+    const args = spec.parameters.map((type, i) => reference.parameters[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type === 'enum-selector' ? 'int' : type.startsWith('int-array-out:') ? '*[' + type.split(':')[1] + ']int' : displayAbiType(type)));
     return {
-      signature: name + '(' + args.join(', ') + ') ' + spec.result,
+      signature: name + '(' + args.join(', ') + ') ' + displayAbiType(spec.result),
       reference: base + '/reference/amxx/' + reference.include + '/' + spec.name + '/',
       nativeName: spec.name,
       textResult: spec.result === 'string',
@@ -241,6 +242,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
       <p>Load <strong>Local constants and shadowing</strong>. The first print uses the package constant <code>label</code>. The second uses a local <code>label</code> declared inside <code>PluginInit</code>. Compile and inspect the file in <a href={`${base}/tools/hlds-simulator/`}>HLDS Simulator</a>: the two console messages are <code>global</code> and <code>local greeting</code>.</p>
       <p>Use individual <code>const Name = ...</code> declarations or <code>const (...)</code> groups. A declaration may have a <code>string</code> or <code>int</code> annotation. The first group entry needs an explicit value. Package constants may refer to later package constants. A local constant is available only after its declaration, so <code>const label = label + "!"</code> reads the outer <code>label</code> in its initializer. A name already declared in the same scope cannot be declared again.</p>
       <p>Load <strong>Define task IDs and flags with iota</strong>. Each <code>const</code> group starts at zero. Every declaration advances the counter, even <code>_</code>. A line with no expression repeats the previous expression and its type, but uses the new counter. Try this for consecutive task IDs or powers-of-two feature flags. This target currently supports one name per declaration.</p>
+      <p>Load <strong>Read one ConVar through a checked handle</strong>. Resolve a name with <code>GetCvarPointer</code>, check the result with <code>CvarHandleValid</code>, then read its live value. A handle can be copied to another local, but cannot be forged from an integer, printed as an address, or kept in package state. A read on a missing handle stops the callback with an AMX bounds error before it reaches the native. The compiler infers this type; it is not a general Go pointer.</p>
       <p>Load <strong>Choose angle units and a rounding mode</strong> to pass an explicit integer constant to a native selector. For the trigonometric natives, use <code>0</code> for radians, <code>1</code> for degrees or <code>2</code> for grades (400 per turn). <code>FloatRound</code> accepts <code>0</code> for nearest, <code>1</code> for floor, <code>2</code> for ceiling or <code>3</code> for truncation toward zero. For <code>-1.25</code>, floor gives <code>-2</code> but truncation gives <code>-1</code>. These values come from the pinned AMX Mod X include. A runtime variable or out-of-range value is rejected.</p>
       <p>Load <strong>Read and pass AMXX float32 values</strong> to keep fractional settings in typed local variables. Use <code>GetCvarFloat</code> for a ConVar and <code>FloatStr</code>, <code>FloatAdd</code> or <code>FloatSub</code> to call the Pawn natives explicitly. Print the result with <code>%f</code>. Use decimal or hexadecimal literals with <code>var name float32</code>, in a typed native argument, or with <code>float32(literal)</code>. A bare <code>value := 1.25</code> defaults to <code>float64</code> in Go, which the lab does not support. Float operators, comparisons and conversions of runtime values are not supported yet.</p>
 
