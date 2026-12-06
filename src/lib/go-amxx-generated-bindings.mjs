@@ -220,6 +220,40 @@ export const goAmxxBindings = {
       "fixture": "generated-mixed-output",
       "result": "string",
       "adapter": "cstring-out"
+    },
+    "GetUserMsgID": {
+      "name": "get_user_msgid",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-capability-lookups",
+      "result": "int"
+    },
+    "IsModuleLoaded": {
+      "name": "is_module_loaded",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-capability-lookups",
+      "result": "int"
+    },
+    "IsPluginLoaded": {
+      "name": "is_plugin_loaded",
+      "parameters": [
+        "cstring-in",
+        "bool"
+      ],
+      "fixture": "generated-capability-lookups",
+      "result": "int"
+    },
+    "GetUserMsgName": {
+      "name": "get_user_msgname",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-capability-lookups",
+      "result": "string",
+      "adapter": "cstring-out"
     }
   },
   "forwards": {
@@ -442,6 +476,31 @@ export const goAmxxBindings = {
       "include": "cvars",
       "parameters": [
         "cvarname"
+      ]
+    },
+    "GetUserMsgID": {
+      "include": "amxmodx",
+      "parameters": [
+        "name"
+      ]
+    },
+    "IsModuleLoaded": {
+      "include": "amxmodx",
+      "parameters": [
+        "name"
+      ]
+    },
+    "IsPluginLoaded": {
+      "include": "amxmodx",
+      "parameters": [
+        "name",
+        "usefilename"
+      ]
+    },
+    "GetUserMsgName": {
+      "include": "amxmodx",
+      "parameters": [
+        "msgid"
       ]
     }
   }
