@@ -5,7 +5,7 @@ import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWh
 import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
 import { bracketMatching, indentService, indentUnit } from '@codemirror/language';
 import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
-import { highlightSelectionMatches } from '@codemirror/search';
+import { highlightSelectionMatches, openSearchPanel } from '@codemirror/search';
 import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, isolateHistory, moveLineDown, moveLineUp, redo, redoDepth, selectAll, toggleLineComment, undo, undoDepth } from '@codemirror/commands';
 import {
   MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_FILES, ancestors, baseName, createWorkspacePaths,
@@ -478,6 +478,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'next-issue', name: 'Go to next problem', detail: 'F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(1); } },
       { key: 'previous-issue', name: 'Go to previous problem', detail: 'Shift + F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(-1); } },
       { key: 'pawn-tools-settings', name: 'Pawn format and lint settings', run: openPawnToolSettings },
+      { key: 'find-in-file', name: 'Find in Current File', detail: 'Ctrl / ⌘ + F', run: () => { if (view) openSearchPanel(view); } },
       { key: 'find-in-files', name: 'Find in Files', detail: 'Ctrl / ⌘ + Shift + F', run: () => { void openWorkspaceSearch(); } },
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
       { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
@@ -1511,7 +1512,8 @@ const contextActions = computed<ContextAction[]>(() => {
       { label: 'Copy', shortcut: 'Ctrl / ⌘ C', disabled: !selection, run: () => { void editorClipboard(editor, 'copy'); } },
       { label: 'Paste', shortcut: 'Ctrl / ⌘ V', run: () => { void editorClipboard(editor, 'paste'); } },
       { label: 'Select All', shortcut: 'Ctrl / ⌘ A', run: () => { selectAll(editor); } },
-      { label: 'Indent Lines', group: true, run: () => { indentMore(editor); } },
+      { label: 'Find in Current File', shortcut: 'Ctrl / ⌘ F', group: true, run: () => { openSearchPanel(editor); } },
+      { label: 'Indent Lines', run: () => { indentMore(editor); } },
       { label: 'Outdent Lines', run: () => { indentLess(editor); } },
       { label: 'Toggle Line Comment', shortcut: 'Ctrl / ⌘ /', run: () => { toggleLineComment(editor); } },
     ];
@@ -3310,6 +3312,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor :deep(.cm-activeLine), .pg-editor :deep(.cm-activeLineGutter) { background: color-mix(in srgb, var(--sl-color-text-accent) 9%, transparent); }
 .pg-editor :deep(.cm-editor) { border: 0; border-radius: 0; }
 .pg-editor :deep(.cm-editor.cm-focused) { outline-offset: -2px; }
+.pg-editor :deep(.cm-panel.cm-search) { padding-inline-end: 1.8rem; }
+.pg-editor :deep(.cm-search .cm-textfield) { max-inline-size: 100%; }
 .pg-editor :deep(.cm-scroller) { min-height: 18rem; max-height: min(58dvh, 39rem); }
 .pg-console { box-sizing: border-box; flex: 0 0 auto; display: flex; flex-direction: column; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
   padding: .45rem .65rem .55rem; border-end-end-radius: .55rem; background: var(--sl-color-bg); }
