@@ -687,6 +687,25 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-mixed-input', title: 'Match a map name with the AMXX string API',
+    description: 'Use two strings and an explicit prefix length with generated bindings; zero compares the complete strings.',
+    source: `package main
+func needle() string {
+    return "dust"
+}
+func PluginInit() {
+    label := "de_Dust2"
+    exactOffset := Contain(label, needle())
+    foldedOffset := Containi(label, needle())
+    if Equal(label, "de_Dust2", 0) && Equali(label, "DE_DUST", 7) && !Equali(label, "DE_DUST", 0) {
+        ServerPrint("AMXX string matching: %d %d", exactOffset, foldedOffset)
+    } else {
+        ServerPrint("AMXX string matching: failed check")
+    }
+}
+`,
+  },
+  {
     id: 'string-helper-values', title: 'Pass and return strings from helpers',
     description: 'Build labels without mutating the caller’s string or overwriting an earlier result.',
     source: `package main
