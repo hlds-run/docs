@@ -31,6 +31,13 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Set up Go for the browser compiler
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Build the pinned Go AMXX browser compiler
+        run: bash scripts/build-playground-go-wasi.sh
       - name: Fingerprint static asset renderers
         id: asset-cache
         env:
@@ -48,6 +55,8 @@ jobs:
           key: docs-render-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset-cache.outputs.revision }}-${{ github.sha }}
           restore-keys: docs-render-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset-cache.outputs.revision }}-
       - run: node --test scripts/*.test.mjs
+        env:
+          PLAYGROUND_GO_WASI_REQUIRED: 1
       - run: npm run build
       - name: Check that generation matches the committed reference
         run: git diff --exit-code -- scripts/generated-pages.json src/content/docs/reference
