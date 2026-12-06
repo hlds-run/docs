@@ -589,6 +589,27 @@ func ClientPutInServer(player int) {
 `,
   },
   {
+    id: 'integer-convar', title: 'Read an integer server setting',
+    description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
+    source: `package main
+
+const budget = "go_lab_budget"
+
+func PluginInit() {
+    RegisterPlugin("Go budget", "1.0", "Go Lab")
+    CreateIntCvar(budget, 7)
+}
+
+func PluginCfg() {
+    ServerPrint("AMXX convar: cfg %d", GetCvarNum(budget))
+}
+
+func ClientPutInServer(player int) {
+    ServerPrint("AMXX convar: join %d %d", player, GetCvarNum(budget))
+}
+`,
+  },
+  {
     id: 'player-native-getters', title: 'Read connected slots and player count',
     description: 'Read live AMXX server state as Go bool and int expressions.',
     source: `package main
