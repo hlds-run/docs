@@ -310,6 +310,31 @@ export const goAmxxBindings = {
       "fixture": "generated-player-network-stats",
       "result": "bool",
       "adapter": "int-refs"
+    },
+    "GetFlags": {
+      "name": "get_flags",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-flag-and-version-text",
+      "result": "string",
+      "adapter": "cstring-out"
+    },
+    "NumToString": {
+      "name": "num_to_str",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-flag-and-version-text",
+      "result": "string",
+      "adapter": "cstring-out"
+    },
+    "GetAMXXVersion": {
+      "name": "get_amxx_verstring",
+      "parameters": [],
+      "fixture": "generated-flag-and-version-text",
+      "result": "string",
+      "adapter": "cstring-out"
     }
   },
   "forwards": {
@@ -596,6 +621,22 @@ export const goAmxxBindings = {
         "ping",
         "loss"
       ]
+    },
+    "GetFlags": {
+      "include": "amxmodx",
+      "parameters": [
+        "flags"
+      ]
+    },
+    "NumToString": {
+      "include": "string",
+      "parameters": [
+        "num"
+      ]
+    },
+    "GetAMXXVersion": {
+      "include": "amxmodx",
+      "parameters": []
     }
   }
 };
