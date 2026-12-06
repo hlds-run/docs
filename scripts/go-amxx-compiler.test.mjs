@@ -291,7 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
-    'generated-float32-cells': [false, ['floatstr', 'floatadd', 'floatsub', 'get_cvar_float', 'server_print'], 6, ['plugin_cfg', 'plugin_init']],
+    'generated-float32-cells': [false, ['floatstr', 'floatadd', 'floatsub', 'get_cvar_float', 'server_print'], 5, ['plugin_cfg', 'plugin_init']],
     'generated-capability-lookups': [false, ['get_user_msgid', 'is_module_loaded', 'is_plugin_loaded', 'get_user_msgname', 'server_print'], 12, ['plugin_cfg', 'plugin_init']],
     'generated-mixed-output': [true, ['get_cvar_string', 'get_localinfo', 'get_modname', 'server_print', 'get_user_info'], 6],
     'generated-mixed-input': [false, ['contain', 'containi', 'equal', 'equali', 'server_print'], 7],
@@ -1793,11 +1793,35 @@ func PluginInit() {
 `), pattern);
   await reject('var x int = elapsed', /Cannot assign float32 to int/);
   await reject('var x bool = elapsed', /Cannot assign float32 to bool/);
-  await reject('elapsed = 1', /Expected a float32/);
+  await reject('n := 1; elapsed = n', /Expected a float32/);
   await reject('elapsed++', /Mutation requires/);
   await reject('elapsed, _ = 1, elapsed', /Parallel assignment supports only int and bool/);
   await reject('ServerPrint("%d", elapsed)', /integer|run.time|constant/i);
   await reject('ServerPrint("%f", 1)', /Expected a float32/);
-  await reject('ServerPrint("%f", FloatAdd(elapsed, 2))', /Expected a float32/);
+  await reject('n := 2; ServerPrint("%f", FloatAdd(elapsed, n))', /Expected a float32/);
   await reject('if elapsed > 0 { ServerPrint("no") }', /integer|run.time|constant/i);
+});
+
+test('emits exact binary32 cells for literals in typed assignments, arguments and conversions', async () => {
+  const valid = await compileGoToAmxx(`package main
+func PluginInit() {
+    var a float32 = 1.0000000596046447753906251
+    var b float32 = -.25
+    b = 0x1p-149
+    c := float32(-0x1p-149)
+    d := FloatAdd(a, 2)
+    ServerPrint("%f %f %f %f", a, b, c, d)
+}
+`);
+  assert.deepEqual(verifyListing(valid).nativeLabels, ['floatadd', 'server_print']);
+  const emitted = [...valid.listing.matchAll(/CONST\.PRI\s+(-?\d+)/g)].map(([,cell]) => Number(cell) >>> 0);
+  assert.deepEqual(emitted, [0x3f800001, 0xbe800000, 1, 0x80000001, 0x40000000]);
+  const compile = (body) => compileGoToAmxx('package main\nfunc PluginInit() { ' + body + ' }');
+  await assert.rejects(compile('x := .25; ServerPrint("%f", x)'), /defaults to float64/);
+  await assert.rejects(compile('var x int = .25; ServerPrint("%d", x)'), /float32 assignment/);
+  await assert.rejects(compile('var x float32 = 0x1p128; ServerPrint("%f", x)'), /overflows float32/);
+  await assert.rejects(compile('var x float32 = 0x1.2; ServerPrint("%f", x)'), /Invalid Go floating-point literal/);
+  await assert.rejects(compile('var x float32 = 1.0 + 2.0; ServerPrint("%f", x)'), /float operators are not supported/);
+  await assert.rejects(compile('n := 1; ServerPrint("%f", float32(n))'), /Runtime conversions/);
+  await assert.rejects(compile('float32 := 1; ServerPrint("%f", float32(2))'), /Expected a float32/);
 });

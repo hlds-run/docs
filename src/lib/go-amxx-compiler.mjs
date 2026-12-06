@@ -3,6 +3,7 @@
  * No generated Pawn; no host compiler or WASM runtime is needed to emit .amxx.
  * The wire format and instruction ABI are pinned in ../README.md.
  */
+import { encodeGoFloat32Constant, parseGoFloatLiteral } from './go-amxx-float-constant.mjs';
 import { goAmxxBindings } from './go-amxx-generated-bindings.mjs';
 
 const encoder = new TextEncoder();
@@ -79,7 +80,7 @@ function tokenize(source) {
     tokens.push(previous);
   };
   const semicolon = (offset) => {
-    if (previous && ['identifier', 'string', 'integer', ')', ']', '}', 'return', 'break', 'continue', '++', '--'].includes(previous.kind)) emit(';', offset);
+    if (previous && ['identifier', 'string', 'integer', 'floating', ')', ']', '}', 'return', 'break', 'continue', '++', '--'].includes(previous.kind)) emit(';', offset);
   };
   const fail = (message, offset = index) => { throw new CompileError(message, source, offset); };
   while (index < source.length) {
@@ -105,9 +106,31 @@ function tokenize(source) {
       emit(keywords.has(name) ? name : 'identifier', start, name);
       continue;
     }
-    if (/[0-9]/.test(ch)) {
-      while (index < source.length && /[A-Za-z0-9_]/.test(source[index])) index += 1;
+    if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(source[index] ?? ''))) {
+      const prefix = source.slice(start, start + 2).toLowerCase();
+      const radix = prefix === '0x' ? 16 : prefix === '0o' || prefix === '0b' ? 0 : 10;
+      let exponentMarker = radix === 16 ? /[pP]/ : radix === 10 ? /[eE]/ : null;
+      let floating = ch === '.';
+      while (index < source.length) {
+        const next = source[index];
+        if (next === '.' && !floating && radix) {
+          floating = true;
+        } else if (exponentMarker?.test(next)) {
+          floating = true;
+          exponentMarker = null;
+          index += 1;
+          if (source[index] === '+' || source[index] === '-') index += 1;
+          continue;
+        } else if (!/[A-Za-z0-9_]/.test(next)) break;
+        index += 1;
+      }
       const literal = source.slice(start, index);
+      if (floating) {
+        const exact = parseGoFloatLiteral(literal);
+        if (!exact) fail('Invalid Go floating-point literal.', start);
+        emit('floating', start, exact);
+        continue;
+      }
       if (!integerLiteral.test(literal)) fail('Invalid Go integer literal.', start);
       const digits = literal.replaceAll('_', '');
       // A leading zero without an explicit base prefix is octal in Go.
@@ -250,7 +273,7 @@ function parseGoProgram(source) {
       consume(')');
       return { kind: 'helperCall', name: name.value, args, start: name.start };
     }
-    if (token.kind === 'string' || token.kind === 'integer') return consume(token.kind);
+    if (['string', 'integer', 'floating'].includes(token.kind)) return consume(token.kind);
     fail('Expected a string, integer, constant name, or parenthesized expression.', token);
   }
 
@@ -1019,6 +1042,7 @@ function parseGoProgram(source) {
       return scalar('string', node.value);
     }
     if (node.kind === 'integer') return scalar('int', node.value);
+    if (node.kind === 'floating') fail('Use a decimal or hexadecimal float literal in a float32 assignment, typed native argument, or explicit float32 conversion.', node);
     if (node.kind === 'identifier') {
       if (locals?.has(node.value)) {
         const value = locals.get(node.value);
@@ -1393,7 +1417,7 @@ function parseGoProgram(source) {
       if (specifier === 115) {
         result.push(readTextArgument(arg));
       } else {
-        const operand = specifier === 102 ? floatOperand(arg, locals, fn)
+        const operand = specifier === 102 ? floatOperand(arg, locals, fn, false)
           : integerOperand(arg, locals, fn, '%d expects an integer argument.');
         if ('frame' in operand) result.push({ frameAddress: operand.frame });
         else if ('address' in operand) result.push(materialize(operand));
@@ -1454,17 +1478,47 @@ function parseGoProgram(source) {
     return binding?.valueType === 'float32' ? binding : undefined;
   }
 
-  function inferredFloat(expr, locals, fn) {
-    const node = floatAtom(expr);
-    return Boolean(node && (floatBinding(node, locals, fn) || visibleNative(node, locals, fn)?.result === 'float32'));
+  function floatConversion(node, locals, fn) {
+    return node?.kind === 'helperCall' && node.name === 'float32'
+      && !locals.has(node.name) && !helpers.has(node.name) && !definitions.has(node.name)
+      && !globals.has(node.name) && fn.parameter?.value !== node.name;
   }
 
-  function floatOperand(expr, locals, fn) {
+  function inferredFloat(expr, locals, fn) {
+    const node = floatAtom(expr);
+    return Boolean(node && (floatBinding(node, locals, fn) || floatConversion(node, locals, fn)
+      || visibleNative(node, locals, fn)?.result === 'float32'));
+  }
+
+  function exactFloatLiteral(node, acceptInteger) {
+    node = node && ungroup(node);
+    if (node?.kind === 'floating') return node.value;
+    if (acceptInteger && node?.kind === 'integer') return { mantissa: node.value, radix: 2, exponent: 0 };
+    if (node?.kind === 'unary' && ['+', '-'].includes(node.operator.kind)) {
+      const value = exactFloatLiteral(node.value, acceptInteger);
+      if (value && node.operator.kind === '-') return { ...value, mantissa: -value.mantissa };
+      return value;
+    }
+  }
+
+  function floatOperand(expr, locals, fn, typedContext = true) {
     const node = floatAtom(expr);
     if (node && visibleNative(node, locals, fn)?.result === 'float32') return lowerCall(node, 'float32', locals, fn);
     const binding = floatBinding(node, locals, fn);
     if (binding) return bindingOperand(binding);
-    fail('Expected a float32 local or native result; float literals, conversions and operators are not supported yet.', node ?? expr);
+    const conversion = floatConversion(node, locals, fn);
+    if (conversion && node.args.length !== 1) fail('Expected one literal in float32(...).', node);
+    const literal = conversion ? exactFloatLiteral(floatAtom(node.args[0]), true)
+      : typedContext ? exactFloatLiteral(node, true) : undefined;
+    if (literal) {
+      try {
+        return { immediate: encodeGoFloat32Constant(literal.mantissa, literal.radix, literal.exponent) };
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        fail(error.message, node);
+      }
+    }
+    fail('Expected a float32 value; use float32(literal) for an explicit conversion. Runtime conversions and float operators are not supported yet.', node ?? expr);
   }
 
   function lowerCall(node, kind, locals, fn) {
@@ -2130,6 +2184,9 @@ function parseGoProgram(source) {
           }
           const existingType = local?.valueType ?? 'int';
           const floatSource = inferredFloat(expr, locals, fn);
+          if (kind === 'var' && !type && exactFloatLiteral(floatAtom(expr), false)) {
+            fail('An untyped float literal defaults to float64, which this target does not support. Use var name float32 or float32(literal).', token);
+          }
           const numericExpr = expr && !floatSource ? integerLeaf(expr, locals, fn) : undefined;
           const valueType = kind === 'assign' ? existingType : type?.value ?? (floatSource ? 'float32' : numericExpr ? 'int' : 'bool');
           if (floatSource && valueType !== 'float32') fail('Cannot assign float32 to ' + valueType + '.', token);
