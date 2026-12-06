@@ -186,7 +186,7 @@ public main() {
   let release;
   const started = new Promise(resolve => { markStarted = resolve; });
   const held = new Promise(resolve => { release = resolve; });
-  await page.route(/\/pawn-tools-[a-f0-9]+\.wasm$/, async route => {
+  await page.route(/\/pawn-tools-[a-f0-9]+-r\d+\.wasm$/, async route => {
     markStarted();
     await held;
     await route.continue().catch(() => undefined);
