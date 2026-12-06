@@ -4,13 +4,13 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, locals: 32, rangeIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, globals: 32, locals: 32, rangeIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const localMutations = new Set(['+=', '-=', '*=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, POP_ALT: 43, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const binaryInstructions = Object.freeze({
   '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
   '&': [op.AND], '|': [op.OR], '^': [op.XOR], '&^': [op.INVERT, op.AND],
@@ -173,7 +173,7 @@ function tokenize(source) {
   return tokens;
 }
 
-export function parseGoSubset(source) {
+function parseGoProgram(source) {
   if (typeof source !== 'string') throw new TypeError('Expected Go source text.');
   if (source.length > limits.sourceChars) throw new CompileError('The experiment accepts at most 8,192 source characters.', source, 0);
   const tokens = tokenize(source);
@@ -240,6 +240,7 @@ export function parseGoSubset(source) {
   consume(';', undefined, 'Put declarations on a new line after package main.');
 
   const definitions = new Map();
+  const globals = new Map();
   const functions = new Map();
   const helpers = new Map();
   let constantCount = 0;
@@ -545,6 +546,22 @@ export function parseGoSubset(source) {
     return block.body;
   }
 
+  function readGlobal() {
+    consume('var');
+    const name = consume('identifier', undefined, 'Expected one package variable name.');
+    if (['_', 'int', 'bool', 'string'].includes(name.value) || callbacks.has(name.value)
+        || builtin.has(name.value) || globals.has(name.value)) fail('This package variable name is already in use or is reserved.', name);
+    if (globals.size === limits.globals) fail('At most 32 package variables are supported.', name);
+    const type = peek().kind === 'identifier' ? consume('identifier') : undefined;
+    if (type && type.value !== 'int' && type.value !== 'bool') fail('Only int and bool package variables are supported.', type);
+    let expr;
+    if (peek().kind === '=') {
+      consume('=');
+      expr = readCondition();
+    } else if (!type) fail('Specify int or bool, or give the package variable a constant initializer.', name);
+    globals.set(name.value, { kind: 'global', token: name, type, expr, address: globals.size * cellBytes });
+  }
+
   function readHelper(declaration) {
     if (helpers.size === limits.helpers) fail('At most 16 helper functions are supported.', declaration);
     if (['_', 'int', 'bool', 'string'].includes(declaration.value) || builtin.has(declaration.value) || definitions.has(declaration.value)) {
@@ -591,8 +608,10 @@ export function parseGoSubset(source) {
   while (peek().kind !== 'eof') {
     if (peek().kind === 'const') {
       readConst('package');
+    } else if (peek().kind === 'var') {
+      readGlobal();
     } else {
-      consume('func', undefined, 'Expected a constant or a supported AMX Mod X callback.');
+      consume('func', undefined, 'Expected a package value, private helper or AMX Mod X callback.');
       const declaration = consume('identifier', undefined, 'Expected a callback name.');
       if (helpers.has(declaration.value)) fail('Duplicate function "' + declaration.value + '".', declaration);
       if (!callbacks.has(declaration.value)) {
@@ -616,6 +635,9 @@ export function parseGoSubset(source) {
       readBlock(activeFunction, 0);
     }
     consume(';', undefined, 'Separate top-level declarations with a newline or semicolon.');
+  }
+  for (const [name, global] of globals) {
+    if (definitions.has(name) || helpers.has(name)) fail('Duplicate package declaration "' + name + '".', global.token);
   }
   for (const helper of helpers.values()) {
     if (definitions.has(helper.name)) fail('This helper name is already in use.', helper.token);
@@ -702,6 +724,7 @@ export function parseGoSubset(source) {
         return value;
       }
       if (fn?.parameter?.value === node.value && node.value !== '_') fail('The player argument is not a constant string or integer.', node);
+      if (globals.has(node.value)) fail('A package variable is not a constant.', node);
       if (values.has(node.value)) return values.get(node.value);
       const entry = definitions.get(node.value);
       if (!entry) {
@@ -806,9 +829,21 @@ export function parseGoSubset(source) {
     return bytes;
   }
 
+  function variableBinding(name, locals, fn) {
+    if (locals.has(name)) return locals.get(name);
+    if (fn.parameter?.value === name && name !== '_') return { kind: 'player', frame: firstPawnParameter, valueType: 'int' };
+    return globals.get(name);
+  }
+
+  function bindingOperand(binding) {
+    if (binding.kind === 'slot') binding.read = true;
+    return binding.kind === 'global' ? { address: binding.address } : { frame: binding.frame };
+  }
+
   function runtimeReference(node, locals, fn) {
-    return node.kind === 'identifier' && node.value !== '_'
-      && (locals.has(node.value) ? ['slot', 'parameter'].includes(locals.get(node.value).kind) && locals.get(node.value).valueType !== 'bool' : fn.parameter?.value === node.value);
+    if (node.kind !== 'identifier' || node.value === '_') return false;
+    const binding = variableBinding(node.value, locals, fn);
+    return ['slot', 'parameter', 'player', 'global'].includes(binding?.kind) && binding.valueType === 'int';
   }
 
   function usesRuntimeValue(node, locals, fn) {
@@ -843,12 +878,7 @@ export function parseGoSubset(source) {
     }
     if (node.kind === 'helperCall') return lowerHelperCall(node, 'int', locals, fn);
     if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
-    if (node.kind === 'identifier') {
-      if (!locals.has(node.value) && fn.parameter?.value === node.value) return { frame: firstPawnParameter };
-      const found = locals.get(node.value);
-      if (found.kind === 'slot') found.read = true;
-      return { frame: found.frame };
-    }
+    if (node.kind === 'identifier') return bindingOperand(variableBinding(node.value, locals, fn));
     if (node.kind === 'unary') {
       const operand = integerOperand(node.value, locals, fn, error);
       if (node.operator.kind === '+') return operand;
@@ -896,6 +926,7 @@ export function parseGoSubset(source) {
       } else {
         const operand = integerOperand(arg, locals, fn, '%d expects an integer argument.');
         if ('frame' in operand) result.push({ frameAddress: operand.frame });
+        else if ('address' in operand) result.push(operand.address);
         else if ('immediate' in operand) result.push({ dataCell: operand.immediate });
         else result.push(materialize(operand));
       }
@@ -970,9 +1001,9 @@ export function parseGoSubset(source) {
     return node;
   }
 
-  function boolSlot(value, locals) {
+  function boolSlot(value, locals, fn) {
     value = ungroup(value);
-    const binding = value.kind === 'identifier' ? locals.get(value.value) : undefined;
+    const binding = value.kind === 'identifier' ? variableBinding(value.value, locals, fn) : undefined;
     return binding?.valueType === 'bool' ? binding : undefined;
   }
 
@@ -988,11 +1019,11 @@ export function parseGoSubset(source) {
   }
 
   function integerLeaf(expr, locals, fn) {
-    if (expr.kind === 'test' && !boolSlot(expr.value, locals) && !boolConstant(expr.value, locals, fn)
+    if (expr.kind === 'test' && !boolSlot(expr.value, locals, fn) && !boolConstant(expr.value, locals, fn)
       && visibleHelper(ungroup(expr.value), locals, fn)?.result.value !== 'bool') return expr.value;
-    if (expr.kind === 'boolean' && !boolSlot(expr.token, locals) && !boolConstant(expr.token, locals, fn)) {
+    if (expr.kind === 'boolean' && !boolSlot(expr.token, locals, fn) && !boolConstant(expr.token, locals, fn)) {
       const name = expr.token.value;
-      if (locals.has(name) || definitions.has(name) || fn.parameter?.value === name) return expr.token;
+      if (locals.has(name) || definitions.has(name) || globals.has(name) || fn.parameter?.value === name) return expr.token;
     }
     return undefined;
   }
@@ -1012,14 +1043,13 @@ export function parseGoSubset(source) {
       }
       case 'boolean': {
         const { token } = condition;
-        const binding = boolSlot(token, locals);
+        const binding = boolSlot(token, locals, fn);
         if (binding) {
-          binding.read = true;
-          return { frame: binding.frame };
+          return bindingOperand(binding);
         }
         const constant = boolConstant(token, locals, fn);
         if (constant) return { immediate: constant.value ? 1 : 0 };
-        if (locals.has(token.value) || definitions.has(token.value) || helpers.has(token.value) || fn.parameter?.value === token.value) {
+        if (locals.has(token.value) || definitions.has(token.value) || globals.has(token.value) || helpers.has(token.value) || fn.parameter?.value === token.value) {
           fail('This condition name shadows the predeclared boolean.', token);
         }
         return { immediate: token.value === 'true' ? 1 : 0 };
@@ -1029,10 +1059,9 @@ export function parseGoSubset(source) {
         if (visibleHelper(node, locals, fn)?.result.value === 'bool') return lowerHelperCall(node, 'bool', locals, fn);
         const constant = boolConstant(node, locals, fn);
         if (constant) return { immediate: constant.value ? 1 : 0 };
-        const binding = boolSlot(node, locals);
+        const binding = boolSlot(node, locals, fn);
         if (!binding) fail('Use a bool variable, a named bool constant, a boolean literal or an integer comparison as the condition.', condition.token);
-        binding.read = true;
-        return { frame: binding.frame };
+        return bindingOperand(binding);
       }
       case 'not':
         return { logical: 'not', operand: lowerPredicate(condition.operand, locals, fn) };
@@ -1042,6 +1071,28 @@ export function parseGoSubset(source) {
   }
 
   for (const { token } of definitions.values()) evaluate(token);
+  for (const global of globals.values()) {
+    const value = global.expr ? evaluate(global.expr) : undefined;
+    const type = global.type?.value ?? value.kind;
+    if (global.type && definitions.has(type)) fail('The package variable type is shadowed by a constant.', global.type);
+    if (type !== 'int' && type !== 'bool') fail('Only int and bool package variables are supported.', global.token);
+    if (value && value.kind !== type) fail('Package initializer does not match type ' + type + '.', global.token);
+    global.valueType = type;
+    global.initial = !value ? 0 : type === 'bool' ? Number(value.value) : Number(checkInt(value.value, global.token));
+  }
+
+  function storeBinding(binding, operand) {
+    return binding.kind === 'global' ? { kind: 'store', address: binding.address, operand }
+      : { kind: 'store', destination: binding.frame, operand };
+  }
+
+  function checkGlobalWrite(binding, fn, token) {
+    // Helper operands are currently emitted in reverse order for the Pawn ABI.
+    // Keep helpers free of externally visible writes until a separate pass
+    // implements Go-ordered evaluation and spills the results.
+    if (binding?.kind === 'global' && fn.result) fail('Only callbacks can modify package variables.', token);
+  }
+
   function lowerFunction(fn) {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     let frameSize = 0;
@@ -1124,13 +1175,14 @@ export function parseGoSubset(source) {
           continue;
         }
         if (kind === 'mutate') {
-          const local = locals.get(name);
-          if (!['slot', 'parameter'].includes(local?.kind) || local.valueType === 'bool') {
+          const local = variableBinding(name, locals, fn);
+          checkGlobalWrite(local, fn, token);
+          if (!['slot', 'parameter', 'global'].includes(local?.kind) || local.valueType === 'bool') {
             fail('Mutation requires a previously declared int variable.', token);
           }
           // Keep the entire RHS grouped and evaluate it only once. The
           // implicit target load is not an explicit use of the variable.
-          const instructions = [op.LOAD_S_PRI, local.frame];
+          const instructions = local.kind === 'global' ? [op.LOAD_PRI, local.address] : [op.LOAD_S_PRI, local.frame];
           const kind = operator.kind === '++' ? '+' : operator.kind === '--' ? '-' : operator.kind.slice(0, -1);
           if (kind === '<<' || kind === '>>') emitShift(instructions, kind, value, locals, fn);
           else {
@@ -1138,12 +1190,15 @@ export function parseGoSubset(source) {
             emitInteger(instructions, integerOperand(value, locals, fn, 'Mutation requires an integer operand.'));
             instructions.push(op.POP_ALT, ...binaryInstructions[kind]);
           }
-          actions.push({ kind: 'store', destination: local.frame, operand: { instructions } });
+          actions.push(storeBinding(local, { instructions }));
           continue;
         }
         if (kind === 'var' || kind === 'assign') {
-          let local = locals.get(name);
-          if (kind === 'assign' && !['slot', 'parameter'].includes(local?.kind)) fail('Only previously declared local variables may be assigned.', token);
+          let local = variableBinding(name, locals, fn);
+          if (kind === 'assign') {
+            checkGlobalWrite(local, fn, token);
+            if (!['slot', 'parameter', 'global'].includes(local?.kind)) fail('Only previously declared variables may be assigned.', token);
+          }
           if (type && (locals.has(type.value) || definitions.has(type.value) || helpers.has(type.value) || fn.parameter?.value === type.value)) {
             fail('"' + type.value + '" names a declaration here, not the predeclared type.', type);
           }
@@ -1164,7 +1219,7 @@ export function parseGoSubset(source) {
             locals.set(name, local);
             ownedSlots.push(local);
           }
-          actions.push({ kind: 'store', destination: local.frame, operand });
+          actions.push(storeBinding(local, operand));
           continue;
         }
         const materialize = operand => {
@@ -1209,7 +1264,11 @@ export function parseGoSubset(source) {
   for (const helper of helpers.values()) visit(helper, new Set());
   const lowered = [...callbacksForEmission, ...helpersForEmission];
   checkRangeWork(lowered, token => fail('The range body exceeds the estimated 16,384-cell execution budget.', token));
-  return lowered;
+  return { functions: lowered, dataInitializers: [...globals.values()].map(global => global.initial) };
+}
+
+export function parseGoSubset(source) {
+  return parseGoProgram(source).functions;
 }
 
 function checkRangeWork(functions, fail) {
@@ -1286,6 +1345,7 @@ function breaksSwitch(body) {
 
 function emitInteger(code, operand, emitPredicate) {
   if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
+  else if ('address' in operand) code.push(op.LOAD_PRI, operand.address);
   else if ('immediate' in operand) code.push(op.CONST_PRI, operand.immediate);
   else for (const instruction of operand.instructions) {
     if (emitPredicate && typeof instruction === 'object' && instruction.predicate) emitPredicate(instruction.predicate);
@@ -1293,9 +1353,9 @@ function emitInteger(code, operand, emitPredicate) {
   }
 }
 
-function emitImage(functions) {
+function emitImage(functions, dataInitializers) {
   const code = [op.HALT, 0];
-  const data = [];
+  const data = [...dataInitializers];
   const nativeNames = [];
   const strings = new Map();
   const integers = new Map();
@@ -1418,9 +1478,10 @@ function emitImage(functions) {
         continue;
       }
       if (action.kind === 'store') {
-        const { destination, operand } = action;
+        const { destination, address, operand } = action;
         emitPredicate(operand);
-        code.push(op.STOR_S_PRI, destination);
+        if (address !== undefined) code.push(op.STOR_PRI, address);
+        else code.push(op.STOR_S_PRI, destination);
         continue;
       }
       const { name, args } = action;
@@ -1503,6 +1564,8 @@ const instruction = new Map([
   [op.CONST_ALT, ['CONST.ALT', 1]],
   [op.INC_S, ['INC.S', 1]],
   [op.ADDR_PRI, ['ADDR.PRI', 1]],
+  [op.LOAD_PRI, ['LOAD.PRI', 1]],
+  [op.STOR_PRI, ['STOR.PRI', 1]],
   [op.STOR_S_PRI, ['STOR.S.PRI', 1]],
   [op.PUSH_PRI, ['PUSH.PRI', 0]],
   [op.POP_ALT, ['POP.ALT', 0]],
@@ -1589,8 +1652,8 @@ function countCalls(actions) {
 }
 
 export async function compileGoToAmxx(source) {
-  const functions = parseGoSubset(source);
-  const { image, stp, publicNames, nativeNames, codeBytes, dataBytes } = emitImage(functions);
+  const { functions, dataInitializers } = parseGoProgram(source);
+  const { image, stp, publicNames, nativeNames, codeBytes, dataBytes } = emitImage(functions, dataInitializers);
   const stream = new Blob([image]).stream().pipeThrough(new CompressionStream('deflate'));
   const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
   const file = new Uint8Array(24 + compressed.length);

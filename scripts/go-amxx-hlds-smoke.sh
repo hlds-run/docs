@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -122,12 +122,24 @@ const example = goAmxxExamples.find(({ id }) => id === 'map-lifecycle');
 await writeFile(process.argv[2], (await compileGoToAmxx(example.source.replaceAll('AMXX lifecycle: ', 'GO-HLDS-LIFECYCLE: '))).file);
 LIFECYCLE_JS
 
+node --input-type=module - "$plugins/go_state.amxx" <<'STATE_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'map-state');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX state: ', 'GO-HLDS-STATE: '))).file);
+STATE_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
 
+new g_joins = 10;
+new bool:g_ready;
+
 public plugin_init() {
     server_print("PAWN-HLDS-LIFECYCLE: init");
+    if (!g_ready) server_print("PAWN-HLDS-STATE: initial %d", g_joins);
     server_print("PAWN-HLDS-SMOKE init: %s %d%%", "format", -25);
     new count;
     server_print("PAWN-HLDS-LOCALS before: %d", count);
@@ -270,12 +282,18 @@ public plugin_precache() {
 }
 public plugin_cfg() {
     server_print("PAWN-HLDS-LIFECYCLE: cfg");
+    g_ready = true;
 }
 public plugin_end() {
     server_print("PAWN-HLDS-LIFECYCLE: end");
+    server_print("PAWN-HLDS-STATE: final %d", g_joins);
 }
 public client_putinserver(id) {
     server_print("PAWN-HLDS-JOIN slot: %d", id);
+    if (g_ready) {
+        g_joins++;
+        server_print("PAWN-HLDS-STATE: joins %d", g_joins);
+    }
     client_print(id, print_chat, "Welcome to the server!");
 }
 stock bool:admits(queued, limit, bool:paused) {
@@ -402,6 +420,16 @@ for (let map = 0; map < 2; map++) {
 }
 console.log('PASS: both Go precache natives reached the engine on both maps.');
 ASSETS_CHECK
+node --input-type=module - "$root/hlds.log" <<'STATE_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => [...rows.matchAll(new RegExp(`^${tag}-HLDS-STATE: ((?:initial|joins|final) [0-9]+)\\s*$`, 'gm'))].map(m => m[1]);
+const go = steps('GO');
+assert.deepEqual(go, steps('PAWN'), 'Go and Pawn keep the same plugin state');
+assert.deepEqual(go, ['initial 10', 'joins 11', 'joins 12', 'final 12', 'initial 10', 'joins 11', 'joins 12', 'final 12']);
+console.log('PASS: Go package state follows callbacks and resets on the next map.');
+STATE_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
