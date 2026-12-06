@@ -79,7 +79,7 @@ function tokenize(source) {
     tokens.push(previous);
   };
   const semicolon = (offset) => {
-    if (previous && ['identifier', 'string', 'integer', ')', '}', 'return', 'break', 'continue', '++', '--'].includes(previous.kind)) emit(';', offset);
+    if (previous && ['identifier', 'string', 'integer', ')', ']', '}', 'return', 'break', 'continue', '++', '--'].includes(previous.kind)) emit(';', offset);
   };
   const fail = (message, offset = index) => { throw new CompileError(message, source, offset); };
   while (index < source.length) {
@@ -256,8 +256,14 @@ function parseGoProgram(source) {
 
   function subscript(name, depth) {
     consume('[');
-    const index = expression(depth + 1);
-    consume(']', undefined, 'Expected "]" after the array index.');
+    const index = peek().kind === ':' ? undefined : expression(depth + 1);
+    if (peek().kind === ':') {
+      consume(':');
+      const high = peek().kind === ']' ? undefined : expression(depth + 1);
+      consume(']', undefined, 'Use a two-index slice: text[low:high].');
+      return { kind: 'string-slice', name: name.value, low: index, high, start: name.start };
+    }
+    consume(']', undefined, 'Expected "]" after the index.');
     return { kind: 'subscript', name: name.value, index, start: name.start };
   }
 
@@ -574,6 +580,7 @@ function parseGoProgram(source) {
         const identifier = consume('identifier', undefined, 'Expected a local declaration, assignment or an AMX Mod X API call.');
         if (peek().kind === '[') {
           const indexed = subscript(identifier, 0);
+          if (indexed.kind === 'string-slice') fail('A string slice is not an assignment target.', indexed);
           consume('=', undefined, 'Array elements currently support simple assignment with "=".');
           activeBlock.body.push({ kind: 'array-set', indexed, expr: readCondition() });
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
@@ -933,6 +940,7 @@ function parseGoProgram(source) {
   function inferredString(expr, locals, fn) {
     const node = textAtom(expr);
     if (!node) return false;
+    if (node.kind === 'string-slice') return true;
     if (localString(node, locals) || visibleNative(node, locals, fn)?.result === 'string' || visibleHelper(node, locals, fn)?.result.value === 'string' || node.kind === 'string') return true;
     if (node.kind === 'identifier') {
       if (locals.has(node.value)) return locals.get(node.value).kind === 'string';
@@ -1186,7 +1194,7 @@ function parseGoProgram(source) {
 
   function usesRuntimeValue(node, locals, fn) {
     if (node.kind === 'helperCall') return Boolean(localStringSize(node, locals, fn)) || !isSizeBuiltin(node, locals, fn);
-    if (node.kind === 'subscript') return true;
+    if (node.kind === 'subscript' || node.kind === 'string-slice') return true;
     if (node.kind === 'group' || node.kind === 'unary') return usesRuntimeValue(node.value, locals, fn);
     if (node.kind === 'sequence') {
       return usesRuntimeValue(node.first, locals, fn) || node.rest.some(({ right }) => usesRuntimeValue(right, locals, fn));
@@ -1313,6 +1321,7 @@ function parseGoProgram(source) {
       }
       return lowerCall(node, 'int', locals, fn);
     }
+    if (node.kind === 'string-slice') fail('A string slice is not an integer.', node);
     if (node.kind === 'subscript') {
       if (localString({ kind: 'identifier', value: node.name }, locals)) fail('Convert a string byte explicitly with int(text[index]).', node);
       if (visibleArray(node, locals, fn)?.type.value === 'bool') fail('A bool array element is not an integer.', node);
@@ -1760,7 +1769,7 @@ function parseGoProgram(source) {
           local.read = true;
           return { frameAddress: local.frame };
         }
-        if (visibleHelper(value, locals, fn)?.result.value === 'string') {
+        if (value.kind === 'string-slice' || visibleHelper(value, locals, fn)?.result.value === 'string') {
           const frameAddress = allocateText(value, true);
           storeText(frameAddress, value, value);
           return { frameAddress };
@@ -1802,6 +1811,27 @@ function parseGoProgram(source) {
       };
       const storeText = (destination, expr, token) => {
         const value = textAtom(expr);
+        if (value?.kind === 'string-slice') {
+          const source = localString({ kind: 'identifier', value: value.name }, locals);
+          if (!source) fail('Slice a named local string in this target.', value);
+          source.read = true;
+          const readBound = (bound, defaultOperand) => {
+            if (!bound) return defaultOperand;
+            const operand = integerOperand(bound, locals, fn, 'A slice bound must be an integer.');
+            if ('immediate' in operand && (operand.immediate < 0 || operand.immediate > runtimeTextBytes)) {
+              fail('Constant slice bound is outside the runtime string capacity.', bound);
+            }
+            return operand;
+          };
+          const low = readBound(value.low, { immediate: 0 });
+          const high = readBound(value.high, { frame: source.frame + runtimeTextLengthOffset });
+          if ('immediate' in low && 'immediate' in high && low.immediate > high.immediate) {
+            fail('The low slice bound cannot exceed the high bound.', value);
+          }
+          actions.push({ kind: 'text-slice', source: source.frame, destination, low, high,
+            scratch: allocateText(value, true), from: fn.allocateSlot(), to: fn.allocateSlot(), cursor: fn.allocateSlot() });
+          return;
+        }
         if (value?.kind === 'sequence') {
           const terms = stringTerms(value);
           if (terms.length > 1 && terms.some(term => localString(term, locals) || visibleNative(term, locals, fn)?.result === 'string')) {
@@ -2194,6 +2224,7 @@ function checkRangeWork(functions, fail) {
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
       if (action.kind === 'array-zero') return sum + 5 + action.cells;
       if (['text-copy', 'text-param'].includes(action.kind) || action.hiddenResult !== undefined) return sum + runtimeTextCells + 9;
+      if (action.kind === 'text-slice') return sum + 80 + runtimeTextCells * 25 + valueCost(action.low) + valueCost(action.high);
       if (action.kind === 'text-concat') return sum + 2 * runtimeTextCells + 15 + action.sources.length * (runtimeTextCells + 16);
       if (action.kind === 'array-copy') return sum + 6 + action.source.cells;
       if (action.kind === 'array-set') return sum + 8 + action.addressCells.length + valueCost(action.index) + valueCost(action.operand);
@@ -2453,6 +2484,27 @@ function emitImage(functions, dataInitializers) {
         } else {
           code[falseTarget] = code.length * cellBytes;
         }
+        continue;
+      }
+      if (action.kind === 'text-slice') {
+        const { source, destination, low, high, scratch, from, to, cursor } = action;
+        // Evaluate both bounds once, in source order, before checking either.
+        emitPredicate(low);
+        code.push(op.STOR_S_PRI, from);
+        emitPredicate(high);
+        code.push(op.STOR_S_PRI, to, op.BOUNDS, runtimeTextBytes,
+          op.LOAD_S_ALT, source + runtimeTextLengthOffset, op.SUB_ALT, op.BOUNDS, runtimeTextBytes,
+          op.LOAD_S_PRI, from, op.BOUNDS, runtimeTextBytes, op.LOAD_S_ALT, to, op.SUB_ALT,
+          op.BOUNDS, runtimeTextBytes, op.STOR_S_PRI, scratch + runtimeTextLengthOffset,
+          op.ZERO_PRI, op.STOR_S_PRI, cursor, op.ADDR_ALT, scratch, op.FILL, runtimeTextLengthOffset);
+        const test = code.length * cellBytes;
+        code.push(op.LOAD_S_PRI, from, op.LOAD_S_ALT, to, compareOpcode['<'], op.JZER, 0);
+        const done = code.length - 1;
+        code.push(op.LOAD_S_PRI, from, op.ADDR_ALT, source, op.IDXADDR, op.LOAD_I, op.PUSH_PRI,
+          op.LOAD_S_PRI, cursor, op.ADDR_ALT, scratch, op.IDXADDR, op.MOVE_ALT, op.POP_PRI, op.STOR_I,
+          op.INC_S, from, op.INC_S, cursor, op.JUMP, test);
+        code[done] = code.length * cellBytes;
+        code.push(op.ADDR_PRI, scratch, op.ADDR_ALT, destination, op.MOVS, runtimeTextValueBytes);
         continue;
       }
       if (action.kind === 'text-concat') {

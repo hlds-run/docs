@@ -290,6 +290,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'concat-runtime-strings': [false, ['add', 'server_print'], 10],
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-string-input': [false, ['get_mapname', 'is_map_valid', 'cvar_exists', 'read_flags', 'server_print'], 7],
+    'slice-runtime-strings': [false, ['server_print'], 2],
     'string-helper-values': [false, ['server_print', 'add'], 4],
     'index-runtime-string-bytes': [false, ['server_print'], 1],
     'compare-local-strings': [false, ['strcmp', 'server_print'], 6],
@@ -1733,4 +1734,28 @@ test('generated string-in natives reject nonstrings and embedded NUL', async () 
   for (const [argument, expected] of [['1', /Expected a string argument/], ['"a\\x00c"', /NUL/]]) {
     await assert.rejects(compileGoToAmxx(`package main\nfunc PluginInit() { ServerPrint("%d", ReadFlags(${argument})) }`), expected);
   }
+});
+
+test('slices named local strings on byte boundaries and copies before updating the source', async () => {
+  const built = await compileGoToAmxx(`package main
+func PluginInit() {
+  s := "π!"
+  n := 2
+  prefix := s[:n]
+  s = s[n:]
+  ServerPrint("%s %s %s", prefix, s, s[:])
+}`);
+  verifyListing(built);
+  assert.deepEqual(built.nativeNames, ['server_print']);
+  assert.equal((built.listing.match(/BOUNDS +63/g) ?? []).length, 12);
+  assert.equal((built.listing.match(/STOR\.I/g) ?? []).length, 3);
+  assert.match(built.listing, /BOUNDS +63[\s\S]*JZER[\s\S]*STOR\.I[\s\S]*MOVS +260/);
+  for (const [body, error] of [
+    ['s := "x"; t := s[2:1]; ServerPrint("%s",t)', /low slice bound/],
+    ['s := "x"; t := s[-1:]; ServerPrint("%s",t)', /outside the runtime string capacity/],
+    ['s := "x"; t := s[:64]; ServerPrint("%s",t)', /outside the runtime string capacity/],
+    ['s := "x"; t := s[:true]; ServerPrint("%s",t)', /bound must be an integer/],
+    ['s := "x"; s[:0] = ""', /slice is not an assignment target/],
+    ['var s [1]int; t := s[:1]; ServerPrint("%s",t)', /Slice a named local string/],
+  ]) await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
 });

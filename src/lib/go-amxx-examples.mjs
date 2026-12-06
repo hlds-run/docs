@@ -610,6 +610,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'slice-runtime-strings', title: 'Extract a byte range from a string',
+    description: 'Split a label at a UTF-8 byte boundary, then reuse the original variable safely.',
+    source: `package main
+func PluginInit() {
+    label := "π:ready"
+    separator := 2
+    prefix := label[:separator]
+    rawByte := label[1:2]
+    label = label[separator+1:]
+    empty := label[len(label):]
+    ServerPrint("AMXX string slices: %s %s %d", prefix, label, len(empty))
+    ServerPrint("AMXX string slices: %d %d", int(rawByte[0]), len(rawByte))
+}
+`,
+  },
+  {
     id: 'generated-server-scalars', title: 'Use generated AMXX bindings',
     description: 'Read server flags and clamp a value through the generated native and forward registry.',
     source: `package main

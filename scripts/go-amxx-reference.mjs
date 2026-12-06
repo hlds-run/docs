@@ -29,6 +29,7 @@ const cases = [
   ['concat-runtime-strings', 'concat text', 'CONCAT-TEXT'],
   ['index-runtime-string-bytes', 'string bytes', 'STRING-BYTES'],
   ['string-helper-values', 'string helpers', 'STRING-HELPERS'],
+  ['slice-runtime-strings', 'string slices', 'STRING-SLICES'],
 ];
 const env = { ...process.env, GOOS: 'linux', GOARCH: '386', CGO_ENABLED: '0',
   GO111MODULE: 'off', GOPROXY: 'off', GOTOOLCHAIN: 'local', GOFLAGS: '', GOWORK: 'off' };
