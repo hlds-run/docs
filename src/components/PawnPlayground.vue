@@ -12,7 +12,7 @@ import {
   isPawnEntry, parentPath, projectIncludeRoots,
 } from '../../public/playground-runtime/workspace-paths.mjs';
 import { droppedWorkspaceFiles, pickedWorkspaceFiles, readWorkspaceFiles } from '../lib/playground-folder-import.mjs';
-import { clampPaneSize, playgroundLayoutDefaults, playgroundLayoutKey, readPlaygroundLayout } from '../lib/playground-layout.mjs';
+import { clampPaneSize, playgroundLayoutDefaults, playgroundLayoutKey, playgroundSplitLimits, readPlaygroundLayout } from '../lib/playground-layout.mjs';
 import { searchWorkspace, workspaceSearchQueryLimit } from '../lib/playground-workspace-search.mjs';
 import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-navigation.mjs';
 import { readWorkspaceRecovery, recoveryBlockedByLink, workspaceRecoveryKey, writeWorkspaceRecovery, type RecoveryState } from '../lib/playground-recovery.mjs';
@@ -769,7 +769,8 @@ type EditorPane = 0 | 1;
 const splitHost = ref<HTMLElement>();
 const editorGroup = ref<HTMLElement>();
 const splitOpen = ref(false);
-const splitWidth = ref(50);
+const splitWidth = ref(playgroundLayoutDefaults.splitPercent);
+let splitDrag: { pointerId: number; x: number; width: number; percent: number; direction: 1 | -1 } | undefined;
 const panePaths = ref<[string, string]>(['', '']);
 const paneViews: [EditorView?, EditorView?] = [];
 let focusedPane: EditorPane = 0;
@@ -843,6 +844,7 @@ async function toggleSplit() {
 
 function joinEditors(restoreFocus = false) {
   if (!splitOpen.value) return;
+  splitDrag = undefined;
   const file = active.value;
   parkPane(1);
   splitOpen.value = false;
@@ -852,25 +854,42 @@ function joinEditors(restoreFocus = false) {
   if (restoreFocus) view?.focus();
 }
 
+function setSplitWidth(percent: number) {
+  splitWidth.value = clampPaneSize(percent, playgroundSplitLimits.min, playgroundSplitLimits.max);
+}
+
 function beginSplitResize(event: PointerEvent) {
   if (event.button !== 0 || !event.isPrimary) return;
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  const handle = event.currentTarget as HTMLElement;
+  const bounds = editorGroup.value?.getBoundingClientRect();
+  if (!bounds?.width) return;
+  splitDrag = { pointerId: event.pointerId, x: event.clientX, width: bounds.width, percent: splitWidth.value,
+    direction: getComputedStyle(handle).direction === 'rtl' ? -1 : 1 };
+  handle.setPointerCapture(event.pointerId);
+  handle.focus({ preventScroll: true });
   event.preventDefault();
 }
 
 function moveSplitResize(event: PointerEvent) {
-  if (!(event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) return;
-  const bounds = editorGroup.value?.getBoundingClientRect();
-  if (bounds?.width) splitWidth.value = Math.max(25, Math.min(75, 100 * (event.clientX - bounds.left) / bounds.width));
+  const drag = splitDrag;
+  if (drag?.pointerId !== event.pointerId) return;
+  setSplitWidth(drag.percent + 100 * drag.direction * (event.clientX - drag.x) / drag.width);
+}
+
+function endSplitResize(event: PointerEvent) {
+  if (splitDrag?.pointerId === event.pointerId) splitDrag = undefined;
 }
 
 function resizeSplitWithKeys(event: KeyboardEvent) {
+  const direction = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1;
+  const step = (event.shiftKey ? 10 : 5) * direction;
   const targets: Record<string, number> = {
-    ArrowLeft: splitWidth.value - 5, ArrowRight: splitWidth.value + 5, Home: 25, End: 75,
+    ArrowLeft: splitWidth.value - step, ArrowRight: splitWidth.value + step,
+    Home: playgroundSplitLimits.min, End: playgroundSplitLimits.max,
   };
   if (!Object.hasOwn(targets, event.key)) return;
   event.preventDefault();
-  splitWidth.value = Math.max(25, Math.min(75, targets[event.key]));
+  setSplitWidth(targets[event.key]);
 }
 
 watch(narrowWorkspace, narrow => {
@@ -963,12 +982,12 @@ function applyLayout(settings: ReturnType<typeof readPlaygroundLayout>) {
   preferredExplorerWidth.value = settings.explorerWidth;
   preferredExplorerHeight.value = settings.explorerHeight;
   preferredPanelHeight.value = settings.outputHeight;
+  setSplitWidth(settings.splitPercent);
   explorerVisible.value = settings.explorerVisible;
   panelVisible.value = settings.outputVisible;
 }
 
 function resetLayout() {
-  splitWidth.value = 50;
   applyLayout(playgroundLayoutDefaults);
 }
 
@@ -2396,11 +2415,11 @@ onMounted(async () => {
   updateNarrowWorkspace();
   narrowQuery.addEventListener('change', updateNarrowWorkspace);
   try { applyLayout(readPlaygroundLayout(localStorage.getItem(playgroundLayoutKey))); } catch { /* Storage may be disabled. */ }
-  watch([preferredExplorerWidth, preferredExplorerHeight, preferredPanelHeight, explorerVisible, panelVisible], () => {
+  watch([preferredExplorerWidth, preferredExplorerHeight, preferredPanelHeight, splitWidth, explorerVisible, panelVisible], () => {
     try {
       localStorage.setItem(playgroundLayoutKey, JSON.stringify({
         explorerWidth: preferredExplorerWidth.value, explorerHeight: preferredExplorerHeight.value,
-        outputHeight: preferredPanelHeight.value, explorerVisible: explorerVisible.value, outputVisible: panelVisible.value,
+        outputHeight: preferredPanelHeight.value, splitPercent: splitWidth.value, explorerVisible: explorerVisible.value, outputVisible: panelVisible.value,
       }));
     } catch { /* The active layout still works without storage. */ }
   });
@@ -2878,13 +2897,17 @@ onBeforeUnmount(() => {
           </div>
           <div id="pg-editor-panel" ref="editorGroup" class="pg-editor-group" role="tabpanel"
             :aria-labelledby="'pg-tab-' + active" :style="{ '--pg-split-share': splitWidth + '%' }">
-            <section class="pg-editor-pane" :data-active="panePaths[0] === active">
+            <section id="pg-editor-first-pane" class="pg-editor-pane" :data-active="panePaths[0] === active">
               <small v-if="splitOpen" class="pg-split-label" :title="panePaths[0]">{{ panePaths[0] }}</small>
               <div ref="host" class="pg-editor"></div>
             </section>
             <div v-if="splitOpen" class="pg-split-handle" role="separator" aria-label="Resize split editors"
-              aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" :aria-valuenow="Math.round(splitWidth)" tabindex="0"
-              @pointerdown="beginSplitResize" @pointermove="moveSplitResize" @keydown="resizeSplitWithKeys"></div>
+              aria-orientation="vertical" aria-controls="pg-editor-first-pane" :aria-valuemin="playgroundSplitLimits.min" :aria-valuemax="playgroundSplitLimits.max"
+              :aria-valuenow="splitWidth" :aria-valuetext="`First editor: ${splitWidth}%`" tabindex="0"
+              title="Drag to resize · Arrow keys · Double-click to reset"
+              @pointerdown="beginSplitResize" @pointermove="moveSplitResize"
+              @pointerup="endSplitResize" @pointercancel="endSplitResize" @lostpointercapture="endSplitResize"
+              @keydown="resizeSplitWithKeys" @dblclick="setSplitWidth(playgroundLayoutDefaults.splitPercent)"></div>
             <section v-if="splitOpen" class="pg-editor-pane" :data-active="panePaths[1] === active">
               <small class="pg-split-label" :title="panePaths[1]">{{ panePaths[1] }}</small>
               <div ref="splitHost" class="pg-editor"></div>
@@ -3141,13 +3164,18 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-panel-toggle { min-height: 2.75rem; }
   .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
 }
-.pg-editor-group { display: flex; min-inline-size: 0; min-block-size: 0; }
+.pg-editor-group { --pg-divider-width: .6rem; display: flex; min-inline-size: 0; min-block-size: 0; }
 .pg-editor-pane { display: flex; flex-direction: column; flex: 1 1 0; min-inline-size: 0; min-block-size: 0; overflow: hidden; }
-.pg-editor-pane:has(+ .pg-split-handle) { flex: 0 0 calc(var(--pg-split-share) - 4px); }
+.pg-editor-pane:has(+ .pg-split-handle) { flex: 0 0 calc(var(--pg-split-share) - var(--pg-divider-width) / 2); }
 .pg-split-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: .5rem; border-block-end: 1px solid var(--pg-border); }
 .pg-editor-pane[data-active="true"] > .pg-split-label { color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
-.pg-split-handle { cursor: col-resize; touch-action: none; flex: 0 0 8px; background: var(--pg-border); }
-.pg-split-handle:hover, .pg-split-handle:focus-visible { background: var(--sl-color-text-accent); }
+.pg-split-handle { position: relative; cursor: col-resize; touch-action: none; user-select: none;
+  flex: 0 0 var(--pg-divider-width); background: var(--pg-panel); border-inline: 1px solid var(--pg-border); }
+.pg-split-handle::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 2px; block-size: 2.3rem;
+  background: var(--sl-color-gray-3); border-radius: 1rem; pointer-events: none; }
+.pg-split-handle:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
+.pg-split-handle:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
+@media (pointer: coarse) { .pg-editor-group { --pg-divider-width: 1.15rem; } }
 .pg-workspace[data-expanded="true"] .pg-editor-group { flex: 1 1 0; }
 .pg-editor :deep(.cm-tooltip) { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border-color: var(--pg-border); }
 .pg-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected="true"]) { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
