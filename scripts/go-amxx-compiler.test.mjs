@@ -295,6 +295,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'fixed-array-values': [false, ['server_print'], 3],
     'standard-for-loops': [false, ['server_print'], 1],
     'iota-constant-groups': [false, ['server_print'], 1],
+    'multi-name-short-declaration': [false, ['server_print'], 2],
     'inferred-fixed-array-lengths': [false, ['server_print'], 1],
     'parallel-scalar-assignment': [false, ['server_print'], 2],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
@@ -1478,7 +1479,7 @@ test('parallel scalar assignment snapshots operands before writes, including bla
     ['x, _ = 2, 3', /previously declared scalar variable/],
     ['x := 1; x, _ = false, 3', /boolean value to an int/],
     ['x := true; x, _ = 1, 3', /bool variable/],
-    ['x, y := 1, 2', /Parallel assignments use =/],
+    ['x, _ := 1, 2; x, _ := 3, 4', /at least one new variable/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
@@ -1506,5 +1507,31 @@ func PluginInit() {
     ['var x = [...]int{cap(x): 1}\n', '', /Cyclic fixed array length/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\n'+prefix+'func PluginInit() { '+statement+' }'), error);
+  }
+});
+
+test('multi-name short declarations infer scalar types with Go scope and same-block reuse', async () => {
+  const built = await compileGoToAmxx(`package main
+var base = 4
+func PluginInit() {
+  base, ready := base + 1, true
+  base, snapshot, _ := 9, base, GetMaxPlayers()
+  if ready {
+    base, diff := base + 3, base - snapshot
+    ServerPrint("%d %d", base, diff)
+  }
+  ServerPrint("%d %d", base, snapshot)
+}`);
+  verifyListing(built);
+  assert.match(built.listing, /native get_maxplayers/);
+  for (const [body, error] of [
+    ['x, x := 1, 2', /Repeated target/],
+    ['_, _ := 1, 2', /at least one new variable/],
+    ['x := 1; x, y := true, false', /boolean value to an int/],
+    ['x, RegisterPlugin := 1, 2', /reserved by this target/],
+    ['x, y := y, 4', /(?:Unknown constant "y"|"y" is not yet in scope)/],
+    ['const x = 1; x, y := 2, 4', /previously declared scalar variable/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
 });

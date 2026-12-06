@@ -577,7 +577,23 @@ function parseGoProgram(source) {
             if (targets.length >= limits.locals) fail('At most 32 assignment targets are supported.');
             targets.push(consume('identifier', undefined, 'Use scalar variable names or blanks as parallel assignment targets.'));
           }
-          consume('=', undefined, 'Parallel assignments use = with existing scalar variables or blanks.');
+          const shorthand = peek().kind === ':=';
+          consume(shorthand ? ':=' : '=', undefined, 'Use = or := before the expression list.');
+          const newNames = new Set();
+          if (shorthand) {
+            const distinct = new Set();
+            for (const target of targets) {
+              const name = target.value;
+              if (name === '_') continue;
+              if (distinct.has(name)) fail('Repeated target in short declaration.', target);
+              distinct.add(name);
+              if (callbacks.has(name) || builtin.has(name)) fail(`"${name}" is reserved by this target.`, target);
+              if (!activeBlock.localNames.has(name)) newNames.add(name);
+            }
+            if (!newNames.size) fail('A short declaration needs at least one new variable.', identifier);
+            activeFunction.variableCount += newNames.size;
+            if (activeFunction.variableCount > limits.locals) fail('At most 32 local variables per callback are supported.', identifier);
+          }
           const values = [readCondition()];
           while (peek().kind === ',') {
             consume(',');
@@ -585,7 +601,8 @@ function parseGoProgram(source) {
             values.push(readCondition());
           }
           if (targets.length !== values.length) fail('Assignment needs one expression per target.', identifier);
-          activeBlock.body.push({ kind: 'parallel-assign', targets, values });
+          for (const name of newNames) activeBlock.localNames.add(name);
+          activeBlock.body.push({ kind: 'parallel-assign', targets, values, newNames });
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
           continue;
         }
@@ -1494,7 +1511,7 @@ function parseGoProgram(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal, ordinal, targets, values } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal, ordinal, targets, values, newNames } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
@@ -1646,11 +1663,13 @@ function parseGoProgram(source) {
           // Evaluate all expressions against the original variables, in order.
           // Then commit writes left to right, even for repeated destinations.
           const writes = [];
+          const declared = [];
           for (let i = 0; i < targets.length; i++) {
             const target = targets[i];
             const rhs = values[i];
-            const binding = target.value === '_' ? undefined : variableBinding(target.value, locals, fn);
-            if (target.value !== '_' && !['slot', 'parameter', 'global'].includes(binding?.kind)) {
+            const isNew = newNames.has(target.value);
+            const binding = target.value === '_' || isNew ? undefined : variableBinding(target.value, locals, fn);
+            if (target.value !== '_' && !isNew && !['slot', 'parameter', 'global'].includes(binding?.kind)) {
               fail('Parallel assignment requires a previously declared scalar variable.', target);
             }
             const numeric = integerLeaf(rhs, locals, fn);
@@ -1661,7 +1680,9 @@ function parseGoProgram(source) {
             const frame = fn.allocateSlot();
             actions.push({ kind: 'store', destination: frame, operand });
             if (binding) writes.push(storeBinding(binding, { frame }));
+            if (isNew) declared.push([target.value, { kind: 'slot', frame, token: target, valueType, read: false }]);
           }
+          for (const [name, slot] of declared) { locals.set(name, slot); ownedSlots.push(slot); }
           actions.push(...writes);
           continue;
         }
