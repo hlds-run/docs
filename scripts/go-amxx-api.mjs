@@ -1,0 +1,132 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseSource } from './pawn.mjs';
+
+const namespace = 'plugins/include';
+const autoTags = new Set([null, 'bool']);
+
+function goName(name) {
+  return name.split('_').filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join('');
+}
+
+function features({ alias, returnTag, parameters }) {
+  const result = new Set();
+  if (alias) result.add('native-alias');
+  if (!autoTags.has(returnTag)) result.add('tagged-result');
+  for (const arg of parameters) {
+    if (arg.variadic) result.add('variadic');
+    if (arg.reference) result.add('by-reference');
+    if (arg.dimensions.length) result.add('array-or-buffer');
+    if (!autoTags.has(arg.tag)) result.add('tagged-parameter');
+    if (arg.default !== null) result.add('pawn-default');
+  }
+  return [...result].sort();
+}
+
+// A machine-readable declaration inventory is not a list of supported calls.
+// Untagged results are raw cells. A policy and executable fixtures must prove
+// direction, lifetime, native registration, callbacks and higher-level types.
+export function buildApiInventory(includeSources, since) {
+  const entries = [];
+  const diagnostics = [];
+  for (const [filename, source] of Object.entries(includeSources).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)) {
+    const path = namespace + '/' + filename;
+    const parsed = parseSource(source, path, 1, { includeCallableShape: true });
+    const lines = source.split(/\r?\n/);
+    // Keep diagnostics for missed prototypes, not unrelated stocks/enums.
+    diagnostics.push(...parsed.diagnostics.filter(d => {
+      const line = Number(d.slice(path.length + 1).split(':', 1)[0]);
+      return /^\s*(native|forward)\b/.test(lines[line - 1] ?? '');
+    }));
+    for (const entry of parsed.records) {
+      if (!entry.callable) continue;
+      const traits = features(entry.callable);
+      const automatic = entry.kind === 'native' && traits.every(t => t === 'pawn-default');
+      entries.push({
+        id: entry.kind + ':' + filename + ':' + entry.name,
+        kind: entry.kind,
+        pawnName: entry.name,
+        suggestedGoName: goName(entry.name),
+        source: entry.location,
+        signature: entry.signature,
+        ...entry.callable,
+        traits,
+        candidate: automatic ? 'scalar-native' : entry.kind === 'forward' ? 'forward-policy' : 'adapter-required',
+      });
+    }
+  }
+  const names = new Map();
+  for (const entry of entries) {
+    const group = names.get(entry.suggestedGoName) ?? new Set();
+    group.add(entry.pawnName);
+    names.set(entry.suggestedGoName, group);
+  }
+  const ids = new Map();
+  for (const entry of entries) ids.set(entry.id, (ids.get(entry.id) ?? 0) + 1);
+  for (const entry of entries) {
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(entry.suggestedGoName) || names.get(entry.suggestedGoName).size > 1 || ids.get(entry.id) > 1) {
+      entry.candidate = 'name-or-variant-review';
+    }
+  }
+  return { schemaVersion: 1, sdk: since, entries, diagnostics };
+}
+
+export function readApiInventory(sdkDirectory) {
+  const manifest = JSON.parse(readFileSync(join(sdkDirectory, 'manifest.json'), 'utf8'));
+  const root = join(sdkDirectory, 'upstream', namespace);
+  const input = Object.fromEntries(readdirSync(root).filter(name => name.endsWith('.inc')).sort().map(name =>
+    [name, readFileSync(join(root, name), 'utf8')]));
+  if (!Object.keys(input).length) throw new Error('No pinned AMXX .inc files: initialize the AMXX SDK submodule.');
+  return buildApiInventory(input, { version: manifest.version, revision: manifest.revision, repository: manifest.repository });
+}
+
+// Generate the executable ABI descriptors only for declarations adopted by a
+// reviewed policy. No checked-in copies of signatures or arities are needed.
+export function generateScalarBindings(inventory, { nativeGroups = [], forwardGroups = [] }) {
+  const claimed = new Set();
+  const byId = new Map(inventory.entries.map(entry => [entry.id, entry]));
+  const type = tag => tag === 'bool' ? 'bool' : 'int';
+  function select(kind, groups) {
+    return groups.flatMap(group => {
+      if (!group.fixture || !Array.isArray(group.symbols) || !group.symbols.length) throw new Error('ABI groups need a fixture and symbols');
+      return group.symbols.map(id => {
+        const entry = byId.get(kind + ':' + id);
+        if (!entry || entry.kind !== kind || entry.candidate !== (kind === 'native' ? 'scalar-native' : 'forward-policy')
+          || entry.traits.length) throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
+        const go = entry.suggestedGoName;
+        if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
+        claimed.add(go);
+        const spec = { name: entry.pawnName, parameters: entry.parameters.map(p => type(p.tag)), fixture: group.fixture };
+        if (kind === 'native') spec.result = type(entry.returnTag);
+        else {
+          // Most untagged Pawn forwards do not promise a meaningful result.
+          // Return-valued engine dispatch needs its own explicit policy.
+          if (group.result !== 'ignored' || entry.returnTag !== null) throw new Error('Explicit forward result policy required: ' + id);
+          spec.result = 'ignored';
+        }
+        return [go, spec];
+      });
+    });
+  }
+  return { natives: Object.fromEntries(select('native', nativeGroups)), forwards: Object.fromEntries(select('forward', forwardGroups)) };
+}
+
+export function inventorySummary({ entries, diagnostics }) {
+  const totals = {};
+  for (const { kind, candidate } of entries) {
+    totals[kind] = (totals[kind] ?? 0) + 1;
+    totals[candidate] = (totals[candidate] ?? 0) + 1;
+  }
+  return { ...totals, parserDiagnostics: diagnostics.length };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const directory = process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? 'sdk/amxx/1.10.0.5490';
+  const inventory = readApiInventory(directory);
+  const policyFile = process.argv.find(arg => arg.startsWith('--bindings='))?.slice('--bindings='.length);
+  const output = policyFile ? generateScalarBindings(inventory, JSON.parse(readFileSync(policyFile, 'utf8')))
+    : process.argv.includes('--summary') ? inventorySummary(inventory) : inventory;
+  console.log(JSON.stringify(output, null, 2));
+  if (inventory.diagnostics.length) process.exitCode = 1;
+}
