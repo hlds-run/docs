@@ -759,6 +759,21 @@ func PluginInit() {
 `,
   },
   {
+    id: 'inferred-fixed-array-lengths', title: 'Infer a fixed array length',
+    description: 'Omit the numeric length in a literal and verify the largest index determines the array size.',
+    source: `package main
+
+var queue = [...]int{4: 9, 0: 3, 5}
+
+func PluginInit() {
+    enabled := [...]bool{2: true, false}
+    if enabled[2] && !enabled[3] {
+        ServerPrint("AMXX inferred: %d %d %d %d", len(queue), cap(enabled), queue[1], queue[3])
+    }
+}
+`,
+  },
+  {
     id: 'parallel-scalar-assignment', title: 'Swap values without a temporary',
     description: 'Swap two task priorities, rotate a flag and observe left-to-right writes to a repeated target.',
     source: `package main

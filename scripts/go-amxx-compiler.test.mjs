@@ -295,6 +295,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'fixed-array-values': [false, ['server_print'], 3],
     'standard-for-loops': [false, ['server_print'], 1],
     'iota-constant-groups': [false, ['server_print'], 1],
+    'inferred-fixed-array-lengths': [false, ['server_print'], 1],
     'parallel-scalar-assignment': [false, ['server_print'], 2],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1480,5 +1481,30 @@ test('parallel scalar assignment snapshots operands before writes, including bla
     ['x, y := 1, 2', /Parallel assignments use =/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+});
+
+test('infers named fixed array lengths from the largest actual index', async () => {
+  const source = `package main
+const last = len(values)
+var values = [...]int{4: 2, 0: 1, 8}
+func PluginInit() {
+  local := [...]bool{3: true, false, 0: true}
+  var twin [5]bool = [...]bool{0: true, 3: true, false}
+  if local == twin { ServerPrint("%d %d %d", last, cap(local), values[1]) }
+}`;
+  const result = await compileGoToAmxx(source);
+  const expanded = await compileGoToAmxx(source.replaceAll('[...]', '[5]'));
+  assert.deepEqual(result.file, expanded.file);
+  verifyListing(result);
+  for (const [prefix, statement, error] of [
+    ['', 'x := [...]int{}', /nonempty inferred/],
+    ['', 'x := [...]int{64: 1}', /constant index within range/],
+    ['', 'x := [...]int{63: 1, 2}', /out of bounds/],
+    ['', 'x := [...]bool{1: true, 1: false}', /Duplicate array literal index/],
+    ['', 'var x [2]int = [...]int{1}', /length and element type/],
+    ['var x = [...]int{cap(x): 1}\n', '', /Cyclic fixed array length/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\n'+prefix+'func PluginInit() { '+statement+' }'), error);
   }
 });

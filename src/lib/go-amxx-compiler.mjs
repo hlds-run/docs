@@ -136,6 +136,7 @@ function tokenize(source) {
       emit(':=', start);
       continue;
     }
+    if (ch === '.' && source.slice(start, start + 3) === '...') { index += 2; emit('...', start); continue; }
     if ('(){}[]:;,+-*/%=<>!&|^'.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
     const literal = [];
@@ -639,9 +640,9 @@ function parseGoProgram(source) {
     return block.body;
   }
 
-  function readArrayType() {
+  function readArrayType(allowInferred = false) {
     consume('[');
-    const length = expression();
+    const length = allowInferred && peek().kind === '...' ? consume('...') : expression();
     consume(']', undefined, 'Expected "]" after the array length.');
     const type = consume('identifier', undefined, 'Use int or bool elements in a fixed array.');
     if (!['int', 'bool'].includes(type.value)) fail('Only int and bool elements are supported in fixed arrays.', type);
@@ -654,7 +655,7 @@ function parseGoProgram(source) {
     if (!declared && tokens[pointer + 1]?.kind !== '[') return undefined;
     consume(shorthand ? ':=' : '=');
     if (peek().kind !== '[') fail('Use a fixed array literal here; assign elements separately otherwise.');
-    const literal = readArrayType();
+    const literal = readArrayType(true);
     consume('{', undefined, 'Expected a braced array literal.');
     const entries = [];
     while (peek().kind !== '}') {
@@ -800,27 +801,32 @@ function parseGoProgram(source) {
   }
 
   const sizingArrays = new Set();
+
+  function sizedArrayLength(length, literal, locals, fn) {
+    if (length.kind === '...') {
+      // The length is one beyond the largest index, not the number of entries.
+      // Keep zero-length arrays outside this target until it can represent them.
+      const shaped = shapeArrayEntries(literal, limits.arrayCells, locals, fn);
+      if (!shaped.length) fail('Use a nonempty inferred array literal.', length);
+      return shaped.reduce((largest, { index }) => Math.max(largest, index + 1), 0);
+    }
+    const size = evaluate(length, locals, fn);
+    if (size.kind !== 'int' || size.value < 1n || size.value > BigInt(limits.arrayCells)) {
+      fail(`Use a constant ${fn ? 'local' : 'package'} array length from 1 to 64.`, length);
+    }
+    return Number(size.value);
+  }
+
   function packageArrayCells(array) {
     if (array.cells !== undefined) return array.cells;
     if (sizingArrays.has(array)) fail('Cyclic fixed array length.', array.token);
     sizingArrays.add(array);
-    const length = evaluate(array.length);
+    array.cells = sizedArrayLength(array.length, array.literal);
     sizingArrays.delete(array);
-    if (length.kind !== 'int' || length.value < 1n || length.value > BigInt(limits.arrayCells)) {
-      fail('Use a constant package array length from 1 to 64.', array.length);
-    }
-    return array.cells = Number(length.value);
+    return array.cells;
   }
 
-  function checkedArrayEntries(literal, length, type, locals, fn) {
-    if (!literal) return [];
-    const size = evaluate(literal.length, locals, fn);
-    if (size.kind !== 'int' || size.value !== BigInt(length) || literal.type.value !== type.value) {
-      fail('Array literal length and element type must match the declaration.', literal.type);
-    }
-    if (locals?.has(literal.type.value) || definitions.has(literal.type.value) || fn?.parameter?.value === literal.type.value) {
-      fail('The array literal element type is shadowed.', literal.type);
-    }
+  function shapeArrayEntries(literal, length, locals, fn) {
     const seen = new Set();
     let at = 0;
     return literal.entries.map(({ key, value }) => {
@@ -836,6 +842,17 @@ function parseGoProgram(source) {
       seen.add(at);
       return { index: at++, value };
     });
+  }
+
+  function checkedArrayEntries(literal, length, type, locals, fn) {
+    if (!literal) return [];
+    if (sizedArrayLength(literal.length, literal, locals, fn) !== length || literal.type.value !== type.value) {
+      fail('Array literal length and element type must match the declaration.', literal.type);
+    }
+    if (locals?.has(literal.type.value) || definitions.has(literal.type.value) || fn?.parameter?.value === literal.type.value) {
+      fail('The array literal element type is shadowed.', literal.type);
+    }
+    return shapeArrayEntries(literal, length, locals, fn);
   }
 
   function isSizeBuiltin(node, locals, fn) {
@@ -1575,11 +1592,7 @@ function parseGoProgram(source) {
           if (locals.has(type.value) || definitions.has(type.value) || fn.parameter?.value === type.value) {
             fail('The local array element type is shadowed.', type);
           }
-          const size = evaluate(length, locals, fn);
-          if (size.kind !== 'int' || size.value < 1n || size.value > BigInt(limits.arrayCells)) {
-            fail('Use a constant local array length from 1 to 64.', length);
-          }
-          const cells = Number(size.value);
+          const cells = sizedArrayLength(length, literal, locals, fn);
           localArrayCells += cells;
           if (localArrayCells > limits.localArrayCells) fail('At most 128 local array cells per function are supported.', token);
           const frame = -(frameSize += cells * cellBytes);
