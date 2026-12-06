@@ -212,15 +212,28 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
     && (isCStringInput(params[1]) || (isFloatCell(params[1].tag) && !params[1].dimensions.length
       && !params[1].reference && !params[1].variadic))
     && params[1].default === null;
+  const cvarHandleBounds = kind === 'native' && group.adapter === 'cvar-handle-bounds';
+  const boundsGet = entry?.pawnName === 'get_pcvar_bounds';
+  const boundsSet = entry?.pawnName === 'set_pcvar_bounds';
+  const boundsEligible = !entry?.alias && entry?.id.split(':')[1] === 'cvars.inc'
+    && group.enum === 'cvars.inc:CvarBounds' && selectorDomain && selectorIndex === 1 && selectorParams.length === 1
+    && group.lifetime === 'server-owned' && group.borrow === 'call-only-out' && group.result === 'bool'
+    && cleanCell(params[0]) && !params[0].dimensions.length && params[0].name === 'pcvar'
+    && !params[1].reference && !params[1].variadic && !params[1].dimensions.length && params[1].default === null
+    && ((boundsGet && entry.returnTag === 'bool' && params.length === 3 && params[2].tag === 'Float'
+      && params[2].reference && !params[2].const && !params[2].variadic && !params[2].dimensions.length && params[2].default === null)
+      || (boundsSet && entry.returnTag === null && group.defaults === 'explicit' && params.length === 4
+        && params[2].tag === 'bool' && params[2].default === null && params[3].tag === 'Float'
+        && [params[2], params[3]].every(p => !p.reference && !p.variadic && !p.dimensions.length)));
   const scalarEligible = group.adapter === undefined
     && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : cvarHandleText ? cvarHandleTextEligible : cvarHandleSet ? cvarHandleSetEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, enumSelector: enumSelector && enumSelectorEligible ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
-    parameters: eligible ? (cStringOut || cvarHandleText ? inputCells : visibleParams).map((p, index) => cvarHandleRead || ((cvarHandleText || cvarHandleSet) && index === 0) ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : enumSelector && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
-      : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut || cvarHandleSet)
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : cvarHandleText ? cvarHandleTextEligible : cvarHandleSet ? cvarHandleSetEligible : cvarHandleBounds ? boundsEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds, enumSelector: ((enumSelector && enumSelectorEligible) || (cvarHandleBounds && boundsEligible)) ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
+    parameters: eligible ? (cStringOut || cvarHandleText ? inputCells : visibleParams).map((p, index) => cvarHandleRead || ((cvarHandleText || cvarHandleSet || cvarHandleBounds) && index === 0) ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : (enumSelector || cvarHandleBounds) && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
+      : cvarHandleBounds && p.reference ? 'float32-out' : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut || cvarHandleSet)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
 
@@ -237,7 +250,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet } = bindingShape(entry, kind, group, inventory.enumDomains);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds } = bindingShape(entry, kind, group, inventory.enumDomains);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -258,7 +271,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           if (intRefs) spec.adapter = 'int-refs';
           if (fixedArrayOut) spec.adapter = 'fixed-int-array-out';
           if (cvarHandleFind || cvarHandleRead || cvarHandleSet) spec.adapter = group.adapter;
-          if (enumSelector) { spec.adapter = 'float32-enum'; spec.enumSelector = enumSelector; }
+          if (enumSelector) { spec.adapter = cvarHandleBounds ? 'cvar-handle-bounds' : 'float32-enum'; spec.enumSelector = enumSelector; }
         }
         else {
           // Most untagged Pawn forwards do not promise a meaningful result.
