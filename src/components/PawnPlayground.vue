@@ -761,6 +761,98 @@ const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'registe
 const editorStates = new Map<string, EditorState>();
 let disposed = false;
 let view: EditorView | undefined;
+type EditorPane = 0 | 1;
+const splitHost = ref<HTMLElement>();
+const editorGroup = ref<HTMLElement>();
+const splitOpen = ref(false);
+const splitWidth = ref(50);
+const panePaths = ref<[string, string]>(['', '']);
+const paneViews: [EditorView?, EditorView?] = [];
+let focusedPane: EditorPane = 0;
+
+function focusPane(pane: EditorPane) {
+  const editor = paneViews[pane];
+  if (!editor) return;
+  focusedPane = pane;
+  active.value = panePaths.value[pane];
+  view = editor;
+  updateCursor(editor.state);
+}
+
+function focusEditor(editor: EditorView) {
+  const pane = paneViews.indexOf(editor);
+  if (pane === 0 || pane === 1) focusPane(pane);
+}
+
+function parkPane(pane: EditorPane) {
+  const editor = paneViews[pane];
+  const path = panePaths.value[pane];
+  if (editor && files.value.some(file => file.name === path)) {
+    editorStates.set(path, editor.state);
+    filePositions.set(path, { top: editor.scrollDOM.scrollTop, left: editor.scrollDOM.scrollLeft });
+  }
+  editor?.destroy();
+  if (view === editor) view = undefined;
+  paneViews[pane] = undefined;
+  panePaths.value[pane] = '';
+}
+
+function resetPanes() {
+  parkPane(0);
+  parkPane(1);
+  splitOpen.value = false;
+  focusedPane = 0;
+}
+
+async function toggleSplit() {
+  if (splitOpen.value) { joinEditors(true); return; }
+  if (narrowWorkspace.value) return;
+  const path = [...recentFiles.value, ...openTabs.value, ...files.value.map(file => file.name)]
+    .find(name => name !== active.value && files.value.some(file => file.name === name));
+  if (!path) return;
+  splitOpen.value = true;
+  await nextTick();
+  if (!splitOpen.value || !splitHost.value || disposed || !view) return;
+  if (path === active.value || !files.value.some(file => file.name === path)) { joinEditors(); return; }
+  showFile(path, 1);
+  view?.focus();
+}
+
+function joinEditors(restoreFocus = false) {
+  if (!splitOpen.value) return;
+  const file = active.value;
+  parkPane(1);
+  splitOpen.value = false;
+  focusedPane = 0;
+  if (paneViews[0] && panePaths.value[0] === file) focusPane(0);
+  else showFile(file, 0);
+  if (restoreFocus) view?.focus();
+}
+
+function beginSplitResize(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary) return;
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  event.preventDefault();
+}
+
+function moveSplitResize(event: PointerEvent) {
+  if (!(event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) return;
+  const bounds = editorGroup.value?.getBoundingClientRect();
+  if (bounds?.width) splitWidth.value = Math.max(25, Math.min(75, 100 * (event.clientX - bounds.left) / bounds.width));
+}
+
+function resizeSplitWithKeys(event: KeyboardEvent) {
+  const targets: Record<string, number> = {
+    ArrowLeft: splitWidth.value - 5, ArrowRight: splitWidth.value + 5, Home: 25, End: 75,
+  };
+  if (!Object.hasOwn(targets, event.key)) return;
+  event.preventDefault();
+  splitWidth.value = Math.max(25, Math.min(75, targets[event.key]));
+}
+
+watch(narrowWorkspace, narrow => {
+  if (narrow) joinEditors(Boolean(editorGroup.value?.contains(document.activeElement)));
+});
 let highlighting: Extension = [];
 let finishJob: ((result?: CompileReply & { error?: string }) => void) | undefined;
 let run = 0;
@@ -811,7 +903,7 @@ async function setExpanded(value: boolean) {
   const dialog = expandedDialog.value;
   if (!dialog || value === expanded.value || disposed) return;
   closeContextMenu();
-  const scroll = view && { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft };
+  const scroll = paneViews.map(editor => editor && { editor, top: editor.scrollDOM.scrollTop, left: editor.scrollDOM.scrollLeft });
   if (value) {
     try { dialog.showModal(); }
     catch { return; }
@@ -819,8 +911,10 @@ async function setExpanded(value: boolean) {
   expanded.value = value;
   await nextTick();
   if (disposed || expanded.value !== value) return;
-  view?.requestMeasure();
-  if (view && scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top);
+  paneViews.forEach(editor => editor?.requestMeasure());
+  scroll.forEach(position => {
+    if (position && paneViews.includes(position.editor)) position.editor.scrollDOM.scrollTo(position.left, position.top);
+  });
   expandButton.value?.focus({ preventScroll: true });
 }
 
@@ -837,6 +931,7 @@ function applyLayout(settings: ReturnType<typeof readPlaygroundLayout>) {
 }
 
 function resetLayout() {
+  splitWidth.value = 50;
   applyLayout(playgroundLayoutDefaults);
 }
 
@@ -920,36 +1015,40 @@ function cancelExpanded(event: Event) {
 }
 
 function updateWhitespace() {
-  view?.dispatch({ effects: whitespaceExtension.reconfigure(showWhitespace.value ? highlightWhitespace() : []) });
+  paneViews.forEach(editor => editor?.dispatch({ effects: whitespaceExtension.reconfigure(showWhitespace.value ? highlightWhitespace() : []) }));
 }
 watch(showWhitespace, updateWhitespace);
 
 function updateEditorDiagnostics() {
-  const current = view;
-  if (!current) return;
-  const markers: EditorDiagnostic[] = [];
-  for (const item of diagnostics.value) {
-    if (item.line < 1 || item.line > current.state.doc.lines || diagnosticFile(item)?.name !== active.value) continue;
-    const line = current.state.doc.line(item.line);
-    const offset = line.text.search(/\S/);
-    const start = offset < 0 ? line.from : line.from + offset;
-    markers.push({ from: start, to: line.to, severity: item.severity === 'warning' ? 'warning' : 'error',
-      message: item.message, source: [item.severity, item.code].filter(Boolean).join(' ') });
-  }
-  for (const finding of pawnLintFindings.value) {
-    if (finding.path !== active.value) continue;
-    const range = pawnLintRange(current.state, finding);
-    if (range) markers.push({ ...range, severity: finding.severity, source: finding.rule, message: finding.message });
-  }
-  current.dispatch(setDiagnostics(current.state, markers));
+  paneViews.forEach((current, pane) => {
+    if (!current) return;
+    const markers: EditorDiagnostic[] = [];
+    for (const item of diagnostics.value) {
+      if (item.line < 1 || item.line > current.state.doc.lines || diagnosticFile(item)?.name !== panePaths.value[pane]) continue;
+      const line = current.state.doc.line(item.line);
+      const offset = line.text.search(/\S/);
+      const start = offset < 0 ? line.from : line.from + offset;
+      markers.push({ from: start, to: line.to, severity: item.severity === 'warning' ? 'warning' : 'error',
+        message: item.message, source: [item.severity, item.code].filter(Boolean).join(' ') });
+    }
+    for (const finding of pawnLintFindings.value) {
+      if (finding.path !== panePaths.value[pane]) continue;
+      const range = pawnLintRange(current.state, finding);
+      if (range) markers.push({ ...range, severity: finding.severity, source: finding.rule, message: finding.message });
+    }
+    current.dispatch(setDiagnostics(current.state, markers));
+  });
 }
 watch([diagnostics, pawnLintFindings], updateEditorDiagnostics, { flush: 'post' });
 
-watch([() => files.value.map(file => file.name).join(':'), entryFile], () => refreshIncludeNavigation(view));
+watch([() => files.value.map(file => file.name).join(':'), entryFile], () => paneViews.forEach(editor => refreshIncludeNavigation(editor)));
 
-function showFile(name: string) {
+function showFile(name: string, preferredPane = focusedPane) {
   const file = files.value.find(entry => entry.name === name);
-  if (!file || !host.value) return;
+  const existing = panePaths.value.indexOf(name);
+  const pane = (existing === -1 ? preferredPane : existing) as EditorPane;
+  const targetHost = pane === 0 ? host.value : splitHost.value;
+  if (!file || !targetHost) return;
   recentFiles.value = [name, ...recentFiles.value.filter(path => path !== name)].slice(0, MAX_WORKSPACE_FILES);
   if (!openTabs.value.includes(name)) openTabs.value.push(name);
   void nextTick(() => {
@@ -961,21 +1060,19 @@ function showFile(name: string) {
     if (x.right > area.right) strip.scrollLeft += x.right - area.right;
     else if (x.left < area.left) strip.scrollLeft += x.left - area.left;
   });
-  if (view && active.value === name) return;
+  if (existing !== -1) { focusPane(pane); return; }
   pendingRemoval.value = '';
-  if (view && files.value.some(entry => entry.name === active.value)) {
-    editorStates.set(active.value, view.state);
-    filePositions.set(active.value, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
-  }
-  view?.destroy();
-  active.value = file.name;
-  view = createCodeViewer(host.value, file.source, `Edit ${file.name}`, [
+  parkPane(pane);
+  panePaths.value[pane] = name;
+  const editor = createCodeViewer(targetHost, file.source, `Edit ${file.name}`, [
     highlighting,
     playgroundIncludeNavigation(() => files.value, props.includeSources, openInclude,
       () => ({ active: file.name, entry: entryFile.value })),
     EditorView.domEventHandlers({
+      focus(_event, editor) { focusEditor(editor); return false; },
       contextmenu(event, editor) {
         if (!(event.target instanceof Element) || !event.target.closest('.cm-content')) return false;
+        focusEditor(editor);
         return openEditorMenu(event, editor);
       },
       keydown(event, editor) {
@@ -1017,7 +1114,7 @@ function showFile(name: string) {
     widthExtension.of(indentationExtensions()),
     fileLabel.of([]),
     EditorView.updateListener.of(update => {
-      if (update.selectionSet || update.docChanged) updateCursor(update.state);
+      if (view === update.view && (update.selectionSet || update.docChanged)) updateCursor(update.state);
     }),
     EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', translate: 'no' }),
   ], lineNumbers(), {
@@ -1025,14 +1122,15 @@ function showFile(name: string) {
     onChange: source => { file.source = source; invalidateBuild(); },
   });
   const state = editorStates.get(file.name);
-  if (state) view.setState(state);
+  if (state) editor.setState(state);
+  paneViews[pane] = editor;
+  focusPane(pane);
   updateTabSize();
   updateWhitespace();
   updateEditorDiagnostics();
-  view.dispatch({ effects: fileLabel.reconfigure(EditorView.contentAttributes.of({ 'aria-label': `Edit ${file.name}` })) });
-  updateCursor(view.state);
+  editor.dispatch({ effects: fileLabel.reconfigure(EditorView.contentAttributes.of({ 'aria-label': `Edit ${file.name}` })) });
   const scroll = filePositions.get(file.name);
-  if (scroll) view.scrollDOM.scrollTo(scroll.left, scroll.top);
+  if (scroll) editor.scrollDOM.scrollTo(scroll.left, scroll.top);
 }
 
 function indentationExtensions(): Extension {
@@ -1056,7 +1154,7 @@ function insertIndent(editor: EditorView) {
 }
 
 function updateTabSize() {
-  view?.dispatch({ effects: widthExtension.reconfigure(indentationExtensions()) });
+  paneViews.forEach(editor => editor?.dispatch({ effects: widthExtension.reconfigure(indentationExtensions()) }));
 }
 watch([tabSize, tabFocus, useTabs], updateTabSize, { flush: 'sync' });
 
@@ -1270,6 +1368,7 @@ async function copyRelativePath(path: string) {
 
 function closeTabsMatching(keep: string, match: (name: string, index: number) => boolean) {
   const remaining = openTabs.value.filter((name, index) => name === main || name === keep || !match(name, index));
+  if (panePaths.value.some(path => path && !remaining.includes(path))) joinEditors();
   openTabs.value = remaining;
   if (!remaining.includes(active.value)) showFile(keep);
   focusTab();
@@ -1524,8 +1623,13 @@ function closeTab(name: string, focus = false) {
   if (name === main) return;
   const index = tabIndex(name);
   if (index < 0) return;
+  if (panePaths.value.includes(name)) joinEditors();
   openTabs.value.splice(index, 1);
-  if (active.value === name) showFile(openTabs.value[index] ?? openTabs.value[index - 1] ?? main);
+  if (active.value === name) {
+    const neighbor = [...openTabs.value.slice(index), ...openTabs.value.slice(0, index).reverse()]
+      .find(path => files.value.some(file => file.name === path));
+    showFile(neighbor ?? main);
+  }
   if (focus) focusTab();
 }
 
@@ -1650,12 +1754,12 @@ function renameFolder(from: string, to: string) {
   const issue = folders.map(path => index.addFolder(path)).find(Boolean)
     || files.value.map(file => index.addFile(moved(file.name))).find(Boolean);
   if (issue) { fileNotice.value = `Cannot rename ${from}: ${issue}.`; return false; }
+  if (panePaths.value.some(path => path && inFolder(path))) joinEditors();
   const current = moved(active.value);
   if (current !== active.value && view) {
     editorStates.set(active.value, view.state);
     filePositions.set(active.value, { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft });
-    view.destroy();
-    view = undefined;
+    parkPane(0);
   }
   for (const file of files.value) {
     const old = file.name;
@@ -1705,11 +1809,13 @@ function addNamedFile() {
       const file = files.value.find(entry => entry.name === previous);
       if (!file || previous === main || !validFileName(candidate, previous)) return;
       if (candidate !== previous) {
+        if (panePaths.value.includes(previous)) joinEditors();
         const wasActive = active.value === previous;
         const state = wasActive ? view?.state : editorStates.get(previous);
         const position = wasActive && view ? { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft } : filePositions.get(previous);
         if (state) editorStates.set(candidate, state);
         if (position) filePositions.set(candidate, position);
+        if (wasActive) parkPane(0);
         editorStates.delete(previous);
         filePositions.delete(previous);
         file.name = candidate;
@@ -1797,6 +1903,7 @@ function removeFile(name: string) {
   if (name === main || pendingRemoval.value !== name) return;
   const removes = (path: string) => path === name || path.startsWith(name + '/');
   const removed = files.value.map(file => file.name).filter(removes);
+  if (panePaths.value.some(path => removes(path))) joinEditors();
   files.value = files.value.filter(file => !removes(file.name));
   explicitFolders.value = explicitFolders.value.filter(folder => !removes(folder));
   expandedFolders.value = expandedFolders.value.filter(folder => !removes(folder));
@@ -1881,8 +1988,7 @@ function loadExample(confirm = false) {
   }
   examplePending.value = false;
   invalidateBuild();
-  view?.destroy();
-  view = undefined;
+  resetPanes();
   editorStates.clear();
   filePositions.clear();
   compilerId.value = item.compiler && compilers.value.some(c => c.id === item.compiler) ? item.compiler : compilers.value[0].id;
@@ -2057,8 +2163,7 @@ function restoreWorkspace(saved: SharedWorkspace) {
   const grammar = (value: unknown): NovaOptions['semicolons'] =>
     value === 'required' || value === 'optional' ? value : 'default';
   invalidateBuild();
-  view?.destroy();
-  view = undefined;
+  resetPanes();
   editorStates.clear();
   filePositions.clear();
   recentFiles.value = [];
@@ -2310,7 +2415,7 @@ onBeforeUnmount(() => {
   narrowQuery?.removeEventListener('change', updateNarrowWorkspace);
   stop('');
   clearArtifact();
-  view?.destroy();
+  resetPanes();
 });
 </script>
 
@@ -2656,6 +2761,10 @@ onBeforeUnmount(() => {
             <small id="pg-quick-help">↑ ↓ Select · Enter {{ quickCommands ? 'Run' : 'Open' }} · Esc Close <span v-if="!quickCommands">· <code>name:line:column</code> · <code>&gt;</code> Commands</span></small>
           </form>
           <div class="pg-editor-tools">
+            <button v-if="!narrowWorkspace" type="button" class="pg-editor-settings-button"
+              :disabled="!ready || files.length < 2" :aria-pressed="splitOpen"
+              :aria-label="splitOpen ? 'Join editors' : 'Split editor'" :title="splitOpen ? 'Join editors' : 'Split editor'"
+              @click="toggleSplit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 5v14"/></svg></button>
             <button ref="editorSettingsButton" type="button" class="pg-editor-settings-button"
               aria-haspopup="dialog" aria-controls="pg-editor-settings" aria-label="Editor settings"
               title="Editor settings" @click="editorSettings?.showModal()">
@@ -2711,7 +2820,20 @@ onBeforeUnmount(() => {
             <span role="status">{{ pawnToolNotice }}</span>
             <button v-if="pawnToolBusy" type="button" class="pg-action" @click="clearPawnTools('Pawn tools canceled.')">Cancel Pawn tools</button>
           </div>
-          <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
+          <div id="pg-editor-panel" ref="editorGroup" class="pg-editor-group" role="tabpanel"
+            :aria-labelledby="'pg-tab-' + active" :style="{ '--pg-split-share': splitWidth + '%' }">
+            <section class="pg-editor-pane" :data-active="panePaths[0] === active">
+              <small v-if="splitOpen" class="pg-split-label" :title="panePaths[0]">{{ panePaths[0] }}</small>
+              <div ref="host" class="pg-editor"></div>
+            </section>
+            <div v-if="splitOpen" class="pg-split-handle" role="separator" aria-label="Resize split editors"
+              aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" :aria-valuenow="Math.round(splitWidth)" tabindex="0"
+              @pointerdown="beginSplitResize" @pointermove="moveSplitResize" @keydown="resizeSplitWithKeys"></div>
+            <section v-if="splitOpen" class="pg-editor-pane" :data-active="panePaths[1] === active">
+              <small class="pg-split-label" :title="panePaths[1]">{{ panePaths[1] }}</small>
+              <div ref="splitHost" class="pg-editor"></div>
+            </section>
+          </div>
           <div class="pg-editor-status">
             <span v-if="menuNotice" class="pg-menu-notice" role="status">{{ menuNotice }}</span>
             <button type="button" :disabled="!ready" title="Go to line (Ctrl + G)" @click="openQuickFiles(':')">Ln {{ cursor.line }}, Col {{ cursor.column }}</button>
@@ -2934,7 +3056,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-workspace[data-expanded="true"] .pg-edit { display: flex; flex-direction: column; min-block-size: 0; }
 .pg-workspace[data-expanded="true"] .pg-edit,
 .pg-workspace[data-expanded="true"] .pg-editor { flex: 1 1 0; min-block-size: 0; }
-.pg-workspace[data-expanded="true"] .pg-edit > :not(.pg-editor) { flex-shrink: 0; }
+.pg-workspace[data-expanded="true"] .pg-edit > :not(.pg-editor-group) { flex-shrink: 0; }
 .pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-editor) { block-size: 100%; }
 .pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; }
 .pg-panel-toggle { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
@@ -2948,6 +3070,14 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-panel-toggle { min-height: 2.75rem; }
   .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
 }
+.pg-editor-group { display: flex; min-inline-size: 0; min-block-size: 0; }
+.pg-editor-pane { display: flex; flex-direction: column; flex: 1 1 0; min-inline-size: 0; min-block-size: 0; overflow: hidden; }
+.pg-editor-pane:has(+ .pg-split-handle) { flex: 0 0 calc(var(--pg-split-share) - 4px); }
+.pg-split-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: .5rem; border-block-end: 1px solid var(--pg-border); }
+.pg-editor-pane[data-active="true"] > .pg-split-label { color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
+.pg-split-handle { cursor: col-resize; touch-action: none; flex: 0 0 8px; background: var(--pg-border); }
+.pg-split-handle:hover, .pg-split-handle:focus-visible { background: var(--sl-color-text-accent); }
+.pg-workspace[data-expanded="true"] .pg-editor-group { flex: 1 1 0; }
 .pg-editor :deep(.cm-tooltip) { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border-color: var(--pg-border); }
 .pg-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected="true"]) { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-editor :deep(.cm-activeLine), .pg-editor :deep(.cm-activeLineGutter) { background: color-mix(in srgb, var(--sl-color-text-accent) 9%, transparent); }
