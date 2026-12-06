@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { 'LOAD.I': 9, 'STOR.I': 23, IDXADDR: 27, 'MOVE.ALT': 34, BOUNDS: 121, 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 9: 1, 23: 1, 27: 1, 34: 1, 121: 2, 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -285,6 +285,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
+    'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'player-departure': [false, ['register_plugin', 'server_print'], 2, ['client_disconnected', 'plugin_init']],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
     'player-help': [true, ['register_plugin', 'server_print', 'client_print'], 4],
@@ -309,7 +310,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, id === 'local-copies' ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array'].includes(id) ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -1089,5 +1090,33 @@ test('exports client_disconnected and reads only the first AMXX argument', async
     ['ClientDisconnected(slot int) { ClientPrint(slot, "bye") }', /ClientPrint requires the named player argument of ClientPutInServer/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+decl), reason);
+  }
+});
+
+test('allocates fixed package arrays and bounds-checks dynamic indexing', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var scalar int = 2', 'var items [3]int', 'var end int = 7',
+    'func PluginInit() { items[1] = 3 }',
+    'func ClientPutInServer(id int) { items[id] = items[id] + scalar + end; ServerPrint("%d", items[id]) }',
+  ].join('\n'));
+  const { data } = programParts(built);
+  assert.deepEqual(data.slice(0, 5), [2,0,0,0,7]);
+  assert.match(built.listing, /STOR\.PRI +8/);
+  assert.match(built.listing, /BOUNDS +2/);
+  assert.match(built.listing, /IDXADDR[\s\S]*STOR\.I/);
+  assert.match(built.listing, /IDXADDR[\s\S]*LOAD\.I/);
+  verifyListing(built);
+
+  for (const [declaration, body, error] of [
+    ['var data [0]int', '', /length from 1 to 64/],
+    ['var data [65]int', '', /length from 1 to 64/],
+    ['var data [2]bool', '', /Only int elements/],
+    ['var data [2]int', 'data[-1] = 1', /out of bounds/],
+    ['var data [2]int', 'ServerPrint("%d", data[2])', /out of bounds/],
+    ['var data [2]int', 'data[true] = 1', /index must be an integer/],
+    ['var data int', 'data[0] = 1', /visible fixed package array/],
+    ['var data [2]int', 'data := 2; ServerPrint("%d", data); data[0] = 1', /visible fixed package array/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\n'+declaration+'\nfunc PluginInit() { '+body+' }'), error);
   }
 });
