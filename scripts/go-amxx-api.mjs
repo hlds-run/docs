@@ -124,17 +124,23 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           && Number.isInteger(group.keep) && group.keep > 0 && group.keep < params.length && group.keep <= 8
           && !params.some(p => p.variadic)
           && visibleParams.every(p => autoTags.has(p.tag) && !p.reference && p.default === null && !p.dimensions.length);
+        const forwardCString = kind === 'forward' && group.adapter === 'cstring-forward';
+        const forwardCStringEligible = entry?.candidate === 'forward-policy' && !entry.alias
+          && params.length <= 8 && params.some(isCStringInput) && entry.returnTag === null
+          && params.every(p => (!p.reference && !p.variadic && p.default === null)
+            && (p.dimensions.length === 0 ? autoTags.has(p.tag) : isCStringInput(p)));
         const scalarEligible = group.adapter === undefined
           && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
           && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
-        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : scalarEligible)) {
+        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : scalarEligible)) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
         const go = Object.hasOwn(group.goNames ?? {}, id) ? group.goNames[id] : entry.suggestedGoName;
         if (typeof go !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(go)) throw new Error('Invalid Go binding name: ' + id);
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
-        const spec = { name: entry.pawnName, parameters: (cStringOut ? inputCells : visibleParams).map(p => (cString || cStringOut) && isCStringInput(p) ? 'cstring-in' : type(p.tag)), fixture: group.fixture };
+        const spec = { name: entry.pawnName, parameters: (cStringOut ? inputCells : visibleParams).map(p => isCStringInput(p) && (cString || cStringOut || forwardCString)
+          ? (forwardCString ? 'string' : 'cstring-in') : type(p.tag)), fixture: group.fixture };
         if (cStringOut) {
           spec.result = 'string';
           spec.adapter = 'cstring-out';
@@ -149,6 +155,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           if (group.result !== 'ignored' || entry.returnTag !== null) throw new Error('Explicit forward result policy required: ' + id);
           spec.result = 'ignored';
           if (forwardPrefix) spec.pawnArity = params.length;
+          if (forwardCString) spec.adapter = 'cstring-forward';
         }
         return [go, spec];
       });
