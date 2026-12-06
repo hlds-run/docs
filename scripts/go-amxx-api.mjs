@@ -245,6 +245,7 @@ export function bindingBacklog(inventory, policy) {
       ['scalar', { defaults: 'explicit' }],
       ['cstring-in', { adapter: 'cstring-in', defaults: 'explicit' }],
       ['cstring-out', { adapter: 'cstring-out', result: 'written-byte-count' }],
+      ['float32', { adapter: 'float32', defaults: 'explicit' }],
     ],
     forward: [
       ['scalar', { result: 'ignored' }],
