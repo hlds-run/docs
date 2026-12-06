@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-player-roster': [true, ['get_players', 'server_print'], 2],
     'generated-flag-and-version-text': [false, ['read_flags', 'get_flags', 'num_to_str', 'get_amxx_verstring', 'server_print'], 6, ['plugin_cfg', 'plugin_init']],
     'map-rotation-preview': [false, ['register_plugin', 'get_mapname', 'get_localinfo', 'equali', 'is_map_valid', 'server_print'], 15, ['plugin_cfg', 'plugin_init']],
     'generated-player-network-stats': [true, ['get_user_ping', 'server_print'], 2],
@@ -345,7 +346,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters', 'generated-player-scalars', 'generated-player-network-stats'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters', 'generated-player-scalars', 'generated-player-network-stats'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar', 'generated-player-roster'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -1862,4 +1863,17 @@ func PluginInit() { ${body} }`), error);
 var global int
 func PluginInit() { if GetUserPing(0, &global, &global) {} }
 `), /requires & followed by a local int/);
+});
+
+test('generated player roster accepts only a local pointer to an exact 32-cell int array', async () => {
+  const { source } = goAmxxExamples.find(({ id }) => id === 'generated-player-roster');
+  for (const modified of [
+    source.replace('[32]int', '[33]int'),
+    source.replace('var players [32]int', 'var players [32]bool').replace('players[31] = -9','players[31] = true'),
+    source.replace('GetPlayers(&players', 'GetPlayers(players'),
+    source.replace('GetPlayers(&players', 'GetPlayers(&players[0]'),
+    source.replace('    var players [32]int\n','').replace('func PluginInit()', 'var players [32]int\nfunc PluginInit()'),
+  ]) {
+    await assert.rejects(compileGoToAmxx(modified), /requires & followed by a local \[32\]int array/);
+  }
 });

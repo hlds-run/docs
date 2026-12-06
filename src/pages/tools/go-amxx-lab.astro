@@ -8,7 +8,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
   .filter(([name]) => !describedNatives.has(name))
   .map(([name, spec]) => {
     const reference = goAmxxBindings.nativeReference[name];
-    const args = spec.parameters.map((type, i) => reference.parameters[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type));
+    const args = spec.parameters.map((type, i) => reference.parameters[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type.startsWith('int-array-out:') ? '*[' + type.split(':')[1] + ']int' : type));
     return {
       signature: name + '(' + args.join(', ') + ') ' + spec.result,
       reference: base + '/reference/amxx/' + reference.include + '/' + spec.name + '/',

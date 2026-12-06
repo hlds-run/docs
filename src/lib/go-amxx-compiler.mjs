@@ -1561,6 +1561,16 @@ function parseGoProgram(source) {
             const bytes = checkedString(value, locals, fn);
             instructions.push(op.CONST_PRI, { stringData: bytes });
           }
+        } else if (type.startsWith('int-array-out:')) {
+          const address = floatAtom(arg);
+          const target = address?.kind === 'address' && ungroup(address.value);
+          const binding = target?.kind === 'identifier' && locals.get(target.value);
+          const cells = Number(type.slice('int-array-out:'.length));
+          if (binding?.kind !== 'array' || binding.type.value !== 'int' || binding.cells !== cells || binding.frame >= 0) {
+            fail('Argument ' + (index + 1) + ' of ' + node.name + ' requires & followed by a local [' + cells + ']int array.', address ?? node);
+          }
+          binding.read = true;
+          instructions.push(...arrayAddress(binding, true));
         } else if (type === 'int-out') {
           const address = floatAtom(arg);
           const target = address?.kind === 'address' && ungroup(address.value);
