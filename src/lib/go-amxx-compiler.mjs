@@ -1239,6 +1239,36 @@ function parseGoProgram(source) {
     return { instructions: [...address.instructions, op.LOAD_I] };
   }
 
+  // A string subscript has type byte in Go. Only lower it when the source
+  // explicitly converts it to int; don't silently mix byte and int variables.
+  function stringByteConversion(node, locals, fn) {
+    if (node.name !== 'int' || locals.has('int') || fn.parameter?.value === 'int'
+      || helpers.has('int') || globals.has('int') || definitions.has('int')
+      || node.args.length !== 1) return undefined;
+    const subscript = textAtom(node.args[0]);
+    if (subscript?.kind !== 'subscript') return undefined;
+    const text = localString({ kind: 'identifier', value: subscript.name }, locals);
+    if (!text) return undefined;
+    const index = integerOperand(subscript.index, locals, fn, 'A string byte index must be an integer.');
+    if ('immediate' in index && (index.immediate < 0 || index.immediate >= runtimeTextBytes)) {
+      fail('Constant byte index is outside the runtime string capacity.', subscript.index);
+    }
+    text.read = true;
+    const savedIndex = fn.allocateSlot();
+    const length = text.frame + runtimeTextLengthOffset;
+    const instructions = [];
+    emitInteger(instructions, index);
+    instructions.push(
+      // BOUNDS uses unsigned comparison, rejecting both negatives and oversized indices.
+      op.BOUNDS, runtimeTextBytes - 1, op.STOR_S_PRI, savedIndex,
+      // Require 0 <= len(s) - 1 - index as well (don't expose the terminator).
+      op.CONST_PRI, 1, op.LOAD_S_ALT, length, op.SUB_ALT,
+      op.LOAD_S_ALT, savedIndex, op.XCHG, op.SUB_ALT, op.BOUNDS, runtimeTextBytes - 1,
+      op.LOAD_S_PRI, savedIndex, op.ADDR_ALT, text.frame, op.IDXADDR, op.LOAD_I,
+    );
+    return { instructions };
+  }
+
   function integerOperand(node, locals, fn, error) {
     if (!usesRuntimeValue(node, locals, fn)) {
       const value = evaluate(node, locals, fn);
@@ -1246,6 +1276,8 @@ function parseGoProgram(source) {
       return { immediate: Number(checkInt(value.value, node)) };
     }
     if (node.kind === 'helperCall') {
+      const byteAsInt = stringByteConversion(node, locals, fn);
+      if (byteAsInt) return byteAsInt;
       const text = localStringSize(node, locals, fn);
       if (text) {
         text.read = true;
@@ -1254,6 +1286,7 @@ function parseGoProgram(source) {
       return lowerCall(node, 'int', locals, fn);
     }
     if (node.kind === 'subscript') {
+      if (localString({ kind: 'identifier', value: node.name }, locals)) fail('Convert a string byte explicitly with int(text[index]).', node);
       if (visibleArray(node, locals, fn)?.type.value === 'bool') fail('A bool array element is not an integer.', node);
       return readArrayOperand(node, locals, fn);
     }
