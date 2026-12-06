@@ -285,6 +285,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
+    'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'player-native-getters': [true, ['get_playersnum', 'server_print', 'is_user_connected'], 6],
@@ -312,7 +313,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : id === 'scan-live-slots' ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -659,10 +660,9 @@ test('integer range uses an independent counter and fixes break and continue tar
 
 test('rejects unbounded or excessive loop work and keeps range variables scoped', async () => {
   for (const [body, diagnostic] of [
-    ['for {}', /constant integer/],
+    ['for {}', /with an integer/],
     ['for i := range 65 { ServerPrint("%d",i) }', /at most 64/],
-    ['for range "four" {}', /constant int bound/],
-    ['i := 1; for range i {}', /not a constant/],
+    ['for range "four" {}', /int bound/],
     ['for range 64 { for range 64 { ServerPrint("x") } }', /execution budget/],
     ['for i := range 3 { ServerPrint("%d",i) }; ServerPrint("%d",i)', /Unknown constant "i"/],
     ['continue', /only inside a range loop/],
@@ -1165,4 +1165,23 @@ test('uses fixed bool arrays in assignments, comparisons and short-circuit condi
     await assert.rejects(compileGoToAmxx('package main\nvar enabled [2]bool\nfunc PluginInit() { '+body+' }'), error);
   }
   await assert.rejects(compileGoToAmxx('package main\nvar enabled [2]int\nfunc PluginInit() { enabled[0] = true }'), /only integer elements/);
+});
+
+test('evaluates a runtime integer range bound once and checks its work cap', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var calls int',
+    'func bound() int { calls++; return GetMaxPlayers() }',
+    'func PluginInit() {',
+    '  total := 0',
+    '  for i := range bound() { if i == 1 { continue }; if i > 2 { break }; total += i }',
+    '  ServerPrint("%d %d", total, calls)',
+    '}',
+  ].join('\n'));
+  assert.equal((built.listing.match(/\bCALL\b/g) ?? []).length, 1);
+  assert.match(built.listing, /JSGEQ[\s\S]*ZERO\.PRI[\s\S]*BOUNDS +64/);
+  assert.match(built.listing, /native get_maxplayers/);
+  assert.match(built.listing, /LOAD\.S\.ALT/);
+  verifyListing(built);
+
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { n := 2; for range n { for range n { ServerPrint("x") } } }'), /execution budget/);
 });
