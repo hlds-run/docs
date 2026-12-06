@@ -87,6 +87,21 @@
         "string.inc:equal",
         "string.inc:equali"
       ]
+    },
+    {
+      "fixture": "generated-mixed-output",
+      "adapter": "cstring-out",
+      "result": "written-byte-count",
+      "symbols": [
+        "amxmodx.inc:get_modname",
+        "amxmodx.inc:get_user_info",
+        "amxmodx.inc:get_localinfo",
+        "cvars.inc:get_cvar_string"
+      ],
+      "goNames": {
+        "amxmodx.inc:get_modname": "GetModName",
+        "amxmodx.inc:get_localinfo": "GetLocalInfo"
+      }
     }
   ],
   "forwardGroups": [
