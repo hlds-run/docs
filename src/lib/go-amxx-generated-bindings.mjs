@@ -367,6 +367,79 @@ export const goAmxxBindings = {
       "result": "int",
       "adapter": "float32"
     },
+    "FloatSin": {
+      "name": "floatsin",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-float32-selectors",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatCos": {
+      "name": "floatcos",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-float32-selectors",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatTan": {
+      "name": "floattan",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-float32-selectors",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatRound": {
+      "name": "floatround",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-float32-selectors",
+      "result": "int",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
     "GetUserPing": {
       "name": "get_user_ping",
       "parameters": [
@@ -737,6 +810,34 @@ export const goAmxxBindings = {
       "parameters": [
         "fOne",
         "fTwo"
+      ]
+    },
+    "FloatSin": {
+      "include": "float",
+      "parameters": [
+        "value",
+        "mode"
+      ]
+    },
+    "FloatCos": {
+      "include": "float",
+      "parameters": [
+        "value",
+        "mode"
+      ]
+    },
+    "FloatTan": {
+      "include": "float",
+      "parameters": [
+        "value",
+        "mode"
+      ]
+    },
+    "FloatRound": {
+      "include": "float",
+      "parameters": [
+        "value",
+        "method"
       ]
     },
     "GetUserPing": {
