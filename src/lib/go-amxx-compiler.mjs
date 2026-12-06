@@ -44,7 +44,7 @@ const maxRuntimeTextBuffers = 8;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ...Object.entries(goAmxxBindings.natives).map(([go, spec]) => [go, {
-    name: spec.name, arguments: spec.parameters.length, result: spec.result, scalarTypes: spec.parameters,
+    name: spec.name, arguments: spec.parameters.length, result: spec.result, argumentTypes: spec.parameters,
   }]),
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
@@ -1438,14 +1438,30 @@ function parseGoProgram(source) {
       const bytes = checkedCvarName(node.args[0], locals, fn);
       return { instructions: [{ resultNative: spec.name, bytes: cellBytes, nameBytes: bytes }] };
     }
-    if (spec.scalarTypes) {
+    if (spec.argumentTypes) {
       const slots = [];
       for (const [index, arg] of node.args.entries()) {
-        const type = spec.scalarTypes[index];
+        const type = spec.argumentTypes[index];
         const numeric = type === 'int' ? integerLeaf(arg, locals, fn) : null;
         if (type === 'int' && !numeric) fail('Generated native argument ' + (index + 1) + ' must be int.', arg.token ?? node);
         if (type === 'bool') instructions.push({ predicate: lowerPredicate(arg, locals, fn) });
-        else emitInteger(instructions, integerOperand(numeric, locals, fn, 'Generated native argument must be int.'));
+        else if (type === 'cstring-in') {
+          // A reviewed native reads this address only during the call. A local
+          // holds NUL-terminated, unpacked Pawn cells, never a JS/Go pointer.
+          const local = localString(arg, locals);
+          const value = textAtom(arg);
+          if (local) {
+            local.read = true;
+            instructions.push(op.ADDR_PRI, local.frame);
+          } else if (visibleHelper(value, locals, fn)?.result.value === 'string') {
+            const temporary = fn.allocateText(value, true);
+            instructions.push(...lowerHelperCall(value, 'string', locals, fn, temporary).instructions,
+              op.ADDR_PRI, temporary);
+          } else {
+            const bytes = checkedString(value, locals, fn);
+            instructions.push(op.CONST_PRI, { stringData: bytes });
+          }
+        } else emitInteger(instructions, integerOperand(numeric, locals, fn, 'Generated native argument must be int.'));
         if (node.args.length === 1) instructions.push(op.PUSH_PRI);
         else {
           const slot = fn.allocateSlot();
