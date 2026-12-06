@@ -71,7 +71,9 @@ export async function resolveStockEvidence(request, { fetcher = fetch } = {}) {
   try {
     const includes = extractClosure(await loadStockPack(fetcher));
     if (!includes) return undefined;
-    if (request.action === 'lint') return { sdk: sdk.compiler, entry: sdk.entry, includes };
+    // normalizeStockContext accepted only the stock browser compiler with
+    // empty build-time defines and no additional prefix or compiler flags.
+    if (request.action === 'lint') return { sdk: sdk.compiler, entry: sdk.entry, includes, noExternalSymbols: true };
     if (request.action !== 'format' || request.files.length !== 1) return undefined;
     const digests = Object.fromEntries(await Promise.all(
       Object.entries(includes).map(async ([name, text]) => [name, await digest(encoder.encode(text))]),
