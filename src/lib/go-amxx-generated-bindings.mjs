@@ -311,6 +311,18 @@ export const goAmxxBindings = {
       "result": "bool",
       "adapter": "int-refs"
     },
+    "GetPlayers": {
+      "name": "get_players",
+      "parameters": [
+        "int-array-out:32",
+        "int-out",
+        "cstring-in",
+        "cstring-in"
+      ],
+      "fixture": "generated-player-roster",
+      "result": "int",
+      "adapter": "fixed-int-array-out"
+    },
     "GetFlags": {
       "name": "get_flags",
       "parameters": [
@@ -620,6 +632,15 @@ export const goAmxxBindings = {
         "index",
         "ping",
         "loss"
+      ]
+    },
+    "GetPlayers": {
+      "include": "amxmodx",
+      "parameters": [
+        "players",
+        "num",
+        "flags",
+        "team"
       ]
     },
     "GetFlags": {
