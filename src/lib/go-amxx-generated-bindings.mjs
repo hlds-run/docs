@@ -6,6 +6,79 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "FloatAtan": {
+      "name": "floatatan",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-inverse-trig",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatAcos": {
+      "name": "floatacos",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-inverse-trig",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatAsin": {
+      "name": "floatasin",
+      "parameters": [
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-inverse-trig",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "FloatAtan2": {
+      "name": "floatatan2",
+      "parameters": [
+        "float32",
+        "float32",
+        "enum-selector"
+      ],
+      "fixture": "generated-inverse-trig",
+      "result": "float32",
+      "adapter": "float32-enum",
+      "enumSelector": {
+        "index": 2,
+        "values": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
     "FloatFromInt": {
       "name": "float",
       "parameters": [
@@ -844,6 +917,35 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "FloatAtan": {
+      "include": "float",
+      "parameters": [
+        "angle",
+        "radix"
+      ]
+    },
+    "FloatAcos": {
+      "include": "float",
+      "parameters": [
+        "angle",
+        "radix"
+      ]
+    },
+    "FloatAsin": {
+      "include": "float",
+      "parameters": [
+        "angle",
+        "radix"
+      ]
+    },
+    "FloatAtan2": {
+      "include": "float",
+      "parameters": [
+        "x",
+        "y",
+        "radix"
+      ]
+    },
     "FloatFromInt": {
       "include": "float",
       "parameters": [
@@ -1347,7 +1449,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 77
+      "inPolicy": 81
     },
     "forward": {
       "declarations": 78,
