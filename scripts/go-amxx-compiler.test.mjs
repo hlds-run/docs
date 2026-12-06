@@ -287,6 +287,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'unicode-console': [false, ['server_print'], 1],
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
+    'one-shot-task': [false, ['register_plugin', 'set_task', 'remove_task', 'server_print'], 6, ['go_lab_task_tick', 'plugin_cfg', 'plugin_init']],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1255,4 +1256,32 @@ test('guards variable shift counts rather than using x86 masked counts', async (
     }
     assert.throws(() => run(v, -1), /negative shift/);
   }
+});
+
+test('emits the one-shot task callback, float delay and plugin-local cancel', async () => {
+  const built = await compileGoToAmxx('package main\nfunc PluginInit() { SetTask(200, 101) }\nfunc TaskTick(id int) { ServerPrint("%d", id) }\nfunc PluginCfg() { CancelTask(101) }');
+  const { code, data } = programParts(built);
+  assert.deepEqual(built.publicNames, ['go_lab_task_tick', 'plugin_cfg', 'plugin_init']);
+  assert.deepEqual(built.nativeNames, ['set_task', 'server_print', 'remove_task']);
+  assert.match(built.listing, /PUSH\.C +28\n[^\n]*SYSREQ\.C +0[^\n]*set_task\n[^\n]*STACK +32/);
+  const set = code.indexOf(123);
+  const delay = new DataView(new ArrayBuffer(4));
+  delay.setInt32(0, code[set - 3], true);
+  assert.equal(delay.getFloat32(0, true), Math.fround(0.2));
+  const cb = code[set - 5] / 4;
+  assert.equal(Buffer.from(data.slice(cb, data.indexOf(0, cb))).toString(), 'go_lab_task_tick');
+  assert.equal(code[set - 7], 101);
+  const remove = code.lastIndexOf(123);
+  assert.deepEqual(code.slice(remove - 6, remove), [39, 0, 39, 101, 39, 8]);
+  assert.match(built.listing, /public go_lab_task_tick[\s\S]*ADDR\.PRI +12/);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['SetTask(200, 1)', /Declare func TaskTick/],
+    ['if true { SetTask(200, 1) }', /outside a branch or loop/],
+    ['CancelTask(0)', /positive constant integer task ID/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { SetTask(99, 1) }\nfunc TaskTick(id int) {}'), /100 to 3600000 milliseconds/);
 });
