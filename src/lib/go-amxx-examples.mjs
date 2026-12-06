@@ -706,6 +706,23 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-mixed-output', title: 'Read server and player text',
+    description: 'Read a server setting and an info key; reassigning the key does not erase it before the native call.',
+    source: `package main
+func PluginInit() {
+    setting := "sv_gravity"
+    setting = GetCvarString(setting)
+    absent := GetLocalInfo("go_lab_missing_probe_39")
+    ServerPrint("AMXX text lookup: server %s %s %d %d", GetModName(), setting, len(setting), len(absent))
+}
+func ClientPutInServer(player int) {
+    key := "name"
+    key = GetUserInfo(player, key)
+    ServerPrint("AMXX text lookup: player %d %s", player, key)
+}
+`,
+  },
+  {
     id: 'string-helper-values', title: 'Pass and return strings from helpers',
     description: 'Build labels without mutating the caller’s string or overwriting an earlier result.',
     source: `package main

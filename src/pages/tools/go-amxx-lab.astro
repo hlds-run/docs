@@ -1,7 +1,21 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { goAmxxExamples } from '../../lib/go-amxx-examples.mjs';
+import { goAmxxBindings } from '../../lib/go-amxx-generated-bindings.mjs';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const describedNatives = new Set(['GetMapName', 'GetUserName']);
+const generatedNatives = Object.entries(goAmxxBindings.natives)
+  .filter(([name]) => !describedNatives.has(name))
+  .map(([name, spec]) => {
+    const reference = goAmxxBindings.nativeReference[name];
+    const args = spec.parameters.map((type, i) => reference.parameters[i] + ' ' + (type === 'cstring-in' ? 'string' : type));
+    return {
+      signature: name + '(' + args.join(', ') + ') ' + spec.result,
+      reference: base + '/reference/amxx/' + reference.include + '/' + spec.name + '/',
+      nativeName: spec.name,
+      textResult: spec.result === 'string',
+    };
+  });
 ---
 <StarlightPage frontmatter={{ title: 'Go to AMXX Lab', description: 'Compile a small Go subset directly to an AMX Mod X plugin. Experimental browser tool.', template: 'splash' }}>
   <p><a href={`${base}/tools/`}>Tools</a> / Go to AMXX Lab</p>
@@ -50,7 +64,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
 
     <details class="go-api" id="go-api">
-      <summary>API reference <small>15 functions · 7 callbacks</small></summary>
+      <summary>API reference <small>Functions and callbacks</small></summary>
       <div class="go-api-body">
         <p>These are all the AMX Mod X functions and callbacks currently available in Go Lab. Names are case-sensitive and no import is needed.</p>
         <h3>Functions you can call</h3>
@@ -115,6 +129,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <dt><code>CancelTask(id int)</code></dt>
             <dd>Cancels tasks with a positive constant ID in the current plugin only. AMXX: <a href={`${base}/reference/amxx/amxmodx/remove_task/`}><code>remove_task</code></a>.</dd>
           </div>
+        </dl>
+        <h3>Generated bindings</h3>
+        <p>Pass every argument listed here, even when Pawn supplies a default. Text arguments cannot contain NUL; text results hold up to 63 bytes.</p>
+        <dl>
+          {generatedNatives.map(({signature, reference, nativeName, textResult}) => (
+            <div>
+              <dt><code>{signature}</code></dt>
+              <dd>AMXX: <a href={reference}><code>{nativeName}</code></a>.{textResult ? ' Reads a string into Go Lab’s own buffer.' : ''}</dd>
+            </div>
+          ))}
         </dl>
         <h3>Callbacks AMX Mod X calls</h3>
         <dl>
@@ -237,6 +261,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   import { tags } from '@lezer/highlight';
   import { compileGoToAmxx } from '../../lib/go-amxx-compiler.mjs';
   import { goAmxxExamples } from '../../lib/go-amxx-examples.mjs';
+import { goAmxxBindings } from '../../lib/go-amxx-generated-bindings.mjs';
   if (document.querySelector('.go-lab')) {
   
 const root = document.querySelector('.go-lab');

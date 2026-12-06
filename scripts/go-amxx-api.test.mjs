@@ -124,6 +124,9 @@ test('the C-string output adapter consumes a writable buffer and byte capacity',
   const x = buildApiInventory({ 'example.inc': [
     'native get_mapname(name[], len);',
     'native get_user_name(index, name[], len);',
+    'native get_user_info(index, const key[], name[], len);',
+    'native invalid_input(index, key[], name[], len);',
+    'native sized_input(const key[8], name[], len);',
     'native bool:check_tag(name[], len);',
     'native wrong_order(len, name[]);',
     'native wrong_direction(const name[], len);',
@@ -138,7 +141,8 @@ test('the C-string output adapter consumes a writable buffer and byte capacity',
   assert.deepEqual(bind('get_user_name').natives.GetUserName.parameters, ['int']);
   assert.throws(() => bind('get_mapname', { result: 'bool' }), /Not an unambiguous scalar native/);
   assert.throws(() => bind('get_mapname', { goNames: { 'example.inc:get_user_name': 'GetUserName' } }), /no symbol/);
-  for (const name of ['check_tag', 'wrong_order', 'wrong_direction', 'wrong_size', 'wrong_length']) {
+  assert.deepEqual(bind('get_user_info').natives.GetUserInfo.parameters, ['int', 'cstring-in']);
+  for (const name of ['invalid_input', 'sized_input', 'check_tag', 'wrong_order', 'wrong_direction', 'wrong_size', 'wrong_length']) {
     assert.throws(() => bind(name), /Not an unambiguous scalar native/);
   }
 });
@@ -161,6 +165,15 @@ test('each configured runtime binding references an actual Go Lab fixture', asyn
   const [{ goAmxxBindings }, { goAmxxExamples }] = await Promise.all([
     import('../src/lib/go-amxx-generated-bindings.mjs'), import('../src/lib/go-amxx-examples.mjs'),
   ]);
+  assert.deepEqual(Object.keys(goAmxxBindings.nativeReference), Object.keys(goAmxxBindings.natives));
+  const inventory = readApiInventory(sdk);
+  const declarations = new Map(inventory.entries.filter(row => row.kind === 'native').map(row => [row.id, row]));
+  for (const [go, spec] of Object.entries(goAmxxBindings.natives)) {
+    const { include, parameters } = goAmxxBindings.nativeReference[go];
+    const declaration = declarations.get('native:' + include + '.inc:' + spec.name);
+    assert.ok(declaration, go + ' reference route');
+    assert.deepEqual(parameters, declaration.parameters.slice(0, spec.parameters.length).map(p => p.name));
+  }
   const ids = new Set(goAmxxExamples.map(example => example.id));
   for (const [name, spec] of [...Object.entries(goAmxxBindings.natives), ...Object.entries(goAmxxBindings.forwards)]) {
     assert.ok(ids.has(spec.fixture), name + ' fixture: ' + spec.fixture);

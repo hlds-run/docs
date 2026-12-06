@@ -1750,17 +1750,25 @@ function parseGoProgram(source) {
         if (++callCount > limits.calls) fail('At most 32 calls are supported.', value);
         const args = [];
         if (spec.adapter !== 'cstring-out') throw new Error('Unsupported runtime text adapter: ' + spec.name);
-        for (const expression of value.args) {
+        for (const [i, expression] of value.args.entries()) {
+          if (spec.argumentTypes[i] === 'cstring-in') {
+            args.push(readTextArgument(expression));
+            continue;
+          }
           const index = integerLeaf(expression, locals, fn);
           if (!index) fail(value.name + ' expects an integer slot.', value);
           const slot = integerOperand(index, locals, fn, value.name + ' expects an integer slot.');
           args.push('immediate' in slot ? slot.immediate : 'frame' in slot ? { frame: slot.frame }
             : { frame: materialize(slot).frameAddress });
         }
-        args.push({ frameAddress }, runtimeTextBytes);
+        // In a = Getter(a), read the old value before writing the new one.
+        const aliasesInput = args.some(arg => arg?.frameAddress === frameAddress);
+        const output = aliasesInput ? allocateText(value, true) : frameAddress;
+        args.push({ frameAddress: output }, runtimeTextBytes);
         // Ensure every cell can be copied safely, not just the native result.
-        actions.push({ kind: 'array-zero', frame: frameAddress, cells: runtimeTextCells });
-        actions.push({ kind: 'call', name: spec.name, args, resultFrame: storeLength ? frameAddress + runtimeTextLengthOffset : undefined });
+        actions.push({ kind: 'array-zero', frame: output, cells: runtimeTextCells });
+        actions.push({ kind: 'call', name: spec.name, args, resultFrame: storeLength ? output + runtimeTextLengthOffset : undefined });
+        if (aliasesInput) actions.push({ kind: 'text-copy', sourceFrame: output, destination: frameAddress });
       };
       const readTextArgument = expression => {
         const value = ungroup(expression);
