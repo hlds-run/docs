@@ -68,17 +68,21 @@ The generated cohort is exercised in the same game-server smoke test as Pawn.
 ### Read-only string inputs
 
 A reviewed group can opt into `adapter: "cstring-in"` for non-variadic
-natives with exactly one untagged `const name[]` parameter, no default and a
-scalar result. Shape alone cannot prove read-only behavior or lifetime. The
-first group uses the pinned AMXX implementations of `is_map_valid`,
-`cvar_exists` and `read_flags`, each of which calls `get_amxstring` to
-consume a copy synchronously. Inspect that path before adopting more symbols.
+natives with one or more untagged `const name[]` arguments, optionally
+interleaved with integer or bool cells, and a scalar result. A policy must
+explicitly require supplying every argument when Pawn defaults exist: for
+`Equal(a, b, 0)`, the caller supplies the length; the generator does not
+evaluate Pawn expressions. Shape alone cannot prove read-only behavior or
+lifetime. Review the pinned native implementation before adopting a symbol.
+For instance, `contain` reads unpacked cells directly and `containi` reads
+synchronous copies using `get_amxstring`.
 
 The emitter supplies a NUL-terminated unpacked Pawn address (read-only
 literal data, a local Go Lab string frame, or a temporary holding a helper
 result). It never passes a Go/JS pointer, an output buffer, or an address
-that the native may store for later. The ReHLDS test compares all three
-calls against Pawn before and after reload.
+that the native may store for later. Arguments are evaluated in source order
+and pushed in reverse order for the Pawn ABI. The ReHLDS smoke test compares
+single and mixed string input calls against Pawn before and after reload.
 
 ### Writable string results
 
@@ -103,3 +107,16 @@ The reviewed `scalar-prefix` policy validates that scalar prefix against the
 headers and records the full Pawn arity without advertising support for the
 remaining fields. No text pointers are read. Pawn's return instruction
 cleans up the full caller frame based on the actual argument byte count.
+
+### Track generator admissions
+
+Use the pinned SDK and the checked-in policy to see what the generator
+can lower, and which declaration shapes remain outside the policy:
+
+    node scripts/go-amxx-api.mjs --coverage --bindings=metadata/go-amxx-scalar-policy.json
+
+The JSON separates native and forward declaration totals from those in the
+generated policy. Each admitted row includes the Go name, adapter, and
+fixture ID; other rows are grouped by shape so the next adapter can address
+a whole family. This report does not count existing handwritten wrappers,
+claim passing server checks, or measure support for the Go language.
