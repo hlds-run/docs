@@ -443,3 +443,14 @@ test('AMXX vector-output bindings reject ambiguous macro selectors and mutable i
     assert.throws(() => generateScalarBindings(inventory(bad), policy), /Not an unambiguous scalar native/);
   }
 });
+
+test('literal output array extent cannot diverge from the declared storage size', () => {
+  const x = buildApiInventory({ 'example.inc': 'native read_origin(index, point[3], mode = 0);' }, {});
+  const bind = cells => generateScalarBindings(x, { nativeGroups: [{
+    fixture: 'origin', adapter: 'fixed-int-array-out', borrow: 'call-only-out', defaults: 'explicit', result: 'bool',
+    array: { index: 1, dimension: '3', cells }, symbols: ['example.inc:read_origin'],
+  }] });
+  assert.deepEqual(bind(3).natives.ReadOrigin.parameters, ['int', 'int-array-out:3', 'int']);
+  assert.equal(bind(3).natives.ReadOrigin.result, 'bool');
+  assert.throws(() => bind(2), /Not an unambiguous scalar native/);
+});
