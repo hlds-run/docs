@@ -706,6 +706,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-numeric-prefix', title: 'Parse numbers and check the consumed bytes',
+    description: 'Read an integer or float prefix and distinguish a valid zero from failed conversion.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    end := -1
+    slot := StrToLong(" 0x10tail", &end, 0)
+    ServerPrint("AMXX prefix: integer %d at %d", slot, end)
+    value := StrToFloatPrefix("-2.5ms", &end)
+    ServerPrint("AMXX prefix: float %f at %d", value, end)
+    zero := StrToLong("0", &end, 10)
+    ServerPrint("AMXX prefix: zero %d at %d", zero, end)
+    missing := StrToLong("oops", &end, 10)
+    ServerPrint("AMXX prefix: invalid %d at %d", missing, end)
+}
+`,
+  },
+  {
     id: 'generated-text-inspection', title: 'Inspect and compare AMXX text',
     description: 'Measure UTF-8 bytes, find a token, compare prefixes and parse a numeric setting.',
     source: `package main
