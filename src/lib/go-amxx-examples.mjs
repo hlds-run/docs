@@ -706,6 +706,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-capability-lookups', title: 'Find server messages and optional dependencies',
+    description: 'Resolve a message after registration. A failed name lookup returns 0; do not use that sentinel for reverse lookup. Module and plugin indices can be 0.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    textMsg := GetUserMsgID("TextMsg")
+    missing := GetUserMsgID("GoLabMissing")
+    module := IsModuleLoaded("fakemeta")
+    plugin := IsPluginLoaded("admin.amxx", true)
+    invalidName := GetUserMsgName(-1)
+    ServerPrint("AMXX lookups: %d %s %d %d %d %d", textMsg, GetUserMsgName(textMsg), missing, len(invalidName), module, plugin)
+    // Metamod-R resolves the built-in svc_bad name at ID 0.
+    ServerPrint("AMXX reverse zero: %s", GetUserMsgName(0))
+    ServerPrint("AMXX missing dependencies: %d %d", IsModuleLoaded("missing_go_lab"), IsPluginLoaded("missing_go_lab", false))
+}
+`,
+  },
+  {
     id: 'generated-mixed-output', title: 'Read server and player text',
     description: 'Read a server setting and an info key; reassigning the key does not erase it before the native call.',
     source: `package main

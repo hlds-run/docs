@@ -102,6 +102,36 @@
         "amxmodx.inc:get_modname": "GetModName",
         "amxmodx.inc:get_localinfo": "GetLocalInfo"
       }
+    },
+    {
+      "fixture": "generated-capability-lookups",
+      "adapter": "cstring-in",
+      "symbols": [
+        "amxmodx.inc:get_user_msgid",
+        "amxmodx.inc:is_module_loaded"
+      ],
+      "goNames": {
+        "amxmodx.inc:get_user_msgid": "GetUserMsgID"
+      }
+    },
+    {
+      "fixture": "generated-capability-lookups",
+      "adapter": "cstring-in",
+      "defaults": "explicit",
+      "symbols": [
+        "amxmodx.inc:is_plugin_loaded"
+      ]
+    },
+    {
+      "fixture": "generated-capability-lookups",
+      "adapter": "cstring-out",
+      "result": "written-byte-count",
+      "symbols": [
+        "amxmodx.inc:get_user_msgname"
+      ],
+      "goNames": {
+        "amxmodx.inc:get_user_msgname": "GetUserMsgName"
+      }
     }
   ],
   "forwardGroups": [
