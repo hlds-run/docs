@@ -25,6 +25,7 @@ const cases = [
   ['parallel-scalar-assignment', 'parallel', 'PARALLEL'],
   ['inferred-fixed-array-lengths', 'inferred', 'INFERRED'],
   ['multi-name-short-declaration', 'short', 'SHORT'],
+  ['compare-local-strings', 'compare text', 'COMPARE-TEXT'],
 ];
 const env = { ...process.env, GOOS: 'linux', GOARCH: '386', CGO_ENABLED: '0',
   GO111MODULE: 'off', GOPROXY: 'off', GOTOOLCHAIN: 'local', GOFLAGS: '', GOWORK: 'off' };
