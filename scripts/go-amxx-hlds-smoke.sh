@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -414,6 +414,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-cvar-bounds');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX ', 'GO-HLDS-CVAR-BOUNDS: '))).file);
 CVAR_BOUNDS_JS
+
+node --input-type=module - "$plugins/go_text_inspection.amxx" <<'TEXT_INSPECTION_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-text-inspection');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX ', 'GO-HLDS-TEXT-INSPECT: '))).file);
+TEXT_INSPECTION_JS
 
 node --input-type=module - "$plugins/go_cvar_handles.amxx" <<'CVAR_HANDLES_JS'
 import { writeFile } from 'node:fs/promises';
@@ -948,6 +956,13 @@ stock previewRotation(const scenario[]) {
 }
 
 public plugin_cfg() {
+    new inspectionText[] = {207, 128, ':', 'r', 'e', 'a', 'd', 'y', 0};
+    server_print("PAWN-HLDS-TEXT-INSPECT: text: %d %d %d %d", strlen(inspectionText), get_char_bytes(inspectionText),
+        strfind(inspectionText, "ready", false, 0), strfind(inspectionText, "ready", false, 4));
+    new order = strcmp("alpha", "beta", false) < 0 ? -1 : 0;
+    server_print("PAWN-HLDS-TEXT-INSPECT: parses: %d %d %d %f", order,
+        strncmp("ReadyNow", "ready", 5, true), str_to_num("-12"), str_to_float("-2.5"));
+
     new bounds = get_cvar_pointer("go_lab_demo_bounds_pawn");
     new Float:limit;
     set_pcvar_bounds(bounds, CvarBound_Upper, true, 12.5);
@@ -1658,6 +1673,20 @@ for (let i = 0; i < goBounds.length; i += 3) {
   assert.ok(Math.abs(Number(goBounds[i + 2].slice(13)) - 12.5) < 0.000002);
 }
 console.log('PASS: Go and Pawn agree on owned ConVar bounds and bound removal.');
+
+{
+  const textInspection = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-TEXT-INSPECT: ')).map(line => line.split(': ').slice(1).join(': '));
+  const goText = textInspection('GO');
+  assert.deepEqual(goText, textInspection('PAWN'));
+  assert.equal(goText.length, 4);
+  for (let i = 0; i < goText.length; i += 2) {
+    assert.equal(goText[i], 'text: 8 2 3 -1');
+    const match = goText[i + 1].match(/^parses: -1 0 -12 (.+)$/);
+    assert.ok(match, goText[i + 1]);
+    assert.ok(Math.abs(Number(match[1]) + 2.5) < 0.000002);
+  }
+  console.log('PASS: Go and Pawn agree on UTF-8 byte widths, text search, comparisons and numeric parsing.');
+}
 
 
 

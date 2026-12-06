@@ -1,6 +1,18 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-text-inspection",
+      "adapter": "cstring-in",
+      "defaults": "explicit",
+      "symbols": ["string.inc:strlen", "string.inc:get_char_bytes", "string.inc:str_to_num", "string.inc:strfind", "string.inc:strcmp", "string.inc:strncmp"],
+      "goNames": { "string.inc:strlen": "StrLen", "string.inc:strfind": "StrFind", "string.inc:strcmp": "StrCmp", "string.inc:strncmp": "StrNCmp" }
+    },
+    {
+      "fixture": "generated-text-inspection",
+      "adapter": "float32",
+      "symbols": ["string.inc:str_to_float"]
+    },
+    {
       "fixture": "generated-cvar-bounds",
       "adapter": "cvar-handle-bounds",
       "enum": "cvars.inc:CvarBounds",

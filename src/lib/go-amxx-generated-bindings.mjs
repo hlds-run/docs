@@ -6,6 +6,71 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "StrLen": {
+      "name": "strlen",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-text-inspection",
+      "result": "int"
+    },
+    "GetCharBytes": {
+      "name": "get_char_bytes",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-text-inspection",
+      "result": "int"
+    },
+    "StrToNum": {
+      "name": "str_to_num",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-text-inspection",
+      "result": "int"
+    },
+    "StrFind": {
+      "name": "strfind",
+      "parameters": [
+        "cstring-in",
+        "cstring-in",
+        "bool",
+        "int"
+      ],
+      "fixture": "generated-text-inspection",
+      "result": "int"
+    },
+    "StrCmp": {
+      "name": "strcmp",
+      "parameters": [
+        "cstring-in",
+        "cstring-in",
+        "bool"
+      ],
+      "fixture": "generated-text-inspection",
+      "result": "int"
+    },
+    "StrNCmp": {
+      "name": "strncmp",
+      "parameters": [
+        "cstring-in",
+        "cstring-in",
+        "int",
+        "bool"
+      ],
+      "fixture": "generated-text-inspection",
+      "result": "int"
+    },
+    "StrToFloat": {
+      "name": "str_to_float",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-text-inspection",
+      "result": "float32",
+      "adapter": "float32"
+    },
     "GetPcvarBounds": {
       "name": "get_pcvar_bounds",
       "parameters": [
@@ -685,6 +750,56 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "StrLen": {
+      "include": "string",
+      "parameters": [
+        "string"
+      ]
+    },
+    "GetCharBytes": {
+      "include": "string",
+      "parameters": [
+        "source"
+      ]
+    },
+    "StrToNum": {
+      "include": "string",
+      "parameters": [
+        "string"
+      ]
+    },
+    "StrFind": {
+      "include": "string",
+      "parameters": [
+        "string",
+        "sub",
+        "ignorecase",
+        "pos"
+      ]
+    },
+    "StrCmp": {
+      "include": "string",
+      "parameters": [
+        "string1",
+        "string2",
+        "ignorecase"
+      ]
+    },
+    "StrNCmp": {
+      "include": "string",
+      "parameters": [
+        "string1",
+        "string2",
+        "num",
+        "ignorecase"
+      ]
+    },
+    "StrToFloat": {
+      "include": "string",
+      "parameters": [
+        "string"
+      ]
+    },
     "GetPcvarBounds": {
       "include": "cvars",
       "parameters": [
@@ -1089,7 +1204,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 63
+      "inPolicy": 70
     },
     "forward": {
       "declarations": 78,
