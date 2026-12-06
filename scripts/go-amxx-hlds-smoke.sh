@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -398,6 +398,14 @@ const fixture = source.replace('"admin.amxx"', '"pawn_control.amxx"')
   .replace('AMXX missing dependencies: ', 'GO-HLDS-CAPABILITY-MISSING: ');
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 CAPABILITY_LOOKUPS_JS
+
+node --input-type=module - "$plugins/go_float_math.amxx" <<'FLOAT_MATH_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-float32-math');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX offset: ', 'GO-HLDS-FLOAT-MATH: '))).file);
+FLOAT_MATH_JS
 
 node --input-type=module - "$plugins/go_player_roster.amxx" <<'PLAYER_ROSTER_JS'
 import { writeFile } from 'node:fs/promises';
@@ -902,6 +910,13 @@ stock previewRotation(const scenario[]) {
 }
 
 public plugin_cfg() {
+    new Float:offsetX = -3.0, Float:offsetY = 4.0;
+    new Float:xSquared = floatmul(offsetX, offsetX), Float:ySquared = floatpower(offsetY, 2.0);
+    new Float:distance = floatsqroot(floatadd(xSquared, ySquared));
+    new Float:halfOffset = floatdiv(distance, 2.0), Float:magnitude = floatabs(offsetX), Float:fraction = floatfract(-2.25);
+    new comparison = floatcmp(halfOffset, magnitude);
+    server_print("PAWN-HLDS-FLOAT-MATH: %f %f %f %f %d", distance, halfOffset, magnitude, fraction, comparison);
+
     new flagLetters[64], highBits[64], numText[64], version[64];
     get_flags(read_flags("zca"), flagLetters, charsmax(flagLetters));
     get_flags(1 << 29, highBits, charsmax(highBits));
@@ -1498,6 +1513,17 @@ const roster = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '
 assert.deepEqual(roster('GO'), ['1 1 1 1 -9', '2 1 2 1 -9', '1 1 1 1 -9', '2 1 2 1 -9']);
 assert.deepEqual(roster('GO'), roster('PAWN'));
 console.log('PASS: Go and Pawn populate the same fixed player roster and preserve the untouched tail.');
+const offset = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-FLOAT-MATH: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(offset('GO'), offset('PAWN'));
+assert.equal(offset('GO').length, 2);
+for (const line of offset('GO')) {
+  const values = line.split(' ').map(Number);
+  assert.equal(values.length, 5);
+  for (const [i, expected] of [5, 2.5, 3, 0.75].entries()) assert.ok(Math.abs(values[i] - expected) < 0.000002, line);
+  assert.equal(values[4], -1);
+}
+console.log('PASS: Go and Pawn agree on native float math and comparison.');
+
 
 
 

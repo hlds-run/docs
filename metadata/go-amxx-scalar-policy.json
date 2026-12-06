@@ -151,6 +151,28 @@
       }
     },
     {
+      "fixture": "generated-float32-math",
+      "adapter": "float32",
+      "symbols": [
+        "float.inc:floatmul",
+        "float.inc:floatdiv",
+        "float.inc:floatabs",
+        "float.inc:floatsqroot",
+        "float.inc:floatpower",
+        "float.inc:floatfract",
+        "float.inc:floatcmp"
+      ],
+      "goNames": {
+        "float.inc:floatmul": "FloatMul",
+        "float.inc:floatdiv": "FloatDiv",
+        "float.inc:floatabs": "FloatAbs",
+        "float.inc:floatsqroot": "FloatSqrt",
+        "float.inc:floatpower": "FloatPower",
+        "float.inc:floatfract": "FloatFract",
+        "float.inc:floatcmp": "FloatCmp"
+      }
+    },
+    {
       "fixture": "generated-player-network-stats",
       "adapter": "int-refs",
       "borrow": "call-only-out",

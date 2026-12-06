@@ -300,6 +300,73 @@ export const goAmxxBindings = {
       "result": "float32",
       "adapter": "float32"
     },
+    "FloatMul": {
+      "name": "floatmul",
+      "parameters": [
+        "float32",
+        "float32"
+      ],
+      "fixture": "generated-float32-math",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatDiv": {
+      "name": "floatdiv",
+      "parameters": [
+        "float32",
+        "float32"
+      ],
+      "fixture": "generated-float32-math",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatAbs": {
+      "name": "floatabs",
+      "parameters": [
+        "float32"
+      ],
+      "fixture": "generated-float32-math",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatSqrt": {
+      "name": "floatsqroot",
+      "parameters": [
+        "float32"
+      ],
+      "fixture": "generated-float32-math",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatPower": {
+      "name": "floatpower",
+      "parameters": [
+        "float32",
+        "float32"
+      ],
+      "fixture": "generated-float32-math",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatFract": {
+      "name": "floatfract",
+      "parameters": [
+        "float32"
+      ],
+      "fixture": "generated-float32-math",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatCmp": {
+      "name": "floatcmp",
+      "parameters": [
+        "float32",
+        "float32"
+      ],
+      "fixture": "generated-float32-math",
+      "result": "int",
+      "adapter": "float32"
+    },
     "GetUserPing": {
       "name": "get_user_ping",
       "parameters": [
@@ -624,6 +691,52 @@ export const goAmxxBindings = {
       "parameters": [
         "oper1",
         "oper2"
+      ]
+    },
+    "FloatMul": {
+      "include": "float",
+      "parameters": [
+        "oper1",
+        "oper2"
+      ]
+    },
+    "FloatDiv": {
+      "include": "float",
+      "parameters": [
+        "dividend",
+        "divisor"
+      ]
+    },
+    "FloatAbs": {
+      "include": "float",
+      "parameters": [
+        "value"
+      ]
+    },
+    "FloatSqrt": {
+      "include": "float",
+      "parameters": [
+        "value"
+      ]
+    },
+    "FloatPower": {
+      "include": "float",
+      "parameters": [
+        "value",
+        "exponent"
+      ]
+    },
+    "FloatFract": {
+      "include": "float",
+      "parameters": [
+        "value"
+      ]
+    },
+    "FloatCmp": {
+      "include": "float",
+      "parameters": [
+        "fOne",
+        "fTwo"
       ]
     },
     "GetUserPing": {
