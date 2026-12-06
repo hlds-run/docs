@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\ngo_lifecycle.amxx\npawn_control.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -86,11 +86,20 @@ if (goJoin === go) throw new Error('Go fixture has no expected join function');
 await writeFile(process.argv[2], (await compileGoToAmxx(goJoin + '\nfunc available(total, reserved int) int { remaining := total - reserved; if remaining < 0 { return 0 }; return remaining }\nfunc admits(queued, limit int, paused bool) bool { return !paused && queued < limit }\n')).file);
 JS
 
+node --input-type=module - "$plugins/go_lifecycle.amxx" <<'LIFECYCLE_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const example = goAmxxExamples.find(({ id }) => id === 'map-lifecycle');
+await writeFile(process.argv[2], (await compileGoToAmxx(example.source.replaceAll('AMXX lifecycle: ', 'GO-HLDS-LIFECYCLE: '))).file);
+LIFECYCLE_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
 
 public plugin_init() {
+    server_print("PAWN-HLDS-LIFECYCLE: init");
     server_print("PAWN-HLDS-SMOKE init: %s %d%%", "format", -25);
     new count;
     server_print("PAWN-HLDS-LOCALS before: %d", count);
@@ -225,6 +234,15 @@ public spawn_smoke_clients() {
     }
     server_print("HLDS-FAKE-SLOTS: %d %d", first, second);
 }
+public plugin_precache() {
+    server_print("PAWN-HLDS-LIFECYCLE: precache");
+}
+public plugin_cfg() {
+    server_print("PAWN-HLDS-LIFECYCLE: cfg");
+}
+public plugin_end() {
+    server_print("PAWN-HLDS-LIFECYCLE: end");
+}
 public client_putinserver(id) {
     server_print("PAWN-HLDS-JOIN slot: %d", id);
     client_print(id, print_chat, "Welcome to the server!");
@@ -307,6 +325,19 @@ for tag in GO-HLDS-HELPER PAWN-HLDS-HELPER; do
   grep -F "$tag return: 28 0" "$root/hlds.log"
   test "$(grep -Fc "$tag return: 28 0" "$root/hlds.log")" -ge 2
 done
+node --input-type=module - "$root/hlds.log" <<'LIFECYCLE_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const phases = tag => [...rows.matchAll(new RegExp(`^${tag}-HLDS-LIFECYCLE: (precache|init|cfg|end)\\s*$`, 'gm'))].map(m => m[1]);
+const go = phases('GO');
+const control = phases('PAWN');
+const beforeQuit = ['precache', 'init', 'cfg', 'end', 'precache', 'init', 'cfg'];
+assert.deepEqual(go, control, 'generated and Pawn lifecycle are identical');
+assert.deepEqual(go.slice(0, 7), beforeQuit, 'map transition ends the first map before precaching again');
+assert.ok(go.length === 7 || go.length === 8 && go[7] === 'end', 'only an optional final quit event can follow');
+console.log('PASS: Go and Pawn lifecycle match across two maps: ' + go.join(' '));
+LIFECYCLE_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

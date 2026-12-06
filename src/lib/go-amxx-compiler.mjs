@@ -22,6 +22,9 @@ const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:
 const compareOpcode = { '==': 95, '!=': 96, '<': 101, '<=': 102, '>': 103, '>=': 104 };
 const callbacks = new Map([
   ['PluginInit', 'plugin_init'],
+  ['PluginPrecache', 'plugin_precache'],
+  ['PluginCfg', 'plugin_cfg'],
+  ['PluginEnd', 'plugin_end'],
   ['ClientPutInServer', 'client_putinserver'],
 ]);
 const firstPawnParameter = 12; // saved frame, return address, parameter byte count
@@ -606,7 +609,7 @@ export function parseGoSubset(source) {
         activeFunction.parameterType = consume('identifier', 'int', 'ClientPutInServer requires one int argument.');
         if (peek().kind === ',') consume(',');
       }
-      consume(')', undefined, 'Unexpected callback argument. PluginInit takes none; ClientPutInServer takes one int.');
+      consume(')', undefined, 'Unexpected callback argument. Plugin lifecycle callbacks take none; ClientPutInServer takes one int.');
       readBlock(activeFunction, 0);
     }
     consume(';', undefined, 'Separate top-level declarations with a newline or semicolon.');

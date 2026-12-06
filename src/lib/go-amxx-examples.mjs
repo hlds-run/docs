@@ -359,6 +359,29 @@ func PluginInit() {
 `,
   },
   {
+    id: 'map-lifecycle', title: 'Trace the map lifecycle',
+    description: 'Log precache, initialization, configuration and teardown on each map.',
+    source: `package main
+
+func PluginPrecache() {
+    ServerPrint("AMXX lifecycle: precache")
+}
+
+func PluginInit() {
+    RegisterPlugin("Go lifecycle", "1.0", "Go Lab")
+    ServerPrint("AMXX lifecycle: init")
+}
+
+func PluginCfg() {
+    ServerPrint("AMXX lifecycle: cfg")
+}
+
+func PluginEnd() {
+    ServerPrint("AMXX lifecycle: end")
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main

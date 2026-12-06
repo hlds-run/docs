@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-policy-constants': [false, ['server_print'], 1],
+    'map-lifecycle': [false, ['server_print', 'register_plugin'], 5, ['plugin_cfg', 'plugin_end', 'plugin_init', 'plugin_precache']],
     'queue-switch-init': [false, ['server_print'], 2],
     'queue-switch-predicates': [false, ['server_print'], 3],
     'queue-switch': [false, ['server_print'], 3],
@@ -289,7 +290,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
   for (const { id, title, description, source } of goAmxxExamples) {
     await t.test(title, async () => {
       assert.ok(description);
-      const [join, expectedNatives, expectedCalls] = cases[id];
+      const [join, expectedNatives, expectedCalls, expectedPublics] = cases[id];
       const result = await compileGoToAmxx(source);
       const wrapper = Buffer.from(result.file);
       assert.equal(wrapper.toString('ascii', 0, 4), 'XXMA');
@@ -300,7 +301,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.equal(wrapper.length - imageOffset, wrapper.readUInt32LE(8), 'compressed read ends at EOF');
       assert.equal(inflateSync(wrapper.subarray(imageOffset)).readUInt16LE(4), 0xf1e0, 'inner AMX magic');
       const { pubLabels, nativeLabels } = verifyListing(result);
-      assert.deepEqual(pubLabels, join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']);
+      assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
       if (join) assert.match(result.listing, id === 'local-copies' ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
@@ -933,5 +934,13 @@ test('supports scoped initializers in both switch forms', async () => {
     ['switch x := 1; 0 { case 0: }', /declared but not read/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), diagnostic);
+  }
+});
+
+test('enforces lifecycle callback signatures and forbids register_plugin outside init', async () => {
+  for (const name of ['PluginPrecache', 'PluginCfg', 'PluginEnd']) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+name+'(player int) {}'), /Unexpected callback argument/);
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+name+'() { RegisterPlugin("a", "1", "b") }'), /Call RegisterPlugin from PluginInit/);
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+name+'() int { return 1 }'), /Callbacks cannot return a value/);
   }
 });
