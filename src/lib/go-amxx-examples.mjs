@@ -458,6 +458,30 @@ func PluginInit() {
 `,
   },
   {
+    id: 'helper-evaluation-order', title: 'Update state in helpers in Go order',
+    description: 'Check the order of side effects in arguments and comparisons, and short-circuit a call.',
+    source: `package main
+
+var count int
+
+func step() int {
+    count++
+    return count
+}
+
+func current() int { return count }
+
+func combine(first, second int) int { return 10 * first + second }
+
+func PluginInit() {
+    ServerPrint("AMXX order: %d %d %d", current(), combine(step(), step()), current())
+    if step() < step() { ServerPrint("AMXX order: comparison") }
+    if false && step() > 0 { ServerPrint("AMXX order: unexpected") }
+    ServerPrint("AMXX order: final %d", current())
+}
+`,
+  },
+  {
     id: 'player-welcome', title: 'Player welcome',
     description: 'Export a join callback and send one chat message to the joining player only.',
     source: welcomeGo,
