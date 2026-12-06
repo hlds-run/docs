@@ -42,6 +42,33 @@
       "goNames": {
         "amxmodx.inc:get_mapname": "GetMapName"
       }
+    },
+    {
+      "fixture": "generated-player-scalars",
+      "result": "bool",
+      "symbols": [
+        "amxmodx.inc:is_user_bot",
+        "amxmodx.inc:is_user_hltv",
+        "amxmodx.inc:is_user_alive",
+        "amxmodx.inc:is_user_connecting",
+        "amxmodx.inc:is_user_authorized"
+      ],
+      "goNames": {
+        "amxmodx.inc:is_user_hltv": "IsUserHLTV"
+      }
+    },
+    {
+      "fixture": "generated-player-scalars",
+      "symbols": [
+        "amxmodx.inc:get_user_health",
+        "amxmodx.inc:get_user_armor",
+        "amxmodx.inc:get_user_frags",
+        "amxmodx.inc:get_user_deaths",
+        "amxmodx.inc:get_user_userid"
+      ],
+      "goNames": {
+        "amxmodx.inc:get_user_userid": "GetUserUserID"
+      }
     }
   ],
   "forwardGroups": [
