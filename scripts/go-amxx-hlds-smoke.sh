@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\ngo_numeric_prefix.amxx\ngo_extended_float.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\ngo_numeric_prefix.amxx\ngo_extended_float.amxx\ngo_inverse_trig.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -438,6 +438,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-extended-float');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX extended math: ', 'GO-HLDS-EXTENDED-FLOAT: '))).file);
 EXTENDED_FLOAT_JS
+
+node --input-type=module - "$plugins/go_inverse_trig.amxx" <<'INVERSE_TRIG_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-inverse-trig');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX inverse angles: ', 'GO-HLDS-INVERSE-TRIG: '))).file);
+INVERSE_TRIG_JS
 
 node --input-type=module - "$plugins/go_cvar_handles.amxx" <<'CVAR_HANDLES_JS'
 import { writeFile } from 'node:fs/promises';
@@ -973,6 +981,9 @@ stock previewRotation(const scenario[]) {
 
 public plugin_cfg() {
     new count = 100;
+    server_print("PAWN-HLDS-INVERSE-TRIG: %f %f %f %f", floatatan(1.0, degrees), floatacos(0.5, degrees),
+        floatasin(-0.5, grades), floatatan2(1.0, -1.0, degrees));
+
     new Float:amount = float(count);
     server_print("PAWN-HLDS-EXTENDED-FLOAT: %f %f %f %f %f", amount, floatlog(amount, 10.0),
         floatsinh(0.5, radian), floatcosh(0.5, radian), floattanh(90.0, degrees));
@@ -1744,6 +1755,19 @@ for (const line of goExtendedFloat) {
   }
 }
 console.log('PASS: Go and Pawn agree on integer conversion, logarithms and hyperbolic functions.');
+
+const inverseTrig = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-INVERSE-TRIG: ')).map(line => line.split(': ')[1]);
+const goInverseTrig = inverseTrig('GO');
+assert.deepEqual(goInverseTrig, inverseTrig('PAWN'));
+assert.equal(goInverseTrig.length, 2);
+for (const line of goInverseTrig) {
+  const values = line.split(' ').map(Number);
+  assert.equal(values.length, 4);
+  for (const [i, expected] of [45, 60, -100/3, 135].entries()) {
+    assert.ok(Math.abs(values[i] - expected) < 0.00005, line);
+  }
+}
+console.log('PASS: Go and Pawn agree on inverse trigonometry, output units and atan2 quadrants.');
 
 
 
