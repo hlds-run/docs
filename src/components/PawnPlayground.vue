@@ -477,7 +477,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'workspace-recovery', name: 'Workspace recovery', run: () => editorSettings.value?.showModal() },
       { key: 'editor-settings', name: 'Editor settings', run: () => editorSettings.value?.showModal() },
       { key: 'explorer', name: explorerVisible.value ? 'Hide Explorer' : 'Show Explorer', run: () => { explorerVisible.value = !explorerVisible.value; } },
-      { key: 'output', name: panelVisible.value ? 'Hide compiler output' : 'Show compiler output', run: togglePanel },
+      { key: 'output', name: panelVisible.value ? 'Hide bottom panel' : 'Show bottom panel', run: togglePanel },
       { key: 'maximise', name: expanded.value ? 'Exit full screen' : 'Open full screen', run: () => { void setExpanded(!expanded.value); } },
       { key: 'reset-layout', name: 'Reset panel layout', run: resetLayout },
     ];
@@ -557,6 +557,10 @@ const expandButton = ref<HTMLButtonElement>();
 const mainPane = ref<HTMLElement>();
 const panel = ref<HTMLElement>();
 const panelVisible = ref<boolean>(playgroundLayoutDefaults.outputVisible);
+const bottomTabs = ['output', 'lint'] as const;
+type BottomTab = typeof bottomTabs[number];
+const bottomTab = ref<BottomTab>('output');
+const consoleTabs = ref<HTMLElement>();
 const preferredPanelHeight = ref<number>(playgroundLayoutDefaults.outputHeight);
 const workspaceRoot = ref<HTMLElement>();
 const explorer = ref<HTMLElement>();
@@ -716,7 +720,7 @@ async function lintWorkspace() {
   if (!inputs.length) { pawnToolNotice.value = 'Open a Pawn source or include file to run lint.'; return; }
   const knownPaths = new Set(inputs.map(file => file.path));
   pawnLintFindings.value = [];
-  panelVisible.value = true;
+  openBottomTab('lint');
   const sdkContext = pawnStockContext();
   const job = startPawnTool('lint');
   try {
@@ -939,6 +943,20 @@ async function setExpanded(value: boolean) {
 
 function togglePanel() {
   panelVisible.value = !panelVisible.value;
+}
+
+function openBottomTab(tab: BottomTab) {
+  panelVisible.value = true;
+  bottomTab.value = tab;
+}
+
+function navigateBottomTabs(event: KeyboardEvent) {
+  const key = event.key;
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+  event.preventDefault();
+  const next = key === 'Home' ? 'output' : key === 'End' ? 'lint' : bottomTab.value === 'output' ? 'lint' : 'output';
+  bottomTab.value = next;
+  void nextTick(() => consoleTabs.value?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus());
 }
 
 function applyLayout(settings: ReturnType<typeof readPlaygroundLayout>) {
@@ -2318,6 +2336,7 @@ function buildSummary(result: BuildResult) {
 
 async function compile() {
   if (!ready.value || !compiler.value || busy.value || uploadLock.value || pawnToolBusy.value) return;
+  openBottomTab('output');
   if (definePreview.value.error || invalidOverrides.value) {
     status.value = 'Check the values in Compiler settings.';
     return;
@@ -2348,7 +2367,6 @@ async function compile() {
   const alternateOptions = alternate ? buildOptions(alternate) : null;
   status.value = `Compiling with ${target.label}…`;
   busy.value = true;
-  panelVisible.value = true;
   const revision = ++run;
   const first = await buildSnapshot(target, entry, source, includes, primaryOptions);
   if (!first || revision !== run || disposed) return;
@@ -2830,8 +2848,8 @@ onBeforeUnmount(() => {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg>
               </button>
               <button type="button" class="pg-panel-toggle" :aria-expanded="panelVisible" aria-controls="pg-console"
-                :title="panelVisible ? 'Hide compiler output' : 'Show compiler output'" @click="togglePanel">
-                <PlaygroundIcon name="terminal" /><span>{{ panelVisible ? 'Hide output' : 'Show output' }}</span>
+                :title="panelVisible ? 'Hide bottom panel' : 'Show bottom panel'" @click="togglePanel">
+                <PlaygroundIcon name="terminal" /><span>{{ panelVisible ? 'Hide panel' : 'Show panel' }}</span>
               </button>
               <button ref="compilerSettingsButton" type="button" class="pg-compiler-settings-button pg-action"
                 aria-haspopup="dialog" aria-controls="pg-compiler-settings" :disabled="!ready || busy"
@@ -2882,17 +2900,24 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <div v-if="panelVisible" class="pg-panel-splitter" role="separator" aria-label="Resize compiler output"
+        <div v-if="panelVisible" class="pg-panel-splitter" role="separator" aria-label="Resize bottom panel"
           aria-orientation="horizontal" aria-controls="pg-console" tabindex="0"
           :aria-valuemin="panelMinimum" :aria-valuemax="panelMaximum" :aria-valuenow="panelHeight"
           :aria-valuetext="`${panelHeight} pixels`" title="Drag to resize · Up/Down keys"
           @pointerdown="beginPanelResize" @pointermove="resizePanel" @pointerup="endPanelResize"
           @pointercancel="endPanelResize" @lostpointercapture="endPanelResize" @keydown="resizePanelWithKeys"
           @dblclick="preferredPanelHeight = playgroundLayoutDefaults.outputHeight"></div>
-        <section v-show="panelVisible" id="pg-console" ref="panel" class="pg-console" aria-labelledby="pg-console-title"
+        <section v-show="panelVisible" id="pg-console" ref="panel" class="pg-console" aria-label="Build and analysis"
           :style="{ blockSize: `${panelHeight}px` }">
           <div class="pg-console-header">
-            <h2 id="pg-console-title"><PlaygroundIcon name="terminal" />Compiler output</h2>
+            <div ref="consoleTabs" class="pg-console-tabs" role="tablist" aria-label="Bottom panel views" @keydown="navigateBottomTabs">
+              <button v-for="tab in bottomTabs" :id="'pg-console-tab-' + tab" :key="tab" type="button" role="tab"
+                :aria-selected="bottomTab === tab" :tabindex="bottomTab === tab ? 0 : -1"
+                :aria-controls="'pg-console-view-' + tab" @click="bottomTab = tab">
+                {{ tab === 'output' ? 'Compiler output' : 'Pawn lint' }}
+                <span v-if="tab === 'lint' && pawnLintFindings.length" class="pg-lint-count">{{ pawnLintFindings.length }}</span>
+              </button>
+            </div>
             <div class="pg-controls">
               <label class="pg-compiler" for="pg-compiler"><span class="pg-sr">Compiler</span>
                 <select id="pg-compiler" v-model="compilerId" :disabled="!ready || busy">
@@ -2905,39 +2930,47 @@ onBeforeUnmount(() => {
               <a v-if="downloadUrl && !compareId" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
             </div>
           </div>
-          <details v-if="pawnLintFindings.length" class="pg-pawn-lint" open>
-            <summary>Pawn lint results</summary>
-            <ul aria-label="Pawn lint findings">
-              <li v-for="(finding, index) in pawnLintFindings" :key="index">
-                <button type="button" @click="jumpToPawnLint(finding)">
-                  <code>{{ finding.path }}:{{ finding.start.line }}:{{ finding.start.column }}</code>
-                  <span :data-severity="finding.severity">{{ finding.severity }} · {{ finding.rule }}</span>
-                  <span>{{ finding.message }}</span>
-                </button>
-              </li>
-            </ul>
-          </details>
-          <p class="pg-status" role="status">{{ status }}</p>
-          <div v-if="comparison && primaryResult" class="pg-comparison" aria-label="Build comparison">
-            <section v-for="result in [primaryResult, comparison]" :key="result.compiler.id" class="pg-comparison-card">
-              <h3>{{ result.compiler.label }}</h3>
-              <p :data-ok="Boolean(result.download)">{{ buildSummary(result) }}</p>
-              <a v-if="result.download" :href="result.download" :download="`plugin-${result.compiler.id}.amxx`" class="ym-disable-tracklink">Download {{ result.compiler.version }} .amxx</a>
-              <details v-if="result.log.length" open>
-                <summary>Full compiler output</summary>
-                <button class="pg-action" type="button" @click="copyComparisonOutput(result)"><PlaygroundIcon name="copy" />Copy output</button>
-                <PlaygroundCompilerLog :lines="result.log" :diagnostics="result.diagnostics" :source-target="diagnosticTarget"
-                  :label="`${result.compiler.label} compiler output`" @jump="item => jumpTo(item, result.diagnostics)" />
-              </details>
-            </section>
-          </div>
-          <p v-if="copiedComparison" class="pg-status" role="status">{{ copiedComparison }}</p>
-          <div v-if="output.length && !comparison" class="pg-log-block">
-            <div class="pg-log-actions">
-              <small v-if="outputCopyNotice" role="status">{{ outputCopyNotice }}</small>
-              <button class="pg-action" type="button" @click="copyCompilerOutput"><PlaygroundIcon name="copy" />Copy output</button>
+          <div v-show="bottomTab === 'lint'" id="pg-console-view-lint" role="tabpanel"
+            aria-labelledby="pg-console-tab-lint" class="pg-console-view" tabindex="0">
+            <div v-if="pawnLintFindings.length" class="pg-pawn-lint">
+              <ul aria-label="Pawn lint findings">
+                <li v-for="(finding, index) in pawnLintFindings" :key="index">
+                  <button type="button" @click="jumpToPawnLint(finding)">
+                    <code>{{ finding.path }}:{{ finding.start.line }}:{{ finding.start.column }}</code>
+                    <span :data-severity="finding.severity">{{ finding.severity }} · {{ finding.rule }}</span>
+                    <span>{{ finding.message }}</span>
+                  </button>
+                </li>
+              </ul>
             </div>
-            <PlaygroundCompilerLog :lines="output" :diagnostics="diagnostics" :source-target="diagnosticTarget" @jump="jumpTo" />
+            <p v-else class="pg-status">{{ pawnToolBusy === 'lint' ? 'Checking Pawn source…'
+              : pawnToolNotice.startsWith('Lint found no issues') ? 'No lint findings with the current rules.'
+              : 'Run Lint to check the active Pawn file or the whole workspace.' }}</p>
+          </div>
+          <div v-show="bottomTab === 'output'" id="pg-console-view-output" role="tabpanel"
+            aria-labelledby="pg-console-tab-output" class="pg-console-view" tabindex="0">
+            <p class="pg-status" role="status">{{ status }}</p>
+            <div v-if="comparison && primaryResult" class="pg-comparison" aria-label="Build comparison">
+              <section v-for="result in [primaryResult, comparison]" :key="result.compiler.id" class="pg-comparison-card">
+                <h3>{{ result.compiler.label }}</h3>
+                <p :data-ok="Boolean(result.download)">{{ buildSummary(result) }}</p>
+                <a v-if="result.download" :href="result.download" :download="`plugin-${result.compiler.id}.amxx`" class="ym-disable-tracklink">Download {{ result.compiler.version }} .amxx</a>
+                <details v-if="result.log.length" open>
+                  <summary>Full compiler output</summary>
+                  <button class="pg-action" type="button" @click="copyComparisonOutput(result)"><PlaygroundIcon name="copy" />Copy output</button>
+                  <PlaygroundCompilerLog :lines="result.log" :diagnostics="result.diagnostics" :source-target="diagnosticTarget"
+                    :label="`${result.compiler.label} compiler output`" @jump="item => jumpTo(item, result.diagnostics)" />
+                </details>
+              </section>
+            </div>
+            <p v-if="copiedComparison" class="pg-status" role="status">{{ copiedComparison }}</p>
+            <div v-if="output.length && !comparison" class="pg-log-block">
+              <div class="pg-log-actions">
+                <small v-if="outputCopyNotice" role="status">{{ outputCopyNotice }}</small>
+                <button class="pg-action" type="button" @click="copyCompilerOutput"><PlaygroundIcon name="copy" />Copy output</button>
+              </div>
+              <PlaygroundCompilerLog :lines="output" :diagnostics="diagnostics" :source-target="diagnosticTarget" @jump="jumpTo" />
+            </div>
           </div>
         </section>
       </div>
@@ -3122,10 +3155,16 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor :deep(.cm-editor) { border: 0; border-radius: 0; }
 .pg-editor :deep(.cm-editor.cm-focused) { outline-offset: -2px; }
 .pg-editor :deep(.cm-scroller) { min-height: 18rem; max-height: min(58dvh, 39rem); }
-.pg-console { box-sizing: border-box; flex: 0 0 auto; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
-  padding: .55rem .65rem .7rem; border-end-end-radius: .55rem; background: var(--sl-color-bg); }
-.pg-console-header, .pg-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-.pg-console-header { justify-content: space-between; }
+.pg-console { box-sizing: border-box; flex: 0 0 auto; display: flex; flex-direction: column; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
+  padding: .45rem .65rem .55rem; border-end-end-radius: .55rem; background: var(--sl-color-bg); }
+.pg-console-header, .pg-controls, .pg-console-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.pg-console-header { flex: 0 0 auto; justify-content: space-between; border-block-end: 1px solid var(--pg-border); padding-block-end: .3rem; }
+.pg-console-tabs { gap: .2rem; }
+.pg-console-tabs button { border-color: transparent; background: transparent; font-size: .79rem; min-block-size: 2rem; }
+.pg-console-tabs button[aria-selected="true"] { border-block-end-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+.pg-lint-count { display: inline-block; padding: 0 .35em; margin-inline-start: .2em; border-radius: .6em; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+.pg-console-view { min-block-size: 2.15rem; overflow: auto; overscroll-behavior: contain; }
+.pg-console-view:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 .pg-compiler { flex: 1 1 13.5rem; min-width: 11rem; }
 .pg-primary { background: var(--sl-color-accent-high); color: var(--sl-color-accent-low); border-color: transparent; font-weight: 700; }
 .pg-action, .pg-download { display: inline-flex; align-items: center; gap: .35rem; }
