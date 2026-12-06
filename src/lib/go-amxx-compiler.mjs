@@ -4,13 +4,13 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, globals: 32, locals: 32, rangeIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, globals: 32, arrayCells: 64, locals: 32, rangeIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const localMutations = new Set(['+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, BOUNDS: 121, LOAD_I: 9, STOR_I: 23, IDXADDR: 27, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, MOVE_ALT: 34, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const binaryInstructions = Object.freeze({
   '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
   '&': [op.AND], '|': [op.OR], '^': [op.XOR], '&^': [op.INVERT, op.AND],
@@ -126,7 +126,7 @@ function tokenize(source) {
       emit(':=', start);
       continue;
     }
-    if ('(){}:;,+-*/%=<>!&|^'.includes(ch)) { emit(ch, start); continue; }
+    if ('(){}[]:;,+-*/%=<>!&|^'.includes(ch)) { emit(ch, start); continue; }
     if (ch !== '"' && ch !== '`') fail(`Unsupported syntax: ${JSON.stringify(ch)}.`, start);
     const literal = [];
     let closed = false;
@@ -218,6 +218,7 @@ function parseGoProgram(source) {
     }
     if (token.kind === 'identifier') {
       const name = consume('identifier');
+      if (peek().kind === '[') return subscript(name, depth);
       if (peek().kind !== '(') return name;
       consume('(');
       const args = [];
@@ -231,6 +232,13 @@ function parseGoProgram(source) {
     }
     if (token.kind === 'string' || token.kind === 'integer') return consume(token.kind);
     fail('Expected a string, integer, constant name, or parenthesized expression.', token);
+  }
+
+  function subscript(name, depth) {
+    consume('[');
+    const index = expression(depth + 1);
+    consume(']', undefined, 'Expected "]" after the array index.');
+    return { kind: 'subscript', name: name.value, index, start: name.start };
   }
 
   consume('package', undefined, 'Start with package main.');
@@ -495,6 +503,13 @@ function parseGoProgram(source) {
         readVariable(consume('identifier', undefined, 'Expected a local variable name.'), false);
       } else {
         const identifier = consume('identifier', undefined, 'Expected a local declaration, assignment or an AMX Mod X API call.');
+        if (peek().kind === '[') {
+          const indexed = subscript(identifier, 0);
+          consume('=', undefined, 'Array elements currently support simple assignment with "=".');
+          activeBlock.body.push({ kind: 'array-set', indexed, expr: expression() });
+          if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
+          continue;
+        }
         if (peek().kind === ':=' || peek().kind === '=' || localMutations.has(peek().kind)) {
           if (peek().kind === ':=') readVariable(identifier, true);
           else readLocalMutation(identifier, activeBlock);
@@ -550,6 +565,15 @@ function parseGoProgram(source) {
     if (['_', 'int', 'bool', 'string'].includes(name.value) || callbacks.has(name.value)
         || builtin.has(name.value) || globals.has(name.value)) fail('This package variable name is already in use or is reserved.', name);
     if (globals.size === limits.globals) fail('At most 32 package variables are supported.', name);
+    if (peek().kind === '[') {
+      consume('[');
+      const length = expression();
+      consume(']', undefined, 'Expected "]" after the package array length.');
+      consume('identifier', 'int', 'Only int elements are supported in fixed package arrays.');
+      if (peek().kind === '=') fail('Fixed package arrays are zero-initialized; assign elements inside a function.');
+      globals.set(name.value, { kind: 'array', token: name, length });
+      return;
+    }
     const type = peek().kind === 'identifier' ? consume('identifier') : undefined;
     if (type && type.value !== 'int' && type.value !== 'bool') fail('Only int and bool package variables are supported.', type);
     let expr;
@@ -557,7 +581,7 @@ function parseGoProgram(source) {
       consume('=');
       expr = readCondition();
     } else if (!type) fail('Specify int or bool, or give the package variable a constant initializer.', name);
-    globals.set(name.value, { kind: 'global', token: name, type, expr, address: globals.size * cellBytes });
+    globals.set(name.value, { kind: 'global', token: name, type, expr });
   }
 
   function readHelper(declaration) {
@@ -709,6 +733,7 @@ function parseGoProgram(source) {
       return scalar('bool', result);
     }
     if (node.kind === 'helperCall') fail('Helper calls are runtime values, not constants.', node);
+    if (node.kind === 'subscript') fail('Array elements are runtime values, not constants.', node);
     if (node.kind === 'group') return evaluate(node.value, locals, fn);
     if (node.kind === 'string') {
       if (node.value.length > limits.stringBytes) fail('Use at most 240 bytes per string.', node);
@@ -830,7 +855,8 @@ function parseGoProgram(source) {
   function variableBinding(name, locals, fn) {
     if (locals.has(name)) return locals.get(name);
     if (fn.parameter?.value === name && name !== '_') return { kind: 'player', frame: firstPawnParameter, valueType: 'int' };
-    return globals.get(name);
+    const global = globals.get(name);
+    return global?.kind === 'global' ? global : undefined;
   }
 
   function bindingOperand(binding) {
@@ -845,7 +871,7 @@ function parseGoProgram(source) {
   }
 
   function usesRuntimeValue(node, locals, fn) {
-    if (node.kind === 'helperCall') return true;
+    if (node.kind === 'helperCall' || node.kind === 'subscript') return true;
     if (node.kind === 'group' || node.kind === 'unary') return usesRuntimeValue(node.value, locals, fn);
     if (node.kind === 'sequence') {
       return usesRuntimeValue(node.first, locals, fn) || node.rest.some(({ right }) => usesRuntimeValue(right, locals, fn));
@@ -868,6 +894,24 @@ function parseGoProgram(source) {
     }
   }
 
+  function subscriptAddress(node, locals, fn, forAssignment = false) {
+    const array = globals.get(node.name);
+    if (locals.has(node.name) || fn.parameter?.value === node.name || array?.kind !== 'array') {
+      fail('Index a visible fixed package array.', node);
+    }
+    const index = integerOperand(node.index, locals, fn, 'An array index must be an integer.');
+    if ('immediate' in index) {
+      if (index.immediate < 0 || index.immediate >= array.cells) fail('Constant array index is out of bounds.', node.index);
+      return { immediate: array.address + index.immediate * cellBytes };
+    }
+    const addressCells = [op.BOUNDS, array.cells - 1, op.CONST_ALT, array.address, op.IDXADDR];
+    if (forAssignment) return { index, addressCells };
+    const instructions = [];
+    emitInteger(instructions, index);
+    instructions.push(...addressCells);
+    return { instructions };
+  }
+
   function integerOperand(node, locals, fn, error) {
     if (!usesRuntimeValue(node, locals, fn)) {
       const value = evaluate(node, locals, fn);
@@ -875,6 +919,11 @@ function parseGoProgram(source) {
       return { immediate: Number(checkInt(value.value, node)) };
     }
     if (node.kind === 'helperCall') return lowerHelperCall(node, 'int', locals, fn);
+    if (node.kind === 'subscript') {
+      const address = subscriptAddress(node, locals, fn);
+      if ('immediate' in address) return { address: address.immediate };
+      return { instructions: [...address.instructions, op.LOAD_I] };
+    }
     if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
     if (node.kind === 'identifier') return bindingOperand(variableBinding(node.value, locals, fn));
     if (node.kind === 'unary') {
@@ -1089,14 +1138,26 @@ function parseGoProgram(source) {
   }
 
   for (const { token } of definitions.values()) evaluate(token);
+  const dataInitializers = [];
   for (const global of globals.values()) {
+    global.address = dataInitializers.length * cellBytes;
+    if (global.kind === 'array') {
+      const length = evaluate(global.length);
+      if (length.kind !== 'int' || length.value < 1n || length.value > BigInt(limits.arrayCells)) {
+        fail('Use a constant package array length from 1 to 64.', global.length);
+      }
+      global.cells = Number(length.value);
+      dataInitializers.push(...Array(global.cells).fill(0));
+      continue;
+    }
+
     const value = global.expr ? evaluate(global.expr) : undefined;
     const type = global.type?.value ?? value.kind;
     if (global.type && definitions.has(type)) fail('The package variable type is shadowed by a constant.', global.type);
     if (type !== 'int' && type !== 'bool') fail('Only int and bool package variables are supported.', global.token);
     if (value && value.kind !== type) fail('Package initializer does not match type ' + type + '.', global.token);
     global.valueType = type;
-    global.initial = !value ? 0 : type === 'bool' ? Number(value.value) : Number(checkInt(value.value, global.token));
+    dataInitializers.push(!value ? 0 : type === 'bool' ? Number(value.value) : Number(checkInt(value.value, global.token)));
   }
 
   function storeBinding(binding, operand) {
@@ -1112,7 +1173,7 @@ function parseGoProgram(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, operator, value, tag, cases, fallback, assetType } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, operator, value, tag, cases, fallback, assetType, indexed } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
@@ -1179,6 +1240,13 @@ function parseGoProgram(source) {
         if (kind === 'if') {
           const predicate = lowerPredicate(condition, locals, fn);
           actions.push({ kind: 'branch', predicate, yes: lowerBlock(yes, locals, withinLoop, breakable), no: lowerBlock(no, locals, withinLoop, breakable) });
+          continue;
+        }
+        if (kind === 'array-set') {
+          const address = subscriptAddress(indexed, locals, fn, true);
+          const operand = integerOperand(expr, locals, fn, 'An int array accepts only integer elements.');
+          actions.push('immediate' in address ? { kind: 'store', address: address.immediate, operand }
+            : { kind: 'array-set', ...address, operand });
           continue;
         }
         if (kind === 'const') {
@@ -1270,7 +1338,7 @@ function parseGoProgram(source) {
   for (const helper of helpers.values()) visit(helper, new Set());
   const lowered = [...callbacksForEmission, ...helpersForEmission];
   checkRangeWork(lowered, token => fail('The range body exceeds the estimated 16,384-cell execution budget.', token));
-  return { functions: lowered, dataInitializers: [...globals.values()].map(global => global.initial) };
+  return { functions: lowered, dataInitializers };
 }
 
 export function parseGoSubset(source) {
@@ -1323,6 +1391,7 @@ function checkRangeWork(functions, fail) {
           + Math.max(blockCost(action.fallback ?? []), ...action.cases.map(clause => blockCost(clause.body)));
       }
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
+      if (action.kind === 'array-set') return sum + 8 + action.addressCells.length + valueCost(action.index) + valueCost(action.operand);
       if (action.kind === 'call') return sum + 8 + 4 * action.args.length;
       return sum + 4 + valueCost(action.operand);
     }, 0);
@@ -1509,6 +1578,16 @@ function emitImage(functions, dataInitializers) {
         }
         continue;
       }
+      if (action.kind === 'array-set') {
+        // Evaluate the LHS index before the RHS, but delay the bounds check
+        // and store until both expressions have been evaluated.
+        emitPredicate(action.index);
+        code.push(op.PUSH_PRI);
+        emitPredicate(action.operand);
+        code.push(op.POP_ALT, op.PUSH_PRI, op.MOVE_PRI, ...action.addressCells,
+          op.MOVE_ALT, op.POP_PRI, op.STOR_I);
+        continue;
+      }
       if (action.kind === 'store') {
         const { destination, address, operand } = action;
         emitPredicate(operand);
@@ -1589,6 +1668,11 @@ function emitImage(functions, dataInitializers) {
 // Widths in operand cells for exactly the instruction subset this emitter
 // writes. The display is decoded from the serialized CODE, not from Go AST.
 const instruction = new Map([
+  [op.BOUNDS, ['BOUNDS', 1]],
+  [op.LOAD_I, ['LOAD.I', 0]],
+  [op.STOR_I, ['STOR.I', 0]],
+  [op.MOVE_ALT, ['MOVE.ALT', 0]],
+  [op.IDXADDR, ['IDXADDR', 0]],
   [op.HALT, ['HALT', 1]],
   [op.PROC, ['PROC', 0]],
   [op.LOAD_S_ALT, ['LOAD.S.ALT', 1]],
