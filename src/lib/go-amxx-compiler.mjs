@@ -4,7 +4,7 @@
  * The wire format and instruction ABI are pinned in ../README.md.
  */
 const encoder = new TextEncoder();
-const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, globals: 32, arrayCells: 64, localArrayCells: 128, locals: 32, rangeIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
+const limits = Object.freeze({ sourceChars: 8192, calls: 32, constants: 32, helpers: 16, parameters: 8, globals: 32, arrayCells: 64, localArrayCells: 128, locals: 32, rangeIterations: 64, forIterations: 64, switchValues: 32, rangeWork: 16384, nesting: 16, stringBytes: 240, formatArgs: 16, constantBits: 32768 });
 const localMutations = new Set(['+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '&^=', '<<=', '>>=', '++', '--']);
 const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
@@ -443,8 +443,34 @@ function parseGoProgram(source) {
     return scoped(initializer, { kind: 'if', condition, yes, no }, parent);
   }
 
-  function readRange(depth) {
+  function readFor(depth) {
     const token = consume('for');
+    const header = tokens.slice(pointer, pointer + 5).map(t => t.kind).join(' ');
+    if (/^(?:range|identifier := range|identifier , identifier := range)(?: |$)/.test(header)) {
+      return readRange(token, depth);
+    }
+    const parent = activeBlock;
+    const init = readInitializer('Use ";" after the for initializer.');
+    let isClause = init.body.length > 0;
+    if (!isClause && peek().kind === ';') { consume(';'); isClause = true; }
+    let condition;
+    const post = { body: [], localNames: new Set() };
+    if (isClause) {
+      if (peek().kind !== ';') condition = readCondition();
+      consume(';', undefined, 'Use ";" before the for post statement.');
+      if (peek().kind !== '{') {
+        const name = consume('identifier', undefined, 'Use a scalar assignment, update or increment after the second semicolon.');
+        if (peek().kind !== '=' && !localMutations.has(peek().kind)) fail('The for post statement needs an assignment, update or increment; no declarations.', name);
+        readLocalMutation(name, post);
+      }
+    } else if (peek().kind !== '{') {
+      condition = readCondition();
+    }
+    const body = readBlock({ body: [], localNames: new Set() }, depth + 1);
+    return scoped(init, { kind: 'for', token, condition, post: post.body, body }, parent);
+  }
+
+  function readRange(token, depth) {
     let index;
     let element;
     if (peek().kind === 'identifier' && [':=', ','].includes(tokens[pointer + 1]?.kind)) {
@@ -512,7 +538,7 @@ function parseGoProgram(source) {
       } else if (peek().kind === 'if') {
         activeBlock.body.push(readBranch(depth));
       } else if (peek().kind === 'for') {
-        activeBlock.body.push(readRange(depth));
+        activeBlock.body.push(readFor(depth));
       } else if (peek().kind === 'switch') {
         activeBlock.body.push(readSwitch(depth));
       } else if (peek().kind === 'fallthrough') {
@@ -1417,15 +1443,22 @@ function parseGoProgram(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
         }
         if (kind === 'break' || kind === 'continue') {
-          if (kind === 'continue' && !withinLoop) fail('Use continue only inside a range loop.', token);
-          if (kind === 'break' && !breakable) fail('Use break only inside a range loop or integer switch.', token);
+          if (kind === 'continue' && !withinLoop) fail('Use continue only inside a range loop or for loop.', token);
+          if (kind === 'break' && !breakable) fail('Use break only inside a range loop, for loop or integer switch.', token);
           actions.push({ kind });
+          continue;
+        }
+        if (kind === 'for') {
+          const predicate = condition ? lowerPredicate(condition, locals, fn) : undefined;
+          const counter = fn.allocateSlot();
+          actions.push({ kind: 'for', token, predicate, counter, count: limits.forIterations,
+            body: lowerBlock(nested, locals, true), post: lowerBlock(post, locals) });
           continue;
         }
         if (kind === 'range') {
@@ -1655,7 +1688,7 @@ function parseGoProgram(source) {
   }
   for (const helper of helpers.values()) visit(helper, new Set());
   const lowered = [...callbacksForEmission, ...helpersForEmission];
-  checkRangeWork(lowered, token => fail('The range body exceeds the estimated 16,384-cell execution budget.', token));
+  checkRangeWork(lowered, token => fail('The loop body exceeds the estimated 16,384-cell execution budget.', token));
   return { functions: lowered, dataInitializers };
 }
 
@@ -1666,7 +1699,7 @@ export function parseGoSubset(source) {
 function checkRangeWork(functions, fail) {
   function firstRange(actions) {
     for (const action of actions) {
-      if (action.kind === 'range') return action.token;
+      if (action.kind === 'range' || action.kind === 'for') return action.token;
       if (action.kind === 'switch') {
         for (const body of [...action.cases.map(item => item.body), action.fallback ?? []]) {
           const found = firstRange(body);
@@ -1701,6 +1734,8 @@ function checkRangeWork(functions, fail) {
   }
   function blockCost(actions) {
     return actions.reduce((sum, action) => {
+      if (action.kind === 'for') return sum + 10 + valueCost(action.predicate)
+        + action.count * (12 + valueCost(action.predicate) + blockCost(action.body) + blockCost(action.post));
       if (action.kind === 'range') return sum + 16 + (action.runtime ? 10 + valueCost(action.runtime) : 0) + (action.copy ? action.count + 8 : 0) + action.count * (16 + (action.copy ? 8 : 0) + blockCost(action.body));
       if (action.kind === 'switch') {
         return sum + (action.operand ? 2 + valueCost(action.operand) : 0)
@@ -1861,6 +1896,27 @@ function emitImage(functions, dataInitializers) {
       if (action.kind === 'break' || action.kind === 'continue') {
         code.push(op.JUMP, 0);
         loop[action.kind].push(code.length - 1);
+        continue;
+      }
+      if (action.kind === 'for') {
+        const context = { break: [], continue: [] };
+        code.push(op.ZERO_PRI, op.STOR_S_PRI, action.counter);
+        const test = code.length * cellBytes;
+        if (action.predicate) {
+          emitPredicate(action.predicate);
+          code.push(op.JZER, 0);
+          context.break.push(code.length - 1);
+        }
+        // Test the Go condition first so a loop ending at exactly 64 runs
+        // normally, but never start a 65th body on the single server thread.
+        code.push(op.LOAD_S_PRI, action.counter, op.BOUNDS, action.count - 1, op.INC_S, action.counter);
+        emitActions(action.body, frameSize, context);
+        const next = code.length * cellBytes;
+        for (const fix of context.continue) code[fix] = next;
+        emitActions(action.post, frameSize, context);
+        code.push(op.JUMP, test);
+        const end = code.length * cellBytes;
+        for (const fix of context.break) code[fix] = end;
         continue;
       }
       if (action.kind === 'range') {
