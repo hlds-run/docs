@@ -1604,12 +1604,13 @@ function parseGoProgram(source) {
           }
           binding.read = true;
           instructions.push(...arrayAddress(binding, true));
-        } else if (type === 'int-out') {
+        } else if (type === 'int-out' || type === 'float32-out') {
+          const outType = type === 'int-out' ? 'int' : 'float32';
           const address = floatAtom(arg);
           const target = address?.kind === 'address' && ungroup(address.value);
           const binding = target?.kind === 'identifier' && locals.get(target.value);
-          if (binding?.kind !== 'slot' || binding.valueType !== 'int' || binding.frame >= 0) {
-            fail('Argument ' + (index + 1) + ' of ' + node.name + ' requires & followed by a local int variable.', address ?? node);
+          if (binding?.kind !== 'slot' || binding.valueType !== outType || binding.frame >= 0) {
+            fail('Argument ' + (index + 1) + ' of ' + node.name + ' requires & followed by a local ' + outType + ' variable.', address ?? node);
           }
           binding.read = true; // Taking an address is a use, not a read of its value.
           instructions.push(op.ADDR_PRI, binding.frame);

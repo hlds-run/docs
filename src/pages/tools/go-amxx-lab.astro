@@ -10,7 +10,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
   .filter(([name]) => !describedNatives.has(name))
   .map(([name, spec]) => {
     const reference = goAmxxBindings.nativeReference[name];
-    const args = spec.parameters.map((type, i) => reference.parameters[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type === 'enum-selector' ? 'int' : type.startsWith('int-array-out:') ? '*[' + type.split(':')[1] + ']int' : displayAbiType(type)));
+    const args = spec.parameters.map((type, i) => reference.parameters[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type === 'float32-out' ? '*float32' : type === 'enum-selector' ? 'int' : type.startsWith('int-array-out:') ? '*[' + type.split(':')[1] + ']int' : displayAbiType(type)));
     return {
       signature: name + '(' + args.join(', ') + ') ' + displayAbiType(spec.result),
       reference: base + '/reference/amxx/' + reference.include + '/' + spec.name + '/',
@@ -147,6 +147,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
         </dl>
         <p>Use <code>ReadFlags("zca")</code> for lowercase ASCII flag letters and <code>GetFlags(mask)</code> to recover them in alphabetical order. Only bits <code>0</code> through <code>25</code> represent letters. <code>NumToString(value)</code> formats a signed 32-bit integer, and <code>GetAMXXVersion()</code> returns the server's AMX Mod X version, not the browser compiler version.</p>
         <p><code>GetUserPing(player, &amp;ping, &amp;loss)</code> writes into two local <code>int</code> variables and returns <code>true</code> on success. If the slot is invalid or not in game, it returns <code>false</code> without modifying either variable. The lab supports <code>&amp;local</code> only for reviewed native output arguments, not general Go pointers.</p>
+        <p>For <code>GetPcvarBounds</code> and <code>SetPcvarBounds</code>, use <code>0</code> for the upper bound and <code>1</code> for the lower bound. Read into a local <code>float32</code> and only use the output if the call returns <code>true</code>: AMXX may write the value even when there is no active bound. To remove a bound, pass <code>false</code> and an explicit <code>0</code> as the unused value.</p>
         <h3>Callbacks AMX Mod X calls</h3>
         <dl>
           <div>
