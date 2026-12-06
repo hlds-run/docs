@@ -104,6 +104,23 @@ try {
   await content.press('Control+Home');
   await content.press('F8');
   await page.getByRole('button', { name: 'Ln 3, Col 1', exact: true }).waitFor();
+
+  const callbackRule = page.getByLabel('Missing callback in verified stock AMXX SDK');
+  const callbackFinding = page.getByRole('button', { name: /amxx\.missing-literal-callback.*RoundTimre/ });
+  await enterCode('#include <amxmodx>\npublic plugin_init() {\n    set_task(1.0, "RoundTimre");\n}\n', 'RoundTimre');
+  await controls('Lint').click();
+  await page.getByText('Lint found no issues', { exact: false }).waitFor();
+  await controls('Pawn format and lint settings').click();
+  assert.equal(await callbackRule.inputValue(), 'off');
+  await callbackRule.selectOption('warning');
+  await controls('Done').click();
+  await controls('Lint').click();
+  await callbackFinding.waitFor();
+  await callbackFinding.click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), '"RoundTimre"');
+  await controls('Pawn format and lint settings').click();
+  await callbackRule.selectOption('off');
+  await controls('Done').click();
   await enterCode(code, 'unused_func');
   await addFile('lib/test.inc', '// TODO: side file', 'side file');
   const breadcrumbs = page.getByRole('navigation', { name: 'Active file path' });

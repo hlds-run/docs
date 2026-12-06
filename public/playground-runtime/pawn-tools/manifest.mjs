@@ -1,6 +1,6 @@
 // Bundle identity and configurable rule IDs of the exact embedded toolchain.
 // Add an ID only after the pinned runtime actually implements it.
-export const PAWN_TOOLCHAIN_REVISION = '8a4567083b92f79baec7bf205d1c63b743d4f1b6';
+export const PAWN_TOOLCHAIN_REVISION = '85e08b4b8741b2f8eafef31982995aaf20d0ede3';
 // Bump this when the Worker module graph or its WASI adapter changes without a new compiler pin.
 export const PAWN_TOOLS_ASSET_GENERATION = '1';
 const revision = `${PAWN_TOOLCHAIN_REVISION.slice(0, 7)}-r${PAWN_TOOLS_ASSET_GENERATION}`;
@@ -12,5 +12,6 @@ export const PAWN_LINT_RULES = Object.freeze([
   Object.freeze({ id: 'flow.unreachable-after-branch', title: 'Unreachable after a branch', defaultSeverity: 'warning' }),
   Object.freeze({ id: 'tags.repeated-cast', title: 'Repeated tag cast', defaultSeverity: 'info' }),
   Object.freeze({ id: 'amxx.deprecated-native', title: 'Deprecated native in verified stock AMXX SDK', defaultSeverity: 'off' }),
+  Object.freeze({ id: 'amxx.missing-literal-callback', title: 'Missing callback in verified stock AMXX SDK', defaultSeverity: 'off' }),
   Object.freeze({ id: 'style.todo-comment', title: 'TODO comments', defaultSeverity: 'off' }),
 ]);
