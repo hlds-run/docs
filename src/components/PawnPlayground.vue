@@ -399,6 +399,12 @@ const uploadFolder = ref<HTMLInputElement>();
 const projectFolder = ref<HTMLDetailsElement>();
 const files = ref<WorkspaceFile[]>([{ name: main, source: starter }]);
 const active = ref(main);
+const fileBreadcrumbs = computed(() => {
+  const segments = active.value.split('/');
+  return segments.length < 2 ? [] : segments.map((label, index) => ({
+    label, path: segments.slice(0, index + 1).join('/'), folder: index < segments.length - 1,
+  }));
+});
 const entryFile = ref(main);
 const openTabs = ref([main]);
 const tabBar = ref<HTMLElement>();
@@ -1270,6 +1276,16 @@ function expandPath(path: string) {
   expandedFolders.value = [...new Set([...expandedFolders.value, ...ancestors(path)])];
 }
 
+function revealInExplorer(path: string, folder = false) {
+  explorerVisible.value = true;
+  searchingWorkspace.value = false;
+  if (projectFolder.value) projectFolder.value.open = true;
+  expandPath(path);
+  if (folder) toggleFolder(path, true);
+  else selectedFolder.value = parentPath(path);
+  focusFileRow(path);
+}
+
 function toggleFolder(path: string, open = !expandedFolders.value.includes(path)) {
   selectedFolder.value = path;
   if (open) expandedFolders.value = [...new Set([...expandedFolders.value, path])];
@@ -1500,10 +1516,7 @@ const contextActions = computed<ContextAction[]>(() => {
       { label: 'Close to the Right', disabled: openTabs.value.length <= position + 1,
         run: () => closeTabsMatching(path, (_, index) => index > position) },
       ...[...openToSideAction, ...common].map((action, index) => index ? action : { ...action, group: true }),
-      { label: 'Reveal in Explorer', run: () => {
-        if (projectFolder.value) projectFolder.value.open = true;
-        expandPath(path); focusFileRow(path);
-      } },
+      { label: 'Reveal in Explorer', run: () => revealInExplorer(path) },
       ...(path === main ? [] : [{ label: 'Rename / Move…', shortcut: 'F2', run: () => { void startNaming(path, '', 'file'); } }]),
     ];
   }
@@ -2962,6 +2975,15 @@ onBeforeUnmount(() => {
             <span role="status">{{ pawnToolNotice }}</span>
             <button v-if="pawnToolBusy" type="button" class="pg-action" @click="clearPawnTools('Pawn tools canceled.')">Cancel Pawn tools</button>
           </div>
+          <nav v-if="fileBreadcrumbs.length" class="pg-breadcrumbs" aria-label="Active file path">
+            <ol>
+              <li v-for="(crumb, index) in fileBreadcrumbs" :key="crumb.path">
+                <span v-if="index" aria-hidden="true">›</span>
+                <button type="button" :title="crumb.path" :aria-label="'Reveal ' + crumb.path + ' in Explorer'"
+                  :aria-current="crumb.folder ? undefined : 'location'" @click="revealInExplorer(crumb.path, crumb.folder)">{{ crumb.label }}</button>
+              </li>
+            </ol>
+          </nav>
           <div id="pg-editor-panel" ref="editorGroup" class="pg-editor-group" role="tabpanel"
             :aria-labelledby="'pg-tab-' + active" :style="{ '--pg-split-share': splitWidth + '%' }">
             <section id="pg-editor-first-pane" class="pg-editor-pane" :data-active="panePaths[0] === active">
@@ -3232,6 +3254,16 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-panel-toggle { min-height: 2.75rem; }
   .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
 }
+.pg-breadcrumbs { border-block-end: 1px solid var(--pg-border); min-inline-size: 0; overflow-x: auto; }
+.pg-breadcrumbs ol { display: flex; align-items: center; gap: .15rem; list-style: none; margin: 0; padding: 0 .45rem; }
+.pg-breadcrumbs li { display: inline-flex; align-items: center; gap: .15rem; flex-shrink: 0; max-inline-size: min(16rem, 75vw); }
+.pg-breadcrumbs span { color: var(--sl-color-gray-3); }
+.pg-breadcrumbs button { display: block; min-inline-size: 0; min-block-size: 1.65rem; padding: .1rem .27rem;
+  border-color: transparent; background: transparent; color: var(--sl-color-gray-2); overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; font: .75rem var(--__sl-font-mono); }
+.pg-breadcrumbs button[aria-current] { color: var(--sl-color-text); }
+.pg-breadcrumbs button:hover { color: var(--sl-color-text-accent); }
+@media (pointer: coarse) { .pg-breadcrumbs button { min-block-size: 2rem; } }
 .pg-editor-group { --pg-divider-width: .6rem; display: flex; min-inline-size: 0; min-block-size: 0; }
 .pg-editor-pane { display: flex; flex-direction: column; flex: 1 1 0; min-inline-size: 0; min-block-size: 0; overflow: hidden; }
 .pg-editor-pane:has(+ .pg-split-handle) { flex: 0 0 calc(var(--pg-split-share) - var(--pg-divider-width) / 2); }
