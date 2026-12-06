@@ -6,6 +6,62 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "IsDigit": {
+      "name": "isdigit",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-byte-classification",
+      "result": "bool"
+    },
+    "IsAlpha": {
+      "name": "isalpha",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-byte-classification",
+      "result": "bool"
+    },
+    "IsSpace": {
+      "name": "isspace",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-byte-classification",
+      "result": "bool"
+    },
+    "IsAlnum": {
+      "name": "isalnum",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-byte-classification",
+      "result": "bool"
+    },
+    "IsCharUpper": {
+      "name": "is_char_upper",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-byte-classification",
+      "result": "bool"
+    },
+    "IsCharLower": {
+      "name": "is_char_lower",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-byte-classification",
+      "result": "bool"
+    },
+    "IsCharMB": {
+      "name": "is_char_mb",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-byte-classification",
+      "result": "int"
+    },
     "GetUserOrigin": {
       "name": "get_user_origin",
       "parameters": [
@@ -998,6 +1054,48 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "IsDigit": {
+      "include": "string",
+      "parameters": [
+        "ch"
+      ]
+    },
+    "IsAlpha": {
+      "include": "string",
+      "parameters": [
+        "ch"
+      ]
+    },
+    "IsSpace": {
+      "include": "string",
+      "parameters": [
+        "ch"
+      ]
+    },
+    "IsAlnum": {
+      "include": "string",
+      "parameters": [
+        "ch"
+      ]
+    },
+    "IsCharUpper": {
+      "include": "string",
+      "parameters": [
+        "ch"
+      ]
+    },
+    "IsCharLower": {
+      "include": "string",
+      "parameters": [
+        "ch"
+      ]
+    },
+    "IsCharMB": {
+      "include": "string",
+      "parameters": [
+        "ch"
+      ]
+    },
     "GetUserOrigin": {
       "include": "amxmodx",
       "parameters": [
@@ -1573,7 +1671,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 87
+      "inPolicy": 94
     },
     "forward": {
       "declarations": 78,
