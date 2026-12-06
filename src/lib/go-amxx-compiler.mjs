@@ -43,6 +43,7 @@ const builtin = new Map([
   ...Object.entries(goAmxxBindings.natives).map(([go, spec]) => [go, {
     name: spec.name, arguments: spec.parameters.length, result: spec.result, adapter: spec.adapter, argumentTypes: spec.parameters, enumSelector: spec.enumSelector,
   }]),
+  ['CvarHandleValid', { name: null, arguments: 1, result: 'bool', adapter: 'cvar-handle-test' }],
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
   ['GetMaxPlayers', { name: 'get_maxplayers', arguments: 0, result: 'int' }],
@@ -1478,6 +1479,25 @@ function parseGoProgram(source) {
     return expr && ungroup(expr.kind === 'test' ? expr.value : expr.kind === 'boolean' ? expr.token : expr);
   }
 
+  function cvarHandleBinding(node, locals, fn) {
+    if (node?.kind !== 'identifier') return undefined;
+    const binding = variableBinding(node.value, locals, fn);
+    return binding?.kind === 'slot' && binding.valueType === 'cvar-handle' ? binding : undefined;
+  }
+
+  function inferredCvarHandle(expr, locals, fn) {
+    const node = floatAtom(expr);
+    return Boolean(node && (cvarHandleBinding(node, locals, fn) || visibleNative(node, locals, fn)?.result === 'cvar-handle'));
+  }
+
+  function cvarHandleOperand(expr, locals, fn) {
+    const node = floatAtom(expr);
+    const binding = cvarHandleBinding(node, locals, fn);
+    if (binding) return bindingOperand(binding);
+    if (node && visibleNative(node, locals, fn)?.result === 'cvar-handle') return lowerCall(node, 'cvar-handle', locals, fn);
+    fail('Expected a ConVar handle returned by GetCvarPointer, not a raw cell.', node ?? expr);
+  }
+
   function floatBinding(node, locals, fn) {
     if (node?.kind !== 'identifier') return undefined;
     const binding = variableBinding(node.value, locals, fn);
@@ -1534,6 +1554,11 @@ function parseGoProgram(source) {
     if (node.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + node.name + '.', node);
     if (++callCount > limits.calls) fail('At most 32 calls are supported.', node);
     const instructions = [];
+    if (spec.adapter === 'cvar-handle-test') {
+      emitInteger(instructions, cvarHandleOperand(node.args[0], locals, fn));
+      instructions.push(op.NOT, op.NOT);
+      return { instructions };
+    }
     if (spec.stringName) {
       const bytes = checkedCvarName(node.args[0], locals, fn);
       return { instructions: [{ resultNative: spec.name, bytes: cellBytes, nameBytes: bytes }] };
@@ -1580,6 +1605,10 @@ function parseGoProgram(source) {
           }
           binding.read = true; // Taking an address is a use, not a read of its value.
           instructions.push(op.ADDR_PRI, binding.frame);
+        } else if (type === 'cvar-handle') {
+          emitInteger(instructions, cvarHandleOperand(arg, locals, fn));
+          // Pass only actual nonzero, server-owned pointers to pointer natives.
+          instructions.push(op.PUSH_PRI, op.NOT, op.BOUNDS, 0, op.POP_PRI);
         } else if (type === 'enum-selector') {
           const values = spec.enumSelector?.index === index && spec.enumSelector.values;
           const operand = integerOperand(integerLeaf(arg, locals, fn), locals, fn, 'Use an integer enum selector.');
@@ -2152,7 +2181,7 @@ function parseGoProgram(source) {
             const rhs = values[i];
             const isNew = newNames.has(target.value);
             const binding = target.value === '_' || isNew ? undefined : variableBinding(target.value, locals, fn);
-            if (inferredString(rhs, locals, fn) || binding?.kind === 'string-slot' || inferredFloat(rhs, locals, fn) || binding?.valueType === 'float32') {
+            if (inferredString(rhs, locals, fn) || binding?.kind === 'string-slot' || inferredFloat(rhs, locals, fn) || binding?.valueType === 'float32' || inferredCvarHandle(rhs, locals, fn) || binding?.valueType === 'cvar-handle') {
               fail('Parallel assignment supports only int and bool expressions.', target);
           }
           if (target.value !== '_' && !isNew && !['slot', 'parameter', 'global'].includes(binding?.kind)) {
@@ -2216,16 +2245,19 @@ function parseGoProgram(source) {
           }
           const existingType = local?.valueType ?? 'int';
           const floatSource = inferredFloat(expr, locals, fn);
+          const cvarHandleSource = inferredCvarHandle(expr, locals, fn);
           if (kind === 'var' && !type && exactFloatLiteral(floatAtom(expr), false)) {
             fail('An untyped float literal defaults to float64, which this target does not support. Use var name float32 or float32(literal).', token);
           }
-          const numericExpr = expr && !floatSource ? integerLeaf(expr, locals, fn) : undefined;
-          const valueType = kind === 'assign' ? existingType : type?.value ?? (floatSource ? 'float32' : numericExpr ? 'int' : 'bool');
+          const numericExpr = expr && !floatSource && !cvarHandleSource ? integerLeaf(expr, locals, fn) : undefined;
+          const valueType = kind === 'assign' ? existingType : type?.value ?? (floatSource ? 'float32' : cvarHandleSource ? 'cvar-handle' : numericExpr ? 'int' : 'bool');
+          if (cvarHandleSource && valueType !== 'cvar-handle') fail('Cannot assign an opaque ConVar handle to ' + valueType + '.', token);
           if (floatSource && valueType !== 'float32') fail('Cannot assign float32 to ' + valueType + '.', token);
           let operand = { immediate: 0 };
           if (expr) {
             if (valueType === 'bool') operand = lowerPredicate(expr, locals, fn);
             else if (valueType === 'float32') operand = floatOperand(expr, locals, fn);
+            else if (valueType === 'cvar-handle') operand = cvarHandleOperand(expr, locals, fn);
             else {
               if (!numericExpr) fail('Cannot assign a boolean value to an int variable.', token);
               operand = integerOperand(numericExpr, locals, fn, 'Only int and bool local variables are supported.');
