@@ -485,6 +485,55 @@ export const goAmxxBindings = {
       "result": "int",
       "adapter": "cvar-handle-read"
     },
+    "GetPcvarString": {
+      "name": "get_pcvar_string",
+      "parameters": [
+        "cvar-handle"
+      ],
+      "fixture": "generated-cvar-value-roundtrip",
+      "result": "string",
+      "adapter": "cvar-handle-text"
+    },
+    "SetPcvarNum": {
+      "name": "set_pcvar_num",
+      "parameters": [
+        "cvar-handle",
+        "int"
+      ],
+      "fixture": "generated-cvar-value-roundtrip",
+      "result": "bool",
+      "adapter": "cvar-handle-set"
+    },
+    "SetPcvarBool": {
+      "name": "set_pcvar_bool",
+      "parameters": [
+        "cvar-handle",
+        "bool"
+      ],
+      "fixture": "generated-cvar-value-roundtrip",
+      "result": "bool",
+      "adapter": "cvar-handle-set"
+    },
+    "SetPcvarFloat": {
+      "name": "set_pcvar_float",
+      "parameters": [
+        "cvar-handle",
+        "float32"
+      ],
+      "fixture": "generated-cvar-value-roundtrip",
+      "result": "bool",
+      "adapter": "cvar-handle-set"
+    },
+    "SetPcvarString": {
+      "name": "set_pcvar_string",
+      "parameters": [
+        "cvar-handle",
+        "cstring-in"
+      ],
+      "fixture": "generated-cvar-value-roundtrip",
+      "result": "bool",
+      "adapter": "cvar-handle-set"
+    },
     "GetUserPing": {
       "name": "get_user_ping",
       "parameters": [
@@ -913,6 +962,40 @@ export const goAmxxBindings = {
       "include": "cvars",
       "parameters": [
         "pcvar"
+      ]
+    },
+    "GetPcvarString": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar"
+      ]
+    },
+    "SetPcvarNum": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar",
+        "num"
+      ]
+    },
+    "SetPcvarBool": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar",
+        "num"
+      ]
+    },
+    "SetPcvarFloat": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar",
+        "num"
+      ]
+    },
+    "SetPcvarString": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar",
+        "string"
       ]
     },
     "GetUserPing": {

@@ -1498,6 +1498,14 @@ function parseGoProgram(source) {
     fail('Expected a ConVar handle returned by GetCvarPointer, not a raw cell.', node ?? expr);
   }
 
+  function checkedCvarHandleOperand(expr, locals, fn) {
+    const instructions = [];
+    emitInteger(instructions, cvarHandleOperand(expr, locals, fn));
+    // Pass only actual nonzero, server-owned pointers to pointer natives.
+    instructions.push(op.PUSH_PRI, op.NOT, op.BOUNDS, 0, op.POP_PRI);
+    return { instructions };
+  }
+
   function floatBinding(node, locals, fn) {
     if (node?.kind !== 'identifier') return undefined;
     const binding = variableBinding(node.value, locals, fn);
@@ -1606,9 +1614,7 @@ function parseGoProgram(source) {
           binding.read = true; // Taking an address is a use, not a read of its value.
           instructions.push(op.ADDR_PRI, binding.frame);
         } else if (type === 'cvar-handle') {
-          emitInteger(instructions, cvarHandleOperand(arg, locals, fn));
-          // Pass only actual nonzero, server-owned pointers to pointer natives.
-          instructions.push(op.PUSH_PRI, op.NOT, op.BOUNDS, 0, op.POP_PRI);
+          emitInteger(instructions, checkedCvarHandleOperand(arg, locals, fn));
         } else if (type === 'enum-selector') {
           const values = spec.enumSelector?.index === index && spec.enumSelector.values;
           const operand = integerOperand(integerLeaf(arg, locals, fn), locals, fn, 'Use an integer enum selector.');
@@ -1898,8 +1904,12 @@ function parseGoProgram(source) {
         if (value.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + value.name + '.', value);
         if (++callCount > limits.calls) fail('At most 32 calls are supported.', value);
         const args = [];
-        if (spec.adapter !== 'cstring-out') throw new Error('Unsupported runtime text adapter: ' + spec.name);
+        if (spec.adapter !== 'cstring-out' && spec.adapter !== 'cvar-handle-text') throw new Error('Unsupported runtime text adapter: ' + spec.name);
         for (const [i, expression] of value.args.entries()) {
+          if (spec.argumentTypes[i] === 'cvar-handle') {
+            args.push({ frame: materialize(checkedCvarHandleOperand(expression, locals, fn)).frameAddress });
+            continue;
+          }
           if (spec.argumentTypes[i] === 'cstring-in') {
             args.push(readTextArgument(expression));
             continue;

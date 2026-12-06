@@ -199,15 +199,28 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
   const cvarHandleReadEligible = cvarHandlePolicy && isFloatCell(entry?.returnTag)
     && entry.pawnName.startsWith('get_pcvar_') && params[0].name === 'pcvar'
     && cleanCell(params[0]) && !params[0].dimensions.length;
+  const cvarHandleText = kind === 'native' && group.adapter === 'cvar-handle-text';
+  const cvarHandleSet = kind === 'native' && group.adapter === 'cvar-handle-set';
+  const cvarAccessBase = !entry?.alias && group.lifetime === 'server-owned' && entry?.returnTag === null
+    && entry?.id.split(':')[1] === 'cvars.inc' && cleanCell(params[0]) && !params[0].dimensions.length && params[0].name === 'pcvar';
+  const cvarHandleTextEligible = cvarAccessBase && params.length === 3 && group.result === 'written-byte-count'
+    && entry.pawnName === 'get_pcvar_string'
+    && cleanCell(buffer) && !buffer.const && buffer.dimensions.length === 1 && buffer.dimensions[0] === ''
+    && cleanCell(capacity) && !capacity.dimensions.length;
+  const cvarHandleSetEligible = cvarAccessBase && params.length === 2 && group.result === 'bool'
+    && /^set_pcvar_(?:bool|num|float|string)$/.test(entry.pawnName)
+    && (isCStringInput(params[1]) || (isFloatCell(params[1].tag) && !params[1].dimensions.length
+      && !params[1].reference && !params[1].variadic))
+    && params[1].default === null;
   const scalarEligible = group.adapter === undefined
     && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, cvarHandleFind, cvarHandleRead, enumSelector: enumSelector && enumSelectorEligible ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
-    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map((p, index) => cvarHandleRead ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : enumSelector && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
-      : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut)
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : cvarHandleText ? cvarHandleTextEligible : cvarHandleSet ? cvarHandleSetEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, enumSelector: enumSelector && enumSelectorEligible ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
+    parameters: eligible ? (cStringOut || cvarHandleText ? inputCells : visibleParams).map((p, index) => cvarHandleRead || ((cvarHandleText || cvarHandleSet) && index === 0) ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : enumSelector && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
+      : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut || cvarHandleSet)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
 
@@ -224,7 +237,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead } = bindingShape(entry, kind, group, inventory.enumDomains);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet } = bindingShape(entry, kind, group, inventory.enumDomains);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -233,9 +246,9 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
         const spec = { name: entry.pawnName, parameters, fixture: group.fixture };
-        if (cStringOut) {
+        if (cStringOut || cvarHandleText) {
           spec.result = 'string';
-          spec.adapter = 'cstring-out';
+          spec.adapter = cvarHandleText ? 'cvar-handle-text' : 'cstring-out';
         }
         else if (kind === 'native') {
           if (group.result !== undefined && group.result !== 'bool') throw new Error('Unsupported native result policy: ' + id);
@@ -244,7 +257,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           if (float32) spec.adapter = 'float32';
           if (intRefs) spec.adapter = 'int-refs';
           if (fixedArrayOut) spec.adapter = 'fixed-int-array-out';
-          if (cvarHandleFind || cvarHandleRead) spec.adapter = group.adapter;
+          if (cvarHandleFind || cvarHandleRead || cvarHandleSet) spec.adapter = group.adapter;
           if (enumSelector) { spec.adapter = 'float32-enum'; spec.enumSelector = enumSelector; }
         }
         else {

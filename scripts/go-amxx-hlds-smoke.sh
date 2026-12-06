@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -399,6 +399,14 @@ const fixture = source.replace('"admin.amxx"', '"pawn_control.amxx"')
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 CAPABILITY_LOOKUPS_JS
 
+node --input-type=module - "$plugins/go_cvar_values.amxx" <<'CVAR_VALUES_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-cvar-value-roundtrip');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX tuning ', 'GO-HLDS-CVAR-VALUE: '))).file);
+CVAR_VALUES_JS
+
 node --input-type=module - "$plugins/go_cvar_handles.amxx" <<'CVAR_HANDLES_JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
@@ -700,6 +708,8 @@ stock check_string_slices() {
 }
 
 public plugin_init() {
+    create_cvar("go_lab_demo_tuning_pawn", "7");
+
     set_localinfo("go_lab_next_1", "de_dust2");
     set_localinfo("go_lab_next_2", "go_lab_does_not_exist");
     set_localinfo("go_lab_next_3", "de_inferno");
@@ -929,6 +939,25 @@ stock previewRotation(const scenario[]) {
 }
 
 public plugin_cfg() {
+    new tuning = get_cvar_pointer("go_lab_demo_tuning_pawn");
+    new tuningText[64];
+    if (tuning) {
+        if (set_pcvar_num(tuning, -8)) {
+            server_print("PAWN-HLDS-CVAR-VALUE: int: %d", get_pcvar_num(tuning));
+        }
+        if (set_pcvar_bool(tuning, true)) {
+            get_pcvar_string(tuning, tuningText, charsmax(tuningText));
+            server_print("PAWN-HLDS-CVAR-VALUE: bool string: %s", tuningText);
+        }
+        if (set_pcvar_float(tuning, 2.5)) {
+            server_print("PAWN-HLDS-CVAR-VALUE: float: %f", get_pcvar_float(tuning));
+        }
+        if (set_pcvar_string(tuning, "demo-mode")) {
+            get_pcvar_string(tuning, tuningText, charsmax(tuningText));
+            server_print("PAWN-HLDS-CVAR-VALUE: text: %s", tuningText);
+        }
+    }
+
     new cv = get_cvar_pointer("go_lab_budget");
     if (cv) {
         server_print("PAWN-HLDS-CVAR-HANDLE: %d %f %d %d", get_pcvar_num(cv), get_pcvar_float(cv), get_pcvar_bool(cv), get_pcvar_flags(cv));
@@ -1581,6 +1610,18 @@ for (const [index, expect] of [7, 12].entries()) {
 assert.deepEqual(handleProbe('GO', 'UNKNOWN'), ['not found', 'not found']);
 assert.deepEqual(handleProbe('GO', 'UNKNOWN'), handleProbe('PAWN', 'UNKNOWN'));
 console.log('PASS: Go and Pawn read live ConVar values through handles and handle absent names.');
+const cvarRoundtrip = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-CVAR-VALUE: ')).map(line => line.split(': ').slice(1).join(': '));
+const goRoundtrip = cvarRoundtrip('GO');
+assert.deepEqual(goRoundtrip, cvarRoundtrip('PAWN'));
+assert.equal(goRoundtrip.length, 8);
+for (let i = 0; i < goRoundtrip.length; i += 4) {
+  assert.deepEqual(goRoundtrip.slice(i, i + 2), ['int: -8', 'bool string: 1']);
+  assert.match(goRoundtrip[i + 2], /^float: /);
+  assert.ok(Math.abs(Number(goRoundtrip[i + 2].slice(7)) - 2.5) < 0.000002);
+  assert.equal(goRoundtrip[i + 3], 'text: demo-mode');
+}
+console.log('PASS: Go and Pawn round-trip integer, bool, float and string ConVar values.');
+
 
 
 

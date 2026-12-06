@@ -226,6 +226,36 @@
       }
     },
     {
+      "fixture": "generated-cvar-value-roundtrip",
+      "adapter": "cvar-handle-text",
+      "lifetime": "server-owned",
+      "result": "written-byte-count",
+      "symbols": [
+        "cvars.inc:get_pcvar_string"
+      ],
+      "goNames": {
+        "cvars.inc:get_pcvar_string": "GetPcvarString"
+      }
+    },
+    {
+      "fixture": "generated-cvar-value-roundtrip",
+      "adapter": "cvar-handle-set",
+      "lifetime": "server-owned",
+      "result": "bool",
+      "symbols": [
+        "cvars.inc:set_pcvar_num",
+        "cvars.inc:set_pcvar_bool",
+        "cvars.inc:set_pcvar_float",
+        "cvars.inc:set_pcvar_string"
+      ],
+      "goNames": {
+        "cvars.inc:set_pcvar_num": "SetPcvarNum",
+        "cvars.inc:set_pcvar_bool": "SetPcvarBool",
+        "cvars.inc:set_pcvar_float": "SetPcvarFloat",
+        "cvars.inc:set_pcvar_string": "SetPcvarString"
+      }
+    },
+    {
       "fixture": "generated-player-network-stats",
       "adapter": "int-refs",
       "borrow": "call-only-out",
