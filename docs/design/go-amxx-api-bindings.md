@@ -64,3 +64,18 @@ node scripts/go-amxx-write-bindings.mjs --check
 
 Hand-authored bindings for APIs with more complex contracts remain in place.
 The generated cohort is exercised in the same game-server smoke test as Pawn.
+
+### Read-only string inputs
+
+A reviewed group can opt into `adapter: "cstring-in"` for non-variadic
+natives with exactly one untagged `const name[]` parameter, no default and a
+scalar result. Shape alone cannot prove read-only behavior or lifetime. The
+first group uses the pinned AMXX implementations of `is_map_valid`,
+`cvar_exists` and `read_flags`, each of which calls `get_amxstring` to
+consume a copy synchronously. Inspect that path before adopting more symbols.
+
+The emitter supplies a NUL-terminated unpacked Pawn address (read-only
+literal data, a local Go Lab string frame, or a temporary holding a helper
+result). It never passes a Go/JS pointer, an output buffer, or an address
+that the native may store for later. The ReHLDS test compares all three
+calls against Pawn before and after reload.

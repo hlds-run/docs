@@ -289,6 +289,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'variable-bit-shifts': [false, ['server_print'], 3],
     'concat-runtime-strings': [false, ['add', 'server_print'], 10],
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
+    'generated-string-input': [false, ['get_mapname', 'is_map_valid', 'cvar_exists', 'read_flags', 'server_print'], 7],
     'string-helper-values': [false, ['server_print', 'add'], 4],
     'index-runtime-string-bytes': [false, ['server_print'], 1],
     'compare-local-strings': [false, ['strcmp', 'server_print'], 6],
@@ -1726,4 +1727,10 @@ func PluginCfg() {}
   assert.match(built.listing, /PUSH\.S +-12[^\n]*\n[^\n]*PUSH\.S +-8[^\n]*\n[^\n]*PUSH\.S +-4[^\n]*\n[^\n]*PUSH\.C +12[^\n]*\n[^\n]*native clamp/);
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ ServerPrint("%d", Clamp(7)) }'), /Expected 3 argument/);
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ ServerPrint("%d", Clamp(true, 1, 6)) }'), /must be int/);
+});
+
+test('generated string-in natives reject nonstrings and embedded NUL', async () => {
+  for (const [argument, expected] of [['1', /Expected a string argument/], ['"a\\x00c"', /NUL/]]) {
+    await assert.rejects(compileGoToAmxx(`package main\nfunc PluginInit() { ServerPrint("%d", ReadFlags(${argument})) }`), expected);
+  }
 });

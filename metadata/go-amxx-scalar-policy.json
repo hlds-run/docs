@@ -14,6 +14,22 @@
       "symbols": [
         "core.inc:clamp"
       ]
+    },
+    {
+      "fixture": "generated-string-input",
+      "adapter": "cstring-in",
+      "result": "bool",
+      "symbols": [
+        "amxmodx.inc:is_map_valid",
+        "cvars.inc:cvar_exists"
+      ]
+    },
+    {
+      "fixture": "generated-string-input",
+      "adapter": "cstring-in",
+      "symbols": [
+        "amxmodx.inc:read_flags"
+      ]
     }
   ],
   "forwardGroups": [

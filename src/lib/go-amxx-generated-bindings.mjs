@@ -27,6 +27,30 @@ export const goAmxxBindings = {
       ],
       "fixture": "generated-server-scalars",
       "result": "int"
+    },
+    "IsMapValid": {
+      "name": "is_map_valid",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-string-input",
+      "result": "bool"
+    },
+    "CvarExists": {
+      "name": "cvar_exists",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-string-input",
+      "result": "bool"
+    },
+    "ReadFlags": {
+      "name": "read_flags",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-string-input",
+      "result": "int"
     }
   },
   "forwards": {
