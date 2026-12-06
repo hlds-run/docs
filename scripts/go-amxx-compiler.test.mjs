@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { 'ADDR.ALT': 14, FILL: 119, XCHG: 35, SHL: 65, 'LOAD.I': 9, 'STOR.I': 23, IDXADDR: 27, 'MOVE.ALT': 34, BOUNDS: 121, 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 14: 2, 119: 2, 35: 1, 65: 1, 9: 1, 23: 1, 27: 1, 34: 1, 121: 2, 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { MOVS: 117, 'ADDR.ALT': 14, FILL: 119, XCHG: 35, SHL: 65, 'LOAD.I': 9, 'STOR.I': 23, IDXADDR: 27, 'MOVE.ALT': 34, BOUNDS: 121, 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 117: 2, 14: 2, 119: 2, 35: 1, 65: 1, 9: 1, 23: 1, 27: 1, 34: 1, 121: 2, 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -289,6 +289,8 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'variable-bit-shifts': [false, ['server_print'], 3],
     'one-shot-task': [false, ['register_plugin', 'set_task', 'remove_task', 'server_print'], 6, ['go_lab_task_tick', 'plugin_cfg', 'plugin_init']],
     'local-scratch-array': [false, ['server_print'], 2],
+    'fixed-array-sizes': [false, ['server_print'], 1],
+    'fixed-array-range': [false, ['server_print'], 1],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1309,6 +1311,52 @@ test('zeros stack-local arrays at their declaration and uses frame-relative addr
     ['var a [1]int; a[0] = 0', /declared but not read/],
     ['x := 2; var a [x]int', /not a constant/],
     ['var a [1]int = 0', /assign elements separately/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+});
+
+test('folds fixed array sizes and UTF-8 string lengths without runtime calls', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'const size = cap(slots)', 'var slots [len(label)]bool', 'const label = "dé"',
+    'func PluginInit() { var scratch [size]int; const n = len(scratch); for i := range cap(scratch) { ServerPrint("%d %d %d", i, n, len(label)) } }',
+  ].join('\n'));
+  assert.deepEqual(built.nativeNames, ['server_print']);
+  assert.match(built.listing, /FILL +12/);
+  verifyListing(built);
+
+  for (const [source, error] of [
+    ['var slots [len(slots)]bool; func PluginInit() {}', /Cyclic fixed array length/],
+    ['func PluginInit() { ServerPrint("%d", len()) }', /requires one argument/],
+    ['func PluginInit() { ServerPrint("%d", cap("text")) }', /cap accepts a named fixed array/],
+    ['func PluginInit() { ServerPrint("%d", len(1)) }', /len accepts a named fixed array or a constant string/],
+    ['func PluginInit() { len := 2; ServerPrint("%d", len(1)) }', /visible Go Lab helper/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\n'+source), error);
+  }
+  const shadow = await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("%d", len(3)) }\nfunc len(n int) int { return n + 4 }');
+  assert.match(shadow.listing, /\bCALL\b/);
+});
+
+test('array range snapshots only when values are requested, with bool and local arrays', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var items [3]int',
+    'func PluginInit() {',
+    ' for i, old := range items { if i > 0 { continue }; items[i] = old + 1 }',
+    ' var flags [2]bool',
+    ' for _, flag := range flags { if flag { break } }',
+    ' for i, _ := range items { ServerPrint("%d", i) }',
+    ' for range flags { break }',
+    '}',
+  ].join('\n'));
+  assert.deepEqual(built.listing.split('\n').filter(line => /\bMOVS\b/.test(line)).map(line => Number(line.match(/MOVS\s+(\d+)/)[1])), [12, 8]);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['for i, v := range 3 {}', /Only fixed array range supports two/],
+    ['var data [2]int; for i, i := range data {}', /Duplicate range variable/],
+    ['var data [2]int; for i, old := range data { ServerPrint("%d", i) }', /old" is declared but not read/],
+    ['var data [64]int; var other [1]int; for _, n := range data { ServerPrint("%d", n) }; for range other { break }', /128 local array cells/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }

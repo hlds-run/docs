@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -218,6 +218,22 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'local-scratch-array')
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX scratch: ', 'GO-HLDS-SCRATCH: '))).file);
 SCRATCH_JS
 
+node --input-type=module - "$plugins/go_fixed_sizes.amxx" <<'SIZES_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-array-sizes');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX sizes: ', 'GO-HLDS-SIZES: '))).file);
+SIZES_JS
+
+node --input-type=module - "$plugins/go_array_range.amxx" <<'ARRAY_RANGE_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-array-range');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX array range: ', 'GO-HLDS-ARRAY-RANGE: '))).file);
+ARRAY_RANGE_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -255,8 +271,32 @@ stock check_scratch() {
         if (valid[0]) server_print("PAWN-HLDS-SCRATCH: after %d %d", sample, counters[sample]);
     }
 }
+stock check_sizes() {
+    new label[] = {72, 76, 32, 207, 128, 0}; // UTF-8 bytes for "HL π".
+    new bool:seen[3];
+    new counts[sizeof seen];
+    for (new id; id < sizeof counts; id++) {
+        counts[id] = id + 1;
+        seen[id] = counts[id] == sizeof seen;
+        if (seen[id]) server_print("PAWN-HLDS-SIZES: %d %d %d %d", id, counts[id], sizeof seen, strlen(label));
+    }
+}
+
+stock check_array_range() {
+    new weights[3] = {4, 6, 9};
+    new snapshot[3];
+    for (new id; id < sizeof weights; id++) snapshot[id] = weights[id];
+    for (new id; id < sizeof weights; id++) {
+        weights[2] = 99;
+        if (id == 1) continue;
+        server_print("PAWN-HLDS-ARRAY-RANGE: %d %d %d", id, snapshot[id], weights[id]);
+    }
+}
+
 public plugin_init() {
     check_scratch();
+    check_array_range();
+    check_sizes();
     set_task(0.2, "check_one_shot", 101);
     set_task(0.35, "check_one_shot", 102);
     set_task(0.5, "check_one_shot", 103);
@@ -706,6 +746,24 @@ assert.deepEqual(steps('GO'), [...map, ...map]);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go and Pawn zero stack-local arrays on every loop iteration across both maps.');
 SCRATCH_CHECK
+node --input-type=module - "$root/hlds.log" <<'SIZES_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-SIZES: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(steps('GO'), ['2 3 3 5', '2 3 3 5']);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go fixed array sizes and UTF-8 byte lengths match Pawn on both maps.');
+SIZES_CHECK
+node --input-type=module - "$root/hlds.log" <<'ARRAY_RANGE_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-ARRAY-RANGE: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(steps('GO'), ['0 4 4', '2 9 99', '0 4 4', '2 9 99']);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go two-value array range snapshots the original values on both maps.');
+ARRAY_RANGE_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
