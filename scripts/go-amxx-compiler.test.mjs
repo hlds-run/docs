@@ -290,6 +290,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'concat-runtime-strings': [false, ['add', 'server_print'], 10],
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
+    'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
     'generated-mixed-output': [true, ['get_cvar_string', 'get_localinfo', 'get_modname', 'server_print', 'get_user_info'], 6],
     'generated-mixed-input': [false, ['contain', 'containi', 'equal', 'equali', 'server_print'], 7],
     'generated-string-input': [false, ['get_mapname', 'is_map_valid', 'cvar_exists', 'read_flags', 'server_print'], 7],
@@ -1761,4 +1762,14 @@ func PluginInit() {
     ['s := "x"; s[:0] = ""', /slice is not an assignment target/],
     ['var s [1]int; t := s[:1]; ServerPrint("%s",t)', /Slice a named local string/],
   ]) await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+});
+
+
+test('string forwards reject incompatible arguments, and never bulk-copy borrowed cells', async () => {
+  const source = goAmxxExamples.find(e => e.id === 'generated-string-forwards').source;
+  await assert.rejects(compileGoToAmxx(source.replace('authID string', 'authID int')), /Expected forward parameter type string/);
+  await assert.rejects(compileGoToAmxx(source.replace('dropped bool', 'dropped int')), /Expected forward parameter type bool/);
+  const compiled = await compileGoToAmxx(source);
+  assert.equal((compiled.listing.match(/native copy/g) ?? []).length, 2);
+  assert.doesNotMatch(compiled.listing, / MOVS /);
 });

@@ -723,6 +723,27 @@ func ClientPutInServer(player int) {
 `,
   },
   {
+    id: 'generated-string-forwards', title: 'Track authorization and player removal',
+    description: 'Read borrowed callback text safely and trace per-map player lifecycle events without logging Steam IDs.',
+    source: `package main
+func PluginInit() {}
+func ClientAuthorized(player int, authID string) {
+    if authID == "BOT" {
+        ServerPrint("AMXX callback text: bot %d %d", player, len(authID))
+    } else {
+        ServerPrint("AMXX callback text: authorized %d %d", player, len(authID))
+    }
+}
+func ClientRemove(player int, dropped bool, reason string) {
+    if dropped {
+        ServerPrint("AMXX callback text: dropped %d %d", player, len(reason))
+    } else {
+        ServerPrint("AMXX callback text: removed %d %d", player, len(reason))
+    }
+}
+`,
+  },
+  {
     id: 'string-helper-values', title: 'Pass and return strings from helpers',
     description: 'Build labels without mutating the caller’s string or overwriting an earlier result.',
     source: `package main

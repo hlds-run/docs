@@ -167,6 +167,14 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
             <dd>Optional. Receives the departing player's slot when AMXX dispatches <a href={`${base}/reference/amxx/amxmodx/client_disconnected/`}><code>client_disconnected</code></a>. Use it to log or clear slot-specific state, not send a message to the departing client. Go Lab exposes only the slot, not the drop flag or the reason buffer.</dd>
           </div>
           <div>
+            <dt><code>func ClientAuthorized(player int, authID string)</code></dt>
+            <dd>Optional. Runs when the client has a recognized SteamID, potentially before or after their join callback. AMXX: <a href={`${base}/reference/amxx/amxmodx/client_authorized/`}><code>client_authorized</code></a>. Don't log raw authorization IDs unnecessarily.</dd>
+          </div>
+          <div>
+            <dt><code>func ClientRemove(player int, dropped bool, reason string)</code></dt>
+            <dd>Optional. Runs after the client entity is removed when the server supports this hook. The reason is read-only and can be empty. AMXX: <a href={`${base}/reference/amxx/amxmodx/client_remove/`}><code>client_remove</code></a>. Callback strings are copied locally, up to 63 bytes.</dd>
+          </div>
+          <div>
             <dt><code>func TaskTick(taskId int)</code></dt>
             <dd>Required when calling <code>SetTask</code> or <code>SetRepeatingTask</code>. AMXX passes the ID of the due task; use named constants for IDs and dispatch in one callback.</dd>
           </div>

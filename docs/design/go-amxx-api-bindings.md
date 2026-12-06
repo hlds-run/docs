@@ -111,6 +111,15 @@ headers and records the full Pawn arity without advertising support for the
 remaining fields. No text pointers are read. Pawn's return instruction
 cleans up the full caller frame based on the actual argument byte count.
 
+### Read-only text in engine callbacks
+
+`cstring-forward` exposes reviewed `FP_STRING` callback values as Go
+strings, alongside scalar slots and flags. AMXX allocates a temporary that
+holds exactly the input and terminator; Go Lab copies up to 63 bytes with
+Pawn's bounded `copy` native, records the copied length, and never reads a
+Go-sized frame from that borrowed address. It doesn't write the source,
+expose writable reason buffers, or override result-valued engine callbacks.
+
 ### Track generator admissions
 
 Use the pinned SDK and the checked-in policy to see what the generator

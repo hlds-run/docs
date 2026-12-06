@@ -161,6 +161,24 @@ test('reviewed forward projections retain only an ABI-safe scalar prefix', () =>
   assert.throws(() => bind({ result: 'bool' }), /Explicit forward result policy required/);
 });
 
+test('borrowed forward text requires an ignored-result, read-only string policy', () => {
+  const x = buildApiInventory({ 'example.inc': [
+    'forward ready(index, const auth[]);',
+    'forward removed(index, bool:drop, const message[]);',
+    'forward mutable(index, message[]);',
+    'forward fixed(index, const text[8]);',
+    'forward bool:decision(const message[]);',
+    'forward too_wide(const text[], a, b, c, d, e, f, g, h);',
+  ].join('\n') }, {});
+  const bind = (id, result = 'ignored') => generateScalarBindings(x, {
+    forwardGroups: [{ fixture: 'borrowed', adapter: 'cstring-forward', result, symbols: ['example.inc:' + id] }],
+  });
+  assert.deepEqual(bind('ready').forwards.Ready.parameters, ['int', 'string']);
+  assert.deepEqual(bind('removed').forwards.Removed.parameters, ['int', 'bool', 'string']);
+  for (const id of ['mutable', 'fixed', 'decision', 'too_wide']) assert.throws(() => bind(id), /Not an unambiguous scalar forward/);
+  assert.throws(() => bind('ready', 'bool'), /Explicit forward result policy required/);
+});
+
 test('each configured runtime binding references an actual Go Lab fixture', async () => {
   const [{ goAmxxBindings }, { goAmxxExamples }] = await Promise.all([
     import('../src/lib/go-amxx-generated-bindings.mjs'), import('../src/lib/go-amxx-examples.mjs'),

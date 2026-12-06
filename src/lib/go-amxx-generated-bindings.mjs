@@ -263,6 +263,27 @@ export const goAmxxBindings = {
       "fixture": "player-departure",
       "result": "ignored",
       "pawnArity": 4
+    },
+    "ClientAuthorized": {
+      "name": "client_authorized",
+      "parameters": [
+        "int",
+        "string"
+      ],
+      "fixture": "generated-string-forwards",
+      "result": "ignored",
+      "adapter": "cstring-forward"
+    },
+    "ClientRemove": {
+      "name": "client_remove",
+      "parameters": [
+        "int",
+        "bool",
+        "string"
+      ],
+      "fixture": "generated-string-forwards",
+      "result": "ignored",
+      "adapter": "cstring-forward"
     }
   },
   "nativeReference": {
