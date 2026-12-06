@@ -149,7 +149,11 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
   const enumSelector = kind === 'native' && group.adapter === 'float32-enum';
   const selectorTag = typeof group.enum === 'string' ? group.enum.split(':').at(-1) : null;
   const selectorDomain = selectorTag && !isFloatCell(selectorTag) && Object.hasOwn(enumDomains, group.enum) ? enumDomains[group.enum] : null;
-  const selectorParams = params.map((p, index) => p.tag === selectorTag ? index : -1).filter(index => index >= 0);
+  // Pawn may accept both a reviewed enum tag and the untagged cell.
+  // Admit only this exact union, with opt-in, and keep the enum's value check.
+  const isSelectorTag = tag => tag === selectorTag || (group.allowUntaggedSelector === true
+    && typeof tag === 'string' && tag.replace(/\s/g, '') === '{' + selectorTag + ',_}');
+  const selectorParams = params.map((p, index) => isSelectorTag(p.tag) ? index : -1).filter(index => index >= 0);
   const selectorIndex = selectorParams[0];
   const enumSelectorEligible = entry?.candidate === 'adapter-required'
     && !entry.alias && params.length <= 8 && isFloatCell(entry.returnTag)
@@ -157,7 +161,7 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
     && entry.id.split(':')[1] === group.enum.split(':')[0]
     && group.defaults === 'explicit'
     && (params[selectorIndex].default === null || Object.hasOwn(selectorDomain, params[selectorIndex].default))
-    && params.every(p => !p.reference && !p.variadic && !p.dimensions.length && (isFloatCell(p.tag) || p.tag === selectorTag));
+    && params.every(p => !p.reference && !p.variadic && !p.dimensions.length && (isFloatCell(p.tag) || isSelectorTag(p.tag)));
   const float32Eligible = entry?.candidate === 'adapter-required'
     && !entry.alias && params.length <= 8 && isFloatCell(entry.returnTag)
     && (entry.returnTag === 'Float' || params.some(p => p.tag === 'Float'))
