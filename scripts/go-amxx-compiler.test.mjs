@@ -285,6 +285,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
+    'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'player-native-getters': [true, ['get_playersnum', 'server_print', 'is_user_connected'], 6],
     'player-departure': [false, ['register_plugin', 'server_print'], 2, ['client_disconnected', 'plugin_init']],
@@ -311,7 +312,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -1111,7 +1112,7 @@ test('allocates fixed package arrays and bounds-checks dynamic indexing', async 
   for (const [declaration, body, error] of [
     ['var data [0]int', '', /length from 1 to 64/],
     ['var data [65]int', '', /length from 1 to 64/],
-    ['var data [2]bool', '', /Only int elements/],
+    ['var data [2]string', '', /Only int and bool elements/],
     ['var data [2]int', 'data[-1] = 1', /out of bounds/],
     ['var data [2]int', 'ServerPrint("%d", data[2])', /out of bounds/],
     ['var data [2]int', 'data[true] = 1', /index must be an integer/],
@@ -1142,4 +1143,26 @@ test('lowers typed engine getters and their Pawn argument and return ABI', async
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
+});
+
+test('uses fixed bool arrays in assignments, comparisons and short-circuit conditions', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var enabled [33]bool',
+    'func PluginInit() { enabled[0] = true }',
+    'func ClientPutInServer(id int) { if !enabled[id] && IsUserConnected(id) { enabled[id] = true }; if enabled[id] == enabled[0] { ServerPrint("%d", id) } }',
+  ].join('\n'));
+  assert.match(built.listing, /BOUNDS +32/);
+  assert.match(built.listing, /LOAD\.I[\s\S]*NOT/);
+  assert.match(built.listing, /STOR\.I/);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['enabled[0] = 1', /bool variable/],
+    ['ServerPrint("%d", enabled[0])', /bool array element is not an integer/],
+    ['if enabled[0] == 1 {}', /Cannot compare bool/],
+    ['if enabled[0] < true {}', /Use == or !=/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nvar enabled [2]bool\nfunc PluginInit() { '+body+' }'), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nvar enabled [2]int\nfunc PluginInit() { enabled[0] = true }'), /only integer elements/);
 });

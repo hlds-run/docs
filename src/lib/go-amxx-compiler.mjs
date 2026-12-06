@@ -375,7 +375,7 @@ function parseGoProgram(source) {
       return { kind: 'boolean', token: consume('identifier') };
     }
     if (negated) {
-      if (start.kind === 'identifier' && (endsOperand(tokens[pointer + 1]?.kind) || tokens[pointer + 1]?.kind === '(')) {
+      if (start.kind === 'identifier' && (endsOperand(tokens[pointer + 1]?.kind) || ['(', '['].includes(tokens[pointer + 1]?.kind))) {
         return { kind: 'test', value: expression(depth + 1), token: start };
       }
       fail('Use ! with a boolean literal, a bool variable or a parenthesized condition.', start);
@@ -508,7 +508,7 @@ function parseGoProgram(source) {
         if (peek().kind === '[') {
           const indexed = subscript(identifier, 0);
           consume('=', undefined, 'Array elements currently support simple assignment with "=".');
-          activeBlock.body.push({ kind: 'array-set', indexed, expr: expression() });
+          activeBlock.body.push({ kind: 'array-set', indexed, expr: readCondition() });
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
           continue;
         }
@@ -572,9 +572,10 @@ function parseGoProgram(source) {
       consume('[');
       const length = expression();
       consume(']', undefined, 'Expected "]" after the package array length.');
-      consume('identifier', 'int', 'Only int elements are supported in fixed package arrays.');
+      const type = consume('identifier', undefined, 'Use int or bool elements in a fixed package array.');
+      if (!['int', 'bool'].includes(type.value)) fail('Only int and bool elements are supported in fixed package arrays.', type);
       if (peek().kind === '=') fail('Fixed package arrays are zero-initialized; assign elements inside a function.');
-      globals.set(name.value, { kind: 'array', token: name, length });
+      globals.set(name.value, { kind: 'array', token: name, length, type });
       return;
     }
     const type = peek().kind === 'identifier' ? consume('identifier') : undefined;
@@ -897,11 +898,15 @@ function parseGoProgram(source) {
     }
   }
 
-  function subscriptAddress(node, locals, fn, forAssignment = false) {
+  function visibleArray(node, locals, fn) {
+    if (node.kind !== 'subscript' || locals.has(node.name) || fn.parameter?.value === node.name) return undefined;
     const array = globals.get(node.name);
-    if (locals.has(node.name) || fn.parameter?.value === node.name || array?.kind !== 'array') {
-      fail('Index a visible fixed package array.', node);
-    }
+    return array?.kind === 'array' ? array : undefined;
+  }
+
+  function subscriptAddress(node, locals, fn, forAssignment = false) {
+    const array = visibleArray(node, locals, fn);
+    if (!array) fail('Index a visible fixed package array.', node);
     const index = integerOperand(node.index, locals, fn, 'An array index must be an integer.');
     if ('immediate' in index) {
       if (index.immediate < 0 || index.immediate >= array.cells) fail('Constant array index is out of bounds.', node.index);
@@ -915,6 +920,12 @@ function parseGoProgram(source) {
     return { instructions };
   }
 
+  function readArrayOperand(node, locals, fn) {
+    const address = subscriptAddress(node, locals, fn);
+    if ('immediate' in address) return { address: address.immediate };
+    return { instructions: [...address.instructions, op.LOAD_I] };
+  }
+
   function integerOperand(node, locals, fn, error) {
     if (!usesRuntimeValue(node, locals, fn)) {
       const value = evaluate(node, locals, fn);
@@ -923,9 +934,8 @@ function parseGoProgram(source) {
     }
     if (node.kind === 'helperCall') return lowerCall(node, 'int', locals, fn);
     if (node.kind === 'subscript') {
-      const address = subscriptAddress(node, locals, fn);
-      if ('immediate' in address) return { address: address.immediate };
-      return { instructions: [...address.instructions, op.LOAD_I] };
+      if (visibleArray(node, locals, fn)?.type.value === 'bool') fail('A bool array element is not an integer.', node);
+      return readArrayOperand(node, locals, fn);
     }
     if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
     if (node.kind === 'identifier') return bindingOperand(variableBinding(node.value, locals, fn));
@@ -1118,7 +1128,8 @@ function parseGoProgram(source) {
   function integerLeaf(expr, locals, fn) {
     if (expr.kind === 'test' && !boolSlot(expr.value, locals, fn) && !boolConstant(expr.value, locals, fn)
       && visibleHelper(ungroup(expr.value), locals, fn)?.result.value !== 'bool'
-      && visibleNative(ungroup(expr.value), locals, fn)?.result !== 'bool') return expr.value;
+      && visibleNative(ungroup(expr.value), locals, fn)?.result !== 'bool'
+      && visibleArray(ungroup(expr.value), locals, fn)?.type.value !== 'bool') return expr.value;
     if (expr.kind === 'boolean' && !boolSlot(expr.token, locals, fn) && !boolConstant(expr.token, locals, fn)) {
       const name = expr.token.value;
       if (locals.has(name) || definitions.has(name) || globals.has(name) || fn.parameter?.value === name) return expr.token;
@@ -1154,6 +1165,7 @@ function parseGoProgram(source) {
       }
       case 'test': {
         const node = ungroup(condition.value);
+        if (visibleArray(node, locals, fn)?.type.value === 'bool') return readArrayOperand(node, locals, fn);
         if (visibleNative(node, locals, fn)?.result === 'bool' || visibleHelper(node, locals, fn)?.result.value === 'bool') return lowerCall(node, 'bool', locals, fn);
         const constant = boolConstant(node, locals, fn);
         if (constant) return { immediate: constant.value ? 1 : 0 };
@@ -1173,6 +1185,7 @@ function parseGoProgram(source) {
   for (const global of globals.values()) {
     global.address = dataInitializers.length * cellBytes;
     if (global.kind === 'array') {
+      if (definitions.has(global.type.value)) fail('The package array element type is shadowed by a constant.', global.type);
       const length = evaluate(global.length);
       if (length.kind !== 'int' || length.value < 1n || length.value > BigInt(limits.arrayCells)) {
         fail('Use a constant package array length from 1 to 64.', global.length);
@@ -1275,7 +1288,11 @@ function parseGoProgram(source) {
         }
         if (kind === 'array-set') {
           const address = subscriptAddress(indexed, locals, fn, true);
-          const operand = integerOperand(expr, locals, fn, 'An int array accepts only integer elements.');
+          const array = visibleArray(indexed, locals, fn);
+          const numeric = integerLeaf(expr, locals, fn);
+          if (array.type.value === 'int' && !numeric) fail('An int array accepts only integer elements.', expr.token ?? indexed);
+          const operand = array.type.value === 'bool' ? lowerPredicate(expr, locals, fn)
+            : integerOperand(numeric, locals, fn, 'An int array accepts only integer elements.');
           actions.push('immediate' in address ? { kind: 'store', address: address.immediate, operand }
             : { kind: 'array-set', ...address, operand });
           continue;
