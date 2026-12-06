@@ -404,3 +404,14 @@ test('server smoke script embeds syntactically valid JavaScript modules', () => 
     assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', '--input-type=module'], {input: code, stdio: ['pipe', 'pipe', 'pipe']}), marker);
   }
 });
+
+test('union-tag enum selectors require explicit opt-in and still use the SDK enum values', () => {
+  const sources = tag => ({ 'sample.inc': 'enum unit { radians = 0, degrees }\nnative Float:measure(Float:value, ' + tag + ':mode);' });
+  const policy = { nativeGroups: [{ fixture: 'measure', adapter: 'float32-enum', enum: 'sample.inc:unit', defaults: 'explicit', symbols: ['sample.inc:measure'] }] };
+  const entry = buildApiInventory(sources('{unit,_}'), {version: 'pinned'});
+  assert.throws(() => generateScalarBindings(entry, policy), /Not an unambiguous scalar native/);
+  policy.nativeGroups[0].allowUntaggedSelector = true;
+  const { natives } = generateScalarBindings(entry, policy);
+  assert.deepEqual(natives.Measure.enumSelector, {index: 1, values: [0, 1]});
+  assert.throws(() => generateScalarBindings(buildApiInventory(sources('{unit,Float,_}'), {version: 'pinned'}), policy), /Not an unambiguous scalar native/);
+});
