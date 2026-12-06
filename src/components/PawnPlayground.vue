@@ -6,7 +6,7 @@ import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, t
 import { bracketMatching, indentService, indentUnit } from '@codemirror/language';
 import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
 import { highlightSelectionMatches } from '@codemirror/search';
-import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, moveLineDown, moveLineUp, redo, redoDepth, selectAll, toggleLineComment, undo, undoDepth } from '@codemirror/commands';
+import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, isolateHistory, moveLineDown, moveLineUp, redo, redoDepth, selectAll, toggleLineComment, undo, undoDepth } from '@codemirror/commands';
 import {
   MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_FILES, ancestors, baseName, createWorkspacePaths,
   isPawnEntry, parentPath, projectIncludeRoots,
@@ -17,6 +17,10 @@ import { searchWorkspace, workspaceSearchQueryLimit } from '../lib/playground-wo
 import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-navigation.mjs';
 import { readWorkspaceRecovery, recoveryBlockedByLink, workspaceRecoveryKey, writeWorkspaceRecovery, type RecoveryState } from '../lib/playground-recovery.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
+import {
+  formatPawnOptions, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey,
+} from '../lib/playground-pawn-tools-settings.mjs';
+import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
 import preprocessorStrings from '../../examples/preprocessor_strings.sma?raw';
@@ -462,7 +466,10 @@ type QuickItem = { key: string; name: string; detail?: string; run: () => void }
 const quickItems = computed<QuickItem[]>(() => {
   if (quickCommands.value) {
     const commands = [
-      { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value, run: () => { void compile(); } },
+      { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value && !pawnToolBusy.value, run: () => { void compile(); } },
+      { key: 'format-pawn', name: 'Format document', detail: 'Alt / ⌥ + Shift + F', enabled: canFormatPawn.value, run: () => { void formatDocument(); } },
+      { key: 'lint-pawn', name: 'Run Pawn lint', enabled: canUsePawnTools.value, run: () => { void lintWorkspace(); } },
+      { key: 'pawn-tools-settings', name: 'Pawn format and lint settings', run: openPawnToolSettings },
       { key: 'find-in-files', name: 'Find in Files', detail: 'Ctrl / ⌘ + Shift + F', run: () => { void openWorkspaceSearch(); } },
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
       { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
@@ -611,6 +618,125 @@ function closeCompilerSettings() {
 function restoreCompilerSettingsFocus() {
   compilerSettingsButton.value?.focus({ preventScroll: true });
 }
+type PawnToolFinding = Awaited<ReturnType<typeof import('../lib/playground-pawn-tools.mjs').lintPawn>>['findings'][number];
+const pawnToolSettings = ref(normalizePawnToolSettings(pawnToolDefaults, pawnLintRules));
+const pawnToolDialog = ref<HTMLDialogElement>();
+const pawnToolSettingsButton = ref<HTMLButtonElement>();
+const pawnToolBusy = ref<'format' | 'lint' | ''>('');
+const pawnToolNotice = ref('');
+const pawnLintFindings = ref<PawnToolFinding[]>([]);
+const pawnLintResultLimit = 200;
+let pawnToolJob: AbortController | undefined;
+const canUsePawnTools = computed(() => ready.value && !busy.value && !uploadLock.value && !pawnToolBusy.value);
+const isPawnToolFile = (name: string) => /\.(?:sma|inc|i|h)$/i.test(name);
+const canFormatPawn = computed(() => canUsePawnTools.value && isPawnToolFile(active.value));
+
+function openPawnToolSettings() {
+  const dialog = pawnToolDialog.value;
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+function clearPawnTools(message = '') {
+  const hadResults = pawnLintFindings.value.length > 0 || pawnToolNotice.value.startsWith('Lint');
+  const wasRunning = Boolean(pawnToolJob);
+  pawnToolJob?.abort();
+  pawnToolJob = undefined;
+  pawnToolBusy.value = '';
+  pawnLintFindings.value = [];
+  if (hadResults || wasRunning) pawnToolNotice.value = message;
+}
+watch(() => files.value.map(file => [file.name, file.source]), () => clearPawnTools('Source changed. Run lint again to refresh findings.'), { flush: 'sync' });
+watch(active, () => {
+  if (pawnToolBusy.value === 'format') clearPawnTools('Formatting canceled because you changed files.');
+}, { flush: 'sync' });
+watch(pawnToolSettings, settings => {
+  clearPawnTools('Pawn tool settings changed. Run lint again to refresh findings.');
+  try { localStorage.setItem(pawnToolSettingsKey, JSON.stringify(normalizePawnToolSettings(settings, pawnLintRules))); }
+  catch { /* Tool settings still work for this session. */ }
+}, { deep: true });
+
+function startPawnTool(kind: 'format' | 'lint') {
+  const job = new AbortController();
+  pawnToolJob = job;
+  pawnToolBusy.value = kind;
+  pawnToolNotice.value = kind === 'format' ? 'Formatting…' : 'Running Pawn lint…';
+  return job;
+}
+
+function endPawnTool(job: AbortController) {
+  if (pawnToolJob !== job) return;
+  pawnToolJob = undefined;
+  pawnToolBusy.value = '';
+}
+
+async function formatDocument() {
+  const editor = view;
+  if (!editor || !canFormatPawn.value) return;
+  const path = active.value;
+  const source = editor.state.doc.toString();
+  const options = formatPawnOptions(pawnToolSettings.value);
+  const job = startPawnTool('format');
+  try {
+    const { formatPawn } = await import('../lib/playground-pawn-tools.mjs');
+    const result = await formatPawn({ base: props.base, path, source, options, signal: job.signal });
+    if (job.signal.aborted || pawnToolJob !== job || view !== editor || editor.state.doc.toString() !== source) return;
+    const change = pawnFormatChange(source, result.source.replace(/\r\n?/g, '\n'));
+    endPawnTool(job);
+    if (!change) { pawnToolNotice.value = `${path} needed no safe formatting edits.`; return; }
+    editor.dispatch({ changes: change, annotations: isolateHistory.of('full'), userEvent: 'input.format' });
+    pawnToolNotice.value = `Formatted ${path}. Undo to restore previous formatting.`;
+    editor.focus();
+  } catch (error) {
+    if (!job.signal.aborted) pawnToolNotice.value = `Format failed: ${error instanceof Error ? error.message : String(error)}`;
+  } finally { endPawnTool(job); }
+}
+
+async function lintWorkspace() {
+  if (!canUsePawnTools.value) return;
+  const settings = normalizePawnToolSettings(pawnToolSettings.value, pawnLintRules);
+  const currentPath = active.value;
+  const inputs = files.value.filter(file => settings.scope === 'workspace' || file.name === currentPath)
+    .filter(file => isPawnToolFile(file.name)).map(file => ({ path: file.name, source: file.source }));
+  if (!inputs.length) { pawnToolNotice.value = 'Open a Pawn source or include file to run lint.'; return; }
+  const knownPaths = new Set(inputs.map(file => file.path));
+  pawnLintFindings.value = [];
+  panelVisible.value = true;
+  const job = startPawnTool('lint');
+  try {
+    const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
+    const result = await lintPawn({ base: props.base, files: inputs, rules: settings.rules, signal: job.signal });
+    if (job.signal.aborted || pawnToolJob !== job) return;
+    const findings = result.findings.filter(item => knownPaths.has(item.path));
+    pawnLintFindings.value = findings.slice(0, pawnLintResultLimit);
+    const target = settings.scope === 'workspace' ? `${inputs.length} Pawn ${inputs.length === 1 ? 'file' : 'files'}` : currentPath;
+    pawnToolNotice.value = findings.length
+      ? `Lint found ${findings.length} ${findings.length === 1 ? 'issue' : 'issues'} in ${target}.${findings.length > pawnLintResultLimit ? ` Showing the first ${pawnLintResultLimit}.` : ''}`
+      : `Lint found no issues in ${target} with the current rules.`;
+  } catch (error) {
+    if (!job.signal.aborted) pawnToolNotice.value = `Lint failed: ${error instanceof Error ? error.message : String(error)}`;
+  } finally { endPawnTool(job); }
+}
+
+function pawnLintRange(state: EditorState, finding: PawnToolFinding) {
+  const { start, end } = finding;
+  if (start.line < 1 || start.line > state.doc.lines) return;
+  const line = state.doc.line(start.line);
+  const toLine = state.doc.line(Math.min(state.doc.lines, Math.max(start.line, end.line)));
+  const from = line.from + pawnToolColumn(line.text, start.column);
+  const to = Math.max(from, toLine.from + pawnToolColumn(toLine.text, end.column));
+  return { from, to };
+}
+
+function jumpToPawnLint(finding: PawnToolFinding) {
+  editFile(finding.path);
+  if (!view || active.value !== finding.path) return;
+  const range = pawnLintRange(view.state, finding);
+  if (!range) return;
+  view.dispatch({ selection: { anchor: range.from, head: range.to }, effects: EditorView.scrollIntoView(range.from, { y: 'center' }) });
+  view.focus();
+  if (narrowWorkspace.value && !expanded.value) void nextTick(() => host.value?.scrollIntoView({ block: 'nearest' }));
+}
+
 const filePositions = new Map<string, { top: number; left: number }>();
 const coreIncludes = ['amxmodx', 'amxmisc', 'cstrike', 'engine', 'fakemeta', 'fun', 'hamsandwich', 'sqlx', 'xs'];
 const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'for', 'while', 'return', 'continue', 'break'];
@@ -793,9 +919,14 @@ function updateEditorDiagnostics() {
     markers.push({ from: start, to: line.to, severity: item.severity === 'warning' ? 'warning' : 'error',
       message: item.message, source: [item.severity, item.code].filter(Boolean).join(' ') });
   }
+  for (const finding of pawnLintFindings.value) {
+    if (finding.path !== active.value) continue;
+    const range = pawnLintRange(current.state, finding);
+    if (range) markers.push({ ...range, severity: finding.severity, source: finding.rule, message: finding.message });
+  }
   current.dispatch(setDiagnostics(current.state, markers));
 }
-watch(diagnostics, updateEditorDiagnostics, { flush: 'post' });
+watch([diagnostics, pawnLintFindings], updateEditorDiagnostics, { flush: 'post' });
 
 watch([() => files.value.map(file => file.name).join(':'), entryFile], () => refreshIncludeNavigation(view));
 
@@ -849,6 +980,7 @@ function showFile(name: string) {
       { key: 'Shift-Alt-ArrowUp', run: copyLineUp },
       { key: 'Shift-Alt-ArrowDown', run: copyLineDown },
       { key: 'Enter', run: insertNewlineAndIndent },
+      { key: 'Alt-Shift-f', run: () => { void formatDocument(); return true; } },
       { key: 'Mod-Enter', run: () => { compile(); return true; } },
       { key: 'Mod-/', run: toggleLineComment },
       ...closeBracketsKeymap, ...lintKeymap,
@@ -1139,6 +1271,7 @@ const contextActions = computed<ContextAction[]>(() => {
     const targetInclude = playgroundIncludeTarget(state, line.number, files.value, props.includeSources, path, entryFile.value);
     return [
       ...(targetInclude ? [{ label: 'Go to Include', shortcut: 'F12', run: () => openInclude(targetInclude.destination) }] : []),
+      { label: 'Format Document', shortcut: 'Alt / ⌥ ⇧ F', disabled: !canFormatPawn.value, run: () => { void formatDocument(); } },
       { label: 'Undo', shortcut: 'Ctrl / ⌘ Z', disabled: !undoDepth(state), group: Boolean(targetInclude), run: () => { undo(editor); } },
       { label: 'Redo', shortcut: 'Ctrl / ⌘ ⇧ Z', disabled: !redoDepth(state), run: () => { redo(editor); } },
       { label: 'Cut', shortcut: 'Ctrl / ⌘ X', disabled: !selection, group: true, run: () => { void editorClipboard(editor, 'cut'); } },
@@ -2024,7 +2157,7 @@ function buildSummary(result: BuildResult) {
 }
 
 async function compile() {
-  if (!ready.value || !compiler.value || busy.value || uploadLock.value) return;
+  if (!ready.value || !compiler.value || busy.value || uploadLock.value || pawnToolBusy.value) return;
   if (definePreview.value.error || invalidOverrides.value) {
     status.value = 'Check the values in Compiler settings.';
     return;
@@ -2075,6 +2208,8 @@ async function compile() {
 }
 
 onMounted(async () => {
+  try { pawnToolSettings.value = normalizePawnToolSettings(JSON.parse(localStorage.getItem(pawnToolSettingsKey) ?? 'null'), pawnLintRules); }
+  catch { /* Use defaults if settings are missing or browser storage is blocked. */ }
   syncRecoveryUrl();
   window.addEventListener('hashchange', syncRecoveryUrl);
   window.addEventListener('storage', handleRecoveryStorage);
@@ -2144,6 +2279,7 @@ onMounted(async () => {
 });
 function closeMenuOnResize() { closeContextMenu(); }
 onBeforeUnmount(() => {
+  pawnToolJob?.abort();
   flushWorkspaceRecovery();
   window.removeEventListener('hashchange', syncRecoveryUrl);
   window.removeEventListener('storage', handleRecoveryStorage);
@@ -2449,6 +2585,42 @@ onBeforeUnmount(() => {
             </fieldset>
           </div>
         </dialog>
+        <dialog id="pg-pawn-tool-settings" ref="pawnToolDialog" class="pg-compiler-settings"
+          aria-labelledby="pg-pawn-tool-title" @cancel.stop @close="pawnToolSettingsButton?.focus({ preventScroll: true })">
+          <div class="pg-settings-header">
+            <h2 id="pg-pawn-tool-title">Pawn format and lint settings</h2>
+            <button type="button" autofocus @click="pawnToolDialog?.close()">Done</button>
+          </div>
+          <div class="pg-settings-body pg-pawn-tool-settings">
+            <label>Formatting preset
+              <select v-model="pawnToolSettings.style"><option value="default">Default (spaces)</option><option value="stock-tabs">AMX Mod X stock style (tabs)</option></select>
+            </label>
+            <label>Indent characters
+              <select v-model="pawnToolSettings.indent"><option value="">From preset</option><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select>
+            </label>
+            <label>Indent width
+              <select v-model="pawnToolSettings.width"><option value="">From preset</option><option v-for="width in 16" :key="width" :value="String(width)">{{ width }}</option></select>
+            </label>
+            <label>Space before an inline opening brace
+              <select v-model="pawnToolSettings.braces"><option value="preserve">Preserve</option><option value="space">Insert one space</option></select>
+            </label>
+            <p>Format document changes only the active file. Formatting never runs automatically.</p>
+            <label>Lint scope
+              <select v-model="pawnToolSettings.scope"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
+            </label>
+            <fieldset class="pg-pawn-lint-rules">
+              <legend>Lint rules</legend>
+              <label v-for="rule in pawnLintRules" :key="rule.id">
+                {{ rule.title }} <code>{{ rule.id }}</code>
+                <select v-model="pawnToolSettings.rules[rule.id]">
+                  <option value="off">Off</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option>
+                </select>
+              </label>
+            </fieldset>
+            <p>Lint checks the supplied source files without expanding the full compiler environment. Rules may skip code that depends on unresolved includes or macros. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
+            <button type="button" class="pg-action" @click="pawnToolSettings = normalizePawnToolSettings(pawnToolDefaults, pawnLintRules)">Reset Pawn tool settings</button>
+          </div>
+        </dialog>
         <section class="pg-edit" aria-label="Source editor">
           <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
             <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name" @contextmenu="openTabMenu($event, name)">
@@ -2484,6 +2656,15 @@ onBeforeUnmount(() => {
                 :title="explorerVisible ? 'Hide Explorer' : 'Show Explorer'" @click="explorerVisible = !explorerVisible">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></svg><span>Explorer</span>
               </button>
+              <button type="button" class="pg-action" title="Format document (Alt / ⌥ + Shift + F)"
+                :disabled="!canFormatPawn" @click="formatDocument">Format</button>
+              <button type="button" class="pg-action" title="Run Pawn lint"
+                :disabled="!canUsePawnTools" @click="lintWorkspace">Lint</button>
+              <button ref="pawnToolSettingsButton" type="button" class="pg-editor-settings-button"
+                aria-label="Pawn format and lint settings" title="Pawn format and lint settings"
+                aria-haspopup="dialog" aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg>
+              </button>
               <button type="button" class="pg-panel-toggle" :aria-expanded="panelVisible" aria-controls="pg-console"
                 :title="panelVisible ? 'Hide compiler output' : 'Show compiler output'" @click="togglePanel">
                 <PlaygroundIcon name="terminal" /><span>{{ panelVisible ? 'Hide output' : 'Show output' }}</span>
@@ -2508,6 +2689,10 @@ onBeforeUnmount(() => {
           <div class="pg-share-feedback" v-show="shareNotice || fallbackLink">
             <small role="status">{{ shareNotice }}</small>
             <input v-if="fallbackLink" v-model="fallbackLink" type="url" aria-label="Workspace link" readonly @focus="($event.target as HTMLInputElement).select()">
+          </div>
+          <div v-if="pawnToolNotice" class="pg-pawn-tool-notice">
+            <span role="status">{{ pawnToolNotice }}</span>
+            <button v-if="pawnToolBusy" type="button" class="pg-action" @click="clearPawnTools('Pawn tools canceled.')">Cancel Pawn tools</button>
           </div>
           <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
           <div class="pg-editor-status">
@@ -2538,11 +2723,23 @@ onBeforeUnmount(() => {
                   <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
                 </select>
               </label>
-              <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy" @click="compile"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</button>
+              <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy || Boolean(pawnToolBusy)" @click="compile"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</button>
               <button v-if="busy" class="pg-action" type="button" @click="stop('Build canceled.')"><PlaygroundIcon name="stop" />Cancel</button>
               <a v-if="downloadUrl && !compareId" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
             </div>
           </div>
+          <details v-if="pawnLintFindings.length" class="pg-pawn-lint" open>
+            <summary>Pawn lint results</summary>
+            <ul aria-label="Pawn lint findings">
+              <li v-for="(finding, index) in pawnLintFindings" :key="index">
+                <button type="button" @click="jumpToPawnLint(finding)">
+                  <code>{{ finding.path }}:{{ finding.start.line }}:{{ finding.start.column }}</code>
+                  <span :data-severity="finding.severity">{{ finding.severity }} · {{ finding.rule }}</span>
+                  <span>{{ finding.message }}</span>
+                </button>
+              </li>
+            </ul>
+          </details>
           <p class="pg-status" role="status">{{ status }}</p>
           <div v-if="comparison && primaryResult" class="pg-comparison" aria-label="Build comparison">
             <section v-for="result in [primaryResult, comparison]" :key="result.compiler.id" class="pg-comparison-card">
@@ -2667,6 +2864,15 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor-settings-button { display: inline-grid; place-items: center; flex: 0 0 auto; padding: .2rem;
   inline-size: 2rem; min-block-size: 2rem; border-color: transparent; }
 .pg-editor-settings-button svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.pg-pawn-tool-notice { margin: 0; padding: .2rem .55rem; font-size: .79rem; border-block-end: 1px solid var(--pg-border); display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.pg-pawn-tool-settings label { display: grid; gap: .2rem; }
+.pg-pawn-lint-rules { min-inline-size: 0; border: 1px solid var(--pg-border); }
+.pg-pawn-lint-rules label + label { margin-block-start: .65rem; }
+.pg-pawn-tool-settings select { min-inline-size: 0; }
+.pg-pawn-lint { padding-block: .35rem; }
+.pg-pawn-lint ul { display: grid; gap: .1rem; padding: 0; margin: .2rem 0; list-style: none; }
+.pg-pawn-lint button { display: flex; flex-wrap: wrap; gap: .25rem .55rem; text-align: start; width: 100%; padding: .2rem .4rem; overflow-wrap: anywhere; }
+.pg-pawn-lint button [data-severity] { font-weight: 600; }
 .pg-editor-settings-dialog { inline-size: min(27rem, calc(100% - 1.5rem)); }
 .pg-recovery { margin-block-start: 1rem; border: 1px solid var(--pg-border); border-radius: .4rem; padding: .55rem; }
 .pg-editor-settings-dialog .pg-settings-body .pg-recovery p { margin: .25rem 0; }

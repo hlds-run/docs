@@ -13,6 +13,27 @@ This version compiles **Pawn**, not Go. It is [Sergey's Go port](https://github.
 
 See the [source and notice index](go-amxx-wasi-0.2.0/SOURCE.txt) and the [corresponding compiler source archive](go-amxx-wasi-0.2.0/go-amxx-compiler-0.2.0-source.tar.gz). To reproduce the published browser assets locally, run `npm ci` and `bash scripts/build-playground-go-wasi.sh` with Go 1.26.11.
 
+## Pawn formatter and linter (WASI)
+
+The formatter and linter call the real `pawnfmt` and `pawnlint` engines from the
+[revision and rule manifest](pawn-tools/manifest.mjs). Both run in a dedicated,
+single-use browser worker with only in-memory stdin/stdout/stderr, no preopened
+directories, and no server code processing. Findings use byte offsets into the
+original UTF-8 buffers. Formatter edits and lint findings are deliberately
+limited to syntax the engines can handle safely: neither expands includes or
+macros or assumes a conditional branch is active.
+
+To build after `npm ci`, run both `bash scripts/build-playground-go-wasi.sh`
+(they share its browser WASI shim) and `bash scripts/build-playground-pawn-tools.sh`.
+Generated assets include the [exact upstream source archive](pawn-tools/go-amxx-compiler-source.tar.gz),
+[adapter source](pawn-tools/playground-pawn-tools-wasi.go.txt) and upstream
+[license](pawn-tools/LICENSE.compiler.txt) and [notice](pawn-tools/NOTICE.compiler.txt).
+These runtime assets are included in the docs offline core pack.
+
+To exercise the real worker, install Chromium with Playwright, then run
+`PLAYGROUND_GO_WASI_REQUIRED=1 PLAYGROUND_PAWN_TOOLS_BROWSER=1 node --test scripts/playground-pawn-tools.test.mjs`.
+An absolute Chromium executable path can replace `1`.
+
 ## Archived AMX Mod X toolchains (WebAssembly ports)
 
 | Compiler | Upstream source | Build status upstream |

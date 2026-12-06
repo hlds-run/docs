@@ -1,0 +1,54 @@
+export const pawnToolSettingsKey = 'hlds-pawn-playground-tools-v1';
+export const pawnToolDefaults = Object.freeze({
+  style: 'default', indent: '', width: '', braces: 'preserve', rules: Object.freeze({}), scope: 'file',
+});
+
+export function normalizePawnToolSettings(value, manifest = []) {
+  const options = value && typeof value === 'object' ? value : {};
+  const rules = Object.fromEntries(manifest.map(rule => {
+    const severity = options.rules && Object.hasOwn(options.rules, rule.id) ? options.rules[rule.id] : undefined;
+    return [rule.id, ['off', 'info', 'warning', 'error'].includes(severity) ? severity : rule.defaultSeverity];
+  }));
+  return {
+    style: options.style === 'stock-tabs' ? 'stock-tabs' : 'default',
+    indent: ['spaces', 'tabs'].includes(options.indent) ? options.indent : '',
+    width: /^(?:[1-9]|1[0-6])$/.test(options.width) ? String(options.width) : '',
+    braces: options.braces === 'space' ? 'space' : 'preserve',
+    rules,
+    scope: options.scope === 'workspace' ? 'workspace' : 'file',
+  };
+}
+
+export function formatPawnOptions(settings) {
+  const { style, indent, width, braces } = normalizePawnToolSettings(settings);
+  return { style, braces, ...(indent ? { indent } : {}), ...(width ? { width: Number(width) } : {}) };
+}
+
+/** Return a single minimal replacement without splitting a UTF-16 surrogate pair. */
+export function pawnFormatChange(before, after) {
+  if (before === after) return null;
+  let from = 0;
+  let to = before.length;
+  let end = after.length;
+  while (from < Math.min(to, end) && before[from] === after[from]) from++;
+  while (to > from && end > from && before[to - 1] === after[end - 1]) { to--; end--; }
+  const low = (source, position) => /^[\udc00-\udfff]$/.test(source[position] ?? '');
+  if (low(before, from) || low(after, from)) from--;
+  if (low(before, to) || low(after, end)) { to++; end++; }
+  return { from, to, insert: after.slice(from, end) };
+}
+
+/** Pawn tools report one-based UTF-8 byte columns; CodeMirror indexes UTF-16. */
+export function pawnToolColumn(line, column) {
+  const target = Math.max(0, column - 1);
+  let byteCount = 0;
+  let index = 0;
+  for (const char of line) {
+    const point = char.codePointAt(0);
+    const bytes = point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
+    if (byteCount + bytes > target) break;
+    byteCount += bytes;
+    index += char.length;
+  }
+  return index;
+}

@@ -30,3 +30,8 @@ src/lib/generated-provenance.mjs
 /public/playground-runtime/go-amxx-wasi-0.2.0/LICENSE*.txt
 /public/playground-runtime/go-amxx-wasi-0.2.0/NOTICE*.txt
 /public/playground-runtime/go-amxx-wasi-0.2.0/shim/
+
+# Generated Pawn formatter/linter WASI distribution.
+/public/playground-runtime/pawn-tools/*.wasm
+/public/playground-runtime/pawn-tools/*-source.tar.gz
+/public/playground-runtime/pawn-tools/*.txt

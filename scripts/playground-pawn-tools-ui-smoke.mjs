@@ -1,0 +1,168 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const url = process.argv[2] ?? 'http://127.0.0.1:4321/docs/tools/pawn-playground/';
+const origin = new URL(url).origin;
+const browser = await chromium.launch({
+  ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}),
+  ...(process.env.CHROMIUM_SINGLE_PROCESS === '1' ? { args: ['--single-process', '--no-zygote'] } : {}),
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(12_000);
+  const errors = [];
+  const outbound = [];
+  await page.route('**/*', route => {
+    const request = route.request();
+    if (/unused_func|abandoned|remove%20demo|side%20file/.test(request.url()) || request.postData()) {
+      outbound.push(request.url());
+    }
+    if (new URL(request.url()).origin !== origin) return route.abort();
+    if (request.method() !== 'GET') outbound.push(request.url());
+    return route.continue();
+  });
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.goto(url);
+  const controls = label => page.getByRole('button', { name: label, exact: true });
+  const content = page.locator('.cm-content');
+  async function enterCode(text, lastToken) {
+    await content.click();
+    await content.press('Control+a');
+    await page.keyboard.insertText(text);
+    await page.waitForFunction(token => document.querySelector('.cm-content')?.textContent?.includes(token), lastToken);
+  }
+  async function addFile(path, source, token) {
+    await controls('New file').click();
+    await page.locator('#pg-file-name').fill(path);
+    await page.locator('#pg-file-name').press('Enter');
+    await content.filter({ visible: true }).and(page.getByRole('textbox', { name: `Edit ${path}` })).waitFor();
+    await enterCode(source, token);
+  }
+  const code = [
+    'public plugin_init(){',
+    'server_print("Привет 🐱"); // TODO: remove demo',
+    '}',
+    'stock unused_func(){return 1;}',
+  ].join('\n') + '\n';
+  const warningRule = page.getByLabel(/TODO comments/i);
+  const scope = page.getByLabel('Lint scope');
+  await controls('Pawn format and lint settings').click();
+  await page.getByLabel('Indent width').selectOption('2');
+  await page.getByLabel('Space before an inline opening brace').selectOption('space');
+  await warningRule.selectOption('warning');
+  await scope.selectOption('workspace');
+  await controls('Done').click();
+  await enterCode(code, 'unused_func');
+  const before = await content.locator('.cm-line').allTextContents();
+  assert.match(before.join("\n"),/unused_func/);
+  await content.press('Alt+Shift+f');
+  await page.getByText('Formatted plugin.sma.', {exact: false}).waitFor();
+  const after = await content.locator('.cm-line').allTextContents();
+  assert.match(after[0], /\) \{/);
+  assert.match(after[1], /^ {2}server_print/);
+  await content.press('Control+z');
+  assert.deepEqual(await content.locator('.cm-line').allTextContents(), before);
+  await addFile('lib/test.inc', '// TODO: side file', 'side file');
+  const analysis = `#pragma semicolon 1
+enum Badge:BadgeCount { FirstBadge };
+static stock abandoned() { return 7; }
+score() { return 1; }
+stock adjust(score) { return score; }
+public pick(flag) {
+    if (flag) {
+        return 2;
+    } else {
+        exit 3;
+    }
+    return 4;
+}
+public main() {
+    new Badge:tagged = Badge:1;
+    return score() + adjust(_:Badge:Badge:tagged) + pick(1);
+}
+`;
+  await addFile('analysis.sma', analysis, 'abandoned');
+  await controls('Lint').click();
+  const result = page.locator('.pg-pawn-lint button').filter({ hasText: 'style.todo-comment' }).filter({ hasText: 'plugin.sma' });
+  await page.locator('.pg-pawn-lint button').filter({ hasText: 'lib/test.inc' }).waitFor();
+  for (const [rule, severity, line, selected] of [
+    ['scope.unused-private-stock', 'info', 3, 'abandoned'],
+    ['scope.parameter-shadows-function', 'warning', 5, 'score'],
+    ['flow.unreachable-after-branch', 'warning', 12, 'return'],
+    ['tags.repeated-cast', 'info', 16, 'Badge:'],
+  ]) {
+    const finding = page.locator('.pg-pawn-lint button').filter({ hasText: rule });
+    await finding.waitFor();
+    assert.match(await finding.textContent(), new RegExp(`analysis\\.sma:${line}:\\d+`));
+    assert.match(await finding.textContent(), new RegExp(`${severity} · `));
+    await finding.click();
+    assert.equal(await content.getAttribute('aria-label'), 'Edit analysis.sma');
+    assert.equal(await page.evaluate(() => getSelection().toString()), selected);
+  }
+  await result.click();
+  const match = /plugin\.sma:(\d+):(\d+)/.exec(await result.textContent());
+  assert.equal(Number(match[1]), 2);
+  const line = before[1];
+  const byteCol = Number(match[2]) - 1;
+  const offset = Buffer.from(line).subarray(0, byteCol).toString().length;
+  const selectionStart = await content.evaluate(element => {
+    const selection = window.getSelection();
+    const line = selection.anchorNode?.parentElement?.closest('.cm-line');
+    const range = document.createRange();
+    range.selectNodeContents(line);
+    range.setEnd(selection.anchorNode, selection.anchorOffset);
+    return range.toString().length;
+  });
+  assert.equal(selectionStart, offset);
+  assert.deepEqual(await content.locator('.cm-line').allTextContents(), before);
+  await content.press('End');
+  await page.keyboard.type('x');
+  assert.equal(await page.locator('.pg-pawn-lint').count(), 0);
+  await controls('Lint').click();
+  await page.locator('.pg-pawn-lint button').filter({ hasText: 'lib/test.inc' }).waitFor();
+  await page.getByRole('tab', { name: 'test.inc', exact: true }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Rename/ }).click();
+  await page.locator('#pg-file-name').fill('lib/renamed.inc');
+  await page.locator('#pg-file-name').press('Enter');
+  await page.waitForFunction(() => !document.querySelector('.pg-pawn-lint'));
+  await controls('Lint').click();
+  const renamedFinding = page.locator('.pg-pawn-lint button').filter({ hasText: 'lib/renamed.inc' });
+  await renamedFinding.waitFor();
+  assert.equal(await page.locator('.pg-pawn-lint button').filter({ hasText: 'lib/test.inc' }).count(), 0);
+
+  // Hold the real WASM fetch, then edit the source before it could return.
+  let markStarted;
+  let release;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route(/\/pawn-tools-[a-f0-9]+\.wasm$/, async route => {
+    markStarted();
+    await held;
+    await route.continue().catch(() => undefined);
+  }, { times: 1 });
+  await page.getByRole('tab', { name: 'plugin.sma', exact: true }).click();
+  await enterCode(code, 'unused_func');
+  await controls('Format').click();
+  await Promise.race([started, page.waitForTimeout(8000).then(() => { throw new Error('Pending WASM request did not start'); })]);
+  try {
+    await content.press('Control+End');
+    await page.keyboard.insertText('// edit during formatting');
+    await page.getByText('Source changed. Run lint again to refresh findings.').waitFor();
+    assert.match(await content.textContent(), /edit during formatting/);
+    assert.deepEqual((await content.locator('.cm-line').allTextContents()).slice(0, 4), before.slice(0, 4));
+    assert.equal(await controls('Cancel Pawn tools').count(), 0);
+  } finally { release(); }
+
+  await page.reload();
+  await controls('Pawn format and lint settings').click();
+  assert.equal(await scope.inputValue(), 'workspace');
+  assert.equal(await warningRule.inputValue(), 'warning');
+  assert.equal(await page.getByLabel('Indent width').inputValue(), '2');
+  await controls('Done').click();
+  assert.doesNotMatch(await content.textContent(), /unused_func/);
+  await page.setViewportSize({width: 425,height: 800});
+  await controls('Format').click();
+  await page.locator('.pg-pawn-tool-notice').waitFor();
+  assert.deepEqual(outbound, []);
+  assert.deepEqual(errors, []);
+  console.log('Real browser Pawn format/lint workflow passed');
+} finally { await browser.close(); }

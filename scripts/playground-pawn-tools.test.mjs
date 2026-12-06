@@ -1,0 +1,246 @@
+import { createServer } from 'node:http';
+import { access, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { formatPawn, lintPawn } from '../src/lib/playground-pawn-tools.mjs';
+import { pawnLintRules } from '../src/lib/playground-pawn-tools-manifest.mjs';
+import { PAWN_TOOLS_WASM } from '../public/playground-runtime/pawn-tools/manifest.mjs';
+import { decodePawnTool, normalizePawnTool } from '../public/playground-runtime/pawn-tools/protocol.mjs';
+
+const root = new URL('../', import.meta.url);
+const runtime = new URL('../public/playground-runtime/', import.meta.url);
+const asset = new URL('pawn-tools/' + PAWN_TOOLS_WASM, runtime);
+const shim = new URL('go-amxx-wasi-0.2.0/shim/index.js', runtime);
+const available = await Promise.all([access(asset), access(shim)]).then(() => true, () => false);
+const todo = 'style.todo-comment';
+const unformatted = '\ufeffpublic test() {\r\nreturn 1\r\n}';
+const lintSource = '/* 🙂 Кириллица */ // TODO: example\r\n';
+const wasmRequired = process.env.PLAYGROUND_GO_WASI_REQUIRED === '1';
+
+const languageFixture = `#pragma semicolon 1
+enum Badge:BadgeCount { FirstBadge };
+static stock abandoned() { return 7; }
+score() { return 1; }
+stock adjust(score) { return score; }
+public pick(flag) {
+    if (flag) {
+        return 2;
+    } else {
+        exit 3;
+    }
+    return 4;
+}
+public main() {
+    new Badge:tagged = Badge:1;
+    return score() + adjust(_:Badge:Badge:tagged) + pick(1);
+}
+`;
+const languageExpected = [
+  ['scope.unused-private-stock', 'info', 3, 'abandoned'],
+  ['scope.parameter-shadows-function', 'warning', 5, 'score'],
+  ['flow.unreachable-after-branch', 'error', 12, 'return'],
+  ['tags.repeated-cast', 'info', 16, 'Badge:'],
+];
+const languageSettings = Object.fromEntries(languageExpected.map(([id, severity]) => [id, severity]));
+
+
+test('validates paths, UTF-8 bytes and config before starting a worker', async () => {
+  assert.deepEqual(normalizePawnTool('format', { path: 'test.sma', source: unformatted }).options,
+    { style: 'default', indent: undefined, width: undefined, braces: undefined });
+  for (const bad of [
+    { path: '../test.sma', source: unformatted },
+    { path: 'test.sma', source: '\ud83d' },
+    { path: 'test.sma', source: 'я'.repeat(524289) },
+    { path: 'test.sma', source: 'a', options: { width: 0 } },
+  ]) await assert.rejects(formatPawn(bad), { code: 'invalid-input' });
+  await assert.rejects(lintPawn({ files: [{ path: 'test.sma', source: lintSource }], rules: { unknown: 'warning' } }),
+    { code: 'invalid-input' });
+  await assert.rejects(lintPawn({ files: [{ path: 'test.sma', source: lintSource }], rules: { [todo]: 'invalid' } }),
+    { code: 'invalid-input' });
+  await assert.rejects(lintPawn({ files: [{ path: 'test.sma', source: '' }, { path: 'Test.SMA', source: '' }] }),
+    { code: 'invalid-input' });
+});
+
+test('rejects stderr-only/trap, propagates structured exit 2, and validates result spans', () => {
+  const request = normalizePawnTool('lint', { files: [{ path: 'test.sma', source: lintSource }] });
+  assert.throws(() => decodePawnTool('lint', '', 2, request), { code: 'runtime-failed' });
+  assert.throws(() => decodePawnTool('lint', '{"error":{"code":"invalid-input","message":"bad config"}}', 2, request),
+    { code: 'invalid-input', message: 'bad config' });
+  assert.throws(() => decodePawnTool('lint', '{"findings":[]}', 1, request), { code: 'runtime-failed' });
+  const result = { findings: [{ path: 'test.sma', rule: todo, severity: 'info', message: 'TODO',
+    start: { offset: 1, line: 1, column: 2 }, end: { offset: 500, line: 1, column: 501 } }] };
+  assert.throws(() => decodePawnTool('lint', JSON.stringify(result), 0, request), { code: 'runtime-failed' });
+});
+
+test('main-thread cancellation terminates the worker and never accepts a late reply', async () => {
+  const original = globalThis.Worker;
+  let job, count = 0;
+  globalThis.Worker = class {
+    constructor(url, options) { job = this; this.url = url; this.options = options; count++; }
+    terminate() { this.terminated = true; }
+    postMessage(data) { this.data = data; }
+  };
+  try {
+    const control = new AbortController();
+    const pending = formatPawn({ base: '/docs/', path: 'test.sma', source: unformatted }, control.signal);
+    assert.equal(job.url, '/docs/playground-runtime/pawn-tools/worker.mjs');
+    assert.equal(job.options.type, 'module');
+    control.abort();
+    await assert.rejects(pending, { name: 'AbortError' });
+    assert.equal(job.terminated, true);
+    job.onmessage({ data: { result: { source: '', changed: true } } });
+    await assert.rejects(lintPawn({ files: [{ path: 'test.sma', source: lintSource }], signal: control.signal }),
+      { name: 'AbortError' });
+    assert.equal(count, 1);
+    const fresh = formatPawn({ path: 'test.sma', source: unformatted });
+    job.onmessage({ data: { result: { source: unformatted, changed: false } } });
+    assert.deepEqual(await fresh, { source: unformatted, changed: false });
+    assert.equal(count, 2);
+    assert.equal(job.terminated, true);
+  } finally {
+    if (original === undefined) delete globalThis.Worker;
+    else globalThis.Worker = original;
+  }
+});
+
+test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and config exit', {
+  skip: !available && !wasmRequired,
+}, async () => {
+  assert.ok(available, 'Build the browser compiler shim and Pawn tools WASI asset first.');
+  const { WASI, File, OpenFile, ConsoleStdout } = await import(shim);
+  const compiled = await WebAssembly.compile(await readFile(asset));
+  const encode = new TextEncoder();
+  async function run(value) {
+    const stdout = [], stderr = [];
+    const wasi = new WASI(['/pawn-tools'], [], [
+      new OpenFile(new File(encode.encode(JSON.stringify(value)), { readonly: true })),
+      new ConsoleStdout(chunk => stdout.push(Buffer.from(chunk))),
+      new ConsoleStdout(chunk => stderr.push(Buffer.from(chunk))),
+    ], { debug: false });
+    const instance = await WebAssembly.instantiate(compiled, { wasi_snapshot_preview1: wasi.wasiImport });
+    const exit = wasi.start(instance);
+    return { exit, output: Buffer.concat(stdout).toString('utf8'), stderr: Buffer.concat(stderr).toString('utf8') };
+  }
+  const format = normalizePawnTool('format', { path: 'test.sma', source: unformatted, options: { style: 'stock-tabs' } });
+  let result = await run(format);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(decodePawnTool('format', result.output, result.exit, format), {
+    source: unformatted.replace('\nreturn', '\n\treturn'), changed: true,
+  });
+  const files = [{ path: 'nested/test.sma', source: lintSource }, { path: 'include/demo.inc', source: lintSource }];
+  const lint = normalizePawnTool('lint', { files, rules: { [todo]: 'warning' } });
+  result = await run(lint);
+  assert.equal(result.stderr, '');
+  const { findings } = decodePawnTool('lint', result.output, result.exit, lint);
+  assert.deepEqual(findings.map(f => f.path), ['include/demo.inc', 'nested/test.sma']);
+  const offset = Buffer.byteLength(lintSource.slice(0, lintSource.indexOf('TODO:')));
+  assert.deepEqual(findings[0].start, { offset, line: 1, column: offset + 1 });
+  assert.deepEqual(findings[0].end, { offset: offset + 5, line: 1, column: offset + 6 });
+  for (const rule of pawnLintRules) {
+    // All settings displayed to users must be recognized by the exact build.
+    const request = normalizePawnTool('lint', { files, rules: { [rule.id]: 'off' } });
+    result = await run(request);
+    assert.equal(result.exit, 0, result.stderr + result.output);
+    assert.deepEqual(JSON.parse(result.output), { findings: [] });
+  }
+  result = await run({ action: 'lint', files, rules: { 'unknown.rule': 'info' } });
+  assert.equal(result.exit, 2);
+  assert.equal(result.stderr, '');
+  assert.match(JSON.parse(result.output).error.message, /unknown rule/);
+  const invalid = await run({ ...format, extra: true });
+  assert.equal(invalid.exit, 2);
+  assert.equal(invalid.stderr, '');
+  assert.equal(JSON.parse(invalid.output).error.code, 'invalid-input');
+
+  const crowded = normalizePawnTool('lint', { files: [{ path: 'too-many.sma', source: '// TODO: x\n'.repeat(5001) }],
+    rules: { [todo]: 'info' } });
+  result = await run(crowded);
+  assert.equal(result.exit, 2);
+  assert.equal(JSON.parse(result.output).error.code, 'output-limit');
+
+  {
+    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, ...languageExpected.map(([id]) => id)].sort());
+    const file = { path: 'lint-language.sma', source: languageFixture };
+    const request = normalizePawnTool('lint', { files: [file], rules: languageSettings });
+    result = await run(request);
+    assert.equal(result.exit, 0, result.stderr + result.output);
+    const { findings } = decodePawnTool('lint', result.output, result.exit, request);
+    assert.deepEqual(findings.map(({ rule, severity, start, end }) =>
+      [rule, severity, start.line, file.source.slice(start.offset, end.offset)]), languageExpected);
+    const defaults = normalizePawnTool('lint', { files: [file] });
+    result = await run(defaults);
+    assert.equal(result.exit, 0, result.stderr + result.output);
+    const expectedDefaults = ['info', 'warning', 'warning', 'info'];
+    assert.deepEqual(JSON.parse(result.output).findings.map(({ severity }) => severity), expectedDefaults);
+    for (const source of [
+      '#include <amxmodx>\n' + file.source,
+      '#if defined UNKNOWN_BRANCH\n' + file.source + '#endif\n',
+    ]) {
+      result = await run(normalizePawnTool('lint', { files: [{ ...file, source }], rules: languageSettings }));
+      assert.equal(result.exit, 0, result.stderr + result.output);
+      assert.deepEqual(JSON.parse(result.output), { findings: [] });
+    }
+  }
+});
+
+test('real Chromium module Worker: browser-local operations, repeated calls, cancellation', {
+  skip: !process.env.PLAYGROUND_PAWN_TOOLS_BROWSER,
+}, async () => {
+  assert.ok(available, 'Browser test requires the built WASI artifact and shim.');
+  const { chromium } = await import('playwright');
+  const executablePath = process.env.PLAYGROUND_PAWN_TOOLS_BROWSER === '1'
+    ? undefined : process.env.PLAYGROUND_PAWN_TOOLS_BROWSER;
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    requests.push({ method: req.method, url: req.url });
+    const path = new URL(req.url, 'http://localhost').pathname;
+    if (path === '/docs/') {
+      res.setHeader('content-type', 'text/html');
+      res.end('<!doctype html><meta charset="utf-8"><title>Pawn tools Worker test</title>');
+      return;
+    }
+    const match = /^\/docs\/((?:src\/lib|(?:public\/)?playground-runtime)\/[a-zA-Z0-9._/-]+)$/.exec(path);
+    if (!match || match[1].split('/').some(part => part === '..')) { res.writeHead(404).end(); return; }
+    const repoFile = match[1].startsWith('playground-runtime/') ? 'public/' + match[1] : match[1];
+    try {
+      res.setHeader('content-type', path.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
+      res.end(await readFile(fileURLToPath(new URL(repoFile, root))));
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    const page = await browser.newPage();
+    await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+    await page.goto(origin + '/docs/');
+    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings }) => {
+      const { formatPawn, lintPawn } = await import('/docs/src/lib/playground-pawn-tools.mjs');
+      const control = new AbortController();
+      const cancelled = formatPawn({ base: '/docs', path: 'cancel.sma', source: unformatted, signal: control.signal });
+      control.abort();
+      const cancelName = await cancelled.catch(err => err.name);
+      const formatted = await formatPawn({ base: '/docs', path: 'test.sma', source: unformatted, options: { width: 2, braces: 'space' } });
+      const second = await formatPawn({ base: '/docs', path: 'test.sma', source: formatted.source, options: { width: 2, braces: 'space' } });
+      const lint = await lintPawn({ base: '/docs', files: [{ path: 'test.sma', source: lintSource }], rules: { [todo]: 'error' } });
+      const language = await lintPawn({
+        base: '/docs', files: [{ path: 'language.sma', source: languageFixture }], rules: languageSettings,
+      });
+      return { cancelName, formatted, second, lint, language };
+    }, { unformatted, lintSource, todo, languageFixture, languageSettings });
+    assert.equal(out.cancelName, 'AbortError');
+    assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
+    assert.deepEqual(out.second, { source: out.formatted.source, changed: false });
+    assert.equal(out.lint.findings.length, 1);
+    assert.equal(out.lint.findings[0].severity, 'error');
+    assert.deepEqual(out.language.findings.map(f => f.rule), languageExpected.map(([id]) => id));
+    assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/worker.mjs'));
+    assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/' + PAWN_TOOLS_WASM));
+    assert.ok(requests.every(r => r.method === 'GET' && !r.url.includes('?')));
+  } finally {
+    await browser?.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
