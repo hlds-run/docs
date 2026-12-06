@@ -72,6 +72,22 @@ try {
   await stockFlow.waitFor();
   await stockFlow.click();
   await page.getByRole('button', { name: /Ln 6, Col/ }).waitFor();
+  const lintTab = page.getByRole('tab', { name: /^Pawn lint/ });
+  const outputTab = page.getByRole('tab', { name: 'Compiler output', exact: true });
+  assert.equal(await lintTab.getAttribute('aria-selected'), 'true');
+  await lintTab.press('Home');
+  await stockFlow.waitFor({state: 'hidden'});
+  assert.equal(await outputTab.getAttribute('aria-selected'), 'true');
+  await outputTab.press('ArrowRight');
+  await stockFlow.waitFor();
+  assert.equal(await lintTab.getAttribute('aria-selected'), 'true');
+  await controls('Compile').click();
+  assert.equal(await outputTab.getAttribute('aria-selected'), 'true');
+  await page.locator('.pg-log-block').waitFor();
+  await stockFlow.waitFor({state: 'hidden'});
+  await lintTab.click();
+  await stockFlow.waitFor();
+  await page.locator('.pg-log-block').waitFor({state: 'hidden'});
   const compilerSelect = page.locator('#pg-compiler');
   const selectedStock = await compilerSelect.inputValue();
   const alternate = await compilerSelect.locator('option').evaluateAll(options =>
