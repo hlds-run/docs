@@ -139,6 +139,15 @@
       "symbols": [
         "amxmodx.inc:client_disconnected"
       ]
+    },
+    {
+      "fixture": "generated-string-forwards",
+      "adapter": "cstring-forward",
+      "result": "ignored",
+      "symbols": [
+        "amxmodx.inc:client_authorized",
+        "amxmodx.inc:client_remove"
+      ]
     }
   ]
 }
