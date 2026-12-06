@@ -589,6 +589,27 @@ func ClientPutInServer(player int) {
 `,
   },
   {
+    id: 'variable-bit-shifts', title: 'Shift by a runtime bit count',
+    description: 'Compare ordinary and large shift counts with signed 32-bit Go semantics.',
+    source: `package main
+
+func shiftLeft(value, count int) int {
+    value <<= count
+    return value
+}
+
+func shiftRight(value, count int) int {
+    return value >> count
+}
+
+func PluginInit() {
+    ServerPrint("AMXX shift: %d %d", shiftLeft(5, 3), shiftRight(-8, 3))
+    ServerPrint("AMXX shift: %d %d", shiftLeft(1, 32), shiftRight(-4, 80))
+    ServerPrint("AMXX shift: %d %d", shiftLeft(7, 0), shiftRight(5, 32))
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main
