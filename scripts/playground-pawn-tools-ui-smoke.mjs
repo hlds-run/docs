@@ -106,6 +106,17 @@ try {
   await page.getByRole('button', { name: 'Ln 3, Col 1', exact: true }).waitFor();
   await enterCode(code, 'unused_func');
   await addFile('lib/test.inc', '// TODO: side file', 'side file');
+  const breadcrumbs = page.getByRole('navigation', { name: 'Active file path' });
+  assert.equal(await breadcrumbs.getByRole('button', { name: 'Reveal lib/test.inc in Explorer' }).getAttribute('aria-current'), 'location');
+  await controls('Explorer').click();
+  await page.locator('#pg-explorer').waitFor({ state: 'hidden' });
+  await breadcrumbs.getByRole('button', { name: 'Reveal lib in Explorer', exact: true }).press('Enter');
+  const folderRow = page.locator('.pg-tree-file[data-path="lib"]');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('data-path') === 'lib');
+  assert.equal(await folderRow.getAttribute('aria-expanded'), 'true');
+  await breadcrumbs.getByRole('button', { name: 'Reveal lib/test.inc in Explorer' }).click();
+  await page.waitForFunction(() => document.activeElement?.getAttribute('data-path') === 'lib/test.inc');
+  assert.equal(await content.getAttribute('aria-label'), 'Edit lib/test.inc');
   const analysis = `#pragma semicolon 1
 enum Badge:BadgeCount { FirstBadge };
 static stock abandoned() { return 7; }
