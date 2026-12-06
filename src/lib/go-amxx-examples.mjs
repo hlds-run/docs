@@ -706,6 +706,25 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-extended-float', title: 'Convert integers and use extended float math',
+    description: 'Convert a runtime cell to float32, compute a logarithm and compare hyperbolic functions.',
+    source: `package main
+const radians = 0
+const degrees = 1
+
+func PluginInit() {}
+func PluginCfg() {
+    count := 100
+    amount := FloatFromInt(count)
+    exponent := FloatLog(amount, 10)
+    s := FloatSinh(0.5, radians)
+    c := FloatCosh(0.5, radians)
+    t := FloatTanh(90, degrees)
+    ServerPrint("AMXX extended math: %f %f %f %f %f", amount, exponent, s, c, t)
+}
+`,
+  },
+  {
     id: 'generated-numeric-prefix', title: 'Parse numbers and check the consumed bytes',
     description: 'Read an integer or float prefix and distinguish a valid zero from failed conversion.',
     source: `package main

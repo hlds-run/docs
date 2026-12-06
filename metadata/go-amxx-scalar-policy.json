@@ -1,6 +1,21 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-extended-float",
+      "adapter": "float32",
+      "defaults": "explicit",
+      "symbols": ["float.inc:float", "float.inc:floatlog"],
+      "goNames": { "float.inc:float": "FloatFromInt", "float.inc:floatlog": "FloatLog" }
+    },
+    {
+      "fixture": "generated-extended-float",
+      "adapter": "float32-enum",
+      "enum": "float.inc:anglemode",
+      "defaults": "explicit",
+      "symbols": ["float.inc:floatsinh", "float.inc:floatcosh", "float.inc:floattanh"],
+      "goNames": { "float.inc:floatsinh": "FloatSinh", "float.inc:floatcosh": "FloatCosh", "float.inc:floattanh": "FloatTanh" }
+    },
+    {
       "fixture": "generated-numeric-prefix",
       "adapter": "text-offset-out",
       "borrow": "call-only-out",
