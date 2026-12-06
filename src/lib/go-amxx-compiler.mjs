@@ -265,38 +265,47 @@ function parseGoProgram(source) {
   let activeFunction;
   let activeBlock;
 
-  function readConstSpec(scope) {
+  const blankPackageConstants = [];
+  function readConstSpec(scope, ordinal, previous) {
     const name = consume('identifier', undefined, 'Expected a name in a constant declaration.');
-    if (name.value === '_' || callbacks.has(name.value) || builtin.has(name.value)) {
+    if (callbacks.has(name.value) || builtin.has(name.value)) {
       fail(`"${name.value}" is reserved by this target.`, name);
     }
     const names = scope === 'package' ? definitions : activeBlock.localNames;
-    if (names.has(name.value)) fail(`Duplicate constant "${name.value}".`, name);
+    if (name.value !== '_' && names.has(name.value)) fail(`Duplicate constant "${name.value}".`, name);
     if (++constantCount > limits.constants) fail('At most 32 named constants are supported.', name);
-    const type = peek().kind === 'identifier' ? consume('identifier') : undefined;
+    let type = peek().kind === 'identifier' ? consume('identifier') : undefined;
     if (type && !['string', 'int', 'bool'].includes(type.value)) fail('Only string, int and bool are supported constant types.', type);
+    let expr;
     if (peek().kind === ';' || peek().kind === ')') {
-      fail('Each constant needs an explicit expression. Implicit values and iota are not supported.', name);
-    }
-    consume('=', undefined, 'Expected "=" after the constant name or type.');
-    const expr = readCondition();
-    if (scope === 'package') {
-      definitions.set(name.value, { token: name, expr, type });
+      if (!previous || type) fail('An implicit constant needs a preceding expression in the same const group.', name);
+      ({ expr, type } = previous);
     } else {
-      activeBlock.localNames.add(name.value);
-      activeBlock.body.push({ kind: 'const', name: name.value, expr, type });
+      consume('=', undefined, 'Expected "=" after the constant name or type.');
+      expr = readCondition();
     }
+    if (scope === 'package') {
+      const entry = { token: name, expr, type, ordinal };
+      if (name.value === '_') blankPackageConstants.push(entry);
+      else definitions.set(name.value, entry);
+    } else {
+      if (name.value !== '_') activeBlock.localNames.add(name.value);
+      activeBlock.body.push({ kind: 'const', name: name.value, token: name, expr, type, ordinal });
+    }
+    return { expr, type };
   }
 
   function readConst(scope) {
     consume('const');
     if (peek().kind !== '(') {
-      readConstSpec(scope);
+      readConstSpec(scope, 0);
       return;
     }
     consume('(');
+    let ordinal = 0;
+    let previous;
     while (peek().kind !== ')') {
-      readConstSpec(scope);
+      previous = readConstSpec(scope, ordinal++, previous);
       // Go permits omitting a semicolon directly before a closing parenthesis.
       if (peek().kind !== ')') consume(';', undefined, 'Separate constants in a group with newlines or semicolons.');
     }
@@ -816,7 +825,7 @@ function parseGoProgram(source) {
       && !helpers.has(node.name) && !globals.has(node.name) && !definitions.has(node.name);
   }
 
-  function evaluateSize(node, locals, fn) {
+  function evaluateSize(node, locals, fn, ordinal) {
     if (node.args.length !== 1) fail(node.name + ' requires one argument.', node);
     const arg = ungroup(node.args[0].kind === 'test' ? node.args[0].value : node.args[0]);
     if (arg.kind === 'identifier') {
@@ -828,32 +837,32 @@ function parseGoProgram(source) {
       }
     }
     if (node.name === 'cap') fail('cap accepts a named fixed array in this target.', node);
-    const value = evaluate(arg, locals, fn);
+    const value = evaluate(arg, locals, fn, ordinal);
     if (value.kind !== 'string') fail('len accepts a named fixed array or a constant string in this target.', node);
     return scalar('int', BigInt(value.value.length), true);
   }
 
-  function evaluate(node, locals, fn) {
-    if (node.kind === 'test' || node.kind === 'boolean') return evaluate(node.value ?? node.token, locals, fn);
+  function evaluate(node, locals, fn, ordinal) {
+    if (node.kind === 'test' || node.kind === 'boolean') return evaluate(node.value ?? node.token, locals, fn, ordinal);
     if (node.kind === 'not') {
-      const value = evaluate(node.operand, locals, fn);
+      const value = evaluate(node.operand, locals, fn, ordinal);
       if (value.kind !== 'bool') fail('Constant logical negation requires bool.', conditionSource(node.operand));
       return scalar('bool', !value.value, value.typed);
     }
     if (node.kind === 'all' || node.kind === 'any') {
       // Type-check both operands even when the value is already known.
-      let value = evaluate(node.first, locals, fn);
+      let value = evaluate(node.first, locals, fn, ordinal);
       if (value.kind !== 'bool') fail('Constant logical operators require bool operands.', conditionSource(node.first));
       for (const term of node.rest) {
-        const right = evaluate(term, locals, fn);
+        const right = evaluate(term, locals, fn, ordinal);
         if (right.kind !== 'bool') fail('Constant logical operators require bool operands.', conditionSource(term));
         value = scalar('bool', node.kind === 'all' ? value.value && right.value : value.value || right.value, value.typed || right.typed);
       }
       return value;
     }
     if (node.kind === 'compare') {
-      const a = evaluate(node.left, locals, fn);
-      const b = evaluate(node.right, locals, fn);
+      const a = evaluate(node.left, locals, fn, ordinal);
+      const b = evaluate(node.right, locals, fn, ordinal);
       if (a.kind !== b.kind) fail('Constant comparisons require operands of the same type.', node.operator);
       if (a.kind === 'bool' && !['==', '!='].includes(node.operator.kind)) fail('Use == or != to compare bool values.', node.operator);
       if (a.kind === 'int' && (a.typed || b.typed)) {
@@ -876,10 +885,10 @@ function parseGoProgram(source) {
       }[node.operator.kind];
       return scalar('bool', result);
     }
-    if (isSizeBuiltin(node, locals, fn)) return evaluateSize(node, locals, fn);
+    if (isSizeBuiltin(node, locals, fn)) return evaluateSize(node, locals, fn, ordinal);
     if (node.kind === 'helperCall') fail('Helper calls are runtime values, not constants.', node);
     if (node.kind === 'subscript') fail('Array elements are runtime values, not constants.', node);
-    if (node.kind === 'group') return evaluate(node.value, locals, fn);
+    if (node.kind === 'group') return evaluate(node.value, locals, fn, ordinal);
     if (node.kind === 'string') {
       if (node.value.length > limits.stringBytes) fail('Use at most 240 bytes per string.', node);
       return scalar('string', node.value);
@@ -897,27 +906,30 @@ function parseGoProgram(source) {
       const entry = definitions.get(node.value);
       if (!entry) {
         if (!helpers.has(node.value) && (node.value === 'true' || node.value === 'false')) return scalar('bool', node.value === 'true');
-        if (node.value === 'iota') fail('iota is not supported.', node);
+        if (node.value === 'iota' && !helpers.has(node.value)) {
+          if (ordinal !== undefined) return scalar('int', BigInt(ordinal));
+          fail('The predeclared iota is only available in a const declaration.', node);
+        }
         if (fn?.localNames.has(node.value)) fail(`Local constant "${node.value}" is not yet in scope.`, node);
         fail(`Unknown constant "${node.value}".`, node);
       }
       if (visiting.has(node.value)) fail(`Cyclic constant "${node.value}".`, node);
       visiting.add(node.value);
-      const value = bindConstant(evaluate(entry.expr), entry.type, entry.expr);
+      const value = bindConstant(evaluate(entry.expr, undefined, undefined, entry.ordinal), entry.type, entry.token);
       visiting.delete(node.value);
       values.set(node.value, value);
       return value;
     }
     if (node.kind === 'unary') {
-      const operand = evaluate(node.value, locals, fn);
+      const operand = evaluate(node.value, locals, fn, ordinal);
       if (operand.kind !== 'int') fail('Unary +, - and ^ require an integer.', node.operator);
       const result = node.operator.kind === '-' ? -operand.value : node.operator.kind === '^' ? ~operand.value : operand.value;
       if (operand.typed) checkInt(result, node.operator);
       return scalar('int', result, operand.typed);
     }
-    let left = evaluate(node.first, locals, fn);
+    let left = evaluate(node.first, locals, fn, ordinal);
     for (const { operator, right: next } of node.rest) {
-      const right = evaluate(next, locals, fn);
+      const right = evaluate(next, locals, fn, ordinal);
       if (operator.kind === '<<' || operator.kind === '>>') {
         if (left.kind !== 'int' || right.kind !== 'int' || right.value < 0n) {
           fail('Shift requires an integer and a non-negative integer count.', operator);
@@ -1404,6 +1416,9 @@ function parseGoProgram(source) {
   }
 
   for (const { token } of definitions.values()) evaluate(token);
+  for (const { token, expr, type, ordinal } of blankPackageConstants) {
+    bindConstant(evaluate(expr, undefined, undefined, ordinal), type, token);
+  }
   const dataInitializers = [];
   for (const global of globals.values()) {
     global.address = dataInitializers.length * cellBytes;
@@ -1443,7 +1458,7 @@ function parseGoProgram(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal, ordinal } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
@@ -1577,7 +1592,8 @@ function parseGoProgram(source) {
         }
         if (kind === 'const') {
           // Evaluate first: a local name's scope begins after its ConstSpec.
-          locals.set(name, bindConstant(evaluate(expr, locals, fn), type, expr, locals, fn));
+          const value = bindConstant(evaluate(expr, locals, fn, ordinal), type, token, locals, fn);
+          if (name !== '_') locals.set(name, value);
           continue;
         }
         if (kind === 'mutate') {
