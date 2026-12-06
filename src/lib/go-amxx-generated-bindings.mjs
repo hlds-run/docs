@@ -6,6 +6,27 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "StrToLong": {
+      "name": "strtol",
+      "parameters": [
+        "cstring-in",
+        "int-out",
+        "int"
+      ],
+      "fixture": "generated-numeric-prefix",
+      "result": "int",
+      "adapter": "text-offset-out"
+    },
+    "StrToFloatPrefix": {
+      "name": "strtof",
+      "parameters": [
+        "cstring-in",
+        "int-out"
+      ],
+      "fixture": "generated-numeric-prefix",
+      "result": "float32",
+      "adapter": "text-offset-out"
+    },
     "StrLen": {
       "name": "strlen",
       "parameters": [
@@ -750,6 +771,21 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "StrToLong": {
+      "include": "string",
+      "parameters": [
+        "string",
+        "endPos",
+        "base"
+      ]
+    },
+    "StrToFloatPrefix": {
+      "include": "string",
+      "parameters": [
+        "string",
+        "endPos"
+      ]
+    },
     "StrLen": {
       "include": "string",
       "parameters": [
@@ -1204,7 +1240,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 70
+      "inPolicy": 72
     },
     "forward": {
       "declarations": 78,
