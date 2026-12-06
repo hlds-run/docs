@@ -706,6 +706,27 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-byte-classification', title: 'Classify bytes in a configuration token',
+    description: 'Distinguish ASCII digits, letters and spaces from a UTF-8 lead byte.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    text := "7Az π"
+    digit := IsDigit(int(text[0]))
+    alpha := IsAlpha(int(text[1]))
+    lower := IsCharLower(int(text[2]))
+    space := IsSpace(int(text[3]))
+    upper := IsCharUpper(int(text[1]))
+    alnum := IsAlnum(int(text[2]))
+    mask := 0
+    if digit == true && alpha && lower && space && upper && alnum { mask = 1 }
+    width := IsCharMB(int(text[4]))
+    if IsAlpha(int(text[4])) { mask = -1 }
+    ServerPrint("AMXX byte classes: %d %d", mask, width)
+}
+`,
+  },
+  {
     id: 'generated-player-origin', title: 'Read a player’s position into a fixed array',
     description: 'Read the connected player’s origin as three integer coordinates; check success before using them.',
     source: `package main
