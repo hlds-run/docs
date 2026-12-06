@@ -53,3 +53,27 @@ To rebuild, activate Emscripten SDK 4.0.10 and run `bash scripts/build-playgroun
 - This is a build of a pinned development revision, not an upstream release. Activate Emscripten SDK 4.0.10 and run bash scripts/build-playground-nova.sh to rebuild.
 
 Nova uses the pinned AMX Mod X 1.10.0.5490 standard includes.
+
+## Stock include proof transport for Pawn tools (integration notes)
+
+The proof transport accepts an immutable snapshot of the selected compiler, its
+entry filename, its actual supported compiler options, and **every** workspace
+file path. Only stock AMX Mod X 1.10.0.5490 is eligible, and only its selected
+entry file can use the proof. Other buffers are processed conservatively.
+The compiler mounts directories from the full file inventory; empty UI folders
+do not affect its file resolution.
+
+Before loading the static archive, the resolver rejects absent entries, invalid
+inventories, case aliases, possible include shadows in any workspace folder,
+custom flags or prefix options, and externally defined constants. It loads only
+the same static registry archive that the selected compiler uses, never a URL
+provided by source, editor settings, or an include. It also checks for implicit
+prefix and shadow candidates in the SDK itself, and rejects malformed or
+over-budget archive reads.
+
+The formatter receives lower-case SHA-256 digests of the known closure and all
+workspace paths. The linter gets exactly the 26 bounded SDK buffers in that
+closure; no arbitrary header name can select a transport or read local files.
+The engines, not the browser gate, establish whether a source-level include,
+preprocessor directive, macro use or statement can be handled safely. Missing
+or altered SDK evidence falls back without unblocking unsafe edits or findings.
