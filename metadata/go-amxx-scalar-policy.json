@@ -346,6 +346,11 @@
   ],
   "forwardGroups": [
     {
+      "fixture": "generated-config-lifecycle",
+      "result": "ignored",
+      "symbols": ["amxmodx.inc:OnAutoConfigsBuffered", "amxmodx.inc:OnConfigsExecuted"]
+    },
+    {
       "fixture": "generated-server-scalars",
       "result": "ignored",
       "symbols": [
