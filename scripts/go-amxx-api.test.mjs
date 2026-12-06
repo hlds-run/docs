@@ -1,3 +1,4 @@
+import { goAmxxBindings as publishedBindings } from '../src/lib/go-amxx-generated-bindings.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
@@ -221,6 +222,9 @@ test('coverage totals partition the pinned declarations without conflating API a
   const policy = JSON.parse(readFileSync('metadata/go-amxx-scalar-policy.json', 'utf8'));
   const inventory = readApiInventory(sdk);
   const result = bindingCoverage(inventory, policy);
+  assert.deepEqual(publishedBindings.coverage, result.counts);
+  assert.equal(Object.keys(publishedBindings.natives).length, result.counts.native.inPolicy);
+  assert.equal(Object.keys(publishedBindings.forwards).length, result.counts.forward.inPolicy);
   assert.equal(result.rows.length, inventory.entries.length);
   for (const kind of ['native', 'forward']) {
     assert.equal(result.counts[kind].declarations, inventory.entries.filter(row => row.kind === kind).length);
