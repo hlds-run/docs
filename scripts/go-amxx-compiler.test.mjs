@@ -107,8 +107,8 @@ test('rejects invalid local declarations rather than emitting a partial plugin',
     ['const first = later; const later = "x"', /not yet in scope/],
     ['const value = "a"; const value = "b"', /Duplicate constant "value"/],
     ['const value int = "a"', /Expected type int/],
-    ['const (first = "a"; second)', /explicit expression/],
-    ['const value = iota', /iota is not supported/],
+    ['const (first; second = "a")', /needs a preceding expression/],
+    ['ServerPrint("%d", iota)', /only available in a const declaration/],
     ['const string = "x"; const message string = "y"', /not the predeclared type/],
   ];
   for (const [body, error] of cases) {
@@ -294,6 +294,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'fixed-array-literals': [false, ['server_print'], 1],
     'fixed-array-values': [false, ['server_print'], 3],
     'standard-for-loops': [false, ['server_print'], 1],
+    'iota-constant-groups': [false, ['server_print'], 1],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1431,4 +1432,24 @@ test('compiles three-part and condition-only for loops with guarded body and sco
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
+});
+
+test('repeats constant expressions with the current iota, resets groups and keeps lexical scope', async () => {
+  const withIota = await compileGoToAmxx([
+    'package main', 'const (first int = 100 + iota; _; third; doubled = third + iota; last)',
+    'const zero = iota',
+    'func PluginInit() {',
+    '  const (a = 1 << iota; b; c)',
+    '  const iota = 9',
+    '  const (j = iota; k)',
+    '  ServerPrint("%d %d %d %d %d %d %d %d", first, third, doubled, last, zero, c, j, k)',
+    '}',
+  ].join('\n'));
+  const expanded = await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("%d %d %d %d %d %d %d %d",100,102,105,106,0,4,9,9) }');
+  assert.deepEqual(withIota.file, expanded.file);
+  verifyListing(withIota);
+  const scope = await compileGoToAmxx('package main\nconst iota = 5\nconst (a = iota; b)\nfunc PluginInit() { ServerPrint("%d %d", a, b) }');
+  const same = await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("%d %d", 5, 5) }');
+  assert.deepEqual(scope.file, same.file);
+  await assert.rejects(compileGoToAmxx('package main\nconst (_ = 1 << iota; _ = 1/0)\nfunc PluginInit() {}'), /by zero/);
 });

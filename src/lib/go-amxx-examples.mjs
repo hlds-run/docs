@@ -759,6 +759,26 @@ func PluginInit() {
 `,
   },
   {
+    id: 'iota-constant-groups', title: 'Define task IDs and flags with iota',
+    description: 'Number a task range and generate bit masks while skipping a reserved slot.',
+    source: `package main
+const (
+    taskWelcome = 100 + iota
+    _
+    taskStatus
+)
+
+func PluginInit() {
+    const (
+        enabled int = 1 << iota
+        staged
+        quiet
+    )
+    ServerPrint("AMXX iota: %d %d %d %d %d", taskWelcome, taskStatus, enabled, staged, quiet)
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main
