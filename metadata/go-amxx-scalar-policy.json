@@ -1,6 +1,15 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-inverse-trig",
+      "adapter": "float32-enum",
+      "enum": "float.inc:anglemode",
+      "allowUntaggedSelector": true,
+      "defaults": "explicit",
+      "symbols": ["float.inc:floatatan", "float.inc:floatacos", "float.inc:floatasin", "float.inc:floatatan2"],
+      "goNames": { "float.inc:floatatan": "FloatAtan", "float.inc:floatacos": "FloatAcos", "float.inc:floatasin": "FloatAsin", "float.inc:floatatan2": "FloatAtan2" }
+    },
+    {
       "fixture": "generated-extended-float",
       "adapter": "float32",
       "defaults": "explicit",
