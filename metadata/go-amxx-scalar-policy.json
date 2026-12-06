@@ -201,6 +201,31 @@
       }
     },
     {
+      "fixture": "generated-cvar-handles",
+      "adapter": "cvar-handle-find",
+      "lifetime": "server-owned",
+      "symbols": [
+        "cvars.inc:get_cvar_pointer"
+      ]
+    },
+    {
+      "fixture": "generated-cvar-handles",
+      "adapter": "cvar-handle-read",
+      "lifetime": "server-owned",
+      "symbols": [
+        "cvars.inc:get_pcvar_num",
+        "cvars.inc:get_pcvar_bool",
+        "cvars.inc:get_pcvar_float",
+        "cvars.inc:get_pcvar_flags"
+      ],
+      "goNames": {
+        "cvars.inc:get_pcvar_num": "GetPcvarNum",
+        "cvars.inc:get_pcvar_bool": "GetPcvarBool",
+        "cvars.inc:get_pcvar_float": "GetPcvarFloat",
+        "cvars.inc:get_pcvar_flags": "GetPcvarFlags"
+      }
+    },
+    {
       "fixture": "generated-player-network-stats",
       "adapter": "int-refs",
       "borrow": "call-only-out",

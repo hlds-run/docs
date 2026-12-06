@@ -440,6 +440,51 @@ export const goAmxxBindings = {
         ]
       }
     },
+    "GetCvarPointer": {
+      "name": "get_cvar_pointer",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-cvar-handles",
+      "result": "cvar-handle",
+      "adapter": "cvar-handle-find"
+    },
+    "GetPcvarNum": {
+      "name": "get_pcvar_num",
+      "parameters": [
+        "cvar-handle"
+      ],
+      "fixture": "generated-cvar-handles",
+      "result": "int",
+      "adapter": "cvar-handle-read"
+    },
+    "GetPcvarBool": {
+      "name": "get_pcvar_bool",
+      "parameters": [
+        "cvar-handle"
+      ],
+      "fixture": "generated-cvar-handles",
+      "result": "bool",
+      "adapter": "cvar-handle-read"
+    },
+    "GetPcvarFloat": {
+      "name": "get_pcvar_float",
+      "parameters": [
+        "cvar-handle"
+      ],
+      "fixture": "generated-cvar-handles",
+      "result": "float32",
+      "adapter": "cvar-handle-read"
+    },
+    "GetPcvarFlags": {
+      "name": "get_pcvar_flags",
+      "parameters": [
+        "cvar-handle"
+      ],
+      "fixture": "generated-cvar-handles",
+      "result": "int",
+      "adapter": "cvar-handle-read"
+    },
     "GetUserPing": {
       "name": "get_user_ping",
       "parameters": [
@@ -838,6 +883,36 @@ export const goAmxxBindings = {
       "parameters": [
         "value",
         "method"
+      ]
+    },
+    "GetCvarPointer": {
+      "include": "cvars",
+      "parameters": [
+        "cvar"
+      ]
+    },
+    "GetPcvarNum": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar"
+      ]
+    },
+    "GetPcvarBool": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar"
+      ]
+    },
+    "GetPcvarFloat": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar"
+      ]
+    },
+    "GetPcvarFlags": {
+      "include": "cvars",
+      "parameters": [
+        "pcvar"
       ]
     },
     "GetUserPing": {

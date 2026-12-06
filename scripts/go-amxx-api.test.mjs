@@ -360,3 +360,18 @@ test('numeric enum choices are extracted from SDK definitions and pinned to the 
     assert.throws(() => binding(bad), /Not an unambiguous scalar native/);
   }
 });
+
+test('opaque ConVar adapters require reviewed server-owned provenance', () => {
+  const source = 'native get_cvar_pointer(const name[]);\nnative get_pcvar_num(pcvar);\nnative get_pcvar_ref(&pcvar);';
+  const x = buildApiInventory({'cvars.inc': source, 'other.inc': source}, {});
+  const bind = (adapter, id, fields = {}) => generateScalarBindings(x, { nativeGroups: [{
+    fixture: 'handle', adapter, lifetime: 'server-owned', symbols: [id], ...fields,
+  }] }).natives;
+  assert.equal(bind('cvar-handle-find', 'cvars.inc:get_cvar_pointer').GetCvarPointer.result, 'cvar-handle');
+  assert.deepEqual(bind('cvar-handle-read', 'cvars.inc:get_pcvar_num').GetPcvarNum.parameters, ['cvar-handle']);
+  for (const [adapter, id, opts] of [['cvar-handle-find', 'other.inc:get_cvar_pointer', {}],
+    ['cvar-handle-read', 'cvars.inc:get_pcvar_ref', {}],
+    ['cvar-handle-read', 'cvars.inc:get_pcvar_num', { lifetime: 'local' }]]) {
+    assert.throws(() => bind(adapter, id, opts), /Not an unambiguous scalar native/);
+  }
+});
