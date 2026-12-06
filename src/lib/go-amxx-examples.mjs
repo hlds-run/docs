@@ -706,6 +706,25 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-config-lifecycle', title: 'Read settings after all configs execute',
+    description: 'Trace configuration stages and read a server setting once the configuration has taken effect.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    ServerPrint("AMXX config phase: plugin cfg")
+}
+
+func OnAutoConfigsBuffered() {
+    ServerPrint("AMXX config phase: commands buffered")
+}
+
+func OnConfigsExecuted() {
+    ServerPrint("AMXX config phase: settings ready")
+    ServerPrint("Server gravity after configs: %f", GetCvarFloat("sv_gravity"))
+}
+`,
+  },
+  {
     id: 'generated-inverse-trig', title: 'Find an angle and preserve its quadrant',
     description: 'Compare inverse trig units and use atan2 with y first, x second.',
     source: `package main
