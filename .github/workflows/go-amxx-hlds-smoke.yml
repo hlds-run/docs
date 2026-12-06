@@ -7,6 +7,8 @@ on:
       - '.github/workflows/go-amxx-hlds-smoke.yml'
       - 'scripts/go-amxx-hlds-smoke.sh'
       - 'src/lib/go-amxx-compiler.mjs'
+      - 'src/lib/go-amxx-generated-bindings.mjs'
+      - 'metadata/go-amxx-scalar-policy.json'
       - 'src/lib/go-amxx-examples.mjs'
       - 'scripts/go-amxx-reference.mjs'
 
