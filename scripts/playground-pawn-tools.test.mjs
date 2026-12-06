@@ -5,13 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatPawn, lintPawn } from '../src/lib/playground-pawn-tools.mjs';
 import { pawnLintRules } from '../src/lib/playground-pawn-tools-manifest.mjs';
-import { PAWN_TOOLS_WASM } from '../public/playground-runtime/pawn-tools/manifest.mjs';
+import { PAWN_TOOLS_RUNTIME_DIR, PAWN_TOOLS_WASM } from '../public/playground-runtime/pawn-tools/manifest.mjs';
 import { resolveStockEvidence } from '../public/playground-runtime/pawn-tools/stock-resolver.mjs';
 import { decodePawnTool, normalizePawnTool } from '../public/playground-runtime/pawn-tools/protocol.mjs';
 
 const root = new URL('../', import.meta.url);
 const runtime = new URL('../public/playground-runtime/', import.meta.url);
-const asset = new URL('pawn-tools/' + PAWN_TOOLS_WASM, runtime);
+const asset = new URL(PAWN_TOOLS_RUNTIME_DIR + '/' + PAWN_TOOLS_WASM, runtime);
 const shim = new URL('go-amxx-wasi-0.2.0/shim/index.js', runtime);
 const available = await Promise.all([access(asset), access(shim)]).then(() => true, () => false);
 const todo = 'style.todo-comment';
@@ -105,7 +105,7 @@ test('main-thread cancellation terminates the worker and never accepts a late re
   try {
     const control = new AbortController();
     const pending = formatPawn({ base: '/docs/', path: 'test.sma', source: unformatted }, control.signal);
-    assert.equal(job.url, '/docs/playground-runtime/pawn-tools/worker.mjs');
+    assert.equal(job.url, `/docs/playground-runtime/${PAWN_TOOLS_RUNTIME_DIR}/worker.mjs`);
     assert.equal(job.options.type, 'module');
     control.abort();
     await assert.rejects(pending, { name: 'AbortError' });
@@ -237,9 +237,20 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
   const executablePath = process.env.PLAYGROUND_PAWN_TOOLS_BROWSER === '1'
     ? undefined : process.env.PLAYGROUND_PAWN_TOOLS_BROWSER;
   const requests = [];
+  let legacyHits = 0;
   const server = createServer(async (req, res) => {
     requests.push({ method: req.method, url: req.url });
     const path = new URL(req.url, 'http://localhost').pathname;
+    // Simulate an existing browser that still caches the previous unversioned
+    // worker and rule table. The main bundle may read its current source
+    // modules, but the worker must never load the old public graph.
+    if (path === '/docs/playground-runtime/pawn-tools/worker.mjs') {
+      legacyHits++;
+      res.setHeader('content-type', 'text/javascript');
+      res.setHeader('cache-control', 'max-age=3600');
+      res.end('self.onmessage = () => self.postMessage({error:{code:"invalid-input",message:"Unknown linter rule or severity."}});');
+      return;
+    }
     if (path === '/docs/') {
       res.setHeader('content-type', 'text/html');
       res.end('<!doctype html><meta charset="utf-8"><title>Pawn tools Worker test</title>');
@@ -261,6 +272,9 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     const page = await browser.newPage();
     await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
     await page.goto(origin + '/docs/');
+    const cachedLegacy = await page.evaluate(async () =>
+      (await fetch('/docs/playground-runtime/pawn-tools/worker.mjs')).text());
+    assert.match(cachedLegacy, /Unknown linter rule or severity/);
     const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture }) => {
       const { formatPawn, lintPawn } = await import('/docs/src/lib/playground-pawn-tools.mjs');
       const control = new AbortController();
@@ -323,8 +337,10 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       [rule, start.line, deprecatedFixture.slice(start.offset, end.offset)]), [[deprecatedNative, 4, 'md5']]);
     assert.match(out.depFound.findings[0].message, /hash_string/);
     assert.ok(requests.some(r => r.url === '/docs/playground-runtime/amxx-1.10.0.5490/includes.json.gz'));
-    assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/worker.mjs'));
-    assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/' + PAWN_TOOLS_WASM));
+    assert.equal(legacyHits, 1, 'only the deliberate cache warm-up may request the legacy Worker');
+    for (const file of ['worker.mjs', 'manifest.mjs', 'protocol.mjs', 'stock-context.mjs', 'stock-resolver.mjs', PAWN_TOOLS_WASM]) {
+      assert.ok(requests.some(r => r.url === `/docs/playground-runtime/${PAWN_TOOLS_RUNTIME_DIR}/${file}`), file);
+    }
     assert.ok(requests.every(r => r.method === 'GET' && !r.url.includes('?')));
   } finally {
     await browser?.close();

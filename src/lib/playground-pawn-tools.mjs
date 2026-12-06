@@ -1,3 +1,4 @@
+import { PAWN_TOOLS_RUNTIME_DIR } from '../../public/playground-runtime/pawn-tools/manifest.mjs';
 import { PawnToolError, normalizePawnTool } from '../../public/playground-runtime/pawn-tools/protocol.mjs';
 export { PAWN_LINT_RULES, PAWN_TOOLCHAIN_REVISION } from '../../public/playground-runtime/pawn-tools/manifest.mjs';
 
@@ -38,7 +39,7 @@ function invoke(action, params, signal) {
     const abort = () => finish(cancellation());
     const startup = () => finish(new PawnToolError('runtime-unavailable', 'Pawn tools could not start in this browser.'));
     try {
-      worker = new Worker(`${base}/playground-runtime/pawn-tools/worker.mjs`, { type: 'module' });
+      worker = new Worker(`${base}/playground-runtime/${PAWN_TOOLS_RUNTIME_DIR}/worker.mjs`, { type: 'module' });
       signal?.addEventListener('abort', abort, { once: true });
       timer = setTimeout(() => finish(new PawnToolError('timeout', 'Pawn tools timed out. Try running on one file.')), deadline);
       worker.onmessage = ({ data }) => {

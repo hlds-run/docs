@@ -35,3 +35,6 @@ src/lib/generated-provenance.mjs
 /public/playground-runtime/pawn-tools/*.wasm
 /public/playground-runtime/pawn-tools/*-source.tar.gz
 /public/playground-runtime/pawn-tools/*.txt
+
+# Versioned Worker, module graph and binary (recreated by CI).
+/public/playground-runtime/pawn-tools-runtime-*/

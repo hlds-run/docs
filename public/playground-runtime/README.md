@@ -28,7 +28,11 @@ To build after `npm ci`, run both `bash scripts/build-playground-go-wasi.sh`
 Generated assets include the [exact upstream source archive](pawn-tools/go-amxx-compiler-source.tar.gz),
 [adapter source](pawn-tools/playground-pawn-tools-wasi.go.txt) and upstream
 [license](pawn-tools/LICENSE.compiler.txt) and [notice](pawn-tools/NOTICE.compiler.txt).
-These runtime assets are included in the docs offline core pack.
+These runtime assets are included in the docs offline core pack. The Worker, its
+rule manifest, protocol, and binary are loaded from one versioned directory so
+old cached rule tables cannot reject a new UI request. Bump the asset generation
+in the manifest when these browser modules or the Go adapter change without a
+new compiler pin.
 
 To exercise the real worker, install Chromium with Playwright, then run
 `PLAYGROUND_GO_WASI_REQUIRED=1 PLAYGROUND_PAWN_TOOLS_BROWSER=1 node --test scripts/playground-pawn-tools.test.mjs`.
