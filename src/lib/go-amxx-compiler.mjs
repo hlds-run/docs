@@ -1472,6 +1472,26 @@ function parseGoProgram(source) {
     switch (condition.kind) {
       case 'compare': {
         const { left, operator, right } = condition;
+        if (inferredString(left, locals, fn) || inferredString(right, locals, fn)) {
+          const leftLocal = localString(left, locals);
+          const rightLocal = localString(right, locals);
+          if (!leftLocal && !rightLocal) {
+            const result = evaluate(condition, locals, fn);
+            return { immediate: Number(result.value) };
+          }
+          if (leftLocal) leftLocal.read = true;
+          if (rightLocal) rightLocal.read = true;
+          const args = [
+            leftLocal ? { frameAddress: leftLocal.frame } : checkedString(textAtom(left), locals, fn),
+            rightLocal ? { frameAddress: rightLocal.frame } : checkedString(textAtom(right), locals, fn),
+          ];
+          if (leftLocal && leftLocal === rightLocal) {
+            return { immediate: Number(['==', '<=', '>='].includes(operator.kind)) };
+          }
+          if (++callCount > limits.calls) fail('At most 32 calls are supported.', operator);
+          return { instructions: [{ resultNative: 'strcmp', bytes: 3 * cellBytes, stringArguments: args },
+            op.CONST_ALT, 0, compareOpcode[operator.kind]] };
+        }
         const arrayLeft = arrayValue(left, locals, fn);
         const arrayRight = arrayValue(right, locals, fn);
         if (arrayLeft || arrayRight) {
@@ -2082,10 +2102,19 @@ function emitImage(functions, dataInitializers) {
     code[done] = code.length * cellBytes;
   }
   let nativeCallSites = 0;
-  function emitResultNative({ resultNative, bytes, nameBytes }) {
+  function emitResultNative({ resultNative, bytes, nameBytes, stringArguments }) {
     if (!nativeNames.includes(resultNative)) nativeNames.push(resultNative);
     nativeCallSites++;
     if (nameBytes) code.push(op.PUSH_C, stringAddress(nameBytes));
+    if (stringArguments) {
+      // The third strcmp argument is ignorecase=false, followed by both
+      // strings in reverse stack order. C strcmp orders unsigned bytes.
+      code.push(op.PUSH_C, 0);
+      for (const arg of [...stringArguments].reverse()) {
+        if (Array.isArray(arg)) code.push(op.PUSH_C, stringAddress(arg));
+        else code.push(op.ADDR_PRI, arg.frameAddress, op.PUSH_PRI);
+      }
+    }
     code.push(op.PUSH_C, bytes, op.SYSREQ_C, nativeNames.indexOf(resultNative),
       op.STACK, bytes + cellBytes);
   }
