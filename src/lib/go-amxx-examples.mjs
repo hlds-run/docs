@@ -759,6 +759,25 @@ func PluginInit() {
 `,
   },
   {
+    id: 'parallel-scalar-assignment', title: 'Swap values without a temporary',
+    description: 'Swap two task priorities, rotate a flag and observe left-to-right writes to a repeated target.',
+    source: `package main
+
+var activePriority = 4
+
+func PluginInit() {
+    nextPriority := 9
+    enabled := true
+    activePriority, nextPriority, enabled = nextPriority, activePriority, !enabled
+    if !enabled {
+        ServerPrint("AMXX parallel: %d %d", activePriority, nextPriority)
+    }
+    nextPriority, nextPriority = 12, 13
+    ServerPrint("AMXX parallel: %d", nextPriority)
+}
+`,
+  },
+  {
     id: 'iota-constant-groups', title: 'Define task IDs and flags with iota',
     description: 'Number a task range and generate bit masks while skipping a reserved slot.',
     source: `package main

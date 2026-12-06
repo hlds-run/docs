@@ -295,6 +295,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'fixed-array-values': [false, ['server_print'], 3],
     'standard-for-loops': [false, ['server_print'], 1],
     'iota-constant-groups': [false, ['server_print'], 1],
+    'parallel-scalar-assignment': [false, ['server_print'], 2],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1452,4 +1453,32 @@ test('repeats constant expressions with the current iota, resets groups and keep
   const same = await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("%d %d", 5, 5) }');
   assert.deepEqual(scope.file, same.file);
   await assert.rejects(compileGoToAmxx('package main\nconst (_ = 1 << iota; _ = 1/0)\nfunc PluginInit() {}'), /by zero/);
+});
+
+test('parallel scalar assignment snapshots operands before writes, including blanks and repeated targets', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var count = 4',
+    'func PluginInit() {',
+    '  old := count + 1',
+    '  ready := true',
+    '  count, old, _, ready = old, count, GetMaxPlayers(), !ready',
+    '  old, old = 12, 13',
+    '  _ = GetMaxPlayers()',
+    '  if ready { ServerPrint("unexpected") }; ServerPrint("%d %d", count, old)',
+    '}',
+  ].join('\n'));
+  assert.ok(built.nativeNames.includes('get_maxplayers'));
+  assert.equal((built.listing.match(/; native get_maxplayers\b/g) ?? []).length, 2);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['x := 1; x, _ = 2', /one expression per target/],
+    ['x := 1; x, _ = 2, 3, 4', /one expression per target/],
+    ['x, _ = 2, 3', /previously declared scalar variable/],
+    ['x := 1; x, _ = false, 3', /boolean value to an int/],
+    ['x := true; x, _ = 1, 3', /bool variable/],
+    ['x, y := 1, 2', /Parallel assignments use =/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
 });

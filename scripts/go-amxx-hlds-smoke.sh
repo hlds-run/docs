@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -266,6 +266,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'iota-constant-groups'
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX iota: ', 'GO-HLDS-IOTA: '))).file);
 IOTA_JS
 
+node --input-type=module - "$plugins/go_parallel.amxx" <<'PARALLEL_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'parallel-scalar-assignment');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX parallel: ', 'GO-HLDS-PARALLEL: '))).file);
+PARALLEL_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -380,7 +388,19 @@ stock check_iota() {
     server_print("PAWN-HLDS-IOTA: %d %d %d %d %d", taskWelcome, taskStatus, enabled, staged, quiet);
 }
 
+stock check_parallel() {
+    new activePriority = 4, nextPriority = 9;
+    new bool:enabled = true;
+    new oldActive = activePriority;
+    activePriority = nextPriority;
+    nextPriority = oldActive;
+    enabled = !enabled;
+    if (!enabled) server_print("PAWN-HLDS-PARALLEL: %d %d", activePriority, nextPriority);
+    server_print("PAWN-HLDS-PARALLEL: %d", 13);
+}
+
 public plugin_init() {
+    check_parallel();
     check_iota();
     check_standard_for();
     check_array_values();
@@ -892,6 +912,15 @@ assert.deepEqual(steps('GO'), ['100 102 1 2 4', '100 102 1 2 4']);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go iota task IDs and flags match Pawn on both maps.');
 IOTA_CHECK
+node --input-type=module - "$root/hlds.log" <<'PARALLEL_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-PARALLEL: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(steps('GO'), ['9 4', '13', '9 4', '13']);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go parallel scalar assignments match Pawn on both maps.');
+PARALLEL_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
