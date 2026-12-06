@@ -114,17 +114,23 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           && cleanCell(buffer) && !buffer.const && buffer.dimensions.length === 1 && buffer.dimensions[0] === ''
           && cleanCell(capacity) && !capacity.dimensions.length
           && inputCells.every(p => cleanCell(p) && !p.dimensions.length);
+        const forwardPrefix = kind === 'forward' && group.adapter === 'scalar-prefix';
+        const visibleParams = forwardPrefix ? params.slice(0, group.keep) : params;
+        const forwardPrefixEligible = entry?.candidate === 'forward-policy' && !entry.alias
+          && Number.isInteger(group.keep) && group.keep > 0 && group.keep < params.length && group.keep <= 8
+          && !params.some(p => p.variadic)
+          && visibleParams.every(p => autoTags.has(p.tag) && !p.reference && p.default === null && !p.dimensions.length);
         const scalarEligible = group.adapter === undefined
           && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
           && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
-        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : cStringOut ? cStringOutEligible : scalarEligible)) {
+        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : scalarEligible)) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
         const go = Object.hasOwn(group.goNames ?? {}, id) ? group.goNames[id] : entry.suggestedGoName;
         if (typeof go !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(go)) throw new Error('Invalid Go binding name: ' + id);
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
-        const spec = { name: entry.pawnName, parameters: cString ? ['cstring-in'] : (cStringOut ? inputCells : entry.parameters).map(p => type(p.tag)), fixture: group.fixture };
+        const spec = { name: entry.pawnName, parameters: cString ? ['cstring-in'] : (cStringOut ? inputCells : visibleParams).map(p => type(p.tag)), fixture: group.fixture };
         if (cStringOut) {
           spec.result = 'string';
           spec.adapter = 'cstring-out';
@@ -138,6 +144,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           // Return-valued engine dispatch needs its own explicit policy.
           if (group.result !== 'ignored' || entry.returnTag !== null) throw new Error('Explicit forward result policy required: ' + id);
           spec.result = 'ignored';
+          if (forwardPrefix) spec.pawnArity = params.length;
         }
         return [go, spec];
       });
