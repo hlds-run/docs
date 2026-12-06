@@ -79,3 +79,14 @@ literal data, a local Go Lab string frame, or a temporary holding a helper
 result). It never passes a Go/JS pointer, an output buffer, or an address
 that the native may store for later. The ReHLDS test compares all three
 calls against Pawn before and after reload.
+
+### Writable string results
+
+The `cstring-out` group has a different contract from `cstring-in`. A
+reviewed declaration has zero or more untagged value cells, then an unsized
+writable buffer and a scalar byte limit. The group must document that the
+native returns bytes written, excluding the terminator. The compiler
+supplies a zero-initialized buffer and limit itself; Go callers receive a
+callback-local string, not an address. The initial group migrates the
+existing `GetMapName` and `GetUserName` wrappers, preserving their public names.
+Both comparators use these getters before and after reload.
