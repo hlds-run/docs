@@ -36,8 +36,10 @@ jobs:
         with:
           go-version: '1.26.11'
           cache: false
-      - name: Build the pinned Go AMXX browser compiler
-        run: bash scripts/build-playground-go-wasi.sh
+      - name: Build the pinned Go AMXX browser compiler and Pawn tools
+        run: |
+          bash scripts/build-playground-go-wasi.sh
+          bash scripts/build-playground-pawn-tools.sh
       - name: Fingerprint static asset renderers
         id: asset-cache
         env:
@@ -54,9 +56,19 @@ jobs:
             node_modules/.astro/assets
           key: docs-render-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset-cache.outputs.revision }}-${{ github.sha }}
           restore-keys: docs-render-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset-cache.outputs.revision }}-
+      - name: Select Chromium for the Pawn tools Worker smoke test
+        id: pawn-browser
+        run: |
+          if command -v google-chrome >/dev/null; then
+            echo "path=$(command -v google-chrome)" >> "$GITHUB_OUTPUT"
+          else
+            npx playwright install --with-deps chromium
+            echo "path=1" >> "$GITHUB_OUTPUT"
+          fi
       - run: node --test scripts/*.test.mjs
         env:
           PLAYGROUND_GO_WASI_REQUIRED: 1
+          PLAYGROUND_PAWN_TOOLS_BROWSER: ${{ steps.pawn-browser.outputs.path }}
       - run: npm run build
       - name: Check that generation matches the committed reference
         run: git diff --exit-code -- scripts/generated-pages.json src/content/docs/reference
