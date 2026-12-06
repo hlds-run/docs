@@ -1,6 +1,17 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-cvar-bounds",
+      "adapter": "cvar-handle-bounds",
+      "enum": "cvars.inc:CvarBounds",
+      "result": "bool",
+      "lifetime": "server-owned",
+      "borrow": "call-only-out",
+      "defaults": "explicit",
+      "symbols": ["cvars.inc:get_pcvar_bounds", "cvars.inc:set_pcvar_bounds"]
+    },
+
+    {
       "fixture": "generated-server-scalars",
       "result": "bool",
       "symbols": [
