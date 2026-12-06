@@ -3,7 +3,7 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { bindingCoverage, buildApiInventory, generateScalarBindings, inventorySummary, readApiInventory } from './go-amxx-api.mjs';
+import { bindingBacklog, bindingCoverage, buildApiInventory, generateScalarBindings, inventorySummary, readApiInventory } from './go-amxx-api.mjs';
 
 const sdk = process.env.GO_AMXX_SDK_DIR ?? 'sdk/amxx/1.10.0.5490';
 
@@ -229,4 +229,43 @@ test('coverage totals partition the pinned declarations without conflating API a
   }
   const sum = group => Object.values(group).reduce((total, count) => total + count, 0);
   assert.equal(sum(result.configuredByAdapter) + sum(result.unconfiguredByShape), result.rows.length);
+});
+
+
+test('backlog sorts unbound declarations into reviewed-shape candidates and adapters still needed', () => {
+  const x = buildApiInventory({ 'demo.inc': [
+    'native live(value);',
+    'native query(value = 0);',
+    'native compare(const a[], const b[], count = 0);',
+    'native lookup(const key[], output[], limit);',
+    'native uncertain(any:...);',
+    'native ref(&output);',
+    'native wide(a, b, c, d, e, f, g, h, i);',
+    'forward got_text(index, const input[]);',
+    'forward decision(index, reason[]);',
+  ].join('\n') }, { version: 'test-pinned' });
+  const result = bindingBacklog(x, {
+    nativeGroups: [{ fixture: 'live-check', symbols: ['demo.inc:live'] }],
+  });
+  assert.deepEqual(result.shapeMatchesNeedingSemanticReview.map(row => [row.id, row.family, row.defaultPolicy]), [
+    ['native:demo.inc:query', 'native:scalar', 'explicit-arguments'],
+    ['native:demo.inc:compare', 'native:cstring-in', 'explicit-arguments'],
+    ['native:demo.inc:lookup', 'native:cstring-out', 'none'],
+    ['forward:demo.inc:got_text', 'forward:cstring-forward', 'none'],
+  ]);
+  assert.deepEqual(result.noExistingFullAdapter.map(row => row.id), [
+    'native:demo.inc:uncertain', 'native:demo.inc:ref', 'native:demo.inc:wide', 'forward:demo.inc:decision',
+  ]);
+  assert.equal(result.shapeMatchesNeedingSemanticReview[2].source.line, 4);
+  assert.equal(Object.values(result.groups).reduce((a,b) => a+b, 0), x.entries.length - 1);
+});
+
+test('pinned backlog accounts for each unadmitted declaration exactly once', () => {
+  const policy = JSON.parse(readFileSync('metadata/go-amxx-scalar-policy.json', 'utf8'));
+  const x = readApiInventory(sdk);
+  const c = bindingCoverage(x, policy);
+  const result = bindingBacklog(x, policy);
+  const pending = [...result.shapeMatchesNeedingSemanticReview, ...result.noExistingFullAdapter].map(row => row.id).sort();
+  assert.deepEqual(pending, c.rows.filter(r => r.status === 'outside-generated-policy').map(r => r.id).sort());
+  assert.equal(pending.length, Object.values(result.groups).reduce((a,b) => a+b, 0));
 });
