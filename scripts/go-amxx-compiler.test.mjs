@@ -286,6 +286,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
+    'player-native-getters': [true, ['get_playersnum', 'server_print', 'is_user_connected'], 6],
     'player-departure': [false, ['register_plugin', 'server_print'], 2, ['client_disconnected', 'plugin_init']],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
     'player-help': [true, ['register_plugin', 'server_print', 'client_print'], 4],
@@ -310,7 +311,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array'].includes(id) ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -1118,5 +1119,27 @@ test('allocates fixed package arrays and bounds-checks dynamic indexing', async 
     ['var data [2]int', 'data := 2; ServerPrint("%d", data); data[0] = 1', /visible fixed package array/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\n'+declaration+'\nfunc PluginInit() { '+body+' }'), error);
+  }
+});
+
+test('lowers typed engine getters and their Pawn argument and return ABI', async () => {
+  const built = await compileGoToAmxx('package main\nfunc PluginInit() { if IsUserConnected(1) { ServerPrint("%d", GetPlayersNum()) } }');
+  const { code } = programParts(built);
+  assert.deepEqual(built.nativeNames, ['is_user_connected', 'get_playersnum', 'server_print']);
+  assert.deepEqual(code.slice(5, 14), [11,1,36,39,4,123,0,44,8]);
+  const defaultFlag = code.indexOf(123, 14);
+  assert.deepEqual(code.slice(defaultFlag - 4, defaultFlag + 4), [39,0,39,4,123,1,44,8]);
+  assert.equal(built.callCount, 3);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['GetPlayersNum()', /Use the return value/],
+    ['ServerPrint("%d", GetPlayersNum(1))', /Expected 0 argument/],
+    ['if IsUserConnected(true) {}', /integer slot/],
+    ['ServerPrint("%d", IsUserConnected(1))', /returns bool, not int/],
+    ['if GetPlayersNum() {}', /Use a bool variable/],
+    ['const count = GetPlayersNum()', /runtime values, not constants/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
 });

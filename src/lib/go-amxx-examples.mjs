@@ -529,6 +529,23 @@ func ClientDisconnected(player int) {
 `,
   },
   {
+    id: 'player-native-getters', title: 'Read connected slots and player count',
+    description: 'Read live AMXX server state as Go bool and int expressions.',
+    source: `package main
+
+func PluginInit() {
+    ServerPrint("AMXX getters: initial %d", GetPlayersNum())
+}
+
+func ClientPutInServer(player int) {
+    if IsUserConnected(player) && !IsUserConnected(0) {
+        count := GetPlayersNum()
+        ServerPrint("AMXX getters: join %d %d", player, count)
+    }
+}
+`,
+  },
+  {
     id: 'player-departure', title: 'Log player departures',
     description: 'Read the departing slot without sending a network message to a disconnected client.',
     source: `package main
