@@ -40,6 +40,23 @@ jobs:
         run: |
           bash scripts/build-playground-go-wasi.sh
           bash scripts/build-playground-pawn-tools.sh
+      - name: Require a new Pawn Worker asset version when runtime code changes
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          manifest=public/playground-runtime/pawn-tools/manifest.mjs
+          if git diff --quiet "$PR_BASE" HEAD -- ':(glob)public/playground-runtime/pawn-tools/*.mjs' scripts/playground-pawn-tools-wasi.go; then
+            exit 0
+          else
+            result=$?
+            test "$result" = 1 || exit "$result"
+          fi
+          old=$(git show "$PR_BASE:$manifest" | grep -E '^export const PAWN_TOOL(S_ASSET_GENERATION|CHAIN_REVISION) = ')
+          new=$(grep -E '^export const PAWN_TOOL(S_ASSET_GENERATION|CHAIN_REVISION) = ' "$manifest")
+          if [ "$old" = "$new" ]; then
+            echo "::error file=$manifest::Bump PAWN_TOOLS_ASSET_GENERATION when changing browser runtime code under the same compiler pin."
+            exit 1
+          fi
       - name: Fingerprint static asset renderers
         id: asset-cache
         env:
@@ -70,6 +87,27 @@ jobs:
           PLAYGROUND_GO_WASI_REQUIRED: 1
           PLAYGROUND_PAWN_TOOLS_BROWSER: ${{ steps.pawn-browser.outputs.path }}
       - run: npm run build
+      - name: Detect Playground UI changes
+        id: playground-ui
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$PR_BASE" HEAD -- \
+            .github/workflows/validate.yml package.json package-lock.json astro.config.mjs \
+            public/playground-runtime src/pages/tools/pawn-playground.astro src/components/PawnPlayground.vue \
+            ':(glob)src/components/Playground*.vue' ':(glob)src/lib/playground-*' ':(glob)src/lib/code-viewer.*' \
+            ':(glob)scripts/*playground*' ':(glob)syntax/*pawn*' examples; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            result=$?
+            test "$result" = 1 || exit "$result"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Exercise Playground UI against the built site
+        if: steps.playground-ui.outputs.changed == 'true'
+        env:
+          PLAYGROUND_CHROMIUM: ${{ steps.pawn-browser.outputs.path }}
+        run: bash scripts/test-playground-ui-preview.sh
       - name: Check that generation matches the committed reference
         run: git diff --exit-code -- scripts/generated-pages.json src/content/docs/reference
 
