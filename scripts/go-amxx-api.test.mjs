@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildApiInventory, generateScalarBindings, inventorySummary, readApiInventory } from './go-amxx-api.mjs';
@@ -84,4 +85,10 @@ test('generates scalar native and forward descriptors from headers plus grouped 
   assert.throws(() => generateScalarBindings(x, { nativeGroups: [{ fixture: 'bad', symbols: ['amxmodx.inc:get_user_name'] }] }), /Not an unambiguous scalar native/);
   assert.throws(() => generateScalarBindings(x, { forwardGroups: [{ fixture: 'bad', symbols: ['amxmodx.inc:plugin_pause'] }] }), /Explicit forward result policy required/);
   assert.throws(() => generateScalarBindings(x, { forwardGroups: [{ fixture: 'bad', result: 'ignored', symbols: ['amxmodx.inc:client_disconnected'] }] }), /Not an unambiguous scalar forward/);
+});
+
+test('the compiled-in API table matches the pinned SDK and policy', () => {
+  execFileSync(process.execPath, ['scripts/go-amxx-write-bindings.mjs', '--check'], {
+    env: { ...process.env, GO_AMXX_SDK_DIR: sdk },
+  });
 });
