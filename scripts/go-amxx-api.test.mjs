@@ -108,3 +108,26 @@ test('the C-string adapter accepts only reviewed unsized const char cells', () =
     assert.throws(() => generateScalarBindings(x, declaration(name)), /Not an unambiguous scalar native/);
   }
 });
+
+test('the C-string output adapter consumes a writable buffer and byte capacity', () => {
+  const x = buildApiInventory({ 'example.inc': [
+    'native get_mapname(name[], len);',
+    'native get_user_name(index, name[], len);',
+    'native bool:check_tag(name[], len);',
+    'native wrong_order(len, name[]);',
+    'native wrong_direction(const name[], len);',
+    'native wrong_size(name[32], len);',
+    'native wrong_length(name[], &len);',
+  ].join('\n') }, {});
+  const group = { fixture: 'fixture', adapter: 'cstring-out', result: 'written-byte-count' };
+  const bind = (name, overrides = {}) => generateScalarBindings(x, { nativeGroups: [{ ...group, symbols: ['example.inc:' + name], ...overrides }] });
+  assert.deepEqual(bind('get_mapname', { goNames: { 'example.inc:get_mapname': 'GetMapName' } }).natives.GetMapName, {
+    name: 'get_mapname', parameters: [], fixture: 'fixture', result: 'string', adapter: 'cstring-out',
+  });
+  assert.deepEqual(bind('get_user_name').natives.GetUserName.parameters, ['int']);
+  assert.throws(() => bind('get_mapname', { result: 'bool' }), /Not an unambiguous scalar native/);
+  assert.throws(() => bind('get_mapname', { goNames: { 'example.inc:get_user_name': 'GetUserName' } }), /no symbol/);
+  for (const name of ['check_tag', 'wrong_order', 'wrong_direction', 'wrong_size', 'wrong_length']) {
+    assert.throws(() => bind(name), /Not an unambiguous scalar native/);
+  }
+});
