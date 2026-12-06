@@ -69,6 +69,24 @@
       "goNames": {
         "amxmodx.inc:get_user_userid": "GetUserUserID"
       }
+    },
+    {
+      "fixture": "generated-mixed-input",
+      "adapter": "cstring-in",
+      "symbols": [
+        "string.inc:contain",
+        "string.inc:containi"
+      ]
+    },
+    {
+      "fixture": "generated-mixed-input",
+      "adapter": "cstring-in",
+      "defaults": "explicit",
+      "result": "bool",
+      "symbols": [
+        "string.inc:equal",
+        "string.inc:equali"
+      ]
     }
   ],
   "forwardGroups": [
