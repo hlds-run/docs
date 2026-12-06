@@ -127,14 +127,24 @@ function bindingShape(entry, kind, group) {
     && (entry.returnTag === 'Float' || params.some(p => p.tag === 'Float'))
     && params.every(p => !p.reference && !p.variadic && (p.dimensions.length ? isCStringInput(p) : isFloatCell(p.tag))
       && (p.default === null || group.defaults === 'explicit'));
+  // The compiler only passes the address of an owned int local. Shape is
+  // not proof that the native writes synchronously or leaves it unchanged
+  // on failure: require a reviewed fixture and an explicit lifetime policy.
+  const intRefs = kind === 'native' && group.adapter === 'int-refs';
+  const intRefsEligible = entry?.candidate === 'adapter-required'
+    && !entry.alias && params.length <= 8 && group.borrow === 'call-only-out'
+    && (group.result === undefined || group.result === 'bool') && entry.returnTag === null
+    && traits.length === 1 && traits[0] === 'by-reference'
+    && params.every(p => p.tag === null && !p.variadic && p.default === null
+      && !p.dimensions.length && (!p.reference || !p.const));
   const scalarEligible = group.adapter === undefined
     && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, pawnArity: params.length,
-    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map(p => isCStringInput(p) && (cString || cStringOut || forwardCString || float32)
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : intRefs ? intRefsEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, pawnArity: params.length,
+    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map(p => intRefs && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
 
@@ -151,7 +161,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32 } = bindingShape(entry, kind, group);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs } = bindingShape(entry, kind, group);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -169,6 +179,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           if (float32 && group.result !== undefined && entry.returnTag !== null) throw new Error('Cannot override a tagged float32 ABI result: ' + id);
           spec.result = group.result ?? cellType(entry.returnTag);
           if (float32) spec.adapter = 'float32';
+          if (intRefs) spec.adapter = 'int-refs';
         }
         else {
           // Most untagged Pawn forwards do not promise a meaningful result.
@@ -246,6 +257,7 @@ export function bindingBacklog(inventory, policy) {
       ['cstring-in', { adapter: 'cstring-in', defaults: 'explicit' }],
       ['cstring-out', { adapter: 'cstring-out', result: 'written-byte-count' }],
       ['float32', { adapter: 'float32', defaults: 'explicit' }],
+      ['int-refs', { adapter: 'int-refs', borrow: 'call-only-out' }],
     ],
     forward: [
       ['scalar', { result: 'ignored' }],

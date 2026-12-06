@@ -251,10 +251,11 @@ test('backlog sorts unbound declarations into reviewed-shape candidates and adap
     ['native:demo.inc:query', 'native:scalar', 'explicit-arguments'],
     ['native:demo.inc:compare', 'native:cstring-in', 'explicit-arguments'],
     ['native:demo.inc:lookup', 'native:cstring-out', 'none'],
+    ['native:demo.inc:ref', 'native:int-refs', 'none'],
     ['forward:demo.inc:got_text', 'forward:cstring-forward', 'none'],
   ]);
   assert.deepEqual(result.noExistingFullAdapter.map(row => row.id), [
-    'native:demo.inc:uncertain', 'native:demo.inc:ref', 'native:demo.inc:wide', 'forward:demo.inc:decision',
+    'native:demo.inc:uncertain', 'native:demo.inc:wide', 'forward:demo.inc:decision',
   ]);
   assert.equal(result.shapeMatchesNeedingSemanticReview[2].source.line, 4);
   assert.equal(Object.values(result.groups).reduce((a,b) => a+b, 0), x.entries.length - 1);
@@ -301,4 +302,29 @@ test('float32 descriptors preserve the exact Pawn cell types without activating 
   assert.deepEqual(candidates.map(row => [row.goName, row.defaultPolicy]), [
     ['ReadTime', 'none'], ['RunOp', 'explicit-arguments'], ['IntResult', 'none'], ['ByName', 'none'],
   ]);
+});
+
+test('integer outputs need an explicit review of lifetime, direction and result', () => {
+  const inventory = buildApiInventory({ 'example.inc': [
+    'native read_output(index, &first, &second);',
+    'native wrong_ref(&Float:value);',
+    'native const_ref(const &value);',
+    'native optional_ref(&value = 0);',
+    'native buffer_ref(&value, output[]);',
+    'native alias_ref(&value) = read_output;',
+  ].join('\n') }, {});
+  const bind = (id, opts) => generateScalarBindings(inventory, {
+    nativeGroups: [{ fixture: 'docs-fixture', adapter: 'int-refs', symbols: ['example.inc:' + id], ...opts }],
+  });
+  const policy = { borrow: 'call-only-out', result: 'bool' };
+  assert.deepEqual(bind('read_output', policy).natives.ReadOutput, {
+    name: 'read_output', parameters: ['int', 'int-out', 'int-out'], fixture: 'docs-fixture', result: 'bool', adapter: 'int-refs',
+  });
+  for (const id of ['wrong_ref', 'const_ref', 'optional_ref', 'buffer_ref', 'alias_ref']) {
+    assert.throws(() => bind(id, policy), /Not an unambiguous scalar native/);
+  }
+  assert.throws(() => bind('read_output', { result: 'bool' }), /Not an unambiguous scalar native/);
+  assert.deepEqual(generateScalarBindings(inventory, {}), { natives: {}, forwards: {} });
+  const candidates = bindingBacklog(inventory, {}).shapeMatchesNeedingSemanticReview;
+  assert.deepEqual(candidates.filter(row => row.family === 'native:int-refs').map(row => row.goName), ['ReadOutput']);
 });

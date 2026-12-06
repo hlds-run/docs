@@ -706,6 +706,20 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-player-network-stats', title: 'Read ping and loss into local variables',
+    description: 'Pass two local int variables by address. Read them only when AMXX reports success.',
+    source: `package main
+func PluginInit() {}
+func ClientPutInServer(player int) {
+    var ping int
+    var loss int
+    if GetUserPing(player, &ping, &loss) {
+        ServerPrint("Network stats: slot %d, ping %d ms, loss %d%%", player, ping, loss)
+    }
+}
+`,
+  },
+  {
     id: 'generated-float32-cells', title: 'Read and pass AMXX float32 values',
     description: 'Use typed Go literals, read a fractional ConVar and call explicit Pawn float natives.',
     source: `package main

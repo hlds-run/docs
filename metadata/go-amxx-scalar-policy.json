@@ -149,6 +149,15 @@
         "float.inc:floatadd": "FloatAdd",
         "float.inc:floatsub": "FloatSub"
       }
+    },
+    {
+      "fixture": "generated-player-network-stats",
+      "adapter": "int-refs",
+      "borrow": "call-only-out",
+      "result": "bool",
+      "symbols": [
+        "amxmodx.inc:get_user_ping"
+      ]
     }
   ],
   "forwardGroups": [
