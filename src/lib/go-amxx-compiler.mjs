@@ -569,6 +569,25 @@ function parseGoProgram(source) {
           if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
           continue;
         }
+        if (peek().kind === ',' || (identifier.value === '_' && peek().kind === '=')) {
+          const targets = [identifier];
+          while (peek().kind === ',') {
+            consume(',');
+            if (targets.length >= limits.locals) fail('At most 32 assignment targets are supported.');
+            targets.push(consume('identifier', undefined, 'Use scalar variable names or blanks as parallel assignment targets.'));
+          }
+          consume('=', undefined, 'Parallel assignments use = with existing scalar variables or blanks.');
+          const values = [readCondition()];
+          while (peek().kind === ',') {
+            consume(',');
+            if (values.length >= targets.length) fail('Assignment needs one expression per target.');
+            values.push(readCondition());
+          }
+          if (targets.length !== values.length) fail('Assignment needs one expression per target.', identifier);
+          activeBlock.body.push({ kind: 'parallel-assign', targets, values });
+          if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
+          continue;
+        }
         if (peek().kind === ':=' || peek().kind === '=' || localMutations.has(peek().kind)) {
           if (peek().kind === ':=') readVariable(identifier, true);
           else readLocalMutation(identifier, activeBlock);
@@ -1458,7 +1477,7 @@ function parseGoProgram(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal, ordinal } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal, ordinal, targets, values } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
@@ -1608,6 +1627,29 @@ function parseGoProgram(source) {
           if (kind === '<<' || kind === '>>') emitShift(instructions, kind, value, locals, fn);
           else emitBinary(instructions, { ...operator, kind }, value, locals, fn, 'Mutation requires an integer operand.');
           actions.push(storeBinding(local, { instructions }));
+          continue;
+        }
+        if (kind === 'parallel-assign') {
+          // Evaluate all expressions against the original variables, in order.
+          // Then commit writes left to right, even for repeated destinations.
+          const writes = [];
+          for (let i = 0; i < targets.length; i++) {
+            const target = targets[i];
+            const rhs = values[i];
+            const binding = target.value === '_' ? undefined : variableBinding(target.value, locals, fn);
+            if (target.value !== '_' && !['slot', 'parameter', 'global'].includes(binding?.kind)) {
+              fail('Parallel assignment requires a previously declared scalar variable.', target);
+            }
+            const numeric = integerLeaf(rhs, locals, fn);
+            const valueType = binding?.valueType ?? (numeric ? 'int' : 'bool');
+            if (valueType === 'int' && !numeric) fail('Cannot assign a boolean value to an int variable.', target);
+            const operand = valueType === 'bool' ? lowerPredicate(rhs, locals, fn)
+              : integerOperand(numeric, locals, fn, 'Parallel assignment supports only int and bool expressions.');
+            const frame = fn.allocateSlot();
+            actions.push({ kind: 'store', destination: frame, operand });
+            if (binding) writes.push(storeBinding(binding, { frame }));
+          }
+          actions.push(...writes);
           continue;
         }
         if (kind === 'var' || kind === 'assign') {
