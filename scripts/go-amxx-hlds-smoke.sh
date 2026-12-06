@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -364,6 +364,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-string-input');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX string API: ', 'GO-HLDS-GENERATED-STRINGS: '))).file);
 GENERATED_STRINGS_JS
+
+node --input-type=module - "$plugins/go_generated_player.amxx" <<'GENERATED_PLAYER_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-player-scalars');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX player state: ', 'GO-HLDS-PLAYER-SCALARS: '))).file);
+GENERATED_PLAYER_JS
 
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
@@ -769,6 +777,11 @@ public plugin_end() {
     server_print("PAWN-HLDS-STATE: final %d", g_joins);
 }
 public client_putinserver(id) {
+    new flags = is_user_bot(id) | (is_user_hltv(id) << 1) | (is_user_alive(id) << 2)
+        | (is_user_connecting(id) << 3) | (is_user_authorized(id) << 4);
+    server_print("PAWN-HLDS-PLAYER-SCALARS: %d %d %d %d %d %d %d",
+        id, get_user_userid(id), get_user_health(id), get_user_armor(id),
+        get_user_frags(id), get_user_deaths(id), flags);
     new name[64], map[64];
     get_user_name(id, name, charsmax(name));
     get_mapname(map, charsmax(map));
@@ -1236,6 +1249,17 @@ assert.deepEqual(steps('GO'), [...map, ...map]);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go and Pawn slice strings at byte offsets without mutating earlier results before and after reload.');
 STRING_SLICES_CHECK
+node --input-type=module - "$root/hlds.log" <<'GENERATED_PLAYER_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-PLAYER-SCALARS: ')).map(line => line.split(': ')[1]);
+const go = steps('GO');
+assert.deepEqual(go.map(line => line.split(' ')[0]), ['1', '2', '1', '2']);
+assert.ok(go.every(line => /^-?\d+(?: -?\d+){6}$/.test(line)));
+assert.deepEqual(go, steps('PAWN'));
+console.log('PASS: all ten generated player getters match Pawn on two fake client slots before and after reload.');
+GENERATED_PLAYER_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

@@ -643,6 +643,33 @@ func PluginCfg() {
 `,
   },
   {
+    id: 'generated-player-scalars', title: 'Inspect player state on join',
+    description: 'Read basic player statistics and flags through generated AMXX bindings.',
+    source: `package main
+
+const (
+    flagBot = 1 << iota
+    flagProxy
+    flagAlive
+    flagConnecting
+    flagAuthorized
+)
+
+func PluginInit() {}
+func ClientPutInServer(player int) {
+    var flags int
+    if IsUserBot(player) { flags |= flagBot }
+    if IsUserHLTV(player) { flags |= flagProxy }
+    if IsUserAlive(player) { flags |= flagAlive }
+    if IsUserConnecting(player) { flags |= flagConnecting }
+    if IsUserAuthorized(player) { flags |= flagAuthorized }
+    ServerPrint("AMXX player state: %d %d %d %d %d %d %d",
+        player, GetUserUserID(player), GetUserHealth(player), GetUserArmor(player),
+        GetUserFrags(player), GetUserDeaths(player), flags)
+}
+`,
+  },
+  {
     id: 'generated-string-input', title: 'Validate maps and read flags',
     description: 'Pass read-only Go strings to three generated AMXX bindings.',
     source: `package main

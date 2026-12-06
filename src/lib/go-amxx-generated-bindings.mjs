@@ -67,6 +67,86 @@ export const goAmxxBindings = {
       "fixture": "runtime-text-getters",
       "result": "string",
       "adapter": "cstring-out"
+    },
+    "IsUserBot": {
+      "name": "is_user_bot",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "bool"
+    },
+    "IsUserHLTV": {
+      "name": "is_user_hltv",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "bool"
+    },
+    "IsUserAlive": {
+      "name": "is_user_alive",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "bool"
+    },
+    "IsUserConnecting": {
+      "name": "is_user_connecting",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "bool"
+    },
+    "IsUserAuthorized": {
+      "name": "is_user_authorized",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "bool"
+    },
+    "GetUserHealth": {
+      "name": "get_user_health",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "int"
+    },
+    "GetUserArmor": {
+      "name": "get_user_armor",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "int"
+    },
+    "GetUserFrags": {
+      "name": "get_user_frags",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "int"
+    },
+    "GetUserDeaths": {
+      "name": "get_user_deaths",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "int"
+    },
+    "GetUserUserID": {
+      "name": "get_user_userid",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "generated-player-scalars",
+      "result": "int"
     }
   },
   "forwards": {

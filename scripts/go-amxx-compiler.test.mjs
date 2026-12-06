@@ -289,6 +289,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'variable-bit-shifts': [false, ['server_print'], 3],
     'concat-runtime-strings': [false, ['add', 'server_print'], 10],
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
+    'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-input': [false, ['get_mapname', 'is_map_valid', 'cvar_exists', 'read_flags', 'server_print'], 7],
     'slice-runtime-strings': [false, ['server_print'], 2],
     'string-helper-values': [false, ['server_print', 'add'], 4],
@@ -336,7 +337,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters', 'generated-player-scalars'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
