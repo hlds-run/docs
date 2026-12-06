@@ -93,14 +93,22 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
         const traits = entry?.traits ?? [];
-        if (!entry || entry.kind !== kind || entry.candidate !== (kind === 'native' ? 'scalar-native' : 'forward-policy')
-          || traits.some(trait => kind !== 'native' || trait !== 'pawn-default' || group.defaults !== 'explicit')) {
+        const input = entry?.parameters[0];
+        const cString = kind === 'native' && group.adapter === 'cstring-in';
+        const cStringEligible = entry?.candidate === 'adapter-required'
+          && traits.length === 1 && traits[0] === 'array-or-buffer'
+          && entry.parameters.length === 1 && input.const && input.tag === null
+          && input.dimensions.length === 1 && input.dimensions[0] === '';
+        const scalarEligible = group.adapter === undefined
+          && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
+          && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
+        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : scalarEligible)) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
         const go = entry.suggestedGoName;
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
-        const spec = { name: entry.pawnName, parameters: entry.parameters.map(p => type(p.tag)), fixture: group.fixture };
+        const spec = { name: entry.pawnName, parameters: cString ? ['cstring-in'] : entry.parameters.map(p => type(p.tag)), fixture: group.fixture };
         if (kind === 'native') {
           if (group.result !== undefined && group.result !== 'bool') throw new Error('Unsupported native result policy: ' + id);
           spec.result = group.result ?? type(entry.returnTag);
