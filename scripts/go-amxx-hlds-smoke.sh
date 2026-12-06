@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -290,8 +290,17 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'multi-name-short-decl
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX short: ', 'GO-HLDS-SHORT: '))).file);
 SHORT_JS
 
+node --input-type=module - "$plugins/go_repeat.amxx" <<'REPEAT_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-repeat-task');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX repeat: ', 'GO-HLDS-REPEAT: '))).file);
+REPEAT_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
+#include <amxmisc>
 #include <fakemeta>
 
 new g_joins = 10;
@@ -434,7 +443,14 @@ stock check_short() {
     server_print("PAWN-HLDS-SHORT: %d %d", budget, original);
 }
 
+public check_fixed_repeat(taskId) {
+    static pulses;
+    pulses++;
+    server_print("PAWN-HLDS-REPEAT: %d %d", taskId, pulses);
+}
+
 public plugin_init() {
+    set_task_ex(0.25, "check_fixed_repeat", 201, _, _, SetTask_RepeatTimes, 3);
     check_short();
     check_inferred();
     check_parallel();
@@ -976,6 +992,16 @@ assert.deepEqual(steps('GO'), ['8 3', '9 12', '8 3', '9 12']);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go multi-name short declarations match Pawn on both maps.');
 SHORT_CHECK
+node --input-type=module - "$root/hlds.log" <<'REPEAT_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-REPEAT: ')).map(line => line.split(': ')[1]);
+const map = ['201 1', '201 2', '201 3'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: AMXX executes finite Go and Pawn timers exactly three times on both maps.');
+REPEAT_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
