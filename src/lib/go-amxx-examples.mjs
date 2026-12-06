@@ -506,6 +506,20 @@ func PluginInit() {
 `,
   },
   {
+    id: 'player-departure', title: 'Log player departures',
+    description: 'Read the departing slot without sending a network message to a disconnected client.',
+    source: `package main
+
+func PluginInit() {
+    RegisterPlugin("Departure log", "1.0", "Go Lab")
+}
+
+func ClientDisconnected(player int) {
+    ServerPrint("AMXX departure: slot %d", player)
+}
+`,
+  },
+  {
     id: 'player-welcome', title: 'Player welcome',
     description: 'Export a join callback and send one chat message to the joining player only.',
     source: welcomeGo,

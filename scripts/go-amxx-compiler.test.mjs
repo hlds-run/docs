@@ -285,6 +285,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-range': [false, ['server_print'], 1],
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
+    'player-departure': [false, ['register_plugin', 'server_print'], 2, ['client_disconnected', 'plugin_init']],
     'player-welcome': [true, ['register_plugin', 'client_print'], 2],
     'player-help': [true, ['register_plugin', 'server_print', 'client_print'], 4],
   };
@@ -1073,4 +1074,20 @@ test('runtime division and remainder follow Go for signed 32-bit cells', async (
     assert.throws(() => run(a, 0), /division by zero/);
   }
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { x := 3; x %= 1 - 1; ServerPrint("%d", x) }'), /by zero/);
+});
+
+test('exports client_disconnected and reads only the first AMXX argument', async () => {
+  const built = await compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc ClientDisconnected(slot int) { ServerPrint("%d", slot) }');
+  assert.deepEqual(built.publicNames, ['client_disconnected', 'plugin_init']);
+  assert.match(built.listing, /ADDR\.PRI +12/);
+  verifyListing(built);
+
+  for (const [decl, reason] of [
+    ['ClientDisconnected() {}', /Declare one player argument/],
+    ['ClientDisconnected(slot bool) {}', /ClientDisconnected requires one int/],
+    ['ClientDisconnected(slot int, drop bool) {}', /Unexpected callback argument/],
+    ['ClientDisconnected(slot int) { ClientPrint(slot, "bye") }', /ClientPrint requires the named player argument of ClientPutInServer/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc '+decl), reason);
+  }
 });
