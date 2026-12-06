@@ -706,6 +706,70 @@ func PluginInit() {
 `,
   },
   {
+    id: 'map-rotation-preview', title: 'Preview a map rotation without changing maps',
+    description: 'Read three server-configured slots, skip missing maps and the current map, and print the next choice.',
+    source: `package main
+
+const mapNameLimit = 63
+
+// Select the first eligible slot after the current map, wrapping once.
+func nextSlot(current int, first bool, second bool, third bool) int {
+    ready := [3]bool{first, second, third}
+    for step := 1; step <= len(ready); step++ {
+        index := (current + step) % len(ready)
+        if ready[index] {
+            return index
+        }
+    }
+    return -1
+}
+
+func PluginInit() {
+    RegisterPlugin("Rotation Preview", "0.1", "HLDS.run")
+}
+
+func PluginCfg() {
+    current := GetMapName()
+    a := GetLocalInfo("go_lab_rotation_1")
+    b := GetLocalInfo("go_lab_rotation_2")
+    c := GetLocalInfo("go_lab_rotation_3")
+
+    // A configured name at the buffer limit may have been truncated.
+    var ready [3]bool
+    active := -1
+    if Equali(a, current, 0) {
+        active = 0
+    } else {
+        ready[0] = len(a) > 0 && len(a) < mapNameLimit && IsMapValid(a)
+    }
+    if Equali(b, current, 0) {
+        if active == -1 {
+            active = 1
+        }
+    } else {
+        ready[1] = len(b) > 0 && len(b) < mapNameLimit && IsMapValid(b)
+    }
+    if Equali(c, current, 0) {
+        if active == -1 {
+            active = 2
+        }
+    } else {
+        ready[2] = len(c) > 0 && len(c) < mapNameLimit && IsMapValid(c)
+    }
+    switch nextSlot(active, ready[0], ready[1], ready[2]) {
+    case 0:
+        ServerPrint("Rotation: %s would go to %s", current, a)
+    case 1:
+        ServerPrint("Rotation: %s would go to %s", current, b)
+    case 2:
+        ServerPrint("Rotation: %s would go to %s", current, c)
+    default:
+        ServerPrint("Rotation: %s has no valid alternative", current)
+    }
+}
+`,
+  },
+  {
     id: 'generated-player-network-stats', title: 'Read ping and loss into local variables',
     description: 'Pass two local int variables by address. Read them only when AMXX reports success.',
     source: `package main

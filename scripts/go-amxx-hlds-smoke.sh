@@ -54,6 +54,7 @@ unzip -q metamod.zip addons/metamod/metamod_i386.so -d "$server/cstrike"
 tar -xzf amxx.tgz -C "$server/cstrike"
 
 mod="$server/cstrike"
+test -s "$mod/maps/de_inferno.bsp" # map used by the rotation fixture
 printf 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so\n' >"$mod/addons/metamod/plugins.ini"
 printf 'gamedll dlls/cs.so\n' >"$mod/addons/metamod/config.ini"
 # Force a known stock rules DLL below Metamod and load only the controls.
@@ -62,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -398,6 +399,19 @@ const fixture = source.replace('"admin.amxx"', '"pawn_control.amxx"')
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 CAPABILITY_LOOKUPS_JS
 
+node --input-type=module - "$plugins" <<'ROTATION_JS'
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'map-rotation-preview');
+for (const scenario of ['next', 'wrap', 'absent', 'none']) {
+  const fixture = source.replaceAll('go_lab_rotation_', 'go_lab_' + scenario + '_')
+    .replaceAll('Rotation: ', 'GO-HLDS-ROTATION-' + scenario + ': ');
+  await writeFile(join(process.argv[2], 'go_rotation_' + scenario + '.amxx'), (await compileGoToAmxx(fixture)).file);
+}
+ROTATION_JS
+
 node --input-type=module - "$plugins/go_network_stats.amxx" <<'NETWORK_STATS_JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
@@ -643,6 +657,17 @@ stock check_string_slices() {
 }
 
 public plugin_init() {
+    set_localinfo("go_lab_next_1", "de_dust2");
+    set_localinfo("go_lab_next_2", "go_lab_does_not_exist");
+    set_localinfo("go_lab_next_3", "de_inferno");
+    set_localinfo("go_lab_wrap_1", "de_inferno");
+    set_localinfo("go_lab_wrap_2", "de_dust2");
+    set_localinfo("go_lab_wrap_3", "DE_DUST2");
+    set_localinfo("go_lab_absent_1", "go_lab_does_not_exist");
+    set_localinfo("go_lab_absent_2", "de_inferno");
+    set_localinfo("go_lab_none_1", "de_dust2");
+    set_localinfo("go_lab_none_2", "DE_DUST2");
+    set_localinfo("go_lab_none_3", "go_lab_does_not_exist");
     create_cvar("go_lab_float_cell_test", "-2.75");
     check_concat_strings();
     check_string_slices();
@@ -837,7 +862,34 @@ public plugin_precache() {
 public check_one_shot(id) {
     server_print("PAWN-HLDS-TASK: fired %d", id);
 }
+stock previewRotation(const scenario[]) {
+    new map[64], options[3][64], key[32], matched = -1;
+    new bool:eligible[3];
+    get_mapname(map, charsmax(map));
+    for (new i = 0; i < sizeof options; i++) {
+        formatex(key, charsmax(key), "go_lab_%s_%d", scenario, i + 1);
+        new n = get_localinfo(key, options[i], charsmax(options[]));
+        if (equali(map, options[i])) {
+            if (matched < 0) matched = i;
+        } else {
+            eligible[i] = n > 0 && n < charsmax(options[]) && is_map_valid(options[i]) != 0;
+        }
+    }
+    for (new j = 1; j <= sizeof options; j++) {
+        new i = (matched + j) % sizeof options;
+        if (eligible[i]) {
+            server_print("PAWN-HLDS-ROTATION-%s: %s would go to %s", scenario, map, options[i]);
+            return;
+        }
+    }
+    server_print("PAWN-HLDS-ROTATION-%s: %s has no valid alternative", scenario, map);
+}
+
 public plugin_cfg() {
+    previewRotation("next");
+    previewRotation("wrap");
+    previewRotation("absent");
+    previewRotation("none");
     new ping = -7, loss = -9;
     new ok = get_user_ping(0, ping, loss);
     server_print("PAWN-HLDS-NETWORK-MISSING: %d %d %d", ok, ping, loss);
@@ -1402,6 +1454,14 @@ assert.deepEqual(networkFound, network('PAWN', 'FOUND'));
 assert.deepEqual(networkFound.map(row => row.split(' ')[0]), ['1', '2', '1', '2']);
 for (const row of networkFound) assert.match(row, /^[12] [0-9]+ [0-9]+$/);
 console.log('PASS: Go and Pawn pass local int output addresses and preserve them when the native returns false.');
+const rotation = (tag, mode) => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-ROTATION-' + mode + ': ')).map(line => line.split(': ')[1]);
+for (const mode of ['next', 'wrap', 'absent', 'none']) {
+  const expected = mode === 'none' ? 'de_dust2 has no valid alternative' : 'de_dust2 would go to de_inferno';
+  assert.deepEqual(rotation('GO', mode), [expected, expected]);
+  assert.deepEqual(rotation('GO', mode), rotation('PAWN', mode));
+}
+console.log('PASS: Go and Pawn preview map rotation, including wrap, absent current and no eligible map.');
+
 
 GENERATED_API_CHECK
 node --input-type=module - "$root/hlds.log" <<'STRING_SLICES_CHECK'
