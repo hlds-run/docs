@@ -288,6 +288,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
     'concat-runtime-strings': [false, ['add', 'server_print'], 10],
+    'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'string-helper-values': [false, ['server_print', 'add'], 4],
     'index-runtime-string-bytes': [false, ['server_print'], 1],
     'compare-local-strings': [false, ['strcmp', 'server_print'], 6],
@@ -1712,4 +1713,17 @@ test('rejects a chain of individually valid string helpers that exceeds the AMX 
     `func h${i}(s string) string { s += "!"; s0 := s; s1 := s0; s2 := s1; s3 := s2; return ${i === 9 ? 's3' : `h${i + 1}(s3)`} }`);
   await assert.rejects(compileGoToAmxx('package main\n' + functions.join('\n') +
     '\nfunc PluginInit(){ ServerPrint("%s", h0("ping")) }'), /String helper call chain exceeds the AMX stack budget/);
+});
+
+test('uses the generated native table with explicit Pawn argument order and forward exports', async () => {
+  const built = await compileGoToAmxx(`package main
+func PluginInit(){ if IsLinuxServer() { ServerPrint("%d", Clamp(7, 1, 6)) } }
+func PluginCfg() {}
+`);
+  verifyListing(built);
+  assert.deepEqual(built.publicNames, ['plugin_cfg', 'plugin_init']);
+  assert.deepEqual(built.nativeNames, ['is_linux_server', 'clamp', 'server_print']);
+  assert.match(built.listing, /PUSH\.S +-12[^\n]*\n[^\n]*PUSH\.S +-8[^\n]*\n[^\n]*PUSH\.S +-4[^\n]*\n[^\n]*PUSH\.C +12[^\n]*\n[^\n]*native clamp/);
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ ServerPrint("%d", Clamp(7)) }'), /Expected 3 argument/);
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ ServerPrint("%d", Clamp(true, 1, 6)) }'), /must be int/);
 });
