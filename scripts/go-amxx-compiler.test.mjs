@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -261,6 +261,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'local-constants': [false, ['register_plugin', 'server_print'], 3],
     'public-slots': [true, ['register_plugin', 'server_print', 'client_print'], 3],
     'queue-capacity': [false, ['server_print'], 1],
+    'signed-runtime-division': [false, ['server_print'], 6],
     'signed-offset': [false, ['server_print'], 1],
     'local-copies': [true, ['server_print'], 3],
     'queue-limit': [false, ['server_print'], 3],
@@ -383,7 +384,7 @@ test('rejects invalid local declarations, use before declaration and accidental 
     ['var x int; x := 1', /Duplicate local/],
     ['const x = 1; x = 2', /previously declared/],
     ['var x int; const y = x', /not a constant/],
-    ['var x int; ServerPrint("%d", x / 2)', /Runtime division/],
+    ['var x int; ServerPrint("%d", x / 0)', /by zero/],
     ['ServerPrint("%d", x); var x int', /not yet in scope/],
     ['var x int = 0x80000000', /overflows/],
   ];
@@ -694,7 +695,6 @@ test('rejects invalid mutation targets or use of increment as a value', async ()
     ['const count = 2; count += 1', /previously declared int/],
     ['count++', /previously declared int/],
     ['count := 1; count += "x"; ServerPrint("%d", count)', /integer operand/],
-    ['count := 1; count /= 2; ServerPrint("%d", count)', /Unsupported runtime operator/],
     ['count := 1; ServerPrint("%d", count++)', /Expected "\)"/],
     ['count := 1; count++', /declared but not read/],
   ]) {
@@ -1014,4 +1014,63 @@ test('spills both helper arguments before the reversed Pawn ABI push', async () 
   assert.equal(code[12], code[18], 'both side-effecting calls invoke step before concat');
   assert.match(built.listing, /STOR\.PRI +0/);
   verifyListing(built);
+});
+
+test('runtime division and remainder follow Go for signed 32-bit cells', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var left int', 'var right int',
+    'var quotient int', 'var remainder int',
+    'func PluginInit() { quotient = left; quotient /= right; remainder = left % right }',
+  ].join('\n'));
+  verifyListing(built);
+  const { code } = programParts(built);
+  // Execute just the integer instruction subset this test emits. The
+  // separate ReHLDS fixture verifies the real AMX opcode implementation.
+  function run(a, b) {
+    const data = [a, b, 0, 0];
+    const slots = new Map(), stack = [];
+    let pri = 0, alt = 0, pc = 2;
+    for (let budget = 100; budget > 0; budget--) {
+      const op = code[pc++];
+      switch (op) {
+        case 46: break;
+        case 44: pc++; break;
+        case 1: pri = data[code[pc++] / 4]; break;
+        case 15: data[code[pc++] / 4] = pri; break;
+        case 3: pri = slots.get(code[pc++]); break;
+        case 4: alt = slots.get(code[pc++]); break;
+        case 12: alt = code[pc++]; break;
+        case 17: slots.set(code[pc++], pri); break;
+        case 18: slots.set(code[pc++], alt); break;
+        case 33: pri = alt; break;
+        case 36: stack.push(pri); break;
+        case 42: pri = stack.pop(); break;
+        case 43: alt = stack.pop(); break;
+        case 48: assert.equal(stack.length, 0); return data.slice(2);
+        case 51: pc = code[pc] / 4; break;
+        case 64: { const to = code[pc++] / 4; if (pri >= alt) pc = to; break; }
+        case 77: {
+          if (pri === 0) throw RangeError('division by zero');
+          const x = alt >>> 0, y = pri >>> 0;
+          pri = Math.trunc(x / y) | 0;
+          alt = (x % y) | 0;
+          break;
+        }
+        case 83: pri ^= alt; break;
+        case 85: pri = (-pri) | 0; break;
+        case 89: pri = 0; break;
+        default: assert.fail('Unexpected opcode '+op);
+      }
+    }
+    assert.fail('No RETN within the execution budget.');
+  }
+  const values = [-2147483648, -2147483647, -65535, -7, -3, -1, 0, 1, 3, 7, 65535, 2147483647];
+  for (const a of values) {
+    for (const b of values.filter(n => n !== 0)) {
+      const expected = [BigInt(a) / BigInt(b), BigInt(a) % BigInt(b)].map(n => Number(BigInt.asIntN(32, n)));
+      assert.deepEqual(run(a, b), expected, a+' / '+b);
+    }
+    assert.throws(() => run(a, 0), /division by zero/);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { x := 3; x %= 1 - 1; ServerPrint("%d", x) }'), /by zero/);
 });
