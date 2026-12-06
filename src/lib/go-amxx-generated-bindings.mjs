@@ -853,6 +853,18 @@ export const goAmxxBindings = {
     }
   },
   "forwards": {
+    "OnAutoConfigsBuffered": {
+      "name": "OnAutoConfigsBuffered",
+      "parameters": [],
+      "fixture": "generated-config-lifecycle",
+      "result": "ignored"
+    },
+    "OnConfigsExecuted": {
+      "name": "OnConfigsExecuted",
+      "parameters": [],
+      "fixture": "generated-config-lifecycle",
+      "result": "ignored"
+    },
     "PluginInit": {
       "name": "plugin_init",
       "parameters": [],
@@ -1453,7 +1465,7 @@ export const goAmxxBindings = {
     },
     "forward": {
       "declarations": 78,
-      "inPolicy": 8
+      "inPolicy": 10
     }
   }
 };
