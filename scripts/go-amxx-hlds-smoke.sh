@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -242,6 +242,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-array-literals'
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX literals: ', 'GO-HLDS-LITERALS: '))).file);
 ARRAY_LITERAL_JS
 
+node --input-type=module - "$plugins/go_array_values.amxx" <<'ARRAY_VALUE_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-array-values');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX array values: ', 'GO-HLDS-ARRAY-VALUES: '))).file);
+ARRAY_VALUE_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -311,7 +319,27 @@ stock check_array_literals() {
     if (enabled[1] && !enabled[0]) server_print("PAWN-HLDS-LITERALS: %d %d %d %d %d", prices[1], prices[2], offsets[0], offsets[2], offsets[3]);
 }
 
+stock bool:array_equal(const left[3], const right[3]) {
+    for (new id; id < 3; id++) if (left[id] != right[id]) return false;
+    return true;
+}
+
+stock check_array_values() {
+    new defaults[3] = {4, 6, 9};
+    new live[3], snapshot[3];
+    for (new id; id < 3; id++) {
+        live[id] = defaults[id];
+        snapshot[id] = live[id];
+    }
+    if (array_equal(live, snapshot)) server_print("PAWN-HLDS-ARRAY-VALUES: same");
+    live[2] = 99;
+    if (!array_equal(live, snapshot)) server_print("PAWN-HLDS-ARRAY-VALUES: %d %d", live[2], snapshot[2]);
+    for (new id; id < 3; id++) live[id] = snapshot[id];
+    if (array_equal(defaults, live)) server_print("PAWN-HLDS-ARRAY-VALUES: restored");
+}
+
 public plugin_init() {
+    check_array_values();
     check_array_literals();
     check_scratch();
     check_array_range();
@@ -792,6 +820,16 @@ assert.deepEqual(steps('GO'), ['5 9 20 10 0', '5 9 20 10 0']);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go keyed array literals preserve holes and evaluate values in source order on both maps.');
 ARRAY_LITERAL_CHECK
+node --input-type=module - "$root/hlds.log" <<'ARRAY_VALUE_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-ARRAY-VALUES: ')).map(line => line.split(': ')[1]);
+const map = ['same', '99 9', 'restored'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go fixed array assignments and equality match Pawn on both maps.');
+ARRAY_VALUE_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
