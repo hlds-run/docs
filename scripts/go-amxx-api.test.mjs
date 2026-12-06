@@ -415,3 +415,15 @@ test('union-tag enum selectors require explicit opt-in and still use the SDK enu
   assert.deepEqual(natives.Measure.enumSelector, {index: 1, values: [0, 1]});
   assert.throws(() => generateScalarBindings(buildApiInventory(sources('{unit,Float,_}'), {version: 'pinned'}), policy), /Not an unambiguous scalar native/);
 });
+
+test('fixed float-vector inputs require a read-only three-cell signature and call-only policy', () => {
+  const definition = signature => buildApiInventory({'vec.inc': 'native Float:measure(' + signature + ');'}, {version: 'pinned'});
+  const group = {fixture: 'length', adapter: 'float-vector-in', borrow: 'call-only-in', symbols: ['vec.inc:measure']};
+  const policy = {nativeGroups: [group]};
+  assert.deepEqual(generateScalarBindings(definition('const Float:xyz[3]'), policy).natives.Measure.parameters, ['float32-vector-in']);
+  for (const shape of ['Float:xyz[3]', 'const Float:xyz[]', 'const Float:xyz[4]', 'const xyz[3]']) {
+    assert.throws(() => generateScalarBindings(definition(shape), policy), /Not an unambiguous scalar native/);
+  }
+  assert.throws(() => generateScalarBindings(definition('const Float:xyz[3]'),
+    {nativeGroups: [{...group, borrow: 'persistent'}]}), /Not an unambiguous scalar native/);
+});
