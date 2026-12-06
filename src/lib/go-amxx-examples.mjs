@@ -706,6 +706,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-capability-lookups', title: 'Find server messages and optional dependencies',
+    description: 'Resolve a message by name after registration. Missing messages use 0, but a module or plugin index of 0 is valid.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    textMsg := GetUserMsgID("TextMsg")
+    missing := GetUserMsgID("GoLabMissing")
+    module := IsModuleLoaded("fakemeta")
+    plugin := IsPluginLoaded("admin.amxx", true)
+    missingName := GetUserMsgName(missing)
+    ServerPrint("AMXX lookups: %d %s %d %d %d %d", textMsg, GetUserMsgName(textMsg), missing, len(missingName), module, plugin)
+    ServerPrint("AMXX missing dependencies: %d %d", IsModuleLoaded("missing_go_lab"), IsPluginLoaded("missing_go_lab", false))
+}
+`,
+  },
+  {
     id: 'generated-mixed-output', title: 'Read server and player text',
     description: 'Read a server setting and an info key; reassigning the key does not erase it before the native call.',
     source: `package main
