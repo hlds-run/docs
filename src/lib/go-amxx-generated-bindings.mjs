@@ -254,6 +254,51 @@ export const goAmxxBindings = {
       "fixture": "generated-capability-lookups",
       "result": "string",
       "adapter": "cstring-out"
+    },
+    "GetGameTime": {
+      "name": "get_gametime",
+      "parameters": [],
+      "fixture": "generated-float32-cells",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "GetCvarFloat": {
+      "name": "get_cvar_float",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-float32-cells",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatStr": {
+      "name": "floatstr",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-float32-cells",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatAdd": {
+      "name": "floatadd",
+      "parameters": [
+        "float32",
+        "float32"
+      ],
+      "fixture": "generated-float32-cells",
+      "result": "float32",
+      "adapter": "float32"
+    },
+    "FloatSub": {
+      "name": "floatsub",
+      "parameters": [
+        "float32",
+        "float32"
+      ],
+      "fixture": "generated-float32-cells",
+      "result": "float32",
+      "adapter": "float32"
     }
   },
   "forwards": {
@@ -501,6 +546,36 @@ export const goAmxxBindings = {
       "include": "amxmodx",
       "parameters": [
         "msgid"
+      ]
+    },
+    "GetGameTime": {
+      "include": "amxmodx",
+      "parameters": []
+    },
+    "GetCvarFloat": {
+      "include": "cvars",
+      "parameters": [
+        "cvarname"
+      ]
+    },
+    "FloatStr": {
+      "include": "float",
+      "parameters": [
+        "string"
+      ]
+    },
+    "FloatAdd": {
+      "include": "float",
+      "parameters": [
+        "dividend",
+        "divisor"
+      ]
+    },
+    "FloatSub": {
+      "include": "float",
+      "parameters": [
+        "oper1",
+        "oper2"
       ]
     }
   }
