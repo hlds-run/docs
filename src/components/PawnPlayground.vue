@@ -462,7 +462,7 @@ const explorerRows = computed(() => {
 });
 const quickNavigation = computed(() => parseQuickNavigation(fileQuery.value));
 const quickCommands = computed(() => fileQuery.value.trimStart().startsWith('>'));
-type QuickItem = { key: string; name: string; detail?: string; run: () => void };
+type QuickItem = { key: string; name: string; detail?: string; file?: string; run: () => void };
 const quickItems = computed<QuickItem[]>(() => {
   if (quickCommands.value) {
     const commands = [
@@ -488,7 +488,7 @@ const quickItems = computed<QuickItem[]>(() => {
     : rankQuickFiles(sortedFiles.value, query, recentFiles.value);
   return matches.map(file => {
     const directory = parentPath(file.name);
-    return { key: file.name, name: baseName(file.name), detail: directory ? directory + '/' : undefined,
+    return { key: file.name, file: file.name, name: baseName(file.name), detail: directory ? directory + '/' : undefined,
       run: () => chooseQuickFile(file.name) };
   });
 });
@@ -804,18 +804,37 @@ function resetPanes() {
   focusedPane = 0;
 }
 
+function canOpenToSide(path: string) {
+  return ready.value && !narrowWorkspace.value && path !== active.value && files.value.some(file => file.name === path);
+}
+
+async function openFileToSide(path: string) {
+  if (!canOpenToSide(path)) return false;
+  const original = view;
+  const originalPane = focusedPane;
+  if (!original) return false;
+  const openingSplit = !splitOpen.value;
+  if (openingSplit) {
+    splitOpen.value = true;
+    await nextTick();
+    if (!splitOpen.value || !splitHost.value || disposed) return false;
+    if (view !== original || !canOpenToSide(path)) {
+      if (!paneViews[1]) joinEditors();
+      return false;
+    }
+  }
+  expandPath(path);
+  selectedFolder.value = parentPath(path);
+  showFile(path, originalPane === 0 ? 1 : 0);
+  view?.focus();
+  return active.value === path;
+}
+
 async function toggleSplit() {
   if (splitOpen.value) { joinEditors(true); return; }
-  if (narrowWorkspace.value) return;
   const path = [...recentFiles.value, ...openTabs.value, ...files.value.map(file => file.name)]
-    .find(name => name !== active.value && files.value.some(file => file.name === name));
-  if (!path) return;
-  splitOpen.value = true;
-  await nextTick();
-  if (!splitOpen.value || !splitHost.value || disposed || !view) return;
-  if (path === active.value || !files.value.some(file => file.name === path)) { joinEditors(); return; }
-  showFile(path, 1);
-  view?.focus();
+    .find(canOpenToSide);
+  if (path) await openFileToSide(path);
 }
 
 function joinEditors(restoreFocus = false) {
@@ -1399,6 +1418,8 @@ const contextActions = computed<ContextAction[]>(() => {
       { label: 'Toggle Line Comment', shortcut: 'Ctrl / ⌘ /', run: () => { toggleLineComment(editor); } },
     ];
   }
+  const openToSideAction: ContextAction[] = (!(target.kind === 'tree' && target.folder) && canOpenToSide(path))
+    ? [{ label: 'Open to the Side', run: () => { void openFileToSide(path); } }] : [];
   const common: ContextAction[] = [
     ...(isPawnEntry(path) && !(target.kind === 'tree' && target.folder) && path !== entryFile.value ? [{ label: 'Set as Build Entry', disabled: busy.value, run: () => setEntry(path) }] : []),
     ...(path ? [{ label: 'Copy Relative Path', run: () => { void copyRelativePath(path); } }] : []),
@@ -1411,7 +1432,7 @@ const contextActions = computed<ContextAction[]>(() => {
         run: () => closeTabsMatching(path, () => true) },
       { label: 'Close to the Right', disabled: openTabs.value.length <= position + 1,
         run: () => closeTabsMatching(path, (_, index) => index > position) },
-      { ...common[0], group: true }, ...common.slice(1),
+      ...[...openToSideAction, ...common].map((action, index) => index ? action : { ...action, group: true }),
       { label: 'Reveal in Explorer', run: () => {
         if (projectFolder.value) projectFolder.value.open = true;
         expandPath(path); focusFileRow(path);
@@ -1425,7 +1446,7 @@ const contextActions = computed<ContextAction[]>(() => {
       { label: 'New File…', run: () => { void startNaming('', path, 'file'); } },
       { label: 'New Folder…', run: () => { void startNaming('', path, 'folder'); } },
     ] : []),
-    ...common,
+    ...openToSideAction, ...common,
     ...(!path || path === main ? [] : [
       { label: 'Rename / Move…', shortcut: 'F2', group: true, run: () => { void startNaming(path, '', folder ? 'folder' : 'file'); } },
       { label: 'Delete', shortcut: 'Del', run: () => requestFileRemoval(path) },
@@ -1441,6 +1462,11 @@ function runContextAction(action: ContextAction) {
 }
 
 function navigateFiles(event: KeyboardEvent, path: string, folder: boolean) {
+  if (!folder && event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canOpenToSide(path)) {
+    event.preventDefault();
+    void openFileToSide(path);
+    return;
+  }
   const list = explorerRows.value;
   const index = list.findIndex(row => row.path === path);
   let next: string | undefined;
@@ -1594,7 +1620,19 @@ function workspaceNavigationShortcut(event: KeyboardEvent) {
   }
 }
 
+async function openQuickFileToSide(path: string) {
+  const { position } = quickNavigation.value;
+  closeQuickFiles(false);
+  if (await openFileToSide(path) && position) gotoEditorPosition(position.line, position.column);
+}
+
 function navigateQuickFiles(event: KeyboardEvent) {
+  const file = quickItems.value[quickIndex.value]?.file;
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && file && canOpenToSide(file)) {
+    event.preventDefault();
+    void openQuickFileToSide(file);
+    return;
+  }
   const length = quickItems.value.length;
   if (event.key === 'Escape') {
     event.preventDefault();
@@ -2497,7 +2535,7 @@ onBeforeUnmount(() => {
                 :aria-current="!row.folder && active === row.path ? 'true' : undefined"
                 :aria-expanded="row.folder ? expandedFolders.includes(row.path) : undefined"
                 :title="row.path" :disabled="!ready"
-                @click="row.folder ? toggleFolder(row.path) : editFile(row.path)"
+                @click="row.folder ? toggleFolder(row.path) : $event.altKey && canOpenToSide(row.path) ? openFileToSide(row.path) : editFile(row.path)"
                 @keydown="navigateFiles($event, row.path, row.folder)" @contextmenu.prevent="openTreeMenu($event, row.path, row.folder)">
                 <span v-if="row.folder" class="pg-tree-chevron" :data-open="expandedFolders.includes(row.path)" aria-hidden="true">›</span>
                 <span v-else class="pg-tree-chevron" aria-hidden="true"></span>
@@ -2758,7 +2796,7 @@ onBeforeUnmount(() => {
               <li v-for="(item, index) in quickItems" :id="'pg-quick-' + index" :key="item.key" role="option" :aria-selected="quickIndex === index" @pointerdown.prevent @click="applyQuickItem(item)"><strong>{{ item.name }}</strong><small v-if="item.detail">{{ item.detail }}</small></li>
             </ul>
             <small v-if="!quickItems.length" role="status">{{ quickCommands ? 'No matching commands.' : 'No matching files.' }}</small>
-            <small id="pg-quick-help">↑ ↓ Select · Enter {{ quickCommands ? 'Run' : 'Open' }} · Esc Close <span v-if="!quickCommands">· <code>name:line:column</code> · <code>&gt;</code> Commands</span></small>
+            <small id="pg-quick-help">↑ ↓ Select · Enter {{ quickCommands ? 'Run' : 'Open' }} · Esc Close <span v-if="!quickCommands">· <code>name:line:column</code> · <code>&gt;</code> Commands <template v-if="!narrowWorkspace">· Ctrl / ⌘ + Enter Open to the Side</template></span></small>
           </form>
           <div class="pg-editor-tools">
             <button v-if="!narrowWorkspace" type="button" class="pg-editor-settings-button"
