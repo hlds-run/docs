@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-cvar-value-roundtrip': [false, ['create_cvar', 'get_cvar_pointer', 'set_pcvar_num', 'get_pcvar_num', 'server_print', 'set_pcvar_bool', 'get_pcvar_string', 'set_pcvar_float', 'get_pcvar_float', 'set_pcvar_string'], 14, ['plugin_cfg', 'plugin_init']],
     'generated-cvar-handles': [false, ['get_cvar_pointer', 'server_print', 'get_pcvar_num', 'get_pcvar_float', 'get_pcvar_bool', 'get_pcvar_flags'], 9, ['plugin_cfg', 'plugin_init']],
     'generated-float32-selectors': [false, ['floatsin', 'floatcos', 'floattan', 'floatround', 'server_print'], 6, ['plugin_cfg', 'plugin_init']],
     'generated-float32-math': [false, ['floatmul', 'floatpower', 'floatadd', 'floatsqroot', 'floatdiv', 'floatabs', 'floatfract', 'floatcmp', 'server_print'], 9, ['plugin_cfg', 'plugin_init']],
@@ -1901,4 +1902,14 @@ test('generated ConVar getters reject forged handles and accept only the tracked
   }
   const copied = await compileGoToAmxx(source.replace('    asInt := GetPcvarNum(gravity)', '    alias := gravity\n    asInt := GetPcvarNum(alias)'));
   assert.match(copied.listing, /PUSH\.PRI[^\n]*\n[^\n]*NOT[^\n]*\n[^\n]*BOUNDS +0[^\n]*\n[^\n]*POP\.PRI/);
+});
+
+test('generated ConVar text access and setters guard handle provenance and preserve typed values', async () => {
+  const { source } = goAmxxExamples.find(({ id }) => id === 'generated-cvar-value-roundtrip');
+  for (const [pattern, replacement, expected] of [
+    ['GetPcvarString(setting)', 'GetPcvarString(1)', /ConVar handle/],
+    ['SetPcvarBool(setting, true)', 'SetPcvarBool(1, true)', /ConVar handle/],
+    ['SetPcvarNum(setting, -8)', 'SetPcvarNum(setting, true)', /must be int/],
+    ['SetPcvarFloat(setting, 2.5)', 'SetPcvarFloat(setting, true)', /float32/],
+  ]) await assert.rejects(compileGoToAmxx(source.replace(pattern, replacement)), expected);
 });
