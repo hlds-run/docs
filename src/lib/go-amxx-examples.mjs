@@ -627,6 +627,23 @@ func PluginCfg() {
 `,
   },
   {
+    id: 'generated-string-input', title: 'Validate maps and read flags',
+    description: 'Pass read-only Go strings to three generated AMXX bindings.',
+    source: `package main
+func accessFlags() string {
+    return "a" + "c"
+}
+func PluginInit() {
+    current := GetMapName()
+    if IsMapValid(current) && CvarExists("mp_timelimit") && !IsMapValid("go_lab_never_a_map_25") {
+        ServerPrint("AMXX string API: %d", ReadFlags(accessFlags()))
+    } else {
+        ServerPrint("AMXX string API: failed check")
+    }
+}
+`,
+  },
+  {
     id: 'string-helper-values', title: 'Pass and return strings from helpers',
     description: 'Build labels without mutating the caller’s string or overwriting an earlier result.',
     source: `package main
