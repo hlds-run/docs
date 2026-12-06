@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\ngo_numeric_prefix.amxx\ngo_extended_float.amxx\ngo_inverse_trig.amxx\ngo_config_lifecycle.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\ngo_numeric_prefix.amxx\ngo_extended_float.amxx\ngo_inverse_trig.amxx\ngo_config_lifecycle.amxx\ngo_vector_lengths.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -455,6 +455,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'generated-config-life
 const fixture = source.replaceAll('AMXX config phase: ', 'GO-HLDS-CONFIG: ').replace('Server gravity after configs: ', 'GO-HLDS-CONFIG: gravity ');
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 CONFIG_LIFECYCLE_JS
+
+node --input-type=module - "$plugins/go_vector_lengths.amxx" <<'VECTOR_LENGTHS_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-vector-lengths');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX vector lengths: ', 'GO-HLDS-VECTOR-LENGTHS: '))).file);
+VECTOR_LENGTHS_JS
 
 node --input-type=module - "$plugins/go_cvar_handles.amxx" <<'CVAR_HANDLES_JS'
 import { writeFile } from 'node:fs/promises';
@@ -1002,6 +1010,14 @@ public plugin_cfg() {
     new count = 100;
     server_print("PAWN-HLDS-INVERSE-TRIG: %f %f %f %f", floatatan(1.0, degrees), floatacos(0.5, degrees),
         floatasin(-0.5, grades), floatatan2(1.0, -1.0, degrees));
+
+    new Float:ax[3] = {3.0, 0.0, 0.0};
+    new Float:by[3] = {0.0, 4.0, 0.0};
+    new Float:assembled[3];
+    assembled[0] = ax[0];
+    assembled[1] = by[1];
+    server_print("PAWN-HLDS-VECTOR-LENGTHS: %f %f %f %f", vector_length(assembled),
+        vector_distance(ax, by), get_distance_f(assembled, assembled), assembled[1]);
 
     new Float:amount = float(count);
     server_print("PAWN-HLDS-EXTENDED-FLOAT: %f %f %f %f %f", amount, floatlog(amount, 10.0),
@@ -1798,6 +1814,17 @@ for (let i = 0; i < goConfigLifecycle.length; i += 4) {
   assert.ok(gravity && Number(gravity[1]) > 0, goConfigLifecycle[i + 3]);
 }
 console.log('PASS: Go and Pawn observe the same config buffering and execution phases on each map.');
+
+const vectorLengths = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-VECTOR-LENGTHS: ')).map(line => line.split(': ')[1]);
+const goVectorLengths = vectorLengths('GO');
+assert.deepEqual(goVectorLengths, vectorLengths('PAWN'));
+assert.equal(goVectorLengths.length, 2);
+for (const line of goVectorLengths) {
+  const values = line.split(' ').map(Number);
+  assert.equal(values.length, 4);
+  for (const [i, expected] of [5, 5, 0, 4].entries()) assert.ok(Math.abs(values[i] - expected) < 0.000002, line);
+}
+console.log('PASS: Go and Pawn pass the same three-cell float vectors to distance natives.');
 
 
 
