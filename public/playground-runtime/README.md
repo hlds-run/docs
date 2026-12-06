@@ -77,3 +77,10 @@ closure; no arbitrary header name can select a transport or read local files.
 The engines, not the browser gate, establish whether a source-level include,
 preprocessor directive, macro use or statement can be handled safely. Missing
 or altered SDK evidence falls back without unblocking unsafe edits or findings.
+
+The **Deprecated native in verified stock AMXX SDK** lint rule is off by
+default. Enable it in **Pawn format and lint settings** to report bound
+calls such as `md5()` on the selected build entry when using this exact
+stock SDK and no build-time defines. The recommendation comes from the
+SDK declaration's deprecation note (for `md5()`, `hash_string()`). This
+is a finding only, not a rewrite or a substitute for compiler diagnostics.
