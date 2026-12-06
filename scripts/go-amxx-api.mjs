@@ -187,6 +187,12 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
     && params.filter(p => p.reference).length === 1
     && params.slice(1).every(p => p.tag === null && !p.variadic && !p.dimensions.length
       && (p.reference ? !p.const && p.default === '0' : true));
+  const floatVectorIn = kind === 'native' && group.adapter === 'float-vector-in';
+  const floatVectorInEligible = entry?.candidate === 'adapter-required'
+    && !entry.alias && group.borrow === 'call-only-in' && group.result === undefined
+    && entry.returnTag === 'Float' && params.length > 0 && params.length <= 8
+    && params.every(p => p.const && p.tag === 'Float' && !p.reference && !p.variadic && p.default === null
+      && p.dimensions.length === 1 && p.dimensions[0] === '3');
   const fixedArrayOut = kind === 'native' && group.adapter === 'fixed-int-array-out';
   const fixedArrayIndex = group.array?.index;
   const fixedArrayCells = group.array?.cells;
@@ -244,11 +250,11 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : textOffsetOut ? textOffsetOutEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : cvarHandleText ? cvarHandleTextEligible : cvarHandleSet ? cvarHandleSetEligible : cvarHandleBounds ? boundsEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, textOffsetOut, fixedArrayOut, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds, enumSelector: ((enumSelector && enumSelectorEligible) || (cvarHandleBounds && boundsEligible)) ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
-    parameters: eligible ? (cStringOut || cvarHandleText ? inputCells : visibleParams).map((p, index) => cvarHandleRead || ((cvarHandleText || cvarHandleSet || cvarHandleBounds) && index === 0) ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : (enumSelector || cvarHandleBounds) && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : textOffsetOut ? textOffsetOutEligible : floatVectorIn ? floatVectorInEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : cvarHandleText ? cvarHandleTextEligible : cvarHandleSet ? cvarHandleSetEligible : cvarHandleBounds ? boundsEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, textOffsetOut, floatVectorIn, fixedArrayOut, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds, enumSelector: ((enumSelector && enumSelectorEligible) || (cvarHandleBounds && boundsEligible)) ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
+    parameters: eligible ? (floatVectorIn ? params.map(() => 'float32-vector-in') : (cStringOut || cvarHandleText ? inputCells : visibleParams).map((p, index) => cvarHandleRead || ((cvarHandleText || cvarHandleSet || cvarHandleBounds) && index === 0) ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : (enumSelector || cvarHandleBounds) && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
       : cvarHandleBounds && p.reference ? 'float32-out' : (intRefs || textOffsetOut || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || textOffsetOut || fixedArrayOut || cvarHandleSet)
-      ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
+      ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag))) : [] };
 }
 
 // Generate the executable ABI descriptors only for declarations adopted by a
@@ -264,7 +270,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, textOffsetOut, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds } = bindingShape(entry, kind, group, inventory.enumDomains);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, textOffsetOut, floatVectorIn, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds } = bindingShape(entry, kind, group, inventory.enumDomains);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -284,6 +290,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           if (float32) spec.adapter = 'float32';
           if (intRefs) spec.adapter = 'int-refs';
           if (textOffsetOut) spec.adapter = 'text-offset-out';
+          if (floatVectorIn) spec.adapter = 'float-vector-in';
           if (fixedArrayOut) spec.adapter = 'fixed-int-array-out';
           if (cvarHandleFind || cvarHandleRead || cvarHandleSet) spec.adapter = group.adapter;
           if (enumSelector) { spec.adapter = cvarHandleBounds ? 'cvar-handle-bounds' : 'float32-enum'; spec.enumSelector = enumSelector; }

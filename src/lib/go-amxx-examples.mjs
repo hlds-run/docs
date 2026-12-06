@@ -706,6 +706,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-vector-lengths', title: 'Measure distances with three-cell vectors',
+    description: 'Store coordinates in local float32 arrays and compare length with point-to-point distance.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    a := [3]float32{3, 0, 0}
+    b := [3]float32{0, 4, 0}
+    var c [3]float32
+    c[0] = a[0]
+    c[1] = b[1]
+    lenC := VectorLength(c)
+    gap := VectorDistance(a, b)
+    same := GetDistanceF(c, c)
+    ServerPrint("AMXX vector lengths: %f %f %f %f", lenC, gap, same, c[1])
+}
+`,
+  },
+  {
     id: 'generated-config-lifecycle', title: 'Read settings after all configs execute',
     description: 'Trace configuration stages and read a server setting once the configuration has taken effect.',
     source: `package main

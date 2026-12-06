@@ -11,7 +11,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
   .map(([name, spec]) => {
     const reference = goAmxxBindings.nativeReference[name];
     const parameterNames = name === 'FloatAtan2' ? ['y', 'x', 'mode'] : reference.parameters;
-    const args = spec.parameters.map((type, i) => parameterNames[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type === 'float32-out' ? '*float32' : type === 'enum-selector' ? 'int' : type.startsWith('int-array-out:') ? '*[' + type.split(':')[1] + ']int' : displayAbiType(type)));
+    const args = spec.parameters.map((type, i) => parameterNames[i] + ' ' + (type === 'cstring-in' ? 'string' : type === 'int-out' ? '*int' : type === 'float32-out' ? '*float32' : type === 'float32-vector-in' ? '[3]float32' : type === 'enum-selector' ? 'int' : type.startsWith('int-array-out:') ? '*[' + type.split(':')[1] + ']int' : displayAbiType(type)));
     return {
       signature: name + '(' + args.join(', ') + ') ' + displayAbiType(spec.result),
       reference: base + '/reference/amxx/' + reference.include + '/' + spec.name + '/',
@@ -153,6 +153,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
         <p>Use <code>StrToLong(text, &amp;end, base)</code> or <code>StrToFloatPrefix(text, &amp;end)</code> when you need to know how much text AMXX parsed. Both write a byte offset into a local <code>int</code>. If <code>end</code> is zero, no number was found; to require a number with no suffix, also check <code>end == len(text)</code>. The offset is not an overflow check. The integer result occupies one 32-bit Pawn cell, not a Go <code>int64</code>.</p>
         <p><code>FloatFromInt</code> converts a runtime Pawn-sized <code>int</code> through the AMXX native. <code>FloatLog</code> requires a positive input and a positive base other than 1. <code>FloatSinh</code>, <code>FloatCosh</code> and <code>FloatTanh</code> take an explicit angle mode; AMXX converts the input to radians before evaluating them. For the usual mathematical argument, pass <code>0</code> (radians, no conversion).</p>
         <p>Use <code>FloatAsin</code>, <code>FloatAcos</code>, <code>FloatAtan</code> and <code>FloatAtan2</code> to choose the units of the <em>result</em>: radians (0), degrees (1) or grades (2). Keep asin and acos inputs within −1 to 1. Despite the historical Pawn parameter names, the implementation passes the first value as <code>y</code> and the second as <code>x</code> to <code>atan2</code>; <code>FloatAtan2(1, -1, 1)</code> returns about 135°.</p>
+        <p>Load <strong>Measure distances with three-cell vectors</strong> to pass local <code>[3]float32</code> coordinates to <code>VectorLength</code>, <code>VectorDistance</code> and <code>GetDistanceF</code>. The native reads the array during the call without retaining or modifying it. Float arrays are local only and do not yet support equality.</p>
         <h3>Callbacks AMX Mod X calls</h3>
         <dl>
           <div>

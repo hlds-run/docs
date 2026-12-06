@@ -705,8 +705,8 @@ function parseGoProgram(source) {
     consume('[');
     const length = allowInferred && peek().kind === '...' ? consume('...') : expression();
     consume(']', undefined, 'Expected "]" after the array length.');
-    const type = consume('identifier', undefined, 'Use int or bool elements in a fixed array.');
-    if (!['int', 'bool'].includes(type.value)) fail('Only int and bool elements are supported in fixed arrays.', type);
+    const type = consume('identifier', undefined, 'Use int, bool or float32 elements in a fixed array.');
+    if (!['int', 'bool', 'float32'].includes(type.value)) fail('Only int, bool and float32 elements are supported in fixed arrays.', type);
     return { length, type };
   }
 
@@ -743,6 +743,7 @@ function parseGoProgram(source) {
     if (globals.size === limits.globals) fail('At most 32 package variables are supported.', name);
     const array = readArrayVariable(false);
     if (array) {
+      if (array.type.value === 'float32') fail('float32 arrays are currently local only.', array.type);
       globals.set(name.value, { kind: 'array', token: name, ...array });
       return;
     }
@@ -1356,7 +1357,8 @@ function parseGoProgram(source) {
     if (node.kind === 'string-slice') fail('A string slice is not an integer.', node);
     if (node.kind === 'subscript') {
       if (localString({ kind: 'identifier', value: node.name }, locals)) fail('Convert a string byte explicitly with int(text[index]).', node);
-      if (visibleArray(node, locals, fn)?.type.value === 'bool') fail('A bool array element is not an integer.', node);
+      const elementType = visibleArray(node, locals, fn)?.type.value;
+      if (elementType && elementType !== 'int') fail('A ' + elementType + ' array element is not an integer.', node);
       return readArrayOperand(node, locals, fn);
     }
     if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
@@ -1521,6 +1523,7 @@ function parseGoProgram(source) {
   function inferredFloat(expr, locals, fn) {
     const node = floatAtom(expr);
     return Boolean(node && (floatBinding(node, locals, fn) || floatConversion(node, locals, fn)
+      || (node.kind === 'subscript' && visibleArray(node, locals, fn)?.type.value === 'float32')
       || visibleNative(node, locals, fn)?.result === 'float32'));
   }
 
@@ -1540,6 +1543,7 @@ function parseGoProgram(source) {
     if (node && visibleNative(node, locals, fn)?.result === 'float32') return lowerCall(node, 'float32', locals, fn);
     const binding = floatBinding(node, locals, fn);
     if (binding) return bindingOperand(binding);
+    if (node?.kind === 'subscript' && visibleArray(node, locals, fn)?.type.value === 'float32') return readArrayOperand(node, locals, fn);
     const conversion = floatConversion(node, locals, fn);
     if (conversion && node.args.length !== 1) fail('Expected one literal in float32(...).', node);
     const literal = conversion ? exactFloatLiteral(floatAtom(node.args[0]), true)
@@ -1594,6 +1598,13 @@ function parseGoProgram(source) {
             const bytes = checkedString(value, locals, fn);
             instructions.push(op.CONST_PRI, { stringData: bytes });
           }
+        } else if (type === 'float32-vector-in') {
+          const vector = arrayValue(arg, locals, fn);
+          if (!vector || vector.type.value !== 'float32' || vector.cells !== 3 || !(vector.frame < 0)) {
+            fail('Argument ' + (index + 1) + ' of ' + node.name + ' requires a named local [3]float32 vector.', arg.token ?? node);
+          }
+          vector.read = true;
+          instructions.push(...arrayAddress(vector, true));
         } else if (type.startsWith('int-array-out:')) {
           const address = floatAtom(arg);
           const target = address?.kind === 'address' && ungroup(address.value);
@@ -1775,6 +1786,7 @@ function parseGoProgram(source) {
         if (arrayLeft || arrayRight) {
           if (!['==', '!='].includes(operator.kind)) fail('Fixed arrays can only be compared with == or !=.', operator);
           if (!sameArrayType(arrayLeft, arrayRight)) fail('Compared arrays must have the same size and element type.', operator);
+          if (arrayLeft.type.value === 'float32') fail('Equality for float32 arrays is not supported.', operator);
           if ('frame' in arrayLeft) arrayLeft.read = true;
           if ('frame' in arrayRight) arrayRight.read = true;
           if (arrayLeft === arrayRight) return { immediate: Number(operator.kind === '==') };
@@ -2140,7 +2152,7 @@ function parseGoProgram(source) {
             const numeric = integerLeaf(value, locals, fn);
             if (type.value === 'int' && !numeric) fail('An int array accepts only integer elements.', conditionSource(value));
             const operand = type.value === 'bool' ? lowerPredicate(value, locals, fn)
-              : integerOperand(numeric, locals, fn, 'An int array accepts only integer elements.');
+              : type.value === 'float32' ? floatOperand(value, locals, fn) : integerOperand(numeric, locals, fn, 'An int array accepts only integer elements.');
             actions.push({ kind: 'store', destination: frame + index * cellBytes, operand });
           }
           locals.set(name, array);
@@ -2153,7 +2165,7 @@ function parseGoProgram(source) {
           const numeric = integerLeaf(expr, locals, fn);
           if (array.type.value === 'int' && !numeric) fail('An int array accepts only integer elements.', expr.token ?? indexed);
           const operand = array.type.value === 'bool' ? lowerPredicate(expr, locals, fn)
-            : integerOperand(numeric, locals, fn, 'An int array accepts only integer elements.');
+            : array.type.value === 'float32' ? floatOperand(expr, locals, fn) : integerOperand(numeric, locals, fn, 'An int array accepts only integer elements.');
           actions.push('immediate' in address ? { kind: 'store', address: address.immediate, operand }
             : 'frame' in address ? { kind: 'store', destination: address.frame, operand } : { kind: 'array-set', ...address, operand });
           continue;
