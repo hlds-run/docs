@@ -309,11 +309,10 @@ function parseGoProgram(source) {
     }
     if (activeBlock.localNames.has(name.value)) fail(`Duplicate local name "${name.value}".`, name);
     if (++activeFunction.variableCount > limits.locals) fail('At most 32 local variables per callback are supported.', name);
-    if (!shorthand && peek().kind === '[') {
-      const { length, type } = readArrayType();
-      if (peek().kind === '=') fail('Fixed arrays are zero-initialized; assign elements separately.');
+    const array = readArrayVariable(shorthand);
+    if (array) {
       activeBlock.localNames.add(name.value);
-      activeBlock.body.push({ kind: 'local-array', name: name.value, token: name, length, type });
+      activeBlock.body.push({ kind: 'local-array', name: name.value, token: name, ...array });
       return;
     }
     const type = !shorthand && peek().kind === 'identifier' ? consume('identifier') : undefined;
@@ -595,16 +594,40 @@ function parseGoProgram(source) {
     return { length, type };
   }
 
+  function readArrayVariable(shorthand) {
+    const declared = !shorthand && peek().kind === '[' ? readArrayType() : undefined;
+    if (peek().kind !== (shorthand ? ':=' : '=')) return declared;
+    if (!declared && tokens[pointer + 1]?.kind !== '[') return undefined;
+    consume(shorthand ? ':=' : '=');
+    if (peek().kind !== '[') fail('Use a fixed array literal here; assign elements separately otherwise.');
+    const literal = readArrayType();
+    consume('{', undefined, 'Expected a braced array literal.');
+    const entries = [];
+    while (peek().kind !== '}') {
+      if (entries.length >= limits.arrayCells) fail('An array literal accepts at most 64 entries.');
+      let value = readCondition();
+      let key;
+      if (peek().kind === ':') {
+        consume(':');
+        key = value;
+        value = readCondition();
+      }
+      entries.push({ key, value });
+      if (peek().kind !== '}') consume(',', undefined, 'Separate array entries with commas; a multiline literal needs a trailing comma.');
+    }
+    consume('}');
+    return { ...(declared ?? literal), literal: { ...literal, entries } };
+  }
+
   function readGlobal() {
     consume('var');
     const name = consume('identifier', undefined, 'Expected one package variable name.');
     if (['_', 'int', 'bool', 'string'].includes(name.value) || callbacks.has(name.value)
         || builtin.has(name.value) || globals.has(name.value)) fail('This package variable name is already in use or is reserved.', name);
     if (globals.size === limits.globals) fail('At most 32 package variables are supported.', name);
-    if (peek().kind === '[') {
-      const { length, type } = readArrayType();
-      if (peek().kind === '=') fail('Fixed arrays are zero-initialized; assign elements separately.');
-      globals.set(name.value, { kind: 'array', token: name, length, type });
+    const array = readArrayVariable(false);
+    if (array) {
+      globals.set(name.value, { kind: 'array', token: name, ...array });
       return;
     }
     const type = peek().kind === 'identifier' ? consume('identifier') : undefined;
@@ -733,6 +756,32 @@ function parseGoProgram(source) {
       fail('Use a constant package array length from 1 to 64.', array.length);
     }
     return array.cells = Number(length.value);
+  }
+
+  function checkedArrayEntries(literal, length, type, locals, fn) {
+    if (!literal) return [];
+    const size = evaluate(literal.length, locals, fn);
+    if (size.kind !== 'int' || size.value !== BigInt(length) || literal.type.value !== type.value) {
+      fail('Array literal length and element type must match the declaration.', literal.type);
+    }
+    if (locals?.has(literal.type.value) || definitions.has(literal.type.value) || fn?.parameter?.value === literal.type.value) {
+      fail('The array literal element type is shadowed.', literal.type);
+    }
+    const seen = new Set();
+    let at = 0;
+    return literal.entries.map(({ key, value }) => {
+      if (key) {
+        const index = evaluate(key, locals, fn);
+        if (index.kind !== 'int' || index.value < 0n || index.value >= BigInt(length)) {
+          fail('An array literal key must be a constant index within range.', conditionSource(key));
+        }
+        at = Number(index.value);
+      }
+      if (at >= length) fail('Array literal entry is out of bounds.', conditionSource(value));
+      if (seen.has(at)) fail('Duplicate array literal index ' + at + '.', conditionSource(key ?? value));
+      seen.add(at);
+      return { index: at++, value };
+    });
   }
 
   function isSizeBuiltin(node, locals, fn) {
@@ -1302,7 +1351,13 @@ function parseGoProgram(source) {
     if (global.kind === 'array') {
       if (definitions.has(global.type.value)) fail('The package array element type is shadowed by a constant.', global.type);
       packageArrayCells(global);
-      dataInitializers.push(...Array(global.cells).fill(0));
+      const initialized = Array(global.cells).fill(0);
+      for (const { index, value } of checkedArrayEntries(global.literal, global.cells, global.type)) {
+        const v = evaluate(value);
+        if (v.kind !== global.type.value) fail('Array literal value does not match type ' + global.type.value + '.', conditionSource(value));
+        initialized[index] = Number(v.kind === 'int' ? checkInt(v.value, conditionSource(value)) : v.value);
+      }
+      dataInitializers.push(...initialized);
       continue;
     }
 
@@ -1329,7 +1384,7 @@ function parseGoProgram(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
@@ -1429,9 +1484,18 @@ function parseGoProgram(source) {
           if (localArrayCells > limits.localArrayCells) fail('At most 128 local array cells per function are supported.', token);
           const frame = -(frameSize += cells * cellBytes);
           const array = { kind: 'array', type, cells, frame, token, read: false };
+          actions.push({ kind: 'array-zero', frame, cells });
+          // The name is not in scope within its own literal. Values execute in
+          // source order even when their constant keys are out of order.
+          for (const { index, value } of checkedArrayEntries(literal, cells, type, locals, fn)) {
+            const numeric = integerLeaf(value, locals, fn);
+            if (type.value === 'int' && !numeric) fail('An int array accepts only integer elements.', conditionSource(value));
+            const operand = type.value === 'bool' ? lowerPredicate(value, locals, fn)
+              : integerOperand(numeric, locals, fn, 'An int array accepts only integer elements.');
+            actions.push({ kind: 'store', destination: frame + index * cellBytes, operand });
+          }
           locals.set(name, array);
           ownedSlots.push(array);
-          actions.push({ kind: 'array-zero', frame, cells });
           continue;
         }
         if (kind === 'array-set') {
