@@ -160,6 +160,16 @@
       ]
     },
     {
+      "fixture": "generated-player-roster",
+      "adapter": "fixed-int-array-out",
+      "borrow": "call-only-out",
+      "defaults": "explicit",
+      "array": { "index": 0, "dimension": "MAX_PLAYERS", "cells": 32 },
+      "symbols": [
+        "amxmodx.inc:get_players"
+      ]
+    },
+    {
       "fixture": "generated-flag-and-version-text",
       "adapter": "cstring-out",
       "result": "written-byte-count",
