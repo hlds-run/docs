@@ -287,6 +287,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'unicode-console': [false, ['server_print'], 1],
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
+    'concat-runtime-strings': [false, ['add', 'server_print'], 10],
     'compare-local-strings': [false, ['strcmp', 'server_print'], 6],
     'local-runtime-strings': [false, ['server_print', 'get_mapname'], 3],
     'runtime-text-getters': [true, ['get_mapname', 'server_print', 'get_user_name'], 5],
@@ -1607,7 +1608,7 @@ func PluginInit() {
     ['var x string = 1', /Expected a string argument/],
     ['var x string = "a\\x00b"', /cannot contain NUL/],
     ['var x string = "'+'a'.repeat(64)+'"', /at most 63 bytes/],
-    ['var x string; x += "a"', /previously declared int variable/],
+    ['var x string; x -= "a"', /previously declared int variable/],
     ['var x string; ServerPrint("%d", cap(x))', /cap accepts a named fixed array/],
     ['var x string; ServerPrint(x)', /not as the format string/],
     ['var x string; x, a := "a", 3; ServerPrint("%d", a)', /only int and bool/],
@@ -1638,4 +1639,18 @@ func PluginInit() {
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
+});
+
+test('concatenates owned strings with a checked length and commits the target last', async () => {
+  const built = await compileGoToAmxx(`package main
+func PluginInit() {
+  name := "π"
+  name += name + "!"
+  ServerPrint("%s %d", name, len(name))
+}`);
+  verifyListing(built);
+  assert.deepEqual(built.nativeNames, ['add', 'server_print']);
+  assert.match(built.listing, /BOUNDS +63[\s\S]*native add[\s\S]*MOVS +260[\s\S]*native server_print/);
+  assert.equal((built.listing.match(/native add/g) ?? []).length, 3);
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ s := "x"; s = s + 3; ServerPrint("%s", s) }'), /Expected a string argument/);
 });
