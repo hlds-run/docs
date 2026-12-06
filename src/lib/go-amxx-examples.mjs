@@ -529,6 +529,35 @@ func ClientDisconnected(player int) {
 `,
   },
   {
+    id: 'per-slot-bool', title: 'Track active sessions by slot',
+    description: 'Combine a bool array with the AMXX connection predicate and clear each slot independently.',
+    source: `package main
+
+const maxSlots = 32
+var active [maxSlots+1]bool
+
+func PluginInit() {
+    RegisterPlugin("Active sessions", "1.0", "Go Lab")
+}
+
+func ClientPutInServer(player int) {
+    if !active[player] && IsUserConnected(player) {
+        active[player] = true
+        ServerPrint("AMXX sessions: active %d", player)
+    }
+}
+
+func ClientDisconnected(player int) {
+    if active[player] {
+        active[player] = false
+        if !active[player] {
+            ServerPrint("AMXX sessions: cleared %d", player)
+        }
+    }
+}
+`,
+  },
+  {
     id: 'player-native-getters', title: 'Read connected slots and player count',
     description: 'Read live AMXX server state as Go bool and int expressions.',
     source: `package main
