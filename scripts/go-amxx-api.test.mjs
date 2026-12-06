@@ -281,6 +281,7 @@ test('float32 descriptors preserve the exact Pawn cell types without activating 
     'native wrong_variadic(Float:value, any:...);',
     'native Float:alias() = read_time;',
     'native unrelated(value);',
+    'native Float:by_name(const variable[]);',
   ].join('\n') }, {});
   const bind = (id, opts) => generateScalarBindings(x, {
     nativeGroups: [{ fixture: 'test only', adapter: 'float32', symbols: ['example.inc:' + id], ...opts }],
@@ -295,5 +296,9 @@ test('float32 descriptors preserve the exact Pawn cell types without activating 
   }
   assert.throws(() => bind('read_time', { result: 'bool' }), /Cannot override a tagged float32 ABI result/);
   assert.deepEqual(generateScalarBindings(x, {}), { natives: {}, forwards: {} });
-  assert.equal(bindingBacklog(x, {}).shapeMatchesNeedingSemanticReview.some(row => row.family === 'native:float32'), false);
+  assert.deepEqual(bind('by_name').natives.ByName.parameters, ['cstring-in']);
+  const candidates = bindingBacklog(x, {}).shapeMatchesNeedingSemanticReview.filter(row => row.family === 'native:float32');
+  assert.deepEqual(candidates.map(row => [row.goName, row.defaultPolicy]), [
+    ['ReadTime', 'none'], ['RunOp', 'explicit-arguments'], ['IntResult', 'none'], ['ByName', 'none'],
+  ]);
 });
