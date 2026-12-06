@@ -26,6 +26,7 @@ const callbacks = new Map([
   ['PluginCfg', 'plugin_cfg'],
   ['PluginEnd', 'plugin_end'],
   ['ClientPutInServer', 'client_putinserver'],
+  ['ClientDisconnected', 'client_disconnected'],
 ]);
 const firstPawnParameter = 12; // saved frame, return address, parameter byte count
 const printChat = 3; // print_chat in amxconst.inc
@@ -515,7 +516,7 @@ function parseGoProgram(source) {
         for (let i = 0; i < spec.arguments; i++) {
           if (i) consume(',', undefined, `Expected ${spec.arguments} arguments.`);
           if (spec.name === 'client_print' && i === 0) {
-            if (!activeFunction.parameter || activeFunction.parameter.value === '_') {
+            if (activeFunction.name !== 'client_putinserver' || !activeFunction.parameter || activeFunction.parameter.value === '_') {
               fail('ClientPrint requires the named player argument of ClientPutInServer.', identifier);
             }
             const recipient = consume('identifier', activeFunction.parameter.value, 'Pass the callback player argument to ClientPrint.');
@@ -620,15 +621,15 @@ function parseGoProgram(source) {
       activeFunction = { name: callbacks.get(declaration.value), body: [], localNames: new Set(), variableCount: 0 };
       functions.set(declaration.value, activeFunction);
       consume('(');
-      if (declaration.value === 'ClientPutInServer') {
+      if (declaration.value === 'ClientPutInServer' || declaration.value === 'ClientDisconnected') {
         const parameter = consume('identifier', undefined, 'Declare one player argument, for example player int.');
         if (callbacks.has(parameter.value) || builtin.has(parameter.value)) fail('Choose a player argument name that is not an API name.', parameter);
         activeFunction.parameter = parameter;
         activeFunction.localNames.add(parameter.value);
-        activeFunction.parameterType = consume('identifier', 'int', 'ClientPutInServer requires one int argument.');
+        activeFunction.parameterType = consume('identifier', 'int', declaration.value + ' requires one int argument.');
         if (peek().kind === ',') consume(',');
       }
-      consume(')', undefined, 'Unexpected callback argument. Plugin lifecycle callbacks take none; ClientPutInServer takes one int.');
+      consume(')', undefined, 'Unexpected callback argument. Plugin lifecycle callbacks take none; player callbacks take one int.');
       readBlock(activeFunction, 0);
     }
     consume(';', undefined, 'Separate top-level declarations with a newline or semicolon.');
