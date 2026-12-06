@@ -6,6 +6,35 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "GetDistanceF": {
+      "name": "get_distance_f",
+      "parameters": [
+        "float32-vector-in",
+        "float32-vector-in"
+      ],
+      "fixture": "generated-vector-lengths",
+      "result": "float32",
+      "adapter": "float-vector-in"
+    },
+    "VectorLength": {
+      "name": "vector_length",
+      "parameters": [
+        "float32-vector-in"
+      ],
+      "fixture": "generated-vector-lengths",
+      "result": "float32",
+      "adapter": "float-vector-in"
+    },
+    "VectorDistance": {
+      "name": "vector_distance",
+      "parameters": [
+        "float32-vector-in",
+        "float32-vector-in"
+      ],
+      "fixture": "generated-vector-lengths",
+      "result": "float32",
+      "adapter": "float-vector-in"
+    },
     "FloatAtan": {
       "name": "floatatan",
       "parameters": [
@@ -929,6 +958,26 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "GetDistanceF": {
+      "include": "vector",
+      "parameters": [
+        "Origin1",
+        "Origin2"
+      ]
+    },
+    "VectorLength": {
+      "include": "vector",
+      "parameters": [
+        "vVector"
+      ]
+    },
+    "VectorDistance": {
+      "include": "vector",
+      "parameters": [
+        "vVector",
+        "vVector2"
+      ]
+    },
     "FloatAtan": {
       "include": "float",
       "parameters": [
@@ -1461,7 +1510,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 81
+      "inPolicy": 84
     },
     "forward": {
       "declarations": 78,
