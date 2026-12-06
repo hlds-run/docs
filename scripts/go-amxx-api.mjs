@@ -173,6 +173,16 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
     && traits.length === 1 && traits[0] === 'by-reference'
     && params.every(p => p.tag === null && !p.variadic && p.default === null
       && !p.dimensions.length && (!p.reference || !p.const));
+  // Some read-only text natives report a byte offset through a single
+  // synchronous Pawn ref. The caller must pass the optional ref explicitly.
+  const textOffsetOut = kind === 'native' && group.adapter === 'text-offset-out';
+  const textOffsetOutEligible = entry?.candidate === 'adapter-required'
+    && !entry.alias && params.length >= 2 && params.length <= 8 && group.borrow === 'call-only-out'
+    && group.defaults === 'explicit' && group.result === undefined
+    && (entry.returnTag === null || entry.returnTag === 'Float') && isCStringInput(params[0])
+    && params.filter(p => p.reference).length === 1
+    && params.slice(1).every(p => p.tag === null && !p.variadic && !p.dimensions.length
+      && (p.reference ? !p.const && p.default === '0' : true));
   const fixedArrayOut = kind === 'native' && group.adapter === 'fixed-int-array-out';
   const fixedArrayIndex = group.array?.index;
   const fixedArrayCells = group.array?.cells;
@@ -230,10 +240,10 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : cvarHandleText ? cvarHandleTextEligible : cvarHandleSet ? cvarHandleSetEligible : cvarHandleBounds ? boundsEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds, enumSelector: ((enumSelector && enumSelectorEligible) || (cvarHandleBounds && boundsEligible)) ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : textOffsetOut ? textOffsetOutEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : cvarHandleText ? cvarHandleTextEligible : cvarHandleSet ? cvarHandleSetEligible : cvarHandleBounds ? boundsEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, textOffsetOut, fixedArrayOut, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds, enumSelector: ((enumSelector && enumSelectorEligible) || (cvarHandleBounds && boundsEligible)) ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
     parameters: eligible ? (cStringOut || cvarHandleText ? inputCells : visibleParams).map((p, index) => cvarHandleRead || ((cvarHandleText || cvarHandleSet || cvarHandleBounds) && index === 0) ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : (enumSelector || cvarHandleBounds) && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
-      : cvarHandleBounds && p.reference ? 'float32-out' : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut || cvarHandleSet)
+      : cvarHandleBounds && p.reference ? 'float32-out' : (intRefs || textOffsetOut || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || textOffsetOut || fixedArrayOut || cvarHandleSet)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
 
@@ -250,7 +260,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds } = bindingShape(entry, kind, group, inventory.enumDomains);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, textOffsetOut, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead, cvarHandleText, cvarHandleSet, cvarHandleBounds } = bindingShape(entry, kind, group, inventory.enumDomains);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -269,6 +279,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           spec.result = cvarHandleFind ? 'cvar-handle' : group.result ?? cellType(entry.returnTag);
           if (float32) spec.adapter = 'float32';
           if (intRefs) spec.adapter = 'int-refs';
+          if (textOffsetOut) spec.adapter = 'text-offset-out';
           if (fixedArrayOut) spec.adapter = 'fixed-int-array-out';
           if (cvarHandleFind || cvarHandleRead || cvarHandleSet) spec.adapter = group.adapter;
           if (enumSelector) { spec.adapter = cvarHandleBounds ? 'cvar-handle-bounds' : 'float32-enum'; spec.enumSelector = enumSelector; }

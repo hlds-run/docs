@@ -393,3 +393,14 @@ test('ConVar text and setters use a server-owned handle and a reviewed pointer s
   assert.deepEqual(bind('cvar-handle-set', 'set_pcvar_string', 'bool').SetPcvarString.parameters, ['cvar-handle', 'cstring-in']);
   assert.throws(() => bind('cvar-handle-set', 'set_pcvar_flags', 'bool'), /Not an unambiguous scalar native/);
 });
+
+test('server smoke script embeds syntactically valid JavaScript modules', () => {
+  const script = readFileSync(new URL('./go-amxx-hlds-smoke.sh', import.meta.url), 'utf8');
+  const sections = [...script.matchAll(/^node --input-type=module(?: [^\n]+)? <<'([A-Z_]+)'\n([\s\S]*?)^\1$/gm)];
+  const starts = [...script.matchAll(/^node --input-type=module(?: [^\n]+)? <<'[A-Z_]+'$/gm)];
+  assert.ok(starts.length > 0, 'expected embedded modules');
+  assert.equal(sections.length, starts.length, 'all module heredocs must close');
+  for (const [, marker, code] of sections) {
+    assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', '--input-type=module'], {input: code, stdio: ['pipe', 'pipe', 'pipe']}), marker);
+  }
+});

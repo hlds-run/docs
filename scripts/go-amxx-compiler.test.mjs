@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-numeric-prefix': [false, ['strtol', 'server_print', 'strtof'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-text-inspection': [false, ['strlen', 'get_char_bytes', 'strfind', 'server_print', 'strcmp', 'strncmp', 'str_to_num', 'str_to_float'], 10, ['plugin_cfg', 'plugin_init']],
     'generated-cvar-bounds': [false, ['create_cvar', 'get_cvar_pointer', 'set_pcvar_bounds', 'get_pcvar_bounds', 'server_print'], 11, ['plugin_cfg', 'plugin_init']],
     'generated-cvar-value-roundtrip': [false, ['create_cvar', 'get_cvar_pointer', 'set_pcvar_num', 'get_pcvar_num', 'server_print', 'set_pcvar_bool', 'get_pcvar_string', 'set_pcvar_float', 'get_pcvar_float', 'set_pcvar_string'], 14, ['plugin_cfg', 'plugin_init']],
@@ -1924,5 +1925,14 @@ test('generated ConVar bounds accept only pinned selectors and local float32 out
     ['var limit float32', 'var limit int', /local float32 variable/],
     ['lowerBound, &limit', 'lowerBound, limit', /local float32 variable/],
     ['lowerBound, true, 2.5', 'lowerBound, true', /Expected 4 argument/],
+  ]) await assert.rejects(compileGoToAmxx(source.replace(needle, replacement)), expected);
+});
+
+test('generated numeric prefix parsers require an explicit call-only local byte offset', async () => {
+  const { source } = goAmxxExamples.find(({ id }) => id === 'generated-numeric-prefix');
+  for (const [needle, replacement, expected] of [
+    ['&end, 0', 'end, 0', /local int variable/],
+    ['&end, 0', '&end', /Expected 3 argument/],
+    ['end := -1', 'var end float32', /local int variable/],
   ]) await assert.rejects(compileGoToAmxx(source.replace(needle, replacement)), expected);
 });

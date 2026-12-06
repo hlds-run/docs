@@ -1,6 +1,14 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-numeric-prefix",
+      "adapter": "text-offset-out",
+      "borrow": "call-only-out",
+      "defaults": "explicit",
+      "symbols": ["string.inc:strtol", "string.inc:strtof"],
+      "goNames": { "string.inc:strtol": "StrToLong", "string.inc:strtof": "StrToFloatPrefix" }
+    },
+    {
       "fixture": "generated-text-inspection",
       "adapter": "cstring-in",
       "defaults": "explicit",
