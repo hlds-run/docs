@@ -185,6 +185,41 @@ export const goAmxxBindings = {
       ],
       "fixture": "generated-mixed-input",
       "result": "bool"
+    },
+    "GetModName": {
+      "name": "get_modname",
+      "parameters": [],
+      "fixture": "generated-mixed-output",
+      "result": "string",
+      "adapter": "cstring-out"
+    },
+    "GetUserInfo": {
+      "name": "get_user_info",
+      "parameters": [
+        "int",
+        "cstring-in"
+      ],
+      "fixture": "generated-mixed-output",
+      "result": "string",
+      "adapter": "cstring-out"
+    },
+    "GetLocalInfo": {
+      "name": "get_localinfo",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-mixed-output",
+      "result": "string",
+      "adapter": "cstring-out"
+    },
+    "GetCvarString": {
+      "name": "get_cvar_string",
+      "parameters": [
+        "cstring-in"
+      ],
+      "fixture": "generated-mixed-output",
+      "result": "string",
+      "adapter": "cstring-out"
     }
   },
   "forwards": {
@@ -228,6 +263,165 @@ export const goAmxxBindings = {
       "fixture": "player-departure",
       "result": "ignored",
       "pawnArity": 4
+    }
+  },
+  "nativeReference": {
+    "IsLinuxServer": {
+      "include": "amxmodx",
+      "parameters": []
+    },
+    "IsDedicatedServer": {
+      "include": "amxmodx",
+      "parameters": []
+    },
+    "Clamp": {
+      "include": "core",
+      "parameters": [
+        "value",
+        "min",
+        "max"
+      ]
+    },
+    "IsMapValid": {
+      "include": "amxmodx",
+      "parameters": [
+        "mapname"
+      ]
+    },
+    "CvarExists": {
+      "include": "cvars",
+      "parameters": [
+        "cvar"
+      ]
+    },
+    "ReadFlags": {
+      "include": "amxmodx",
+      "parameters": [
+        "flags"
+      ]
+    },
+    "GetMapName": {
+      "include": "amxmodx",
+      "parameters": []
+    },
+    "GetUserName": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "IsUserBot": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "IsUserHLTV": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "IsUserAlive": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "IsUserConnecting": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "IsUserAuthorized": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "GetUserHealth": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "GetUserArmor": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "GetUserFrags": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "GetUserDeaths": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "GetUserUserID": {
+      "include": "amxmodx",
+      "parameters": [
+        "index"
+      ]
+    },
+    "Contain": {
+      "include": "string",
+      "parameters": [
+        "source",
+        "string"
+      ]
+    },
+    "Containi": {
+      "include": "string",
+      "parameters": [
+        "source",
+        "string"
+      ]
+    },
+    "Equal": {
+      "include": "string",
+      "parameters": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "Equali": {
+      "include": "string",
+      "parameters": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "GetModName": {
+      "include": "amxmodx",
+      "parameters": []
+    },
+    "GetUserInfo": {
+      "include": "amxmodx",
+      "parameters": [
+        "index",
+        "info"
+      ]
+    },
+    "GetLocalInfo": {
+      "include": "amxmodx",
+      "parameters": [
+        "info"
+      ]
+    },
+    "GetCvarString": {
+      "include": "cvars",
+      "parameters": [
+        "cvarname"
+      ]
     }
   }
 };
