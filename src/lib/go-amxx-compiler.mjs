@@ -814,7 +814,8 @@ function parseGoProgram(source) {
             fail('Duplicate or reserved forward parameter.', parameter);
           }
           activeFunction.localNames.add(parameter.value);
-          activeFunction.params.set(parameter.value, { kind: 'parameter', frame: firstPawnParameter + index * cellBytes, valueType: annotation.value });
+          activeFunction.params.set(parameter.value, { kind: 'parameter', frame: firstPawnParameter + index * cellBytes, valueType: annotation.value,
+            borrowedCString: generated.adapter === 'cstring-forward' && annotation.value === 'string' });
         }
         if (generated.parameters.length && peek().kind === ',') consume(',');
       } else if (declaration.value === 'TaskTick') {
@@ -1727,9 +1728,17 @@ function parseGoProgram(source) {
     for (const [name, argument] of parameters) {
       if (argument.valueType !== 'string') continue;
       const frame = allocateText(fn.token, true);
-      // Go copies the parameter value. Copy this target's owned string
-      // storage so assignment in the helper can't change the caller.
-      prologue.push({ kind: 'text-param', pointer: argument.frame, frame });
+      if (argument.borrowedCString) {
+        // AMXX FP_STRING owns exactly the source's cells including NUL.
+        // Never MOVS the whole frame from this borrowed temporary.
+        prologue.push({ kind: 'array-zero', frame, cells: runtimeTextCells });
+        prologue.push({ kind: 'call', name: 'copy', args: [{ frameAddress: frame }, runtimeTextBytes, { frame: argument.frame }],
+          resultFrame: frame + runtimeTextLengthOffset });
+      } else {
+        // Go copies the parameter value. Copy this target's owned string
+        // storage so assignment in the helper can't change the caller.
+        prologue.push({ kind: 'text-param', pointer: argument.frame, frame });
+      }
       parameters.set(name, { kind: 'string-slot', valueType: 'string', frame });
     }
     const hiddenResult = fn.result?.value === 'string'
