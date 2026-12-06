@@ -190,14 +190,23 @@ function bindingShape(entry, kind, group, enumDomains = {}) {
       if (p.reference) return !p.const && !p.dimensions.length && p.default === null;
       return !p.dimensions.length || isCStringInput(p);
     });
+  const cvarHandleFind = kind === 'native' && group.adapter === 'cvar-handle-find';
+  const cvarHandleRead = kind === 'native' && group.adapter === 'cvar-handle-read';
+  const cvarHandlePolicy = !entry?.alias && group.lifetime === 'server-owned' && params.length === 1
+    && entry?.id.split(':')[1] === 'cvars.inc' && group.result === undefined;
+  const cvarHandleFindEligible = cvarHandlePolicy && entry?.returnTag === null
+    && entry.pawnName === 'get_cvar_pointer' && isCStringInput(params[0]) && params[0].default === null;
+  const cvarHandleReadEligible = cvarHandlePolicy && isFloatCell(entry?.returnTag)
+    && entry.pawnName.startsWith('get_pcvar_') && params[0].name === 'pcvar'
+    && cleanCell(params[0]) && !params[0].dimensions.length;
   const scalarEligible = group.adapter === undefined
     && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector: enumSelector && enumSelectorEligible ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
-    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map((p, index) => enumSelector && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : cvarHandleFind ? cvarHandleFindEligible : cvarHandleRead ? cvarHandleReadEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, cvarHandleFind, cvarHandleRead, enumSelector: enumSelector && enumSelectorEligible ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
+    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map((p, index) => cvarHandleRead ? 'cvar-handle' : cvarHandleFind ? 'cstring-in' : enumSelector && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
       : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
@@ -215,7 +224,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector } = bindingShape(entry, kind, group, inventory.enumDomains);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector, cvarHandleFind, cvarHandleRead } = bindingShape(entry, kind, group, inventory.enumDomains);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -231,10 +240,11 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
         else if (kind === 'native') {
           if (group.result !== undefined && group.result !== 'bool') throw new Error('Unsupported native result policy: ' + id);
           if (float32 && group.result !== undefined && entry.returnTag !== null) throw new Error('Cannot override a tagged float32 ABI result: ' + id);
-          spec.result = group.result ?? cellType(entry.returnTag);
+          spec.result = cvarHandleFind ? 'cvar-handle' : group.result ?? cellType(entry.returnTag);
           if (float32) spec.adapter = 'float32';
           if (intRefs) spec.adapter = 'int-refs';
           if (fixedArrayOut) spec.adapter = 'fixed-int-array-out';
+          if (cvarHandleFind || cvarHandleRead) spec.adapter = group.adapter;
           if (enumSelector) { spec.adapter = 'float32-enum'; spec.enumSelector = enumSelector; }
         }
         else {
