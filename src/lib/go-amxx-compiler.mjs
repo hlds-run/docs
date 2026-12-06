@@ -25,10 +25,6 @@ const integerLiteral = /^(?:0[xX]_?[0-9a-fA-F](?:_?[0-9a-fA-F])*|0[oO]_?[0-7](?:
 const compareOpcode = { '==': 95, '!=': 96, '<': 101, '<=': 102, '>': 103, '>=': 104 };
 const callbacks = new Map([
   ...Object.entries(goAmxxBindings.forwards).map(([go, spec]) => [go, spec.name]),
-  ['PluginPrecache', 'plugin_precache'],
-  ['PluginEnd', 'plugin_end'],
-  ['ClientPutInServer', 'client_putinserver'],
-  ['ClientDisconnected', 'client_disconnected'],
   ['TaskTick', 'go_lab_task_tick'],
 ]);
 const firstPawnParameter = 12; // saved frame, return address, parameter byte count
@@ -792,8 +788,20 @@ function parseGoProgram(source) {
       if (generated) {
         for (const [index, type] of generated.parameters.entries()) {
           if (index) consume(',', undefined, 'Separate forward parameters with commas.');
-          const parameter = consume('identifier', undefined, 'Expected a named forward parameter.');
-          const annotation = consume('identifier', type, 'Expected forward parameter type ' + type + '.');
+          const playerCallback = index === 0 && ['client_putinserver', 'client_disconnected'].includes(activeFunction.name);
+          const parameter = consume('identifier', undefined, playerCallback
+            ? 'Declare one player argument, for example player int.' : 'Expected a named forward parameter.');
+          const annotation = consume('identifier', type, playerCallback
+            ? declaration.value + ' requires one int argument.' : 'Expected forward parameter type ' + type + '.');
+          // Preserve the player binding for legacy Go Lab signatures.
+          // The generated forward still provides the type, arity and name.
+          if (playerCallback) {
+            if (callbacks.has(parameter.value) || builtin.has(parameter.value)) fail('Choose a player argument name that is not an API name.', parameter);
+            activeFunction.parameter = parameter;
+            activeFunction.parameterType = annotation;
+            activeFunction.localNames.add(parameter.value);
+            continue;
+          }
           if (parameter.value === '_') continue;
           if (callbacks.has(parameter.value) || builtin.has(parameter.value) || activeFunction.localNames.has(parameter.value)) {
             fail('Duplicate or reserved forward parameter.', parameter);
@@ -802,8 +810,8 @@ function parseGoProgram(source) {
           activeFunction.params.set(parameter.value, { kind: 'parameter', frame: firstPawnParameter + index * cellBytes, valueType: annotation.value });
         }
         if (generated.parameters.length && peek().kind === ',') consume(',');
-      } else if (['ClientPutInServer', 'ClientDisconnected', 'TaskTick'].includes(declaration.value)) {
-        const parameter = consume('identifier', undefined, declaration.value === 'TaskTick' ? 'Declare one task ID argument, for example taskId int.' : 'Declare one player argument, for example player int.');
+      } else if (declaration.value === 'TaskTick') {
+        const parameter = consume('identifier', undefined, 'Declare one task ID argument, for example taskId int.');
         if (callbacks.has(parameter.value) || builtin.has(parameter.value)) fail('Choose a player argument name that is not an API name.', parameter);
         activeFunction.parameter = parameter;
         activeFunction.localNames.add(parameter.value);
