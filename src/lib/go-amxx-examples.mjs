@@ -719,6 +719,27 @@ func PluginInit() {
 `,
   },
   {
+    id: 'fixed-array-values', title: 'Copy and compare fixed arrays',
+    description: 'Keep independent array state and compare every element with one expression.',
+    source: `package main
+var defaults = [3]int{4, 6, 9}
+var live [3]int
+
+func PluginInit() {
+    live = defaults
+    snapshot := live
+    if live == snapshot { ServerPrint("AMXX array values: same") }
+    live[2] = 99
+    if live != snapshot {
+        ServerPrint("AMXX array values: %d %d", live[2], snapshot[2])
+    }
+    snapshot = snapshot
+    live = snapshot
+    if defaults == live { ServerPrint("AMXX array values: restored") }
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main
