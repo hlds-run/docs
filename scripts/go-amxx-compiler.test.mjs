@@ -287,6 +287,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'unicode-console': [false, ['server_print'], 1],
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
+    'fixed-repeat-task': [false, ['set_task', 'server_print'], 2, ['go_lab_task_tick', 'plugin_init']],
     'one-shot-task': [false, ['register_plugin', 'set_task', 'remove_task', 'server_print'], 6, ['go_lab_task_tick', 'plugin_cfg', 'plugin_init']],
     'local-scratch-array': [false, ['server_print'], 2],
     'fixed-array-sizes': [false, ['server_print'], 1],
@@ -1534,4 +1535,25 @@ func PluginInit() {
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
+});
+
+test('emits the finite task repeat count and validates bounds', async () => {
+  const built = await compileGoToAmxx('package main\nfunc PluginInit(){ SetRepeatingTask(250, 201, 3) }\nfunc TaskTick(_ int) {}');
+  verifyListing(built);
+  const { code, data } = programParts(built);
+  const call = code.indexOf(123); // SYSREQ.C
+  const flags = code[call - 13] / 4;
+  assert.equal(code[call - 15], 3);
+  assert.deepEqual(data.slice(flags, flags + 2), ['a'.charCodeAt(0), 0]);
+  assert.equal(code[call - 7], 201);
+  assert.notDeepEqual(built.file, (await compileGoToAmxx('package main\nfunc PluginInit(){ SetTask(250, 201) }\nfunc TaskTick(_ int) {}')).file);
+  for (const [body, error] of [
+    ['SetRepeatingTask(250, 201, 0)', /task execution count from 1 to 64/],
+    ['SetRepeatingTask(250, 201, 65)', /task execution count from 1 to 64/],
+    ['var count int; SetRepeatingTask(250, 201, count)', /not a constant/],
+    ['if true { SetRepeatingTask(250, 201, 3) }', /outside a branch or loop/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ '+body+' }\nfunc TaskTick(_ int) {}'), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ SetRepeatingTask(250, 201, 3) }'), /Declare func TaskTick/);
 });

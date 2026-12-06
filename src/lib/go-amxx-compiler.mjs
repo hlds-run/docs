@@ -32,6 +32,8 @@ const callbacks = new Map([
 const firstPawnParameter = 12; // saved frame, return address, parameter byte count
 const taskCallback = [...encoder.encode(callbacks.get('TaskTick'))];
 const maxTaskDelayMs = 3_600_000;
+const maxTaskExecutions = 64;
+const fixedRepeatTaskFlag = [...encoder.encode('a')];
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
@@ -40,6 +42,7 @@ const builtin = new Map([
   ['CreateIntCvar', { name: 'create_cvar', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
   ['GetCvarNum', { name: 'get_cvar_num', arguments: 1, result: 'int', stringName: true }],
   ['SetTask', { name: 'set_task', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
+  ['SetRepeatingTask', { name: 'set_task', arguments: 3, phase: 'plugin_init', phaseName: 'PluginInit' }],
   ['CancelTask', { name: 'remove_task', arguments: 1 }],
   ['RegisterPlugin', { name: 'register_plugin', arguments: 3 }],
   ['ServerPrint', { name: 'server_print', arguments: 1, formatted: true }],
@@ -1074,6 +1077,14 @@ function parseGoProgram(source) {
     return Number(checkInt(value.value, arg));
   }
 
+  function checkedTaskExecutions(arg, locals, fn) {
+    const value = evaluate(arg, locals, fn);
+    if (value.kind !== 'int' || value.value < 1n || value.value > BigInt(maxTaskExecutions)) {
+      fail(`Use a constant task execution count from 1 to ${maxTaskExecutions}.`, arg);
+    }
+    return Number(value.value);
+  }
+
   function taskDelayCell(arg, locals, fn) {
     const value = evaluate(arg, locals, fn);
     if (value.kind !== 'int' || value.value < 100n || value.value > BigInt(maxTaskDelayMs)) {
@@ -1741,8 +1752,10 @@ function parseGoProgram(source) {
           operands = [checkedAssetPath(args[0], assetType, locals, fn)];
         } else if (name === 'set_task') {
           if (!functions.has('TaskTick')) fail('Declare func TaskTick(taskId int) in a plugin that schedules tasks.', token);
-          // No array argument or repeat flags: AMXX passes just the task ID.
-          operands = [taskDelayCell(args[0], locals, fn), taskCallback, checkedTaskId(args[1], locals, fn), [], 0, [], 0];
+          // With no array data, the forward receives just the task ID.
+          const repeat = args.length === 3 ? checkedTaskExecutions(args[2], locals, fn) : 0;
+          operands = [taskDelayCell(args[0], locals, fn), taskCallback, checkedTaskId(args[1], locals, fn),
+            [], 0, repeat ? fixedRepeatTaskFlag : [], repeat];
         } else if (name === 'remove_task') {
           operands = [checkedTaskId(args[0], locals, fn), 0]; // Only this plugin's task.
         } else if (name === 'create_cvar') {
