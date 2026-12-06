@@ -706,6 +706,21 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-text-inspection', title: 'Inspect and compare AMXX text',
+    description: 'Measure UTF-8 bytes, find a token, compare prefixes and parse a numeric setting.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    text := "π:ready"
+    ServerPrint("AMXX text: %d %d %d %d", StrLen(text), GetCharBytes(text), StrFind(text, "ready", false, 0), StrFind(text, "ready", false, 4))
+    order := 0
+    if StrCmp("alpha", "beta", false) < 0 { order = -1 }
+    prefix := StrNCmp("ReadyNow", "ready", 5, true)
+    ServerPrint("AMXX parses: %d %d %d %f", order, prefix, StrToNum("-12"), StrToFloat("-2.5"))
+}
+`,
+  },
+  {
     id: 'generated-cvar-bounds', title: 'Read and remove an owned ConVar bound',
     description: 'Set both bounds on a demo ConVar, read the lower bound into a local float32, then remove it.',
     source: `package main
