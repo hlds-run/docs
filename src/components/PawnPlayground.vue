@@ -12,6 +12,8 @@ import {
   isPawnEntry, parentPath, projectIncludeRoots,
 } from '../../public/playground-runtime/workspace-paths.mjs';
 import { droppedWorkspaceFiles, pickedWorkspaceFiles, readWorkspaceFiles } from '../lib/playground-folder-import.mjs';
+import { clampPaneSize, playgroundLayoutDefaults, playgroundLayoutKey, readPlaygroundLayout } from '../lib/playground-layout.mjs';
+import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-navigation.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
@@ -412,6 +414,7 @@ const menuNotice = ref('');
 let contextAnchor: HTMLElement | undefined;
 const menuRoot = ref<HTMLElement>();
 const findFiles = ref(false);
+const recentFiles = ref<string[]>([]);
 const fileQuery = ref('');
 const fileSearch = ref<HTMLInputElement>();
 const quickIndex = ref(0);
@@ -442,7 +445,13 @@ const explorerRows = computed(() => {
   pushChildren();
   return visible;
 });
-const quickFiles = computed(() => sortedFiles.value.filter(file => file.name.toLowerCase().includes(fileQuery.value.trim().toLowerCase())));
+const quickNavigation = computed(() => parseQuickNavigation(fileQuery.value));
+const quickFiles = computed(() => {
+  const { query, position } = quickNavigation.value;
+  return !query && position ? sortedFiles.value.filter(file => file.name === active.value)
+    : rankQuickFiles(sortedFiles.value, query, recentFiles.value);
+});
+let quickAnchor: HTMLElement | undefined;
 const tabFocus = ref(false);
 const useTabs = ref(false);
 const cursor = ref({ line: 1, column: 1 });
@@ -506,8 +515,28 @@ const expandedDialog = ref<HTMLDialogElement>();
 const expandButton = ref<HTMLButtonElement>();
 const mainPane = ref<HTMLElement>();
 const panel = ref<HTMLElement>();
-const panelVisible = ref(true);
-const preferredPanelHeight = ref(264);
+const panelVisible = ref<boolean>(playgroundLayoutDefaults.outputVisible);
+const preferredPanelHeight = ref<number>(playgroundLayoutDefaults.outputHeight);
+const workspaceRoot = ref<HTMLElement>();
+const explorer = ref<HTMLElement>();
+const explorerVisible = ref<boolean>(playgroundLayoutDefaults.explorerVisible);
+const preferredExplorerWidth = ref<number>(playgroundLayoutDefaults.explorerWidth);
+const preferredExplorerHeight = ref<number>(playgroundLayoutDefaults.explorerHeight);
+const narrowWorkspace = ref(false);
+const workspaceSize = ref({ width: 0, height: 0 });
+const explorerMinimum = computed(() => narrowWorkspace.value ? 72 : 160);
+const explorerMaximum = computed(() => {
+  const size = workspaceSize.value;
+  const max = narrowWorkspace.value
+    ? (expanded.value ? Math.min(420, size.height * .50, size.height - 185) : 420)
+    : (size.width ? Math.min(520, size.width * .55, size.width - 255) : 520);
+  return Math.max(explorerMinimum.value, Math.floor(max));
+});
+const currentExplorerSize = computed(() => clampPaneSize(narrowWorkspace.value ? preferredExplorerHeight.value : preferredExplorerWidth.value,
+  explorerMinimum.value, explorerMaximum.value));
+let workspaceResizeObserver: ResizeObserver | undefined;
+let narrowQuery: MediaQueryList | undefined;
+let explorerDrag: { pointerId: number; coordinate: number; size: number; horizontal: boolean; direction: 1 | -1 } | undefined;
 const mainHeight = ref(0);
 const panelMaximum = computed(() => expanded.value && mainHeight.value
   ? Math.floor(Math.min(720, mainHeight.value * 0.55, Math.max(0, mainHeight.value - 150)))
@@ -607,6 +636,62 @@ function togglePanel() {
   panelVisible.value = !panelVisible.value;
 }
 
+function applyLayout(settings: ReturnType<typeof readPlaygroundLayout>) {
+  preferredExplorerWidth.value = settings.explorerWidth;
+  preferredExplorerHeight.value = settings.explorerHeight;
+  preferredPanelHeight.value = settings.outputHeight;
+  explorerVisible.value = settings.explorerVisible;
+  panelVisible.value = settings.outputVisible;
+}
+
+function resetLayout() {
+  applyLayout(playgroundLayoutDefaults);
+}
+
+function updateNarrowWorkspace() { narrowWorkspace.value = narrowQuery?.matches ?? false; }
+function updateExplorerSize(size: number) {
+  const preference = narrowWorkspace.value ? preferredExplorerHeight : preferredExplorerWidth;
+  preference.value = clampPaneSize(size, explorerMinimum.value, explorerMaximum.value);
+}
+
+function beginExplorerResize(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary || !explorer.value) return;
+  const handle = event.currentTarget as HTMLElement;
+  const rect = explorer.value.getBoundingClientRect();
+  const horizontal = narrowWorkspace.value;
+  const direction = !horizontal && getComputedStyle(handle).direction === 'rtl' ? -1 : 1;
+  explorerDrag = { pointerId: event.pointerId, coordinate: horizontal ? event.clientY : event.clientX,
+    size: horizontal ? rect.height : rect.width, horizontal, direction };
+  handle.setPointerCapture(event.pointerId);
+  handle.focus({ preventScroll: true });
+  event.preventDefault();
+}
+
+function resizeExplorer(event: PointerEvent) {
+  const drag = explorerDrag;
+  if (drag?.pointerId !== event.pointerId || drag.horizontal !== narrowWorkspace.value) return;
+  const coordinate = drag.horizontal ? event.clientY : event.clientX;
+  updateExplorerSize(drag.size + (coordinate - drag.coordinate) * drag.direction);
+}
+
+function endExplorerResize(event: PointerEvent) {
+  if (explorerDrag?.pointerId === event.pointerId) explorerDrag = undefined;
+}
+
+function resizeExplorerWithKeys(event: KeyboardEvent) {
+  const horizontal = narrowWorkspace.value;
+  const direction = !horizontal && getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1;
+  const step = (event.shiftKey ? 48 : 16) * direction;
+  const sizes: Record<string, number> = {
+    [horizontal ? 'ArrowUp' : 'ArrowLeft']: currentExplorerSize.value - step,
+    [horizontal ? 'ArrowDown' : 'ArrowRight']: currentExplorerSize.value + step,
+    Home: explorerMinimum.value, End: explorerMaximum.value,
+  };
+  if (!Object.hasOwn(sizes, event.key)) return;
+  event.preventDefault();
+  updateExplorerSize(sizes[event.key]);
+}
+
 function beginPanelResize(event: PointerEvent) {
   if (event.button !== 0 || !event.isPrimary || !panel.value) return;
   const handle = event.currentTarget as HTMLElement;
@@ -668,6 +753,7 @@ watch([() => files.value.map(file => file.name).join(':'), entryFile], () => ref
 function showFile(name: string) {
   const file = files.value.find(entry => entry.name === name);
   if (!file || !host.value) return;
+  recentFiles.value = [name, ...recentFiles.value.filter(path => path !== name)].slice(0, MAX_WORKSPACE_FILES);
   if (!openTabs.value.includes(name)) openTabs.value.push(name);
   void nextTick(() => {
     const strip = tabBar.value;
@@ -705,6 +791,7 @@ function showFile(name: string) {
     keymap.of([
       { key: 'Mod-m', mac: 'Ctrl-Shift-m', run: toggleTabFocus },
       { key: 'Mod-p', run: () => { void openQuickFiles(); return true; } },
+      { key: 'Ctrl-g', run: () => { void openQuickFiles(':'); return true; } },
       { key: 'Alt-ArrowUp', run: moveLineUp },
       { key: 'Alt-ArrowDown', run: moveLineDown },
       { key: 'Shift-Alt-ArrowUp', run: copyLineUp },
@@ -1086,23 +1173,54 @@ function requestFileRemoval(name: string) {
   void nextTick(() => fileList.value?.parentElement?.querySelector<HTMLButtonElement>('.pg-keep-file')?.focus());
 }
 
-async function openQuickFiles() {
+async function openQuickFiles(initial = '') {
   if (!ready.value) return;
+  const focused = document.activeElement;
+  if (!findFiles.value && focused instanceof HTMLElement) quickAnchor = focused;
+  closeContextMenu();
   findFiles.value = true;
-  fileQuery.value = '';
+  fileQuery.value = initial;
   quickIndex.value = 0;
   await nextTick();
   fileSearch.value?.focus();
 }
 
-function closeQuickFiles() {
+function closeQuickFiles(restoreFocus = true) {
   findFiles.value = false;
-  view?.focus();
+  const anchor = quickAnchor;
+  quickAnchor = undefined;
+  if (restoreFocus) {
+    if (anchor?.isConnected) anchor.focus({ preventScroll: true });
+    else view?.focus();
+  }
+}
+
+function dismissQuickFiles(event: FocusEvent) {
+  const form = event.currentTarget as HTMLElement;
+  if (!(event.relatedTarget instanceof Node) || !form.contains(event.relatedTarget)) closeQuickFiles(false);
 }
 
 function chooseQuickFile(name: string) {
-  findFiles.value = false;
+  const { position } = quickNavigation.value;
+  closeQuickFiles(false);
   editFile(name);
+  if (position) gotoEditorPosition(position.line, position.column);
+}
+
+function workspaceNavigationShortcut(event: KeyboardEvent) {
+  if (!ready.value || event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey
+    || !(event.target instanceof Element) || event.target.closest('.cm-content, dialog:not(.pg-expanded-dialog), .pg-context-menu')) return;
+  const key = event.key.toLowerCase();
+  if (key === 'g' && event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    void openQuickFiles(':');
+  } else if (key === 'p' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    if (findFiles.value && quickFiles.value.length) {
+      quickIndex.value = (quickIndex.value + 1) % quickFiles.value.length;
+      scrollToQuickSelection();
+    } else void openQuickFiles();
+  }
 }
 
 function navigateQuickFiles(event: KeyboardEvent) {
@@ -1114,8 +1232,12 @@ function navigateQuickFiles(event: KeyboardEvent) {
   } else if (length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
     event.preventDefault();
     quickIndex.value = (quickIndex.value + (event.key === 'ArrowDown' ? 1 : length - 1)) % length;
-    void nextTick(() => fileSearch.value?.parentElement?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }));
+    scrollToQuickSelection();
   }
+}
+
+function scrollToQuickSelection() {
+  void nextTick(() => fileSearch.value?.parentElement?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }));
 }
 
 function tabIndex(name: string) {
@@ -1436,10 +1558,14 @@ function jumpTo(diagnostic: Diagnostic, markers: Diagnostic[] = diagnostics.valu
   const target = diagnosticTarget(diagnostic);
   if (!target) return;
   diagnostics.value = markers;
-  showFile(target.file);
+  editFile(target.file);
+  gotoEditorPosition(target.line);
+}
+
+function gotoEditorPosition(lineNumber: number, column = 1) {
   if (!view) return;
-  const number = Math.min(view.state.doc.lines, target.line);
-  const position = view.state.doc.line(number).from;
+  const line = view.state.doc.line(Math.min(view.state.doc.lines, Math.max(1, lineNumber)));
+  const position = line.from + Math.min(column - 1, line.length);
   view.dispatch({ selection: { anchor: position }, effects: EditorView.scrollIntoView(position, { y: 'center' }) });
   view.focus();
 }
@@ -1502,6 +1628,7 @@ function loadExample(confirm = false) {
   expandedFolders.value = [];
   selectedFolder.value = '';
   files.value = [{ name: main, source: item.source }, ...(item.files ?? []).map(file => ({ ...file }))];
+  recentFiles.value = [];
   openTabs.value = [main, ...files.value.slice(1).map(file => file.name)];
   if (projectFolder.value) projectFolder.value.open = true;
   pendingRemoval.value = '';
@@ -1695,6 +1822,24 @@ async function compile() {
 }
 
 onMounted(async () => {
+  narrowQuery = window.matchMedia('(max-width: 46rem)');
+  updateNarrowWorkspace();
+  narrowQuery.addEventListener('change', updateNarrowWorkspace);
+  try { applyLayout(readPlaygroundLayout(localStorage.getItem(playgroundLayoutKey))); } catch { /* Storage may be disabled. */ }
+  watch([preferredExplorerWidth, preferredExplorerHeight, preferredPanelHeight, explorerVisible, panelVisible], () => {
+    try {
+      localStorage.setItem(playgroundLayoutKey, JSON.stringify({
+        explorerWidth: preferredExplorerWidth.value, explorerHeight: preferredExplorerHeight.value,
+        outputHeight: preferredPanelHeight.value, explorerVisible: explorerVisible.value, outputVisible: panelVisible.value,
+      }));
+    } catch { /* The active layout still works without storage. */ }
+  });
+  if (workspaceRoot.value) {
+    workspaceResizeObserver = new ResizeObserver(([entry]) => {
+      workspaceSize.value = { width: entry.contentRect.width, height: entry.contentRect.height };
+    });
+    workspaceResizeObserver.observe(workspaceRoot.value);
+  }
   document.addEventListener('pointerdown', dismissContextMenu, true);
   document.addEventListener('scroll', dismissContextMenu, true);
   window.addEventListener('resize', closeMenuOnResize);
@@ -1746,6 +1891,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', closeMenuOnResize);
   disposed = true;
   panelResizeObserver?.disconnect();
+  workspaceResizeObserver?.disconnect();
+  narrowQuery?.removeEventListener('change', updateNarrowWorkspace);
   stop('');
   clearArtifact();
   view?.destroy();
@@ -1758,7 +1905,8 @@ onBeforeUnmount(() => {
       <div id="pg-expanded-workspace"></div>
     </dialog>
     <Teleport defer to="#pg-expanded-workspace" :disabled="!expanded">
-    <div class="pg-workspace" :data-expanded="expanded" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles">
+    <div ref="workspaceRoot" class="pg-workspace" :data-explorer="explorerVisible" :data-expanded="expanded"
+      :style="{ '--pg-explorer-size': currentExplorerSize + 'px' }" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles" @keydown="workspaceNavigationShortcut">
       <div v-if="contextMenu" ref="menuRoot" class="pg-context-menu" role="menu"
         :aria-label="contextMenu.target.kind === 'editor' ? 'Editor actions' : 'Actions for ' + (contextMenu.target.path || 'Pawn project')"
         :style="{ left: contextMenu.left + 'px', top: contextMenu.top + 'px' }" @keydown="keyboardContextMenu" @contextmenu.prevent>
@@ -1768,11 +1916,11 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files or folders to open them</div>
-      <aside class="pg-explorer" aria-labelledby="pg-explorer-title">
+      <aside v-show="explorerVisible" id="pg-explorer" ref="explorer" class="pg-explorer" aria-labelledby="pg-explorer-title">
         <div class="pg-explorer-header">
           <h2 id="pg-explorer-title">Explorer</h2>
           <div role="group" aria-label="Explorer actions" class="pg-explorer-buttons">
-            <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="Go to file" title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button>
+            <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="Go to file" title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button>
             <button ref="newFileButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="New file" title="New file" @click="startNaming()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h8l5 5v4M5 3v17h6m2-17v6h5m0 4v8m-4-4h8"/></svg></button>
             <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="New folder" title="New folder" @click="startNaming('', selectedFolder, 'folder')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 19V5h7l2 3h9v4M3 19h8m7-6v8m-4-4h8"/></svg></button>
             <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open folder…" title="Open a folder from your device (or drop it here)" @click="uploadFolder?.click()"><PlaygroundIcon name="open" /></button>
@@ -1838,6 +1986,13 @@ onBeforeUnmount(() => {
         </div>
         <PlaygroundIncludeLibrary :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
       </aside>
+      <div v-if="explorerVisible" class="pg-explorer-splitter" role="separator" aria-label="Resize Explorer"
+        :aria-orientation="narrowWorkspace ? 'horizontal' : 'vertical'" aria-controls="pg-explorer" tabindex="0"
+        :aria-valuemin="explorerMinimum" :aria-valuemax="explorerMaximum" :aria-valuenow="currentExplorerSize"
+        :aria-valuetext="`${currentExplorerSize} pixels`" title="Drag to resize · Arrow keys · Double-click to reset"
+        @pointerdown="beginExplorerResize" @pointermove="resizeExplorer" @pointerup="endExplorerResize"
+        @pointercancel="endExplorerResize" @lostpointercapture="endExplorerResize" @keydown="resizeExplorerWithKeys"
+        @dblclick="narrowWorkspace ? preferredExplorerHeight = playgroundLayoutDefaults.explorerHeight : preferredExplorerWidth = playgroundLayoutDefaults.explorerWidth"></div>
 
       <div ref="mainPane" class="pg-main">
         <dialog id="pg-compiler-settings" ref="compilerSettings" class="pg-compiler-settings" aria-labelledby="pg-compiler-settings-title"
@@ -1960,6 +2115,7 @@ onBeforeUnmount(() => {
             <label class="pg-check"><input v-model="tabFocus" type="checkbox" aria-describedby="pg-editor-focus-help"> Tab moves focus</label>
             <p id="pg-editor-focus-help">Use Tab to leave the editor instead of indenting. You can also press Esc then Tab to leave it once.</p>
             <p class="pg-editor-shortcut">Ctrl / ⌘ + Enter compiles.</p>
+            <button type="button" class="pg-action" @click="resetLayout">Reset panel layout</button>
           </div>
         </dialog>
         <section class="pg-edit" aria-label="Source editor">
@@ -1971,12 +2127,13 @@ onBeforeUnmount(() => {
               <button v-if="name !== main" class="pg-close-tab" type="button" tabindex="-1" :aria-label="'Close ' + name" :title="'Close ' + name" @click="closeTab(name, true)">×</button>
             </div>
           </div>
-          <form v-if="findFiles" class="pg-quick-file" role="search" aria-label="Go to file" @submit.prevent="quickFiles[quickIndex] && chooseQuickFile(quickFiles[quickIndex].name)" @keydown.esc.stop.prevent="closeQuickFiles">
-            <input ref="fileSearch" v-model="fileQuery" role="combobox" aria-label="Search workspace files" aria-controls="pg-quick-results" aria-expanded="true" :aria-activedescendant="quickFiles[quickIndex] ? 'pg-quick-' + quickIndex : undefined" placeholder="Go to file…" @input="quickIndex = 0" @keydown="navigateQuickFiles">
+          <form v-if="findFiles" class="pg-quick-file" role="search" aria-label="Go to file" @submit.prevent="quickFiles[quickIndex] && chooseQuickFile(quickFiles[quickIndex].name)" @focusout="dismissQuickFiles">
+            <input ref="fileSearch" v-model="fileQuery" role="combobox" aria-label="Search workspace files" aria-controls="pg-quick-results" aria-expanded="true" :aria-activedescendant="quickFiles[quickIndex] ? 'pg-quick-' + quickIndex : undefined" aria-describedby="pg-quick-help" placeholder="Go to file… (name:line:column)" @input="quickIndex = 0" @keydown="navigateQuickFiles">
             <ul id="pg-quick-results" role="listbox" aria-label="Matching workspace files">
-              <li v-for="(file, index) in quickFiles" :id="'pg-quick-' + index" :key="file.name" role="option" :aria-selected="quickIndex === index" @pointerdown.prevent @click="chooseQuickFile(file.name)">{{ file.name }}</li>
+              <li v-for="(file, index) in quickFiles" :id="'pg-quick-' + index" :key="file.name" role="option" :aria-selected="quickIndex === index" @pointerdown.prevent @click="chooseQuickFile(file.name)"><strong>{{ baseName(file.name) }}</strong><small v-if="parentPath(file.name)">{{ parentPath(file.name) }}/</small></li>
             </ul>
-            <small v-if="!quickFiles.length">No matching files.</small>
+            <small v-if="!quickFiles.length" role="status">No matching files.</small>
+            <small id="pg-quick-help">↑ ↓ Select · Enter Open · Esc Close · <code>name:line:column</code></small>
           </form>
           <div class="pg-editor-tools">
             <button ref="editorSettingsButton" type="button" class="pg-editor-settings-button"
@@ -1988,6 +2145,10 @@ onBeforeUnmount(() => {
               </svg>
             </button>
             <div class="pg-editor-actions">
+              <button type="button" class="pg-panel-toggle" :aria-expanded="explorerVisible" aria-controls="pg-explorer"
+                :title="explorerVisible ? 'Hide Explorer' : 'Show Explorer'" @click="explorerVisible = !explorerVisible">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></svg><span>Explorer</span>
+              </button>
               <button type="button" class="pg-panel-toggle" :aria-expanded="panelVisible" aria-controls="pg-console"
                 :title="panelVisible ? 'Hide compiler output' : 'Show compiler output'" @click="togglePanel">
                 <PlaygroundIcon name="terminal" /><span>{{ panelVisible ? 'Hide output' : 'Show output' }}</span>
@@ -2014,7 +2175,7 @@ onBeforeUnmount(() => {
           <div id="pg-editor-panel" ref="host" class="pg-editor" role="tabpanel" :aria-labelledby="'pg-tab-' + active"></div>
           <div class="pg-editor-status">
             <span v-if="menuNotice" class="pg-menu-notice" role="status">{{ menuNotice }}</span>
-            <span>Ln {{ cursor.line }}, Col {{ cursor.column }}</span>
+            <button type="button" :disabled="!ready" title="Go to line (Ctrl + G)" @click="openQuickFiles(':')">Ln {{ cursor.line }}, Col {{ cursor.column }}</button>
             <button type="button" :aria-pressed="useTabs" title="Toggle spaces or tabs" @click="useTabs = !useTabs">{{ useTabs ? 'Tabs' : 'Spaces' }}: {{ tabSize }}</button>
             <span>UTF-8</span>
             <span v-if="tabFocus">Tab moves focus</span>
@@ -2027,7 +2188,8 @@ onBeforeUnmount(() => {
           :aria-valuemin="panelMinimum" :aria-valuemax="panelMaximum" :aria-valuenow="panelHeight"
           :aria-valuetext="`${panelHeight} pixels`" title="Drag to resize · Up/Down keys"
           @pointerdown="beginPanelResize" @pointermove="resizePanel" @pointerup="endPanelResize"
-          @pointercancel="endPanelResize" @lostpointercapture="endPanelResize" @keydown="resizePanelWithKeys"></div>
+          @pointercancel="endPanelResize" @lostpointercapture="endPanelResize" @keydown="resizePanelWithKeys"
+          @dblclick="preferredPanelHeight = playgroundLayoutDefaults.outputHeight"></div>
         <section v-show="panelVisible" id="pg-console" ref="panel" class="pg-console" aria-labelledby="pg-console-title"
           :style="{ blockSize: `${panelHeight}px` }">
           <div class="pg-console-header">
@@ -2075,7 +2237,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); }
-.pg-workspace { position: relative; display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--sl-color-bg); }
+.pg-workspace { position: relative; display: grid; grid-template-columns: minmax(0, var(--pg-explorer-size)) .65rem minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--sl-color-bg); }
+.pg-workspace[data-explorer="false"] { grid-template-columns: minmax(0, 1fr); }
+.pg-explorer-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; background: var(--pg-panel); border-inline-end: 1px solid var(--pg-border); }
+.pg-explorer-splitter::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 2px; block-size: 2.3rem; background: var(--sl-color-gray-3); border-radius: 1rem; }
+.pg-explorer-splitter:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
+.pg-explorer-splitter:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
 .pg-explorer { border-inline-end: 1px solid var(--pg-border); border-radius: .55rem 0 0 .55rem; background: var(--pg-panel); }
 .pg-explorer h2, .pg-console h2 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .9rem; }
@@ -2135,9 +2302,14 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-remove-confirm p { font-size: .8rem; margin: 0; overflow-wrap: anywhere; }
 .pg-remove-confirm { display: flex; flex-wrap: wrap; gap: .3rem; padding: .4rem .65rem; }
 .pg-remove-confirm button { min-height: 1.9rem; font-size: .78rem; }
-.pg-quick-file { position: relative; z-index: 1; padding: .4rem .55rem; border-bottom: 1px solid var(--pg-border); background: var(--pg-panel); }
+.pg-edit { position: relative; }
+.pg-quick-file { position: absolute; z-index: 5; inset-block-start: 2.4rem; inset-inline: .5rem; inline-size: min(36rem, calc(100% - 1rem)); margin-inline: auto; padding: .45rem; border: 1px solid var(--pg-border); border-radius: .4rem; background: var(--pg-panel); box-shadow: 0 .45rem 1.4rem rgb(0 0 0 / 25%); }
+.pg-quick-file input { width: 100%; }
+.pg-quick-file > small { display: block; padding: .2rem .4rem; color: var(--sl-color-gray-2); }
 .pg-quick-file ul { margin: .2rem 0 0; padding: 0; list-style: none; max-height: 11rem; overflow: auto; }
-.pg-quick-file li { padding: .25rem .4rem; cursor: pointer; font: .82rem var(--__sl-font-mono); }
+.pg-quick-file li { display: flex; align-items: baseline; gap: .55rem; padding: .3rem .4rem; cursor: pointer; font: .82rem var(--__sl-font-mono); }
+.pg-quick-file li strong { flex: 0 0 auto; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-quick-file li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
 .pg-quick-file li:hover, .pg-quick-file li[aria-selected="true"] { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); }
 .pg-editor-settings-button { display: inline-grid; place-items: center; flex: 0 0 auto; padding: .2rem;
   inline-size: 2rem; min-block-size: 2rem; border-color: transparent; }
@@ -2244,12 +2416,17 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-check input { accent-color: var(--sl-color-accent); width: 1.15rem; height: 1.15rem; }
 .pg-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 46rem) {
-  .pg-workspace { grid-template-columns: minmax(0, 1fr); }
+  .pg-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pg-explorer-size) .9rem auto; }
+  .pg-workspace[data-explorer="false"] { grid-template-rows: auto; }
+  .pg-explorer { overflow: auto; }
+  .pg-explorer-splitter { cursor: row-resize; border-inline-end: 0; border-block-end: 1px solid var(--pg-border); }
+  .pg-explorer-splitter::after { inline-size: 2.3rem; block-size: 2px; }
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
 .pg-explorer { border-inline-end: 0; border-bottom: 1px solid var(--pg-border); border-radius: .55rem .55rem 0 0; }
   .pg-file-tabs { border-start-end-radius: 0; }
   .pg-editor-tools small { display: none; }
-  .pg-workspace[data-expanded="true"] { grid-template-rows: minmax(0, min(23%, 9rem)) minmax(0, 1fr); }
+  .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) .9rem minmax(0, 1fr); }
+  .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: minmax(0, 1fr); }
   .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
   .pg-tree { max-height: 9.5rem; }
   .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
