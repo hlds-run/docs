@@ -3,7 +3,7 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildApiInventory, generateScalarBindings, inventorySummary, readApiInventory } from './go-amxx-api.mjs';
+import { bindingCoverage, buildApiInventory, generateScalarBindings, inventorySummary, readApiInventory } from './go-amxx-api.mjs';
 
 const sdk = process.env.GO_AMXX_SDK_DIR ?? 'sdk/amxx/1.10.0.5490';
 
@@ -101,10 +101,21 @@ test('the C-string adapter accepts only reviewed unsized const char cells', () =
     'native check_matrix(const name[][]);',
     'native check_tagged(const Float:name[]);',
     'native check_extra(const name[], limit = 0);',
+    'native bool:check_mixed(index, const left[], bool:case_sensitive, const right[]);',
+    'native check_byref(const name[], &limit);',
+    'native check_variadic(const name[], any:...);',
+    'native Float:check_result(const name[]);',
+    'native check_too_many(const name[], a, b, c, d, e, f, g, h);',
   ].join('\n') }, {});
   const declaration = name => ({ nativeGroups: [{ fixture: 'fixture', adapter: 'cstring-in', symbols: ['example.inc:' + name] }] });
   assert.deepEqual(generateScalarBindings(x, declaration('check_read')).natives.CheckRead.parameters, ['cstring-in']);
-  for (const name of ['copy_write', 'check_wide', 'check_matrix', 'check_tagged', 'check_extra']) {
+  assert.deepEqual(generateScalarBindings(x, declaration('check_mixed')).natives.CheckMixed.parameters,
+    ['int', 'cstring-in', 'bool', 'cstring-in']);
+  const withExplicit = declaration('check_extra');
+  withExplicit.nativeGroups[0].defaults = 'explicit';
+  assert.deepEqual(generateScalarBindings(x, withExplicit).natives.CheckExtra.parameters, ['cstring-in', 'int']);
+  for (const name of ['copy_write', 'check_wide', 'check_matrix', 'check_tagged', 'check_extra',
+    'check_byref', 'check_variadic', 'check_result', 'check_too_many']) {
     assert.throws(() => generateScalarBindings(x, declaration(name)), /Not an unambiguous scalar native/);
   }
 });
@@ -154,4 +165,37 @@ test('each configured runtime binding references an actual Go Lab fixture', asyn
   for (const [name, spec] of [...Object.entries(goAmxxBindings.natives), ...Object.entries(goAmxxBindings.forwards)]) {
     assert.ok(ids.has(spec.fixture), name + ' fixture: ' + spec.fixture);
   }
+});
+
+test('reports generated admissions separately from declarations and actionable pending shapes', () => {
+  const inventory = buildApiInventory({ 'example.inc': [
+    'native scalar(index);',
+    'native text_out(buffer[], capacity);',
+    'forward ready();',
+    'forward has_payload(index, data[]);',
+  ].join('\n') }, { version: 'pinned' });
+  const result = bindingCoverage(inventory, {
+    nativeGroups: [{ fixture: 'check', symbols: ['example.inc:scalar'] }],
+    forwardGroups: [{ fixture: 'check', result: 'ignored', symbols: ['example.inc:ready'] }],
+  });
+  assert.deepEqual(result.counts, { native: { declarations: 2, inPolicy: 1 }, forward: { declarations: 2, inPolicy: 1 } });
+  assert.deepEqual(result.configuredByAdapter, { 'native:scalar': 1, 'forward:scalar': 1 });
+  assert.deepEqual(result.unconfiguredByShape, { 'native:adapter-required': 1, 'forward:forward-policy': 1 });
+  assert.deepEqual(result.rows[0], { id: 'native:example.inc:scalar', candidate: 'scalar-native',
+    go: 'Scalar', adapter: 'scalar', fixture: 'check', status: 'in-generated-policy' });
+  assert.equal(result.rows.at(-1).status, 'outside-generated-policy');
+});
+
+test('coverage totals partition the pinned declarations without conflating API and language coverage', () => {
+  const policy = JSON.parse(readFileSync('metadata/go-amxx-scalar-policy.json', 'utf8'));
+  const inventory = readApiInventory(sdk);
+  const result = bindingCoverage(inventory, policy);
+  assert.equal(result.rows.length, inventory.entries.length);
+  for (const kind of ['native', 'forward']) {
+    assert.equal(result.counts[kind].declarations, inventory.entries.filter(row => row.kind === kind).length);
+    assert.equal(result.counts[kind].inPolicy, result.rows.filter(row => row.id.startsWith(kind + ':') && row.status === 'in-generated-policy').length);
+    assert.ok(result.counts[kind].inPolicy > 0);
+  }
+  const sum = group => Object.values(group).reduce((total, count) => total + count, 0);
+  assert.equal(sum(result.configuredByAdapter) + sum(result.unconfiguredByShape), result.rows.length);
 });
