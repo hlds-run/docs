@@ -6,6 +6,17 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "GetUserOrigin": {
+      "name": "get_user_origin",
+      "parameters": [
+        "int",
+        "int-array-out:3",
+        "int"
+      ],
+      "fixture": "generated-player-origin",
+      "result": "bool",
+      "adapter": "fixed-int-array-out"
+    },
     "VectorToAngle": {
       "name": "vector_to_angle",
       "parameters": [
@@ -987,6 +998,14 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "GetUserOrigin": {
+      "include": "amxmodx",
+      "parameters": [
+        "index",
+        "origin",
+        "mode"
+      ]
+    },
     "VectorToAngle": {
       "include": "vector",
       "parameters": [
@@ -1554,7 +1573,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 86
+      "inPolicy": 87
     },
     "forward": {
       "declarations": 78,

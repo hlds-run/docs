@@ -1,6 +1,15 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-player-origin",
+      "adapter": "fixed-int-array-out",
+      "borrow": "call-only-out",
+      "defaults": "explicit",
+      "result": "bool",
+      "array": { "index": 1, "dimension": "3", "cells": 3 },
+      "symbols": ["amxmodx.inc:get_user_origin"]
+    },
+    {
       "fixture": "generated-vector-basis",
       "adapter": "float-vector-out",
       "borrow": "call-only-in-out",

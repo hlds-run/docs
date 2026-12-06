@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-player-origin': [true, ['get_user_origin', 'server_print'], 2],
     'generated-vector-basis': [false, ['vector_to_angle', 'angle_vector', 'server_print'], 5, ['plugin_cfg', 'plugin_init']],
     'generated-vector-lengths': [false, ['vector_length', 'vector_distance', 'get_distance_f', 'server_print'], 4, ['plugin_cfg', 'plugin_init']],
     'generated-config-lifecycle': [false, ['server_print', 'get_cvar_float'], 5, ['OnAutoConfigsBuffered', 'OnConfigsExecuted', 'plugin_cfg', 'plugin_init']],
@@ -358,7 +359,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters', 'generated-player-scalars', 'generated-player-network-stats'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar', 'generated-player-roster'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters', 'generated-player-scalars', 'generated-player-network-stats', 'generated-player-origin'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar', 'generated-player-roster'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -1959,4 +1960,16 @@ test('generated AMXX direction conversions reject unvalidated modes and nonlocal
     ['forward, &basis', 'forward, basis', /requires & followed by a local/],
     ['var basis [3]float32', 'var basis [4]float32', /requires & followed by a local/],
   ]) await assert.rejects(compileGoToAmxx(source.replace(needle, replacement)), expected);
+});
+
+test('generated player origins accept only an explicit mode and a local pointer to three int cells', async () => {
+  const { source } = goAmxxExamples.find(({ id }) => id === 'generated-player-origin');
+  for (const modified of [
+    source.replace('[3]int', '[4]int'),
+    source.replace('&position', 'position'),
+    source.replace('&position', '&position[0]'),
+  ]) {
+    await assert.rejects(compileGoToAmxx(modified), /requires & followed by a local \[3\]int array/);
+  }
+  await assert.rejects(compileGoToAmxx(source.replace(', originClient)', ')')), /Expected 3 argument/);
 });
