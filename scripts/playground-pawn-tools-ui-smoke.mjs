@@ -266,6 +266,41 @@ public main() {
   const primaryBefore = await primary.locator('.cm-line').allTextContents();
   const sideBefore = await side.locator('.cm-line').allTextContents();
 
+  const sideFind = pane(side).getByRole('textbox', { name: 'Find', exact: true });
+  const primaryFind = pane(primary).getByRole('textbox', { name: 'Find', exact: true });
+  await side.press('Control+f');
+  await sideFind.waitFor();
+  assert.equal(await primaryFind.count(), 0);
+  await sideFind.fill('');
+  await sideFind.pressSequentially('side file');
+  await sideFind.press('Enter');
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'side file');
+  const sideReplace = pane(side).getByRole('textbox', { name: 'Replace', exact: true });
+  await sideReplace.pressSequentially('side note');
+  await pane(side).getByRole('button', { name: 'replace all', exact: true }).click();
+  assert.match(await side.textContent(), /side note/);
+  assert.deepEqual(await primary.locator('.cm-line').allTextContents(), primaryBefore);
+  await sideFind.press('Escape');
+  await sideFind.waitFor({state: 'hidden'});
+  assert.equal(await side.evaluate(el => el === document.activeElement), true);
+  await side.press('Control+z');
+  assert.deepEqual(await side.locator('.cm-line').allTextContents(), sideBefore);
+
+  await primary.focus();
+  await controls('Command Palette').click();
+  const searchFileCommand = page.getByRole('combobox', { name: 'Search Playground commands' });
+  await searchFileCommand.fill('>Find in Current File');
+  await searchFileCommand.press('Enter');
+  await primaryFind.waitFor();
+  assert.equal(await sideFind.count(), 0);
+  await primaryFind.press('Escape');
+  await primaryFind.waitFor({state: 'hidden'});
+  await side.click({button: 'right'});
+  await page.getByRole('menuitem', { name: /Find in Current File/ }).click();
+  await sideFind.waitFor();
+  await sideFind.press('Escape');
+  await sideFind.waitFor({state: 'hidden'});
+
   await side.focus();
   await controls('Format').click();
   await page.getByText('Formatted lib/test.inc.', {exact: false}).waitFor();
