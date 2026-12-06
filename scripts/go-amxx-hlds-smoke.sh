@@ -1674,17 +1674,19 @@ for (let i = 0; i < goBounds.length; i += 3) {
 }
 console.log('PASS: Go and Pawn agree on owned ConVar bounds and bound removal.');
 
-const textInspection = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-TEXT-INSPECT: ')).map(line => line.split(': ').slice(1).join(': '));
-const goText = textInspection('GO');
-assert.deepEqual(goText, textInspection('PAWN'));
-assert.equal(goText.length, 4);
-for (let i = 0; i < goText.length; i += 2) {
-  assert.equal(goText[i], 'text: 8 2 3 -1');
-  const match = goText[i + 1].match(/^parses: -1 0 -12 (.+)$/);
-  assert.ok(match, goText[i + 1]);
-  assert.ok(Math.abs(Number(match[1]) + 2.5) < 0.000002);
+{
+  const textInspection = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-TEXT-INSPECT: ')).map(line => line.split(': ').slice(1).join(': '));
+  const goText = textInspection('GO');
+  assert.deepEqual(goText, textInspection('PAWN'));
+  assert.equal(goText.length, 4);
+  for (let i = 0; i < goText.length; i += 2) {
+    assert.equal(goText[i], 'text: 8 2 3 -1');
+    const match = goText[i + 1].match(/^parses: -1 0 -12 (.+)$/);
+    assert.ok(match, goText[i + 1]);
+    assert.ok(Math.abs(Number(match[1]) + 2.5) < 0.000002);
+  }
+  console.log('PASS: Go and Pawn agree on UTF-8 byte widths, text search, comparisons and numeric parsing.');
 }
-console.log('PASS: Go and Pawn agree on UTF-8 byte widths, text search, comparisons and numeric parsing.');
 
 
 
