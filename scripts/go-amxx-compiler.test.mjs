@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-vector-lengths': [false, ['vector_length', 'vector_distance', 'get_distance_f', 'server_print'], 4, ['plugin_cfg', 'plugin_init']],
     'generated-config-lifecycle': [false, ['server_print', 'get_cvar_float'], 5, ['OnAutoConfigsBuffered', 'OnConfigsExecuted', 'plugin_cfg', 'plugin_init']],
     'generated-inverse-trig': [false, ['floatatan', 'floatacos', 'floatasin', 'floatatan2', 'server_print'], 5, ['plugin_cfg', 'plugin_init']],
     'generated-extended-float': [false, ['float', 'floatlog', 'floatsinh', 'floatcosh', 'floattanh', 'server_print'], 6, ['plugin_cfg', 'plugin_init']],
@@ -1153,7 +1154,7 @@ test('allocates fixed package arrays and bounds-checks dynamic indexing', async 
   for (const [declaration, body, error] of [
     ['var data [0]int', '', /length from 1 to 64/],
     ['var data [65]int', '', /length from 1 to 64/],
-    ['var data [2]string', '', /Only int and bool elements/],
+    ['var data [2]string', '', /Only int, bool and float32 elements/],
     ['var data [2]int', 'data[-1] = 1', /out of bounds/],
     ['var data [2]int', 'ServerPrint("%d", data[2])', /out of bounds/],
     ['var data [2]int', 'data[true] = 1', /index must be an integer/],
@@ -1937,5 +1938,14 @@ test('generated numeric prefix parsers require an explicit call-only local byte 
     ['&end, 0', 'end, 0', /local int variable/],
     ['&end, 0', '&end', /Expected 3 argument/],
     ['end := -1', 'var end float32', /local int variable/],
+  ]) await assert.rejects(compileGoToAmxx(source.replace(needle, replacement)), expected);
+});
+
+test('read-only AMXX vector bindings require named local arrays of exactly three float32 cells', async () => {
+  const { source } = goAmxxExamples.find(({ id }) => id === 'generated-vector-lengths');
+  for (const [needle, replacement, expected] of [
+    ['VectorLength(c)', 'VectorLength(c[0])', /local \[3\]float32 vector/],
+    ['var c [3]float32', 'var c [4]float32', /local \[3\]float32 vector/],
+    ['lenC :=', 'if a == b {}\n    lenC :=', /Equality for float32 arrays/],
   ]) await assert.rejects(compileGoToAmxx(source.replace(needle, replacement)), expected);
 });
