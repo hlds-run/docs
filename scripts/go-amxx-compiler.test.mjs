@@ -288,6 +288,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
     'concat-runtime-strings': [false, ['add', 'server_print'], 10],
+    'string-helper-values': [false, ['server_print', 'add'], 4],
     'index-runtime-string-bytes': [false, ['server_print'], 1],
     'compare-local-strings': [false, ['strcmp', 'server_print'], 6],
     'local-runtime-strings': [false, ['server_print', 'get_mapname'], 3],
@@ -523,7 +524,7 @@ test('rejects unsafe or invalid helper calls and allows unnamed-value parameters
     ['func a(x int) int { return x }', 'a()', /Expected 1 argument/],
     ['func a(x int) int { return x }', 'a("1")', /arguments must be integers/],
     ['func a() int { return "one" }', 'a()', /return an integer/],
-    ['func a(x string) int { return 1 }', 'a("x")', /Only int and bool parameters/],
+    ['func a(x float32) int { return 1 }', 'a(1)', /Only int, bool and string parameters/],
     ['func a(x, x int) int { return x }', 'a(1,2)', /Duplicate helper parameter/],
     ['func a(x int) int { if x > 0 { return x } }', 'a(1)', /Every path through a helper/],
     ['func a(x int) int { return x }', 'PluginInit()', /visible Go Lab helper/],
@@ -1616,7 +1617,7 @@ func PluginInit() {
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
-  await assert.rejects(compileGoToAmxx('package main\nfunc size() int { s := "hi"; return len(s) }\nfunc PluginInit() { ServerPrint("%d", size()) }'), /in callbacks, not private helpers/);
+  await compileGoToAmxx('package main\nfunc size() int { s := "hi"; return len(s) }\nfunc PluginInit() { ServerPrint("%d", size()) }');
   await compileGoToAmxx('package main\nfunc PluginInit() { x := "'+'a'.repeat(63)+'"; ServerPrint("%s", x) }');
 });
 
@@ -1678,4 +1679,37 @@ func PluginInit() {
   // The compiler must not fold the contents or bypass actual-length checking.
   const empty = await compileGoToAmxx('package main\nfunc PluginInit() { var text string; ServerPrint("%d", int(text[0])) }');
   assert.match(empty.listing, /BOUNDS +62[\s\S]*BOUNDS +62[\s\S]*IDXADDR/);
+});
+
+test('copies string helper parameters and writes each result to caller-owned storage', async () => {
+  const built = await compileGoToAmxx(`package main
+func format(text string, loud bool) string {
+  if loud { text += "!" }
+  return text
+}
+func first(text string) int { return int(text[0]) }
+func fixed() string { return format("ok", true) }
+func PluginInit() {
+  text := "π"
+  before := format(text, true)
+  text = format(text, false)
+  ServerPrint("%s %s %d %s", before, text, first(text), fixed())
+}`);
+  verifyListing(built);
+  assert.deepEqual(built.nativeNames, ['server_print', 'add']);
+  assert.match(built.listing, /LOAD\.S\.PRI +12[^\n]*\n[^\n]*ADDR\.ALT[\s\S]*MOVS +260/);
+  assert.match(built.listing, /LOAD\.S\.ALT +20[^\n]*\n[^\n]*MOVS +260/);
+  assert.equal((built.listing.match(/\bCALL\b/g) ?? []).length, 5);
+  for (const [source, error] of [
+    ['func size(s string) int { return len(s) }\nfunc PluginInit(){ServerPrint("%d", size(5))}', /Expected a string argument/],
+    ['func copyText(s string) string { return copyText(s) }\nfunc PluginInit(){}', /Recursive helper/],
+    ['func noNative() string { return GetMapName() }\nfunc PluginInit(){}', /from callbacks, not private helpers/],
+  ]) await assert.rejects(compileGoToAmxx('package main\n'+source), error);
+});
+
+test('rejects a chain of individually valid string helpers that exceeds the AMX stack', async () => {
+  const functions = Array.from({ length: 10 }, (_, i) =>
+    `func h${i}(s string) string { s += "!"; s0 := s; s1 := s0; s2 := s1; s3 := s2; return ${i === 9 ? 's3' : `h${i + 1}(s3)`} }`);
+  await assert.rejects(compileGoToAmxx('package main\n' + functions.join('\n') +
+    '\nfunc PluginInit(){ ServerPrint("%s", h0("ping")) }'), /String helper call chain exceeds the AMX stack budget/);
 });

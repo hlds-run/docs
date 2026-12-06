@@ -10,6 +10,7 @@ const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
+const amxStackBytes = 4096 * cellBytes;
 const op = { HALT: 120, FILL: 119, CMPS: 118, MOVS: 117, ADDR_ALT: 14, BOUNDS: 121, LOAD_I: 9, STOR_I: 23, IDXADDR: 27, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, MOVE_ALT: 34, XCHG: 35, SHL: 65, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const binaryInstructions = Object.freeze({
   '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
@@ -37,6 +38,7 @@ const fixedRepeatTaskFlag = [...encoder.encode('a')];
 const runtimeTextBytes = 63;
 const runtimeTextCells = runtimeTextBytes + 1;
 const runtimeTextLengthOffset = runtimeTextCells * cellBytes;
+const runtimeTextValueBytes = runtimeTextLengthOffset + cellBytes;
 const maxRuntimeTextBuffers = 8;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
@@ -731,7 +733,7 @@ function parseGoProgram(source) {
     const names = new Set();
     const paramTypes = [];
     while (peek().kind !== ')') {
-      const name = consume('identifier', undefined, 'Expected a named int or bool parameter.');
+      const name = consume('identifier', undefined, 'Expected a named int, bool or string parameter.');
       // Match the common Go signature "x, y int" as well as "x int, y int".
       const group = [name];
       while (peek().kind === ',') {
@@ -739,8 +741,8 @@ function parseGoProgram(source) {
         group.push(consume('identifier', undefined, 'Declare the parameter type before closing the list.'));
         if (group.length > limits.parameters) fail('At most 8 helper parameters are supported.', name);
       }
-      const type = consume('identifier', undefined, 'Declare the helper parameter type int or bool.');
-      if (type.value !== 'int' && type.value !== 'bool') fail('Only int and bool parameters are supported for helpers.', type);
+      const type = consume('identifier', undefined, 'Declare the helper parameter type int, bool or string.');
+      if (!['int', 'bool', 'string'].includes(type.value)) fail('Only int, bool and string parameters are supported for helpers.', type);
       for (const parameter of group) {
         if (paramTypes.length === limits.parameters) fail('At most 8 helper parameters are supported.', parameter);
         const frame = firstPawnParameter + paramTypes.length * cellBytes;
@@ -754,8 +756,8 @@ function parseGoProgram(source) {
       if (peek().kind !== ')') consume(',', undefined, 'Separate helper parameters with commas.');
     }
     consume(')');
-    const result = consume('identifier', undefined, 'Helper functions must return one int or bool.');
-    if (result.value !== 'int' && result.value !== 'bool') fail('Helper functions must return one int or bool.', result);
+    const result = consume('identifier', undefined, 'Helper functions must return one int, bool or string.');
+    if (!['int', 'bool', 'string'].includes(result.value)) fail('Helper functions must return one int, bool or string.', result);
     const helper = { name: declaration.value, token: declaration, params, paramTypes, result,
       body: [], localNames: names, edges: new Set(), variableCount: 0 };
     activeFunction = helper;
@@ -801,7 +803,7 @@ function parseGoProgram(source) {
   for (const helper of helpers.values()) {
     if (definitions.has(helper.name)) fail('This helper name is already in use.', helper.token);
     for (const type of [...helper.paramTypes, helper.result]) {
-      if (definitions.has(type.value)) fail('"' + type.value + '" names a package declaration here, not a predeclared type.', type);
+      if (definitions.has(type.value) || globals.has(type.value) || helpers.has(type.value)) fail('"' + type.value + '" names a package declaration here, not a predeclared type.', type);
     }
   }
   if (!functions.has('PluginInit')) fail('Declare func PluginInit() { ... }.');
@@ -905,7 +907,7 @@ function parseGoProgram(source) {
   function inferredString(expr, locals, fn) {
     const node = textAtom(expr);
     if (!node) return false;
-    if (localString(node, locals) || visibleNative(node, locals, fn)?.result === 'string' || node.kind === 'string') return true;
+    if (localString(node, locals) || visibleNative(node, locals, fn)?.result === 'string' || visibleHelper(node, locals, fn)?.result.value === 'string' || node.kind === 'string') return true;
     if (node.kind === 'identifier') {
       if (locals.has(node.value)) return locals.get(node.value).kind === 'string';
       return fn.parameter?.value !== node.value && definitions.has(node.value) && values.get(node.value)?.kind === 'string';
@@ -1430,7 +1432,12 @@ function parseGoProgram(source) {
     return { instructions };
   }
 
-  function lowerHelperCall(node, kind, locals, fn) {
+  function paddedText(text, token) {
+    if (text.length > runtimeTextBytes) fail('Local strings may hold at most 63 bytes.', token);
+    return [...text, ...Array(runtimeTextCells - text.length).fill(0), text.length];
+  }
+
+  function lowerHelperCall(node, kind, locals, fn, destination) {
     const helper = visibleHelper(node, locals, fn);
     if (!helper || helper.result.value !== kind) {
       fail('Expected a visible Go Lab helper function returning ' + kind + '.', node);
@@ -1443,21 +1450,41 @@ function parseGoProgram(source) {
     // Preserve lexical evaluation, then satisfy Pawn's reversed push order.
     for (let i = 0; i < count; i++) {
       const expr = node.args[i];
-      if (helper.paramTypes[i].value === 'bool') instructions.push({ predicate: lowerPredicate(expr, locals, fn) });
-      else {
+      const type = helper.paramTypes[i].value;
+      if (type === 'bool') instructions.push({ predicate: lowerPredicate(expr, locals, fn) });
+      else if (type === 'string') {
+        const source = localString(expr, locals);
+        if (source) {
+          source.read = true;
+          instructions.push(op.ADDR_PRI, source.frame);
+        } else {
+          const value = textAtom(expr);
+          if (visibleHelper(value, locals, fn)?.result.value === 'string') {
+            const temporary = fn.allocateText(value, true);
+            instructions.push(...lowerHelperCall(value, 'string', locals, fn, temporary).instructions,
+              op.ADDR_PRI, temporary);
+          } else {
+            const text = paddedText(checkedString(value, locals, fn), value);
+            instructions.push(op.CONST_PRI, { stringData: text });
+          }
+        }
+      } else {
         const numeric = integerLeaf(expr, locals, fn);
         if (!numeric) fail('Helper int arguments must be integers.', node);
         emitInteger(instructions, integerOperand(numeric, locals, fn, 'Helper int arguments must be integers.'));
       }
-      if (count === 1) instructions.push(op.PUSH_PRI);
+      if (count === 1 && destination === undefined) instructions.push(op.PUSH_PRI);
       else {
         const slot = fn.allocateSlot();
         instructions.push(op.STOR_S_PRI, slot);
         argumentSlots.push(slot);
       }
     }
+    if (destination !== undefined) instructions.push(op.ADDR_PRI, destination, op.PUSH_PRI);
     for (const slot of argumentSlots.reverse()) instructions.push(op.PUSH_S, slot);
-    instructions.push(op.PUSH_C, count * cellBytes, op.CALL, { helper: helper.name });
+    // The string result pointer is the last ABI parameter, so it must be
+    // pushed first. A single argument needs a spill when there is a result.
+    instructions.push(op.PUSH_C, (count + Number(destination !== undefined)) * cellBytes, op.CALL, { helper: helper.name });
     fn.edges?.add(helper);
     return { instructions };
   }
@@ -1616,8 +1643,28 @@ function parseGoProgram(source) {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     let frameSize = 0;
     fn.allocateSlot = () => -(frameSize += cellBytes);
+    fn.edges ??= new Set();
     let localArrayCells = 0;
     let runtimeTextBuffers = 0;
+    const allocateText = (token, storeLength) => {
+      if (++runtimeTextBuffers > maxRuntimeTextBuffers) fail('At most 8 runtime text buffers per function are supported.', token);
+      frameSize += storeLength ? runtimeTextValueBytes : runtimeTextLengthOffset;
+      return -frameSize;
+    };
+    fn.allocateText = allocateText;
+    const parameters = new Map(fn.params);
+    const prologue = [];
+    for (const [name, argument] of parameters) {
+      if (argument.valueType !== 'string') continue;
+      const frame = allocateText(fn.token, true);
+      // Go copies the parameter value. Copy this target's owned string
+      // storage so assignment in the helper can't change the caller.
+      prologue.push({ kind: 'text-param', pointer: argument.frame, frame });
+      parameters.set(name, { kind: 'string-slot', valueType: 'string', frame });
+    }
+    const hiddenResult = fn.result?.value === 'string'
+      ? firstPawnParameter + fn.paramTypes.length * cellBytes : undefined;
+    const returnText = hiddenResult !== undefined ? allocateText(fn.result, true) : undefined;
     function lowerBlock(body, parent = new Map(), withinLoop = false, breakable = withinLoop) {
       const locals = new Map(parent);
       const ownedSlots = [];
@@ -1626,11 +1673,6 @@ function parseGoProgram(source) {
         frameSize += cellBytes;
         actions.push({ kind: 'store', destination: -frameSize, operand });
         return { frameAddress: -frameSize };
-      };
-      const allocateText = (token, storeLength) => {
-        if (++runtimeTextBuffers > maxRuntimeTextBuffers) fail('At most 8 runtime text buffers per function are supported.', token);
-        frameSize += (runtimeTextCells + Number(storeLength)) * cellBytes;
-        return -frameSize;
       };
       const readTextNative = (value, spec, frameAddress, storeLength) => {
         if (fn.result) fail('Call AMX Mod X text getters from callbacks, not private helpers.', value);
@@ -1655,6 +1697,11 @@ function parseGoProgram(source) {
         if (local) {
           local.read = true;
           return { frameAddress: local.frame };
+        }
+        if (visibleHelper(value, locals, fn)?.result.value === 'string') {
+          const frameAddress = allocateText(value, true);
+          storeText(frameAddress, value, value);
+          return { frameAddress };
         }
         const spec = visibleNative(value, locals, fn);
         if (spec?.result !== 'string') return checkedString(expression, locals, fn);
@@ -1700,6 +1747,10 @@ function parseGoProgram(source) {
             return;
           }
         }
+        if (value && visibleHelper(value, locals, fn)?.result.value === 'string') {
+          actions.push({ kind: 'discard-result', operand: lowerHelperCall(value, 'string', locals, fn, destination) });
+          return;
+        }
         const spec = value && visibleNative(value, locals, fn);
         if (spec?.result === 'string') {
           readTextNative(value, spec, destination, true);
@@ -1712,9 +1763,7 @@ function parseGoProgram(source) {
           return;
         }
         const text = value ? checkedString(value, locals, fn) : [];
-        if (text.length > runtimeTextBytes) fail('Local strings may hold at most 63 bytes.', value ?? token);
-        const padded = [...text, ...Array(runtimeTextCells - text.length).fill(0), text.length];
-        actions.push({ kind: 'text-copy', sourceBytes: padded, destination });
+        actions.push({ kind: 'text-copy', sourceBytes: paddedText(text, value ?? token), destination });
       };
       for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal, ordinal, targets, values, newNames } of body) {
         if (kind === 'scope') {
@@ -1796,6 +1845,11 @@ function parseGoProgram(source) {
         }
         if (kind === 'return') {
           let operand;
+          if (returnText !== undefined) {
+            storeText(returnText, expr, token);
+            actions.push({ kind: 'return', sourceFrame: returnText, hiddenResult });
+            continue;
+          }
           if (expr && fn.result.value === 'bool') operand = lowerPredicate(expr, locals, fn);
           else if (expr) {
             const numeric = integerLeaf(expr, locals, fn);
@@ -1919,7 +1973,6 @@ function parseGoProgram(source) {
           let local = variableBinding(name, locals, fn);
           const stringSource = inferredString(expr, locals, fn);
           if (kind === 'var' && (type?.value === 'string' || !type && stringSource)) {
-            if (fn.result) fail('Local strings are currently supported in callbacks, not private helpers.', token);
             if (type && (locals.has('string') || definitions.has('string') || helpers.has('string') || fn.parameter?.value === 'string')) {
               fail('"string" names a declaration here, not the predeclared type.', type);
             }
@@ -1992,7 +2045,7 @@ function parseGoProgram(source) {
       }
       return actions;
     }
-    const actions = lowerBlock(fn.body, fn.params);
+    const actions = [...prologue, ...lowerBlock(fn.body, parameters)];
     return { name: fn.name, frameSize, actions, exported: !fn.result };
   }
   const callbacksForEmission = [...functions.values()].map(lowerFunction);
@@ -2007,6 +2060,20 @@ function parseGoProgram(source) {
   }
   for (const helper of helpers.values()) visit(helper, new Set());
   const lowered = [...callbacksForEmission, ...helpersForEmission];
+  if ([...helpers.values()].some(fn => fn.result.value === 'string' || fn.paramTypes.some(type => type.value === 'string'))) {
+    // Recursion was checked above. Sum the largest possible chain of frames,
+    // leaving room for return addresses, arguments, expression pushes and AMX.
+    const sizes = new Map(lowered.map(fn => [fn.name, fn.frameSize]));
+    const memo = new Map();
+    function peak(fn) {
+      if (!memo.has(fn)) memo.set(fn, sizes.get(fn.name) + 256
+        + Math.max(0, ...[...(fn.edges ?? [])].map(peak)));
+      return memo.get(fn);
+    }
+    for (const fn of [...functions.values(), ...helpers.values()]) {
+      if (peak(fn) > amxStackBytes - 512) fail('String helper call chain exceeds the AMX stack budget.', fn.token);
+    }
+  }
   checkRangeWork(lowered, token => fail('The loop body exceeds the estimated 16,384-cell execution budget.', token));
   return { functions: lowered, dataInitializers };
 }
@@ -2046,7 +2113,7 @@ function checkRangeWork(functions, fail) {
     if (operand.instructions) {
       return operand.instructions.reduce((cost, cell) => {
         if (typeof cell !== 'object') return cost + 1;
-        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.dynamicShift ? 31 : cell.resultNative ? 9 : 1 + fnCost(byName.get(cell.helper)));
+        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.dynamicShift ? 31 : cell.resultNative ? 9 : cell.stringData ? 1 : 1 + fnCost(byName.get(cell.helper)));
       }, operand.arrayCells ?? 0);
     }
     return 2;
@@ -2064,7 +2131,7 @@ function checkRangeWork(functions, fail) {
       }
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
       if (action.kind === 'array-zero') return sum + 5 + action.cells;
-      if (action.kind === 'text-copy') return sum + runtimeTextCells + 7;
+      if (['text-copy', 'text-param'].includes(action.kind) || action.hiddenResult !== undefined) return sum + runtimeTextCells + 9;
       if (action.kind === 'text-concat') return sum + 2 * runtimeTextCells + 15 + action.sources.length * (runtimeTextCells + 16);
       if (action.kind === 'array-copy') return sum + 6 + action.source.cells;
       if (action.kind === 'array-set') return sum + 8 + action.addressCells.length + valueCost(action.index) + valueCost(action.operand);
@@ -2304,6 +2371,9 @@ function emitImage(functions, dataInitializers) {
         continue;
       }
       if (action.kind === 'return') {
+        if (action.hiddenResult !== undefined) {
+          code.push(op.ADDR_PRI, action.sourceFrame, op.LOAD_S_ALT, action.hiddenResult, op.MOVS, runtimeTextValueBytes);
+        }
         emitReturn(frameSize, action.operand);
         continue;
       }
@@ -2342,6 +2412,14 @@ function emitImage(functions, dataInitializers) {
           emitResultNative({ resultNative: 'add', bytes: 4 * cellBytes });
         }
         code.push(op.ADDR_PRI, scratch, op.ADDR_ALT, destination, op.MOVS, runtimeTextLengthOffset + cellBytes);
+        continue;
+      }
+      if (action.kind === 'text-param') {
+        code.push(op.LOAD_S_PRI, action.pointer, op.ADDR_ALT, action.frame, op.MOVS, runtimeTextValueBytes);
+        continue;
+      }
+      if (action.kind === 'discard-result') {
+        emitPredicate(action.operand);
         continue;
       }
       if (action.kind === 'text-copy') {
@@ -2402,7 +2480,9 @@ function emitImage(functions, dataInitializers) {
     if (!endsInReturn(fn.actions) || fn.actions.at(-1)?.kind !== 'return') emitReturn(fn.frameSize);
   }
   for (let i = 0; i < code.length; i++) {
-    if (typeof code[i] === 'object') code[i] = helperAddresses.get(code[i].helper);
+    if (typeof code[i] === 'object') {
+      code[i] = 'stringData' in code[i] ? stringAddress(code[i].stringData) : helperAddresses.get(code[i].helper);
+    }
   }
 
   // Stock amx_FindPublic binary searches a name-sorted table.
@@ -2421,7 +2501,7 @@ function emitImage(functions, dataInitializers) {
   const cod = (nameEnd + 3) & ~3;
   const dat = cod + code.length * 4;
   const hea = dat + data.length * 4;
-  const stp = hea + 4096 * 4;
+  const stp = hea + amxStackBytes;
   const image = new Uint8Array(hea);
   const view = new DataView(image.buffer);
   view.setUint32(0, hea, true);
