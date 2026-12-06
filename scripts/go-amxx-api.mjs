@@ -137,14 +137,32 @@ function bindingShape(entry, kind, group) {
     && traits.length === 1 && traits[0] === 'by-reference'
     && params.every(p => p.tag === null && !p.variadic && p.default === null
       && !p.dimensions.length && (!p.reference || !p.const));
+  const fixedArrayOut = kind === 'native' && group.adapter === 'fixed-int-array-out';
+  const fixedArrayIndex = group.array?.index;
+  const fixedArrayCells = group.array?.cells;
+  const fixedArrayOutEligible = entry?.candidate === 'adapter-required'
+    && !entry.alias && params.length <= 8 && group.borrow === 'call-only-out'
+    && entry.returnTag === null && group.result === undefined
+    && Number.isInteger(fixedArrayIndex) && fixedArrayIndex >= 0 && fixedArrayIndex < params.length
+    && Number.isInteger(fixedArrayCells) && fixedArrayCells > 0 && fixedArrayCells <= 32
+    && typeof group.array?.dimension === 'string' && group.array.dimension.length > 0
+    && params.every((p, index) => {
+      if (p.variadic || p.tag !== null || (p.default !== null && group.defaults !== 'explicit')) return false;
+      if (index === fixedArrayIndex)
+        return !p.reference && !p.const && p.default === null
+          && p.dimensions.length === 1 && p.dimensions[0] === group.array.dimension;
+      if (p.reference) return !p.const && !p.dimensions.length && p.default === null;
+      return !p.dimensions.length || isCStringInput(p);
+    });
   const scalarEligible = group.adapter === undefined
     && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : intRefs ? intRefsEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, pawnArity: params.length,
-    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map(p => intRefs && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32)
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, pawnArity: params.length,
+    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map((p, index) => fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
+      : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
 
@@ -161,7 +179,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs } = bindingShape(entry, kind, group);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut } = bindingShape(entry, kind, group);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -180,6 +198,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           spec.result = group.result ?? cellType(entry.returnTag);
           if (float32) spec.adapter = 'float32';
           if (intRefs) spec.adapter = 'int-refs';
+          if (fixedArrayOut) spec.adapter = 'fixed-int-array-out';
         }
         else {
           // Most untagged Pawn forwards do not promise a meaningful result.
