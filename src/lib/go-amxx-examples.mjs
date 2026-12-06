@@ -610,6 +610,17 @@ func PluginInit() {
 `,
   },
   {
+    id: 'index-runtime-string-bytes', title: 'Read UTF-8 bytes from a string',
+    description: 'Read byte values using constant and runtime indices without splitting characters incorrectly.',
+    source: `package main
+func PluginInit() {
+    text := "π" + "!"
+    i := len(text) - 2
+    ServerPrint("AMXX string bytes: %d %d %d", int(text[0]), int(text[i]), int(text[2]))
+}
+`,
+  },
+  {
     id: 'concat-runtime-strings', title: 'Build a string at runtime',
     description: 'Append UTF-8 text with + and += without overwriting an operand.',
     source: `package main

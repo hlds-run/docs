@@ -27,6 +27,7 @@ const cases = [
   ['multi-name-short-declaration', 'short', 'SHORT'],
   ['compare-local-strings', 'compare text', 'COMPARE-TEXT'],
   ['concat-runtime-strings', 'concat text', 'CONCAT-TEXT'],
+  ['index-runtime-string-bytes', 'string bytes', 'STRING-BYTES'],
 ];
 const env = { ...process.env, GOOS: 'linux', GOARCH: '386', CGO_ENABLED: '0',
   GO111MODULE: 'off', GOPROXY: 'off', GOTOOLCHAIN: 'local', GOFLAGS: '', GOWORK: 'off' };
@@ -59,8 +60,8 @@ func main() {
     const expected = output.map(line => line.slice(expectedPrefix.length));
     const actualPrefix = `GO-HLDS-${serverTag}: `;
     const actual = lines.filter(line => line.startsWith(actualPrefix)).map(line => line.slice(actualPrefix.length));
-    assert.deepEqual(actual, [...expected, ...expected], `${id}: AMXX output differs from 32-bit Go on two maps`);
-    console.log(`PASS: ${id} matches 32-bit Go on both ReHLDS maps.`);
+    assert.deepEqual(actual, [...expected, ...expected], `${id}: AMXX output differs from 32-bit Go before and after map reload`);
+    console.log(`PASS: ${id} matches 32-bit Go before and after ReHLDS map reload.`);
   }
 } finally {
   rmSync(directory, { recursive: true, force: true });
