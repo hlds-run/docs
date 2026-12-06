@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { gzipSync, gunzipSync, inflateSync } from 'node:zlib';
 import { amxxHeaderValid, compileJob, compilerArgs, decodeIncludePack, diagnosticFor } from '../public/playground-runtime/compile-job.mjs';
-import { COMPILERS } from '../public/playground-runtime/registry.mjs';
+import { goWasiId, loadCompiler, testCompilers } from './playground-test-compilers.mjs';
 
 const getIncludes = async compiler => JSON.parse(gunzipSync(await readFile(
   new URL(`../public/playground-runtime/${compiler.includePack ?? compiler.id}/includes.json.gz`, import.meta.url))));
 const compile = (compiler, source, options = {}, files = []) =>
-  compileJob({ id: 45, compiler, source, includes: files, options }, { getIncludes });
-const stock = COMPILERS[0].id;
+  compileJob({ id: 45, compiler, source, includes: files, options }, { getIncludes, loadCompiler });
+const stock = testCompilers[0].id;
 
 test('only allowlisted flags are accepted and diagnostics retain path and line', () => {
   assert.deepEqual(compilerArgs({debug: 3, warningsAsErrors: true, warningOverrides: '203-,204+', tabSize: 8, verbosity: 2}),
@@ -21,7 +21,7 @@ test('only allowlisted flags are accepted and diagnostics retain path and line',
     {file:'helper.inc',line:4,severity:'fatal error',code:'100',message:'cannot read'});
 });
 
-for (const { id, label, supportsWarningsAsErrors } of COMPILERS) {
+for (const { id, label, supportsWarningsAsErrors } of testCompilers) {
   test(label + ' assembles a real plugin from a bundled include and a custom include', async () => {
     const artifact = await compile(id, '#include <amxmodx>\n#include <helper>\npublic plugin_init() { server_print("%d", helper()); }\n',
       { debug: 2 }, [{name:'helper.inc',source:'stock helper() { return 7; }\n'}]);
@@ -127,12 +127,12 @@ test('compile a selected nested Pawn script with its own SDK include folder and 
   ];
   files[2].source += 'stock missing() { bad_native(); }\n';
   const error = await compileJob({ entry, source: '#include <project>\n#include "ui/main"\npublic plugin_init() { missing(); }\n',
-    includes: files, compiler: stock }, { getIncludes });
+    includes: files, compiler: stock }, { getIncludes, loadCompiler });
   assert.equal(error.diagnostics.find(diagnostic => diagnostic.code === '017')?.file, 'scripting/cstrike/ui/main.inc', error.log.join('\n'));
   files[2].source = files[2].source.slice(0, files[2].source.lastIndexOf('stock missing'));
-  for (const compiler of COMPILERS) {
+  for (const compiler of testCompilers) {
     const source = '#include <amxmodx>\n#include <project>\n#include "ui/main"\npublic plugin_init() { server_print("%d", helper()); }\n';
-    const result = await compileJob({ entry, source, includes: files, compiler: compiler.id }, { getIncludes });
+    const result = await compileJob({ entry, source, includes: files, compiler: compiler.id }, { getIncludes, loadCompiler });
     assert.ok(result.ok, compiler.id + ': ' + result.log.join('\n'));
   }
 
@@ -144,4 +144,12 @@ test('rejects project paths where a file would also be a folder', async () => {
   ]);
   assert.equal(failed.ok, false);
   assert.match(failed.log.join('\n'), /conflict/);
+});
+
+test('Go WASI and stock AMXX emit identical d0 bytes for a plugin', { skip: !testCompilers.some(c => c.id === goWasiId) }, async () => {
+  const source = '#include <amxmodx>\npublic plugin_init() { server_print("bytecode parity"); }\n';
+  const [reference, candidate] = await Promise.all([stock, goWasiId].map(id => compile(id, source, {debug:0})));
+  assert.equal(reference.ok, true, reference.log.join('\n'));
+  assert.equal(candidate.ok, true, candidate.log.join('\n'));
+  assert.deepEqual(new Uint8Array(candidate.artifact), new Uint8Array(reference.artifact));
 });
