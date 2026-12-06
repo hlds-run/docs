@@ -393,6 +393,7 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-capability-lookups');
 const fixture = source.replace('"admin.amxx"', '"pawn_control.amxx"')
   .replace('AMXX lookups: ', 'GO-HLDS-CAPABILITY: ')
+  .replace('AMXX reverse zero: ', 'GO-HLDS-CAPABILITY-ZERO: ')
   .replace('AMXX missing dependencies: ', 'GO-HLDS-CAPABILITY-MISSING: ');
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 CAPABILITY_LOOKUPS_JS
@@ -810,11 +811,13 @@ public check_one_shot(id) {
 }
 public plugin_cfg() {
     new msgid = get_user_msgid("TextMsg"), missingId = get_user_msgid("GoLabMissing");
-    new messageName[64], missingName[64];
+    new messageName[64], invalidName[64], zeroName[64];
     get_user_msgname(msgid, messageName, charsmax(messageName));
-    get_user_msgname(missingId, missingName, charsmax(missingName));
+    get_user_msgname(-1, invalidName, charsmax(invalidName));
+    get_user_msgname(0, zeroName, charsmax(zeroName));
     server_print("PAWN-HLDS-CAPABILITY: %d %s %d %d %d %d", msgid, messageName,
-        missingId, strlen(missingName), is_module_loaded("fakemeta"), is_plugin_loaded("pawn_control.amxx", true));
+        missingId, strlen(invalidName), is_module_loaded("fakemeta"), is_plugin_loaded("pawn_control.amxx", true));
+    server_print("PAWN-HLDS-CAPABILITY-ZERO: %s", zeroName);
     server_print("PAWN-HLDS-CAPABILITY-MISSING: %d %d",
         is_module_loaded("missing_go_lab"), is_plugin_loaded("missing_go_lab", false));
     server_print("PAWN-HLDS-GENERATED: cfg %d", clamp(-4, 1, 16));
@@ -1336,6 +1339,8 @@ const found = capabilities('GO', '');
 assert.deepEqual(found, capabilities('PAWN', ''));
 assert.equal(found.length, 2);
 for (const line of found) assert.match(line, /^[1-9][0-9]* TextMsg 0 0 [0-9]+ [0-9]+$/);
+assert.deepEqual(capabilities('GO', '-ZERO'), ['svc_bad', 'svc_bad']);
+assert.deepEqual(capabilities('GO', '-ZERO'), capabilities('PAWN', '-ZERO'));
 const missingLookups = capabilities('GO', '-MISSING');
 assert.deepEqual(missingLookups, ['-1 -1', '-1 -1']);
 assert.deepEqual(missingLookups, capabilities('PAWN', '-MISSING'));
