@@ -926,7 +926,7 @@ function parseGoProgram(source) {
       } else {
         const operand = integerOperand(arg, locals, fn, '%d expects an integer argument.');
         if ('frame' in operand) result.push({ frameAddress: operand.frame });
-        else if ('address' in operand) result.push(operand.address);
+        else if ('address' in operand) result.push(materialize(operand));
         else if ('immediate' in operand) result.push({ dataCell: operand.immediate });
         else result.push(materialize(operand));
       }
@@ -953,12 +953,13 @@ function parseGoProgram(source) {
       return { immediate: result ? 1 : 0 };
     }
     const code = [];
-    // AMX relational instructions compare PRI with ALT. Evaluate the RHS
-    // first so PRI holds the left operand and ALT holds the right operand.
-    emitInteger(code, integerOperand(right, locals, fn, 'Branch comparisons require integers.'));
-    code.push(op.PUSH_PRI);
+    // Go evaluates calls in lexical order. PRI now holds the right operand
+    // and ALT the left, so use the inverse orientation for relational ops.
+    const oriented = { '==': '==', '!=': '!=', '<': '>', '<=': '>=', '>': '<', '>=': '<=' };
     emitInteger(code, integerOperand(left, locals, fn, 'Branch comparisons require integers.'));
-    code.push(op.POP_ALT, compareOpcode[operator.kind]);
+    code.push(op.PUSH_PRI);
+    emitInteger(code, integerOperand(right, locals, fn, 'Branch comparisons require integers.'));
+    code.push(op.POP_ALT, compareOpcode[oriented[operator.kind]]);
     return { instructions: code };
   }
 
@@ -976,7 +977,9 @@ function parseGoProgram(source) {
     if (node.args.length !== count) fail('Expected ' + count + ' argument(s) for ' + helper.name + '.', node);
     if (++callCount > limits.calls) fail('At most 32 calls are supported.', node);
     const instructions = [];
-    for (let i = count - 1; i >= 0; i--) {
+    const argumentSlots = [];
+    // Preserve lexical evaluation, then satisfy Pawn's reversed push order.
+    for (let i = 0; i < count; i++) {
       const expr = node.args[i];
       if (helper.paramTypes[i].value === 'bool') instructions.push({ predicate: lowerPredicate(expr, locals, fn) });
       else {
@@ -984,8 +987,14 @@ function parseGoProgram(source) {
         if (!numeric) fail('Helper int arguments must be integers.', node);
         emitInteger(instructions, integerOperand(numeric, locals, fn, 'Helper int arguments must be integers.'));
       }
-      instructions.push(op.PUSH_PRI);
+      if (count === 1) instructions.push(op.PUSH_PRI);
+      else {
+        const slot = fn.allocateSlot();
+        instructions.push(op.STOR_S_PRI, slot);
+        argumentSlots.push(slot);
+      }
     }
+    for (const slot of argumentSlots.reverse()) instructions.push(op.PUSH_S, slot);
     instructions.push(op.PUSH_C, count * cellBytes, op.CALL, { helper: helper.name });
     fn.edges?.add(helper);
     return { instructions };
@@ -1086,16 +1095,10 @@ function parseGoProgram(source) {
       : { kind: 'store', destination: binding.frame, operand };
   }
 
-  function checkGlobalWrite(binding, fn, token) {
-    // Helper operands are currently emitted in reverse order for the Pawn ABI.
-    // Keep helpers free of externally visible writes until a separate pass
-    // implements Go-ordered evaluation and spills the results.
-    if (binding?.kind === 'global' && fn.result) fail('Only callbacks can modify package variables.', token);
-  }
-
   function lowerFunction(fn) {
     if (fn.parameterType && definitions.has('int')) fail('"int" names a constant here, not the predeclared type.', fn.parameterType);
     let frameSize = 0;
+    fn.allocateSlot = () => -(frameSize += cellBytes);
     function lowerBlock(body, parent = new Map(), withinLoop = false, breakable = withinLoop) {
       const locals = new Map(parent);
       const ownedSlots = [];
@@ -1176,7 +1179,6 @@ function parseGoProgram(source) {
         }
         if (kind === 'mutate') {
           const local = variableBinding(name, locals, fn);
-          checkGlobalWrite(local, fn, token);
           if (!['slot', 'parameter', 'global'].includes(local?.kind) || local.valueType === 'bool') {
             fail('Mutation requires a previously declared int variable.', token);
           }
@@ -1196,7 +1198,6 @@ function parseGoProgram(source) {
         if (kind === 'var' || kind === 'assign') {
           let local = variableBinding(name, locals, fn);
           if (kind === 'assign') {
-            checkGlobalWrite(local, fn, token);
             if (!['slot', 'parameter', 'global'].includes(local?.kind)) fail('Only previously declared variables may be assigned.', token);
           }
           if (type && (locals.has(type.value) || definitions.has(type.value) || helpers.has(type.value) || fn.parameter?.value === type.value)) {

@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -130,6 +130,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'map-state');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX state: ', 'GO-HLDS-STATE: '))).file);
 STATE_JS
 
+node --input-type=module - "$plugins/go_order.amxx" <<'ORDER_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'helper-evaluation-order');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX order: ', 'GO-HLDS-ORDER: '))).file);
+ORDER_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -137,7 +145,24 @@ cat > "$root/pawn_control.sma" <<'PAWN'
 new g_joins = 10;
 new bool:g_ready;
 
+new g_orderCount;
+
+stock orderStep() {
+    return ++g_orderCount;
+}
+
+stock checkEvaluationOrder() {
+    // Explicit sequencing; do not assume Pawn evaluates arguments like Go.
+    new before = g_orderCount;
+    new first = orderStep(), second = orderStep();
+    server_print("PAWN-HLDS-ORDER: %d %d %d", before, first * 10 + second, g_orderCount);
+    new left = orderStep(), right = orderStep();
+    if (left < right) server_print("PAWN-HLDS-ORDER: comparison");
+    server_print("PAWN-HLDS-ORDER: final %d", g_orderCount);
+}
+
 public plugin_init() {
+    checkEvaluationOrder();
     server_print("PAWN-HLDS-LIFECYCLE: init");
     if (!g_ready) server_print("PAWN-HLDS-STATE: initial %d", g_joins);
     server_print("PAWN-HLDS-SMOKE init: %s %d%%", "format", -25);
@@ -430,6 +455,16 @@ assert.deepEqual(go, steps('PAWN'), 'Go and Pawn keep the same plugin state');
 assert.deepEqual(go, ['initial 10', 'joins 11', 'joins 12', 'final 12', 'initial 10', 'joins 11', 'joins 12', 'final 12']);
 console.log('PASS: Go package state follows callbacks and resets on the next map.');
 STATE_CHECK
+node --input-type=module - "$root/hlds.log" <<'ORDER_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-ORDER: ')).map(line => line.split(': ')[1]);
+const map = ['0 12 2', 'comparison', 'final 4'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go evaluates helper calls in lexical order across two maps.');
+ORDER_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

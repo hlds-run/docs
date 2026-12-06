@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-policy-constants': [false, ['server_print'], 1],
+    'helper-evaluation-order': [false, ['server_print'], 4],
     'map-state': [false, ['register_plugin', 'server_print'], 4, ['client_putinserver', 'plugin_cfg', 'plugin_end', 'plugin_init']],
     'map-assets': [false, ['precache_model', 'precache_sound', 'register_plugin', 'server_print'], 4, ['plugin_init', 'plugin_precache']],
     'map-lifecycle': [false, ['server_print', 'register_plugin'], 5, ['plugin_cfg', 'plugin_end', 'plugin_init', 'plugin_precache']],
@@ -427,7 +428,7 @@ test('emits ordered signed comparisons and byte-addressed branch targets', async
     '}',
   ].join('\n'));
   const { code } = programParts(built);
-  assert.deepEqual(code.slice(6, 14), [11, -1, 36, 3, 12, 43, 101, 53], 'PRI holds player and ALT holds -1');
+  assert.deepEqual(code.slice(6, 14), [3, 12, 36, 11, -1, 43, 103, 53], 'PRI holds -1 and ALT holds player; -1 > player');
   const opcodes = new Map();
   for (let cursor = 0; cursor < code.length;) {
     const opcode = code[cursor];
@@ -438,7 +439,7 @@ test('emits ordered signed comparisons and byte-addressed branch targets', async
   const jumps = [...opcodes.entries()].filter(([, op]) => op.opcode === 51 || op.opcode === 53);
   assert.deepEqual(jumps.map(([_, { opcode }]) => opcode), [53, 51, 53, 51]);
   for (const [from, { operand }] of jumps) assert.ok(operand > from && opcodes.has(operand));
-  assert.equal(opcodes.get(jumps[0][1].operand).opcode, 11, 'false goes to the next comparison');
+  assert.equal(opcodes.get(jumps[0][1].operand).opcode, 3, 'false goes to the next comparison');
   assert.equal(jumps[1][1].operand, jumps[3][1].operand, 'both true branches skip to the same continuation');
   assert.equal(built.callCount, 4);
   verifyListing(built);
@@ -479,10 +480,10 @@ test('calls forward-declared helpers across Pawn frames without exporting them',
   const { code, data } = programParts(built);
   assert.deepEqual(built.publicNames, ['plugin_init']);
   assert.deepEqual(built.nativeNames, ['server_print']);
-  assert.deepEqual(code.slice(5, 17), [11,2,36,11,5,36,39,8,49,code[14],17,-4],
-    'arguments are pushed right-to-left, with a byte count and no caller-side stack cleanup');
-  assert.equal(code[code[14]/4], 46);
-  const score = code[14] / 4;
+  assert.deepEqual(code.slice(5, 23), [11,5,17,-4,11,2,17,-8,41,-8,41,-4,39,8,49,code[20],17,-12],
+    'arguments are evaluated lexically, then pushed in reversed order with their byte count');
+  assert.equal(code[code[20]/4], 46);
+  const score = code[20] / 4;
   assert.deepEqual(code.slice(score, score+10), [46,3,12,36,3,16,43,80,36,39]);
   const double = code[score+12] / 4;
   assert.deepEqual(code.slice(double), [46,3,12,36,11,2,43,72,48]);
@@ -549,7 +550,7 @@ test('emits short-circuit boolean jumps with Go precedence', async () => {
   // OR must skip the whole conjunction. AND must skip the negated comparison.
   const cursor = 6;
   assert.deepEqual(code.slice(cursor, cursor+24), [
-    11,2,36,3,12,43,103,54,108,11,1,53,108,11,1,36,3,12,43,95,84,53,148,39,
+    3,12,36,11,2,43,101,54,108,11,1,53,108,3,12,36,11,1,43,95,84,53,148,39,
   ]);
   assert.equal(code[108/4], 53, 'both short-circuit paths arrive at the if dispatch');
   verifyListing(built);
@@ -992,9 +993,25 @@ test('stores int and bool package state in distinct initialized data cells', asy
     ['var score int = false; func PluginInit() {}', /does not match type/],
     ['var score int = 7; var other = score; func PluginInit() {}', /package variable is not a constant/],
     ['var score = 0; const score = 3; func PluginInit() {}', /Duplicate package declaration/],
-    ['var score int; func private() int { score++; return 0 }; func PluginInit() {}', /Only callbacks can modify/],
     ['var active bool; func PluginInit() { active = 1 }', /Use a bool variable/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\n'+source), diagnostic);
   }
+});
+
+test('spills both helper arguments before the reversed Pawn ABI push', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'var counter int',
+    'func PluginInit() { ServerPrint("%d %d %d", counter, concat(step(), step()), counter) }',
+    'func step() int { counter++; return counter }',
+    'func concat(left, right int) int { return 10 * left + right }',
+  ].join('\n'));
+  const { code } = programParts(built);
+  assert.deepEqual(code.slice(5, 24), [
+    1,0,17,-4,39,0,49,code[12],17,-8,39,0,49,code[18],17,-12,41,-12,41,
+  ]);
+  assert.equal(code[12], code[18], 'both side-effecting calls invoke step before concat');
+  assert.match(built.listing, /STOR\.PRI +0/);
+  verifyListing(built);
 });
