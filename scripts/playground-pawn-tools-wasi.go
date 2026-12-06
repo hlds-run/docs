@@ -30,11 +30,12 @@ type sourceFile struct {
 }
 
 type stockEvidence struct {
-	SDK            string            `json:"sdk"`
-	Entry          string            `json:"entry"`
-	WorkspacePaths []string          `json:"workspacePaths"`
-	Digests        map[string]string `json:"digests"`
-	Includes       map[string]string `json:"includes"`
+	NoExternalSymbols bool              `json:"noExternalSymbols"`
+	SDK               string            `json:"sdk"`
+	Entry             string            `json:"entry"`
+	WorkspacePaths    []string          `json:"workspacePaths"`
+	Digests           map[string]string `json:"digests"`
+	Includes          map[string]string `json:"includes"`
 }
 
 func (s *stockEvidence) isSelected(path string) bool {
@@ -57,8 +58,9 @@ func (s *stockEvidence) lint(path string) *pawnlint.StockIncludes {
 		}
 	}
 	return &pawnlint.StockIncludes{
-		SDK:              pawnlint.StockAMXX1105490,
-		NoImplicitPrefix: true,
+		SDK:               pawnlint.StockAMXX1105490,
+		NoImplicitPrefix:  true,
+		NoExternalSymbols: s.NoExternalSymbols,
 		ReadResolved: func(name string) ([]byte, bool) {
 			text, ok := s.Includes[name]
 			return []byte(text), ok

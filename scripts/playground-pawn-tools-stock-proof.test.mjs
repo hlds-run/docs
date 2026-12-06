@@ -19,6 +19,7 @@ test('only exact stock workspace context is eligible; missing inventory or custo
   assert.deepEqual(normalizeStockContext(sdkContext, files), sdkContext);
   for (const context of [
     { ...sdkContext, compiler: 'nova' },
+    { ...sdkContext, noExternalSymbols: true },
     { ...sdkContext, url: 'https://other.invalid' },
     { ...sdkContext, compiler: 'go-amxx-wasi-0.2.0' },
     { ...sdkContext, compilerOptions: { defines: 'FLAG=1' } },
@@ -43,11 +44,13 @@ test('formats with actual SHA256 evidence and lints with exactly the same 26 raw
   assert.equal(formatted.digests['amxmodx.inc'], '62e8fd16d3ae8ca14ea7e273aecfe5646d39b47789c3a2a17fb1a10d6e00ec12');
   assert.equal(formatted.digests['amxmodx_version.inc'], 'aa6dfb159939696b44a405ae175b262ee66933ca90905f7489c308d89a188e4d');
   assert.equal(Object.hasOwn(formatted, 'includes'), false);
+  assert.equal(Object.hasOwn(formatted, 'noExternalSymbols'), false);
   assert.deepEqual(calls.map(([path, opts]) => [path.split('/').slice(-2).join('/'), opts]), [
     ['amxx-1.10.0.5490/includes.json.gz', { credentials: 'omit', redirect: 'error' }],
   ]);
   const linted = await resolveStockEvidence({ ...request, action: 'lint' }, { fetcher: async () => new Response(raw) });
   assert.equal(linted.entry, sdkContext.entry);
+  assert.equal(linted.noExternalSymbols, true);
   assert.deepEqual(Object.keys(linted.includes), STOCK_PAWN_TOOLS_CLOSURE);
   assert.equal(Object.hasOwn(linted, 'digests'), false);
   assert.deepEqual(linted.includes['amxmodx_version.inc'], JSON.parse(raw)['amxmodx_version.inc']);

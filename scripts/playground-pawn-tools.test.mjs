@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { formatPawn, lintPawn } from '../src/lib/playground-pawn-tools.mjs';
 import { pawnLintRules } from '../src/lib/playground-pawn-tools-manifest.mjs';
 import { PAWN_TOOLS_WASM } from '../public/playground-runtime/pawn-tools/manifest.mjs';
+import { resolveStockEvidence } from '../public/playground-runtime/pawn-tools/stock-resolver.mjs';
 import { decodePawnTool, normalizePawnTool } from '../public/playground-runtime/pawn-tools/protocol.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -14,6 +15,14 @@ const asset = new URL('pawn-tools/' + PAWN_TOOLS_WASM, runtime);
 const shim = new URL('go-amxx-wasi-0.2.0/shim/index.js', runtime);
 const available = await Promise.all([access(asset), access(shim)]).then(() => true, () => false);
 const todo = 'style.todo-comment';
+const deprecatedNative = 'amxx.deprecated-native';
+const deprecatedFixture = `#include <amxmodx>
+public plugin_init() {
+    new buffer[34];
+    md5("input", buffer);
+}
+`;
+const deprecatedFile = { path: 'plugin.sma', source: deprecatedFixture };
 const unformatted = '\ufeffpublic test() {\r\nreturn 1\r\n}';
 const lintSource = '/* 🙂 Кириллица */ // TODO: example\r\n';
 const wasmRequired = process.env.PLAYGROUND_GO_WASI_REQUIRED === '1';
@@ -165,6 +174,30 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
   assert.equal(invalid.stderr, '');
   assert.equal(JSON.parse(invalid.output).error.code, 'invalid-input');
 
+  const sdkArchive = await readFile(new URL('amxx-1.10.0.5490/includes.json.gz', runtime));
+  const optIn = normalizePawnTool('lint', { files: [deprecatedFile], sdkContext: stockContext,
+    rules: { [deprecatedNative]: 'warning' } });
+  const evidence = await resolveStockEvidence(optIn, { fetcher: async () => new Response(sdkArchive) });
+  assert.equal(evidence.noExternalSymbols, true);
+  const { sdkContext: _context, ...spec } = optIn;
+  result = await run({ ...spec, stock: evidence });
+  assert.equal(result.exit, 0, result.stderr + result.output);
+  const { findings: [finding, ...rest] } = decodePawnTool('lint', result.output, result.exit, optIn);
+  assert.equal(rest.length, 0);
+  assert.equal(finding.rule, deprecatedNative);
+  assert.equal(finding.start.line, 4);
+  assert.equal(deprecatedFixture.slice(finding.start.offset, finding.end.offset), 'md5');
+  assert.match(finding.message, /hash_string/);
+  for (const input of [
+    { ...spec, rules: { ...spec.rules, [deprecatedNative]: 'off' }, stock: evidence },
+    { ...spec, stock: { ...evidence, noExternalSymbols: false } },
+    { ...spec, stock: { ...evidence, includes: { ...evidence.includes, 'amxmodx.inc': evidence.includes['amxmodx.inc'] + '\n' } } },
+  ]) {
+    result = await run(input);
+    assert.equal(result.exit, 0, result.stderr + result.output);
+    assert.deepEqual(JSON.parse(result.output), { findings: [] });
+  }
+
   const crowded = normalizePawnTool('lint', { files: [{ path: 'too-many.sma', source: '// TODO: x\n'.repeat(5001) }],
     rules: { [todo]: 'info' } });
   result = await run(crowded);
@@ -172,7 +205,7 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
   assert.equal(JSON.parse(result.output).error.code, 'output-limit');
 
   {
-    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, ...languageExpected.map(([id]) => id)].sort());
+    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, deprecatedNative, ...languageExpected.map(([id]) => id)].sort());
     const file = { path: 'lint-language.sma', source: languageFixture };
     const request = normalizePawnTool('lint', { files: [file], rules: languageSettings });
     result = await run(request);
@@ -228,7 +261,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     const page = await browser.newPage();
     await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
     await page.goto(origin + '/docs/');
-    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext }) => {
+    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture }) => {
       const { formatPawn, lintPawn } = await import('/docs/src/lib/playground-pawn-tools.mjs');
       const control = new AbortController();
       const cancelled = formatPawn({ base: '/docs', path: 'cancel.sma', source: unformatted, signal: control.signal });
@@ -257,8 +290,23 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       ]) {
         fallback.push([!(await stockFormat(source, context)).changed, (await stockLint(source, context)).findings.length]);
       }
-      return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback };
-    }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext });
+      const runDeprecated = (source, sdkContext, enabled) => lintPawn({
+        base: '/docs', files: [{ path: 'plugin.sma', source }], sdkContext,
+        ...(enabled ? { rules: { [deprecatedNative]: 'warning' } } : {}),
+      });
+      const depDefault = await runDeprecated(deprecatedFixture, stockContext, false);
+      const depFound = await runDeprecated(deprecatedFixture, stockContext, true);
+      const depFallback = [];
+      for (const [source, context] of [
+        [deprecatedFixture, { ...stockContext, compiler: 'nova' }],
+        [deprecatedFixture, { ...stockContext, compilerOptions: { defines: 'FLAG=1' } }],
+        [deprecatedFixture, { ...stockContext, workspacePaths: ['plugin.sma', 'include/AMXMODX.inc'] }],
+        ['#include <missing>\n' + deprecatedFixture, stockContext],
+        [deprecatedFixture.replace('public plugin_init()', '#define md5(%1,%2) format(%2, 33, %1)\npublic plugin_init()'), stockContext],
+        [deprecatedFixture.replace('#include <amxmodx>', 'native md5(x, y);'), stockContext],
+      ]) depFallback.push((await runDeprecated(source, context, true)).findings);
+      return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback, depFound, depDefault, depFallback };
+    }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
     assert.deepEqual(out.second, { source: out.formatted.source, changed: false });
@@ -269,6 +317,11 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.ok(out.stockChanged.source.includes('    new flag'));
     assert.deepEqual(out.stockFound.findings.map(({ rule, start }) => [rule, start.line]), [['flow.unreachable-after-branch', 6]]);
     assert.deepEqual(out.fallback, Array.from({ length: 6 }, () => [true, 0]));
+    assert.deepEqual(out.depDefault.findings, []);
+    assert.deepEqual(out.depFallback, Array.from({length: 6}, () => []));
+    assert.deepEqual(out.depFound.findings.map(({ rule, start, end }) =>
+      [rule, start.line, deprecatedFixture.slice(start.offset, end.offset)]), [[deprecatedNative, 4, 'md5']]);
+    assert.match(out.depFound.findings[0].message, /hash_string/);
     assert.ok(requests.some(r => r.url === '/docs/playground-runtime/amxx-1.10.0.5490/includes.json.gz'));
     assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/worker.mjs'));
     assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/' + PAWN_TOOLS_WASM));
