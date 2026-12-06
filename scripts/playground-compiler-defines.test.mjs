@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { compileJob, compilerArgs, amxxHeaderValid } from '../public/playground-runtime/compile-job.mjs';
 import { parseCompilerDefines } from '../public/playground-runtime/compiler-defines.mjs';
-import { COMPILERS } from '../public/playground-runtime/registry.mjs';
+import { loadCompiler, testCompilers } from './playground-test-compilers.mjs';
 
 test('valid compiler defines are separate decimal NAME=value arguments', () => {
   assert.deepEqual(parseCompilerDefines(), []);
@@ -42,13 +42,13 @@ public plugin_init() {
 `;
 const defines = 'FEATURE_ON=1\nOFFSET=-12\nSHIFT=+3\nMIN_VALUE=-2147483648\nMAX_VALUE=2147483647';
 
-for (const { id, label } of COMPILERS) {
+for (const { id, label } of testCompilers) {
   test(label + ' exposes CLI defines in conditional compilation and expressions', async () => {
     const build = async value => {
       // The Node adapter writes the compiler's status to process.exitCode.
       const previousExitCode = process.exitCode;
       try {
-        return await compileJob({ id: 33, compiler: id, source, includes: [], options: { defines: value } }, { getIncludes });
+        return await compileJob({ id: 33, compiler: id, source, includes: [], options: { defines: value } }, { getIncludes, loadCompiler });
       } finally {
         process.exitCode = previousExitCode;
       }
