@@ -706,6 +706,30 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-cvar-handles', title: 'Read one ConVar through a checked handle',
+    description: 'Resolve a server setting once in the callback, then read the live value in three representations and read its flags.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    gravity := GetCvarPointer("sv_gravity")
+    if !CvarHandleValid(gravity) {
+        ServerPrint("AMXX gravity: missing")
+        return
+    }
+    asInt := GetPcvarNum(gravity)
+    asFloat := GetPcvarFloat(gravity)
+    enabled := 0
+    if GetPcvarBool(gravity) { enabled = 1 }
+    flags := GetPcvarFlags(gravity)
+    ServerPrint("AMXX gravity: %d %f %d %d", asInt, asFloat, enabled, flags)
+    missing := GetCvarPointer("go_lab_never_registered_4f19")
+    if !CvarHandleValid(missing) {
+        ServerPrint("AMXX unknown ConVar: not found")
+    }
+}
+`,
+  },
+  {
     id: 'generated-float32-selectors', title: 'Choose angle units and a rounding mode',
     description: 'Pass compile-time selectors for degrees, grades, and rounding toward zero versus down.',
     source: `package main
