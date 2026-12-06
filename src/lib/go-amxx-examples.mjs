@@ -759,6 +759,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'multi-name-short-declaration', title: 'Declare several local values',
+    description: 'Declare two local values in one statement, then introduce a new local while updating an existing one.',
+    source: `package main
+
+var budget = 12
+
+func PluginInit() {
+    budget, queued := budget, 3
+    budget, original := budget - queued, budget
+    if queued > 0 {
+        budget, delta := budget - 1, original - budget
+        ServerPrint("AMXX short: %d %d", budget, delta)
+    }
+    ServerPrint("AMXX short: %d %d", budget, original)
+}
+`,
+  },
+  {
     id: 'inferred-fixed-array-lengths', title: 'Infer a fixed array length',
     description: 'Omit the numeric length in a literal and verify the largest index determines the array size.',
     source: `package main
