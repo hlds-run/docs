@@ -36,8 +36,10 @@ are **candidates**, not 431 working Go bindings.
    generic native emitter can push operands in Pawn's order after evaluating
    them in Go order; a generic forward emitter uses the pinned parameters and
    return policy. The initial prototype generates descriptors for reviewed
-   scalar group shapes. It deliberately refuses defaulted, ambiguous,
+   scalar group shapes. It deliberately refuses ambiguous,
    variadic, buffer/ref and tagged-handle shapes instead of treating them as int.
+   A profile may require explicit arguments for defaulted functions such as
+   `clamp`; that never substitutes a Pawn default into Go.
 4. **Generate type surface, reference and coverage from the same registry.**
    Keep distinct states for inventoried, emitted and runtime-verified. A profile
    fixture name is only a requirement, not evidence that it passed. Admit a
@@ -50,7 +52,15 @@ are **candidates**, not 431 working Go bindings.
    once the loader supports it. ReAPI and external modules have separate
    versioned denominators. Full Go-language support is independently tracked.
 
-The catalog and descriptor generation are implemented now. The Go Lab compiler
-still uses its hand-authored runtime registry until it can consume generated
-descriptors and the first end-to-end fixture is green. Don't advertise
-coverage based on extracting a declaration.
+Go Lab consumes the generated table for the initial scalar cohort:
+`Clamp`, `IsLinuxServer`, `IsDedicatedServer`, `PluginInit` and `PluginCfg`.
+The maintained policy file specifies exceptions and the smoke fixture. CI fails
+if the checked-in table is stale:
+
+```sh
+node scripts/go-amxx-write-bindings.mjs
+node scripts/go-amxx-write-bindings.mjs --check
+```
+
+Hand-authored bindings for APIs with more complex contracts remain in place.
+The generated cohort is exercised in the same game-server smoke test as Pawn.
