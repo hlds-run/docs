@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -193,6 +193,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'integer-convar');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX convar: ', 'GO-HLDS-CONVAR: '))).file);
 CONVAR_JS
+
+node --input-type=module - "$plugins/go_dynamic_shift.amxx" <<'DYNAMIC_SHIFT_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'variable-bit-shifts');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX shift: ', 'GO-HLDS-DYNAMIC-SHIFT: '))).file);
+DYNAMIC_SHIFT_JS
 
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
@@ -634,6 +642,15 @@ assert.deepEqual(go, ['cfg 7', 'join 1 11', 'join 2 12', 'cfg 12', 'join 1 11', 
 assert.deepEqual(go, steps('PAWN'));
 console.log('PASS: Go and Pawn read the same live ConVar values and retain them across map changes.');
 CONVAR_CHECK
+node --input-type=module - "$root/hlds.log" <<'DYNAMIC_SHIFT_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = rows.split(/\r?\n/).filter(line => line.startsWith('GO-HLDS-DYNAMIC-SHIFT: ')).map(line => line.split(': ')[1]);
+const map = ['40 -1', '0 -1', '7 0'];
+assert.deepEqual(steps, [...map, ...map]);
+console.log('PASS: ReHLDS matches Go variable shift counts at and beyond the cell width.');
+DYNAMIC_SHIFT_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

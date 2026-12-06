@@ -10,7 +10,7 @@ const keywords = new Set(
   'break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var'.split(' '),
 );
 const cellBytes = 4;
-const op = { HALT: 120, BOUNDS: 121, LOAD_I: 9, STOR_I: 23, IDXADDR: 27, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, MOVE_ALT: 34, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
+const op = { HALT: 120, BOUNDS: 121, LOAD_I: 9, STOR_I: 23, IDXADDR: 27, PROC: 46, LOAD_PRI: 1, STOR_PRI: 15, LOAD_S_PRI: 3, LOAD_S_ALT: 4, CONST_PRI: 11, CONST_ALT: 12, INC_S: 110, ADDR_PRI: 13, STOR_S_PRI: 17, STOR_S_ALT: 18, MOVE_PRI: 33, MOVE_ALT: 34, XCHG: 35, SHL: 65, POP_ALT: 43, POP_PRI: 42, JSGEQ: 64, UDIV_ALT: 77, ADD: 78, SUB_ALT: 80, SMUL: 72, NEG: 85, AND: 81, OR: 82, XOR: 83, INVERT: 86, SHL_C_PRI: 68, SSHR: 67, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, NOT: 84, PUSH_PRI: 36, PUSH_C: 39, PUSH_S: 41, SYSREQ_C: 123, STACK: 44, ZERO_PRI: 89, RETN: 48 };
 const binaryInstructions = Object.freeze({
   '+': [op.ADD], '-': [op.SUB_ALT], '*': [op.SMUL],
   '&': [op.AND], '|': [op.OR], '^': [op.XOR], '&^': [op.INVERT, op.AND],
@@ -904,7 +904,13 @@ function parseGoProgram(source) {
   }
 
   function emitShift(instructions, operator, rhs, locals, fn) {
-    if (usesRuntimeValue(rhs, locals, fn)) fail('Shift counts must be compile-time integer constants.', rhs);
+    if (usesRuntimeValue(rhs, locals, fn)) {
+      const count = integerOperand(rhs, locals, fn, 'A shift count must be an integer.');
+      instructions.push(op.PUSH_PRI);
+      emitInteger(instructions, count);
+      instructions.push({ dynamicShift: operator });
+      return;
+    }
     const count = evaluate(rhs, locals, fn);
     if (count.kind !== 'int' || count.value < 0n) fail('Shift count must be a non-negative integer.', rhs);
     if (count.value === 0n) return;
@@ -1450,7 +1456,7 @@ function checkRangeWork(functions, fail) {
     if (operand.instructions) {
       return operand.instructions.reduce((cost, cell) => {
         if (typeof cell !== 'object') return cost + 1;
-        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.resultNative ? 9 : 1 + fnCost(byName.get(cell.helper)));
+        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.dynamicShift ? 31 : cell.resultNative ? 9 : 1 + fnCost(byName.get(cell.helper)));
       }, 0);
     }
     return 2;
@@ -1492,7 +1498,7 @@ function breaksSwitch(body) {
     || ['if', 'branch'].includes(item.kind) && (breaksSwitch(item.yes) || breaksSwitch(item.no)));
 }
 
-function emitInteger(code, operand, emitPredicate, emitDivision, emitResultNative) {
+function emitInteger(code, operand, emitPredicate, emitDivision, emitResultNative, emitDynamicShift) {
   if ('frame' in operand) code.push(op.LOAD_S_PRI, operand.frame);
   else if ('address' in operand) code.push(op.LOAD_PRI, operand.address);
   else if ('immediate' in operand) code.push(op.CONST_PRI, operand.immediate);
@@ -1500,6 +1506,7 @@ function emitInteger(code, operand, emitPredicate, emitDivision, emitResultNativ
     if (emitPredicate && typeof instruction === 'object' && instruction.predicate) emitPredicate(instruction.predicate);
     else if (emitDivision && typeof instruction === 'object' && instruction.division) emitDivision(instruction);
     else if (emitResultNative && typeof instruction === 'object' && instruction.resultNative) emitResultNative(instruction);
+    else if (emitDynamicShift && typeof instruction === 'object' && instruction.dynamicShift) emitDynamicShift(instruction.dynamicShift);
     else code.push(instruction);
   }
 }
@@ -1556,6 +1563,22 @@ function emitImage(functions, dataInitializers) {
     code.push(op.POP_PRI);
     code[done] = code.length * cellBytes;
   }
+  function emitDynamicShift(direction) {
+    // PRI holds the count and the original value is saved on the stack.
+    code.push(op.CONST_ALT, 0, op.JSGEQ, 0);
+    const nonNegative = code.length - 1;
+    code.push(op.BOUNDS, 0); // Any negative count fails this unsigned check.
+    code[nonNegative] = code.length * cellBytes;
+    code.push(op.CONST_ALT, 32, op.JSGEQ, 0);
+    const saturated = code.length - 1;
+    code.push(op.POP_ALT, op.XCHG, direction === '<<' ? op.SHL : op.SSHR, op.JUMP, 0);
+    const done = code.length - 1;
+    code[saturated] = code.length * cellBytes;
+    code.push(op.POP_PRI);
+    if (direction === '<<') code.push(op.ZERO_PRI);
+    else code.push(op.CONST_ALT, 31, op.SSHR);
+    code[done] = code.length * cellBytes;
+  }
   let nativeCallSites = 0;
   function emitResultNative({ resultNative, bytes, nameBytes }) {
     if (!nativeNames.includes(resultNative)) nativeNames.push(resultNative);
@@ -1566,7 +1589,7 @@ function emitImage(functions, dataInitializers) {
   }
   function emitPredicate(predicate) {
     if (!predicate.logical) {
-      emitInteger(code, predicate, emitPredicate, emitDivision, emitResultNative);
+      emitInteger(code, predicate, emitPredicate, emitDivision, emitResultNative, emitDynamicShift);
       return;
     }
     if (predicate.logical === 'not') {
@@ -1763,6 +1786,8 @@ const instruction = new Map([
   [op.BOUNDS, ['BOUNDS', 1]],
   [op.LOAD_I, ['LOAD.I', 0]],
   [op.STOR_I, ['STOR.I', 0]],
+  [op.XCHG, ['XCHG', 0]],
+  [op.SHL, ['SHL', 0]],
   [op.MOVE_ALT, ['MOVE.ALT', 0]],
   [op.IDXADDR, ['IDXADDR', 0]],
   [op.HALT, ['HALT', 1]],
