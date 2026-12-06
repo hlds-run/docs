@@ -610,6 +610,20 @@ func PluginInit() {
 `,
   },
   {
+    id: 'runtime-text-getters', title: 'Print the current map and player name',
+    description: 'Read text from AMX Mod X into separate runtime buffers and pass those values to %s.',
+    source: `package main
+
+func PluginInit() {
+    ServerPrint("AMXX live text: map %s", GetMapName())
+}
+
+func ClientPutInServer(player int) {
+    ServerPrint("AMXX live text: %d %s %s", player, GetUserName(player), GetMapName())
+}
+`,
+  },
+  {
     id: 'fixed-repeat-task', title: 'Run a task a fixed number of times',
     description: 'Let AMX Mod X execute a task three times, with the same ID on each callback.',
     source: `package main
