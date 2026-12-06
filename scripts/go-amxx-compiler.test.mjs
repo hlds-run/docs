@@ -288,6 +288,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
     'concat-runtime-strings': [false, ['add', 'server_print'], 10],
+    'index-runtime-string-bytes': [false, ['server_print'], 1],
     'compare-local-strings': [false, ['strcmp', 'server_print'], 6],
     'local-runtime-strings': [false, ['server_print', 'get_mapname'], 3],
     'runtime-text-getters': [true, ['get_mapname', 'server_print', 'get_user_name'], 5],
@@ -1653,4 +1654,28 @@ func PluginInit() {
   assert.match(built.listing, /BOUNDS +63[\s\S]*native add[\s\S]*MOVS +260[\s\S]*native server_print/);
   assert.equal((built.listing.match(/native add/g) ?? []).length, 3);
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ s := "x"; s = s + 3; ServerPrint("%s", s) }'), /Expected a string argument/);
+});
+
+test('indexes local strings as UTF-8 bytes with explicit int conversion and length bounds', async () => {
+  const built = await compileGoToAmxx(`package main
+func PluginInit() {
+  text := "π!"
+  i := 1
+  ServerPrint("%d %d %d", int(text[0]), int(text[i]), int(text[2]))
+}`);
+  verifyListing(built);
+  assert.deepEqual(built.nativeNames, ['server_print']);
+  assert.equal((built.listing.match(/BOUNDS +62/g) ?? []).length, 6);
+  assert.equal((built.listing.match(/IDXADDR/g) ?? []).length, 3);
+  for (const [body, error] of [
+    ['text := "x"; ServerPrint("%d", text[0])', /Convert a string byte explicitly/],
+    ['text := "x"; ServerPrint("%d", int(text[-1]))', /outside the runtime string capacity/],
+    ['text := "x"; ServerPrint("%d", int(text[63]))', /outside the runtime string capacity/],
+    ['text := "x"; ServerPrint("%d", int(text[true]))', /index must be an integer/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+  // The compiler must not fold the contents or bypass actual-length checking.
+  const empty = await compileGoToAmxx('package main\nfunc PluginInit() { var text string; ServerPrint("%d", int(text[0])) }');
+  assert.match(empty.listing, /BOUNDS +62[\s\S]*BOUNDS +62[\s\S]*IDXADDR/);
 });
