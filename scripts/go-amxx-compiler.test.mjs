@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { MOVS: 117, 'ADDR.ALT': 14, FILL: 119, XCHG: 35, SHL: 65, 'LOAD.I': 9, 'STOR.I': 23, IDXADDR: 27, 'MOVE.ALT': 34, BOUNDS: 121, 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 117: 2, 14: 2, 119: 2, 35: 1, 65: 1, 9: 1, 23: 1, 27: 1, 34: 1, 121: 2, 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { CMPS: 118, MOVS: 117, 'ADDR.ALT': 14, FILL: 119, XCHG: 35, SHL: 65, 'LOAD.I': 9, 'STOR.I': 23, IDXADDR: 27, 'MOVE.ALT': 34, BOUNDS: 121, 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 118: 2, 117: 2, 14: 2, 119: 2, 35: 1, 65: 1, 9: 1, 23: 1, 27: 1, 34: 1, 121: 2, 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -292,6 +292,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'fixed-array-sizes': [false, ['server_print'], 1],
     'fixed-array-range': [false, ['server_print'], 1],
     'fixed-array-literals': [false, ['server_print'], 1],
+    'fixed-array-values': [false, ['server_print'], 3],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1382,4 +1383,29 @@ test('sets fixed array literal values by source order, fills holes and resolves 
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
   await assert.rejects(compileGoToAmxx('package main\nvar items = [2]int{GetMaxPlayers()}\nfunc PluginInit() {}'), /runtime values, not constants/);
+});
+
+test('copies and compares matching fixed arrays with no copy for self-assignment', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var source [2]bool', 'var sink [2]bool',
+    'func PluginInit() {',
+    '  local := source',
+    '  local = local',
+    '  if source == local { sink = local }',
+    '  if sink != local { ServerPrint("different") }',
+    '}',
+  ].join('\n'));
+  assert.equal((built.listing.match(/\bMOVS +8\b/g) ?? []).length, 2);
+  assert.equal((built.listing.match(/\bCMPS +8\b/g) ?? []).length, 2);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['var other [1]int; other = source', /assignment requires matching/],
+    ['var other [1]bool; if source == other {}', /must have the same size/],
+    ['var other [2]bool; if source < other {}', /only be compared with/],
+    ['if source == 0 {}', /must have the same size/],
+    ['var spare int = source; ServerPrint("%d", spare)', /assignment requires matching/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nvar source [2]bool\nfunc PluginInit() { '+body+' }'), error);
+  }
 });
