@@ -1629,8 +1629,44 @@ function parseGoProgram(source) {
         readTextNative(value, spec, frameAddress, false);
         return { frameAddress };
       };
+      const stringTerms = expr => {
+        const term = textAtom(expr);
+        if (term?.kind === 'sequence' && term.rest.every(({ operator }) => operator.kind === '+')) {
+          return [term.first, ...term.rest.map(({ right }) => right)].flatMap(stringTerms);
+        }
+        return [term];
+      };
+      const concatText = (destination, terms, token) => {
+        const scratch = allocateText(token, true);
+        const sources = terms.map(term => {
+          const slot = localString(term, locals);
+          if (slot) {
+            slot.read = true;
+            return { frameAddress: slot.frame };
+          }
+          const spec = visibleNative(term, locals, fn);
+          if (spec?.result === 'string') {
+            const frameAddress = allocateText(term, true);
+            readTextNative(term, spec, frameAddress, true);
+            return { frameAddress };
+          }
+          const text = checkedString(term, locals, fn);
+          if (text.length > runtimeTextBytes) fail('Local strings may hold at most 63 bytes.', term);
+          return { text };
+        });
+        callCount += sources.length;
+        if (callCount > limits.calls) fail('At most 32 calls are supported.', token);
+        actions.push({ kind: 'text-concat', destination, scratch, sources });
+      };
       const storeText = (destination, expr, token) => {
         const value = textAtom(expr);
+        if (value?.kind === 'sequence') {
+          const terms = stringTerms(value);
+          if (terms.length > 1 && terms.some(term => localString(term, locals) || visibleNative(term, locals, fn)?.result === 'string')) {
+            concatText(destination, terms, token);
+            return;
+          }
+        }
         const spec = value && visibleNative(value, locals, fn);
         if (spec?.result === 'string') {
           readTextNative(value, spec, destination, true);
@@ -1783,6 +1819,10 @@ function parseGoProgram(source) {
         }
         if (kind === 'mutate') {
           const local = variableBinding(name, locals, fn);
+          if (local?.kind === 'string-slot' && operator.kind === '+=') {
+            concatText(local.frame, [{ kind: 'identifier', value: name, start: token.start }, ...stringTerms(value)], token);
+            continue;
+          }
           if (!['slot', 'parameter', 'global'].includes(local?.kind) || local.valueType === 'bool') {
             fail('Mutation requires a previously declared int variable.', token);
           }
@@ -1992,6 +2032,7 @@ function checkRangeWork(functions, fail) {
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
       if (action.kind === 'array-zero') return sum + 5 + action.cells;
       if (action.kind === 'text-copy') return sum + runtimeTextCells + 7;
+      if (action.kind === 'text-concat') return sum + 2 * runtimeTextCells + 15 + action.sources.length * (runtimeTextCells + 16);
       if (action.kind === 'array-copy') return sum + 6 + action.source.cells;
       if (action.kind === 'array-set') return sum + 8 + action.addressCells.length + valueCost(action.index) + valueCost(action.operand);
       if (action.kind === 'call') return sum + 8 + 4 * action.args.length;
@@ -2247,6 +2288,27 @@ function emitImage(functions, dataInitializers) {
         } else {
           code[falseTarget] = code.length * cellBytes;
         }
+        continue;
+      }
+      if (action.kind === 'text-concat') {
+        const { destination, scratch, sources } = action;
+        code.push(op.ZERO_PRI);
+        for (const source of sources) {
+          if ('frameAddress' in source) code.push(op.LOAD_S_ALT, source.frameAddress + runtimeTextLengthOffset);
+          else code.push(op.CONST_ALT, source.text.length);
+          code.push(op.ADD);
+        }
+        // Reject overflow before building the result or modifying the target.
+        code.push(op.BOUNDS, runtimeTextBytes, op.STOR_S_PRI, scratch + runtimeTextLengthOffset,
+          op.ZERO_PRI, op.ADDR_ALT, scratch, op.FILL, runtimeTextLengthOffset);
+        for (const source of sources) {
+          code.push(op.PUSH_C, 0); // AMXX add(..., max=0) takes the full source.
+          if ('frameAddress' in source) code.push(op.ADDR_PRI, source.frameAddress, op.PUSH_PRI);
+          else code.push(op.PUSH_C, stringAddress(source.text));
+          code.push(op.PUSH_C, runtimeTextBytes, op.ADDR_PRI, scratch, op.PUSH_PRI);
+          emitResultNative({ resultNative: 'add', bytes: 4 * cellBytes });
+        }
+        code.push(op.ADDR_PRI, scratch, op.ADDR_ALT, destination, op.MOVS, runtimeTextLengthOffset + cellBytes);
         continue;
       }
       if (action.kind === 'text-copy') {
