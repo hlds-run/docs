@@ -706,6 +706,25 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-float32-math', title: 'Measure a 2D offset with AMXX float math',
+    description: 'Measure a 3–4–5 offset, scale and compare it, and inspect how a negative fractional part is defined.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    var x float32 = -3.0
+    var y float32 = 4.0
+    xSquared := FloatMul(x, x)
+    ySquared := FloatPower(y, 2.0)
+    distance := FloatSqrt(FloatAdd(xSquared, ySquared))
+    half := FloatDiv(distance, 2.0)
+    magnitude := FloatAbs(x)
+    fraction := FloatFract(-2.25)
+    comparison := FloatCmp(half, magnitude)
+    ServerPrint("AMXX offset: %f %f %f %f %d", distance, half, magnitude, fraction, comparison)
+}
+`,
+  },
+  {
     id: 'generated-player-roster', title: 'Read player slots into a fixed roster array',
     description: 'Read connected slots into a 32-cell local array and honor the length returned by AMX Mod X.',
     source: `package main
