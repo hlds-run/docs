@@ -610,6 +610,21 @@ func PluginInit() {
 `,
   },
   {
+    id: 'local-runtime-strings', title: 'Save and copy runtime strings',
+    description: 'Keep a copy of the map name and count the bytes of a UTF-8 string.',
+    source: `package main
+
+func PluginInit() {
+    var status string
+    ServerPrint("AMXX string: empty %d", len(status))
+    status = GetMapName()
+    snapshot := status
+    status = "π!"
+    ServerPrint("AMXX string: previous %s %d; current %s %d", snapshot, len(snapshot), status, len(status))
+}
+`,
+  },
+  {
     id: 'runtime-text-getters', title: 'Print the current map and player name',
     description: 'Read text from AMX Mod X into separate runtime buffers and pass those values to %s.',
     source: `package main

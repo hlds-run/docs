@@ -287,6 +287,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'unicode-console': [false, ['server_print'], 1],
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
+    'local-runtime-strings': [false, ['server_print', 'get_mapname'], 3],
     'runtime-text-getters': [true, ['get_mapname', 'server_print', 'get_user_name'], 5],
     'fixed-repeat-task': [false, ['set_task', 'server_print'], 2, ['go_lab_task_tick', 'plugin_init']],
     'one-shot-task': [false, ['register_plugin', 'set_task', 'remove_task', 'server_print'], 6, ['go_lab_task_tick', 'plugin_cfg', 'plugin_init']],
@@ -397,8 +398,8 @@ test('allocates local integer cells, preserves assignment order and passes frame
 
 test('rejects invalid local declarations, use before declaration and accidental folding', async () => {
   const cases = [
-    ['var x string = "value"', /Only int and bool local/],
-    ['var x = "value"', /Only int and bool local/],
+    ['var x float64', /Only int, bool and string local/],
+    ['var x = "value"; x = 1', /Expected a string argument/],
     ['var x int; x = 1', /declared but not read/],
     ['x = 1; var x int', /previously declared/],
     ['var x int; x := 1', /Duplicate local/],
@@ -1578,8 +1579,40 @@ test('formats native strings from distinct, bounded caller-frame buffers', async
     ['ServerPrint("%s", GetUserName(true))', /expects an integer slot/],
     ['ServerPrint("%d", GetMapName())', /returns string, not int/],
     ['ServerPrint(GetMapName())', /not as the format string/],
-    ['ServerPrint("%s%s%s%s%s%s%s%s%s", GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName())', /At most 8 runtime text reads/],
+    ['ServerPrint("%s%s%s%s%s%s%s%s%s", GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName())', /At most 8 runtime text buffers/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
+});
+
+test('copies local strings and retains byte lengths across native and literal assignments', async () => {
+  const built = await compileGoToAmxx(`package main
+const suffix = "!"
+func PluginInit() {
+  var current string
+  ServerPrint("%s %d", current, len(current))
+  current = GetMapName()
+  snapshot := current
+  current = "π" + suffix
+  ServerPrint("%s %d %s %d", snapshot, len(snapshot), current, len(current))
+}`);
+  verifyListing(built);
+  assert.deepEqual(built.nativeNames, ['server_print', 'get_mapname']);
+  assert.equal((built.listing.match(/MOVS +260/g) ?? []).length, 3);
+  assert.match(built.listing, /native get_mapname\n[^\n]*STACK +12\n[^\n]*STOR\.S\.PRI +-4/);
+  const { data } = programParts(built);
+  assert.ok(data.some((x, i) => x === 207 && data[i + 1] === 128 && data[i + 2] === 33 && data[i + 64] === 3));
+  for (const [body, error] of [
+    ['var x string = 1', /Expected a string argument/],
+    ['var x string = "a\\x00b"', /cannot contain NUL/],
+    ['var x string = "'+'a'.repeat(64)+'"', /at most 63 bytes/],
+    ['var x string; x += "a"', /previously declared int variable/],
+    ['var x string; ServerPrint("%d", cap(x))', /cap accepts a named fixed array/],
+    ['var x string; ServerPrint(x)', /not as the format string/],
+    ['var x string; x, a := "a", 3; ServerPrint("%d", a)', /only int and bool/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nfunc size() int { s := "hi"; return len(s) }\nfunc PluginInit() { ServerPrint("%d", size()) }'), /in callbacks, not private helpers/);
+  await compileGoToAmxx('package main\nfunc PluginInit() { x := "'+'a'.repeat(63)+'"; ServerPrint("%s", x) }');
 });
