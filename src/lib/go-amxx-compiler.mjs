@@ -33,6 +33,7 @@ const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
+  ['GetMaxPlayers', { name: 'get_maxplayers', arguments: 0, result: 'int' }],
   ['RegisterPlugin', { name: 'register_plugin', arguments: 3 }],
   ['ServerPrint', { name: 'server_print', arguments: 1, formatted: true }],
   ['PrecacheModel', { name: 'precache_model', arguments: 1, path: 'model', phase: 'plugin_precache' }],
@@ -438,7 +439,7 @@ function parseGoProgram(source) {
       if (callbacks.has(index.value) || builtin.has(index.value)) fail('This loop variable name is reserved.', index);
       if (index.value !== '_' && ++activeFunction.variableCount > limits.locals) fail('At most 32 local variables per callback are supported.', index);
     }
-    consume('range', undefined, 'Use "for range count" or "for i := range count" with a constant integer.');
+    consume('range', undefined, 'Use "for range count" or "for i := range count" with an integer.');
     const bound = expression();
     const body = readBlock({ body: [], localNames: new Set() }, depth + 1);
     return { kind: 'range', token, index, bound, body };
@@ -1229,12 +1230,12 @@ function parseGoProgram(source) {
           continue;
         }
         if (kind === 'range') {
-          const value = evaluate(bound, locals, fn);
-          if (value.kind !== 'int') fail('Integer range requires a constant int bound.', bound);
-          const count = Number(checkInt(value.value, bound));
+          const operand = integerOperand(bound, locals, fn, 'Integer range requires an int bound.');
+          const runtime = 'immediate' in operand ? undefined : operand;
+          const count = runtime ? limits.rangeIterations : Math.max(0, operand.immediate);
           if (count > limits.rangeIterations) fail('Integer range permits at most 64 iterations.', bound);
-          frameSize += cellBytes;
-          const counter = -frameSize;
+          const counter = fn.allocateSlot();
+          const boundSlot = runtime ? fn.allocateSlot() : undefined;
           const scope = new Map(locals);
           let indexSlot;
           if (index && index.value !== '_') {
@@ -1244,7 +1245,7 @@ function parseGoProgram(source) {
           }
           const steps = lowerBlock(nested, scope, true);
           if (indexSlot && !indexSlot.read) fail('Loop variable "' + index.value + '" is declared but not read.', index);
-          actions.push({ kind: 'range', token, count: Math.max(0, count), counter, index: indexSlot?.frame, body: steps });
+          actions.push({ kind: 'range', token, count, runtime, boundSlot, counter, index: indexSlot?.frame, body: steps });
           continue;
         }
         if (kind === 'switch') {
@@ -1431,7 +1432,7 @@ function checkRangeWork(functions, fail) {
   }
   function blockCost(actions) {
     return actions.reduce((sum, action) => {
-      if (action.kind === 'range') return sum + 16 + action.count * (16 + blockCost(action.body));
+      if (action.kind === 'range') return sum + 16 + (action.runtime ? 10 + valueCost(action.runtime) : 0) + action.count * (16 + blockCost(action.body));
       if (action.kind === 'switch') {
         return sum + (action.operand ? 2 + valueCost(action.operand) : 0)
           + action.cases.reduce((cost, clause) => cost + 4 + clause.values.reduce(
@@ -1575,9 +1576,20 @@ function emitImage(functions, dataInitializers) {
       }
       if (action.kind === 'range') {
         const context = { break: [], continue: [] };
+        if (action.runtime) {
+          emitPredicate(action.runtime);
+          // Negative range bounds perform no iterations. Check the positive
+          // case before it can consume more than the static work estimate.
+          code.push(op.CONST_ALT, 0, op.JSGEQ, 0, op.ZERO_PRI);
+          code[code.length - 2] = code.length * cellBytes;
+          code.push(op.BOUNDS, action.count, op.STOR_S_PRI, action.boundSlot);
+        }
         code.push(op.CONST_PRI, 0, op.STOR_S_PRI, action.counter);
         const test = code.length * cellBytes;
-        code.push(op.LOAD_S_PRI, action.counter, op.CONST_ALT, action.count, compareOpcode['<'], op.JZER, 0);
+        code.push(op.LOAD_S_PRI, action.counter);
+        if (action.runtime) code.push(op.LOAD_S_ALT, action.boundSlot);
+        else code.push(op.CONST_ALT, action.count);
+        code.push(compareOpcode['<'], op.JZER, 0);
         context.break.push(code.length - 1);
         if (action.index !== undefined) code.push(op.LOAD_S_PRI, action.counter, op.STOR_S_PRI, action.index);
         emitActions(action.body, frameSize, context);
