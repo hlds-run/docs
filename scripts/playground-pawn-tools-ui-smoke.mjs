@@ -129,6 +129,18 @@ try {
   await page.locator('#pg-explorer').waitFor({ state: 'hidden' });
   await breadcrumbs.getByRole('button', { name: 'Reveal lib in Explorer', exact: true }).press('Enter');
   const folderRow = page.locator('.pg-tree-file[data-path="lib"]');
+  await folderRow.click({button: 'right'});
+  await page.getByRole('menuitem', { name: 'Find in Folder…', exact: true }).click();
+  const workspaceSearch = page.getByRole('searchbox', { name: 'Search text in workspace' });
+  await workspaceSearch.fill('TODO');
+  const workspaceResults = page.getByRole('list', { name: 'Workspace search results' });
+  await workspaceResults.getByRole('button', { name: /^lib\/test\.inc,/ }).waitFor();
+  assert.equal(await workspaceResults.getByRole('button').count(), 1);
+  await controls('Search all files').click();
+  await workspaceResults.getByRole('button', { name: /^plugin\.sma,/ }).waitFor();
+  assert.equal(await workspaceResults.getByRole('button').count(), 2);
+  assert.equal(await workspaceSearch.evaluate(el => el === document.activeElement), true);
+  await workspaceSearch.press('Escape');
   await page.waitForFunction(() => document.activeElement?.getAttribute('data-path') === 'lib');
   assert.equal(await folderRow.getAttribute('aria-expanded'), 'true');
   await breadcrumbs.getByRole('button', { name: 'Reveal lib/test.inc in Explorer' }).click();
