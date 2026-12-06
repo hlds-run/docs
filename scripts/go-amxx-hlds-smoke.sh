@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -371,6 +371,13 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-mixed-input');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX string matching: ', 'GO-HLDS-GENERATED-MIXED: '))).file);
 GENERATED_MIXED_JS
+node --input-type=module - "$plugins/go_generated_text.amxx" <<'GENERATED_TEXT_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-mixed-output');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX text lookup: ', 'GO-HLDS-GENERATED-TEXT: '))).file);
+GENERATED_TEXT_JS
 
 node --input-type=module - "$plugins/go_generated_player.amxx" <<'GENERATED_PLAYER_JS'
 import { writeFile } from 'node:fs/promises';
@@ -616,6 +623,11 @@ public plugin_init() {
     } else {
         server_print("PAWN-HLDS-GENERATED-MIXED: failed check");
     }
+    new mod[64], gravity[64], missing[64];
+    get_modname(mod, charsmax(mod));
+    new gravityLength = get_cvar_string("sv_gravity", gravity, charsmax(gravity));
+    new written = get_localinfo("go_lab_missing_probe_39", missing, charsmax(missing));
+    server_print("PAWN-HLDS-GENERATED-TEXT: server %s %s %d %d", mod, gravity, gravityLength, written);
     set_task_ex(0.25, "check_fixed_repeat", 201, _, _, SetTask_RepeatTimes, 3);
     check_short();
     check_inferred();
@@ -795,6 +807,9 @@ public client_putinserver(id) {
     server_print("PAWN-HLDS-PLAYER-SCALARS: %d %d %d %d %d %d %d",
         id, get_user_userid(id), get_user_health(id), get_user_armor(id),
         get_user_frags(id), get_user_deaths(id), flags);
+    new infoName[64];
+    get_user_info(id, "name", infoName, charsmax(infoName));
+    server_print("PAWN-HLDS-GENERATED-TEXT: player %d %s", id, infoName);
     new name[64], map[64];
     get_user_name(id, name, charsmax(name));
     get_mapname(map, charsmax(map));
@@ -1255,6 +1270,19 @@ const mixedSteps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag
 assert.deepEqual(mixedSteps('GO'), ['-1 3', '-1 3']);
 assert.deepEqual(mixedSteps('GO'), mixedSteps('PAWN'));
 console.log('PASS: Go and Pawn match strings using two read-only string arguments and an explicit prefix length before and after reload.');
+const textSteps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-GENERATED-TEXT: ')).map(line => line.split(': ')[1]);
+const textResults = textSteps('GO');
+assert.deepEqual(textResults, textSteps('PAWN'));
+assert.equal(textResults.length, 6);
+const configurations = textResults.filter(line => line.startsWith('server '));
+assert.equal(configurations.length, 2);
+for (const line of configurations) {
+  const match = /^server cstrike ([0-9]+(?:\.[0-9]+)?) ([0-9]+) 0$/.exec(line);
+  assert.ok(match, line);
+  assert.equal(Number(match[2]), match[1].length);
+}
+assert.deepEqual(textResults.filter(line => line.startsWith('player ')).map(line => line.split(' ')[1]), ['1', '2', '1', '2']);
+console.log('PASS: Go and Pawn read identical mod, cvar and info text; self-assignment preserves input keys through map reload.');
 GENERATED_API_CHECK
 node --input-type=module - "$root/hlds.log" <<'STRING_SLICES_CHECK'
 import assert from 'node:assert/strict';
