@@ -469,6 +469,8 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value && !pawnToolBusy.value, run: () => { void compile(); } },
       { key: 'format-pawn', name: 'Format document', detail: 'Alt / ⌥ + Shift + F', enabled: canFormatPawn.value, run: () => { void formatDocument(); } },
       { key: 'lint-pawn', name: 'Run Pawn lint', enabled: canUsePawnTools.value, run: () => { void lintWorkspace(); } },
+      { key: 'next-issue', name: 'Go to next problem', detail: 'F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(1); } },
+      { key: 'previous-issue', name: 'Go to previous problem', detail: 'Shift + F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(-1); } },
       { key: 'pawn-tools-settings', name: 'Pawn format and lint settings', run: openPawnToolSettings },
       { key: 'find-in-files', name: 'Find in Files', detail: 'Ctrl / ⌘ + Shift + F', run: () => { void openWorkspaceSearch(); } },
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
@@ -1145,6 +1147,8 @@ function showFile(name: string, preferredPane = focusedPane) {
       { key: 'Mod-Shift-p', run: openCommandPalette },
       { key: 'Mod-Shift-f', run: () => { void openWorkspaceSearch(true); return true; } },
       { key: 'F1', run: openCommandPalette },
+      { key: 'F8', run: () => navigateIssue(1) },
+      { key: 'Shift-F8', run: () => navigateIssue(-1) },
       { key: 'Alt-ArrowUp', run: moveLineUp },
       { key: 'Alt-ArrowDown', run: moveLineDown },
       { key: 'Shift-Alt-ArrowUp', run: copyLineUp },
@@ -2014,6 +2018,40 @@ function jumpTo(diagnostic: Diagnostic, markers: Diagnostic[] = diagnostics.valu
   diagnostics.value = markers;
   editFile(target.file);
   gotoEditorPosition(target.line);
+}
+
+type IssueLocation = { file: string; line: number; column: number; jump: () => void };
+const navigableIssues = computed<IssueLocation[]>(() => {
+  const order = new Map(files.value.map((file, index) => [file.name, index]));
+  const locations: IssueLocation[] = bottomTab.value === 'lint'
+    ? pawnLintFindings.value.filter(item => order.has(item.path)).map(item => ({
+      file: item.path, line: item.start.line, column: item.start.column, jump: () => jumpToPawnLint(item),
+    }))
+    : diagnostics.value.flatMap(item => {
+      const target = diagnosticTarget(item);
+      return target ? [{ ...target, column: 1, jump: () => jumpTo(item) }] : [];
+    });
+  const sortByLocation = (a: IssueLocation, b: IssueLocation) =>
+    (order.get(a.file) ?? -1) - (order.get(b.file) ?? -1) || a.line - b.line || a.column - b.column;
+  locations.sort(sortByLocation);
+  return locations.filter((item, index) => index === 0 || sortByLocation(item, locations[index - 1]) !== 0);
+});
+
+function navigateIssue(direction: 1 | -1) {
+  const editor = view;
+  const items = navigableIssues.value;
+  if (!editor || !items.length) return false;
+  const order = new Map(files.value.map((file, index) => [file.name, index]));
+  const currentFile = order.get(active.value) ?? -1;
+  const position = editor.state.selection.main.from;
+  const line = editor.state.doc.lineAt(position);
+  const column = charBytes(line.text.slice(0, position - line.from)) + 1;
+  const compare = (item: IssueLocation) =>
+    (order.get(item.file) ?? -1) - currentFile || item.line - line.number || item.column - column;
+  const item = direction === 1 ? items.find(entry => compare(entry) > 0) ?? items[0] :
+    items.findLast(entry => compare(entry) < 0) ?? items[items.length - 1];
+  item.jump();
+  return true;
 }
 
 function gotoEditorPosition(lineNumber: number, column = 1, matchLength = 0) {
@@ -2920,6 +2958,7 @@ onBeforeUnmount(() => {
             <span>UTF-8</span>
             <span v-if="tabFocus">Tab moves focus</span>
             <span title="Place the caret on an include line and press F12, or Ctrl/⌘+click its filename.">Includes: Ctrl/⌘+click or F12</span>
+            <span v-if="navigableIssues.length" title="Navigate findings from the selected bottom-panel tab.">Problems: F8 / Shift+F8</span>
           </div>
         </section>
 
