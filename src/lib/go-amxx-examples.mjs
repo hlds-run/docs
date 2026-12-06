@@ -343,6 +343,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'queue-switch-init', title: 'Choose a queue action with a scoped initializer',
+    description: 'Compute the available slots once and keep that binding inside the switch.',
+    source: `package main
+
+func PluginInit() {
+    queued := 3
+    switch free := 8 - queued; {
+    case free <= 0:
+        ServerPrint("No free slots")
+    default:
+        ServerPrint("Slots open: %d", free)
+    }
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main

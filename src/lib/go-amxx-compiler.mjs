@@ -381,18 +381,30 @@ export function parseGoSubset(source) {
     block.body.push({ kind: 'mutate', name: name.value, token: name, operator, value });
   }
 
-  function readBranch(depth) {
-    if (depth >= limits.nesting) fail('Blocks may nest at most 16 levels.');
-    consume('if');
-    const parent = activeBlock;
+  function readInitializer(delimiterError) {
     const initializer = { body: [], localNames: new Set() };
     if (peek().kind === 'identifier' && ([':=', '='].includes(tokens[pointer + 1]?.kind) || localMutations.has(tokens[pointer + 1]?.kind))) {
       activeBlock = initializer;
       const name = consume('identifier');
       if (peek().kind === ':=') readVariable(name, true);
       else readLocalMutation(name, initializer);
-      consume(';', undefined, 'Use ";" between the if initializer and the condition.');
+      consume(';', undefined, delimiterError);
     }
+    return initializer;
+  }
+
+  function scoped(initializer, statement, parent) {
+    activeBlock = parent;
+    if (!initializer.body.length) return statement;
+    initializer.body.push(statement);
+    return { kind: 'scope', body: initializer.body };
+  }
+
+  function readBranch(depth) {
+    if (depth >= limits.nesting) fail('Blocks may nest at most 16 levels.');
+    consume('if');
+    const parent = activeBlock;
+    const initializer = readInitializer('Use ";" between the if initializer and the condition.');
     const condition = readCondition();
     const yes = readBlock({ body: [], localNames: new Set() }, depth + 1);
     let no = [];
@@ -400,11 +412,7 @@ export function parseGoSubset(source) {
       consume('else');
       no = peek().kind === 'if' ? [readBranch(depth + 1)] : readBlock({ body: [], localNames: new Set() }, depth + 1);
     }
-    activeBlock = parent;
-    const branch = { kind: 'if', condition, yes, no };
-    if (!initializer.body.length) return branch;
-    initializer.body.push(branch);
-    return { kind: 'scope', body: initializer.body };
+    return scoped(initializer, { kind: 'if', condition, yes, no }, parent);
   }
 
   function readRange(depth) {
@@ -424,6 +432,8 @@ export function parseGoSubset(source) {
 
   function readSwitch(depth) {
     const token = consume('switch');
+    const parent = activeBlock;
+    const initializer = readInitializer('Use ";" after the switch initializer.');
     const tag = peek().kind === '{' ? undefined : expression();
     consume('{', undefined, 'Use a braced case list, optionally after an integer switch expression.');
     const cases = [];
@@ -448,7 +458,7 @@ export function parseGoSubset(source) {
       cases.push({ values, body: readBlock({ body: [], localNames: new Set() }, depth + 1, true) });
     }
     consume('}');
-    return { kind: 'switch', token, tag, cases, fallback };
+    return scoped(initializer, { kind: 'switch', token, tag, cases, fallback }, parent);
   }
 
   function readBlock(block, depth, caseBody = false) {
