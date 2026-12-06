@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -137,6 +137,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'helper-evaluation-order');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX order: ', 'GO-HLDS-ORDER: '))).file);
 ORDER_JS
+
+node --input-type=module - "$plugins/go_division.amxx" <<'DIVISION_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'signed-runtime-division');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX divide: ', 'GO-HLDS-DIVIDE: '))).file);
+DIVISION_JS
 
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
@@ -465,6 +473,15 @@ assert.deepEqual(steps('GO'), [...map, ...map]);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: Go evaluates helper calls in lexical order across two maps.');
 ORDER_CHECK
+node --input-type=module - "$root/hlds.log" <<'DIVISION_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = [...rows.matchAll(/^GO-HLDS-DIVIDE: (-?\d+ -?\d+)\r?$/gm)].map(m => m[1]);
+const map = ['-2 -1', '-2 1', '2 -1', '-2147483648 0', '-715827882 -2', '0 2147483647'];
+assert.deepEqual(steps, [...map, ...map]);
+console.log('PASS: ReHLDS matches signed Go quotient and remainder on both maps.');
+DIVISION_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

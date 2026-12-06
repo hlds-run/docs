@@ -482,6 +482,30 @@ func PluginInit() {
 `,
   },
   {
+    id: 'signed-runtime-division', title: 'Divide a signed runtime value',
+    description: 'Compare quotient and remainder for positive, negative, and minimum 32-bit operands.',
+    source: `package main
+
+func quotient(delta, interval int) int {
+    delta /= interval
+    return delta
+}
+
+func remainder(delta, interval int) int {
+    return delta % interval
+}
+
+func PluginInit() {
+    ServerPrint("AMXX divide: %d %d", quotient(-7, 3), remainder(-7, 3))
+    ServerPrint("AMXX divide: %d %d", quotient(7, -3), remainder(7, -3))
+    ServerPrint("AMXX divide: %d %d", quotient(-7, -3), remainder(-7, -3))
+    ServerPrint("AMXX divide: %d %d", quotient(-2147483648, -1), remainder(-2147483648, -1))
+    ServerPrint("AMXX divide: %d %d", quotient(-2147483648, 3), remainder(-2147483648, 3))
+    ServerPrint("AMXX divide: %d %d", quotient(2147483647, -2147483648), remainder(2147483647, -2147483648))
+}
+`,
+  },
+  {
     id: 'player-welcome', title: 'Player welcome',
     description: 'Export a join callback and send one chat message to the joining player only.',
     source: welcomeGo,
