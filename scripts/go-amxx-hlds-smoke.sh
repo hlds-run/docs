@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\ngo_lifecycle.amxx\npawn_control.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -85,6 +85,30 @@ const goJoin = go.replace(join, join + '\n    ServerPrint("GO-HLDS-JOIN slot: %d
 if (goJoin === go) throw new Error('Go fixture has no expected join function');
 await writeFile(process.argv[2], (await compileGoToAmxx(goJoin + '\nfunc available(total, reserved int) int { remaining := total - reserved; if remaining < 0 { return 0 }; return remaining }\nfunc admits(queued, limit int, paused bool) bool { return !paused && queued < limit }\n')).file);
 JS
+
+# Give the isolated engine distinct, local fixtures, never downloaded by players.
+mkdir -p "$mod/sound"
+test -s "$mod/models/player/leet/leet.mdl"
+cp "$mod/models/player/leet/leet.mdl" "$mod/models/go_lab_fixture.mdl"
+node --input-type=module - "$plugins/go_assets.amxx" "$mod/sound/go_lab_fixture.wav" <<'PRECACHE_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const wav = Buffer.alloc(44 + 220);
+wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4);
+wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+wav.writeUInt32LE(11025, 24); wav.writeUInt32LE(11025, 28);
+wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34);
+wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+wav.fill(128, 44);
+await writeFile(process.argv[3], wav);
+const { source } = goAmxxExamples.find(({ id }) => id === 'map-assets');
+const fixture = source.replace('models/player/leet/leet.mdl', 'models/go_lab_fixture.mdl')
+  .replace('player/pl_step1.wav', 'go_lab_fixture.wav')
+  .replace('Model and sound precached', 'GO-HLDS-ASSETS: init');
+await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
+PRECACHE_JS
 
 node --input-type=module - "$plugins/go_lifecycle.amxx" <<'LIFECYCLE_JS'
 import { writeFile } from 'node:fs/promises';
@@ -235,7 +259,19 @@ public spawn_smoke_clients() {
     server_print("HLDS-FAKE-SLOTS: %d %d", first, second);
 }
 public plugin_precache() {
+    register_forward(FM_PrecacheModel, "check_model_precache", 1);
+    register_forward(FM_PrecacheSound, "check_sound_precache", 1);
     server_print("PAWN-HLDS-LIFECYCLE: precache");
+}
+public check_model_precache(const asset[]) {
+    if (equal(asset, "models/go_lab_fixture.mdl")) {
+        server_print("GO-HLDS-ASSETS: model");
+    }
+}
+public check_sound_precache(const asset[]) {
+    if (equal(asset, "go_lab_fixture.wav")) {
+        server_print("GO-HLDS-ASSETS: sound");
+    }
 }
 public plugin_cfg() {
     server_print("PAWN-HLDS-LIFECYCLE: cfg");
@@ -338,6 +374,10 @@ assert.deepEqual(go.slice(0, 7), beforeQuit, 'map transition ends the first map 
 assert.ok(go.length === 7 || go.length === 8 && go[7] === 'end', 'only an optional final quit event can follow');
 console.log('PASS: Go and Pawn lifecycle match across two maps: ' + go.join(' '));
 LIFECYCLE_CHECK
+for phase in model sound init; do
+  test "$(grep -Fc "GO-HLDS-ASSETS: $phase" "$root/hlds.log")" -eq 2
+done
+echo 'PASS: both Go precache natives reached the engine on both maps.'
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
