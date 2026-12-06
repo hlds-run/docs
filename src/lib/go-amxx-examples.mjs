@@ -706,6 +706,21 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-player-origin', title: 'Read a player’s position into a fixed array',
+    description: 'Read the connected player’s origin as three integer coordinates; check success before using them.',
+    source: `package main
+const originClient = 0
+
+func PluginInit() {}
+func ClientPutInServer(player int) {
+    var position [3]int
+    if GetUserOrigin(player, &position, originClient) {
+        ServerPrint("AMXX origin: %d %d %d %d", player, position[0], position[1], position[2])
+    }
+}
+`,
+  },
+  {
     id: 'generated-vector-basis', title: 'Convert a direction into angles and back',
     description: 'Read an input vector and write results to local three-component arrays.',
     source: `package main
