@@ -706,6 +706,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-player-roster', title: 'Read player slots into a fixed roster array',
+    description: 'Read connected slots into a 32-cell local array and honor the length returned by AMX Mod X.',
+    source: `package main
+
+func PluginInit() {}
+
+func ClientPutInServer(player int) {
+    var players [32]int
+    players[31] = -9
+    var count int
+    status := GetPlayers(&players, &count, "", "")
+    ServerPrint("AMXX roster: %d %d %d %d %d", player, status, count, players[0], players[31])
+}
+`,
+  },
+  {
     id: 'generated-flag-and-version-text', title: 'Format an access mask and report AMXX version',
     description: 'Render access flags in canonical order, a signed integer as text, and the server’s AMXX version.',
     source: `package main
