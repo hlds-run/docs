@@ -27,8 +27,11 @@ const callbacks = new Map([
   ['PluginEnd', 'plugin_end'],
   ['ClientPutInServer', 'client_putinserver'],
   ['ClientDisconnected', 'client_disconnected'],
+  ['TaskTick', 'go_lab_task_tick'],
 ]);
 const firstPawnParameter = 12; // saved frame, return address, parameter byte count
+const taskCallback = [...encoder.encode(callbacks.get('TaskTick'))];
+const maxTaskDelayMs = 3_600_000;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
@@ -36,6 +39,8 @@ const builtin = new Map([
   ['GetMaxPlayers', { name: 'get_maxplayers', arguments: 0, result: 'int' }],
   ['CreateIntCvar', { name: 'create_cvar', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
   ['GetCvarNum', { name: 'get_cvar_num', arguments: 1, result: 'int', stringName: true }],
+  ['SetTask', { name: 'set_task', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
+  ['CancelTask', { name: 'remove_task', arguments: 1 }],
   ['RegisterPlugin', { name: 'register_plugin', arguments: 3 }],
   ['ServerPrint', { name: 'server_print', arguments: 1, formatted: true }],
   ['PrecacheModel', { name: 'precache_model', arguments: 1, path: 'model', phase: 'plugin_precache' }],
@@ -531,6 +536,7 @@ function parseGoProgram(source) {
           if (registered) fail('RegisterPlugin may only be called once.', identifier);
           registered = true;
         }
+        if (spec.name === 'set_task' && depth !== 0) fail('Schedule a task outside a branch or loop in PluginInit.', identifier);
         if (spec.phase && activeFunction.name !== spec.phase) fail(identifier.value + ' may only be called from ' + (spec.phaseName ?? 'PluginPrecache') + '.', identifier);
         consume('(');
         const args = [];
@@ -556,7 +562,7 @@ function parseGoProgram(source) {
           args.push(expression());
         }
         consume(')', undefined, 'Expected ")" after the arguments.');
-        activeBlock.body.push({ kind: 'call', name: spec.name, assetType: spec.path, args });
+        activeBlock.body.push({ kind: 'call', name: spec.name, assetType: spec.path, args, token: identifier });
       }
       if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
     }
@@ -652,15 +658,15 @@ function parseGoProgram(source) {
       activeFunction = { name: callbacks.get(declaration.value), body: [], localNames: new Set(), variableCount: 0 };
       functions.set(declaration.value, activeFunction);
       consume('(');
-      if (declaration.value === 'ClientPutInServer' || declaration.value === 'ClientDisconnected') {
-        const parameter = consume('identifier', undefined, 'Declare one player argument, for example player int.');
+      if (['ClientPutInServer', 'ClientDisconnected', 'TaskTick'].includes(declaration.value)) {
+        const parameter = consume('identifier', undefined, declaration.value === 'TaskTick' ? 'Declare one task ID argument, for example taskId int.' : 'Declare one player argument, for example player int.');
         if (callbacks.has(parameter.value) || builtin.has(parameter.value)) fail('Choose a player argument name that is not an API name.', parameter);
         activeFunction.parameter = parameter;
         activeFunction.localNames.add(parameter.value);
         activeFunction.parameterType = consume('identifier', 'int', declaration.value + ' requires one int argument.');
         if (peek().kind === ',') consume(',');
       }
-      consume(')', undefined, 'Unexpected callback argument. Plugin lifecycle callbacks take none; player callbacks take one int.');
+      consume(')', undefined, 'Unexpected callback argument. Plugin lifecycle callbacks take none; player and task callbacks take one int.');
       readBlock(activeFunction, 0);
     }
     consume(';', undefined, 'Separate top-level declarations with a newline or semicolon.');
@@ -863,6 +869,22 @@ function parseGoProgram(source) {
       fail('Use a constant integer ConVar default from -16777216 to 16777216.', arg);
     }
     return [...encoder.encode(value.value.toString())];
+  }
+
+  function checkedTaskId(arg, locals, fn) {
+    const value = evaluate(arg, locals, fn);
+    if (value.kind !== 'int' || value.value <= 0n) fail('Use a positive constant integer task ID.', arg);
+    return Number(checkInt(value.value, arg));
+  }
+
+  function taskDelayCell(arg, locals, fn) {
+    const value = evaluate(arg, locals, fn);
+    if (value.kind !== 'int' || value.value < 100n || value.value > BigInt(maxTaskDelayMs)) {
+      fail('Use a constant task delay from 100 to 3600000 milliseconds.', arg);
+    }
+    const f32 = new DataView(new ArrayBuffer(cellBytes));
+    f32.setFloat32(0, Number(value.value) / 1000, true);
+    return f32.getInt32(0, true);
   }
 
   function checkedAssetPath(arg, kind, locals, fn) {
@@ -1382,6 +1404,12 @@ function parseGoProgram(source) {
         let operands;
         if (assetType) {
           operands = [checkedAssetPath(args[0], assetType, locals, fn)];
+        } else if (name === 'set_task') {
+          if (!functions.has('TaskTick')) fail('Declare func TaskTick(taskId int) in a plugin that schedules tasks.', token);
+          // No array argument or repeat flags: AMXX passes just the task ID.
+          operands = [taskDelayCell(args[0], locals, fn), taskCallback, checkedTaskId(args[1], locals, fn), [], 0, [], 0];
+        } else if (name === 'remove_task') {
+          operands = [checkedTaskId(args[0], locals, fn), 0]; // Only this plugin's task.
         } else if (name === 'create_cvar') {
           operands = [checkedCvarName(args[0], locals, fn), cvarIntDefault(args[1], locals, fn), 0, [], 0, 0, 0, 0];
         } else if (name === 'register_plugin') {

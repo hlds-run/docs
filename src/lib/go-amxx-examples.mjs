@@ -610,6 +610,31 @@ func PluginInit() {
 `,
   },
   {
+    id: 'one-shot-task', title: 'Schedule and cancel one-shot tasks',
+    description: 'Schedule named tasks at startup and let AMX Mod X pass the task ID back on the server.',
+    source: `package main
+
+const helloTask = 101
+const cancelledTask = 102
+const statusTask = 103
+
+func PluginInit() {
+    RegisterPlugin("Go Lab tasks", "1.0", "Go Lab")
+    SetTask(200, helloTask)
+    SetTask(350, cancelledTask)
+    SetTask(500, statusTask)
+}
+
+func PluginCfg() {
+    CancelTask(cancelledTask)
+}
+
+func TaskTick(taskId int) {
+    ServerPrint("AMXX task: fired %d", taskId)
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main

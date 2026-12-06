@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -202,6 +202,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'variable-bit-shifts')
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX shift: ', 'GO-HLDS-DYNAMIC-SHIFT: '))).file);
 DYNAMIC_SHIFT_JS
 
+node --input-type=module - "$plugins/go_tasks.amxx" <<'TASK_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'one-shot-task');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX task: ', 'GO-HLDS-TASK: '))).file);
+TASK_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -229,6 +237,9 @@ stock checkEvaluationOrder() {
 }
 
 public plugin_init() {
+    set_task(0.2, "check_one_shot", 101);
+    set_task(0.35, "check_one_shot", 102);
+    set_task(0.5, "check_one_shot", 103);
     create_cvar("go_lab_budget_control", "7");
     server_print("PAWN-HLDS-GETTERS: initial %d", get_playersnum(0));
     checkEvaluationOrder();
@@ -374,7 +385,11 @@ public plugin_precache() {
     server_print("PAWN-HLDS-ASSETS: before %d %d", model, sound);
     server_print("PAWN-HLDS-LIFECYCLE: precache");
 }
+public check_one_shot(id) {
+    server_print("PAWN-HLDS-TASK: fired %d", id);
+}
 public plugin_cfg() {
+    remove_task(102);
     server_print("PAWN-HLDS-CONVAR: cfg %d", get_cvar_num("go_lab_budget_control"));
     server_print("PAWN-HLDS-LIFECYCLE: cfg");
     g_ready = true;
@@ -651,6 +666,16 @@ const map = ['40 -1', '0 -1', '7 0'];
 assert.deepEqual(steps, [...map, ...map]);
 console.log('PASS: ReHLDS matches Go variable shift counts at and beyond the cell width.');
 DYNAMIC_SHIFT_CHECK
+node --input-type=module - "$root/hlds.log" <<'TASK_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-TASK: ')).map(line => line.split(': ')[1]);
+const map = ['fired 101', 'fired 103'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: AMXX schedules and cancels the same one-shot tasks for Go and Pawn on both maps.');
+TASK_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
