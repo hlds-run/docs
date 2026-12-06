@@ -29,3 +29,14 @@ test('caps results exactly and clips long excerpts around a match', () => {
   assert.equal(result.groups[0].matches[0].after, 'b'.repeat(72) + '…');
   assert.equal(searchWorkspace(files, 'find', { limit: 3 }).truncated, false);
 });
+
+test('folder-scoped search includes nested files but not sibling path prefixes', () => {
+  const files = fs(['plugin.sma', 'target'], ['lib/a.inc', 'target'], ['lib/ui/a.inc', 'target'],
+    ['lib_extra/a.inc', 'target'], ['Lib/b.inc', 'target']);
+  const scoped = searchWorkspace(files, 'target', { folder: 'lib', limit: 2 });
+  assert.equal(scoped.count, 2);
+  assert.equal(scoped.truncated, false);
+  assert.deepEqual(scoped.groups.map(group => group.file), ['lib/a.inc', 'lib/ui/a.inc']);
+  assert.equal(searchWorkspace(files, 'target', { folder: '' }).count, 5);
+  assert.equal(searchWorkspace(files, 'target', { folder: 'empty' }).count, 0);
+});

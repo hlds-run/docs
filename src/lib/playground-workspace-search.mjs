@@ -3,13 +3,15 @@ export const workspaceSearchQueryLimit = 200;
 
 /** Search only the in-memory workspace. Locations are one-based UTF-16 offsets,
  * matching CodeMirror; case folding must not change the length of the source. */
-export function searchWorkspace(files, query, { matchCase = false, limit = workspaceSearchLimit } = {}) {
+export function searchWorkspace(files, query, { matchCase = false, folder = '', limit = workspaceSearchLimit } = {}) {
   const groups = [];
   if (!query.trim() || query.length > workspaceSearchQueryLimit || /[\r\n]/.test(query))
     return { groups, count: 0, truncated: false };
   const expression = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'gu' : 'giu');
+  const prefix = folder ? folder + '/' : '';
   let count = 0;
   for (const { name, source: raw } of files) {
+    if (prefix && !name.startsWith(prefix)) continue;
     const source = raw.replace(/\r\n?/g, '\n');
     const matches = [];
     let line = 1;

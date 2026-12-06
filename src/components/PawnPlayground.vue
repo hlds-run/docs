@@ -429,11 +429,13 @@ const findFiles = ref(false);
 const searchingWorkspace = ref(false);
 const workspaceQuery = ref('');
 const workspaceMatchCase = ref(false);
+const workspaceSearchFolder = ref('');
+let workspaceSearchOriginFolder = '';
 const workspaceSearchInput = ref<HTMLInputElement>();
 const workspaceSearchButton = ref<HTMLButtonElement>();
 const workspaceSearchList = ref<HTMLUListElement>();
 const workspaceMatches = computed(() => searchingWorkspace.value
-  ? searchWorkspace(files.value, workspaceQuery.value, { matchCase: workspaceMatchCase.value })
+  ? searchWorkspace(files.value, workspaceQuery.value, { matchCase: workspaceMatchCase.value, folder: workspaceSearchFolder.value })
   : { groups: [], count: 0, truncated: false });
 const recentFiles = ref<string[]>([]);
 const fileQuery = ref('');
@@ -1542,6 +1544,7 @@ const contextActions = computed<ContextAction[]>(() => {
     ...(folder ? [
       { label: 'New File…', run: () => { void startNaming('', path, 'file'); } },
       { label: 'New Folder…', run: () => { void startNaming('', path, 'folder'); } },
+      ...(path ? [{ label: 'Find in Folder…', run: () => { void openWorkspaceSearch(false, path); } }] : []),
     ] : []),
     ...openToSideAction, ...common,
     ...(!path || path === main ? [] : [
@@ -1646,8 +1649,10 @@ function submitQuickItem() {
   if (item) applyQuickItem(item);
 }
 
-async function openWorkspaceSearch(useSelection = false) {
+async function openWorkspaceSearch(useSelection = false, folder = '') {
   if (!ready.value) return;
+  workspaceSearchFolder.value = folder;
+  workspaceSearchOriginFolder = folder;
   if (useSelection && view) {
     const { from, to } = view.state.selection.main;
     const selection = to - from <= workspaceSearchQueryLimit ? view.state.sliceDoc(from, to) : '';
@@ -1661,10 +1666,21 @@ async function openWorkspaceSearch(useSelection = false) {
   workspaceSearchInput.value?.select();
 }
 
+async function clearWorkspaceSearchFolder() {
+  workspaceSearchFolder.value = '';
+  await nextTick();
+  workspaceSearchInput.value?.focus({ preventScroll: true });
+}
+
 async function closeWorkspaceSearch() {
   searchingWorkspace.value = false;
+  const folder = workspaceSearchOriginFolder;
+  workspaceSearchOriginFolder = '';
   await nextTick();
-  workspaceSearchButton.value?.focus({ preventScroll: true });
+  const row = folder && Array.from(fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? [])
+    .find(button => button.dataset.path === folder);
+  if (row) row.focus({ preventScroll: true });
+  else workspaceSearchButton.value?.focus({ preventScroll: true });
 }
 
 function activateWorkspaceMatch(file: string, match: { line: number; column: number; text: string }) {
@@ -2621,7 +2637,11 @@ onBeforeUnmount(() => {
             <button type="button" class="pg-icon-button pg-match-case" :aria-pressed="workspaceMatchCase"
               aria-label="Match case" title="Match case" @click="workspaceMatchCase = !workspaceMatchCase">Aa</button>
           </form>
-          <p class="pg-workspace-search-status" role="status">{{ !workspaceQuery.trim() ? 'Search open and closed workspace files.' :
+          <div v-if="workspaceSearchFolder" class="pg-workspace-search-scope">
+            <code :title="workspaceSearchFolder + '/'">{{ workspaceSearchFolder }}/</code>
+            <button type="button" class="pg-action" @click="clearWorkspaceSearchFolder">Search all files</button>
+          </div>
+          <p class="pg-workspace-search-status" role="status">{{ !workspaceQuery.trim() ? workspaceSearchFolder ? 'Search open and closed files in this folder.' : 'Search open and closed workspace files.' :
             workspaceMatches.truncated ? `Showing first ${workspaceMatches.count} matches` :
             `${workspaceMatches.count} ${workspaceMatches.count === 1 ? 'match' : 'matches'} in ${workspaceMatches.groups.length} ${workspaceMatches.groups.length === 1 ? 'file' : 'files'}` }}</p>
           <ul v-if="workspaceMatches.groups.length" ref="workspaceSearchList" class="pg-workspace-search-list" aria-label="Workspace search results" @keydown="navigateWorkspaceMatches">
@@ -3134,6 +3154,9 @@ onBeforeUnmount(() => {
 .pg-workspace-search-form { display: flex; padding: 0 .45rem; gap: .22rem; }
 .pg-workspace-search-form input { width: 100%; min-width: 0; min-height: 2rem; }
 .pg-workspace-search-form .pg-match-case[aria-pressed="true"] { border-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+.pg-workspace-search-scope { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; margin: .25rem .45rem 0; }
+.pg-workspace-search-scope code { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .73rem; }
+.pg-workspace-search-scope button { min-block-size: 1.65rem; padding: .1rem .35rem; font-size: .73rem; }
 .pg-workspace-search-status, .pg-workspace-search-file { margin: 0; padding: .3rem .48rem; font-size: .73rem; }
 .pg-workspace-search-status { color: var(--sl-color-gray-3); }
 .pg-workspace-search-file { overflow-wrap: anywhere; font-weight: 650; color: var(--sl-color-text); background: color-mix(in srgb, var(--sl-color-gray-4) 12%, var(--pg-panel)); }
