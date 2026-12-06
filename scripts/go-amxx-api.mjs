@@ -5,6 +5,7 @@ import { parseSource } from './pawn.mjs';
 
 const namespace = 'plugins/include';
 const autoTags = new Set([null, 'bool']);
+const cellType = tag => tag === 'bool' ? 'bool' : 'int';
 
 function goName(name) {
   return name.split('_').filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join('');
@@ -81,12 +82,57 @@ export function readApiInventory(sdkDirectory) {
   return buildApiInventory(input, { version: manifest.version, revision: manifest.revision, repository: manifest.repository });
 }
 
+function bindingShape(entry, kind, group) {
+  const traits = entry?.traits ?? [];
+  const params = entry?.parameters ?? [];
+  const isCStringInput = p => p.const && p.tag === null && !p.reference && !p.variadic
+    && p.dimensions.length === 1 && p.dimensions[0] === '';
+  const cString = kind === 'native' && group.adapter === 'cstring-in';
+  const cStringEligible = entry?.candidate === 'adapter-required'
+    && params.length <= 8 && params.some(isCStringInput) && autoTags.has(entry.returnTag)
+    && params.every(p => (!p.reference && !p.variadic)
+      && (p.default === null || group.defaults === 'explicit')
+      && (p.dimensions.length === 0 ? autoTags.has(p.tag) : isCStringInput(p)))
+    && traits.every(trait => trait === 'array-or-buffer'
+      || (trait === 'pawn-default' && group.defaults === 'explicit'));
+  const cStringOut = kind === 'native' && group.adapter === 'cstring-out';
+  const cleanCell = p => p && p.tag === null && !p.reference && !p.variadic && p.default === null;
+  const buffer = params.at(-2);
+  const capacity = params.at(-1);
+  const inputCells = params.slice(0, -2);
+  const cStringOutEligible = entry?.candidate === 'adapter-required'
+    && traits.length === 1 && traits[0] === 'array-or-buffer'
+    && entry.returnTag === null && params.length >= 2 && params.length <= 8 && group.result === 'written-byte-count'
+    && cleanCell(buffer) && !buffer.const && buffer.dimensions.length === 1 && buffer.dimensions[0] === ''
+    && cleanCell(capacity) && !capacity.dimensions.length
+    && inputCells.every(p => cleanCell(p) && (!p.dimensions.length || isCStringInput(p)));
+  const forwardPrefix = kind === 'forward' && group.adapter === 'scalar-prefix';
+  const visibleParams = forwardPrefix ? params.slice(0, group.keep) : params;
+  const forwardPrefixEligible = entry?.candidate === 'forward-policy' && !entry.alias
+    && Number.isInteger(group.keep) && group.keep > 0 && group.keep < params.length && group.keep <= 8
+    && !params.some(p => p.variadic)
+    && visibleParams.every(p => autoTags.has(p.tag) && !p.reference && p.default === null && !p.dimensions.length);
+  const forwardCString = kind === 'forward' && group.adapter === 'cstring-forward';
+  const forwardCStringEligible = entry?.candidate === 'forward-policy' && !entry.alias
+    && params.length <= 8 && params.some(isCStringInput) && entry.returnTag === null
+    && params.every(p => (!p.reference && !p.variadic && p.default === null)
+      && (p.dimensions.length === 0 ? autoTags.has(p.tag) : isCStringInput(p)));
+  const scalarEligible = group.adapter === undefined
+    && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
+    && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
+    && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
+  const eligible = Boolean(entry && entry.kind === kind
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, pawnArity: params.length,
+    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map(p => isCStringInput(p) && (cString || cStringOut || forwardCString)
+      ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
+}
+
 // Generate the executable ABI descriptors only for declarations adopted by a
 // reviewed policy. No checked-in copies of signatures or arities are needed.
 export function generateScalarBindings(inventory, { nativeGroups = [], forwardGroups = [] }) {
   const claimed = new Set();
   const byId = new Map(inventory.entries.map(entry => [entry.id, entry]));
-  const type = tag => tag === 'bool' ? 'bool' : 'int';
   function select(kind, groups) {
     return groups.flatMap(group => {
       if (!group.fixture || !Array.isArray(group.symbols) || !group.symbols.length) throw new Error('ABI groups need a fixture and symbols');
@@ -95,66 +141,29 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const traits = entry?.traits ?? [];
-        const params = entry?.parameters ?? [];
-        const isCStringInput = p => p.const && p.tag === null && !p.reference && !p.variadic
-          && p.dimensions.length === 1 && p.dimensions[0] === '';
-        const cString = kind === 'native' && group.adapter === 'cstring-in';
-        const cStringEligible = entry?.candidate === 'adapter-required'
-          && params.length <= 8 && params.some(isCStringInput) && autoTags.has(entry.returnTag)
-          && params.every(p => (!p.reference && !p.variadic)
-            && (p.default === null || group.defaults === 'explicit')
-            && (p.dimensions.length === 0 ? autoTags.has(p.tag) : isCStringInput(p)))
-          && traits.every(trait => trait === 'array-or-buffer'
-            || (trait === 'pawn-default' && group.defaults === 'explicit'));
-        const cStringOut = kind === 'native' && group.adapter === 'cstring-out';
-        const cleanCell = p => p && p.tag === null && !p.reference && !p.variadic && p.default === null;
-        const buffer = params.at(-2);
-        const capacity = params.at(-1);
-        const inputCells = params.slice(0, -2);
-        const cStringOutEligible = entry?.candidate === 'adapter-required'
-          && traits.length === 1 && traits[0] === 'array-or-buffer'
-          && entry.returnTag === null && params.length >= 2 && params.length <= 8 && group.result === 'written-byte-count'
-          && cleanCell(buffer) && !buffer.const && buffer.dimensions.length === 1 && buffer.dimensions[0] === ''
-          && cleanCell(capacity) && !capacity.dimensions.length
-          && inputCells.every(p => cleanCell(p) && (!p.dimensions.length || isCStringInput(p)));
-        const forwardPrefix = kind === 'forward' && group.adapter === 'scalar-prefix';
-        const visibleParams = forwardPrefix ? params.slice(0, group.keep) : params;
-        const forwardPrefixEligible = entry?.candidate === 'forward-policy' && !entry.alias
-          && Number.isInteger(group.keep) && group.keep > 0 && group.keep < params.length && group.keep <= 8
-          && !params.some(p => p.variadic)
-          && visibleParams.every(p => autoTags.has(p.tag) && !p.reference && p.default === null && !p.dimensions.length);
-        const forwardCString = kind === 'forward' && group.adapter === 'cstring-forward';
-        const forwardCStringEligible = entry?.candidate === 'forward-policy' && !entry.alias
-          && params.length <= 8 && params.some(isCStringInput) && entry.returnTag === null
-          && params.every(p => (!p.reference && !p.variadic && p.default === null)
-            && (p.dimensions.length === 0 ? autoTags.has(p.tag) : isCStringInput(p)));
-        const scalarEligible = group.adapter === undefined
-          && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
-          && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
-        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : scalarEligible)) {
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix } = bindingShape(entry, kind, group);
+        if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
         const go = Object.hasOwn(group.goNames ?? {}, id) ? group.goNames[id] : entry.suggestedGoName;
         if (typeof go !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(go)) throw new Error('Invalid Go binding name: ' + id);
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
-        const spec = { name: entry.pawnName, parameters: (cStringOut ? inputCells : visibleParams).map(p => isCStringInput(p) && (cString || cStringOut || forwardCString)
-          ? (forwardCString ? 'string' : 'cstring-in') : type(p.tag)), fixture: group.fixture };
+        const spec = { name: entry.pawnName, parameters, fixture: group.fixture };
         if (cStringOut) {
           spec.result = 'string';
           spec.adapter = 'cstring-out';
         }
         else if (kind === 'native') {
           if (group.result !== undefined && group.result !== 'bool') throw new Error('Unsupported native result policy: ' + id);
-          spec.result = group.result ?? type(entry.returnTag);
+          spec.result = group.result ?? cellType(entry.returnTag);
         }
         else {
           // Most untagged Pawn forwards do not promise a meaningful result.
           // Return-valued engine dispatch needs its own explicit policy.
           if (group.result !== 'ignored' || entry.returnTag !== null) throw new Error('Explicit forward result policy required: ' + id);
           spec.result = 'ignored';
-          if (forwardPrefix) spec.pawnArity = params.length;
+          if (forwardPrefix) spec.pawnArity = pawnArity;
           if (forwardCString) spec.adapter = 'cstring-forward';
         }
         return [go, spec];
@@ -212,14 +221,56 @@ export function bindingCoverage(inventory, policy) {
   return { schemaVersion: 1, sdk: inventory.sdk, counts, configuredByAdapter, unconfiguredByShape, rows };
 }
 
+// Suggest by shape only. Never produce an admission policy or infer
+// ownership, module availability, side effects, or semantic return values.
+export function bindingBacklog(inventory, policy) {
+  const coverage = bindingCoverage(inventory, policy);
+  const review = [];
+  const needsAdapter = [];
+  const groups = {};
+  const profiles = {
+    native: [
+      ['scalar', { defaults: 'explicit' }],
+      ['cstring-in', { adapter: 'cstring-in', defaults: 'explicit' }],
+      ['cstring-out', { adapter: 'cstring-out', result: 'written-byte-count' }],
+    ],
+    forward: [
+      ['scalar', { result: 'ignored' }],
+      ['cstring-forward', { adapter: 'cstring-forward', result: 'ignored' }],
+    ],
+  };
+  const admitted = new Set(coverage.rows.filter(row => row.status === 'in-generated-policy').map(row => row.id));
+  for (const entry of inventory.entries) {
+    if (admitted.has(entry.id)) continue;
+    const hint = profiles[entry.kind].find(([, profile]) => bindingShape(entry, entry.kind, profile).eligible);
+    const row = { id: entry.id, goName: entry.suggestedGoName, source: entry.source,
+      signature: entry.signature, traits: entry.traits };
+    if (hint) {
+      const [adapter] = hint;
+      const defaultPolicy = entry.traits.includes('pawn-default') ? 'explicit-arguments' : 'none';
+      const family = entry.kind + ':' + adapter;
+      groups[family] = (groups[family] ?? 0) + 1;
+      review.push({ ...row, family, defaultPolicy });
+    } else {
+      const family = entry.kind + ':' + (entry.candidate === 'name-or-variant-review' ? 'name-or-variant-review'
+        : entry.traits.length ? entry.traits.join('+') : 'arity-review');
+      groups[family] = (groups[family] ?? 0) + 1;
+      needsAdapter.push({ ...row, family });
+    }
+  }
+  return { schemaVersion: 1, sdk: coverage.sdk, groups: Object.fromEntries(Object.entries(groups).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)),
+    shapeMatchesNeedingSemanticReview: review, noExistingFullAdapter: needsAdapter };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const directory = process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? 'sdk/amxx/1.10.0.5490';
   const inventory = readApiInventory(directory);
   const policyFile = process.argv.find(arg => arg.startsWith('--bindings='))?.slice('--bindings='.length);
   const coverage = process.argv.includes('--coverage');
-  if (coverage && !policyFile) throw new Error('--coverage requires --bindings=path/to/policy.json');
+  const backlog = process.argv.includes('--backlog');
+  if ((coverage || backlog) && !policyFile) throw new Error('--coverage and --backlog require --bindings=path/to/policy.json');
   const policy = policyFile ? JSON.parse(readFileSync(policyFile, 'utf8')) : undefined;
-  const output = coverage ? bindingCoverage(inventory, policy)
+  const output = backlog ? bindingBacklog(inventory, policy) : coverage ? bindingCoverage(inventory, policy)
     : policy ? generateScalarBindings(inventory, policy)
       : process.argv.includes('--summary') ? inventorySummary(inventory) : inventory;
   console.log(JSON.stringify(output, null, 2));

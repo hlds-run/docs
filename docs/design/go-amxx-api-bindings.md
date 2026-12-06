@@ -132,3 +132,17 @@ generated policy. Each admitted row includes the Go name, adapter, and
 fixture ID; other rows are grouped by shape so the next adapter can address
 a whole family. This report does not count existing handwritten wrappers,
 claim passing server checks, or measure support for the Go language.
+
+
+For the next implementation batch, use:
+
+    node scripts/go-amxx-api.mjs --backlog --bindings=metadata/go-amxx-scalar-policy.json
+
+The backlog groups each unadmitted declaration by an existing **full** adapter
+it could match, or by the traits still needing a new adapter or manual review.
+It uses the same eligibility code as generation and includes the include path,
+line, and signature for review. A match does **not** make a binding callable:
+review module requirements, dispatch result, side effects, ownership, and
+written-length contracts in the pinned implementation, then add a smoke
+fixture and an explicit policy group. Prefix-only callbacks are never proposed
+automatically because picking a prefix silently would drop parameters.
