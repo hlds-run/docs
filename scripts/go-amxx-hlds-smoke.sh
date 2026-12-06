@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -178,6 +178,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'per-slot-bool');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX sessions: ', 'GO-HLDS-SESSIONS: '))).file);
 SESSIONS_JS
 
+node --input-type=module - "$plugins/go_scan.amxx" <<'SCAN_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'scan-live-slots');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX scan: ', 'GO-HLDS-SCAN: '))).file);
+SCAN_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -186,6 +194,7 @@ new g_joins = 10;
 new bool:g_ready;
 new g_visits[33];
 new bool:g_active[33];
+new g_scans;
 
 new g_orderCount;
 
@@ -357,6 +366,13 @@ public plugin_end() {
     server_print("PAWN-HLDS-STATE: final %d", g_joins);
 }
 public client_putinserver(id) {
+    new connected;
+    new capacity = get_maxplayers();
+    g_scans++;
+    for (new slot = 1; slot <= capacity; slot++) {
+        if (is_user_connected(slot)) connected++;
+    }
+    server_print("PAWN-HLDS-SCAN: %d %d %d", id, connected, g_scans);
     if (!g_active[id] && is_user_connected(id)) {
         g_active[id] = true;
         server_print("PAWN-HLDS-SESSIONS: active %d", id);
@@ -585,6 +601,16 @@ assert.equal(go.filter(line => /^active [12]$/.test(line)).length, 4);
 assert.equal(go.filter(line => /^cleared [12]$/.test(line)).length, 4);
 console.log('PASS: Go and Pawn keep matching boolean session state per slot.');
 SESSIONS_CHECK
+node --input-type=module - "$root/hlds.log" <<'SCAN_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => new RegExp(`^${tag}-HLDS-SCAN: \\d`).test(line)).map(line => line.split(': ')[1]);
+const map = ['1 1 1', '2 2 2'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go evaluates the runtime range bound once and scans the same player slots as Pawn.');
+SCAN_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

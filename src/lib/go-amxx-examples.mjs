@@ -558,6 +558,37 @@ func ClientDisconnected(player int) {
 `,
   },
   {
+    id: 'scan-live-slots', title: 'Scan slots using the server’s capacity',
+    description: 'Evaluate the integer range bound once and inspect the configured player slots.',
+    source: `package main
+
+var scans int
+
+func capacity() int {
+    scans++
+    return GetMaxPlayers()
+}
+
+func PluginInit() {
+    ServerPrint("AMXX scan: ready")
+}
+
+func ClientPutInServer(player int) {
+    connected := 0
+    for slot := range capacity() {
+        if IsUserConnected(slot + 1) {
+            connected++
+        }
+    }
+    negative := -GetMaxPlayers()
+    for range negative {
+        connected = -1
+    }
+    ServerPrint("AMXX scan: %d %d %d", player, connected, scans)
+}
+`,
+  },
+  {
     id: 'player-native-getters', title: 'Read connected slots and player count',
     description: 'Read live AMXX server state as Go bool and int expressions.',
     source: `package main
