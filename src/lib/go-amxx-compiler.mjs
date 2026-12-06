@@ -34,6 +34,8 @@ const builtin = new Map([
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
   ['GetMaxPlayers', { name: 'get_maxplayers', arguments: 0, result: 'int' }],
+  ['CreateIntCvar', { name: 'create_cvar', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
+  ['GetCvarNum', { name: 'get_cvar_num', arguments: 1, result: 'int', stringName: true }],
   ['RegisterPlugin', { name: 'register_plugin', arguments: 3 }],
   ['ServerPrint', { name: 'server_print', arguments: 1, formatted: true }],
   ['PrecacheModel', { name: 'precache_model', arguments: 1, path: 'model', phase: 'plugin_precache' }],
@@ -529,7 +531,7 @@ function parseGoProgram(source) {
           if (registered) fail('RegisterPlugin may only be called once.', identifier);
           registered = true;
         }
-        if (spec.phase && activeFunction.name !== spec.phase) fail(identifier.value + ' may only be called from PluginPrecache.', identifier);
+        if (spec.phase && activeFunction.name !== spec.phase) fail(identifier.value + ' may only be called from ' + (spec.phaseName ?? 'PluginPrecache') + '.', identifier);
         consume('(');
         const args = [];
         for (let i = 0; i < spec.arguments; i++) {
@@ -846,6 +848,23 @@ function parseGoProgram(source) {
     return string.value;
   }
 
+  function checkedCvarName(arg, locals, fn) {
+    const bytes = checkedString(arg, locals, fn);
+    if (!/^[a-z][a-z0-9_]{0,62}$/i.test(String.fromCharCode(...bytes))) {
+      fail('Use a constant ConVar name: a letter followed by up to 62 letters, digits or underscores.', arg);
+    }
+    return bytes;
+  }
+
+  function cvarIntDefault(arg, locals, fn) {
+    const value = evaluate(arg, locals, fn);
+    // GoldSrc engines store the parsed numeric field as a 32-bit float.
+    if (value.kind !== 'int' || value.value < -16777216n || value.value > 16777216n) {
+      fail('Use a constant integer ConVar default from -16777216 to 16777216.', arg);
+    }
+    return [...encoder.encode(value.value.toString())];
+  }
+
   function checkedAssetPath(arg, kind, locals, fn) {
     const bytes = checkedString(arg, locals, fn);
     const path = String.fromCharCode(...bytes);
@@ -1053,8 +1072,12 @@ function parseGoProgram(source) {
     if (node.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + node.name + '.', node);
     if (++callCount > limits.calls) fail('At most 32 calls are supported.', node);
     const instructions = [];
-    // The only non-literal native argument here is a single integer slot,
-    // passed by value rather than the address used for a variadic %d.
+    if (spec.stringName) {
+      const bytes = checkedCvarName(node.args[0], locals, fn);
+      return { instructions: [{ resultNative: spec.name, bytes: cellBytes, nameBytes: bytes }] };
+    }
+    // A native slot argument is passed by value rather than the address used
+    // for a variadic %d.
     for (const arg of node.args) {
       const numeric = integerLeaf(arg, locals, fn);
       if (!numeric) fail(node.name + ' expects an integer slot.', node);
@@ -1353,6 +1376,8 @@ function parseGoProgram(source) {
         let operands;
         if (assetType) {
           operands = [checkedAssetPath(args[0], assetType, locals, fn)];
+        } else if (name === 'create_cvar') {
+          operands = [checkedCvarName(args[0], locals, fn), cvarIntDefault(args[1], locals, fn), 0, [], 0, 0, 0, 0];
         } else if (name === 'register_plugin') {
           operands = args.map(arg => checkedString(arg, locals, fn));
           operands.push([], []); // Optional URL and description.
@@ -1425,7 +1450,7 @@ function checkRangeWork(functions, fail) {
     if (operand.instructions) {
       return operand.instructions.reduce((cost, cell) => {
         if (typeof cell !== 'object') return cost + 1;
-        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.resultNative ? 7 : 1 + fnCost(byName.get(cell.helper)));
+        return cost + (cell.predicate ? valueCost(cell.predicate) : cell.division ? 48 : cell.resultNative ? 9 : 1 + fnCost(byName.get(cell.helper)));
       }, 0);
     }
     return 2;
@@ -1532,9 +1557,10 @@ function emitImage(functions, dataInitializers) {
     code[done] = code.length * cellBytes;
   }
   let nativeCallSites = 0;
-  function emitResultNative({ resultNative, bytes }) {
+  function emitResultNative({ resultNative, bytes, nameBytes }) {
     if (!nativeNames.includes(resultNative)) nativeNames.push(resultNative);
     nativeCallSites++;
+    if (nameBytes) code.push(op.PUSH_C, stringAddress(nameBytes));
     code.push(op.PUSH_C, bytes, op.SYSREQ_C, nativeNames.indexOf(resultNative),
       op.STACK, bytes + cellBytes);
   }

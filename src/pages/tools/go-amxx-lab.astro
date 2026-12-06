@@ -50,7 +50,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
 
     <details class="go-api" id="go-api">
-      <summary>API reference <small>8 functions · 6 callbacks</small></summary>
+      <summary>API reference <small>10 functions · 6 callbacks</small></summary>
       <div class="go-api-body">
         <p>These are all the AMX Mod X functions and callbacks currently available in Go Lab. Names are case-sensitive and no import is needed.</p>
         <h3>Functions you can call</h3>
@@ -86,6 +86,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <div>
             <dt><code>GetMaxPlayers() int</code></dt>
             <dd>Returns the engine’s configured slot capacity, not its current player count. AMXX: <a href={`${base}/reference/amxx/amxmodx/get_maxplayers/`}><code>get_maxplayers</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>CreateIntCvar(name string, defaultValue int)</code></dt>
+            <dd>Creates an engine setting in <code>PluginInit</code>; use a unique constant name and a constant integer default. It leaves existing values alone. AMXX: <a href={`${base}/reference/amxx/cvars/create_cvar/`}><code>create_cvar</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>GetCvarNum(name string) int</code></dt>
+            <dd>Reads a named ConVar at runtime. Fractions are truncated and an unknown name returns 0. Use this for occasional reads, not hot per-frame hooks. AMXX: <a href={`${base}/reference/amxx/cvars/get_cvar_num/`}><code>get_cvar_num</code></a>.</dd>
           </div>
         </dl>
         <h3>Callbacks AMX Mod X calls</h3>
@@ -148,6 +156,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <p><strong>Server verification:</strong> In the <a href="https://github.com/hlds-run/docs/actions/runs/47572884123/job/145839527113">isolated Linux x86 Counter-Strike 1.6 test</a>, ReHLDS 3.15.0.896, Metamod-R 1.3.0.149 and AMX Mod X 1.10.0.5490 ran both the Go and Pawn plugins. The same join callback received engine-created fake-client slots <code>1</code> and <code>2</code> before and after a map change. AMX Mod X skips bots in <code>client_print</code>; <a href="https://github.com/hlds-run/docs/issues/355">private chat delivery and reconnect with real clients</a> remain unverified.</p>
       <p>Load <strong>Log player departures</strong> to export <code>client_disconnected</code>. The slot can be reused by the next player. If you track a count of clients that finished joining, do not decrement on every disconnect: AMXX can also report clients who never reached <code>ClientPutInServer</code>.</p>
       <p>Load <strong>Read connected slots and player count</strong> to use AMXX return values in a Go condition or assignment. The plugin checks if the joining slot is in-game and prints the current count. These values come from the server at runtime, not from the browser.</p>
+      <p>Load <strong>Read an integer server setting</strong>. It creates <code>go_lab_budget</code> with a default of <code>7</code>. After installing the plugin, type <code>go_lab_budget 12</code> in the server console. The next join logs <code>12</code> without recompiling. A ConVar is an engine setting, not a package variable: AMXX does not reapply the default on every map.</p>
       <h3 id="player-arrays">Try it: keep state per player slot</h3>
       <p>Load <strong>Keep state per player slot</strong>. A package declaration <code>var visits [33]int</code> starts with 33 zeroed cells. Use indices 1 through 32 for player slots and leave index 0 unused. Read or assign an element with <code>visits[player]</code>; clear it when the player disconnects so a new occupant never inherits the old value. Package arrays support <code>int</code> or <code>bool</code> elements, a constant length from 1 to 64, and simple element assignment. Load <strong>Track active sessions by slot</strong> to store boolean state and test it directly, for example <code>if !active[player]</code>. A constant out-of-range index is a compile error; a runtime one aborts the callback with an AMX bounds error. Other element types, local arrays, slices, whole-array assignment and array literals are not supported yet.</p>
       <h3 id="local-constants">Try it: local constants and declaration groups</h3>
