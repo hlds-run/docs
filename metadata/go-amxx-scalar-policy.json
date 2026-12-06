@@ -1,6 +1,13 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-vector-lengths",
+      "adapter": "float-vector-in",
+      "borrow": "call-only-in",
+      "symbols": ["vector.inc:get_distance_f", "vector.inc:vector_length", "vector.inc:vector_distance"],
+      "goNames": { "vector.inc:get_distance_f": "GetDistanceF" }
+    },
+    {
       "fixture": "generated-inverse-trig",
       "adapter": "float32-enum",
       "enum": "float.inc:anglemode",
