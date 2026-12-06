@@ -287,6 +287,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'unicode-console': [false, ['server_print'], 1],
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
+    'compare-local-strings': [false, ['strcmp', 'server_print'], 6],
     'local-runtime-strings': [false, ['server_print', 'get_mapname'], 3],
     'runtime-text-getters': [true, ['get_mapname', 'server_print', 'get_user_name'], 5],
     'fixed-repeat-task': [false, ['set_task', 'server_print'], 2, ['go_lab_task_tick', 'plugin_init']],
@@ -482,7 +483,7 @@ test('allows real lexical block scope and rejects leaking or shadowing the playe
   for (const [body, error] of [
     ['if 1 < 2 { x := 3 }; ServerPrint("%d", x)', /declared but not read/],
     ['if 1 < 2 { x := 3; ServerPrint("%d", x) }; ServerPrint("%d", x)', /Unknown constant "x"/],
-    ['if "one" < "two" {}', /comparisons require integers/],
+    ['if "one" < 2 {}', /operands of the same type/],
     ['if 1 {}', /comparison.*condition/],
     ['if 1 == 1 { RegisterPlugin("x", "1", "x") }', /outside a branch/],
     ['if '+ '('.repeat(40) +'1 == 1'+ ')'.repeat(40)+' {}', /Conditions may nest/],
@@ -1615,4 +1616,26 @@ func PluginInit() {
   }
   await assert.rejects(compileGoToAmxx('package main\nfunc size() int { s := "hi"; return len(s) }\nfunc PluginInit() { ServerPrint("%d", size()) }'), /in callbacks, not private helpers/);
   await compileGoToAmxx('package main\nfunc PluginInit() { x := "'+'a'.repeat(63)+'"; ServerPrint("%s", x) }');
+});
+
+
+test('orders local strings using case-sensitive byte comparison and folds constant comparisons', async () => {
+  const built = await compileGoToAmxx(`package main
+func PluginInit() {
+  first := "Z"
+  other := "π"
+  if first < other && other >= "π" && first != "z" { ServerPrint("bytes") }
+  if first <= first && "\\x00" < "Z" { ServerPrint("self") }
+}`);
+  verifyListing(built);
+  assert.deepEqual(built.nativeNames, ['strcmp', 'server_print']);
+  assert.equal((built.listing.match(/native strcmp/g) ?? []).length, 3);
+  assert.match(built.listing, /native strcmp\n[^\n]*STACK +16\n[^\n]*CONST\.ALT +0\n[^\n]*SLESS/);
+  for (const [body, error] of [
+    ['text := "x"; if text == 2 {}', /Expected a string argument/],
+    ['text := "x"; if text == "x\\x00" {}', /cannot contain NUL/],
+    ['text := "x"; if text == GetMapName() {}', /runtime values, not constants/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
 });
