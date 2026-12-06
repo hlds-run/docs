@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/go-amxx-hlds-smoke.yml'
       - 'scripts/go-amxx-hlds-smoke.sh'
+      - 'src/lib/go-amxx-compiler.mjs'
+      - 'src/lib/go-amxx-examples.mjs'
+      - 'scripts/go-amxx-reference.mjs'
 
 permissions:
   contents: read
@@ -27,6 +30,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.11'
+          cache: false
       - name: Install Linux i386 runtime
         run: |
           sudo apt-get update -q
@@ -35,6 +42,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/go-amxx-hlds"
           bash scripts/go-amxx-hlds-smoke.sh "$RUNNER_TEMP/go-amxx-hlds"
+      - name: Compare ReHLDS output with standard Go
+        run: node scripts/go-amxx-reference.mjs "$RUNNER_TEMP/go-amxx-hlds/hlds.log"
       - name: Preserve server and installer evidence
         if: always()
         uses: actions/upload-artifact@v6
