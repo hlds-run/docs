@@ -706,6 +706,22 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-flag-and-version-text', title: 'Format an access mask and report AMXX version',
+    description: 'Render access flags in canonical order, a signed integer as text, and the server’s AMXX version.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    // Letters a through z are the low 26 bits, regardless of input order.
+    mask := ReadFlags("zca")
+    flags := GetFlags(mask)
+    empty := GetFlags(1 << 29)
+    encoded := NumToString(-2147483648)
+    version := GetAMXXVersion()
+    ServerPrint("AMXX formatted text: %s %d %s %s", flags, len(empty), encoded, version)
+}
+`,
+  },
+  {
     id: 'map-rotation-preview', title: 'Preview a map rotation without changing maps',
     description: 'Read three server-configured slots, skip missing maps and the current map, and print the next choice.',
     source: `package main

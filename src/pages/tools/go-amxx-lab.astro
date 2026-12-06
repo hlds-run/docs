@@ -140,6 +140,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
             </div>
           ))}
         </dl>
+        <p>Use <code>ReadFlags("zca")</code> for lowercase ASCII flag letters and <code>GetFlags(mask)</code> to recover them in alphabetical order. Only bits <code>0</code> through <code>25</code> represent letters. <code>NumToString(value)</code> formats a signed 32-bit integer, and <code>GetAMXXVersion()</code> returns the server's AMX Mod X version, not the browser compiler version.</p>
         <p><code>GetUserPing(player, &amp;ping, &amp;loss)</code> writes into two local <code>int</code> variables and returns <code>true</code> on success. If the slot is invalid or not in game, it returns <code>false</code> without modifying either variable. The lab supports <code>&amp;local</code> only for reviewed native output arguments, not general Go pointers.</p>
         <h3>Callbacks AMX Mod X calls</h3>
         <dl>

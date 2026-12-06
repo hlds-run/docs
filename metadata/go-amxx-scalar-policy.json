@@ -158,6 +158,20 @@
       "symbols": [
         "amxmodx.inc:get_user_ping"
       ]
+    },
+    {
+      "fixture": "generated-flag-and-version-text",
+      "adapter": "cstring-out",
+      "result": "written-byte-count",
+      "symbols": [
+        "amxmodx.inc:get_flags",
+        "string.inc:num_to_str",
+        "amxmodx.inc:get_amxx_verstring"
+      ],
+      "goNames": {
+        "string.inc:num_to_str": "NumToString",
+        "amxmodx.inc:get_amxx_verstring": "GetAMXXVersion"
+      }
     }
   ],
   "forwardGroups": [
