@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -385,6 +385,17 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-string-forwards');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX callback text: ', 'GO-HLDS-STRING-FORWARDS: '))).file);
 STRING_FORWARDS_JS
+
+node --input-type=module - "$plugins/go_capability_lookups.amxx" <<'CAPABILITY_LOOKUPS_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-capability-lookups');
+const fixture = source.replace('"admin.amxx"', '"pawn_control.amxx"')
+  .replace('AMXX lookups: ', 'GO-HLDS-CAPABILITY: ')
+  .replace('AMXX missing dependencies: ', 'GO-HLDS-CAPABILITY-MISSING: ');
+await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
+CAPABILITY_LOOKUPS_JS
 
 node --input-type=module - "$plugins/go_generated_player.amxx" <<'GENERATED_PLAYER_JS'
 import { writeFile } from 'node:fs/promises';
@@ -798,6 +809,14 @@ public check_one_shot(id) {
     server_print("PAWN-HLDS-TASK: fired %d", id);
 }
 public plugin_cfg() {
+    new msgid = get_user_msgid("TextMsg"), missingId = get_user_msgid("GoLabMissing");
+    new messageName[64], missingName[64];
+    get_user_msgname(msgid, messageName, charsmax(messageName));
+    get_user_msgname(missingId, missingName, charsmax(missingName));
+    server_print("PAWN-HLDS-CAPABILITY: %d %s %d %d %d %d", msgid, messageName,
+        missingId, strlen(missingName), is_module_loaded("fakemeta"), is_plugin_loaded("pawn_control.amxx", true));
+    server_print("PAWN-HLDS-CAPABILITY-MISSING: %d %d",
+        is_module_loaded("missing_go_lab"), is_plugin_loaded("missing_go_lab", false));
     server_print("PAWN-HLDS-GENERATED: cfg %d", clamp(-4, 1, 16));
     remove_task(102);
     server_print("PAWN-HLDS-CONVAR: cfg %d", get_cvar_num("go_lab_budget_control"));
@@ -1312,6 +1331,15 @@ assert.deepEqual(forwardText.filter(line => line.startsWith('bot ') || line.star
 assert.ok(forwardText.some(line => /^(?:bot|authorized) [12] [1-9][0-9]*$/.test(line)), 'observed nonempty borrowed authorization text');
 assert.ok(forwardText.some(line => /^(?:removed|dropped) [12] [0-9]+$/.test(line)), 'observed a real removal forward');
 console.log('PASS: Go and Pawn receive identical borrowed authorization and removal payloads, with scalar slot and drop arguments.');
+const capabilities = (tag, section) => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-CAPABILITY' + section + ': ')).map(line => line.split(': ')[1]);
+const found = capabilities('GO', '');
+assert.deepEqual(found, capabilities('PAWN', ''));
+assert.equal(found.length, 2);
+for (const line of found) assert.match(line, /^[1-9][0-9]* TextMsg 0 0 [0-9]+ [0-9]+$/);
+const missingLookups = capabilities('GO', '-MISSING');
+assert.deepEqual(missingLookups, ['-1 -1', '-1 -1']);
+assert.deepEqual(missingLookups, capabilities('PAWN', '-MISSING'));
+console.log('PASS: Go and Pawn match message registry, module and plugin lookups including their different not-found results.');
 GENERATED_API_CHECK
 node --input-type=module - "$root/hlds.log" <<'STRING_SLICES_CHECK'
 import assert from 'node:assert/strict';
