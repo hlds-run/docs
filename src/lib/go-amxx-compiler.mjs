@@ -35,6 +35,8 @@ const maxTaskDelayMs = 3_600_000;
 const maxTaskExecutions = 64;
 const fixedRepeatTaskFlag = [...encoder.encode('a')];
 const runtimeTextBytes = 63;
+const runtimeTextCells = runtimeTextBytes + 1;
+const runtimeTextLengthOffset = runtimeTextCells * cellBytes;
 const maxRuntimeTextBuffers = 8;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
@@ -333,13 +335,13 @@ function parseGoProgram(source) {
       return;
     }
     const type = !shorthand && peek().kind === 'identifier' ? consume('identifier') : undefined;
-    if (type && type.value !== 'int' && type.value !== 'bool') fail('Only int and bool local variables are supported.', type);
+    if (type && !['int', 'bool', 'string'].includes(type.value)) fail('Only int, bool and string local variables are supported.', type);
     let expr;
     if (shorthand || peek().kind === '=') {
       consume(shorthand ? ':=' : '=');
       expr = readCondition();
     } else if (!type) {
-      fail('Specify int or bool, or give the variable an initializer.', name);
+      fail('Specify int, bool or string, or give the variable an initializer.', name);
     }
     activeBlock.localNames.add(name.value);
     activeBlock.body.push({ kind: 'var', name: name.value, token: name, expr, type });
@@ -885,6 +887,32 @@ function parseGoProgram(source) {
       && !helpers.has(node.name) && !globals.has(node.name) && !definitions.has(node.name);
   }
 
+  function textAtom(expr) {
+    return expr && ungroup(expr.kind === 'test' || expr.kind === 'boolean' ? expr.value ?? expr.token : expr);
+  }
+
+  function localString(expr, locals) {
+    const node = textAtom(expr);
+    const binding = node?.kind === 'identifier' ? locals.get(node.value) : undefined;
+    return binding?.kind === 'string-slot' ? binding : undefined;
+  }
+
+  function localStringSize(node, locals, fn) {
+    return node.name === 'len' && node.args.length === 1 && isSizeBuiltin(node, locals, fn)
+      ? localString(node.args[0], locals) : undefined;
+  }
+
+  function inferredString(expr, locals, fn) {
+    const node = textAtom(expr);
+    if (!node) return false;
+    if (localString(node, locals) || visibleNative(node, locals, fn)?.result === 'string' || node.kind === 'string') return true;
+    if (node.kind === 'identifier') {
+      if (locals.has(node.value)) return locals.get(node.value).kind === 'string';
+      return fn.parameter?.value !== node.value && definitions.has(node.value) && values.get(node.value)?.kind === 'string';
+    }
+    return node.kind === 'sequence' && inferredString(node.first, locals, fn);
+  }
+
   function evaluateSize(node, locals, fn, ordinal) {
     if (node.args.length !== 1) fail(node.name + ' requires one argument.', node);
     const arg = ungroup(node.args[0].kind === 'test' ? node.args[0].value : node.args[0]);
@@ -1129,7 +1157,7 @@ function parseGoProgram(source) {
   }
 
   function usesRuntimeValue(node, locals, fn) {
-    if (node.kind === 'helperCall') return !isSizeBuiltin(node, locals, fn);
+    if (node.kind === 'helperCall') return Boolean(localStringSize(node, locals, fn)) || !isSizeBuiltin(node, locals, fn);
     if (node.kind === 'subscript') return true;
     if (node.kind === 'group' || node.kind === 'unary') return usesRuntimeValue(node.value, locals, fn);
     if (node.kind === 'sequence') {
@@ -1217,13 +1245,24 @@ function parseGoProgram(source) {
       if (value.kind !== 'int') fail(error, node);
       return { immediate: Number(checkInt(value.value, node)) };
     }
-    if (node.kind === 'helperCall') return lowerCall(node, 'int', locals, fn);
+    if (node.kind === 'helperCall') {
+      const text = localStringSize(node, locals, fn);
+      if (text) {
+        text.read = true;
+        return { frame: text.frame + runtimeTextLengthOffset };
+      }
+      return lowerCall(node, 'int', locals, fn);
+    }
     if (node.kind === 'subscript') {
       if (visibleArray(node, locals, fn)?.type.value === 'bool') fail('A bool array element is not an integer.', node);
       return readArrayOperand(node, locals, fn);
     }
     if (node.kind === 'group') return integerOperand(node.value, locals, fn, error);
-    if (node.kind === 'identifier') return bindingOperand(variableBinding(node.value, locals, fn));
+    if (node.kind === 'identifier') {
+      const binding = variableBinding(node.value, locals, fn);
+      if (binding?.valueType !== 'int') fail(error, node);
+      return bindingOperand(binding);
+    }
     if (node.kind === 'unary') {
       const operand = integerOperand(node.value, locals, fn, error);
       if (node.operator.kind === '+') return operand;
@@ -1265,7 +1304,7 @@ function parseGoProgram(source) {
   }
 
   function printOperands(format, extra, locals, fn, materialize, readTextArgument) {
-    if (visibleNative(ungroup(format), locals, fn)?.result === 'string') {
+    if (localString(format, locals) || visibleNative(ungroup(format), locals, fn)?.result === 'string') {
       fail('Use runtime text as a %s argument, not as the format string.', format);
     }
     const text = checkedString(format, locals, fn);
@@ -1530,6 +1569,64 @@ function parseGoProgram(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
+      const materialize = operand => {
+        frameSize += cellBytes;
+        actions.push({ kind: 'store', destination: -frameSize, operand });
+        return { frameAddress: -frameSize };
+      };
+      const allocateText = (token, storeLength) => {
+        if (++runtimeTextBuffers > maxRuntimeTextBuffers) fail('At most 8 runtime text buffers per function are supported.', token);
+        frameSize += (runtimeTextCells + Number(storeLength)) * cellBytes;
+        return -frameSize;
+      };
+      const readTextNative = (value, spec, frameAddress, storeLength) => {
+        if (fn.result) fail('Call AMX Mod X text getters from callbacks, not private helpers.', value);
+        if (value.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + value.name + '.', value);
+        if (++callCount > limits.calls) fail('At most 32 calls are supported.', value);
+        const args = [];
+        if (spec.arguments) {
+          const index = integerLeaf(value.args[0], locals, fn);
+          if (!index) fail(value.name + ' expects an integer slot.', value);
+          const slot = integerOperand(index, locals, fn, value.name + ' expects an integer slot.');
+          args.push('immediate' in slot ? slot.immediate : 'frame' in slot ? { frame: slot.frame }
+            : { frame: materialize(slot).frameAddress });
+        }
+        args.push({ frameAddress }, runtimeTextBytes);
+        // Ensure every cell can be copied safely, not just the native result.
+        if (storeLength) actions.push({ kind: 'array-zero', frame: frameAddress, cells: runtimeTextCells });
+        actions.push({ kind: 'call', name: spec.name, args, resultFrame: storeLength ? frameAddress + runtimeTextLengthOffset : undefined });
+      };
+      const readTextArgument = expression => {
+        const value = ungroup(expression);
+        const local = localString(value, locals);
+        if (local) {
+          local.read = true;
+          return { frameAddress: local.frame };
+        }
+        const spec = visibleNative(value, locals, fn);
+        if (spec?.result !== 'string') return checkedString(expression, locals, fn);
+        const frameAddress = allocateText(value, false);
+        readTextNative(value, spec, frameAddress, false);
+        return { frameAddress };
+      };
+      const storeText = (destination, expr, token) => {
+        const value = textAtom(expr);
+        const spec = value && visibleNative(value, locals, fn);
+        if (spec?.result === 'string') {
+          readTextNative(value, spec, destination, true);
+          return;
+        }
+        const source = localString(value, locals);
+        if (source) {
+          source.read = true;
+          if (source.frame !== destination) actions.push({ kind: 'text-copy', sourceFrame: source.frame, destination });
+          return;
+        }
+        const text = value ? checkedString(value, locals, fn) : [];
+        if (text.length > runtimeTextBytes) fail('Local strings may hold at most 63 bytes.', value ?? token);
+        const padded = [...text, ...Array(runtimeTextCells - text.length).fill(0), text.length];
+        actions.push({ kind: 'text-copy', sourceBytes: padded, destination });
+      };
       for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, post, bound, index, element, operator, value, tag, cases, fallback, assetType, indexed, length, literal, ordinal, targets, values, newNames } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
@@ -1688,7 +1785,10 @@ function parseGoProgram(source) {
             const rhs = values[i];
             const isNew = newNames.has(target.value);
             const binding = target.value === '_' || isNew ? undefined : variableBinding(target.value, locals, fn);
-            if (target.value !== '_' && !isNew && !['slot', 'parameter', 'global'].includes(binding?.kind)) {
+            if (inferredString(rhs, locals, fn) || binding?.kind === 'string-slot') {
+              fail('Parallel assignment supports only int and bool expressions.', target);
+          }
+          if (target.value !== '_' && !isNew && !['slot', 'parameter', 'global'].includes(binding?.kind)) {
               fail('Parallel assignment requires a previously declared scalar variable.', target);
             }
             const numeric = integerLeaf(rhs, locals, fn);
@@ -1724,6 +1824,24 @@ function parseGoProgram(source) {
             continue;
           }
           let local = variableBinding(name, locals, fn);
+          const stringSource = inferredString(expr, locals, fn);
+          if (kind === 'var' && (type?.value === 'string' || !type && stringSource)) {
+            if (fn.result) fail('Local strings are currently supported in callbacks, not private helpers.', token);
+            if (type && (locals.has('string') || definitions.has('string') || helpers.has('string') || fn.parameter?.value === 'string')) {
+              fail('"string" names a declaration here, not the predeclared type.', type);
+            }
+            const frame = allocateText(token, true);
+            storeText(frame, expr, token);
+            const binding = { kind: 'string-slot', valueType: 'string', frame, token, read: false };
+            locals.set(name, binding);
+            ownedSlots.push(binding);
+            continue;
+          }
+          if (kind === 'assign' && local?.kind === 'string-slot') {
+            storeText(local.frame, expr, token);
+            continue;
+          }
+          if (stringSource) fail('Cannot assign a string value to a non-string variable.', token);
           if (kind === 'assign') {
             if (!['slot', 'parameter', 'global'].includes(local?.kind)) fail('Only previously declared variables may be assigned.', token);
           }
@@ -1750,35 +1868,6 @@ function parseGoProgram(source) {
           actions.push(storeBinding(local, operand));
           continue;
         }
-        const materialize = operand => {
-          frameSize += cellBytes;
-          actions.push({ kind: 'store', destination: -frameSize, operand });
-          return { frameAddress: -frameSize };
-        };
-        const readTextArgument = expression => {
-          const value = ungroup(expression);
-          const spec = visibleNative(value, locals, fn);
-          if (spec?.result !== 'string') return checkedString(expression, locals, fn);
-          if (value.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + value.name + '.', value);
-          if (++callCount > limits.calls) fail('At most 32 calls are supported.', value);
-          if (++runtimeTextBuffers > maxRuntimeTextBuffers) fail('At most 8 runtime text reads per callback are supported.', value);
-          // The native gets its own unpacked Pawn buffer plus a terminator.
-          // Keep the frame live until the outer format call; never alias a
-          // second getter with the first getter's output.
-          frameSize += (runtimeTextBytes + 1) * cellBytes;
-          const frameAddress = -frameSize;
-          const args = [];
-          if (spec.arguments) {
-            const index = integerLeaf(value.args[0], locals, fn);
-            if (!index) fail(value.name + ' expects an integer slot.', value);
-            const slot = integerOperand(index, locals, fn, value.name + ' expects an integer slot.');
-            args.push('immediate' in slot ? slot.immediate : 'frame' in slot ? { frame: slot.frame }
-              : { frame: materialize(slot).frameAddress });
-          }
-          args.push({ frameAddress }, runtimeTextBytes);
-          actions.push({ kind: 'call', name: spec.name, args });
-          return { frameAddress };
-        };
         let operands;
         if (assetType) {
           operands = [checkedAssetPath(args[0], assetType, locals, fn)];
@@ -1882,6 +1971,7 @@ function checkRangeWork(functions, fail) {
       }
       if (action.kind === 'branch') return sum + 4 + valueCost(action.predicate) + Math.max(blockCost(action.yes), blockCost(action.no));
       if (action.kind === 'array-zero') return sum + 5 + action.cells;
+      if (action.kind === 'text-copy') return sum + runtimeTextCells + 7;
       if (action.kind === 'array-copy') return sum + 6 + action.source.cells;
       if (action.kind === 'array-set') return sum + 8 + action.addressCells.length + valueCost(action.index) + valueCost(action.operand);
       if (action.kind === 'call') return sum + 8 + 4 * action.args.length;
@@ -2130,6 +2220,12 @@ function emitImage(functions, dataInitializers) {
         }
         continue;
       }
+      if (action.kind === 'text-copy') {
+        if ('sourceFrame' in action) code.push(op.ADDR_PRI, action.sourceFrame);
+        else code.push(op.CONST_PRI, stringAddress(action.sourceBytes));
+        code.push(op.ADDR_ALT, action.destination, op.MOVS, runtimeTextLengthOffset + cellBytes);
+        continue;
+      }
       if (action.kind === 'array-copy') {
         code.push(...action.sourceCode, ...action.targetCode, op.MOVS, action.bytes);
         continue;
@@ -2166,6 +2262,7 @@ function emitImage(functions, dataInitializers) {
         else code.push(op.PUSH_S, arg.frame);
       }
       emitResultNative({ resultNative: name, bytes: slots.length * cellBytes });
+      if (action.resultFrame !== undefined) code.push(op.STOR_S_PRI, action.resultFrame);
     }
   }
   const publicAddresses = new Map();
