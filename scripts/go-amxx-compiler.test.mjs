@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-float32-cells': [false, ['floatstr', 'floatadd', 'floatsub', 'get_cvar_float', 'server_print'], 6, ['plugin_cfg', 'plugin_init']],
     'generated-capability-lookups': [false, ['get_user_msgid', 'is_module_loaded', 'is_plugin_loaded', 'get_user_msgname', 'server_print'], 12, ['plugin_cfg', 'plugin_init']],
     'generated-mixed-output': [true, ['get_cvar_string', 'get_localinfo', 'get_modname', 'server_print', 'get_user_info'], 6],
     'generated-mixed-input': [false, ['contain', 'containi', 'equal', 'equali', 'server_print'], 7],
@@ -410,7 +411,7 @@ test('allocates local integer cells, preserves assignment order and passes frame
 
 test('rejects invalid local declarations, use before declaration and accidental folding', async () => {
   const cases = [
-    ['var x float64', /Only int, bool and string local/],
+    ['var x float64', /Only int, bool, string and float32 local/],
     ['var x = "value"; x = 1', /Expected a string argument/],
     ['var x int; x = 1', /declared but not read/],
     ['x = 1; var x int', /previously declared/],
@@ -1773,4 +1774,30 @@ test('string forwards reject incompatible arguments, and never bulk-copy borrowe
   const compiled = await compileGoToAmxx(source);
   assert.equal((compiled.listing.match(/native copy/g) ?? []).length, 2);
   assert.doesNotMatch(compiled.listing, / MOVS /);
+});
+
+test('keeps float32 cells distinct from int and bool outside reviewed natives', async () => {
+  const valid = await compileGoToAmxx(`package main
+func PluginInit() {
+    var now float32 = GetGameTime()
+    copy := (now)
+    ServerPrint("%f %f", copy, FloatAdd(copy, FloatStr("1.25")))
+}
+`);
+  assert.deepEqual(verifyListing(valid).nativeLabels, ['get_gametime', 'floatstr', 'floatadd', 'server_print']);
+  const reject = (snippet, pattern) => assert.rejects(compileGoToAmxx(`package main
+func PluginInit() {
+    elapsed := GetGameTime()
+    ${snippet}
+}
+`), pattern);
+  await reject('var x int = elapsed', /Cannot assign float32 to int/);
+  await reject('var x bool = elapsed', /Cannot assign float32 to bool/);
+  await reject('elapsed = 1', /Expected a float32/);
+  await reject('elapsed++', /Mutation requires/);
+  await reject('elapsed, _ = 1, elapsed', /Parallel assignment supports only int and bool/);
+  await reject('ServerPrint("%d", elapsed)', /integer|run.time|constant/i);
+  await reject('ServerPrint("%f", 1)', /Expected a float32/);
+  await reject('ServerPrint("%f", FloatAdd(elapsed, 2))', /Expected a float32/);
+  await reject('if elapsed > 0 { ServerPrint("no") }', /integer|run.time|constant/i);
 });
