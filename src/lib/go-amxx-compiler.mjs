@@ -31,8 +31,10 @@ const firstPawnParameter = 12; // saved frame, return address, parameter byte co
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ['RegisterPlugin', { name: 'register_plugin', arguments: 3 }],
-  ['ServerPrint', { name: 'server_print', arguments: 1 }],
-  ['ClientPrint', { name: 'client_print', arguments: 2 }],
+  ['ServerPrint', { name: 'server_print', arguments: 1, formatted: true }],
+  ['PrecacheModel', { name: 'precache_model', arguments: 1, path: 'model', phase: 'plugin_precache' }],
+  ['PrecacheSound', { name: 'precache_sound', arguments: 1, path: 'sound', phase: 'plugin_precache' }],
+  ['ClientPrint', { name: 'client_print', arguments: 2, formatted: true }],
 ]);
 
 export class CompileError extends Error {
@@ -502,13 +504,14 @@ export function parseGoSubset(source) {
         }
         if (activeFunction.result) fail('AMX Mod X API calls belong in callbacks, not in private helpers.', identifier);
         const spec = builtin.get(identifier.value);
-        if (!spec) fail('Unsupported AMX Mod X API call; only RegisterPlugin, ServerPrint and ClientPrint are supported.', identifier);
+        if (!spec) fail('Unsupported AMX Mod X API call; use a documented Go Lab wrapper.', identifier);
         if (++callCount > limits.calls) fail('At most 32 calls are supported.', identifier);
         if (spec.name === 'register_plugin') {
           if (activeFunction.name !== 'plugin_init' || depth !== 0) fail('Call RegisterPlugin from PluginInit, outside a branch.', identifier);
           if (registered) fail('RegisterPlugin may only be called once.', identifier);
           registered = true;
         }
+        if (spec.phase && activeFunction.name !== spec.phase) fail(identifier.value + ' may only be called from PluginPrecache.', identifier);
         consume('(');
         const args = [];
         for (let i = 0; i < spec.arguments; i++) {
@@ -528,12 +531,12 @@ export function parseGoSubset(source) {
         while (peek().kind === ',') {
           consume(',');
           if (peek().kind === ')') break;
-          if (spec.name === 'register_plugin') fail(`Expected exactly ${spec.arguments} argument(s).`);
+          if (!spec.formatted) fail(`Expected exactly ${spec.arguments} argument(s).`);
           if (args.length - spec.arguments === limits.formatArgs) fail('At most 16 format arguments are supported.');
           args.push(expression());
         }
         consume(')', undefined, 'Expected ")" after the arguments.');
-        activeBlock.body.push({ kind: 'call', name: spec.name, args });
+        activeBlock.body.push({ kind: 'call', name: spec.name, assetType: spec.path, args });
       }
       if (peek().kind !== '}') consume(';', undefined, 'Separate statements with a newline or semicolon.');
     }
@@ -792,6 +795,17 @@ export function parseGoSubset(source) {
     return string.value;
   }
 
+  function checkedAssetPath(arg, kind, locals, fn) {
+    const bytes = checkedString(arg, locals, fn);
+    const path = String.fromCharCode(...bytes);
+    if (!/^[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*$/i.test(path) || path.split('/').some(part => part === '.' || part === '..')) {
+      fail('Use a relative asset path without traversal, spaces or backslashes.', arg);
+    }
+    if (kind === 'model' && !/^models\/.+\.mdl$/i.test(path)) fail('Use a models/ path ending in .mdl.', arg);
+    if (kind === 'sound' && (/^sound\//i.test(path) || !/\.wav$/i.test(path))) fail('Use a WAV path relative to sound/, without the sound/ prefix.', arg);
+    return bytes;
+  }
+
   function runtimeReference(node, locals, fn) {
     return node.kind === 'identifier' && node.value !== '_'
       && (locals.has(node.value) ? ['slot', 'parameter'].includes(locals.get(node.value).kind) && locals.get(node.value).valueType !== 'bool' : fn.parameter?.value === node.value);
@@ -1035,7 +1049,7 @@ export function parseGoSubset(source) {
       const locals = new Map(parent);
       const ownedSlots = [];
       const actions = [];
-      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, operator, value, tag, cases, fallback } of body) {
+      for (const { kind, name, args, expr, type, token, condition, yes, no, body: nested, bound, index, operator, value, tag, cases, fallback, assetType } of body) {
         if (kind === 'scope') {
           actions.push(...lowerBlock(nested, locals, withinLoop, breakable));
           continue;
@@ -1159,7 +1173,9 @@ export function parseGoSubset(source) {
           return { frameAddress: -frameSize };
         };
         let operands;
-        if (name === 'register_plugin') {
+        if (assetType) {
+          operands = [checkedAssetPath(args[0], assetType, locals, fn)];
+        } else if (name === 'register_plugin') {
           operands = args.map(arg => checkedString(arg, locals, fn));
           operands.push([], []); // Optional URL and description.
         } else if (name === 'client_print') {

@@ -382,6 +382,25 @@ func PluginEnd() {
 `,
   },
   {
+    id: 'map-assets', title: 'Precache a model and a sound',
+    description: 'Register constant asset paths during map precache before the map starts.',
+    source: `package main
+
+const playerModel = "models/player/leet/leet.mdl"
+const footstep = "player/pl_step1.wav"
+
+func PluginPrecache() {
+    PrecacheModel(playerModel)
+    PrecacheSound(footstep)
+}
+
+func PluginInit() {
+    RegisterPlugin("Go map assets", "1.0", "Go Lab")
+    ServerPrint("Model and sound precached")
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
