@@ -1031,5 +1031,15 @@ export const goAmxxBindings = {
       "include": "amxmodx",
       "parameters": []
     }
+  },
+  "coverage": {
+    "native": {
+      "declarations": 1270,
+      "inPolicy": 61
+    },
+    "forward": {
+      "declarations": 78,
+      "inPolicy": 8
+    }
   }
 };
