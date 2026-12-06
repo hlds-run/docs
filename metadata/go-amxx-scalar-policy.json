@@ -1,6 +1,21 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-vector-basis",
+      "adapter": "float-vector-out",
+      "borrow": "call-only-in-out",
+      "result": "bool",
+      "symbols": ["vector.inc:vector_to_angle"]
+    },
+    {
+      "fixture": "generated-vector-basis",
+      "adapter": "float-vector-out",
+      "borrow": "call-only-in-out",
+      "result": "bool",
+      "selectorMacros": ["vector.inc:ANGLEVECTOR_FORWARD", "vector.inc:ANGLEVECTOR_RIGHT", "vector.inc:ANGLEVECTOR_UP"],
+      "symbols": ["vector.inc:angle_vector"]
+    },
+    {
       "fixture": "generated-vector-lengths",
       "adapter": "float-vector-in",
       "borrow": "call-only-in",

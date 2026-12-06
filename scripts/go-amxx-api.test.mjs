@@ -427,3 +427,19 @@ test('fixed float-vector inputs require a read-only three-cell signature and cal
   assert.throws(() => generateScalarBindings(definition('const Float:xyz[3]'),
     {nativeGroups: [{...group, borrow: 'persistent'}]}), /Not an unambiguous scalar native/);
 });
+
+test('AMXX vector-output bindings reject ambiguous macro selectors and mutable inputs', () => {
+  const declaration = 'native basis(const Float:angles[3], direction, Float:output[3]);';
+  const macros = '#define FWD 1\n#define RIGHT 2\n#define UP 3\n';
+  const path = 'vec.inc';
+  const inventory = source => buildApiInventory({[path]: source}, {version: 'pinned'});
+  const policy = {nativeGroups: [{fixture: 'basis', adapter: 'float-vector-out', borrow: 'call-only-in-out',
+    result: 'bool', selectorMacros: ['vec.inc:FWD', 'vec.inc:RIGHT', 'vec.inc:UP'], symbols: ['vec.inc:basis']}]};
+  const spec = generateScalarBindings(inventory(macros + declaration), policy).natives.Basis;
+  assert.deepEqual(spec.parameters, ['float32-vector-in', 'enum-selector', 'float32-vector-out']);
+  assert.deepEqual(spec.enumSelector, {index: 1, values: [1, 2, 3]});
+  for (const bad of [macros + '#undef UP\n' + declaration, macros.replace('UP 3', 'UP (3)') + declaration,
+    macros + '#define RIGHT 2\n' + declaration, macros + declaration.replace('const Float:', 'Float:')]) {
+    assert.throws(() => generateScalarBindings(inventory(bad), policy), /Not an unambiguous scalar native/);
+  }
+});

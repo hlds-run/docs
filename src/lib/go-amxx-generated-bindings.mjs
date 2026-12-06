@@ -6,6 +6,35 @@ export const goAmxxBindings = {
     "repository": "https://github.com/alliedmodders/amxmodx"
   },
   "natives": {
+    "VectorToAngle": {
+      "name": "vector_to_angle",
+      "parameters": [
+        "float32-vector-in",
+        "float32-vector-out"
+      ],
+      "fixture": "generated-vector-basis",
+      "result": "bool",
+      "adapter": "float-vector-out"
+    },
+    "AngleVector": {
+      "name": "angle_vector",
+      "parameters": [
+        "float32-vector-in",
+        "enum-selector",
+        "float32-vector-out"
+      ],
+      "fixture": "generated-vector-basis",
+      "result": "bool",
+      "adapter": "float-vector-out",
+      "enumSelector": {
+        "index": 1,
+        "values": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
     "GetDistanceF": {
       "name": "get_distance_f",
       "parameters": [
@@ -958,6 +987,21 @@ export const goAmxxBindings = {
     }
   },
   "nativeReference": {
+    "VectorToAngle": {
+      "include": "vector",
+      "parameters": [
+        "fVector",
+        "vReturn"
+      ]
+    },
+    "AngleVector": {
+      "include": "vector",
+      "parameters": [
+        "vector",
+        "FRU",
+        "ret"
+      ]
+    },
     "GetDistanceF": {
       "include": "vector",
       "parameters": [
@@ -1510,7 +1554,7 @@ export const goAmxxBindings = {
   "coverage": {
     "native": {
       "declarations": 1270,
-      "inPolicy": 84
+      "inPolicy": 86
     },
     "forward": {
       "declarations": 78,

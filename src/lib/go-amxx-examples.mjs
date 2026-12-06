@@ -706,6 +706,29 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-vector-basis', title: 'Convert a direction into angles and back',
+    description: 'Read an input vector and write results to local three-component arrays.',
+    source: `package main
+const forward = 1
+const right = 2
+const up = 3
+
+func PluginInit() {}
+func PluginCfg() {
+    direction := [3]float32{0, 1, 0}
+    var angles [3]float32
+    var basis [3]float32
+    if !VectorToAngle(direction, &angles) { return }
+    if !AngleVector(angles, forward, &basis) { return }
+    forwardY := basis[1]
+    if !AngleVector(angles, right, &basis) { return }
+    rightX := basis[0]
+    if !AngleVector(angles, up, &basis) { return }
+    ServerPrint("AMXX vector basis: %f %f %f %f", angles[1], forwardY, rightX, basis[2])
+}
+`,
+  },
+  {
     id: 'generated-vector-lengths', title: 'Measure distances with three-cell vectors',
     description: 'Store coordinates in local float32 arrays and compare length with point-to-point distance.',
     source: `package main

@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-vector-basis': [false, ['vector_to_angle', 'angle_vector', 'server_print'], 5, ['plugin_cfg', 'plugin_init']],
     'generated-vector-lengths': [false, ['vector_length', 'vector_distance', 'get_distance_f', 'server_print'], 4, ['plugin_cfg', 'plugin_init']],
     'generated-config-lifecycle': [false, ['server_print', 'get_cvar_float'], 5, ['OnAutoConfigsBuffered', 'OnConfigsExecuted', 'plugin_cfg', 'plugin_init']],
     'generated-inverse-trig': [false, ['floatatan', 'floatacos', 'floatasin', 'floatatan2', 'server_print'], 5, ['plugin_cfg', 'plugin_init']],
@@ -1947,5 +1948,15 @@ test('read-only AMXX vector bindings require named local arrays of exactly three
     ['VectorLength(c)', 'VectorLength(c[0])', /local \[3\]float32 vector/],
     ['var c [3]float32', 'var c [4]float32', /local \[3\]float32 vector/],
     ['lenC :=', 'if a == b {}\n    lenC :=', /Equality for float32 arrays/],
+  ]) await assert.rejects(compileGoToAmxx(source.replace(needle, replacement)), expected);
+});
+
+test('generated AMXX direction conversions reject unvalidated modes and nonlocal output arrays', async () => {
+  const { source } = goAmxxExamples.find(({ id }) => id === 'generated-vector-basis');
+  for (const [needle, replacement, expected] of [
+    ['forward, &basis', '4, &basis', /constant enum selector/],
+    ['const forward = 1', 'var forward int = 1', /constant enum selector/],
+    ['forward, &basis', 'forward, basis', /requires & followed by a local/],
+    ['var basis [3]float32', 'var basis [4]float32', /requires & followed by a local/],
   ]) await assert.rejects(compileGoToAmxx(source.replace(needle, replacement)), expected);
 });
