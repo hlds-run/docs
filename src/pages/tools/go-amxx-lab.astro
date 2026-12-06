@@ -50,7 +50,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
 
     <details class="go-api" id="go-api">
-      <summary>API reference <small>13 functions · 7 callbacks</small></summary>
+      <summary>API reference <small>15 functions · 7 callbacks</small></summary>
       <div class="go-api-body">
         <p>These are all the AMX Mod X functions and callbacks currently available in Go Lab. Names are case-sensitive and no import is needed.</p>
         <h3>Functions you can call</h3>
@@ -86,6 +86,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <div>
             <dt><code>GetMaxPlayers() int</code></dt>
             <dd>Returns the engine’s configured slot capacity, not its current player count. AMXX: <a href={`${base}/reference/amxx/amxmodx/get_maxplayers/`}><code>get_maxplayers</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>GetMapName() string</code></dt>
+            <dd>Reads the map from the server at runtime. Use it directly in a <code>%s</code> argument to <code>ServerPrint</code> or <code>ClientPrint</code>. AMXX: <a href={`${base}/reference/amxx/amxmodx/get_mapname/`}><code>get_mapname</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>GetUserName(player int) string</code></dt>
+            <dd>Reads the name stored for the given player slot. An index outside the server’s slot range returns the hostname, as in AMXX. Pass it directly to <code>%s</code>. AMXX: <a href={`${base}/reference/amxx/amxmodx/get_user_name/`}><code>get_user_name</code></a>.</dd>
           </div>
           <div>
             <dt><code>CreateIntCvar(name string, defaultValue int)</code></dt>
@@ -139,7 +147,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <dd>Required when calling <code>SetTask</code> or <code>SetRepeatingTask</code>. AMXX passes the ID of the due task; use named constants for IDs and dispatch in one callback.</dd>
           </div>
         </dl>
-        <p class="go-api-note">Use the getters in expressions and call the other wrappers as statements. Start with <code>package main</code>. The print wrappers accept <code>%d</code> for a 32-bit integer or a local integer or the callback’s player slot, <code>%s</code> for a string, and <code>%%</code> for a literal percent sign. Give one argument per placeholder, in order; <code>%%</code> takes no argument. <a href="#limits">See the language limits and examples</a>.</p>
+        <p class="go-api-note">Use numeric and boolean getters in expressions. Text getters are only available as direct %s arguments; call the other wrappers as statements. Start with <code>package main</code>. The print wrappers accept <code>%d</code> for a 32-bit integer or a local integer or the callback’s player slot, <code>%s</code> for a string, and <code>%%</code> for a literal percent sign. Give one argument per placeholder, in order; <code>%%</code> takes no argument. <a href="#limits">See the language limits and examples</a>.</p>
       </div>
     </details>
 
@@ -172,6 +180,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <p><strong>Server verification:</strong> In the <a href="https://github.com/hlds-run/docs/actions/runs/47572884123/job/145839527113">isolated Linux x86 Counter-Strike 1.6 test</a>, ReHLDS 3.15.0.896, Metamod-R 1.3.0.149 and AMX Mod X 1.10.0.5490 ran both the Go and Pawn plugins. The same join callback received engine-created fake-client slots <code>1</code> and <code>2</code> before and after a map change. AMX Mod X skips bots in <code>client_print</code>; <a href="https://github.com/hlds-run/docs/issues/355">private chat delivery and reconnect with real clients</a> remain unverified.</p>
       <p>Load <strong>Log player departures</strong> to export <code>client_disconnected</code>. The slot can be reused by the next player. If you track a count of clients that finished joining, do not decrement on every disconnect: AMXX can also report clients who never reached <code>ClientPutInServer</code>.</p>
       <p>Load <strong>Read connected slots and player count</strong> to use AMXX return values in a Go condition or assignment. The plugin checks if the joining slot is in-game and prints the current count. These values come from the server at runtime, not from the browser.</p>
+      <p>Load <strong>Print the current map and player name</strong>. The server fills separate temporary buffers before printing <code>%s</code>, so a later lookup cannot overwrite an earlier argument. Each read is limited to 63 bytes and there are at most eight reads per callback. The format string must still be constant; storing a runtime string in a Go variable is not supported yet.</p>
       <p>Load <strong>Read an integer server setting</strong>. It creates <code>go_lab_budget</code> with a default of <code>7</code>. After installing the plugin, type <code>go_lab_budget 12</code> in the server console. The next join logs <code>12</code> without recompiling. A ConVar is an engine setting, not a package variable: AMXX does not reapply the default on every map.</p>
       <p>Load <strong>Schedule and cancel one-shot tasks</strong>. It schedules three tasks and cancels one in <code>PluginCfg</code>; the console logs only the two remaining IDs. The timing is handled by AMX Mod X on the server, not by the browser. Load <strong>Run a task a fixed number of times</strong> to see task ID <code>201</code> fire three times and stop. Unlimited repetition and custom arguments are not supported.</p>
       <h3 id="player-arrays">Try it: keep state per player slot</h3>

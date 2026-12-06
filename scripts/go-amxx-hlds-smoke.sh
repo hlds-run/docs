@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -298,6 +298,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'fixed-repeat-task');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX repeat: ', 'GO-HLDS-REPEAT: '))).file);
 REPEAT_JS
 
+node --input-type=module - "$plugins/go_runtime_text.amxx" <<'RUNTIME_TEXT_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'runtime-text-getters');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX live text: ', 'GO-HLDS-TEXT: '))).file);
+RUNTIME_TEXT_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <amxmisc>
@@ -450,6 +458,9 @@ public check_fixed_repeat(taskId) {
 }
 
 public plugin_init() {
+    new map[64];
+    get_mapname(map, charsmax(map));
+    server_print("PAWN-HLDS-TEXT: map %s", map);
     set_task_ex(0.25, "check_fixed_repeat", 201, _, _, SetTask_RepeatTimes, 3);
     check_short();
     check_inferred();
@@ -623,6 +634,10 @@ public plugin_end() {
     server_print("PAWN-HLDS-STATE: final %d", g_joins);
 }
 public client_putinserver(id) {
+    new name[64], map[64];
+    get_user_name(id, name, charsmax(name));
+    get_mapname(map, charsmax(map));
+    server_print("PAWN-HLDS-TEXT: %d %s %s", id, name, map);
     set_cvar_num("go_lab_budget", 10 + id);
     set_cvar_num("go_lab_budget_control", 10 + id);
     server_print("PAWN-HLDS-CONVAR: join %d %d", id, get_cvar_num("go_lab_budget_control"));
@@ -1002,6 +1017,16 @@ assert.deepEqual(steps('GO'), [...map, ...map]);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: AMXX executes finite Go and Pawn timers exactly three times on both maps.');
 REPEAT_CHECK
+node --input-type=module - "$root/hlds.log" <<'RUNTIME_TEXT_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-TEXT: ')).map(line => line.split(': ')[1]);
+const map = ['map de_dust2', '1 SmokeFakeA de_dust2', '2 SmokeFakeB de_dust2'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go and Pawn read identical map and fake-client names before and after reload.');
+RUNTIME_TEXT_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

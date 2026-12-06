@@ -34,11 +34,15 @@ const taskCallback = [...encoder.encode(callbacks.get('TaskTick'))];
 const maxTaskDelayMs = 3_600_000;
 const maxTaskExecutions = 64;
 const fixedRepeatTaskFlag = [...encoder.encode('a')];
+const runtimeTextBytes = 63;
+const maxRuntimeTextBuffers = 8;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
   ['GetMaxPlayers', { name: 'get_maxplayers', arguments: 0, result: 'int' }],
+  ['GetMapName', { name: 'get_mapname', arguments: 0, result: 'string' }],
+  ['GetUserName', { name: 'get_user_name', arguments: 1, result: 'string' }],
   ['CreateIntCvar', { name: 'create_cvar', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
   ['GetCvarNum', { name: 'get_cvar_num', arguments: 1, result: 'int', stringName: true }],
   ['SetTask', { name: 'set_task', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
@@ -1260,7 +1264,10 @@ function parseGoProgram(source) {
     }
   }
 
-  function printOperands(format, extra, locals, fn, materialize) {
+  function printOperands(format, extra, locals, fn, materialize, readTextArgument) {
+    if (visibleNative(ungroup(format), locals, fn)?.result === 'string') {
+      fail('Use runtime text as a %s argument, not as the format string.', format);
+    }
     const text = checkedString(format, locals, fn);
     const result = [text];
     let argument = 0;
@@ -1274,7 +1281,7 @@ function parseGoProgram(source) {
       if (argument === extra.length) fail('Missing argument for a placeholder in the AMXX format string.', format);
       const arg = extra[argument++];
       if (specifier === 115) {
-        result.push(checkedString(arg, locals, fn));
+        result.push(readTextArgument(arg));
       } else {
         const operand = integerOperand(arg, locals, fn, '%d expects an integer argument.');
         if ('frame' in operand) result.push({ frameAddress: operand.frame });
@@ -1518,6 +1525,7 @@ function parseGoProgram(source) {
     let frameSize = 0;
     fn.allocateSlot = () => -(frameSize += cellBytes);
     let localArrayCells = 0;
+    let runtimeTextBuffers = 0;
     function lowerBlock(body, parent = new Map(), withinLoop = false, breakable = withinLoop) {
       const locals = new Map(parent);
       const ownedSlots = [];
@@ -1747,6 +1755,30 @@ function parseGoProgram(source) {
           actions.push({ kind: 'store', destination: -frameSize, operand });
           return { frameAddress: -frameSize };
         };
+        const readTextArgument = expression => {
+          const value = ungroup(expression);
+          const spec = visibleNative(value, locals, fn);
+          if (spec?.result !== 'string') return checkedString(expression, locals, fn);
+          if (value.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + value.name + '.', value);
+          if (++callCount > limits.calls) fail('At most 32 calls are supported.', value);
+          if (++runtimeTextBuffers > maxRuntimeTextBuffers) fail('At most 8 runtime text reads per callback are supported.', value);
+          // The native gets its own unpacked Pawn buffer plus a terminator.
+          // Keep the frame live until the outer format call; never alias a
+          // second getter with the first getter's output.
+          frameSize += (runtimeTextBytes + 1) * cellBytes;
+          const frameAddress = -frameSize;
+          const args = [];
+          if (spec.arguments) {
+            const index = integerLeaf(value.args[0], locals, fn);
+            if (!index) fail(value.name + ' expects an integer slot.', value);
+            const slot = integerOperand(index, locals, fn, value.name + ' expects an integer slot.');
+            args.push('immediate' in slot ? slot.immediate : 'frame' in slot ? { frame: slot.frame }
+              : { frame: materialize(slot).frameAddress });
+          }
+          args.push({ frameAddress }, runtimeTextBytes);
+          actions.push({ kind: 'call', name: spec.name, args });
+          return { frameAddress };
+        };
         let operands;
         if (assetType) {
           operands = [checkedAssetPath(args[0], assetType, locals, fn)];
@@ -1766,10 +1798,10 @@ function parseGoProgram(source) {
         } else if (name === 'client_print') {
           const [recipient, format, ...extra] = args;
           if (locals.has(recipient.value)) fail('The callback player argument is shadowed here.', recipient);
-          operands = [{ frame: firstPawnParameter }, printChat, ...printOperands(format, extra, locals, fn, materialize)];
+          operands = [{ frame: firstPawnParameter }, printChat, ...printOperands(format, extra, locals, fn, materialize, readTextArgument)];
         } else {
           const [format, ...extra] = args;
-          operands = printOperands(format, extra, locals, fn, materialize);
+          operands = printOperands(format, extra, locals, fn, materialize, readTextArgument);
         }
         actions.push({ kind: 'call', name, args: operands });
       }
