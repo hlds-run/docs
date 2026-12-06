@@ -706,6 +706,21 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-float32-cells', title: 'Read and pass AMXX float32 values',
+    description: 'Read a fractional ConVar, keep typed local copies and call explicit Pawn float natives.',
+    source: `package main
+func PluginInit() {}
+func PluginCfg() {
+    left := FloatStr("-1.25")
+    var right float32 = FloatStr("2.5")
+    var zero float32
+    initial := left
+    left = FloatAdd(left, right)
+    ServerPrint("AMXX float cells: %f %f %f %f %f", initial, left, FloatSub(initial, right), zero, GetCvarFloat("mp_roundtime"))
+}
+`,
+  },
+  {
     id: 'generated-capability-lookups', title: 'Find server messages and optional dependencies',
     description: 'Resolve a message after registration. A failed name lookup returns 0; do not use that sentinel for reverse lookup. Module and plugin indices can be 0.',
     source: `package main

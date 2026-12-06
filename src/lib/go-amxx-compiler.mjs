@@ -341,13 +341,13 @@ function parseGoProgram(source) {
       return;
     }
     const type = !shorthand && peek().kind === 'identifier' ? consume('identifier') : undefined;
-    if (type && !['int', 'bool', 'string'].includes(type.value)) fail('Only int, bool and string local variables are supported.', type);
+    if (type && !['int', 'bool', 'string', 'float32'].includes(type.value)) fail('Only int, bool, string and float32 local variables are supported.', type);
     let expr;
     if (shorthand || peek().kind === '=') {
       consume(shorthand ? ':=' : '=');
       expr = readCondition();
     } else if (!type) {
-      fail('Specify int, bool or string, or give the variable an initializer.', name);
+      fail('Specify int, bool, string or float32, or give the variable an initializer.', name);
     }
     activeBlock.localNames.add(name.value);
     activeBlock.body.push({ kind: 'var', name: name.value, token: name, expr, type });
@@ -1385,15 +1385,16 @@ function parseGoProgram(source) {
       if (text[i] !== 37) continue; // ASCII '%'; literals are unpacked Pawn bytes.
       const specifier = text[++i];
       if (specifier === 37) continue;
-      if (specifier !== 100 && specifier !== 115) {
-        fail('The AMXX format string supports only %d, %s and %%.', format);
+      if (specifier !== 100 && specifier !== 115 && specifier !== 102) {
+        fail('The AMXX format string supports only %d, %s, %f and %%.', format);
       }
       if (argument === extra.length) fail('Missing argument for a placeholder in the AMXX format string.', format);
       const arg = extra[argument++];
       if (specifier === 115) {
         result.push(readTextArgument(arg));
       } else {
-        const operand = integerOperand(arg, locals, fn, '%d expects an integer argument.');
+        const operand = specifier === 102 ? floatOperand(arg, locals, fn)
+          : integerOperand(arg, locals, fn, '%d expects an integer argument.');
         if ('frame' in operand) result.push({ frameAddress: operand.frame });
         else if ('address' in operand) result.push(materialize(operand));
         else if ('immediate' in operand) result.push({ dataCell: operand.immediate });
@@ -1443,6 +1444,29 @@ function parseGoProgram(source) {
     return spec?.result ? spec : undefined;
   }
 
+  function floatAtom(expr) {
+    return expr && ungroup(expr.kind === 'test' ? expr.value : expr.kind === 'boolean' ? expr.token : expr);
+  }
+
+  function floatBinding(node, locals, fn) {
+    if (node?.kind !== 'identifier') return undefined;
+    const binding = variableBinding(node.value, locals, fn);
+    return binding?.valueType === 'float32' ? binding : undefined;
+  }
+
+  function inferredFloat(expr, locals, fn) {
+    const node = floatAtom(expr);
+    return Boolean(node && (floatBinding(node, locals, fn) || visibleNative(node, locals, fn)?.result === 'float32'));
+  }
+
+  function floatOperand(expr, locals, fn) {
+    const node = floatAtom(expr);
+    if (node && visibleNative(node, locals, fn)?.result === 'float32') return lowerCall(node, 'float32', locals, fn);
+    const binding = floatBinding(node, locals, fn);
+    if (binding) return bindingOperand(binding);
+    fail('Expected a float32 local or native result; float literals, conversions and operators are not supported yet.', node ?? expr);
+  }
+
   function lowerCall(node, kind, locals, fn) {
     const spec = visibleNative(node, locals, fn);
     if (!spec) return lowerHelperCall(node, kind, locals, fn);
@@ -1477,7 +1501,8 @@ function parseGoProgram(source) {
             const bytes = checkedString(value, locals, fn);
             instructions.push(op.CONST_PRI, { stringData: bytes });
           }
-        } else emitInteger(instructions, integerOperand(numeric, locals, fn, 'Generated native argument must be int.'));
+        } else if (type === 'float32') emitInteger(instructions, floatOperand(arg, locals, fn));
+        else emitInteger(instructions, integerOperand(numeric, locals, fn, 'Generated native argument must be int.'));
         if (node.args.length === 1) instructions.push(op.PUSH_PRI);
         else {
           const slot = fn.allocateSlot();
@@ -2019,7 +2044,7 @@ function parseGoProgram(source) {
             concatText(local.frame, [{ kind: 'identifier', value: name, start: token.start }, ...stringTerms(value)], token);
             continue;
           }
-          if (!['slot', 'parameter', 'global'].includes(local?.kind) || local.valueType === 'bool') {
+          if (!['slot', 'parameter', 'global'].includes(local?.kind) || local.valueType !== 'int') {
             fail('Mutation requires a previously declared int variable.', token);
           }
           // Keep the entire RHS grouped and evaluate it only once. The
@@ -2041,7 +2066,7 @@ function parseGoProgram(source) {
             const rhs = values[i];
             const isNew = newNames.has(target.value);
             const binding = target.value === '_' || isNew ? undefined : variableBinding(target.value, locals, fn);
-            if (inferredString(rhs, locals, fn) || binding?.kind === 'string-slot') {
+            if (inferredString(rhs, locals, fn) || binding?.kind === 'string-slot' || inferredFloat(rhs, locals, fn) || binding?.valueType === 'float32') {
               fail('Parallel assignment supports only int and bool expressions.', target);
           }
           if (target.value !== '_' && !isNew && !['slot', 'parameter', 'global'].includes(binding?.kind)) {
@@ -2104,11 +2129,14 @@ function parseGoProgram(source) {
             fail('"' + type.value + '" names a declaration here, not the predeclared type.', type);
           }
           const existingType = local?.valueType ?? 'int';
-          const numericExpr = expr ? integerLeaf(expr, locals, fn) : undefined;
-          const valueType = kind === 'assign' ? existingType : type?.value ?? (numericExpr ? 'int' : 'bool');
+          const floatSource = inferredFloat(expr, locals, fn);
+          const numericExpr = expr && !floatSource ? integerLeaf(expr, locals, fn) : undefined;
+          const valueType = kind === 'assign' ? existingType : type?.value ?? (floatSource ? 'float32' : numericExpr ? 'int' : 'bool');
+          if (floatSource && valueType !== 'float32') fail('Cannot assign float32 to ' + valueType + '.', token);
           let operand = { immediate: 0 };
           if (expr) {
             if (valueType === 'bool') operand = lowerPredicate(expr, locals, fn);
+            else if (valueType === 'float32') operand = floatOperand(expr, locals, fn);
             else {
               if (!numericExpr) fail('Cannot assign a boolean value to an int variable.', token);
               operand = integerOperand(numericExpr, locals, fn, 'Only int and bool local variables are supported.');

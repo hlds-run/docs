@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -398,6 +398,16 @@ const fixture = source.replace('"admin.amxx"', '"pawn_control.amxx"')
 await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
 CAPABILITY_LOOKUPS_JS
 
+node --input-type=module - "$plugins/go_float_cells.amxx" <<'FLOAT_CELLS_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-float32-cells');
+const fixture = source.replace('"mp_roundtime"', '"go_lab_float_cell_test"')
+  .replace('AMXX float cells: ', 'GO-HLDS-FLOAT-CELLS: ');
+await writeFile(process.argv[2], (await compileGoToAmxx(fixture)).file);
+FLOAT_CELLS_JS
+
 node --input-type=module - "$plugins/go_generated_player.amxx" <<'GENERATED_PLAYER_JS'
 import { writeFile } from 'node:fs/promises';
 import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
@@ -616,6 +626,7 @@ stock check_string_slices() {
 }
 
 public plugin_init() {
+    create_cvar("go_lab_float_cell_test", "-2.75");
     check_concat_strings();
     check_string_slices();
     check_string_helpers();
@@ -810,6 +821,10 @@ public check_one_shot(id) {
     server_print("PAWN-HLDS-TASK: fired %d", id);
 }
 public plugin_cfg() {
+    new Float:left = floatstr("-1.25"), Float:right = floatstr("2.5"), Float:zero;
+    new Float:initial = left;
+    left = floatadd(left, right);
+    server_print("PAWN-HLDS-FLOAT-CELLS: %f %f %f %f %f", initial, left, floatsub(initial, right), zero, get_cvar_float("go_lab_float_cell_test"));
     new msgid = get_user_msgid("TextMsg"), missingId = get_user_msgid("GoLabMissing");
     new messageName[64], invalidName[64], zeroName[64];
     get_user_msgname(msgid, messageName, charsmax(messageName));
@@ -1345,6 +1360,16 @@ const missingLookups = capabilities('GO', '-MISSING');
 assert.deepEqual(missingLookups, ['-1 -1', '-1 -1']);
 assert.deepEqual(missingLookups, capabilities('PAWN', '-MISSING'));
 console.log('PASS: Go and Pawn match message registry, module and plugin lookups including their different not-found results.');
+const floatCells = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-FLOAT-CELLS: ')).map(line => line.split(': ')[1]);
+const pawnFloatCells = floatCells('PAWN');
+const goFloatCells = floatCells('GO');
+assert.deepEqual(goFloatCells, pawnFloatCells);
+assert.equal(goFloatCells.length, 2);
+// Pin the x86 AMXX console representation, not an ideal decimal conversion.
+// AddFloat in amxmodx/format.cpp truncates each fractional digit after repeated
+// multiplication by 0.1. Exact quarters can therefore end in 999999.
+assert.deepEqual(goFloatCells, Array(2).fill('-1.249999 1.249999 -3.749999 0.000000 -2.749999'));
+console.log('PASS: Go and Pawn preserve typed Float cells across native calls, locals and console formatting.');
 GENERATED_API_CHECK
 node --input-type=module - "$root/hlds.log" <<'STRING_SLICES_CHECK'
 import assert from 'node:assert/strict';

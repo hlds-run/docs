@@ -132,6 +132,23 @@
       "goNames": {
         "amxmodx.inc:get_user_msgname": "GetUserMsgName"
       }
+    },
+    {
+      "fixture": "generated-float32-cells",
+      "adapter": "float32",
+      "symbols": [
+        "amxmodx.inc:get_gametime",
+        "cvars.inc:get_cvar_float",
+        "float.inc:floatstr",
+        "float.inc:floatadd",
+        "float.inc:floatsub"
+      ],
+      "goNames": {
+        "amxmodx.inc:get_gametime": "GetGameTime",
+        "float.inc:floatstr": "FloatStr",
+        "float.inc:floatadd": "FloatAdd",
+        "float.inc:floatsub": "FloatSub"
+      }
     }
   ],
   "forwardGroups": [

@@ -269,3 +269,31 @@ test('pinned backlog accounts for each unadmitted declaration exactly once', () 
   assert.deepEqual(pending, c.rows.filter(r => r.status === 'outside-generated-policy').map(r => r.id).sort());
   assert.equal(pending.length, Object.values(result.groups).reduce((a,b) => a+b, 0));
 });
+
+test('float32 descriptors preserve the exact Pawn cell types without activating bindings', () => {
+  const x = buildApiInventory({ 'example.inc': [
+    'native Float:read_time();',
+    'native Float:run_op(Float:left, right, bool:compare = false);',
+    'native int_result(Float:value);',
+    'native other_tag(Float:value, Handle:handle);',
+    'native wrong_ref(&Float:value);',
+    'native wrong_shape(const Float:values[3]);',
+    'native wrong_variadic(Float:value, any:...);',
+    'native Float:alias() = read_time;',
+    'native unrelated(value);',
+  ].join('\n') }, {});
+  const bind = (id, opts) => generateScalarBindings(x, {
+    nativeGroups: [{ fixture: 'test only', adapter: 'float32', symbols: ['example.inc:' + id], ...opts }],
+  });
+  assert.deepEqual(bind('read_time').natives.ReadTime, {
+    name: 'read_time', parameters: [], fixture: 'test only', result: 'float32', adapter: 'float32',
+  });
+  assert.deepEqual(bind('run_op', { defaults: 'explicit' }).natives.RunOp.parameters, ['float32', 'int', 'bool']);
+  assert.equal(bind('int_result').natives.IntResult.result, 'int');
+  for (const id of ['run_op', 'other_tag', 'wrong_ref', 'wrong_shape', 'wrong_variadic', 'alias', 'unrelated']) {
+    assert.throws(() => bind(id), /Not an unambiguous scalar native/);
+  }
+  assert.throws(() => bind('read_time', { result: 'bool' }), /Cannot override a tagged float32 ABI result/);
+  assert.deepEqual(generateScalarBindings(x, {}), { natives: {}, forwards: {} });
+  assert.equal(bindingBacklog(x, {}).shapeMatchesNeedingSemanticReview.some(row => row.family === 'native:float32'), false);
+});

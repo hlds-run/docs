@@ -5,7 +5,7 @@ import { parseSource } from './pawn.mjs';
 
 const namespace = 'plugins/include';
 const autoTags = new Set([null, 'bool']);
-const cellType = tag => tag === 'bool' ? 'bool' : 'int';
+const cellType = tag => tag === 'bool' ? 'bool' : tag === 'Float' ? 'float32' : 'int';
 
 function goName(name) {
   return name.split('_').filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join('');
@@ -117,14 +117,24 @@ function bindingShape(entry, kind, group) {
     && params.length <= 8 && params.some(isCStringInput) && entry.returnTag === null
     && params.every(p => (!p.reference && !p.variadic && p.default === null)
       && (p.dimensions.length === 0 ? autoTags.has(p.tag) : isCStringInput(p)));
+  // A Float tag is transportable as a 32-bit cell, but is not an int.
+  // Never apply this adapter to by-ref, arrays, defaults not called out
+  // explicitly, custom tags or aliased declarations.
+  const float32 = kind === 'native' && group.adapter === 'float32';
+  const isFloatCell = tag => tag === 'Float' || autoTags.has(tag);
+  const float32Eligible = entry?.candidate === 'adapter-required'
+    && !entry.alias && params.length <= 8 && isFloatCell(entry.returnTag)
+    && (entry.returnTag === 'Float' || params.some(p => p.tag === 'Float'))
+    && params.every(p => !p.reference && !p.variadic && (p.dimensions.length ? isCStringInput(p) : isFloatCell(p.tag))
+      && (p.default === null || group.defaults === 'explicit'));
   const scalarEligible = group.adapter === undefined
     && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, pawnArity: params.length,
-    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map(p => isCStringInput(p) && (cString || cStringOut || forwardCString)
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, pawnArity: params.length,
+    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map(p => isCStringInput(p) && (cString || cStringOut || forwardCString || float32)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
 
@@ -141,7 +151,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix } = bindingShape(entry, kind, group);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32 } = bindingShape(entry, kind, group);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -156,7 +166,9 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
         }
         else if (kind === 'native') {
           if (group.result !== undefined && group.result !== 'bool') throw new Error('Unsupported native result policy: ' + id);
+          if (float32 && group.result !== undefined && entry.returnTag !== null) throw new Error('Cannot override a tagged float32 ABI result: ' + id);
           spec.result = group.result ?? cellType(entry.returnTag);
+          if (float32) spec.adapter = 'float32';
         }
         else {
           // Most untagged Pawn forwards do not promise a meaningful result.

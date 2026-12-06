@@ -146,3 +146,27 @@ review module requirements, dispatch result, side effects, ownership, and
 written-length contracts in the pinned implementation, then add a smoke
 fixture and an explicit policy group. Prefix-only callbacks are never proposed
 automatically because picking a prefix silently would drop parameters.
+
+### Next ABI: Pawn Float cells
+
+The first target is transport: generated, opt-in natives with scalar Pawn
+`Float:` cells map to Go `float32`. Float locals and arguments use the same
+four-byte storage as int cells but must be tracked by type; int opcodes must
+never operate on their encodings. By-reference, arrays, variadics, custom
+tags and forwards stay outside this adapter. Defaults require explicit Go
+arguments. The first cohort also accepts reviewed read-only C strings (for example ConVar names).
+
+Use values from `GetGameTime`, `GetCvarFloat` or `FloatStr` in typed locals,
+pass them to another reviewed native, or format them with `%f`. The server
+fixture tests exactly representable fractions on both sides of zero against Pawn. Untyped
+fractional literal short declarations cannot silently infer `float32` (Go
+would infer `float64`). Do not round arbitrary decimal constants via binary64
+then binary32 without proving that the rounding matches Go. A transport-first
+slice can reject literals and arithmetic rather than implement them incorrectly.
+
+Keep arithmetic and comparisons in a subsequent slice. Pawn's
+`floatcmp` returns -1 for NaN, rather than representing an unordered
+comparison. It therefore cannot implement Go relational comparisons directly.
+Verification must cover signed zero, finite extremes, infinities and NaN;
+avoid using `floatround` as a stand-in for Go conversions or `floatabs` as
+a stand-in for an absolute-value function with different signed-zero semantics.
