@@ -1605,6 +1605,15 @@ function parseGoProgram(source) {
           }
           vector.read = true;
           instructions.push(...arrayAddress(vector, true));
+        } else if (type === 'float32-vector-out') {
+          const address = floatAtom(arg);
+          const target = address?.kind === 'address' && ungroup(address.value);
+          const vector = target?.kind === 'identifier' && locals.get(target.value);
+          if (vector?.kind !== 'array' || vector.type.value !== 'float32' || vector.cells !== 3 || !(vector.frame < 0)) {
+            fail('Argument ' + (index + 1) + ' of ' + node.name + ' requires & followed by a local [3]float32 vector.', address ?? node);
+          }
+          vector.read = true;
+          instructions.push(...arrayAddress(vector, true));
         } else if (type.startsWith('int-array-out:')) {
           const address = floatAtom(arg);
           const target = address?.kind === 'address' && ungroup(address.value);
