@@ -17,6 +17,18 @@ const todo = 'style.todo-comment';
 const unformatted = '\ufeffpublic test() {\r\nreturn 1\r\n}';
 const lintSource = '/* 🙂 Кириллица */ // TODO: example\r\n';
 const wasmRequired = process.env.PLAYGROUND_GO_WASI_REQUIRED === '1';
+const stockFixture = `#include <amxmodx>
+#pragma semicolon 1
+public plugin_init() {
+new flag = 1;
+if (flag) { return 2; } else { exit 3; }
+return 4;
+}
+`;
+const stockContext = {
+  compiler: 'amxx-1.10.0.5490', entry: 'plugin.sma', workspacePaths: ['plugin.sma'],
+  compilerOptions: { defines: '' },
+};
 
 const languageFixture = `#pragma semicolon 1
 enum Badge:BadgeCount { FirstBadge };
@@ -204,7 +216,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     if (!match || match[1].split('/').some(part => part === '..')) { res.writeHead(404).end(); return; }
     const repoFile = match[1].startsWith('playground-runtime/') ? 'public/' + match[1] : match[1];
     try {
-      res.setHeader('content-type', path.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
+      res.setHeader('content-type', path.endsWith('.wasm') ? 'application/wasm' : path.endsWith('.gz') ? 'application/gzip' : 'text/javascript');
       res.end(await readFile(fileURLToPath(new URL(repoFile, root))));
     } catch { res.writeHead(404).end(); }
   });
@@ -216,7 +228,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     const page = await browser.newPage();
     await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
     await page.goto(origin + '/docs/');
-    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings }) => {
+    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext }) => {
       const { formatPawn, lintPawn } = await import('/docs/src/lib/playground-pawn-tools.mjs');
       const control = new AbortController();
       const cancelled = formatPawn({ base: '/docs', path: 'cancel.sma', source: unformatted, signal: control.signal });
@@ -228,14 +240,36 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const language = await lintPawn({
         base: '/docs', files: [{ path: 'language.sma', source: languageFixture }], rules: languageSettings,
       });
-      return { cancelName, formatted, second, lint, language };
-    }, { unformatted, lintSource, todo, languageFixture, languageSettings });
+      const stockFormat = (source, sdkContext) => formatPawn({ base: '/docs', path: 'plugin.sma', source, sdkContext });
+      const stockLint = (source, sdkContext) => lintPawn({ base: '/docs', files: [{ path: 'plugin.sma', source }], sdkContext });
+      const stockChanged = await stockFormat(stockFixture, stockContext);
+      const stockFound = await stockLint(stockFixture, stockContext);
+      const macro = stockFixture.replace('#pragma', '#define wrap(%1) (%1)\n#pragma');
+      const custom = stockFixture.replace('#pragma', '#include <custom>\n#pragma');
+      const fallback = [];
+      for (const [source, context] of [
+        [stockFixture, { ...stockContext, workspacePaths: [...stockContext.workspacePaths, 'include/CellArray.p'] }],
+        [stockFixture, { ...stockContext, compilerOptions: { ...stockContext.compilerOptions, defines: 'FLAG=1' } }],
+        [stockFixture, { ...stockContext, workspacePaths: [...stockContext.workspacePaths, 'sub/default.inc'] }],
+        [stockFixture, { ...stockContext, compiler: 'nova' }],
+        [macro, stockContext],
+        [custom, { ...stockContext, workspacePaths: [...stockContext.workspacePaths, 'custom.inc'] }],
+      ]) {
+        fallback.push([!(await stockFormat(source, context)).changed, (await stockLint(source, context)).findings.length]);
+      }
+      return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback };
+    }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
     assert.deepEqual(out.second, { source: out.formatted.source, changed: false });
     assert.equal(out.lint.findings.length, 1);
     assert.equal(out.lint.findings[0].severity, 'error');
     assert.deepEqual(out.language.findings.map(f => f.rule), languageExpected.map(([id]) => id));
+    assert.equal(out.stockChanged.changed, true);
+    assert.ok(out.stockChanged.source.includes('    new flag'));
+    assert.deepEqual(out.stockFound.findings.map(({ rule, start }) => [rule, start.line]), [['flow.unreachable-after-branch', 6]]);
+    assert.deepEqual(out.fallback, Array.from({ length: 6 }, () => [true, 0]));
+    assert.ok(requests.some(r => r.url === '/docs/playground-runtime/amxx-1.10.0.5490/includes.json.gz'));
     assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/worker.mjs'));
     assert.ok(requests.some(r => r.url === '/docs/playground-runtime/pawn-tools/' + PAWN_TOOLS_WASM));
     assert.ok(requests.every(r => r.method === 'GET' && !r.url.includes('?')));

@@ -646,6 +646,21 @@ function clearPawnTools(message = '') {
   if (hadResults || wasRunning) pawnToolNotice.value = message;
 }
 watch(() => files.value.map(file => [file.name, file.source]), () => clearPawnTools('Source changed. Run lint again to refresh findings.'), { flush: 'sync' });
+watch([compilerId, entryFile, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines],
+  () => clearPawnTools('Compiler settings changed. Run lint again to refresh findings.'),
+  { flush: 'sync', deep: true });
+
+function pawnStockContext() {
+  const target = compiler.value;
+  if (target?.id !== 'amxx-1.10.0.5490') return;
+  return {
+    compiler: target.id,
+    entry: entryFile.value,
+    workspacePaths: files.value.map(file => file.name),
+    compilerOptions: buildOptions(target),
+  };
+}
+
 watch(active, () => {
   if (pawnToolBusy.value === 'format') clearPawnTools('Formatting canceled because you changed files.');
 }, { flush: 'sync' });
@@ -675,10 +690,11 @@ async function formatDocument() {
   const path = active.value;
   const source = editor.state.doc.toString();
   const options = formatPawnOptions(pawnToolSettings.value);
+  const sdkContext = pawnStockContext();
   const job = startPawnTool('format');
   try {
     const { formatPawn } = await import('../lib/playground-pawn-tools.mjs');
-    const result = await formatPawn({ base: props.base, path, source, options, signal: job.signal });
+    const result = await formatPawn({ base: props.base, path, source, options, sdkContext, signal: job.signal });
     if (job.signal.aborted || pawnToolJob !== job || view !== editor || editor.state.doc.toString() !== source) return;
     const change = pawnFormatChange(source, result.source.replace(/\r\n?/g, '\n'));
     endPawnTool(job);
@@ -701,10 +717,11 @@ async function lintWorkspace() {
   const knownPaths = new Set(inputs.map(file => file.path));
   pawnLintFindings.value = [];
   panelVisible.value = true;
+  const sdkContext = pawnStockContext();
   const job = startPawnTool('lint');
   try {
     const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
-    const result = await lintPawn({ base: props.base, files: inputs, rules: settings.rules, signal: job.signal });
+    const result = await lintPawn({ base: props.base, files: inputs, rules: settings.rules, sdkContext, signal: job.signal });
     if (job.signal.aborted || pawnToolJob !== job) return;
     const findings = result.findings.filter(item => knownPaths.has(item.path));
     pawnLintFindings.value = findings.slice(0, pawnLintResultLimit);
@@ -2617,7 +2634,7 @@ onBeforeUnmount(() => {
                 </select>
               </label>
             </fieldset>
-            <p>Lint checks the supplied source files without expanding the full compiler environment. Rules may skip code that depends on unresolved includes or macros. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
+            <p>Lint can check unreachable code in the build entry with the bundled AMX Mod X 1.10.0.5490 SDK when only the verified <code>&lt;amxmodx&gt;</code> include is used. It does not expand the full compiler environment; rules may skip unresolved includes or macros. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
             <button type="button" class="pg-action" @click="pawnToolSettings = normalizePawnToolSettings(pawnToolDefaults, pawnLintRules)">Reset Pawn tool settings</button>
           </div>
         </dialog>

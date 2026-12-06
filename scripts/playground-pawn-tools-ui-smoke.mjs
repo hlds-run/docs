@@ -61,6 +61,28 @@ try {
   assert.match(after[1], /^ {2}server_print/);
   await content.press('Control+z');
   assert.deepEqual(await content.locator('.cm-line').allTextContents(), before);
+  const stockSource = ['#include <amxmodx>', '#pragma semicolon 1', 'public plugin_init(){',
+    'new flag = 1;', 'if (flag) { return 1; } else { exit 2; }', 'return 0;', '}'].join('\n') + '\n';
+  await enterCode(stockSource, 'new flag');
+  await controls('Format').click();
+  await page.getByText('Formatted plugin.sma.', {exact: false}).waitFor();
+  assert.match((await content.locator('.cm-line').allTextContents())[3], /^ {2}new flag/);
+  await controls('Lint').click();
+  const stockFlow = page.getByRole('button', { name: /flow\.unreachable-after-branch/ });
+  await stockFlow.waitFor();
+  await stockFlow.click();
+  await page.getByRole('button', { name: /Ln 6, Col/ }).waitFor();
+  const compilerSelect = page.locator('#pg-compiler');
+  const selectedStock = await compilerSelect.inputValue();
+  const alternate = await compilerSelect.locator('option').evaluateAll(options =>
+    options.find(option => option.value !== '' && !option.selected)?.value);
+  assert.ok(alternate);
+  await compilerSelect.selectOption(alternate);
+  await stockFlow.waitFor({state: 'hidden'});
+  await controls('Lint').click();
+  await page.getByText('Lint found no issues', {exact: false}).waitFor();
+  await compilerSelect.selectOption(selectedStock);
+  await enterCode(code, 'unused_func');
   await addFile('lib/test.inc', '// TODO: side file', 'side file');
   const analysis = `#pragma semicolon 1
 enum Badge:BadgeCount { FirstBadge };

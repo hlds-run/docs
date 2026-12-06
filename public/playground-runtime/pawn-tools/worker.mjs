@@ -1,8 +1,13 @@
 import { PAWN_TOOLS_WASM } from './manifest.mjs';
+import { resolveStockEvidence } from './stock-resolver.mjs';
 import { decodePawnTool, encodePawnTool, normalizePawnTool, PawnToolError, PAWN_TOOLS_OUTPUT_LIMIT } from './protocol.mjs';
 
 async function run(request) {
-  const bytes = encodePawnTool(request);
+  const stock = await resolveStockEvidence(request);
+  // Raw compiler settings and unresolved workspace names are not passed to
+  // Go; only the Worker can construct this capped evidence from real assets.
+  const { sdkContext: _sdkContext, ...payload } = request;
+  const bytes = encodePawnTool(stock ? { ...payload, stock } : payload);
   const { WASI, File, OpenFile, ConsoleStdout } = await import('../go-amxx-wasi-0.2.0/shim/index.js');
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const chunks = [];

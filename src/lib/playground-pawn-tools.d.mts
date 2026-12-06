@@ -9,7 +9,16 @@ export type PawnLintFinding = {
   end: PawnToolPosition;
   message: string;
 };
-type Context = { base?: string; signal?: AbortSignal };
+export type PawnStockContext = {
+  compiler: string;
+  entry: string;
+  workspacePaths: readonly string[];
+  compilerOptions: {
+    defines: string; debug?: number; warningsAsErrors?: boolean; warningOverrides?: string;
+    tabSize?: number; verbosity?: number; stackCells?: number;
+  };
+};
+type Context = { base?: string; signal?: AbortSignal; sdkContext?: PawnStockContext };
 export type PawnFormatOptions = {
   style?: 'default' | 'stock-tabs';
   indent?: 'spaces' | 'tabs';

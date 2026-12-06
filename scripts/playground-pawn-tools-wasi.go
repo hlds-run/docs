@@ -29,6 +29,43 @@ type sourceFile struct {
 	Source string `json:"source"`
 }
 
+type stockEvidence struct {
+	SDK            string            `json:"sdk"`
+	Entry          string            `json:"entry"`
+	WorkspacePaths []string          `json:"workspacePaths"`
+	Digests        map[string]string `json:"digests"`
+	Includes       map[string]string `json:"includes"`
+}
+
+func (s *stockEvidence) isSelected(path string) bool {
+	return s != nil && s.SDK == pawnlint.StockAMXX1105490 && s.Entry == path
+}
+
+func (s *stockEvidence) lint(path string) *pawnlint.StockIncludes {
+	if !s.isSelected(path) || len(s.Includes) != 26 {
+		return nil
+	}
+	total := 0
+	for name, text := range s.Includes {
+		if len(name) > 80 || strings.ContainsAny(name, "/\\:\x00") || !strings.HasSuffix(name, ".inc") ||
+			len(text) > 512<<10 || strings.ContainsRune(text, 0) {
+			return nil
+		}
+		total += len(text)
+		if total > 1<<20 {
+			return nil
+		}
+	}
+	return &pawnlint.StockIncludes{
+		SDK:              pawnlint.StockAMXX1105490,
+		NoImplicitPrefix: true,
+		ReadResolved: func(name string) ([]byte, bool) {
+			text, ok := s.Includes[name]
+			return []byte(text), ok
+		},
+	}
+}
+
 type input struct {
 	Action  string       `json:"action"`
 	Files   []sourceFile `json:"files"`
@@ -39,6 +76,7 @@ type input struct {
 		Braces pawnfmt.BraceStyle  `json:"braces"`
 	} `json:"options"`
 	Rules map[pawnlint.RuleID]pawnlint.Severity `json:"rules"`
+	Stock *stockEvidence                        `json:"stock"`
 }
 
 type formatResponse struct {
@@ -117,7 +155,14 @@ func run(stdin io.Reader, stdout io.Writer) int {
 			opts.Braces = in.Options.Braces
 		}
 		file := in.Files[0]
-		formatted, err := pawnfmt.Format(file.Path, []byte(file.Source), opts)
+		var formatted pawnfmt.Result
+		if in.Stock.isSelected(file.Path) {
+			formatted, err = pawnfmt.FormatResolved(file.Path, []byte(file.Source), opts, pawnfmt.IncludeSnapshot{
+				SDKDigests: in.Stock.Digests, WorkspacePaths: in.Stock.WorkspacePaths,
+			})
+		} else {
+			formatted, err = pawnfmt.Format(file.Path, []byte(file.Source), opts)
+		}
 		if err != nil {
 			return fail("invalid-input", err.Error())
 		}
@@ -139,7 +184,7 @@ func run(stdin io.Reader, stdout io.Writer) int {
 			if index > 0 && file.Path == files[index-1].Path {
 				return fail("invalid-input", "Duplicate lint input path.")
 			}
-			result, err := e.Analyze(pawnlint.File{Path: file.Path, Source: []byte(file.Source)})
+			result, err := e.Analyze(pawnlint.File{Path: file.Path, Source: []byte(file.Source), StockIncludes: in.Stock.lint(file.Path)})
 			if err != nil {
 				return fail("invalid-input", err.Error())
 			}

@@ -1,5 +1,6 @@
 import { createWorkspacePaths, MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_FILES } from '../workspace-paths.mjs';
 import { PAWN_LINT_RULES } from './manifest.mjs';
+import { normalizeStockContext } from './stock-context.mjs';
 
 export const PAWN_TOOLS_INPUT_LIMIT = 12 * 1024 * 1024;
 export const PAWN_TOOLS_OUTPUT_LIMIT = 8 * 1024 * 1024;
@@ -52,7 +53,7 @@ export function normalizePawnTool(action, params) {
     const braces = options.braces === undefined ? undefined : requireChoice(options.braces, ['preserve', 'space'], 'braces');
     const width = options.width;
     if (width !== undefined && (!Number.isInteger(width) || width < 1 || width > 16)) invalid('Indent width must be from 1 to 16.');
-    return { action, files: [file], options: { style, indent, width, braces } };
+    return { action, files: [file], options: { style, indent, width, braces }, sdkContext: normalizeStockContext(params.sdkContext, [file]) };
   }
   if (action !== 'lint') invalid('Unknown Pawn tools operation.');
   const files = normalizeFiles(params.files);
@@ -64,7 +65,7 @@ export function normalizePawnTool(action, params) {
       rules[id] = severity;
     }
   }
-  return { action, files, rules };
+  return { action, files, rules, sdkContext: normalizeStockContext(params.sdkContext, files) };
 }
 
 export function encodePawnTool(request) {
