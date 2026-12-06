@@ -255,6 +255,10 @@ function parseGoProgram(source) {
       // Preserve grouping for constant diagnostics and a parenthesized player argument.
       return { kind: 'group', value, start: token.start };
     }
+    if (token.kind === '&') {
+      consume('&');
+      return { kind: 'address', value: atom(depth + 1), start: token.start };
+    }
     if (token.kind === '+' || token.kind === '-' || token.kind === '^') {
       const operator = consume(token.kind);
       return { kind: 'unary', operator, value: atom(depth + 1), start: token.start };
@@ -991,6 +995,7 @@ function parseGoProgram(source) {
   }
 
   function evaluate(node, locals, fn, ordinal) {
+    if (node.kind === 'address') fail('Use &local only for a supported native output argument.', node);
     if (node.kind === 'test' || node.kind === 'boolean') return evaluate(node.value ?? node.token, locals, fn, ordinal);
     if (node.kind === 'not') {
       const value = evaluate(node.operand, locals, fn, ordinal);
@@ -1331,6 +1336,7 @@ function parseGoProgram(source) {
   }
 
   function integerOperand(node, locals, fn, error) {
+    if (node.kind === 'address') fail('Use &local only for a supported native output argument.', node);
     if (!usesRuntimeValue(node, locals, fn)) {
       const value = evaluate(node, locals, fn);
       if (value.kind !== 'int') fail(error, node);
@@ -1555,6 +1561,15 @@ function parseGoProgram(source) {
             const bytes = checkedString(value, locals, fn);
             instructions.push(op.CONST_PRI, { stringData: bytes });
           }
+        } else if (type === 'int-out') {
+          const address = floatAtom(arg);
+          const target = address?.kind === 'address' && ungroup(address.value);
+          const binding = target?.kind === 'identifier' && locals.get(target.value);
+          if (binding?.kind !== 'slot' || binding.valueType !== 'int' || binding.frame >= 0) {
+            fail('Argument ' + (index + 1) + ' of ' + node.name + ' requires & followed by a local int variable.', address ?? node);
+          }
+          binding.read = true; // Taking an address is a use, not a read of its value.
+          instructions.push(op.ADDR_PRI, binding.frame);
         } else if (type === 'float32') emitInteger(instructions, floatOperand(arg, locals, fn));
         else emitInteger(instructions, integerOperand(numeric, locals, fn, 'Generated native argument must be int.'));
         if (node.args.length === 1) instructions.push(op.PUSH_PRI);
