@@ -347,3 +347,16 @@ test('fixed output arrays require a reviewed extent, explicit defaults and call-
   assert.match(readFileSync(sdk + '/upstream/plugins/include/amxconst.inc', 'utf8'), /^#define MAX_PLAYERS 32\b/m,
     'a change to the SDK player-array extent needs a new adapter review');
 });
+
+test('numeric enum choices are extracted from SDK definitions and pinned to the correct tag', () => {
+  const good = 'enum unit { radians = 0, degrees, grades };\nnative Float:measure(Float:value, unit:mode=radians);';
+  const binding = source => generateScalarBindings(buildApiInventory({'test.inc': source}, {}), { nativeGroups: [{
+    fixture: 'measure', adapter: 'float32-enum', enum: 'test.inc:unit', defaults: 'explicit', symbols: ['test.inc:measure'],
+  }] });
+  assert.deepEqual(binding(good).natives.Measure.enumSelector, { index: 1, values: [0, 1, 2] });
+  for (const bad of [good.replace('enum unit', 'enum unit (+=2)'), good.replace('radians = 0', 'radians = 07'),
+    good.replace('mode=radians', 'mode=missing'), good.replace('unit:mode', 'Unknown:mode'),
+    good + '\nenum unit { again };', good.replace('degrees,', 'degrees = 2+3,')]) {
+    assert.throws(() => binding(bad), /Not an unambiguous scalar native/);
+  }
+});

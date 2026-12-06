@@ -25,12 +25,32 @@ function features({ alias, returnTag, parameters }) {
   return [...result].sort();
 }
 
+// Only simple explicit/auto-incremented named enums are eligible. Anything
+// with conditional members, a custom step or an expression stays unreviewed.
+function plainEnumMembers(name, signature) {
+  const match = /^enum\s+(\w+)\s*\{([^{}]*)\}\s*;?$/.exec(signature);
+  if (!match || match[1] !== name) return null;
+  let next = 0;
+  const members = {};
+  const raw = match[2].trim().replace(/,$/, '').split(',');
+  for (const fragment of raw) {
+    const member = /^([A-Za-z_]\w*)(?:\s*=\s*(-?(?:0|[1-9]\d*)))?$/.exec(fragment.trim());
+    if (!member || Object.hasOwn(members, member[1])) return null;
+    const value = member[2] === undefined ? next : Number(member[2]);
+    if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647) return null;
+    Object.defineProperty(members, member[1], {value, enumerable: true});
+    next = value + 1;
+  }
+  return members;
+}
+
 // A machine-readable declaration inventory is not a list of supported calls.
 // Untagged results are raw cells. A policy and executable fixtures must prove
 // direction, lifetime, native registration, callbacks and higher-level types.
 export function buildApiInventory(includeSources, since) {
   const entries = [];
   const diagnostics = [];
+  const enumDomains = new Map();
   for (const [filename, source] of Object.entries(includeSources).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)) {
     const path = namespace + '/' + filename;
     const parsed = parseSource(source, path, 1, { includeCallableShape: true });
@@ -41,6 +61,10 @@ export function buildApiInventory(includeSources, since) {
       return /^\s*(native|forward)\b/.test(lines[line - 1] ?? '');
     }));
     for (const entry of parsed.records) {
+      if (entry.kind === 'enum' && entry.name) {
+        const id = filename + ':' + entry.name;
+        enumDomains.set(id, enumDomains.has(id) ? null : plainEnumMembers(entry.name, entry.signature));
+      }
       if (!entry.callable) continue;
       const traits = features(entry.callable);
       const automatic = entry.kind === 'native' && traits.every(t => t === 'pawn-default');
@@ -70,7 +94,7 @@ export function buildApiInventory(includeSources, since) {
       entry.candidate = 'name-or-variant-review';
     }
   }
-  return { schemaVersion: 1, sdk: since, entries, diagnostics };
+  return { schemaVersion: 1, sdk: since, entries, diagnostics, enumDomains: Object.fromEntries(enumDomains) };
 }
 
 export function readApiInventory(sdkDirectory) {
@@ -82,7 +106,7 @@ export function readApiInventory(sdkDirectory) {
   return buildApiInventory(input, { version: manifest.version, revision: manifest.revision, repository: manifest.repository });
 }
 
-function bindingShape(entry, kind, group) {
+function bindingShape(entry, kind, group, enumDomains = {}) {
   const traits = entry?.traits ?? [];
   const params = entry?.parameters ?? [];
   const isCStringInput = p => p.const && p.tag === null && !p.reference && !p.variadic
@@ -122,6 +146,18 @@ function bindingShape(entry, kind, group) {
   // explicitly, custom tags or aliased declarations.
   const float32 = kind === 'native' && group.adapter === 'float32';
   const isFloatCell = tag => tag === 'Float' || autoTags.has(tag);
+  const enumSelector = kind === 'native' && group.adapter === 'float32-enum';
+  const selectorTag = typeof group.enum === 'string' ? group.enum.split(':').at(-1) : null;
+  const selectorDomain = selectorTag && !isFloatCell(selectorTag) && Object.hasOwn(enumDomains, group.enum) ? enumDomains[group.enum] : null;
+  const selectorParams = params.map((p, index) => p.tag === selectorTag ? index : -1).filter(index => index >= 0);
+  const selectorIndex = selectorParams[0];
+  const enumSelectorEligible = entry?.candidate === 'adapter-required'
+    && !entry.alias && params.length <= 8 && isFloatCell(entry.returnTag)
+    && params.some(p => p.tag === 'Float') && selectorParams.length === 1 && selectorDomain
+    && entry.id.split(':')[1] === group.enum.split(':')[0]
+    && group.defaults === 'explicit'
+    && (params[selectorIndex].default === null || Object.hasOwn(selectorDomain, params[selectorIndex].default))
+    && params.every(p => !p.reference && !p.variadic && !p.dimensions.length && (isFloatCell(p.tag) || p.tag === selectorTag));
   const float32Eligible = entry?.candidate === 'adapter-required'
     && !entry.alias && params.length <= 8 && isFloatCell(entry.returnTag)
     && (entry.returnTag === 'Float' || params.some(p => p.tag === 'Float'))
@@ -159,9 +195,9 @@ function bindingShape(entry, kind, group) {
     && params.length <= 8 && (kind === 'native' || entry.returnTag === null)
     && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
   const eligible = Boolean(entry && entry.kind === kind
-    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : scalarEligible));
-  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, pawnArity: params.length,
-    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map((p, index) => fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
+    && (cString ? cStringEligible : cStringOut ? cStringOutEligible : forwardPrefix ? forwardPrefixEligible : forwardCString ? forwardCStringEligible : float32 ? float32Eligible : enumSelector ? enumSelectorEligible : intRefs ? intRefsEligible : fixedArrayOut ? fixedArrayOutEligible : scalarEligible));
+  return { eligible, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector: enumSelector && enumSelectorEligible ? { index: selectorIndex, values: Object.values(selectorDomain) } : null, pawnArity: params.length,
+    parameters: eligible ? (cStringOut ? inputCells : visibleParams).map((p, index) => enumSelector && index === selectorIndex ? 'enum-selector' : fixedArrayOut && index === fixedArrayIndex ? 'int-array-out:' + fixedArrayCells
       : (intRefs || fixedArrayOut) && p.reference ? 'int-out' : isCStringInput(p) && (cString || cStringOut || forwardCString || float32 || fixedArrayOut)
       ? (forwardCString ? 'string' : 'cstring-in') : cellType(p.tag)) : [] };
 }
@@ -179,7 +215,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
-        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut } = bindingShape(entry, kind, group);
+        const { eligible, parameters, pawnArity, cStringOut, forwardCString, forwardPrefix, float32, intRefs, fixedArrayOut, enumSelector } = bindingShape(entry, kind, group, inventory.enumDomains);
         if (!eligible) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
@@ -199,6 +235,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           if (float32) spec.adapter = 'float32';
           if (intRefs) spec.adapter = 'int-refs';
           if (fixedArrayOut) spec.adapter = 'fixed-int-array-out';
+          if (enumSelector) { spec.adapter = 'float32-enum'; spec.enumSelector = enumSelector; }
         }
         else {
           // Most untagged Pawn forwards do not promise a meaningful result.

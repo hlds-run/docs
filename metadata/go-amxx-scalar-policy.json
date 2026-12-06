@@ -173,6 +173,34 @@
       }
     },
     {
+      "fixture": "generated-float32-selectors",
+      "adapter": "float32-enum",
+      "enum": "float.inc:anglemode",
+      "defaults": "explicit",
+      "symbols": [
+        "float.inc:floatsin",
+        "float.inc:floatcos",
+        "float.inc:floattan"
+      ],
+      "goNames": {
+        "float.inc:floatsin": "FloatSin",
+        "float.inc:floatcos": "FloatCos",
+        "float.inc:floattan": "FloatTan"
+      }
+    },
+    {
+      "fixture": "generated-float32-selectors",
+      "adapter": "float32-enum",
+      "enum": "float.inc:floatround_method",
+      "defaults": "explicit",
+      "symbols": [
+        "float.inc:floatround"
+      ],
+      "goNames": {
+        "float.inc:floatround": "FloatRound"
+      }
+    },
+    {
       "fixture": "generated-player-network-stats",
       "adapter": "int-refs",
       "borrow": "call-only-out",

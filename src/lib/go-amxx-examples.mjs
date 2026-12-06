@@ -706,6 +706,26 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-float32-selectors', title: 'Choose angle units and a rounding mode',
+    description: 'Pass compile-time selectors for degrees, grades, and rounding toward zero versus down.',
+    source: `package main
+const degrees = 1
+const grades = 2
+const floor = 1
+const towardZero = 3
+
+func PluginInit() {}
+func PluginCfg() {
+    vertical := FloatSin(90.0, degrees)
+    horizontal := FloatCos(200.0, grades)
+    slope := FloatTan(45.0, degrees)
+    down := FloatRound(-1.25, floor)
+    truncated := FloatRound(-1.25, towardZero)
+    ServerPrint("AMXX modes: %f %f %f %d %d", vertical, horizontal, slope, down, truncated)
+}
+`,
+  },
+  {
     id: 'generated-float32-math', title: 'Measure a 2D offset with AMXX float math',
     description: 'Measure a 3–4–5 offset, scale and compare it, and inspect how a negative fractional part is defined.',
     source: `package main
