@@ -610,6 +610,26 @@ func PluginInit() {
 `,
   },
   {
+    id: 'fixed-repeat-task', title: 'Run a task a fixed number of times',
+    description: 'Let AMX Mod X execute a task three times, with the same ID on each callback.',
+    source: `package main
+
+const pulseTask = 201
+var pulses int
+
+func PluginInit() {
+    SetRepeatingTask(250, pulseTask, 3)
+}
+
+func TaskTick(id int) {
+    if id == pulseTask {
+        pulses++
+        ServerPrint("AMXX repeat: %d %d", id, pulses)
+    }
+}
+`,
+  },
+  {
     id: 'one-shot-task', title: 'Schedule and cancel one-shot tasks',
     description: 'Schedule named tasks at startup and let AMX Mod X pass the task ID back on the server.',
     source: `package main
