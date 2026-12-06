@@ -30,6 +30,18 @@
       "symbols": [
         "amxmodx.inc:read_flags"
       ]
+    },
+    {
+      "fixture": "runtime-text-getters",
+      "adapter": "cstring-out",
+      "result": "written-byte-count",
+      "symbols": [
+        "amxmodx.inc:get_mapname",
+        "amxmodx.inc:get_user_name"
+      ],
+      "goNames": {
+        "amxmodx.inc:get_mapname": "GetMapName"
+      }
     }
   ],
   "forwardGroups": [
