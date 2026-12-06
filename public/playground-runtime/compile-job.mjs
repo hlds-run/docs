@@ -150,7 +150,7 @@ export async function compileJob(job, {
     if (entry === ENTRY_FILE) fs.writeFile(ENTRY_FILE, job.source);
     let status;
     try {
-      status = runtime.callMain(args);
+      status = await runtime.callMain(args);
     } catch (error) {
       if (error?.name !== 'ExitStatus') throw error;
       status = error.status;

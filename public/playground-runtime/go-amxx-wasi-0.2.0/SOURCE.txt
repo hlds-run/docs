@@ -1,0 +1,9 @@
+Go AMX Mod X Compiler v0.2.0; copyright (c) 2026 wopox1337.
+This is the Go port of the Pawn compiler, not a compiler for Go source code.
+Compiler source: https://github.com/wopox1337/go-amxx-compiler/tree/d6829db53a6895ef7cb03578f8dd2f18c39047b6
+Corresponding source archive: go-amxx-compiler-0.2.0-source.tar.gz
+Compiler licenses and attribution: LICENSE.compiler.txt, NOTICE.compiler.txt, LICENSE.zlib.txt
+Browser WASI host: https://github.com/bjorn3/browser_wasi_shim/tree/4a55f2a519d0ddfa7e4609c42e0c9769c37c9ae8
+WASI host notices: shim/LICENSE-MIT and shim/LICENSE-APACHE
+Build recipe: https://github.com/hlds-run/docs/blob/main/scripts/build-playground-go-wasi.sh
+Requires Go 1.26 and the repository's locked TypeScript to reproduce.

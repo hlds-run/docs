@@ -7,6 +7,12 @@ The page loads these versioned WebAssembly assets only for a local compilation. 
 - Notices: [AMX Mod X license and exceptions](amxx-1.10.0.5490/LICENSE.txt), [GPLv3](amxx-1.10.0.5490/GPLv3.txt), [acknowledgements](amxx-1.10.0.5490/ACKNOWLEDGEMENTS.txt).
 - Rebuild from a docs checkout with its AMXX submodule initialized and Emscripten SDK 4.0.10 active: bash scripts/build-playground-amxx.sh.
 
+## Go AMXX Compiler 0.2.0 (WASI)
+
+This version compiles **Pawn**, not Go. It is [Sergey's Go port](https://github.com/wopox1337/go-amxx-compiler/tree/d6829db53a6895ef7cb03578f8dd2f18c39047b6) of the AMXX 1.10.0 compiler, using the same pinned 1.10.0.5490 standard includes. It runs in a dedicated browser worker with an in-memory WASI filesystem.
+
+See the [source and notice index](go-amxx-wasi-0.2.0/SOURCE.txt) and the [corresponding compiler source archive](go-amxx-wasi-0.2.0/go-amxx-compiler-0.2.0-source.tar.gz). To reproduce the published browser assets locally, run `npm ci` and `bash scripts/build-playground-go-wasi.sh` with Go 1.26.11.
+
 ## Archived AMX Mod X toolchains (WebAssembly ports)
 
 | Compiler | Upstream source | Build status upstream |

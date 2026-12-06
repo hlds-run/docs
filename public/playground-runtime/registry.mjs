@@ -4,6 +4,12 @@ export const COMPILERS = [{
   version: '1.10.0.5490',
   warningPragmas: false,
 }, {
+  id: 'go-amxx-wasi-0.2.0',
+  label: 'Go AMXX Compiler 0.2.0 (WASI)',
+  version: '0.2.0 · AMXX 1.10 compatibility',
+  warningPragmas: false,
+  includePack: 'amxx-1.10.0.5490',
+}, {
   id: 'nova',
   label: 'Nova 0.6.7 (preview)',
   version: '0.6.7 preview · 26a615b',

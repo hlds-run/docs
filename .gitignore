@@ -23,3 +23,10 @@ pnpm-debug.log*
 # generated lazy SDK imports
 src/lib/generated-source.mjs
 src/lib/generated-provenance.mjs
+
+# Generated Go AMXX WASI distribution (recreated by CI).
+/public/playground-runtime/go-amxx-wasi-0.2.0/amxxpc.wasm
+/public/playground-runtime/go-amxx-wasi-0.2.0/*-source.tar.gz
+/public/playground-runtime/go-amxx-wasi-0.2.0/LICENSE*.txt
+/public/playground-runtime/go-amxx-wasi-0.2.0/NOTICE*.txt
+/public/playground-runtime/go-amxx-wasi-0.2.0/shim/
