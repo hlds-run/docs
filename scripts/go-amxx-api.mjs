@@ -90,6 +90,9 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
   function select(kind, groups) {
     return groups.flatMap(group => {
       if (!group.fixture || !Array.isArray(group.symbols) || !group.symbols.length) throw new Error('ABI groups need a fixture and symbols');
+      for (const id of Object.keys(group.goNames ?? {})) {
+        if (!group.symbols.includes(id)) throw new Error('Go name override has no symbol: ' + id);
+      }
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
         const traits = entry?.traits ?? [];
@@ -99,17 +102,34 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
           && traits.length === 1 && traits[0] === 'array-or-buffer'
           && entry.parameters.length === 1 && input.const && input.tag === null
           && input.dimensions.length === 1 && input.dimensions[0] === '';
+        const cStringOut = kind === 'native' && group.adapter === 'cstring-out';
+        const cleanCell = p => p && p.tag === null && !p.reference && !p.variadic && p.default === null;
+        const params = entry?.parameters ?? [];
+        const buffer = params.at(-2);
+        const capacity = params.at(-1);
+        const inputCells = params.slice(0, -2);
+        const cStringOutEligible = entry?.candidate === 'adapter-required'
+          && traits.length === 1 && traits[0] === 'array-or-buffer'
+          && entry.returnTag === null && params.length >= 2 && params.length <= 8 && group.result === 'written-byte-count'
+          && cleanCell(buffer) && !buffer.const && buffer.dimensions.length === 1 && buffer.dimensions[0] === ''
+          && cleanCell(capacity) && !capacity.dimensions.length
+          && inputCells.every(p => cleanCell(p) && !p.dimensions.length);
         const scalarEligible = group.adapter === undefined
           && entry?.candidate === (kind === 'native' ? 'scalar-native' : 'forward-policy')
           && traits.every(trait => kind === 'native' && trait === 'pawn-default' && group.defaults === 'explicit');
-        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : scalarEligible)) {
+        if (!entry || entry.kind !== kind || !(cString ? cStringEligible : cStringOut ? cStringOutEligible : scalarEligible)) {
           throw new Error('Not an unambiguous scalar ' + kind + ': ' + id);
         }
-        const go = entry.suggestedGoName;
+        const go = Object.hasOwn(group.goNames ?? {}, id) ? group.goNames[id] : entry.suggestedGoName;
+        if (typeof go !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(go)) throw new Error('Invalid Go binding name: ' + id);
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
-        const spec = { name: entry.pawnName, parameters: cString ? ['cstring-in'] : entry.parameters.map(p => type(p.tag)), fixture: group.fixture };
-        if (kind === 'native') {
+        const spec = { name: entry.pawnName, parameters: cString ? ['cstring-in'] : (cStringOut ? inputCells : entry.parameters).map(p => type(p.tag)), fixture: group.fixture };
+        if (cStringOut) {
+          spec.result = 'string';
+          spec.adapter = 'cstring-out';
+        }
+        else if (kind === 'native') {
           if (group.result !== undefined && group.result !== 'bool') throw new Error('Unsupported native result policy: ' + id);
           spec.result = group.result ?? type(entry.returnTag);
         }
