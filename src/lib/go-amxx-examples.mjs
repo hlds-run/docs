@@ -635,6 +635,30 @@ func TaskTick(taskId int) {
 `,
   },
   {
+    id: 'local-scratch-array', title: 'Reuse zeroed local scratch arrays',
+    description: 'Allocate fixed int and bool arrays in a callback and start each loop iteration from zero.',
+    source: `package main
+
+const samples = 3
+
+func PluginInit() {
+    for sample := range samples {
+        var counters [samples]int
+        var valid [samples]bool
+        if !valid[0] {
+            ServerPrint("AMXX scratch: before %d %d", sample, counters[0])
+        }
+        counters[0] = 9
+        counters[sample] = sample + 10
+        valid[0] = true
+        if valid[0] {
+            ServerPrint("AMXX scratch: after %d %d", sample, counters[sample])
+        }
+    }
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main

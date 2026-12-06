@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -210,6 +210,14 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'one-shot-task');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX task: ', 'GO-HLDS-TASK: '))).file);
 TASK_JS
 
+node --input-type=module - "$plugins/go_scratch.amxx" <<'SCRATCH_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'local-scratch-array');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX scratch: ', 'GO-HLDS-SCRATCH: '))).file);
+SCRATCH_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
@@ -236,7 +244,19 @@ stock checkEvaluationOrder() {
     server_print("PAWN-HLDS-ORDER: final %d", g_orderCount);
 }
 
+stock check_scratch() {
+    for (new sample = 0; sample < 3; sample++) {
+        new counters[3] = {0, ...};
+        new bool:valid[3] = {false, ...};
+        if (!valid[0]) server_print("PAWN-HLDS-SCRATCH: before %d %d", sample, counters[0]);
+        counters[0] = 9;
+        counters[sample] = sample + 10;
+        valid[0] = true;
+        if (valid[0]) server_print("PAWN-HLDS-SCRATCH: after %d %d", sample, counters[sample]);
+    }
+}
 public plugin_init() {
+    check_scratch();
     set_task(0.2, "check_one_shot", 101);
     set_task(0.35, "check_one_shot", 102);
     set_task(0.5, "check_one_shot", 103);
@@ -676,6 +696,16 @@ assert.deepEqual(steps('GO'), [...map, ...map]);
 assert.deepEqual(steps('GO'), steps('PAWN'));
 console.log('PASS: AMXX schedules and cancels the same one-shot tasks for Go and Pawn on both maps.');
 TASK_CHECK
+node --input-type=module - "$root/hlds.log" <<'SCRATCH_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-SCRATCH: ')).map(line => line.split(': ')[1]);
+const map = ['before 0 0', 'after 0 10', 'before 1 0', 'after 1 11', 'before 2 0', 'after 2 12'];
+assert.deepEqual(steps('GO'), [...map, ...map]);
+assert.deepEqual(steps('GO'), steps('PAWN'));
+console.log('PASS: Go and Pawn zero stack-local arrays on every loop iteration across both maps.');
+SCRATCH_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"

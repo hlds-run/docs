@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { XCHG: 35, SHL: 65, 'LOAD.I': 9, 'STOR.I': 23, IDXADDR: 27, 'MOVE.ALT': 34, BOUNDS: 121, 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 35: 1, 65: 1, 9: 1, 23: 1, 27: 1, 34: 1, 121: 2, 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { 'ADDR.ALT': 14, FILL: 119, XCHG: 35, SHL: 65, 'LOAD.I': 9, 'STOR.I': 23, IDXADDR: 27, 'MOVE.ALT': 34, BOUNDS: 121, 'LOAD.S.ALT': 4, 'STOR.S.ALT': 18, 'MOVE.PRI': 33, 'POP.PRI': 42, JSGEQ: 64, 'UDIV.ALT': 77, HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 14: 2, 119: 2, 35: 1, 65: 1, 9: 1, 23: 1, 27: 1, 34: 1, 121: 2, 4: 2, 18: 2, 33: 1, 42: 1, 64: 2, 77: 1, 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -288,6 +288,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
     'one-shot-task': [false, ['register_plugin', 'set_task', 'remove_task', 'server_print'], 6, ['go_lab_task_tick', 'plugin_cfg', 'plugin_init']],
+    'local-scratch-array': [false, ['server_print'], 2],
     'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
@@ -1118,8 +1119,8 @@ test('allocates fixed package arrays and bounds-checks dynamic indexing', async 
     ['var data [2]int', 'data[-1] = 1', /out of bounds/],
     ['var data [2]int', 'ServerPrint("%d", data[2])', /out of bounds/],
     ['var data [2]int', 'data[true] = 1', /index must be an integer/],
-    ['var data int', 'data[0] = 1', /visible fixed package array/],
-    ['var data [2]int', 'data := 2; ServerPrint("%d", data); data[0] = 1', /visible fixed package array/],
+    ['var data int', 'data[0] = 1', /visible fixed array/],
+    ['var data [2]int', 'data := 2; ServerPrint("%d", data); data[0] = 1', /visible fixed array/],
   ]) {
     await assert.rejects(compileGoToAmxx('package main\n'+declaration+'\nfunc PluginInit() { '+body+' }'), error);
   }
@@ -1284,4 +1285,31 @@ test('emits the one-shot task callback, float delay and plugin-local cancel', as
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
   }
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { SetTask(99, 1) }\nfunc TaskTick(id int) {}'), /100 to 3600000 milliseconds/);
+});
+
+test('zeros stack-local arrays at their declaration and uses frame-relative addressing', async () => {
+  const built = await compileGoToAmxx([
+    'package main', 'var scratch [3]int',
+    'func PluginInit() {',
+    '  scratch[0] = 3',
+    '  for i := range 3 { const length = 3; var scratch [length]int; scratch[i] = i; ServerPrint("%d", scratch[0]) }',
+    '  ServerPrint("%d", scratch[0])',
+    '}',
+  ].join('\n'));
+  assert.match(built.listing, /FILL +12/);
+  assert.match(built.listing, /BOUNDS +2[\s\S]*ADDR\.ALT +-/);
+  assert.match(built.listing, /STOR\.I/);
+  assert.match(built.listing, /STOR\.PRI +0/);
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['var a [0]int', /constant local array length/],
+    ['var a [64]int; var b [64]int; var c [1]int', /128 local array cells/],
+    ['var a [1]int; a[1] = 0', /out of bounds/],
+    ['var a [1]int; a[0] = 0', /declared but not read/],
+    ['x := 2; var a [x]int', /not a constant/],
+    ['var a [1]int = 0', /assign elements separately/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
 });
