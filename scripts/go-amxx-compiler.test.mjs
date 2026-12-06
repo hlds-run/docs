@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-player-network-stats': [true, ['get_user_ping', 'server_print'], 2],
     'generated-float32-cells': [false, ['floatstr', 'floatadd', 'floatsub', 'get_cvar_float', 'server_print'], 5, ['plugin_cfg', 'plugin_init']],
     'generated-capability-lookups': [false, ['get_user_msgid', 'is_module_loaded', 'is_plugin_loaded', 'get_user_msgname', 'server_print'], 12, ['plugin_cfg', 'plugin_init']],
     'generated-mixed-output': [true, ['get_cvar_string', 'get_localinfo', 'get_modname', 'server_print', 'get_user_info'], 6],
@@ -342,7 +343,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters', 'generated-player-scalars'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters', 'generated-player-scalars', 'generated-player-network-stats'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -1824,4 +1825,39 @@ func PluginInit() {
   await assert.rejects(compile('var x float32 = 1.0 + 2.0; ServerPrint("%f", x)'), /float operators are not supported/);
   await assert.rejects(compile('n := 1; ServerPrint("%f", float32(n))'), /Runtime conversions/);
   await assert.rejects(compile('float32 := 1; ServerPrint("%f", float32(2))'), /Expected a float32/);
+});
+
+test('the int output adapter emits frame addresses, not loaded values', async () => {
+  const result = await compileGoToAmxx(`package main
+func PluginInit() {}
+func ClientPutInServer(player int) {
+    var ping int
+    var loss int
+    if GetUserPing(player, (&ping), &loss) {
+        ServerPrint("%d %d", ping, loss)
+    }
+}
+`);
+  assert.match(result.listing, /ADDR\.PRI +-4[^\n]*\n[^\n]*STOR\.S\.PRI[^\n]*\n[^\n]*ADDR\.PRI +-8/);
+  assert.match(result.listing, /SYSREQ\.C +0 +; native get_user_ping/);
+  verifyListing(result);
+});
+
+test('native addresses cannot escape or be formed from non-int locals', async () => {
+  const invalid = [
+    ['var x int; ok := GetUserPing(0, x, &x); ServerPrint("%d", ok)', /requires & followed by a local int/],
+    ['var x bool; ok := GetUserPing(0, &x, &x); ServerPrint("%d", ok)', /requires & followed by a local int/],
+    ['var x float32; ok := GetUserPing(0, &x, &x); ServerPrint("%d", ok)', /requires & followed by a local int/],
+    ['var x [2]int; ok := GetUserPing(0, &x[0], &x[1]); ServerPrint("%d", ok)', /requires & followed by a local int/],
+    ['const x = 1; ok := GetUserPing(0, &x, &x); ServerPrint("%d", ok)', /requires & followed by a local int/],
+    ['var x int; ServerPrint("%d", &x)', /supported native output argument/],
+  ];
+  for (const [body, error] of invalid) {
+    await assert.rejects(compileGoToAmxx(`package main
+func PluginInit() { ${body} }`), error);
+  }
+  await assert.rejects(compileGoToAmxx(`package main
+var global int
+func PluginInit() { if GetUserPing(0, &global, &global) {} }
+`), /requires & followed by a local int/);
 });
