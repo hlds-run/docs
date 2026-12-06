@@ -1365,7 +1365,10 @@ const pawnFloatCells = floatCells('PAWN');
 const goFloatCells = floatCells('GO');
 assert.deepEqual(goFloatCells, pawnFloatCells);
 assert.equal(goFloatCells.length, 2);
-for (const line of goFloatCells) assert.deepEqual(line.trim().split(/\s+/).map(Number), [-1.25, 1.25, -3.75, 0, -2.75]);
+// Pin the x86 AMXX console representation, not an ideal decimal conversion.
+// AddFloat in amxmodx/format.cpp truncates each fractional digit after repeated
+// multiplication by 0.1. Exact quarters can therefore end in 999999.
+assert.deepEqual(goFloatCells, Array(2).fill('-1.249999 1.249999 -3.749999 0.000000 -2.749999'));
 console.log('PASS: Go and Pawn preserve typed Float cells across native calls, locals and console formatting.');
 GENERATED_API_CHECK
 node --input-type=module - "$root/hlds.log" <<'STRING_SLICES_CHECK'
