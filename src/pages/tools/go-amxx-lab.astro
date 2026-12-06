@@ -3,6 +3,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { goAmxxExamples } from '../../lib/go-amxx-examples.mjs';
 import { goAmxxBindings } from '../../lib/go-amxx-generated-bindings.mjs';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const coverage = goAmxxBindings.coverage;
 const describedNatives = new Set(['GetMapName', 'GetUserName']);
 const displayAbiType = type => type === 'cvar-handle' ? 'CvarHandle' : type;
 const generatedNatives = Object.entries(goAmxxBindings.natives)
@@ -132,6 +133,9 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
           </div>
         </dl>
         <h3>Generated bindings</h3>
+        <p><strong>Pinned SDK coverage:</strong> {coverage.native.inPolicy} of {coverage.native.declarations} native declarations
+          and {coverage.forward.inPolicy} of {coverage.forward.declarations} forward declarations are in the generated binding policy.
+          These counts do not include hand-written wrappers and do not measure Go language or standard-library support.</p>
         <p>Pass every argument listed here, even when Pawn supplies a default. Text arguments cannot contain NUL; text results hold up to 63 bytes.</p>
         <dl>
           {generatedNatives.map(({signature, reference, nativeName, textResult}) => (
