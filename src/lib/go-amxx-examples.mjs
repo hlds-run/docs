@@ -610,6 +610,24 @@ func PluginInit() {
 `,
   },
   {
+    id: 'compare-local-strings', title: 'Compare local strings by byte order',
+    description: 'Compare stored strings to literals, including prefixes, case and non-ASCII bytes.',
+    source: `package main
+
+func PluginInit() {
+    label := "Queue"
+    snapshot := label
+    marker := "π"
+    if snapshot == "Queue" && label != "queue" {
+        ServerPrint("AMXX compare text: exact")
+    }
+    if label < "Queued" && marker > "z" {
+        ServerPrint("AMXX compare text: ordered")
+    }
+}
+`,
+  },
+  {
     id: 'local-runtime-strings', title: 'Save and copy runtime strings',
     description: 'Keep a copy of the map name and count the bytes of a UTF-8 string.',
     source: `package main
