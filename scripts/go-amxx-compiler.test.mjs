@@ -287,6 +287,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'unicode-console': [false, ['server_print'], 1],
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
     'variable-bit-shifts': [false, ['server_print'], 3],
+    'runtime-text-getters': [true, ['get_mapname', 'server_print', 'get_user_name'], 5],
     'fixed-repeat-task': [false, ['set_task', 'server_print'], 2, ['go_lab_task_tick', 'plugin_init']],
     'one-shot-task': [false, ['register_plugin', 'set_task', 'remove_task', 'server_print'], 6, ['go_lab_task_tick', 'plugin_cfg', 'plugin_init']],
     'local-scratch-array': [false, ['server_print'], 2],
@@ -1556,4 +1557,29 @@ test('emits the finite task repeat count and validates bounds', async () => {
     await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ '+body+' }\nfunc TaskTick(_ int) {}'), error);
   }
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit(){ SetRepeatingTask(250, 201, 3) }'), /Declare func TaskTick/);
+});
+
+test('formats native strings from distinct, bounded caller-frame buffers', async () => {
+  const built = await compileGoToAmxx('package main\nfunc PluginInit() { ServerPrint("%s %s", GetMapName(), GetUserName(GetMaxPlayers())) }');
+  verifyListing(built);
+  assert.deepEqual(built.nativeNames, ['get_mapname', 'get_maxplayers', 'get_user_name', 'server_print']);
+  const { code } = programParts(built);
+  const callIndices = [];
+  for (let i = 0; i < code.length; i += widthByOpcode[code[i]]) {
+    if (code[i] === 123) callIndices.push(i);
+  }
+  const [map, , player, print] = callIndices;
+  assert.deepEqual(code.slice(map - 7, map), [39, 63, 13, -256, 36, 39, 8]);
+  assert.deepEqual(code.slice(player - 9, player), [39, 63, 13, -512, 36, 41, -516, 39, 12]);
+  assert.deepEqual(code.slice(print - 10, print - 4), [13, -512, 36, 13, -256, 36]);
+
+  for (const [body, error] of [
+    ['ServerPrint("%s", GetMapName(1))', /Expected 0 argument/],
+    ['ServerPrint("%s", GetUserName(true))', /expects an integer slot/],
+    ['ServerPrint("%d", GetMapName())', /returns string, not int/],
+    ['ServerPrint(GetMapName())', /not as the format string/],
+    ['ServerPrint("%s%s%s%s%s%s%s%s%s", GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName(), GetMapName())', /At most 8 runtime text reads/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
 });
