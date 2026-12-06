@@ -51,6 +51,22 @@ export const goAmxxBindings = {
       ],
       "fixture": "generated-string-input",
       "result": "int"
+    },
+    "GetMapName": {
+      "name": "get_mapname",
+      "parameters": [],
+      "fixture": "runtime-text-getters",
+      "result": "string",
+      "adapter": "cstring-out"
+    },
+    "GetUserName": {
+      "name": "get_user_name",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "runtime-text-getters",
+      "result": "string",
+      "adapter": "cstring-out"
     }
   },
   "forwards": {
