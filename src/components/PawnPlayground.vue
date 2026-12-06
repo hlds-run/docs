@@ -641,6 +641,21 @@ const pawnToolSettingsButton = ref<HTMLButtonElement>();
 const pawnToolBusy = ref<'format' | 'lint' | ''>('');
 const pawnToolNotice = ref('');
 const pawnLintFindings = ref<PawnToolFinding[]>([]);
+const pawnLintFilter = ref('');
+const pawnLintFilterInput = ref<HTMLInputElement>();
+const shownPawnLintFindings = computed(() => {
+  const terms = pawnLintFilter.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return pawnLintFindings.value;
+  return pawnLintFindings.value.filter(item => {
+    const text = `${item.path} ${item.severity} ${item.rule} ${item.message}`.toLowerCase();
+    return terms.every(term => text.includes(term));
+  });
+});
+
+function clearPawnLintFilter() {
+  pawnLintFilter.value = '';
+  pawnLintFilterInput.value?.focus({ preventScroll: true });
+}
 const pawnLintResultLimit = 200;
 let pawnToolJob: AbortController | undefined;
 const canUsePawnTools = computed(() => ready.value && !busy.value && !uploadLock.value && !pawnToolBusy.value);
@@ -2063,7 +2078,7 @@ type IssueLocation = { file: string; line: number; column: number; jump: () => v
 const navigableIssues = computed<IssueLocation[]>(() => {
   const order = new Map(files.value.map((file, index) => [file.name, index]));
   const locations: IssueLocation[] = bottomTab.value === 'lint'
-    ? pawnLintFindings.value.filter(item => order.has(item.path)).map(item => ({
+    ? shownPawnLintFindings.value.filter(item => order.has(item.path)).map(item => ({
       file: item.path, line: item.start.line, column: item.start.column, jump: () => jumpToPawnLint(item),
     }))
     : diagnostics.value.flatMap(item => {
@@ -3046,8 +3061,17 @@ onBeforeUnmount(() => {
           <div v-show="bottomTab === 'lint'" id="pg-console-view-lint" role="tabpanel"
             aria-labelledby="pg-console-tab-lint" class="pg-console-view" tabindex="0">
             <div v-if="pawnLintFindings.length" class="pg-pawn-lint">
-              <ul aria-label="Pawn lint findings">
-                <li v-for="(finding, index) in pawnLintFindings" :key="index">
+              <div class="pg-lint-filter">
+                <label for="pg-lint-filter" class="pg-sr">Filter lint findings</label>
+                <input id="pg-lint-filter" ref="pawnLintFilterInput" v-model="pawnLintFilter" maxlength="128"
+                  type="search" placeholder="Filter by file, severity, rule, or message" aria-controls="pg-lint-findings"
+                  spellcheck="false" autocomplete="off" class="ym-disable-keys">
+                <button v-if="pawnLintFilter" type="button" class="pg-action" @click="clearPawnLintFilter">Clear filter</button>
+                <small v-if="pawnLintFilter.trim()" role="status">{{ shownPawnLintFindings.length }} of {{ pawnLintFindings.length }} shown</small>
+              </div>
+              <p v-if="!shownPawnLintFindings.length" class="pg-status">No lint findings match this filter.</p>
+              <ul v-show="shownPawnLintFindings.length" id="pg-lint-findings" aria-label="Pawn lint findings">
+                <li v-for="finding in shownPawnLintFindings" :key="finding.path + ':' + finding.start.offset + ':' + finding.rule + ':' + finding.message">
                   <button type="button" @click="jumpToPawnLint(finding)">
                     <code>{{ finding.path }}:{{ finding.start.line }}:{{ finding.start.column }}</code>
                     <span :data-severity="finding.severity">{{ finding.severity }} · {{ finding.rule }}</span>
@@ -3193,6 +3217,10 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-pawn-lint-rules label + label { margin-block-start: .65rem; }
 .pg-pawn-tool-settings select { min-inline-size: 0; }
 .pg-pawn-lint { padding-block: .35rem; }
+.pg-lint-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; margin-block-end: .3rem; padding-inline: .2rem; }
+.pg-lint-filter input { flex: 1 1 12rem; min-inline-size: 0; min-block-size: 2rem; font-size: .79rem; }
+.pg-pawn-lint .pg-lint-filter button { width: auto; min-block-size: 2rem; }
+.pg-lint-filter small { color: var(--sl-color-gray-2); font-variant-numeric: tabular-nums; }
 .pg-pawn-lint ul { display: grid; gap: .1rem; padding: 0; margin: .2rem 0; list-style: none; }
 .pg-pawn-lint button { display: flex; flex-wrap: wrap; gap: .25rem .55rem; text-align: start; width: 100%; padding: .2rem .4rem; overflow-wrap: anywhere; }
 .pg-pawn-lint button [data-severity] { font-weight: 600; }

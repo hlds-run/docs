@@ -178,6 +178,20 @@ public main() {
   assert.equal(await content.getAttribute('aria-label'), 'Edit lib/test.inc');
   await content.press('Shift+F8');
   assert.equal(await content.getAttribute('aria-label'), 'Edit plugin.sma');
+
+  const findingsFilter = page.getByRole('searchbox', { name: 'Filter lint findings' });
+  await findingsFilter.fill('LIB/TEST.INC TODO');
+  const visibleFindings = page.getByRole('list', { name: 'Pawn lint findings' }).getByRole('button');
+  assert.equal(await visibleFindings.count(), 1);
+  assert.match(await visibleFindings.first().textContent(), /lib\/test\.inc/);
+  assert.ok(await page.locator('.cm-lint-marker-warning').count(), 'Filtering must leave editor marks intact');
+  await content.press('F8');
+  assert.equal(await content.getAttribute('aria-label'), 'Edit lib/test.inc');
+  await findingsFilter.fill('no-matching-finding');
+  await page.getByText('No lint findings match this filter.', { exact: true }).waitFor();
+  await controls('Clear filter').click();
+  assert.equal(await findingsFilter.inputValue(), '');
+  assert.equal(await findingsFilter.evaluate(element => element === document.activeElement), true);
   await result.click();
   const match = /plugin\.sma:(\d+):(\d+)/.exec(await result.textContent());
   assert.equal(Number(match[1]), 2);
