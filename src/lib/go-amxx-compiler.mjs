@@ -41,7 +41,7 @@ const maxRuntimeTextBuffers = 8;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ...Object.entries(goAmxxBindings.natives).map(([go, spec]) => [go, {
-    name: spec.name, arguments: spec.parameters.length, result: spec.result, adapter: spec.adapter, argumentTypes: spec.parameters,
+    name: spec.name, arguments: spec.parameters.length, result: spec.result, adapter: spec.adapter, argumentTypes: spec.parameters, enumSelector: spec.enumSelector,
   }]),
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
@@ -1580,6 +1580,13 @@ function parseGoProgram(source) {
           }
           binding.read = true; // Taking an address is a use, not a read of its value.
           instructions.push(op.ADDR_PRI, binding.frame);
+        } else if (type === 'enum-selector') {
+          const values = spec.enumSelector?.index === index && spec.enumSelector.values;
+          const operand = integerOperand(integerLeaf(arg, locals, fn), locals, fn, 'Use an integer enum selector.');
+          if (!values || !values.includes(operand.immediate)) {
+            fail('Argument ' + (index + 1) + ' of ' + node.name + ' must be a constant enum selector: ' + (values ?? []).join(', ') + '.', arg.token ?? node);
+          }
+          emitInteger(instructions, operand);
         } else if (type === 'float32') emitInteger(instructions, floatOperand(arg, locals, fn));
         else emitInteger(instructions, integerOperand(numeric, locals, fn, 'Generated native argument must be int.'));
         if (node.args.length === 1) instructions.push(op.PUSH_PRI);
