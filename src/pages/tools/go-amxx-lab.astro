@@ -156,6 +156,14 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
         <h3>Callbacks AMX Mod X calls</h3>
         <dl>
           <div>
+            <dt><code>func OnAutoConfigsBuffered()</code></dt>
+            <dd>Runs once per map after AMXX queues its config commands. The commands have not finished executing. <a href={`${base}/reference/amxx/amxmodx/OnAutoConfigsBuffered/`}>AMXX reference</a>.</dd>
+          </div>
+          <div>
+            <dt><code>func OnConfigsExecuted()</code></dt>
+            <dd>Runs once per map after configuration executes. Read settings here if initialization depends on their configured values. <a href={`${base}/reference/amxx/amxmodx/OnConfigsExecuted/`}>AMXX reference</a>.</dd>
+          </div>
+          <div>
             <dt><code>func PluginInit()</code></dt>
             <dd>Required. Runs when AMX Mod X initializes the plugin, once per map. AMXX: <a href={`${base}/reference/amxx/amxmodx/plugin_init/`}><code>plugin_init</code></a>.</dd>
           </div>
