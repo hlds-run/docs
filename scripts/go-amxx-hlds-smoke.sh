@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\ngo_numeric_prefix.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -422,6 +422,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-text-inspection');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX ', 'GO-HLDS-TEXT-INSPECT: '))).file);
 TEXT_INSPECTION_JS
+
+node --input-type=module - "$plugins/go_numeric_prefix.amxx" <<'NUMERIC_PREFIX_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-numeric-prefix');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX prefix: ', 'GO-HLDS-NUMERIC-PREFIX: '))).file);
+NUMERIC_PREFIX_JS
 
 node --input-type=module - "$plugins/go_cvar_handles.amxx" <<'CVAR_HANDLES_JS'
 import { writeFile } from 'node:fs/promises';
@@ -956,6 +964,16 @@ stock previewRotation(const scenario[]) {
 }
 
 public plugin_cfg() {
+    new consumed = -1;
+    new slot = strtol(" 0x10tail", consumed, 0);
+    server_print("PAWN-HLDS-NUMERIC-PREFIX: integer %d at %d", slot, consumed);
+    new Float:parsed = strtof("-2.5ms", consumed);
+    server_print("PAWN-HLDS-NUMERIC-PREFIX: float %f at %d", parsed, consumed);
+    new parsedZero = strtol("0", consumed, 10);
+    server_print("PAWN-HLDS-NUMERIC-PREFIX: zero %d at %d", parsedZero, consumed);
+    new unparsed = strtol("oops", consumed, 10);
+    server_print("PAWN-HLDS-NUMERIC-PREFIX: invalid %d at %d", unparsed, consumed);
+
     new inspectionText[] = {207, 128, ':', 'r', 'e', 'a', 'd', 'y', 0};
     server_print("PAWN-HLDS-TEXT-INSPECT: text: %d %d %d %d", strlen(inspectionText), get_char_bytes(inspectionText),
         strfind(inspectionText, "ready", false, 0), strfind(inspectionText, "ready", false, 4));
@@ -1687,6 +1705,19 @@ console.log('PASS: Go and Pawn agree on owned ConVar bounds and bound removal.')
   }
   console.log('PASS: Go and Pawn agree on UTF-8 byte widths, text search, comparisons and numeric parsing.');
 }
+
+const numericPrefix = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-NUMERIC-PREFIX: ')).map(line => line.split(': ')[1]);
+const goNumbers = numericPrefix('GO');
+assert.deepEqual(goNumbers, numericPrefix('PAWN'));
+assert.equal(goNumbers.length, 8);
+for (let i = 0; i < goNumbers.length; i += 4) {
+  assert.equal(goNumbers[i], 'integer 16 at 5');
+  const match = goNumbers[i + 1].match(/^float (.+) at 4$/);
+  assert.ok(match, goNumbers[i + 1]);
+  assert.ok(Math.abs(Number(match[1]) + 2.5) < 0.000002);
+  assert.deepEqual(goNumbers.slice(i + 2, i + 4), ['zero 0 at 1', 'invalid 0 at 0']);
+}
+console.log('PASS: Go and Pawn agree on numeric prefixes and consumed byte offsets.');
 
 
 
