@@ -659,6 +659,44 @@ func PluginInit() {
 `,
   },
   {
+    id: 'fixed-array-sizes', title: 'Size fixed arrays with len and cap',
+    description: 'Scan a player-sized table without repeating its length. Constant string lengths count UTF-8 bytes.',
+    source: `package main
+const label = "HL π"
+const slots = 3
+var seen [slots]bool
+
+func PluginInit() {
+    var counts [len(seen)]int
+    for i := range len(counts) {
+        counts[i] = i + 1
+        seen[i] = counts[i] == len(seen)
+        if seen[i] {
+            ServerPrint("AMXX sizes: %d %d %d %d", i, counts[i], cap(seen), len(label))
+        }
+    }
+}
+`,
+  },
+  {
+    id: 'fixed-array-range', title: 'Range over an array snapshot',
+    description: 'Read each original value even while updating the source array.',
+    source: `package main
+var weights [3]int
+
+func PluginInit() {
+    weights[0] = 4
+    weights[1] = 6
+    weights[2] = 9
+    for i, original := range weights {
+        weights[2] = 99
+        if i == 1 { continue }
+        ServerPrint("AMXX array range: %d %d %d", i, original, weights[i])
+    }
+}
+`,
+  },
+  {
     id: 'integer-convar', title: 'Read an integer server setting',
     description: 'Register a named ConVar and read its live value instead of hard-coding it in the plugin.',
     source: `package main
