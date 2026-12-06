@@ -299,6 +299,17 @@ export const goAmxxBindings = {
       "fixture": "generated-float32-cells",
       "result": "float32",
       "adapter": "float32"
+    },
+    "GetUserPing": {
+      "name": "get_user_ping",
+      "parameters": [
+        "int",
+        "int-out",
+        "int-out"
+      ],
+      "fixture": "generated-player-network-stats",
+      "result": "bool",
+      "adapter": "int-refs"
     }
   },
   "forwards": {
@@ -576,6 +587,14 @@ export const goAmxxBindings = {
       "parameters": [
         "oper1",
         "oper2"
+      ]
+    },
+    "GetUserPing": {
+      "include": "amxmodx",
+      "parameters": [
+        "index",
+        "ping",
+        "loss"
       ]
     }
   }
