@@ -401,6 +401,38 @@ func PluginInit() {
 `,
   },
   {
+    id: 'map-state', title: 'Keep state between map callbacks',
+    description: 'Count joins in a package variable and see it reset when AMX Mod X reloads the plugin.',
+    source: `package main
+
+const initial = 10
+var joins int = initial
+var ready bool
+
+func PluginInit() {
+    RegisterPlugin("Go map state", "1.0", "Go Lab")
+    if !ready {
+        ServerPrint("AMXX state: initial %d", joins)
+    }
+}
+
+func PluginCfg() {
+    ready = true
+}
+
+func ClientPutInServer(_ int) {
+    if ready {
+        joins++
+        ServerPrint("AMXX state: joins %d", joins)
+    }
+}
+
+func PluginEnd() {
+    ServerPrint("AMXX state: final %d", joins)
+}
+`,
+  },
+  {
     id: 'raw-string', title: 'Raw string for a path',
     description: 'Keep backslashes verbatim in a Go raw string, then pass the path as a %s value.',
     source: `package main
