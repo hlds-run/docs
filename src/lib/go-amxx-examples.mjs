@@ -707,15 +707,15 @@ func PluginInit() {
   },
   {
     id: 'generated-float32-cells', title: 'Read and pass AMXX float32 values',
-    description: 'Read a fractional ConVar, keep typed local copies and call explicit Pawn float natives.',
+    description: 'Use typed Go literals, read a fractional ConVar and call explicit Pawn float natives.',
     source: `package main
 func PluginInit() {}
 func PluginCfg() {
-    left := FloatStr("-1.25")
+    var left float32 = -1.25
     var right float32 = FloatStr("2.5")
     var zero float32
     initial := left
-    left = FloatAdd(left, right)
+    left = FloatAdd(left, 0x1.4p1)
     ServerPrint("AMXX float cells: %f %f %f %f %f", initial, left, FloatSub(initial, right), zero, GetCvarFloat("mp_roundtime"))
 }
 `,
