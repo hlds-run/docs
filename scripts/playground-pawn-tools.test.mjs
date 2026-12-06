@@ -16,6 +16,8 @@ const shim = new URL('go-amxx-wasi-0.2.0/shim/index.js', runtime);
 const available = await Promise.all([access(asset), access(shim)]).then(() => true, () => false);
 const todo = 'style.todo-comment';
 const deprecatedNative = 'amxx.deprecated-native';
+const missingCallback = 'amxx.missing-literal-callback';
+const callbackFixture = '#include <amxmodx>\npublic plugin_init() {\n    set_task(1.0, "RoundTimre");\n}\n';
 const deprecatedFixture = `#include <amxmodx>
 public plugin_init() {
     new buffer[34];
@@ -205,7 +207,7 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
   assert.equal(JSON.parse(result.output).error.code, 'output-limit');
 
   {
-    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, deprecatedNative, ...languageExpected.map(([id]) => id)].sort());
+    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, deprecatedNative, missingCallback, ...languageExpected.map(([id]) => id)].sort());
     const file = { path: 'lint-language.sma', source: languageFixture };
     const request = normalizePawnTool('lint', { files: [file], rules: languageSettings });
     result = await run(request);
@@ -237,15 +239,16 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
   const executablePath = process.env.PLAYGROUND_PAWN_TOOLS_BROWSER === '1'
     ? undefined : process.env.PLAYGROUND_PAWN_TOOLS_BROWSER;
   const requests = [];
-  let legacyHits = 0;
+  const legacyHits = new Map();
   const server = createServer(async (req, res) => {
     requests.push({ method: req.method, url: req.url });
     const path = new URL(req.url, 'http://localhost').pathname;
     // Simulate an existing browser that still caches the previous unversioned
     // worker and rule table. The main bundle may read its current source
     // modules, but the worker must never load the old public graph.
-    if (path === '/docs/playground-runtime/pawn-tools/worker.mjs') {
-      legacyHits++;
+    if (path === '/docs/playground-runtime/pawn-tools/worker.mjs' ||
+        path === '/docs/playground-runtime/pawn-tools-runtime-8a45670-r1/worker.mjs') {
+      legacyHits.set(path, (legacyHits.get(path) ?? 0) + 1);
       res.setHeader('content-type', 'text/javascript');
       res.setHeader('cache-control', 'max-age=3600');
       res.end('self.onmessage = () => self.postMessage({error:{code:"invalid-input",message:"Unknown linter rule or severity."}});');
@@ -268,14 +271,21 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
   const origin = 'http://127.0.0.1:' + server.address().port;
   let browser;
   try {
-    browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    browser = await chromium.launch({ executablePath, args: ['--no-sandbox', ...(process.env.CHROMIUM_SINGLE_PROCESS === '1' ? ['--single-process', '--no-zygote'] : [])] });
     const page = await browser.newPage();
-    await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+    // Playwright routing disables the HTTP cache. Do not route this page:
+    // it loads controlled local modules and this test needs an actual warm cache.
     await page.goto(origin + '/docs/');
-    const cachedLegacy = await page.evaluate(async () =>
-      (await fetch('/docs/playground-runtime/pawn-tools/worker.mjs')).text());
-    assert.match(cachedLegacy, /Unknown linter rule or severity/);
-    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture }) => {
+    const cachedLegacy = await page.evaluate(async () => {
+      const reads = [];
+      for (const dir of ['pawn-tools', 'pawn-tools-runtime-8a45670-r1']) {
+        for (let i = 0; i < 2; i++) reads.push(await (await fetch('/docs/playground-runtime/' + dir + '/worker.mjs')).text());
+      }
+      return reads;
+    });
+    assert.equal(cachedLegacy.length, 4);
+    for (const body of cachedLegacy) assert.match(body, /Unknown linter rule or severity/);
+    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture }) => {
       const { formatPawn, lintPawn } = await import('/docs/src/lib/playground-pawn-tools.mjs');
       const control = new AbortController();
       const cancelled = formatPawn({ base: '/docs', path: 'cancel.sma', source: unformatted, signal: control.signal });
@@ -319,8 +329,22 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
         [deprecatedFixture.replace('public plugin_init()', '#define md5(%1,%2) format(%2, 33, %1)\npublic plugin_init()'), stockContext],
         [deprecatedFixture.replace('#include <amxmodx>', 'native md5(x, y);'), stockContext],
       ]) depFallback.push((await runDeprecated(source, context, true)).findings);
-      return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback, depFound, depDefault, depFallback };
-    }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture });
+      const callback = async (source, sdkContext, enabled = true) => (await lintPawn({
+        base: '/docs', files: [{ path: 'plugin.sma', source }], sdkContext,
+        ...(enabled ? { rules: { [missingCallback]: 'warning' } } : {}),
+      })).findings;
+      const callbackOff = await callback(callbackFixture, stockContext, false);
+      const callbackFound = await callback(callbackFixture, stockContext);
+      const callbackSkipped = [];
+      for (const [source, context] of [
+        [callbackFixture + 'public RoundTimre() {}', stockContext],
+        [callbackFixture.replace('"RoundTimre"', 'callbackName'), stockContext],
+        [callbackFixture.replace('#include <amxmodx>', '#include <unknown_header>'), stockContext],
+        [callbackFixture, { ...stockContext, compiler: 'nova' }],
+      ]) callbackSkipped.push(await callback(source, context));
+      return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
+        depFound, depDefault, depFallback, callbackOff, callbackFound, callbackSkipped };
+    }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
     assert.deepEqual(out.second, { source: out.formatted.source, changed: false });
@@ -337,7 +361,12 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       [rule, start.line, deprecatedFixture.slice(start.offset, end.offset)]), [[deprecatedNative, 4, 'md5']]);
     assert.match(out.depFound.findings[0].message, /hash_string/);
     assert.ok(requests.some(r => r.url === '/docs/playground-runtime/amxx-1.10.0.5490/includes.json.gz'));
-    assert.equal(legacyHits, 1, 'only the deliberate cache warm-up may request the legacy Worker');
+    assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools/worker.mjs'), 1);
+    assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-8a45670-r1/worker.mjs'), 1);
+    assert.deepEqual(out.callbackOff, []);
+    assert.deepEqual(out.callbackSkipped, [[], [], [], []]);
+    assert.deepEqual(out.callbackFound.map(({ rule, start, end }) =>
+      [rule, start.line, callbackFixture.slice(start.offset, end.offset)]), [[missingCallback, 3, '"RoundTimre"']]);
     for (const file of ['worker.mjs', 'manifest.mjs', 'protocol.mjs', 'stock-context.mjs', 'stock-resolver.mjs', PAWN_TOOLS_WASM]) {
       assert.ok(requests.some(r => r.url === `/docs/playground-runtime/${PAWN_TOOLS_RUNTIME_DIR}/${file}`), file);
     }
