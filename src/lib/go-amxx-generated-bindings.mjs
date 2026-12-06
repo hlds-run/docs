@@ -147,6 +147,44 @@ export const goAmxxBindings = {
       ],
       "fixture": "generated-player-scalars",
       "result": "int"
+    },
+    "Contain": {
+      "name": "contain",
+      "parameters": [
+        "cstring-in",
+        "cstring-in"
+      ],
+      "fixture": "generated-mixed-input",
+      "result": "int"
+    },
+    "Containi": {
+      "name": "containi",
+      "parameters": [
+        "cstring-in",
+        "cstring-in"
+      ],
+      "fixture": "generated-mixed-input",
+      "result": "int"
+    },
+    "Equal": {
+      "name": "equal",
+      "parameters": [
+        "cstring-in",
+        "cstring-in",
+        "int"
+      ],
+      "fixture": "generated-mixed-input",
+      "result": "bool"
+    },
+    "Equali": {
+      "name": "equali",
+      "parameters": [
+        "cstring-in",
+        "cstring-in",
+        "int"
+      ],
+      "fixture": "generated-mixed-input",
+      "result": "bool"
     }
   },
   "forwards": {

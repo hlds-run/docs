@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -364,6 +364,13 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-string-input');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX string API: ', 'GO-HLDS-GENERATED-STRINGS: '))).file);
 GENERATED_STRINGS_JS
+node --input-type=module - "$plugins/go_generated_mixed.amxx" <<'GENERATED_MIXED_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-mixed-input');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX string matching: ', 'GO-HLDS-GENERATED-MIXED: '))).file);
+GENERATED_MIXED_JS
 
 node --input-type=module - "$plugins/go_generated_player.amxx" <<'GENERATED_PLAYER_JS'
 import { writeFile } from 'node:fs/promises';
@@ -602,6 +609,12 @@ public plugin_init() {
         server_print("PAWN-HLDS-GENERATED-STRINGS: %d", read_flags("ac"));
     } else {
         server_print("PAWN-HLDS-GENERATED-STRINGS: failed check");
+    }
+    new label[] = "de_Dust2";
+    if (equal(label, "de_Dust2", 0) && equali(label, "DE_DUST", 7) && !equali(label, "DE_DUST", 0)) {
+        server_print("PAWN-HLDS-GENERATED-MIXED: %d %d", contain(label, "dust"), containi(label, "dust"));
+    } else {
+        server_print("PAWN-HLDS-GENERATED-MIXED: failed check");
     }
     set_task_ex(0.25, "check_fixed_repeat", 201, _, _, SetTask_RepeatTimes, 3);
     check_short();
@@ -1238,6 +1251,10 @@ const stringSteps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(ta
 assert.deepEqual(stringSteps('GO'), ['5', '5']);
 assert.deepEqual(stringSteps('GO'), stringSteps('PAWN'));
 console.log('PASS: Go and Pawn pass the same unpacked string inputs to map, ConVar and flag natives before and after reload.');
+const mixedSteps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-GENERATED-MIXED: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(mixedSteps('GO'), ['-1 3', '-1 3']);
+assert.deepEqual(mixedSteps('GO'), mixedSteps('PAWN'));
+console.log('PASS: Go and Pawn match strings using two read-only string arguments and an explicit prefix length before and after reload.');
 GENERATED_API_CHECK
 node --input-type=module - "$root/hlds.log" <<'STRING_SLICES_CHECK'
 import assert from 'node:assert/strict';

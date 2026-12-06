@@ -96,15 +96,19 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
       return group.symbols.map(id => {
         const entry = byId.get(kind + ':' + id);
         const traits = entry?.traits ?? [];
-        const input = entry?.parameters[0];
+        const params = entry?.parameters ?? [];
+        const isCStringInput = p => p.const && p.tag === null && !p.reference && !p.variadic
+          && p.dimensions.length === 1 && p.dimensions[0] === '';
         const cString = kind === 'native' && group.adapter === 'cstring-in';
         const cStringEligible = entry?.candidate === 'adapter-required'
-          && traits.length === 1 && traits[0] === 'array-or-buffer'
-          && entry.parameters.length === 1 && input.const && input.tag === null
-          && input.dimensions.length === 1 && input.dimensions[0] === '';
+          && params.length <= 8 && params.some(isCStringInput) && autoTags.has(entry.returnTag)
+          && params.every(p => (!p.reference && !p.variadic)
+            && (p.default === null || group.defaults === 'explicit')
+            && (p.dimensions.length === 0 ? autoTags.has(p.tag) : isCStringInput(p)))
+          && traits.every(trait => trait === 'array-or-buffer'
+            || (trait === 'pawn-default' && group.defaults === 'explicit'));
         const cStringOut = kind === 'native' && group.adapter === 'cstring-out';
         const cleanCell = p => p && p.tag === null && !p.reference && !p.variadic && p.default === null;
-        const params = entry?.parameters ?? [];
         const buffer = params.at(-2);
         const capacity = params.at(-1);
         const inputCells = params.slice(0, -2);
@@ -130,7 +134,7 @@ export function generateScalarBindings(inventory, { nativeGroups = [], forwardGr
         if (typeof go !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(go)) throw new Error('Invalid Go binding name: ' + id);
         if (claimed.has(go)) throw new Error('Duplicate Go binding: ' + go);
         claimed.add(go);
-        const spec = { name: entry.pawnName, parameters: cString ? ['cstring-in'] : (cStringOut ? inputCells : visibleParams).map(p => type(p.tag)), fixture: group.fixture };
+        const spec = { name: entry.pawnName, parameters: (cStringOut ? inputCells : visibleParams).map(p => cString && isCStringInput(p) ? 'cstring-in' : type(p.tag)), fixture: group.fixture };
         if (cStringOut) {
           spec.result = 'string';
           spec.adapter = 'cstring-out';
@@ -162,12 +166,55 @@ export function inventorySummary({ entries, diagnostics }) {
   return { ...totals, parserDiagnostics: diagnostics.length };
 }
 
+// Track generated policy admission, not runtime conformance (nor full
+// Go compatibility). Legacy manually lowered calls are not counted here.
+export function bindingCoverage(inventory, policy) {
+  const descriptor = generateScalarBindings(inventory, policy);
+  const byID = new Map(inventory.entries.map(row => [row.id, row]));
+  const configured = new Map();
+  for (const [kind, groups, bindings] of [
+    ['native', policy.nativeGroups ?? [], descriptor.natives],
+    ['forward', policy.forwardGroups ?? [], descriptor.forwards],
+  ]) {
+    for (const group of groups) {
+      for (const symbol of group.symbols) {
+        const id = kind + ':' + symbol;
+        const row = byID.get(id);
+        const go = Object.hasOwn(group.goNames ?? {}, symbol) ? group.goNames[symbol] : row.suggestedGoName;
+        configured.set(id, { go, adapter: group.adapter ?? 'scalar', fixture: bindings[go].fixture });
+      }
+    }
+  }
+  const counts = { native: { declarations: 0, inPolicy: 0 }, forward: { declarations: 0, inPolicy: 0 } };
+  const unconfiguredByShape = {};
+  const configuredByAdapter = {};
+  const rows = inventory.entries.map(row => {
+    counts[row.kind].declarations++;
+    const binding = configured.get(row.id);
+    if (binding) {
+      counts[row.kind].inPolicy++;
+      const family = row.kind + ':' + binding.adapter;
+      configuredByAdapter[family] = (configuredByAdapter[family] ?? 0) + 1;
+    } else {
+      const family = row.kind + ':' + row.candidate;
+      unconfiguredByShape[family] = (unconfiguredByShape[family] ?? 0) + 1;
+    }
+    return { id: row.id, candidate: row.candidate, ...(binding ?? {}),
+      status: binding ? 'in-generated-policy' : 'outside-generated-policy' };
+  });
+  return { schemaVersion: 1, sdk: inventory.sdk, counts, configuredByAdapter, unconfiguredByShape, rows };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const directory = process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? 'sdk/amxx/1.10.0.5490';
   const inventory = readApiInventory(directory);
   const policyFile = process.argv.find(arg => arg.startsWith('--bindings='))?.slice('--bindings='.length);
-  const output = policyFile ? generateScalarBindings(inventory, JSON.parse(readFileSync(policyFile, 'utf8')))
-    : process.argv.includes('--summary') ? inventorySummary(inventory) : inventory;
+  const coverage = process.argv.includes('--coverage');
+  if (coverage && !policyFile) throw new Error('--coverage requires --bindings=path/to/policy.json');
+  const policy = policyFile ? JSON.parse(readFileSync(policyFile, 'utf8')) : undefined;
+  const output = coverage ? bindingCoverage(inventory, policy)
+    : policy ? generateScalarBindings(inventory, policy)
+      : process.argv.includes('--summary') ? inventorySummary(inventory) : inventory;
   console.log(JSON.stringify(output, null, 2));
   if (inventory.diagnostics.length) process.exitCode = 1;
 }
