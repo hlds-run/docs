@@ -21,7 +21,7 @@ const includeSources = includeSourceIndex(provenance, base);
     </aside>
     <PawnPlayground client:load base={base} includeSources={includeSources} />
     <noscript>Enable JavaScript to run the local WebAssembly compiler.</noscript>
-    <p class="playground-help">A successful build does not run the plugin. Follow <a href={`${base}/tutorials/amxx-first-plugin/`}>the first AMX Mod X plugin tutorial</a> to install and try the result on a test server. Workspace changes are not saved automatically. Keep a copy of your source or a workspace link before reloading. See <a href={`${base}/guides/amxx-use-compiler-options/`}>the compiler options guide</a> or <a href={`${base}/playground-runtime/README.md`}>compiler source and licenses</a>.</p>
+    <p class="playground-help">A successful build does not run the plugin. Follow <a href={`${base}/tutorials/amxx-first-plugin/`}>the first AMX Mod X plugin tutorial</a> to install and try the result on a test server. Workspace changes are not saved by default. You can turn on Workspace recovery in Editor settings to keep a browser-only copy. Recovery is paused on shared workspace links. Keep a separate copy of important source files. See <a href={`${base}/guides/amxx-use-compiler-options/`}>the compiler options guide</a> or <a href={`${base}/playground-runtime/README.md`}>compiler source and licenses</a>.</p>
   </div>
 </StarlightPage>
 <style>
