@@ -446,10 +446,31 @@ const explorerRows = computed(() => {
   return visible;
 });
 const quickNavigation = computed(() => parseQuickNavigation(fileQuery.value));
-const quickFiles = computed(() => {
+const quickCommands = computed(() => fileQuery.value.trimStart().startsWith('>'));
+type QuickItem = { key: string; name: string; detail?: string; run: () => void };
+const quickItems = computed<QuickItem[]>(() => {
+  if (quickCommands.value) {
+    const commands = [
+      { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value, run: () => { void compile(); } },
+      { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
+      { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
+      { key: 'compiler-settings', name: 'Compiler settings', run: openCompilerSettings },
+      { key: 'editor-settings', name: 'Editor settings', run: () => editorSettings.value?.showModal() },
+      { key: 'explorer', name: explorerVisible.value ? 'Hide Explorer' : 'Show Explorer', run: () => { explorerVisible.value = !explorerVisible.value; } },
+      { key: 'output', name: panelVisible.value ? 'Hide compiler output' : 'Show compiler output', run: togglePanel },
+      { key: 'maximise', name: expanded.value ? 'Exit full screen' : 'Open full screen', run: () => { void setExpanded(!expanded.value); } },
+      { key: 'reset-layout', name: 'Reset panel layout', run: resetLayout },
+    ];
+    return rankQuickFiles(commands.filter(item => item.enabled !== false), fileQuery.value.trimStart().slice(1));
+  }
   const { query, position } = quickNavigation.value;
-  return !query && position ? sortedFiles.value.filter(file => file.name === active.value)
+  const matches = !query && position ? sortedFiles.value.filter(file => file.name === active.value)
     : rankQuickFiles(sortedFiles.value, query, recentFiles.value);
+  return matches.map(file => {
+    const directory = parentPath(file.name);
+    return { key: file.name, name: baseName(file.name), detail: directory ? directory + '/' : undefined,
+      run: () => chooseQuickFile(file.name) };
+  });
 });
 let quickAnchor: HTMLElement | undefined;
 const tabFocus = ref(false);
@@ -792,6 +813,8 @@ function showFile(name: string) {
       { key: 'Mod-m', mac: 'Ctrl-Shift-m', run: toggleTabFocus },
       { key: 'Mod-p', run: () => { void openQuickFiles(); return true; } },
       { key: 'Ctrl-g', run: () => { void openQuickFiles(':'); return true; } },
+      { key: 'Mod-Shift-p', run: openCommandPalette },
+      { key: 'F1', run: openCommandPalette },
       { key: 'Alt-ArrowUp', run: moveLineUp },
       { key: 'Alt-ArrowDown', run: moveLineDown },
       { key: 'Shift-Alt-ArrowUp', run: copyLineUp },
@@ -1207,24 +1230,45 @@ function chooseQuickFile(name: string) {
   if (position) gotoEditorPosition(position.line, position.column);
 }
 
+function openCommandPalette() {
+  void openQuickFiles('>');
+  return true;
+}
+
+function applyQuickItem(item: QuickItem) {
+  if (quickCommands.value) closeQuickFiles();
+  item.run();
+}
+
+function submitQuickItem() {
+  const item = quickItems.value[quickIndex.value];
+  if (item) applyQuickItem(item);
+}
+
 function workspaceNavigationShortcut(event: KeyboardEvent) {
-  if (!ready.value || event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey
+  if (!ready.value || event.defaultPrevented || event.isComposing || event.altKey
     || !(event.target instanceof Element) || event.target.closest('.cm-content, dialog:not(.pg-expanded-dialog), .pg-context-menu')) return;
   const key = event.key.toLowerCase();
-  if (key === 'g' && event.ctrlKey && !event.metaKey) {
+  if ((key === 'p' && event.shiftKey && (event.ctrlKey || event.metaKey))
+      || (key === 'f1' && !event.shiftKey && !event.ctrlKey && !event.metaKey)) {
+    event.preventDefault();
+    openCommandPalette();
+  } else if (event.shiftKey) {
+    return;
+  } else if (key === 'g' && event.ctrlKey && !event.metaKey) {
     event.preventDefault();
     void openQuickFiles(':');
   } else if (key === 'p' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
-    if (findFiles.value && quickFiles.value.length) {
-      quickIndex.value = (quickIndex.value + 1) % quickFiles.value.length;
+    if (findFiles.value && !quickCommands.value && quickItems.value.length) {
+      quickIndex.value = (quickIndex.value + 1) % quickItems.value.length;
       scrollToQuickSelection();
     } else void openQuickFiles();
   }
 }
 
 function navigateQuickFiles(event: KeyboardEvent) {
-  const length = quickFiles.value.length;
+  const length = quickItems.value.length;
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
@@ -2127,13 +2171,13 @@ onBeforeUnmount(() => {
               <button v-if="name !== main" class="pg-close-tab" type="button" tabindex="-1" :aria-label="'Close ' + name" :title="'Close ' + name" @click="closeTab(name, true)">×</button>
             </div>
           </div>
-          <form v-if="findFiles" class="pg-quick-file" role="search" aria-label="Go to file" @submit.prevent="quickFiles[quickIndex] && chooseQuickFile(quickFiles[quickIndex].name)" @focusout="dismissQuickFiles">
-            <input ref="fileSearch" v-model="fileQuery" role="combobox" aria-label="Search workspace files" aria-controls="pg-quick-results" aria-expanded="true" :aria-activedescendant="quickFiles[quickIndex] ? 'pg-quick-' + quickIndex : undefined" aria-describedby="pg-quick-help" placeholder="Go to file… (name:line:column)" @input="quickIndex = 0" @keydown="navigateQuickFiles">
-            <ul id="pg-quick-results" role="listbox" aria-label="Matching workspace files">
-              <li v-for="(file, index) in quickFiles" :id="'pg-quick-' + index" :key="file.name" role="option" :aria-selected="quickIndex === index" @pointerdown.prevent @click="chooseQuickFile(file.name)"><strong>{{ baseName(file.name) }}</strong><small v-if="parentPath(file.name)">{{ parentPath(file.name) }}/</small></li>
+          <form v-if="findFiles" class="pg-quick-file" role="search" :aria-label="quickCommands ? 'Command Palette' : 'Go to file'" @submit.prevent="submitQuickItem" @focusout="dismissQuickFiles">
+            <input ref="fileSearch" v-model="fileQuery" role="combobox" :aria-label="quickCommands ? 'Search Playground commands' : 'Search workspace files'" aria-controls="pg-quick-results" aria-expanded="true" :aria-activedescendant="quickItems[quickIndex] ? 'pg-quick-' + quickIndex : undefined" aria-describedby="pg-quick-help" :placeholder="quickCommands ? 'Type a command…' : 'Go to file… (name:line:column)'" @input="quickIndex = 0" @keydown="navigateQuickFiles">
+            <ul id="pg-quick-results" role="listbox" :aria-label="quickCommands ? 'Matching commands' : 'Matching workspace files'">
+              <li v-for="(item, index) in quickItems" :id="'pg-quick-' + index" :key="item.key" role="option" :aria-selected="quickIndex === index" @pointerdown.prevent @click="applyQuickItem(item)"><strong>{{ item.name }}</strong><small v-if="item.detail">{{ item.detail }}</small></li>
             </ul>
-            <small v-if="!quickFiles.length" role="status">No matching files.</small>
-            <small id="pg-quick-help">↑ ↓ Select · Enter Open · Esc Close · <code>name:line:column</code></small>
+            <small v-if="!quickItems.length" role="status">{{ quickCommands ? 'No matching commands.' : 'No matching files.' }}</small>
+            <small id="pg-quick-help">↑ ↓ Select · Enter {{ quickCommands ? 'Run' : 'Open' }} · Esc Close <span v-if="!quickCommands">· <code>name:line:column</code> · <code>&gt;</code> Commands</span></small>
           </form>
           <div class="pg-editor-tools">
             <button ref="editorSettingsButton" type="button" class="pg-editor-settings-button"
@@ -2145,6 +2189,10 @@ onBeforeUnmount(() => {
               </svg>
             </button>
             <div class="pg-editor-actions">
+              <button type="button" class="pg-panel-toggle" :disabled="!ready" aria-label="Command Palette"
+                title="Command Palette (Ctrl / ⌘ + Shift + P or F1)" @click="openCommandPalette">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 7 5 5-5 5m7 0h4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg><span>Commands</span>
+              </button>
               <button type="button" class="pg-panel-toggle" :aria-expanded="explorerVisible" aria-controls="pg-explorer"
                 :title="explorerVisible ? 'Hide Explorer' : 'Show Explorer'" @click="explorerVisible = !explorerVisible">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></svg><span>Explorer</span>
