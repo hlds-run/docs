@@ -286,6 +286,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'raw-string': [false, ['server_print'], 1],
     'unicode-console': [false, ['server_print'], 1],
     'scan-live-slots': [true, ['server_print', 'is_user_connected', 'get_maxplayers'], 5],
+    'integer-convar': [true, ['register_plugin', 'create_cvar', 'get_cvar_num', 'server_print'], 6, ['client_putinserver', 'plugin_cfg', 'plugin_init']],
     'per-slot-bool': [true, ['register_plugin', 'is_user_connected', 'server_print'], 4, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'per-slot-array': [true, ['register_plugin', 'server_print'], 3, ['client_disconnected', 'client_putinserver', 'plugin_init']],
     'player-native-getters': [true, ['get_playersnum', 'server_print', 'is_user_connected'], 6],
@@ -313,7 +314,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
       assert.deepEqual(pubLabels, expectedPublics ?? (join ? ['client_putinserver', 'plugin_init'] : ['plugin_init']));
       assert.deepEqual(nativeLabels, expectedNatives);
       assert.equal(result.callCount, expectedCalls);
-      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : id === 'scan-live-slots' ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
+      if (join) assert.match(result.listing, ['local-copies', 'per-slot-array', 'per-slot-bool', 'player-native-getters'].includes(id) ? /LOAD\.S\.PRI +12/ : ['scan-live-slots', 'integer-convar'].includes(id) ? /ADDR\.PRI +12/ : /PUSH\.S +12/, 'use the actual player slot');
     });
   }
 });
@@ -1184,4 +1185,30 @@ test('evaluates a runtime integer range bound once and checks its work cap', asy
   verifyListing(built);
 
   await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { n := 2; for range n { for range n { ServerPrint("x") } } }'), /execution budget/);
+});
+
+test('emits all eight create_cvar cells and a safe name-based integer read', async () => {
+  const built = await compileGoToAmxx('package main\nconst name = "go_lab_budget"\nfunc PluginInit() { CreateIntCvar(name, -7); ServerPrint("%d", GetCvarNum(name)) }');
+  const { code, data } = programParts(built);
+  assert.deepEqual(built.nativeNames, ['create_cvar', 'get_cvar_num', 'server_print']);
+  assert.equal(built.callCount, 3);
+  assert.match(built.listing, /PUSH\.C +32\n[^\n]*SYSREQ\.C +0[^\n]*create_cvar\n[^\n]*STACK +36/);
+  const create = code.indexOf(123);
+  const get = code.indexOf(123, create + 1);
+  assert.equal(code[create - 3], code[get - 3], 'both native calls take the same name string address');
+  const asString = index => Buffer.from(data.slice(index / 4, data.indexOf(0, index / 4))).toString();
+  assert.equal(asString(code[create - 3]), 'go_lab_budget');
+  assert.equal(asString(code[create - 5]), '-7');
+  verifyListing(built);
+
+  for (const [body, error] of [
+    ['CreateIntCvar("too long", 7)', /constant ConVar name/],
+    ['CreateIntCvar("test", 16777217)', /constant integer ConVar default/],
+    ['CreateIntCvar("test", true)', /constant integer ConVar default/],
+    ['n := 2; CreateIntCvar("test", n)', /not a constant/],
+    ['ServerPrint("%d", GetCvarNum("not a name"))', /constant ConVar name/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() { '+body+' }'), error);
+  }
+  await assert.rejects(compileGoToAmxx('package main\nfunc PluginInit() {}\nfunc PluginCfg() { CreateIntCvar("test", 7) }'), /only be called from PluginInit/);
 });
