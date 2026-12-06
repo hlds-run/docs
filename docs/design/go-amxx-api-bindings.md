@@ -90,3 +90,16 @@ supplies a zero-initialized buffer and limit itself; Go callers receive a
 callback-local string, not an address. The initial group migrates the
 existing `GetMapName` and `GetUserName` wrappers, preserving their public names.
 Both comparators use these getters before and after reload.
+
+### Standard lifecycle callbacks
+
+No-argument precache and shutdown callbacks and the one-cell join callback
+are read from the pinned SDK declarations. Existing Go names are preserved;
+the join callback still supplies the named player argument to `ClientPrint`.
+
+AMXX invokes `client_disconnected` with four arguments. The Lab's existing
+`ClientDisconnected(player int)` API intentionally exposes only the first.
+The reviewed `scalar-prefix` policy validates that scalar prefix against the
+headers and records the full Pawn arity without advertising support for the
+remaining fields. No text pointers are read. Pawn's return instruction
+cleans up the full caller frame based on the actual argument byte count.
