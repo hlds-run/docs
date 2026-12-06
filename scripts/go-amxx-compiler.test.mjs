@@ -5,8 +5,8 @@ import { compileGoToAmxx, constantsGo, formattedGo, helloGo, scopedConstantsGo, 
 import { goAmxxExamples } from '../src/lib/go-amxx-examples.mjs';
 
 // Expected values mirrored independently from AMX Mod X 1.10.0.5490 amx.cpp.
-const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
-const widthByOpcode = { 120: 2, 46: 1, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
+const opcodeByName = { HALT: 120, PROC: 46, 'LOAD.PRI': 1, 'STOR.PRI': 15, 'LOAD.S.PRI': 3, 'CONST.PRI': 11, 'STOR.S.PRI': 17, 'ADDR.PRI': 13, 'PUSH.PRI': 36, 'PUSH.C': 39, 'PUSH.S': 41, 'SYSREQ.C': 123, STACK: 44, 'ZERO.PRI': 89, RETN: 48, 'POP.ALT': 43, ADD: 78, 'SUB.ALT': 80, SMUL: 72, NEG: 85, 'CONST.ALT': 12, 'INC.S': 110, CALL: 49, JUMP: 51, JZER: 53, JNZ: 54, AND: 81, OR: 82, XOR: 83, NOT: 84, INVERT: 86, 'SHL.C.PRI': 68, SSHR: 67, EQ: 95, NEQ: 96, SLESS: 101, SLEQ: 102, SGRTR: 103, SGEQ: 104 };
+const widthByOpcode = { 120: 2, 46: 1, 1: 2, 15: 2, 3: 2, 11: 2, 17: 2, 13: 2, 36: 1, 39: 2, 41: 2, 123: 2, 44: 2, 89: 1, 48: 1, 43: 1, 78: 1, 80: 1, 72: 1, 85: 1, 12: 2, 110: 2, 49: 2, 51: 2, 53: 2, 54: 2, 81: 1, 82: 1, 83: 1, 84: 1, 86: 1, 67: 1, 68: 2, 95: 1, 96: 1, 101: 1, 102: 1, 103: 1, 104: 1 };
 const expects = [
   helloGo,
   constantsGo,
@@ -267,6 +267,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'queue-budget-helper': [false, ['server_print'], 1],
     'queue-budget-floor': [false, ['server_print'], 1],
     'queue-policy-constants': [false, ['server_print'], 1],
+    'map-state': [false, ['register_plugin', 'server_print'], 4, ['client_putinserver', 'plugin_cfg', 'plugin_end', 'plugin_init']],
     'map-assets': [false, ['precache_model', 'precache_sound', 'register_plugin', 'server_print'], 4, ['plugin_init', 'plugin_precache']],
     'map-lifecycle': [false, ['server_print', 'register_plugin'], 5, ['plugin_cfg', 'plugin_end', 'plugin_init', 'plugin_precache']],
     'queue-switch-init': [false, ['server_print'], 2],
@@ -961,5 +962,39 @@ test('accepts asset precache only in PluginPrecache and checks static paths', as
     ['PrecacheSound("door.wav", "extra")', /exactly 1 argument/],
   ]) {
     await assert.rejects(compileGoToAmxx(source(call)), diagnostic);
+  }
+});
+
+test('stores int and bool package state in distinct initialized data cells', async () => {
+  const built = await compileGoToAmxx([
+    'package main',
+    'var score int = base',
+    'var active = false',
+    'const base = 7',
+    'func PluginInit() {',
+    '  score += 1',
+    '  active = score > 0',
+    '  if active { ServerPrint("%d %d", score, readScore()) }',
+    '  score := 3',
+    '  ServerPrint("%d", score)',
+    '}',
+    'func readScore() int { return score }',
+  ].join('\n'));
+  assert.match(built.listing, /STOR\.PRI +0/);
+  assert.match(built.listing, /STOR\.PRI +4/);
+  assert.match(built.listing, /LOAD\.PRI +0/);
+  assert.match(built.listing, /LOAD\.PRI +4/);
+  assert.match(built.listing, /STOR\.S\.PRI/);
+  verifyListing(built);
+
+  for (const [source, diagnostic] of [
+    ['var score = "seven"; func PluginInit() {}', /Only int and bool package/],
+    ['var score int = false; func PluginInit() {}', /does not match type/],
+    ['var score int = 7; var other = score; func PluginInit() {}', /package variable is not a constant/],
+    ['var score = 0; const score = 3; func PluginInit() {}', /Duplicate package declaration/],
+    ['var score int; func private() int { score++; return 0 }; func PluginInit() {}', /Only callbacks can modify/],
+    ['var active bool; func PluginInit() { active = 1 }', /Use a bool variable/],
+  ]) {
+    await assert.rejects(compileGoToAmxx('package main\n'+source), diagnostic);
   }
 });
