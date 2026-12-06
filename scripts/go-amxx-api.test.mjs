@@ -375,3 +375,17 @@ test('opaque ConVar adapters require reviewed server-owned provenance', () => {
     assert.throws(() => bind(adapter, id, opts), /Not an unambiguous scalar native/);
   }
 });
+
+test('ConVar text and setters use a server-owned handle and a reviewed pointer signature', () => {
+  const x = buildApiInventory({'cvars.inc': [
+    'native get_pcvar_string(pcvar, output[], size);',
+    'native set_pcvar_string(pcvar, const input[]);',
+    'native set_pcvar_flags(pcvar, flags);',
+  ].join('\n')}, {});
+  const bind = (adapter, id, result) => generateScalarBindings(x, { nativeGroups: [{
+    fixture: 'handle', adapter, lifetime: 'server-owned', result, symbols: ['cvars.inc:' + id],
+  }] }).natives;
+  assert.deepEqual(bind('cvar-handle-text', 'get_pcvar_string', 'written-byte-count').GetPcvarString.parameters, ['cvar-handle']);
+  assert.deepEqual(bind('cvar-handle-set', 'set_pcvar_string', 'bool').SetPcvarString.parameters, ['cvar-handle', 'cstring-in']);
+  assert.throws(() => bind('cvar-handle-set', 'set_pcvar_flags', 'bool'), /Not an unambiguous scalar native/);
+});
