@@ -40,8 +40,10 @@ jobs:
         with:
           go-version: '1.26.11'
           cache: false
-      - name: Build the pinned Go AMXX browser compiler
-        run: bash scripts/build-playground-go-wasi.sh
+      - name: Build the pinned Go AMXX browser compiler and Pawn tools
+        run: |
+          bash scripts/build-playground-go-wasi.sh
+          bash scripts/build-playground-pawn-tools.sh
       - name: Fingerprint static asset renderers
         id: asset-cache
         env:
