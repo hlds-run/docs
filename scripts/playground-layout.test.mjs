@@ -7,7 +7,14 @@ test('layout preferences recover from missing or malformed storage', () => {
 });
 test('layout preferences validate bounds and boolean visibility independently', () => {
   assert.deepEqual(readPlaygroundLayout('{"explorerWidth":999,"explorerHeight":-1,"outputHeight":"190","explorerVisible":false,"outputVisible":0}'), {
-    explorerWidth: 520, explorerHeight: 72, outputHeight: 264, explorerVisible: false, outputVisible: true,
+    explorerWidth: 520, explorerHeight: 72, outputHeight: 264, splitPercent: 50, explorerVisible: false, outputVisible: true,
   });
   assert.equal(clampPaneSize(230.55, 180, 400), 231);
+});
+
+test('split width persists but malformed and out-of-bounds preferences are normalized', () => {
+  for (const [value, expected] of [[17, 25], [100, 75], [61.6, 62], ['60', 50], [null, 50]]) {
+    assert.equal(readPlaygroundLayout(JSON.stringify({ splitPercent: value })).splitPercent, expected);
+  }
+  assert.equal(readPlaygroundLayout('{"splitPercent":63}').splitPercent, 63);
 });
