@@ -506,6 +506,29 @@ func PluginInit() {
 `,
   },
   {
+    id: 'per-slot-array', title: 'Keep state per player slot',
+    description: 'Index a fixed integer array with the real AMXX slot and clear its entry when that slot is released.',
+    source: `package main
+
+const maxSlots = 32
+var visits [maxSlots+1]int
+
+func PluginInit() {
+    RegisterPlugin("Slot visits", "1.0", "Go Lab")
+}
+
+func ClientPutInServer(player int) {
+    visits[player] = visits[player] + 1
+    ServerPrint("AMXX array: joined %d %d", player, visits[player])
+}
+
+func ClientDisconnected(player int) {
+    visits[player] = 0
+    ServerPrint("AMXX array: cleared %d %d", player, visits[player])
+}
+`,
+  },
+  {
     id: 'player-departure', title: 'Log player departures',
     description: 'Read the departing slot without sending a network message to a disconnected client.',
     source: `package main

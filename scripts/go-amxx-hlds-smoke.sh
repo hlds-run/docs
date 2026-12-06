@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -154,12 +154,21 @@ const { source } = goAmxxExamples.find(({ id }) => id === 'player-departure');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX departure: ', 'GO-HLDS-DEPARTURE: '))).file);
 DEPARTURE_JS
 
+node --input-type=module - "$plugins/go_array.amxx" <<'ARRAY_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'per-slot-array');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX array: ', 'GO-HLDS-ARRAY: '))).file);
+ARRAY_JS
+
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
 #include <fakemeta>
 
 new g_joins = 10;
 new bool:g_ready;
+new g_visits[33];
 
 new g_orderCount;
 
@@ -330,6 +339,8 @@ public plugin_end() {
     server_print("PAWN-HLDS-STATE: final %d", g_joins);
 }
 public client_putinserver(id) {
+    g_visits[id]++;
+    server_print("PAWN-HLDS-ARRAY: joined %d %d", id, g_visits[id]);
     server_print("PAWN-HLDS-JOIN slot: %d", id);
     if (g_ready) {
         g_joins++;
@@ -338,6 +349,8 @@ public client_putinserver(id) {
     client_print(id, print_chat, "Welcome to the server!");
 }
 public client_disconnected(id, bool:drop, message[], maxlen) {
+    g_visits[id] = 0;
+    server_print("PAWN-HLDS-ARRAY: cleared %d %d", id, g_visits[id]);
     server_print("PAWN-HLDS-DEPARTURE: slot %d", id);
 }
 stock bool:admits(queued, limit, bool:paused) {
@@ -511,6 +524,18 @@ for (const [map, group] of groups.entries()) {
 }
 console.log('PASS: Go and Pawn receive the same client_disconnected slots on map change and shutdown.');
 DEPARTURE_CHECK
+node --input-type=module - "$root/hlds.log" <<'ARRAY_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const steps = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-ARRAY: ')).map(line => line.split(': ')[1]);
+const go = steps('GO');
+assert.deepEqual(go, steps('PAWN'));
+assert.equal(go.filter(line => /^joined [12] 1$/.test(line)).length, 4);
+assert.equal(go.filter(line => /^cleared [12] 0$/.test(line)).length, 4);
+assert.equal(go.length, 8);
+console.log('PASS: Go and Pawn use and clear independent per-slot array entries.');
+ARRAY_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
