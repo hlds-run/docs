@@ -52,6 +52,33 @@
         "amxmodx.inc:plugin_init",
         "amxmodx.inc:plugin_cfg"
       ]
+    },
+    {
+      "fixture": "map-lifecycle",
+      "result": "ignored",
+      "symbols": [
+        "amxmodx.inc:plugin_precache",
+        "amxmodx.inc:plugin_end"
+      ]
+    },
+    {
+      "fixture": "runtime-text-getters",
+      "result": "ignored",
+      "symbols": [
+        "amxmodx.inc:client_putinserver"
+      ],
+      "goNames": {
+        "amxmodx.inc:client_putinserver": "ClientPutInServer"
+      }
+    },
+    {
+      "fixture": "player-departure",
+      "adapter": "scalar-prefix",
+      "keep": 1,
+      "result": "ignored",
+      "symbols": [
+        "amxmodx.inc:client_disconnected"
+      ]
     }
   ]
 }

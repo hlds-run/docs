@@ -131,3 +131,27 @@ test('the C-string output adapter consumes a writable buffer and byte capacity',
     assert.throws(() => bind(name), /Not an unambiguous scalar native/);
   }
 });
+
+test('reviewed forward projections retain only an ABI-safe scalar prefix', () => {
+  const x = readApiInventory(sdk);
+  const group = { fixture: 'player-departure', adapter: 'scalar-prefix', keep: 1, result: 'ignored', symbols: ['amxmodx.inc:client_disconnected'] };
+  const bind = overrides => generateScalarBindings(x, { forwardGroups: [{ ...group, ...overrides }] });
+  assert.deepEqual(bind().forwards.ClientDisconnected, {
+    name: 'client_disconnected', parameters: ['int'], fixture: 'player-departure', result: 'ignored', pawnArity: 4,
+  });
+  assert.deepEqual(bind({ keep: 2 }).forwards.ClientDisconnected.parameters, ['int', 'bool']);
+  for (const keep of [0, -1, 1.5, 3, 4, 5]) {
+    assert.throws(() => bind({ keep }), /Not an unambiguous scalar forward/);
+  }
+  assert.throws(() => bind({ result: 'bool' }), /Explicit forward result policy required/);
+});
+
+test('each configured runtime binding references an actual Go Lab fixture', async () => {
+  const [{ goAmxxBindings }, { goAmxxExamples }] = await Promise.all([
+    import('../src/lib/go-amxx-generated-bindings.mjs'), import('../src/lib/go-amxx-examples.mjs'),
+  ]);
+  const ids = new Set(goAmxxExamples.map(example => example.id));
+  for (const [name, spec] of [...Object.entries(goAmxxBindings.natives), ...Object.entries(goAmxxBindings.forwards)]) {
+    assert.ok(ids.has(spec.fixture), name + ' fixture: ' + spec.fixture);
+  }
+});

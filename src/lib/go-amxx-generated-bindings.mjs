@@ -81,6 +81,35 @@ export const goAmxxBindings = {
       "parameters": [],
       "fixture": "generated-server-scalars",
       "result": "ignored"
+    },
+    "PluginPrecache": {
+      "name": "plugin_precache",
+      "parameters": [],
+      "fixture": "map-lifecycle",
+      "result": "ignored"
+    },
+    "PluginEnd": {
+      "name": "plugin_end",
+      "parameters": [],
+      "fixture": "map-lifecycle",
+      "result": "ignored"
+    },
+    "ClientPutInServer": {
+      "name": "client_putinserver",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "runtime-text-getters",
+      "result": "ignored"
+    },
+    "ClientDisconnected": {
+      "name": "client_disconnected",
+      "parameters": [
+        "int"
+      ],
+      "fixture": "player-departure",
+      "result": "ignored",
+      "pawnArity": 4
     }
   }
 };
