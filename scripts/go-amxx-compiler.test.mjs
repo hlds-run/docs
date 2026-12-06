@@ -291,6 +291,7 @@ test('every Go Lab example compiles to an AMXX file with the intended symbols', 
     'generated-server-scalars': [false, ['clamp', 'is_dedicated_server', 'is_linux_server', 'server_print'], 8, ['plugin_cfg', 'plugin_init']],
     'generated-player-scalars': [true, ['is_user_bot', 'is_user_hltv', 'is_user_alive', 'is_user_connecting', 'is_user_authorized', 'get_user_userid', 'get_user_health', 'get_user_armor', 'get_user_frags', 'get_user_deaths', 'server_print'], 11],
     'generated-string-forwards': [false, ['copy', 'strcmp', 'server_print'], 7, ['client_authorized', 'client_remove', 'plugin_init']],
+    'generated-float32-selectors': [false, ['floatsin', 'floatcos', 'floattan', 'floatround', 'server_print'], 6, ['plugin_cfg', 'plugin_init']],
     'generated-float32-math': [false, ['floatmul', 'floatpower', 'floatadd', 'floatsqroot', 'floatdiv', 'floatabs', 'floatfract', 'floatcmp', 'server_print'], 9, ['plugin_cfg', 'plugin_init']],
     'generated-player-roster': [true, ['get_players', 'server_print'], 2],
     'generated-flag-and-version-text': [false, ['read_flags', 'get_flags', 'num_to_str', 'get_amxx_verstring', 'server_print'], 6, ['plugin_cfg', 'plugin_init']],
@@ -1877,4 +1878,14 @@ test('generated player roster accepts only a local pointer to an exact 32-cell i
   ]) {
     await assert.rejects(compileGoToAmxx(modified), /requires & followed by a local \[32\]int array/);
   }
+});
+
+test('generated angle calls require a documented compile-time selector', async () => {
+  const { source } = goAmxxExamples.find(({ id }) => id === 'generated-float32-selectors');
+  for (const selector of ['3', '-1', 'degreesVariable']) {
+    const bad = source.replace('    vertical :=', (selector === 'degreesVariable' ? '    degreesVariable := degrees\n' : '') + '    vertical :=')
+      .replace('FloatSin(90.0, degrees)', 'FloatSin(90.0, ' + selector + ')');
+    await assert.rejects(compileGoToAmxx(bad), /must be a constant enum selector/);
+  }
+  await assert.rejects(compileGoToAmxx(source.replace('FloatSin(90.0, degrees)', 'FloatSin(90.0)')), /Expected 2 argument/);
 });
