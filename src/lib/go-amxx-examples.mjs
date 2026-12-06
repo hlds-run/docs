@@ -610,6 +610,23 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-server-scalars', title: 'Use generated AMXX bindings',
+    description: 'Read server flags and clamp a value through the generated native and forward registry.',
+    source: `package main
+func PluginInit() {
+    value := Clamp(40, 1, 16)
+    if IsDedicatedServer() && IsLinuxServer() {
+        ServerPrint("AMXX generated: init %d", value)
+    } else {
+        ServerPrint("AMXX generated: init %d", Clamp(-4, 1, 16))
+    }
+}
+func PluginCfg() {
+    ServerPrint("AMXX generated: cfg %d", Clamp(-4, 1, 16))
+}
+`,
+  },
+  {
     id: 'string-helper-values', title: 'Pass and return strings from helpers',
     description: 'Build labels without mutating the caller’s string or overwriting an earlier result.',
     source: `package main
