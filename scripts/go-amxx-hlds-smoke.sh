@@ -62,7 +62,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -145,6 +145,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'signed-runtime-division');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replaceAll('AMXX divide: ', 'GO-HLDS-DIVIDE: '))).file);
 DIVISION_JS
+
+node --input-type=module - "$plugins/go_departure.amxx" <<'DEPARTURE_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'player-departure');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX departure: ', 'GO-HLDS-DEPARTURE: '))).file);
+DEPARTURE_JS
 
 cat > "$root/pawn_control.sma" <<'PAWN'
 #include <amxmodx>
@@ -329,6 +337,9 @@ public client_putinserver(id) {
     }
     client_print(id, print_chat, "Welcome to the server!");
 }
+public client_disconnected(id, bool:drop, message[], maxlen) {
+    server_print("PAWN-HLDS-DEPARTURE: slot %d", id);
+}
 stock bool:admits(queued, limit, bool:paused) {
     return !paused && queued < limit;
 }
@@ -482,6 +493,24 @@ const map = ['-2 -1', '-2 1', '2 -1', '-2147483648 0', '-715827882 -2', '0 21474
 assert.deepEqual(steps, [...map, ...map]);
 console.log('PASS: ReHLDS matches signed Go quotient and remainder on both maps.');
 DIVISION_CHECK
+node --input-type=module - "$root/hlds.log" <<'DEPARTURE_CHECK'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const rows = await readFile(process.argv[2], 'utf8');
+const groups = [...rows.matchAll(/^HLDS-FAKE-SLOTS: (\d+) (\d+)\r?$/gm)];
+assert.equal(groups.length, 2, 'two cohorts of fake clients joined');
+const lifecycle = [...rows.matchAll(/^GO-HLDS-LIFECYCLE: precache\r?$/gm)];
+assert.equal(lifecycle.length, 2, 'two maps began');
+for (const [map, group] of groups.entries()) {
+  const end = lifecycle[map + 1]?.index ?? rows.length;
+  const span = rows.slice(group.index, end);
+  const departing = tag => [...span.matchAll(new RegExp(`^${tag}-HLDS-DEPARTURE: slot (\\d+)\\r?$`, 'gm'))].map(m => Number(m[1]));
+  const go = departing('GO');
+  assert.deepEqual(go, departing('PAWN'), 'Go and Pawn receive the same departure order');
+  assert.deepEqual(go.toSorted((a, b) => a - b), group.slice(1).map(Number).sort((a, b) => a - b), 'both engine-created slots depart exactly once');
+}
+console.log('PASS: Go and Pawn receive the same client_disconnected slots on map change and shutdown.');
+DEPARTURE_CHECK
 # This AMXX console table prints at most 11 filename characters.
 grep -E 'Go Welcome[[:space:]].*[[:space:]]go_welcome\.[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
 grep -E 'Pawn Control[[:space:]].*[[:space:]]pawn_contro[[:space:]]+running([[:space:]]|$)' "$root/hlds.log"
