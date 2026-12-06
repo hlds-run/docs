@@ -75,6 +75,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <dd>Required. Runs when AMX Mod X initializes the plugin, once per map. AMXX: <a href={`${base}/reference/amxx/amxmodx/plugin_init/`}><code>plugin_init</code></a>.</dd>
           </div>
           <div>
+            <dt><code>func PluginPrecache()</code></dt>
+            <dd>Optional. Runs during the map precache phase before plugin initialization. This experiment can log the event; it does not yet expose the precache natives. AMXX: <a href={`${base}/reference/amxx/amxmodx/plugin_precache/`}><code>plugin_precache</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>func PluginCfg()</code></dt>
+            <dd>Optional. Runs after all plugins finish <code>PluginInit</code>; this does not imply that every configuration command has completed. AMXX: <a href={`${base}/reference/amxx/amxmodx/plugin_cfg/`}><code>plugin_cfg</code></a>.</dd>
+          </div>
+          <div>
+            <dt><code>func PluginEnd()</code></dt>
+            <dd>Optional. Runs just before map deactivation and plugin unload. AMXX: <a href={`${base}/reference/amxx/amxmodx/plugin_end/`}><code>plugin_end</code></a>.</dd>
+          </div>
+          <div>
             <dt><code>func ClientPutInServer(player int)</code></dt>
             <dd>Optional. Runs when a client is put into the server. <code>player</code> is the player slot, not the user ID. AMXX: <a href={`${base}/reference/amxx/amxmodx/client_putinserver/`}><code>client_putinserver</code></a>.</dd>
           </div>
@@ -87,7 +99,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2 id="how-it-works">How Go becomes an AMXX plugin</h2>
       <p>AMX Mod X doesn't run a Go program. It loads a compiled plugin for the Pawn virtual machine. This lab reads a small subset of Go syntax and writes that bytecode directly, so there is no intermediate <code>.sma</code>, Pawn compiler, or Go runtime.</p>
       <ol class="pipeline">
-        <li><strong>Parse and check.</strong> The lab reads <code>package main</code>, the <code>PluginInit</code> body, and supported constant expressions. It also recognizes the optional <code>ClientPutInServer(player int)</code> callback. Package and local constants, string concatenation, and integer constant arithmetic are resolved during compilation. Local variables are stored in the callback’s stack frame and read while the plugin runs. Unsupported syntax is reported with a source line and column.</li>
+        <li><strong>Parse and check.</strong> The lab reads <code>package main</code>, the <code>PluginInit</code> body, and supported constant expressions. It also recognizes the optional lifecycle callbacks and <code>ClientPutInServer(player int)</code>. Package and local constants, string concatenation, and integer constant arithmetic are resolved during compilation. Local variables are stored in the callback’s stack frame and read while the plugin runs. Unsupported syntax is reported with a source line and column.</li>
         <li><strong>Emit CODE and DATA.</strong> <code>PluginInit</code> becomes <code>plugin_init</code>; <code>ClientPutInServer</code> becomes <code>client_putinserver</code>. Strings and integer format constants go in DATA. CODE pushes arguments and calls a native with <code>sysreq.c</code>. A numeric format argument is passed by address, even when the recipient slot itself is passed by value. For example, <code>ServerPrint("Hello!")</code> refers to a DATA string and uses the <code>server_print</code> entry in the native table.</li>
         <li><strong>Package the result.</strong> The compiler wraps the 32-bit AMX image in an AMXX container and compresses it with zlib. <strong>Download .amxx</strong> saves that file; it does not execute it.</li>
       </ol>
@@ -104,6 +116,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2 id="limits">What this prototype supports</h2>
       <p>Start with <code>package main</code> and one <code>func PluginInit()</code>. The compiler exports it as AMX Mod X’s <code>plugin_init</code> callback. Inside it, use <code>ServerPrint("message")</code> and optionally <code>RegisterPlugin("name", "version", "author")</code>. Use literal strings, named constants, <code>+</code> and parentheses. The compiler joins strings before building the plugin. Choose <strong>String constants</strong> and click <strong>Load example</strong> to replace the editor with a complete example.</p>
       <h3 id="player-welcome">Try it: greet a player on join</h3>
+      <p>Load <strong>Trace the map lifecycle</strong> to see which public symbols get exported. Install the compiled plugin on an AMX Mod X server, start a map, and change levels. The server console shows <code>precache</code>, <code>init</code>, <code>cfg</code> and <code>end</code> for the first map before the next map starts.</p>
       <p>Load <strong>Player welcome</strong> and compile. The listing now has two public callbacks. <code>ClientPutInServer(player int)</code> receives the player slot from AMX Mod X. <code>ClientPrint(player, "Welcome!")</code> sends chat text to just that slot. In the bytecode, <code>PUSH.S 12</code> takes the slot from the callback frame; it isn't written as a fixed ID.</p>
       <p>To test on a private AMX Mod X 1.10 server, upload the download as <code>go_welcome.amxx</code> to <code>addons/amxmodx/plugins/</code>, add that name to <code>configs/plugins.ini</code>, then change the map. Check <code>amxx plugins</code> in the server console and connect a client. The message should go only to that client. The Lab itself does not connect to or run HLDS.</p>
       <p><strong>Server verification:</strong> In the <a href="https://github.com/hlds-run/docs/actions/runs/47572884123/job/145839527113">isolated Linux x86 Counter-Strike 1.6 test</a>, ReHLDS 3.15.0.896, Metamod-R 1.3.0.149 and AMX Mod X 1.10.0.5490 ran both the Go and Pawn plugins. The same join callback received engine-created fake-client slots <code>1</code> and <code>2</code> before and after a map change. AMX Mod X skips bots in <code>client_print</code>; <a href="https://github.com/hlds-run/docs/issues/355">private chat delivery and reconnect with real clients</a> remain unverified.</p>
