@@ -706,6 +706,36 @@ func PluginInit() {
 `,
   },
   {
+    id: 'generated-cvar-bounds', title: 'Read and remove an owned ConVar bound',
+    description: 'Set both bounds on a demo ConVar, read the lower bound into a local float32, then remove it.',
+    source: `package main
+const upperBound = 0
+const lowerBound = 1
+
+func PluginInit() {
+    CreateIntCvar("go_lab_demo_bounds", 7)
+}
+
+func PluginCfg() {
+    setting := GetCvarPointer("go_lab_demo_bounds")
+    if !CvarHandleValid(setting) { return }
+    if !SetPcvarBounds(setting, upperBound, true, 12.5) { return }
+    if !SetPcvarBounds(setting, lowerBound, true, 2.5) { return }
+    var limit float32
+    if GetPcvarBounds(setting, lowerBound, &limit) {
+        ServerPrint("AMXX lower bound: %f", limit)
+    }
+    if !SetPcvarBounds(setting, lowerBound, false, 0) { return }
+    if !GetPcvarBounds(setting, lowerBound, &limit) {
+        ServerPrint("AMXX lower bound: absent")
+    }
+    if GetPcvarBounds(setting, upperBound, &limit) {
+        ServerPrint("AMXX upper bound: %f", limit)
+    }
+}
+`,
+  },
+  {
     id: 'generated-cvar-value-roundtrip', title: 'Update and read an owned ConVar',
     description: 'Try integer, bool, float, and string setters on a demo ConVar; verify each update by reading it back.',
     source: `package main
