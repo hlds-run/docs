@@ -13,6 +13,7 @@ import {
 } from '../../public/playground-runtime/workspace-paths.mjs';
 import { droppedWorkspaceFiles, pickedWorkspaceFiles, readWorkspaceFiles } from '../lib/playground-folder-import.mjs';
 import { clampPaneSize, playgroundLayoutDefaults, playgroundLayoutKey, readPlaygroundLayout } from '../lib/playground-layout.mjs';
+import { searchWorkspace, workspaceSearchQueryLimit } from '../lib/playground-workspace-search.mjs';
 import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-navigation.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
@@ -414,6 +415,15 @@ const menuNotice = ref('');
 let contextAnchor: HTMLElement | undefined;
 const menuRoot = ref<HTMLElement>();
 const findFiles = ref(false);
+const searchingWorkspace = ref(false);
+const workspaceQuery = ref('');
+const workspaceMatchCase = ref(false);
+const workspaceSearchInput = ref<HTMLInputElement>();
+const workspaceSearchButton = ref<HTMLButtonElement>();
+const workspaceSearchList = ref<HTMLUListElement>();
+const workspaceMatches = computed(() => searchingWorkspace.value
+  ? searchWorkspace(files.value, workspaceQuery.value, { matchCase: workspaceMatchCase.value })
+  : { groups: [], count: 0, truncated: false });
 const recentFiles = ref<string[]>([]);
 const fileQuery = ref('');
 const fileSearch = ref<HTMLInputElement>();
@@ -452,6 +462,7 @@ const quickItems = computed<QuickItem[]>(() => {
   if (quickCommands.value) {
     const commands = [
       { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value, run: () => { void compile(); } },
+      { key: 'find-in-files', name: 'Find in Files', detail: 'Ctrl / ⌘ + Shift + F', run: () => { void openWorkspaceSearch(); } },
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
       { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
       { key: 'compiler-settings', name: 'Compiler settings', run: openCompilerSettings },
@@ -814,6 +825,7 @@ function showFile(name: string) {
       { key: 'Mod-p', run: () => { void openQuickFiles(); return true; } },
       { key: 'Ctrl-g', run: () => { void openQuickFiles(':'); return true; } },
       { key: 'Mod-Shift-p', run: openCommandPalette },
+      { key: 'Mod-Shift-f', run: () => { void openWorkspaceSearch(true); return true; } },
       { key: 'F1', run: openCommandPalette },
       { key: 'Alt-ArrowUp', run: moveLineUp },
       { key: 'Alt-ArrowDown', run: moveLineDown },
@@ -1245,11 +1257,60 @@ function submitQuickItem() {
   if (item) applyQuickItem(item);
 }
 
+async function openWorkspaceSearch(useSelection = false) {
+  if (!ready.value) return;
+  if (useSelection && view) {
+    const { from, to } = view.state.selection.main;
+    const selection = to - from <= workspaceSearchQueryLimit ? view.state.sliceDoc(from, to) : '';
+    if (selection.trim() && !/[\r\n]/.test(selection)) workspaceQuery.value = selection;
+  }
+  closeContextMenu();
+  explorerVisible.value = true;
+  searchingWorkspace.value = true;
+  await nextTick();
+  workspaceSearchInput.value?.focus({ preventScroll: true });
+  workspaceSearchInput.value?.select();
+}
+
+async function closeWorkspaceSearch() {
+  searchingWorkspace.value = false;
+  await nextTick();
+  workspaceSearchButton.value?.focus({ preventScroll: true });
+}
+
+function activateWorkspaceMatch(file: string, match: { line: number; column: number; text: string }) {
+  // On narrow layouts put the editor back within reach after following a match.
+  if (narrowWorkspace.value) searchingWorkspace.value = false;
+  editFile(file);
+  gotoEditorPosition(match.line, match.column, match.text.length);
+  if (narrowWorkspace.value && !expanded.value) void nextTick(() => host.value?.scrollIntoView({ block: 'nearest' }));
+}
+
+function firstWorkspaceMatch() {
+  const group = workspaceMatches.value.groups[0];
+  const match = group?.matches[0];
+  if (group && match) activateWorkspaceMatch(group.file, match);
+}
+
+function navigateWorkspaceMatches(event: KeyboardEvent) {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const buttons = [...(workspaceSearchList.value?.querySelectorAll<HTMLButtonElement>('.pg-workspace-match') ?? [])];
+  if (!buttons.length) return;
+  const current = buttons.findIndex(button => button === event.target);
+  event.preventDefault();
+  if (current === 0 && event.key === 'ArrowUp') workspaceSearchInput.value?.focus();
+  else if (current < 0) buttons[event.key === 'ArrowDown' ? 0 : buttons.length - 1]?.focus();
+  else buttons[Math.min(buttons.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1))]?.focus();
+}
+
 function workspaceNavigationShortcut(event: KeyboardEvent) {
   if (!ready.value || event.defaultPrevented || event.isComposing || event.altKey
     || !(event.target instanceof Element) || event.target.closest('.cm-content, dialog:not(.pg-expanded-dialog), .pg-context-menu')) return;
   const key = event.key.toLowerCase();
-  if ((key === 'p' && event.shiftKey && (event.ctrlKey || event.metaKey))
+  if (key === 'f' && event.shiftKey && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    void openWorkspaceSearch();
+  } else if ((key === 'p' && event.shiftKey && (event.ctrlKey || event.metaKey))
       || (key === 'f1' && !event.shiftKey && !event.ctrlKey && !event.metaKey)) {
     event.preventDefault();
     openCommandPalette();
@@ -1606,11 +1667,11 @@ function jumpTo(diagnostic: Diagnostic, markers: Diagnostic[] = diagnostics.valu
   gotoEditorPosition(target.line);
 }
 
-function gotoEditorPosition(lineNumber: number, column = 1) {
+function gotoEditorPosition(lineNumber: number, column = 1, matchLength = 0) {
   if (!view) return;
   const line = view.state.doc.line(Math.min(view.state.doc.lines, Math.max(1, lineNumber)));
   const position = line.from + Math.min(column - 1, line.length);
-  view.dispatch({ selection: { anchor: position }, effects: EditorView.scrollIntoView(position, { y: 'center' }) });
+  view.dispatch({ selection: { anchor: position, head: Math.min(position + matchLength, line.to) }, effects: EditorView.scrollIntoView(position, { y: 'center' }) });
   view.focus();
 }
 
@@ -1961,10 +2022,48 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files or folders to open them</div>
       <aside v-show="explorerVisible" id="pg-explorer" ref="explorer" class="pg-explorer" aria-labelledby="pg-explorer-title">
+        <section v-if="searchingWorkspace" class="pg-workspace-search" aria-labelledby="pg-explorer-title"
+          @keydown.esc.stop.prevent="closeWorkspaceSearch">
+          <div class="pg-explorer-header">
+            <h2 id="pg-explorer-title">Find in Files</h2>
+            <button type="button" class="pg-icon-button" aria-label="Back to Explorer" title="Back to Explorer (Esc)" @click="closeWorkspaceSearch">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m15 6-6 6 6 6M9 12h12"/></svg>
+            </button>
+          </div>
+          <form class="pg-workspace-search-form" role="search" aria-label="Find text in workspace" @submit.prevent="firstWorkspaceMatch">
+            <input ref="workspaceSearchInput" v-model="workspaceQuery" type="search" aria-label="Search text in workspace"
+              :maxlength="workspaceSearchQueryLimit" placeholder="Search text…" autocomplete="off" spellcheck="false" @keydown="navigateWorkspaceMatches">
+            <button type="button" class="pg-icon-button pg-match-case" :aria-pressed="workspaceMatchCase"
+              aria-label="Match case" title="Match case" @click="workspaceMatchCase = !workspaceMatchCase">Aa</button>
+          </form>
+          <p class="pg-workspace-search-status" role="status">{{ !workspaceQuery.trim() ? 'Search open and closed workspace files.' :
+            workspaceMatches.truncated ? `Showing first ${workspaceMatches.count} matches` :
+            `${workspaceMatches.count} ${workspaceMatches.count === 1 ? 'match' : 'matches'} in ${workspaceMatches.groups.length} ${workspaceMatches.groups.length === 1 ? 'file' : 'files'}` }}</p>
+          <ul v-if="workspaceMatches.groups.length" ref="workspaceSearchList" class="pg-workspace-search-list" aria-label="Workspace search results" @keydown="navigateWorkspaceMatches">
+            <li v-for="group in workspaceMatches.groups" :key="group.file">
+              <p class="pg-workspace-search-file" :title="group.file">{{ group.file }}</p>
+              <ul>
+                <li v-for="match in group.matches" :key="`${match.line}:${match.column}`">
+                  <button type="button" class="pg-workspace-match" :title="`${group.file}:${match.line}:${match.column}`"
+                    @click="activateWorkspaceMatch(group.file, match)">
+                    <span class="pg-workspace-match-line" aria-hidden="true">{{ match.line }}</span>
+                    <span class="pg-sr">{{ group.file }}, line {{ match.line }}, column {{ match.column }}: </span>
+                    <span class="pg-workspace-match-snippet"><span>{{ match.before }}</span><mark>{{ match.text }}</mark><span>{{ match.after }}</span></span>
+                  </button>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+        <div v-show="!searchingWorkspace">
         <div class="pg-explorer-header">
-          <h2 id="pg-explorer-title">Explorer</h2>
+          <h2 v-if="!searchingWorkspace" id="pg-explorer-title">Explorer</h2>
           <div role="group" aria-label="Explorer actions" class="pg-explorer-buttons">
             <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="Go to file" title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button>
+            <button ref="workspaceSearchButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="Find in Files"
+              title="Find in Files (Ctrl / ⌘ + Shift + F)" @click="openWorkspaceSearch()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 5 5M4 20h8"/></svg>
+            </button>
             <button ref="newFileButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="New file" title="New file" @click="startNaming()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h8l5 5v4M5 3v17h6m2-17v6h5m0 4v8m-4-4h8"/></svg></button>
             <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="New folder" title="New folder" @click="startNaming('', selectedFolder, 'folder')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 19V5h7l2 3h9v4M3 19h8m7-6v8m-4-4h8"/></svg></button>
             <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open folder…" title="Open a folder from your device (or drop it here)" @click="uploadFolder?.click()"><PlaygroundIcon name="open" /></button>
@@ -2029,6 +2128,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <PlaygroundIncludeLibrary :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
+        </div>
       </aside>
       <div v-if="explorerVisible" class="pg-explorer-splitter" role="separator" aria-label="Resize Explorer"
         :aria-orientation="narrowWorkspace ? 'horizontal' : 'vertical'" aria-controls="pg-explorer" tabindex="0"
@@ -2296,6 +2396,22 @@ onBeforeUnmount(() => {
 .pg-explorer h2, .pg-console h2 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .9rem; }
 .pg-explorer { min-width: 0; }
 .pg-explorer-header { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; justify-content: space-between; padding: .38rem .55rem; }
+.pg-workspace-search-form { display: flex; padding: 0 .45rem; gap: .22rem; }
+.pg-workspace-search-form input { width: 100%; min-width: 0; min-height: 2rem; }
+.pg-workspace-search-form .pg-match-case[aria-pressed="true"] { border-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+.pg-workspace-search-status, .pg-workspace-search-file { margin: 0; padding: .3rem .48rem; font-size: .73rem; }
+.pg-workspace-search-status { color: var(--sl-color-gray-3); }
+.pg-workspace-search-file { overflow-wrap: anywhere; font-weight: 650; color: var(--sl-color-text); background: color-mix(in srgb, var(--sl-color-gray-4) 12%, var(--pg-panel)); }
+.pg-workspace-search-list, .pg-workspace-search-list ul { margin: 0; padding: 0; list-style: none; }
+.pg-workspace-search-list { max-height: 25rem; overflow: auto; }
+.pg-workspace-match { display: flex; align-items: baseline; gap: .35rem; padding: .26rem .46rem; width: 100%; min-width: 0; border: 0; border-radius: 0; background: transparent; text-align: start; font: .76rem var(--__sl-font-mono); }
+.pg-workspace-match:hover, .pg-workspace-match:focus-visible { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+.pg-workspace-match-line { flex: 0 0 auto; color: var(--sl-color-gray-3); }
+.pg-workspace-match-snippet { display: flex; min-width: 0; overflow: hidden; white-space: pre; }
+.pg-workspace-match-snippet > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pg-workspace-match-snippet > span:first-child { max-width: 45%; }
+.pg-workspace-match-snippet > mark { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pg-workspace-match mark { background-color: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-weight: 650; }
 .pg-explorer-header h2 { font-size: .73rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
 .pg-explorer-buttons, .pg-row-actions { display: flex; align-items: center; gap: .12rem; }
 .pg-workspace .pg-icon-button { display: inline-flex; align-items: center; justify-content: center; gap: .24rem; min-width: 1.65rem; min-height: 1.75rem; padding: .14rem .26rem; border-color: transparent; background: transparent; color: var(--sl-color-gray-2); font-size: .75rem; }
