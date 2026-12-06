@@ -87,13 +87,16 @@ single and mixed string input calls against Pawn before and after reload.
 ### Writable string results
 
 The `cstring-out` group has a different contract from `cstring-in`. A
-reviewed declaration has zero or more untagged value cells, then an unsized
-writable buffer and a scalar byte limit. The group must document that the
+reviewed declaration has zero or more untagged value cells or read-only
+strings, then an unsized writable buffer and a scalar byte limit. The group must document that the
 native returns bytes written, excluding the terminator. The compiler
 supplies a zero-initialized buffer and limit itself; Go callers receive a
 callback-local string, not an address. The initial group migrates the
 existing `GetMapName` and `GetUserName` wrappers, preserving their public names.
-Both comparators use these getters before and after reload.
+The same adapter also covers `GetModName`, `GetCvarString`, `GetLocalInfo`
+and `GetUserInfo`. Self-assignment such as `key = GetCvarString(key)` uses
+a separate scratch buffer so the old key remains intact until the call returns.
+The comparators exercise the getters before and after reloading the map.
 
 ### Standard lifecycle callbacks
 
