@@ -610,6 +610,31 @@ func PluginInit() {
 `,
   },
   {
+    id: 'string-helper-values', title: 'Pass and return strings from helpers',
+    description: 'Build labels without mutating the caller’s string or overwriting an earlier result.',
+    source: `package main
+func badge(text string, loud bool) string {
+    if loud {
+        text += "!"
+    }
+    return text
+}
+
+func wrap(text string) string {
+    return badge(text, true)
+}
+
+func PluginInit() {
+    label := "π"
+    first := badge(label, true)
+    second := badge("lobby", false)
+    ServerPrint("AMXX string helpers: %s %s %s %d", first, second, label, len(label))
+    label = wrap(label)
+    ServerPrint("AMXX string helpers: %s %s", badge(wrap("go"), true), label)
+}
+`,
+  },
+  {
     id: 'index-runtime-string-bytes', title: 'Read UTF-8 bytes from a string',
     description: 'Read byte values using constant and runtime indices without splitting characters incorrectly.',
     source: `package main
