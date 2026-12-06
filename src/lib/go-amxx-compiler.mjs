@@ -44,13 +44,11 @@ const maxRuntimeTextBuffers = 8;
 const printChat = 3; // print_chat in amxconst.inc
 const builtin = new Map([
   ...Object.entries(goAmxxBindings.natives).map(([go, spec]) => [go, {
-    name: spec.name, arguments: spec.parameters.length, result: spec.result, argumentTypes: spec.parameters,
+    name: spec.name, arguments: spec.parameters.length, result: spec.result, adapter: spec.adapter, argumentTypes: spec.parameters,
   }]),
   ['IsUserConnected', { name: 'is_user_connected', arguments: 1, result: 'bool' }],
   ['GetPlayersNum', { name: 'get_playersnum', arguments: 0, result: 'int', defaultCells: [0] }],
   ['GetMaxPlayers', { name: 'get_maxplayers', arguments: 0, result: 'int' }],
-  ['GetMapName', { name: 'get_mapname', arguments: 0, result: 'string' }],
-  ['GetUserName', { name: 'get_user_name', arguments: 1, result: 'string' }],
   ['CreateIntCvar', { name: 'create_cvar', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
   ['GetCvarNum', { name: 'get_cvar_num', arguments: 1, result: 'int', stringName: true }],
   ['SetTask', { name: 'set_task', arguments: 2, phase: 'plugin_init', phaseName: 'PluginInit' }],
@@ -1734,8 +1732,9 @@ function parseGoProgram(source) {
         if (value.args.length !== spec.arguments) fail('Expected ' + spec.arguments + ' argument(s) for ' + value.name + '.', value);
         if (++callCount > limits.calls) fail('At most 32 calls are supported.', value);
         const args = [];
-        if (spec.arguments) {
-          const index = integerLeaf(value.args[0], locals, fn);
+        if (spec.adapter !== 'cstring-out') throw new Error('Unsupported runtime text adapter: ' + spec.name);
+        for (const expression of value.args) {
+          const index = integerLeaf(expression, locals, fn);
           if (!index) fail(value.name + ' expects an integer slot.', value);
           const slot = integerOperand(index, locals, fn, value.name + ' expects an integer slot.');
           args.push('immediate' in slot ? slot.immediate : 'frame' in slot ? { frame: slot.frame }
@@ -1743,7 +1742,7 @@ function parseGoProgram(source) {
         }
         args.push({ frameAddress }, runtimeTextBytes);
         // Ensure every cell can be copied safely, not just the native result.
-        if (storeLength) actions.push({ kind: 'array-zero', frame: frameAddress, cells: runtimeTextCells });
+        actions.push({ kind: 'array-zero', frame: frameAddress, cells: runtimeTextCells });
         actions.push({ kind: 'call', name: spec.name, args, resultFrame: storeLength ? frameAddress + runtimeTextLengthOffset : undefined });
       };
       const readTextArgument = expression => {
