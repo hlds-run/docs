@@ -1357,6 +1357,16 @@ public main() {
   await ordinaryHud.waitFor({ state: 'hidden' });
   await controls('Lint').click();
   await page.getByText('Lint found no issues in plugin.sma with the current rules.', { exact: true }).waitFor();
+  await addFile('guarded.inc', '// Ordinary header\n#if defined _notify_included\n#endinput\n#endif\n#define _notify_included\nnative custom_notify(const text[], any:...);\n', 'native custom_notify');
+  await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
+  const guardedCall = ordinaryCall.replace('#include <amxmodx>\n#include "ordinary.inc"', '#include "guarded.inc"\n#include <amxmodx>');
+  await enterCode(guardedCall, 'Score: %d');
+  await ordinaryHud.waitFor();
+  assert.equal(await arityFinding.count(), 1, 'Guarded headers do not turn an ordinary native into a formatter');
+  await enterCode(guardedCall.replace('"Score: %d");', '"Score: %d", 7);'), '7);');
+  await ordinaryHud.waitFor({ state: 'hidden' });
+  await controls('Lint').click();
+  await page.getByText('Lint found no issues in plugin.sma with the current rules.', { exact: true }).waitFor();
   assert.deepEqual(outbound, []);
   assert.deepEqual(errors, []);
   console.log('Real browser Pawn format/lint workflow passed');
