@@ -1,7 +1,38 @@
 export const pawnToolSettingsKey = 'hlds-pawn-playground-tools-v1';
+const pawnLintSettingsVersion = 2;
+// v1 persisted a full map even when the user never changed lint. Values
+// matching that release's defaults cannot be distinguished from defaults.
+const legacyLintDefaults = Object.freeze({
+  'scope.unused-private-stock': 'info',
+  'scope.parameter-shadows-function': 'warning',
+  'flow.unreachable-after-branch': 'warning',
+  'flow.cyclomatic-complexity': 'off',
+  'tags.repeated-cast': 'info',
+  'amxx.deprecated-native': 'off',
+  'amxx.missing-literal-callback': 'off',
+  'amxx.literal-format': 'warning',
+  'amxx.literal-format-type': 'off',
+  'amxx.literal-callback-arity': 'off',
+  'amxx.array-after-destroy': 'off',
+  'amxx.trie-after-destroy': 'off',
+  'amxx.datapack-after-destroy': 'off',
+  'amxx.empty-array-read': 'off',
+  'style.todo-comment': 'off',
+});
+
+export function loadPawnToolSettings(value, manifest = []) {
+  if (!value || typeof value !== 'object' || value.lintSettingsVersion === pawnLintSettingsVersion) {
+    return normalizePawnToolSettings(value, manifest);
+  }
+  const rules = Object.fromEntries(Object.entries(value.rules ?? {}).filter(
+    ([id, severity]) => !Object.hasOwn(legacyLintDefaults, id) || legacyLintDefaults[id] !== severity,
+  ));
+  return normalizePawnToolSettings({ ...value, rules }, manifest);
+}
+
 export const pawnLintShowcaseComplexity = Object.freeze({ max: 3, variant: 'classic' });
 export const pawnToolDefaults = Object.freeze({
-  style: 'default', indent: '', width: '', braces: 'preserve', rules: Object.freeze({}),
+  lintSettingsVersion: pawnLintSettingsVersion, style: 'default', indent: '', width: '', braces: 'preserve', rules: Object.freeze({}),
   complexityMax: 20, complexityVariant: 'classic', scope: 'file', liveLint: true,
 });
 
@@ -12,6 +43,7 @@ export function normalizePawnToolSettings(value, manifest = []) {
     return [rule.id, ['off', 'info', 'warning', 'error'].includes(severity) ? severity : rule.defaultSeverity];
   }));
   return {
+    lintSettingsVersion: pawnLintSettingsVersion,
     style: ['stock-tabs', 'strict'].includes(options.style) ? options.style : 'default',
     indent: ['spaces', 'tabs'].includes(options.indent) ? options.indent : '',
     width: /^(?:[1-9]|1[0-6])$/.test(options.width) ? String(options.width) : '',

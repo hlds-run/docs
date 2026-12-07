@@ -32,3 +32,5 @@ if [[ -n "${PLAYGROUND_CHROMIUM:-}" && "$PLAYGROUND_CHROMIUM" != 1 ]]; then
   export CHROMIUM_EXECUTABLE="$PLAYGROUND_CHROMIUM"
 fi
 node scripts/playground-pawn-tools-ui-smoke.mjs "$url"
+node scripts/playground-include-packages-smoke.mjs "$url"
+node scripts/playground-explorer-selection-smoke.mjs "$url"

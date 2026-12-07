@@ -5,7 +5,9 @@ description: See what each Pawn Playground lint rule checks, compare code exampl
 
 Pawn Lint analyzes Pawn source without running the plugin. A rule ID such as `amxx.literal-format` identifies the same rule in the editor, the lint output, and this reference.
 
-In [Pawn Playground](/docs/tools/pawn-playground/), open **Lint settings** beside **Lint** to select a scope and change rule severities: **Off**, **Info**, **Warning**, or **Error**. **Lint while typing** runs basic checks on the active Pawn file. Use **Lint** to run the enabled checks in the selected scope, including checks that need the stock SDK. These findings do not replace compiler diagnostics.
+In [Pawn Playground](/docs/tools/pawn-playground/), open **Lint settings** beside **Lint** to select a scope and change rule severities: **Off**, **Info**, **Warning**, or **Error**. Playground enables all rules by default: likely semantic or runtime faults are errors, and style and maintainability findings are warnings. **Lint while typing** checks the active Pawn file (up to 64 KiB) after a short pause. Use **Lint** to check the selected scope on demand, including larger files. SDK-dependent checks still require verified stock AMX Mod X headers and supported compiler settings. Disable live lint or choose individual severities in **Lint settings**; **Reset lint settings** restores the strict defaults.
+
+Previously saved custom severities are kept. If an old saved severity matches the former default, Playground had no way to tell whether it was chosen explicitly and uses the new default for that rule. These findings do not replace compiler diagnostics.
 
 ## Rules
 
@@ -120,7 +122,7 @@ public round_score(active) {
 
 <h3 id="flow.cyclomatic-complexity">Cyclomatic complexity</h3>
 
-This optional rule reports a function whose branch score is **greater than** the configured maximum, 20 by default. In Playground, set its severity, **Maximum complexity**, and **Switch scoring** in **Lint settings**, then click **Lint**. A straight-line function starts at 1. Decisions such as `if`, loops, ternaries, and short-circuit `&&` and `||` add branches.
+This rule reports a function whose branch score is **greater than** the configured maximum, 20 by default. In Playground, set its severity, **Maximum complexity**, and **Switch scoring** in **Lint settings**. A straight-line function starts at 1. Decisions such as `if`, loops, ternaries, and short-circuit `&&` and `||` add branches.
 
 **Classic** adds one for each non-default `case` arm. Pawn labels grouped by a comma or range in one arm count once. **Modified** adds one for the entire `switch`, regardless of its case count. This follows the distinction in [ESLint's complexity rule](https://eslint.org/docs/latest/rules/complexity#variant), adapted to Pawn.
 

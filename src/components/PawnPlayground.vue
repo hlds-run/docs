@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue';
 import { Compartment, countColumn, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
 import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
@@ -18,7 +18,7 @@ import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-na
 import { readWorkspaceRecovery, recoveryBlockedByLink, workspaceRecoveryKey, writeWorkspaceRecovery, type RecoveryState } from '../lib/playground-recovery.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import {
-  formatPawnOptions, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey, pawnLintShowcaseComplexity,
+  formatPawnOptions, loadPawnToolSettings, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey, pawnLintShowcaseComplexity,
 } from '../lib/playground-pawn-tools-settings.mjs';
 import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
 import { pawnLintDocsHref, playgroundLintDocs } from '../lib/playground-lint-docs';
@@ -31,6 +31,7 @@ import preprocessorStrings from '../../examples/preprocessor_strings.sma?raw';
 import { createWorkspaceZip } from '../lib/playground-zip.mjs';
 import PlaygroundIcon from './PlaygroundIcon.vue';
 import PlaygroundIncludeLibrary from './PlaygroundIncludeLibrary.vue';
+import { combineIncludeHeaders, fetchIncludeHeaders, includePackagePins, type PackagePin } from '../lib/playground-include-packages';
 import { playgroundIncludeNavigation, playgroundIncludeTarget, refreshIncludeNavigation, type PlaygroundIncludeDestination } from '../lib/playground-include-editor';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 
@@ -469,6 +470,25 @@ const upload = ref<HTMLInputElement>();
 const uploadFolder = ref<HTMLInputElement>();
 const projectFolder = ref<HTMLDetailsElement>();
 const files = ref<WorkspaceFile[]>([{ name: main, source: starter }]);
+const includePins = ref<PackagePin[]>([]);
+const includePackageBusy = ref(false);
+const packageNotice = ref('');
+let includeWorkspaceRevision = 0;
+const includeHeaderCache = shallowReactive(new Map<string, WorkspaceFile[]>());
+const packageKey = ({ id, version }: PackagePin) => `${id}@${version}`;
+async function loadPackage(pin: PackagePin) {
+  const key = packageKey(pin);
+  const existing = includeHeaderCache.get(key);
+  if (existing) return existing;
+  const headers = await fetchIncludeHeaders(props.base, pin, AbortSignal.timeout(10_000));
+  includeHeaderCache.set(key, headers);
+  return headers;
+}
+async function filesWithPackages(project: WorkspaceFile[], folders: string[], pins: PackagePin[]) {
+  const headers = await Promise.all(pins.map(loadPackage));
+  return combineIncludeHeaders(project, folders, headers, builtInNames.value);
+}
+
 const active = ref(main);
 const fileBreadcrumbs = computed(() => {
   const segments = active.value.split('/');
@@ -589,7 +609,19 @@ const tabFocus = ref(false);
 const useTabs = ref(false);
 const cursor = ref({ line: 1, column: 1 });
 const fileLabel = new Compartment();
-const pendingRemoval = ref('');
+const pendingRemoval = ref<{ paths: string[]; origin: string; next: string }>();
+const explorerSelection = ref<string[]>([]);
+let explorerAnchor = '';
+const selectedVisibleRows = computed(() => {
+  const selected = new Set(explorerSelection.value);
+  return new Set(explorerRows.value.filter(row => selected.has(row.path)).map(row => row.path));
+});
+watch(explorerRows, () => {
+  explorerSelection.value = [...selectedVisibleRows.value];
+  if (!explorerRows.value.some(row => row.path === explorerAnchor)) explorerAnchor = '';
+});
+const removalLabelText = (paths: string[]) => paths.length === 1 ? paths[0] : `${paths.length} selected items`;
+const removalLabel = computed(() => removalLabelText(pendingRemoval.value?.paths ?? []));
 const auxiliaryFiles = computed(() => files.value.slice(1));
 const fileNotice = ref('');
 const shareNotice = ref('');
@@ -729,7 +761,7 @@ function restoreCompilerSettingsFocus() {
 }
 type PawnToolFinding = Awaited<ReturnType<typeof import('../lib/playground-pawn-tools.mjs').lintPawn>>['findings'][number];
 const pawnLintRuleHelp: Readonly<Record<string, string>> = {
-  'flow.cyclomatic-complexity': 'Reports functions above the configured branch score. Run Lint to check this optional rule.',
+  'flow.cyclomatic-complexity': 'Reports functions above the configured branch score.',
   'scope.unused-private-stock': 'Flags a private stock function with no references in the analyzed source.',
   'scope.parameter-shadows-function': 'Flags a parameter whose name hides a known file-scope function.',
   'flow.unreachable-after-branch': 'Flags code after an if/else when one branch returns and the other exits.',
@@ -849,7 +881,7 @@ function clearPawnTools(message = '') {
   if (hadResults || wasRunning) pawnToolNotice.value = message;
 }
 watch(() => files.value.map(file => [file.name, file.source]), () => clearPawnTools('Source changed. Run lint again to refresh findings.'), { flush: 'sync' });
-watch([compilerId, entryFile, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines],
+watch([includePins, compilerId, entryFile, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines],
   () => clearPawnTools('Compiler settings changed. Run lint again to refresh findings.'),
   { flush: 'sync', deep: true });
 
@@ -859,7 +891,7 @@ function pawnStockContext() {
   return {
     compiler: target.id,
     entry: entryFile.value,
-    workspacePaths: files.value.map(file => file.name),
+    workspacePaths: [...files.value.map(file => file.name), ...includePins.value.flatMap(pin => includeHeaderCache.get(packageKey(pin))?.map(file => file.name) ?? [])],
     compilerOptions: buildOptions(target),
   };
 }
@@ -987,22 +1019,21 @@ async function lintWorkspace() {
 }
 
 // Workers are local and isolated. Keep background work bounded, independent
-// of foreground commands, and leave SDK-specific rules for manual runs.
+// of foreground commands, and require proof for SDK-specific rules.
 const livePawnLintDelay = 750;
 const livePawnLintMaxBytes = 64 * 1024;
 const livePawnLintFile = computed(() => files.value.find(file => file.name === active.value));
-const livePawnLintRules = computed(() => JSON.stringify(Object.fromEntries(
-  pawnLintRules.map(rule => [
-    rule.id, rule.defaultSeverity === 'off' ? 'off' : pawnToolSettings.value.rules[rule.id],
-  ]),
-)));
+const livePawnLintSettings = computed(() => {
+  const { rules, complexityMax, complexityVariant } = normalizePawnToolSettings(pawnToolSettings.value, pawnLintRules);
+  return JSON.stringify({ rules, complexity: { max: complexityMax, variant: complexityVariant } });
+});
 const livePawnLintStock = computed(() => JSON.stringify(
   active.value === entryFile.value ? pawnStockContext() ?? null : null,
 ));
 let finishedLivePawnLint: { path: string; source: string; settings: string; stock: string } | undefined;
 
 watch(
-  [active, () => livePawnLintFile.value?.source, livePawnLintRules, livePawnLintStock, () => pawnToolSettings.value.liveLint,
+  [active, () => livePawnLintFile.value?.source, livePawnLintSettings, livePawnLintStock, () => pawnToolSettings.value.liveLint,
     canUsePawnTools, manualPawnLintPaths],
   ([path, source, settings, stock, enabled, idle, checkedPaths], _, onCleanup) => {
     const unchanged = finishedLivePawnLint?.path === path && finishedLivePawnLint.source === source
@@ -1019,7 +1050,7 @@ watch(
       try {
         const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
         const result = await lintPawn({
-          base: props.base, files: [{ path, source }], rules: JSON.parse(settings),
+          base: props.base, files: [{ path, source }], ...JSON.parse(settings),
           sdkContext: JSON.parse(stock) ?? undefined, signal: job.signal,
         });
         if (job.signal.aborted) return;
@@ -1485,7 +1516,7 @@ function showFile(name: string, preferredPane = focusedPane) {
     else if (x.left < area.left) strip.scrollLeft += x.left - area.left;
   });
   if (existing !== -1) { focusPane(pane); return; }
-  pendingRemoval.value = '';
+  pendingRemoval.value = undefined;
   parkPane(pane);
   panePaths.value[pane] = name;
   const editor = createCodeViewer(targetHost, file.source, `Edit ${file.name}`, [
@@ -1661,7 +1692,9 @@ function setEntry(path: string, focus = true) {
 async function startNaming(name = '', folder = selectedFolder.value, kind: 'file' | 'folder' = 'file') {
   if (!ready.value || name === main) return;
   if (projectFolder.value) projectFolder.value.open = true;
-  pendingRemoval.value = '';
+  explorerSelection.value = [];
+  explorerAnchor = '';
+  pendingRemoval.value = undefined;
   fileNotice.value = '';
   renameFrom.value = name;
   nameKind.value = kind;
@@ -1686,8 +1719,11 @@ function cancelNaming() {
   else newFileButton.value?.focus();
 }
 
-function focusFileRow(path: string) {
-  void nextTick(() => [...fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? []].find(row => row.dataset.path === path)?.focus());
+function focusFileRow(path: string, fallback?: string) {
+  void nextTick(() => {
+    const rows = [...fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? []];
+    (rows.find(row => row.dataset.path === path) ?? rows.find(row => row.dataset.path === fallback))?.focus();
+  });
 }
 
 function closeContextMenu(restore = false) {
@@ -1925,19 +1961,72 @@ function navigateFiles(event: KeyboardEvent, path: string, folder: boolean) {
     case 'Home': next = list[0]?.path; break;
     case 'End': next = list.at(-1)?.path; break;
     case 'F2': if (path !== main) void startNaming(path, '', folder ? 'folder' : 'file'); break;
-    case 'Delete': if (path !== main) requestFileRemoval(path); break;
+    case 'Delete': requestFileRemoval(path); break;
+    case 'Escape':
+      if (!explorerSelection.value.length) return;
+      explorerSelection.value = [];
+      explorerAnchor = '';
+      break;
+    case ' ':
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey) return;
+      selectExplorerRow(path, event.shiftKey, event.ctrlKey || event.metaKey);
+      break;
     case 'ContextMenu': openTreeMenu(event, path, folder); break;
     case 'F10': if (event.shiftKey) { openTreeMenu(event, path, folder); break; } return;
     default: return;
   }
   event.preventDefault();
-  if (next) focusFileRow(next);
+  if (next) {
+    if (event.shiftKey && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      if (!explorerAnchor) explorerAnchor = path;
+      selectExplorerRow(next, true, event.ctrlKey || event.metaKey);
+    }
+    focusFileRow(next);
+  }
+}
+
+function selectExplorerRow(path: string, range = false, toggle = false) {
+  const visible = explorerRows.value.map(row => row.path);
+  const selected = selectedVisibleRows.value;
+  const start = visible.indexOf(explorerAnchor);
+  const end = visible.indexOf(path);
+  if (end < 0) return;
+  if (range && start >= 0) {
+    const paths = visible.slice(Math.min(start, end), Math.max(start, end) + 1);
+    explorerSelection.value = toggle ? [...new Set([...selected, ...paths])] : paths;
+  } else {
+    explorerSelection.value = toggle
+      ? selected.has(path) ? [...selected].filter(item => item !== path) : [...selected, path]
+      : [path];
+    explorerAnchor = path;
+  }
+}
+
+function activateExplorerRow(event: MouseEvent, path: string, folder: boolean) {
+  const toggle = event.ctrlKey || event.metaKey;
+  selectExplorerRow(path, event.shiftKey, toggle);
+  if (toggle || event.shiftKey) {
+    (event.currentTarget as HTMLButtonElement)?.focus({ preventScroll: true });
+    return;
+  }
+  if (folder) toggleFolder(path);
+  else if (event.altKey && canOpenToSide(path)) void openFileToSide(path);
+  else openTreeFile(path);
 }
 
 function requestFileRemoval(name: string) {
-  if (name === main) return;
+  const visible = explorerRows.value.map(row => row.path);
+  if (!visible.includes(name)) return;
+  const selected = selectedVisibleRows.value;
+  const requested = selected.has(name) ? visible.filter(path => selected.has(path)) : [name];
+  const removable = requested.filter(path => path !== main);
+  const paths = removable.filter(path => !removable.some(parent => path.startsWith(parent + '/')));
+  if (!paths.length) return;
+  const removes = (path: string) => paths.some(parent => path === parent || path.startsWith(parent + '/'));
+  const index = visible.indexOf(name);
+  const next = [...visible.slice(index), ...visible.slice(0, index).reverse()].find(path => !removes(path)) ?? main;
   naming.value = false;
-  pendingRemoval.value = name;
+  pendingRemoval.value = { paths, origin: name, next };
   void nextTick(() => fileList.value?.parentElement?.querySelector<HTMLButtonElement>('.pg-keep-file')?.focus());
 }
 
@@ -2207,41 +2296,48 @@ function addFile(name: string, source: string) {
   return false;
 }
 
-function addLibraryHeaders(incoming: WorkspaceFile[], title: string) {
-  if (busy.value || !ready.value || uploadLock.value) return;
-  const existing = new Map(files.value.map(file => [file.name.toLowerCase(), file]));
-  const additions: WorkspaceFile[] = [];
-  const paths = workspacePaths();
-  for (const header of incoming) {
-    const key = header.name.toLowerCase();
-    const prior = existing.get(key);
-    if (prior) {
-      if (prior.name !== header.name || prior.source !== header.source) {
-        fileNotice.value = `Cannot add ${title}: ${header.name} conflicts with a project file. Nothing was changed.`;
-        return;
-      }
-    } else if (builtInNames.value.has(key) || !/^[a-z0-9_][a-z0-9_.-]{0,80}\.inc$/i.test(header.name) || paths.addFile(header.name)) {
-      fileNotice.value = `Cannot add ${title}: invalid or reserved header name ${header.name}.`;
-      return;
-    } else {
-      additions.push(header);
-      existing.set(key, header);
-    }
-  }
-  if (files.value.length + additions.length > MAX_WORKSPACE_FILES ||
-      [...existing.values()].reduce((sum, file) => sum + charBytes(file.source), 0) > MAX_WORKSPACE_BYTES) {
-    fileNotice.value = `Cannot add ${title}: the workspace limit is ${MAX_WORKSPACE_FILES} files and 8 MiB.`;
+async function toggleLibraryPackage(pin: PackagePin, title: string, enabled: boolean) {
+  if (busy.value || !ready.value || uploadLock.value || includePackageBusy.value) return;
+  packageNotice.value = '';
+  const next = includePins.value.filter(item => item.id !== pin.id);
+  if (!enabled) {
+    includePins.value = next;
+    packageNotice.value = `${title} disabled. Existing #include directives were not changed.`;
+    invalidateBuild();
     return;
   }
-  if (!additions.length) { fileNotice.value = `${title} is already in this workspace.`; return; }
-  files.value.push(...additions);
-  if (projectFolder.value) projectFolder.value.open = true;
-  fileNotice.value = `Added ${additions.length} headers for ${title}.`;
-  invalidateBuild();
+  includePackageBusy.value = true;
+  const revision = includeWorkspaceRevision;
+  try {
+    const headers = await loadPackage(pin);
+    const remaining = await Promise.all(next.map(loadPackage));
+    if (disposed || revision !== includeWorkspaceRevision || busy.value || uploadLock.value) return;
+    // Old releases copied headers into the project. Only move exact, untouched copies.
+    const originals = new Map(headers.map(file => [file.name, file.source]));
+    const moved = new Set(files.value.filter(file => originals.get(file.name) === file.source).map(file => file.name));
+    const project = files.value.filter(file => !moved.has(file.name));
+    combineIncludeHeaders(project, explicitFolders.value, [...remaining, headers], builtInNames.value);
+    if (moved.size) {
+      if (panePaths.value.some(path => moved.has(path))) joinEditors();
+      files.value = project;
+      for (const name of moved) {
+        closeTab(name);
+        editorStates.delete(name);
+        filePositions.delete(name);
+      }
+      closedTabs.value = closedTabs.value.filter(name => !moved.has(name));
+      recentFiles.value = recentFiles.value.filter(name => !moved.has(name));
+    }
+    includePins.value = [...next, pin];
+    packageNotice.value = `${title} enabled. Add #include in your build entry to use it.`;
+    invalidateBuild();
+  } catch (error) {
+    if (!disposed && revision === includeWorkspaceRevision) packageNotice.value = error instanceof Error ? error.message : `Could not enable ${title}.`;
+  } finally { includePackageBusy.value = false; }
 }
 
 function insertLibraryInclude(name: string) {
-  if (!ready.value || busy.value || !files.value.some(file => file.name === name)) return;
+  if (!ready.value || busy.value || !includePins.value.some(pin => includeHeaderCache.get(packageKey(pin))?.some(file => file.name === name))) return;
   const header = name.replace(/\.inc$/i, '');
   const script = files.value.find(file => file.name === entryFile.value);
   if (!script) return;
@@ -2423,26 +2519,37 @@ async function dropFiles(event: DragEvent) {
   await importBatch(() => droppedWorkspaceFiles(event.dataTransfer));
 }
 
-function removeFile(name: string) {
-  if (name === main || pendingRemoval.value !== name) return;
-  const removes = (path: string) => path === name || path.startsWith(name + '/');
+function cancelFileRemoval() {
+  const origin = pendingRemoval.value?.origin;
+  pendingRemoval.value = undefined;
+  if (origin) focusFileRow(origin);
+}
+
+function removeFiles() {
+  const pending = pendingRemoval.value;
+  if (!pending) return;
+  const { paths, next } = pending;
+  const removes = (path: string) => path !== main && paths.some(parent => path === parent || path.startsWith(parent + '/'));
   const removed = files.value.map(file => file.name).filter(removes);
   if (panePaths.value.some(path => removes(path))) joinEditors();
   files.value = files.value.filter(file => !removes(file.name));
   closedTabs.value = closedTabs.value.filter(path => !removes(path));
   explicitFolders.value = explicitFolders.value.filter(folder => !removes(folder));
   expandedFolders.value = expandedFolders.value.filter(folder => !removes(folder));
-  if (removes(selectedFolder.value)) selectedFolder.value = parentPath(name);
+  while (removes(selectedFolder.value)) selectedFolder.value = parentPath(selectedFolder.value);
+  explorerSelection.value = [];
+  explorerAnchor = '';
+  recentFiles.value = recentFiles.value.filter(path => !removes(path));
   if (removes(entryFile.value)) entryFile.value = main;
   for (const path of removed) {
     closeTab(path);
     editorStates.delete(path);
     filePositions.delete(path);
   }
-  pendingRemoval.value = '';
-  fileNotice.value = `Removed ${name}.`;
+  pendingRemoval.value = undefined;
+  fileNotice.value = `Removed ${removalLabelText(paths)}.`;
   invalidateBuild();
-  view?.focus();
+  focusFileRow(next, main);
 }
 
 function diagnosticFile(diagnostic: Diagnostic) {
@@ -2535,10 +2642,12 @@ function buildOptions(target = compiler.value) {
   };
 }
 
-function downloadWorkspaceZip() {
+async function downloadWorkspaceZip() {
   if (!ready.value || uploadLock.value) return;
   try {
-    const bytes = createWorkspaceZip(files.value, explicitFolders.value);
+    const folders = [...explicitFolders.value];
+    const inputs = await filesWithPackages([...files.value], folders, [...includePins.value]);
+    const bytes = createWorkspaceZip(inputs, folders);
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
     const link = document.createElement('a');
     link.href = url;
@@ -2578,7 +2687,7 @@ function restoreExamplesFocus(event: Event) {
 function loadExample(confirm = false) {
   const item = example.value;
   if (!item || !ready.value || busy.value || uploadLock.value) return;
-  if (!confirm && (files.value.length > 1 || files.value[0].source !== starter || primaryResult.value || compareId.value
+  if (!confirm && (files.value.length > 1 || includePins.value.length || files.value[0].source !== starter || primaryResult.value || compareId.value
     || compilerId.value !== compilers.value[0].id || debug.value !== 1 || tabSize.value !== 4 || verbosity.value !== 1
     || stackCells.value !== 4096 || warningsAsErrors.value || warningOverrides.value || defines.value
     || Object.entries(defaultNova).some(([name, value]) => nova.value[name as keyof NovaOptions] !== value))) {
@@ -2605,12 +2714,17 @@ function loadExample(confirm = false) {
   explicitFolders.value = [];
   expandedFolders.value = [];
   selectedFolder.value = '';
+  includeWorkspaceRevision++;
+  includePins.value = [];
+  packageNotice.value = '';
   files.value = [{ name: main, source: item.source }, ...(item.files ?? []).map(file => ({ ...file }))];
   recentFiles.value = [];
   closedTabs.value = [];
   openTabs.value = [main, ...files.value.slice(1).map(file => file.name)];
   if (projectFolder.value) projectFolder.value.open = true;
-  pendingRemoval.value = '';
+  explorerSelection.value = [];
+  explorerAnchor = '';
+  pendingRemoval.value = undefined;
   naming.value = false;
   renameFrom.value = '';
   fileName.value = '';
@@ -2628,7 +2742,8 @@ function snapshotWorkspace(): SharedWorkspace {
   return {
     files: files.value.map(file => ({ ...file })), compiler: compilerId.value,
     options: { ...buildOptions(), ...(compareId.value ? { compareCompiler: compareId.value } : {}),
-      ...(compareId.value === 'nova' ? { nova: { ...nova.value } } : {}) },
+      ...(compareId.value === 'nova' ? { nova: { ...nova.value } } : {}),
+      ...(includePins.value.length ? { includePackages: includePins.value.map(pin => ({ ...pin })) } : {}) },
     active: active.value, tabs: [...openTabs.value],
     ...(entryFile.value !== main ? { entry: entryFile.value } : {}),
     ...(explicitFolders.value.length ? { folders: [...explicitFolders.value] } : {}),
@@ -2733,7 +2848,7 @@ function restoreWorkspaceRecovery() {
   }
 }
 
-watch([files, explicitFolders, openTabs, active, entryFile, compilerId, compareId, debug, tabSize, stackCells,
+watch([files, includePins, explicitFolders, openTabs, active, entryFile, compilerId, compareId, debug, tabSize, stackCells,
   verbosity, warningsAsErrors, warningOverrides, nova, defines], scheduleWorkspaceRecovery, { deep: true });
 
 async function copyWorkspace() {
@@ -2774,7 +2889,9 @@ function restoreWorkspace(saved: SharedWorkspace) {
   closedTabs.value = [];
   expandedFolders.value = [];
   selectedFolder.value = '';
-  pendingRemoval.value = '';
+  explorerSelection.value = [];
+  explorerAnchor = '';
+  pendingRemoval.value = undefined;
   examplePending.value = false;
   naming.value = false;
   renameFrom.value = '';
@@ -2794,6 +2911,11 @@ function restoreWorkspace(saved: SharedWorkspace) {
   if (typeof options.compareCompiler === 'string' && options.compareCompiler !== saved.compiler
     && compilers.value.some(item => item.id === options.compareCompiler)) compareId.value = options.compareCompiler;
   files.value = saved.files.map(file => ({ ...file }));
+  includeWorkspaceRevision++;
+  includePins.value = includePackagePins(options.includePackages);
+  packageNotice.value = '';
+  // Prime pinned headers for navigation and the optional Insert #include action.
+  void Promise.allSettled(includePins.value.map(loadPackage));
   entryFile.value = saved.entry ?? main;
   explicitFolders.value = [...(saved.folders ?? [])];
   expandPath(entryFile.value);
@@ -2884,7 +3006,7 @@ function buildSummary(result: BuildResult) {
 }
 
 async function compile() {
-  if (!ready.value || !compiler.value || busy.value || uploadLock.value || pawnToolBusy.value) return;
+  if (!ready.value || !compiler.value || busy.value || uploadLock.value || includePackageBusy.value || pawnToolBusy.value) return;
   openBottomTab('output');
   if (definePreview.value.error || invalidOverrides.value) {
     status.value = 'Check the values in Compiler settings.';
@@ -2911,12 +3033,21 @@ async function compile() {
   const target = compiler.value;
   const alternate = compareCompiler.value;
   const { name: entry, source } = script;
-  const includes = files.value.filter(file => file.name !== entry).map(({ name, source }) => ({ name, source }));
+  const project = files.value.map(({ name, source }) => ({ name, source }));
+  const folders = [...explicitFolders.value];
+  const pins = [...includePins.value];
   const primaryOptions = buildOptions(target);
   const alternateOptions = alternate ? buildOptions(alternate) : null;
   status.value = `Compiling with ${target.label}…`;
   busy.value = true;
   const revision = ++run;
+  let includes: WorkspaceFile[];
+  try { includes = (await filesWithPackages(project, folders, pins)).filter(file => file.name !== entry); }
+  catch (error) {
+    if (revision === run && !disposed) stop(error instanceof Error ? error.message : 'Could not load include package headers.');
+    return;
+  }
+  if (revision !== run || disposed) return;
   const first = await buildSnapshot(target, entry, source, includes, primaryOptions);
   if (!first || revision !== run || disposed) return;
   primaryResult.value = toBuildResult(target, first);
@@ -2936,7 +3067,7 @@ async function compile() {
 
 onMounted(async () => {
   try { wordWrap.value = localStorage.getItem(wordWrapKey) === 'on'; } catch { /* Default to no wrapping. */ }
-  try { pawnToolSettings.value = normalizePawnToolSettings(JSON.parse(localStorage.getItem(pawnToolSettingsKey) ?? 'null'), pawnLintRules); }
+  try { pawnToolSettings.value = loadPawnToolSettings(JSON.parse(localStorage.getItem(pawnToolSettingsKey) ?? 'null'), pawnLintRules); }
   catch { /* Use defaults if settings are missing or browser storage is blocked. */ }
   syncRecoveryUrl();
   window.addEventListener('hashchange', syncRecoveryUrl);
@@ -3137,13 +3268,14 @@ onBeforeUnmount(() => {
         <details ref="projectFolder" class="pg-project" open>
           <summary @click="selectedFolder = ''" @contextmenu="openTreeMenu($event, '', true)"
             @keydown="isContextKey($event) && openTreeMenu($event, '', true)">Pawn project <span class="pg-count">{{ files.length }}</span></summary>
+          <span id="pg-explorer-selected" class="pg-sr">Selected for Explorer actions</span>
           <ul ref="fileList" class="pg-tree" aria-label="Workspace files and folders">
-            <li v-for="row in explorerRows" :key="row.path" class="pg-tree-row" :data-active="row.folder ? selectedFolder === row.path : active === row.path" :style="{ '--pg-depth': row.depth }">
-              <button type="button" class="pg-tree-file" :data-path="row.path" :data-file="row.folder ? undefined : row.path"
+            <li v-for="row in explorerRows" :key="row.path" class="pg-tree-row" :data-active="row.folder ? selectedFolder === row.path : active === row.path" :data-selected="selectedVisibleRows.has(row.path)" :style="{ '--pg-depth': row.depth }">
+              <button type="button" class="pg-tree-file" :aria-describedby="selectedVisibleRows.has(row.path) ? 'pg-explorer-selected' : undefined" :data-path="row.path" :data-file="row.folder ? undefined : row.path"
                 :aria-current="!row.folder && active === row.path ? 'true' : undefined"
                 :aria-expanded="row.folder ? expandedFolders.includes(row.path) : undefined"
                 :title="row.path" :disabled="!ready"
-                @click="row.folder ? toggleFolder(row.path) : $event.altKey && canOpenToSide(row.path) ? openFileToSide(row.path) : openTreeFile(row.path)"
+                @click="activateExplorerRow($event, row.path, row.folder)"
                 @keydown="navigateFiles($event, row.path, row.folder)" @contextmenu.prevent="openTreeMenu($event, row.path, row.folder)">
                 <span v-if="row.folder" class="pg-tree-chevron" :data-open="expandedFolders.includes(row.path)" aria-hidden="true">›</span>
                 <span v-else class="pg-tree-chevron" aria-hidden="true"></span>
@@ -3163,16 +3295,16 @@ onBeforeUnmount(() => {
             <button type="submit" :disabled="!fileName.trim()">{{ renameFrom ? 'Rename' : 'Create' }}</button>
             <button type="button" class="pg-icon-button" aria-label="Cancel name" title="Cancel (Esc)" @click="cancelNaming">×</button>
           </form>
-          <div v-if="pendingRemoval" class="pg-remove-confirm" role="group" :aria-label="'Remove ' + pendingRemoval">
-            <p>Remove {{ pendingRemoval }} and any files inside it from the workspace?</p>
-            <button type="button" class="pg-remove" @click="removeFile(pendingRemoval)">Delete</button>
-            <button type="button" class="pg-keep-file" @click="focusFileRow(pendingRemoval); pendingRemoval = ''">Cancel</button>
+          <div v-if="pendingRemoval" class="pg-remove-confirm" role="group" :aria-label="'Remove ' + removalLabel" @keydown.esc.stop.prevent="cancelFileRemoval">
+            <p>Remove {{ removalLabel }} (including any contents of selected folders) from the workspace?</p>
+            <button type="button" class="pg-remove" @click="removeFiles">Delete</button>
+            <button type="button" class="pg-keep-file" @click="cancelFileRemoval">Cancel</button>
           </div>
         </details>
         <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
         </div>
         <PlaygroundIncludeLibrary v-model:height="preferredIncludeLibraryHeight" :available-height="narrowWorkspace ? currentExplorerSize : workspaceSize.height"
-          :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
+          :base="base" :disabled="!ready || busy || includePackageBusy" :pins="includePins" :notice="packageNotice" @toggle="toggleLibraryPackage" @insert="insertLibraryInclude" />
         </div>
       </aside>
       <div v-if="explorerOpen" class="pg-explorer-splitter" role="separator" aria-label="Resize Explorer"
@@ -3397,7 +3529,7 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <label class="pg-live-lint-option"><input type="checkbox" v-model="pawnToolSettings.liveLint" aria-describedby="pg-live-lint-help" /> Lint while typing</label>
-              <p id="pg-live-lint-help">Checks the active Pawn file (up to 64 KiB) after a short pause. Optional rules and workspace checks run only with Lint.</p>
+              <p id="pg-live-lint-help">Checks every enabled rule in the active Pawn file (up to 64 KiB) after a short pause. Strict defaults enable all rules. Use Lint to check the selected scope on demand.</p>
               <label>Lint scope
                 <select v-model="pawnToolSettings.scope" aria-describedby="pg-lint-scope-help"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
               </label>
@@ -3428,7 +3560,7 @@ onBeforeUnmount(() => {
                   </template>
                 </div>
               </fieldset>
-              <p>SDK rules are opt-in. The browser checks the build entry against the bundled AMX Mod X 1.10.0.5490 headers when it can verify <code>&lt;amxmodx&gt;</code> and its include chain. It does not guess across unresolved includes, macros, or indirect handle uses. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
+              <p>The browser checks SDK rules in the build entry against the bundled AMX Mod X 1.10.0.5490 headers when it can verify <code>&lt;amxmodx&gt;</code> and its include chain. It does not guess across unresolved includes, macros, or indirect handle uses. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
             </template>
             <button type="button" class="pg-action" @click="resetPawnToolSection">Reset {{ pawnToolSettingsTitle.toLowerCase() }}</button>
           </div>
@@ -3577,12 +3709,17 @@ onBeforeUnmount(() => {
                 </select>
               </label>
               <div class="pg-tool-split pg-tool-split-primary" role="group" aria-label="Compile actions">
-                <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy || Boolean(pawnToolBusy)" @click="compile"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</button>
+                <button type="button" class="pg-primary pg-action pg-build-action"
+                  :title="busy ? undefined : 'Compile (Ctrl/⌘ + Enter in editor)'" :aria-busy="busy"
+                  :aria-label="busy ? (compareId ? 'Comparing builds…' : 'Compiling…') : undefined"
+                  :disabled="!ready || busy || Boolean(pawnToolBusy)" @click="compile">
+                  <span class="pg-build-label"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</span>
+                  <span v-if="busy" class="pg-build-spinner" aria-hidden="true"></span>
+                </button>
                 <button type="button" class="pg-tool-options" aria-label="Compiler settings" title="Compiler settings"
                   aria-haspopup="dialog" aria-controls="pg-compiler-settings" :disabled="!ready || busy"
                   @click="openCompilerSettings"><PlaygroundIcon name="settings" /></button>
               </div>
-              <button v-if="busy" class="pg-action" type="button" @click="stop('Build canceled.')"><PlaygroundIcon name="stop" />Cancel</button>
               <a v-if="downloadUrl && !compareId" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
               <button type="button" class="pg-chrome-button pg-panel-hide" aria-label="Hide panel" :aria-expanded="panelVisible" aria-controls="pg-console"
                 title="Hide bottom panel" @click="togglePanelFromControl">
@@ -3627,7 +3764,7 @@ onBeforeUnmount(() => {
             </div>
             <p v-else class="pg-status">{{ pawnToolBusy === 'lint' ? 'Checking Pawn source…'
               : pawnToolNotice.startsWith('Lint found no issues') ? 'No lint findings with the current rules.'
-              : pawnToolSettings.liveLint ? 'Live lint checks the active Pawn file. Run Lint for a full check.'
+              : pawnToolSettings.liveLint ? 'Live lint checks enabled rules in the active Pawn file. Run Lint to check the selected scope on demand.'
               : 'Run Lint to check the active Pawn file or the whole workspace.' }}</p>
           </div>
           <div v-show="bottomTab === 'output'" id="pg-console-view-output" role="tabpanel"
@@ -3755,6 +3892,7 @@ onBeforeUnmount(() => {
 .pg-context-menu button:enabled:is(:hover, :focus-visible) { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); border-color: transparent; }
 .pg-context-menu kbd { color: var(--sl-color-gray-2); font: inherit; white-space: nowrap; }
 .pg-menu-notice { margin-inline-end: auto; overflow-wrap: anywhere; }
+.pg-tree-row[data-selected="true"] { background: color-mix(in srgb, var(--sl-color-text-accent) 15%, transparent); }
 .pg-tree-row[data-active="true"] { border-inline-start-color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
 .pg-row-actions { flex: 0 0 auto; padding-inline-end: .2rem; }
 @media (hover: hover) and (pointer: fine) {
@@ -3997,6 +4135,16 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-compiler select { inline-size: 100%; }
 .pg-primary { background: var(--sl-color-accent-high); color: var(--sl-color-accent-low); border-color: transparent; font-weight: 700; }
 .pg-action, .pg-download { display: inline-flex; align-items: center; gap: .35rem; }
+.pg-build-action { position: relative; }
+.pg-build-label { display: inline-flex; align-items: center; gap: inherit; }
+/* Keep the idle label's width when the spinner takes over. */
+.pg-build-action[aria-busy="true"] { opacity: 1; cursor: progress; }
+.pg-build-action[aria-busy="true"] .pg-build-label { visibility: hidden; }
+.pg-build-spinner { position: absolute; inset: 0; margin: auto; box-sizing: border-box;
+  inline-size: 1rem; block-size: 1rem; border: 2px solid currentColor; border-inline-end-color: transparent;
+  border-radius: 50%; pointer-events: none; animation: pg-build-turn .7s linear infinite; }
+@keyframes pg-build-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .pg-build-spinner { animation: none; } }
 .pg-download { text-decoration: none; }
 .pg-log-block { min-width: 0; border: 1px solid var(--pg-border); border-radius: .35rem; }
 .pg-log-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .3rem; padding: .2rem .35rem; }

@@ -130,7 +130,7 @@ try {
     const handle = explorerRegion.getByRole('separator', { name: 'Resize API include library' });
     await dock.locator('summary').waitFor();
     assert.equal(await dock.evaluate(el => el.open), true);
-    await dock.getByText('Add third-party SDK headers.', { exact: false }).waitFor();
+    await dock.getByText('Enable packages for compilation without adding files to Explorer.', { exact: false }).waitFor();
     assert.deepEqual(await dock.evaluate(el => {
       const library = getComputedStyle(el);
       const shell = el.closest('#pg-explorer');
@@ -406,7 +406,7 @@ try {
   await controls('Load example').click();
   await controls('Replace workspace').click();
   await examplesDialog.waitFor({ state: 'hidden' });
-  await page.locator('.cm-lintRange-warning').waitFor();
+  await page.locator('.cm-lintRange-error').first().waitFor();
   assert.equal(await page.getByRole('tab', { name: 'Compiler output' }).getAttribute('aria-selected'), 'true');
   await controls('Lint').click();
   const sampleFinding = page.getByRole('button', { name: /flow\.unreachable-after-branch/ });
@@ -521,14 +521,13 @@ try {
   assert.equal(await formattingStyle.inputValue(), 'default');
   await controls('Done').click();
   await controls('Lint settings').click();
-  assert.equal(await page.getByLabel(/TODO comments/i).inputValue(), 'off');
+  assert.equal(await page.getByLabel(/TODO comments/i).inputValue(), 'warning');
   const lintSettings = page.getByRole('dialog', { name: 'Lint settings' });
   const complexitySeverity = lintSettings.getByRole('combobox', { name: /Cyclomatic complexity/ });
   const complexityMax = lintSettings.getByRole('spinbutton', { name: 'Maximum complexity' });
   const complexityMode = lintSettings.getByRole('combobox', { name: 'Switch scoring' });
-  assert.equal(await complexitySeverity.inputValue(), 'off');
-  assert.equal(await complexityMax.isEnabled(), false);
-  await complexitySeverity.selectOption('warning');
+  assert.equal(await complexitySeverity.inputValue(), 'warning');
+  assert.equal(await complexityMax.isEnabled(), true);
   await complexityMax.fill('4');
   await complexityMode.selectOption('modified');
   await controls('Done').click();
@@ -589,19 +588,21 @@ ${'        '}
   await controls('Lint settings').click();
   const liveLint = page.getByRole('checkbox', { name: 'Lint while typing' });
   assert.equal(await liveLint.isChecked(), true);
-  await warningRule.selectOption('warning'); // Optional rules still run only on request.
+  assert.equal(await warningRule.inputValue(), 'warning');
   await controls('Done').click();
   const liveSource = ['#include <amxmodx>', '#pragma semicolon 1', 'public plugin_init() {',
-    '  new flag = 1;', '  if (flag) { return 1; } else { exit 2; }', '  return 0;', '}',
-    '// TODO: live-lint opt-in check'].join('\n') + '\n';
-  await enterCode(liveSource, 'live-lint opt-in check');
-  await page.locator('.cm-lintRange-warning').waitFor();
+    '  set_task(1.0, "MissingLiveCallback");', '  new flag = 1;', '  if (flag) { return 1; } else { exit 2; }', '  return 0;', '}',
+    '// TODO: live strict lint check'].join('\n') + '\n';
+  await enterCode(liveSource, 'live strict lint check');
+  await page.locator('.cm-lintRange-error').first().waitFor();
   assert.equal(await page.getByRole('tab', { name: 'Compiler output' }).getAttribute('aria-selected'), 'true');
   await page.getByRole('tab', { name: /^Pawn lint/ }).click();
   await page.getByRole('button', { name: /flow\.unreachable-after-branch/ }).waitFor();
-  assert.equal(await page.getByRole('button', { name: /style\.todo-comment/ }).count(), 0);
+  await page.getByRole('button', { name: /amxx\.missing-literal-callback.*MissingLiveCallback/ }).waitFor();
+  await enterCode('// TODO: live strict lint check\n', 'live strict lint check');
+  await page.getByRole('button', { name: /style\.todo-comment/ }).waitFor();
   await enterCode('public plugin_init() { return 0; } // clean_live_demo\n', 'clean_live_demo');
-  await page.locator('.cm-lintRange-warning').waitFor({ state: 'hidden' });
+  await page.locator('.cm-lintRange-warning, .cm-lintRange-error').first().waitFor({ state: 'hidden' });
   await controls('Lint settings').click();
   await liveLint.uncheck();
   await controls('Done').click();
@@ -662,9 +663,55 @@ ${'        '}
   await outputTab.press('ArrowRight');
   await stockFlow.waitFor();
   assert.equal(await lintTab.getAttribute('aria-selected'), 'true');
-  await controls('Compile').click();
+  const buildAction = panel.locator('.pg-build-action');
+  const buildSpinner = buildAction.locator('.pg-build-spinner');
+  const compileWorkerRoute = '**/playground-runtime/compile-worker.mjs';
+  const buildActionSize = () => buildAction.evaluate(el => [el.offsetWidth, el.offsetHeight]);
+  async function checkBusyBuild({ reducedMotion = false } = {}) {
+    const initialSize = await buildActionSize();
+    let releaseWorker;
+    let resumeWorker;
+    let continuingWorker;
+    let gateTimeout;
+    const workerGate = new Promise(resolve => { releaseWorker = resolve; });
+    const workerIntercepted = new Promise(resolve => { resumeWorker = resolve; });
+    const pauseWorker = route => {
+      continuingWorker = workerGate.then(() => route.continue());
+      resumeWorker();
+      return continuingWorker;
+    };
+    await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
+    await page.route(compileWorkerRoute, pauseWorker, { times: 1 });
+    try {
+      await controls('Compile').click();
+      await Promise.all([buildSpinner.waitFor(), Promise.race([
+        workerIntercepted,
+        new Promise((_, reject) => {
+          gateTimeout = setTimeout(() => reject(new Error('Compile worker request was not intercepted')), 8_000);
+        }),
+      ])]);
+      assert.equal(await buildAction.getAttribute('aria-busy'), 'true');
+      assert.equal(await buildAction.getAttribute('aria-label'), 'Compiling…');
+      assert.equal(await buildAction.isDisabled(), true);
+      assert.equal(await buildAction.locator('.pg-build-label').isVisible(), false);
+      assert.equal(await panel.getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
+      assert.deepEqual(await buildActionSize(), initialSize);
+      assert.equal(await buildSpinner.evaluate(el => getComputedStyle(el).animationName === 'none'), reducedMotion);
+    } finally {
+      clearTimeout(gateTimeout);
+      releaseWorker();
+      await continuingWorker;
+      await page.unroute(compileWorkerRoute, pauseWorker);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+    }
+  }
+  await checkBusyBuild();
   assert.equal(await outputTab.getAttribute('aria-selected'), 'true');
   await page.locator('.pg-log-block').waitFor();
+  await panel.getByText('Build succeeded. Your .amxx file is ready.', { exact: true }).waitFor();
+  await buildSpinner.waitFor({ state: 'detached' });
+  assert.equal(await buildAction.getAttribute('aria-busy'), 'false');
+  assert.equal(await controls('Compile').isEnabled(), true);
   await stockFlow.waitFor({state: 'hidden'});
   await lintTab.click();
   await stockFlow.waitFor();
@@ -680,14 +727,22 @@ ${'        '}
   await page.getByText('Lint found no issues', {exact: false}).waitFor();
   await compilerSelect.selectOption(selectedStock);
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n  no_such_demo();\n}\n', 'no_such_demo');
-  await controls('Compile').click();
+  await checkBusyBuild({ reducedMotion: true });
   await page.locator('.pg-log-block').getByRole('button', { name: /no_such_demo/ }).first().waitFor();
+  await panel.getByText('Build failed. See compiler output below.', { exact: true }).waitFor();
+  await buildSpinner.waitFor({ state: 'detached' });
+  assert.equal(await buildAction.getAttribute('aria-busy'), 'false');
+  assert.equal(await controls('Compile').isEnabled(), true);
   await content.press('Control+Home');
   await content.press('F8');
   await page.getByRole('button', { name: 'Ln 3, Col 1', exact: true }).waitFor();
 
   const callbackRule = page.getByLabel('Missing callback in verified stock AMXX SDK');
   const callbackFinding = page.getByRole('button', { name: /amxx\.missing-literal-callback.*RoundTimre/ });
+  await controls('Lint settings').click();
+  assert.equal(await callbackRule.inputValue(), 'error');
+  await callbackRule.selectOption('off');
+  await controls('Done').click();
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    set_task(1.0, "RoundTimre");\n}\n', 'RoundTimre');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
@@ -707,7 +762,7 @@ ${'        '}
   const printCode = '#include <amxmodx>\npublic plugin_init() {\n    server_print("%s");\n    server_print("100%%");\n}\n';
   await enterCode(printCode, '100%%');
   await controls('Lint settings').click();
-  assert.equal(await formatArgumentsRule.inputValue(), 'warning');
+  assert.equal(await formatArgumentsRule.inputValue(), 'error');
   await controls('Done').click();
   await controls('Lint').click();
   await arityFinding.waitFor();
@@ -746,6 +801,12 @@ ${'        '}
     '    register_forward(FM_GetGameDescription, "FrameHook");',
     '    register_clcmd("demo", "GoodCommand");', '}',
   ].join('\n') + '\n';
+  await controls('Lint settings').click();
+  assert.equal(await formatType.inputValue(), 'error');
+  assert.equal(await callbackArity.inputValue(), 'error');
+  await formatType.selectOption('off');
+  await callbackArity.selectOption('off');
+  await controls('Done').click();
   await enterCode(signatures, 'GoodCommand');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
@@ -789,15 +850,19 @@ ${'        '}
   await controls('Done').click();
   const emptyArrayRule = stockRules.getByLabel('Read from a known-empty Array');
   const emptyArrayFinding = page.getByRole('button', { name: /amxx\.empty-array-read.*empty array/ });
+  await controls('Lint settings').click();
+  assert.equal(await emptyArrayRule.inputValue(), 'error');
+  await emptyArrayRule.selectOption('off');
+  await controls('Done').click();
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    new Array:items = ArrayCreate(1, 16);\n    return ArrayGetCell(items, 0);\n}\n', 'ArrayGetCell(items, 0)');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
   await controls('Lint settings').click();
   assert.equal(await emptyArrayRule.inputValue(), 'off');
   await emptyArrayRule.selectOption('warning');
-  assert.equal(await stockRules.getByLabel(/ArraySize after ArrayDestroy/).inputValue(), 'off');
-  assert.equal(await stockRules.getByLabel(/TrieGetSize after TrieDestroy/).inputValue(), 'off');
-  assert.equal(await stockRules.getByLabel(/GetPackPosition after DestroyDataPack/).inputValue(), 'off');
+  assert.equal(await stockRules.getByLabel(/ArraySize after ArrayDestroy/).inputValue(), 'error');
+  assert.equal(await stockRules.getByLabel(/TrieGetSize after TrieDestroy/).inputValue(), 'error');
+  assert.equal(await stockRules.getByLabel(/GetPackPosition after DestroyDataPack/).inputValue(), 'error');
   await controls('Done').click();
   await controls('Lint').click();
   await emptyArrayFinding.waitFor();
@@ -873,10 +938,10 @@ public main() {
   const result = page.locator('.pg-pawn-lint button').filter({ hasText: 'style.todo-comment' }).filter({ hasText: 'plugin.sma' });
   await page.locator('.pg-pawn-lint button').filter({ hasText: 'lib/test.inc' }).waitFor();
   for (const [rule, severity, line, selected] of [
-    ['scope.unused-private-stock', 'info', 3, 'abandoned'],
+    ['scope.unused-private-stock', 'warning', 3, 'abandoned'],
     ['scope.parameter-shadows-function', 'warning', 5, 'score'],
-    ['flow.unreachable-after-branch', 'warning', 12, 'return'],
-    ['tags.repeated-cast', 'info', 16, 'Badge:'],
+    ['flow.unreachable-after-branch', 'error', 12, 'return'],
+    ['tags.repeated-cast', 'warning', 16, 'Badge:'],
   ]) {
     const finding = page.locator('.pg-pawn-lint button').filter({ hasText: rule });
     await finding.waitFor();
@@ -1052,7 +1117,7 @@ public main() {
 
   await controls('Lint').click();
   await stockFlow.waitFor();
-  await pane(primary).locator('.cm-lint-marker-warning').first().waitFor();
+  await pane(primary).locator('.cm-lint-marker-error').first().waitFor();
   await pane(side).locator('.cm-lint-marker-warning').first().waitFor();
   await page.locator('.pg-pawn-lint button').filter({ hasText: 'lib/test.inc' }).click();
   assert.equal(await pane(side).getAttribute('data-active'), 'true');

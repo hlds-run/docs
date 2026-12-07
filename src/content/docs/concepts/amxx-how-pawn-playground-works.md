@@ -25,6 +25,7 @@ The browser still requests the page and static assets, including a compiler and 
 
 | Action | What happens to your work |
 | --- | --- |
+| Enable an API include package | Select its checkbox in the API include library. The pinned headers are available to the compiler without appearing in Explorer. Add the normal `#include` directive to use them. Shared workspaces keep the package selection, and ZIP exports include the headers. |
 | Edit or open files | The editor keeps the working copy in the current tab. The tool does not write changes back to your original files or save edits across reloads. Copy out your source before leaving. |
 | Download a build | A local `.amxx` file goes to your browser’s downloads. That file does not save the editable workspace. |
 | Copy workspace link | The tool compresses a snapshot of the source, additional files, compiler choice, build settings and open tabs into the URL after `#workspace=`. It does **not** include the compiled plugin. Opening the link restores that snapshot; the recipient must click **Compile** themselves. |
