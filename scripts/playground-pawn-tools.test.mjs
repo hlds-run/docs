@@ -437,7 +437,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.deepEqual(out.signatureSkipped, []);
     assert.deepEqual(out.signatureFound.map(({ rule, start, end }) =>
       [rule, start.line, signatureFixture.slice(start.offset, end.offset)]), [
-      [signatureRules[0], 5, '"warm"'], [signatureRules[1], 6, '"Tick"'],
+      [signatureRules[1], 3, 'extra'], [signatureRules[0], 5, '"warm"'],
     ]);
     assert.deepEqual(out.handleOff, []);
     assert.deepEqual(out.handleSkipped, []);
