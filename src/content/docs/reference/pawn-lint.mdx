@@ -283,6 +283,24 @@ and other declarations.
 A third-party native’s signature alone does not say whether it formats
 text. The linter does not guess based on `any:...` or a percent sign.
 
+**Direct `vformat` wrappers**
+
+The rule can also check an ordinary `stock` function declared in the same
+source file if it forwards the output buffer, size, and unchanged format
+straight to the verified AMX Mod X `vformat` native:
+
+```pawn
+stock make_text(out[], cap, const msg[], any:...)
+{
+    return vformat(out, cap, msg, 4);
+}
+```
+
+With this wrapper, `make_text(out, charsmax(out), "Score: %d")` is missing
+a value. Passing one, such as `7`, clears the diagnostic. The `4` tells
+`vformat` that variadic values start at the wrapper's fourth parameter.
+The rule does not infer a format contract for arbitrary function bodies.
+
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
 Reports a provable mismatch between a supported format specifier and its argument, such as a string used for `%d`. The rule skips arguments or specifiers it cannot classify reliably.
