@@ -56,8 +56,11 @@ export function normalizePawnTool(action, params) {
     if (width !== undefined && (!Number.isInteger(width) || width < 1 || width > 16)) invalid('Indent width must be from 1 to 16.');
     return { action, files: [file], options: { style, indent, width, braces }, sdkContext: normalizeStockContext(params.sdkContext, [file]) };
   }
-  if (action !== 'lint') invalid('Unknown Pawn tools operation.');
+  if (action !== 'lint' && action !== 'preview-safe-fixes') invalid('Unknown Pawn tools operation.');
   const files = normalizeFiles(params.files);
+  if (action === 'preview-safe-fixes' && (files.length !== 1 || params.sdkContext != null)) {
+    invalid('Safe fixes require one standalone file.');
+  }
   const rules = Object.fromEntries(PAWN_LINT_RULES.map(rule => [rule.id, rule.defaultSeverity]));
   if (params.rules !== undefined) {
     if (!object(params.rules)) invalid('Invalid linter rules.');
@@ -96,6 +99,13 @@ export function decodePawnTool(action, output, exit, request) {
   if (action === 'format') {
     if (typeof obj.source === 'string' && typeof obj.changed === 'boolean' &&
         obj.changed === (obj.source !== request.files[0].source)) return { source: obj.source, changed: obj.changed };
+  } else if (action === 'preview-safe-fixes') {
+    const original = request.files[0].source;
+    if (Number.isSafeInteger(obj.count) && obj.count >= 0 && obj.count <= PAWN_TOOLS_FINDINGS_LIMIT &&
+        typeof obj.source === 'string' && !/[\0\uD800-\uDFFF]/u.test(obj.source) &&
+        (obj.count ? obj.source.length <= original.length - 2 * obj.count : obj.source === original)) {
+      return { source: obj.source, count: obj.count };
+    }
   } else if (action === 'lint' && Array.isArray(obj.findings) && obj.findings.length <= PAWN_TOOLS_FINDINGS_LIMIT) {
     const lengths = new Map(request.files.map(({ path, source }) => [path, encoder.encode(source).length]));
     const integer = Number.isSafeInteger;
