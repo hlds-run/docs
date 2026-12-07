@@ -320,7 +320,7 @@ the verified stock `charsmax(buffer)` or `sizeof(buffer) - 1` and passes
 the buffer through a literal `"%s"` to `server_print`, `log_amx`, or
 `log_message`. The linter does not infer a contract when the format can
 change before forwarding, the forwarding is conditional, or a stock
-binding has been overridden. No annotations are needed.
+binding has been overridden. No annotations are needed. In optional-semicolon mode, regular statement-ending line breaks in these wrappers work too.
 
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
