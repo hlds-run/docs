@@ -1420,6 +1420,15 @@ public main() {
   assert.equal(await arityFinding.count(), 1);
   await enterCode(logCall.replace('"Score: %d");', '"Score: %d", 7);'), '7);');
   await logFinding.waitFor({ state: 'hidden' });
+  const implicitLogCall = ['#include <amxmodx>', '#pragma semicolon 0',
+    'stock audit(const msg[], any:...) {', 'new buf[128]',
+    'vformat(buf, charsmax(buf), msg, 2)', 'server_print("%s", buf)', '}',
+    'public plugin_init() {', 'audit("Score: %d")', '}', ''].join('\n');
+  await enterCode(implicitLogCall, 'Score: %d');
+  await logFinding.waitFor();
+  assert.equal(await arityFinding.count(), 1);
+  await enterCode(implicitLogCall.replace('"Score: %d")', '"Score: %d", 7)'), '7)');
+  await logFinding.waitFor({ state: 'hidden' });
   await controls('Lint').click();
   await page.getByText('Lint found no issues in plugin.sma with the current rules.', { exact: true }).waitFor();
   assert.deepEqual(outbound, []);
