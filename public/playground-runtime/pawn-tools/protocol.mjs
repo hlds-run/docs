@@ -66,7 +66,17 @@ export function normalizePawnTool(action, params) {
       rules[id] = severity;
     }
   }
-  return { action, files, rules, sdkContext: normalizeStockContext(params.sdkContext, files) };
+  let complexity;
+  if (params.complexity !== undefined) {
+    const input = params.complexity;
+    if (!object(input) || Object.keys(input).some(key => !['max', 'variant'].includes(key))) invalid('Invalid cyclomatic complexity settings.');
+    if (input.max !== undefined && (!Number.isInteger(input.max) || input.max < 0 || input.max > 0x7fff_ffff)) {
+      invalid('Complexity threshold must be a nonnegative integer.');
+    }
+    const variant = input.variant === undefined ? undefined : requireChoice(input.variant, ['classic', 'modified'], 'complexity variant');
+    complexity = { max: input.max, variant };
+  }
+  return { action, files, rules, ...(complexity ? { complexity } : {}), sdkContext: normalizeStockContext(params.sdkContext, files) };
 }
 
 export function encodePawnTool(request) {
