@@ -22,6 +22,21 @@ try {
   assert.equal(await tree.count(), 1);
   const editor = page.getByRole('textbox', { name: 'Edit plugin.sma', exact: true });
   const packageOption = page.locator('[role=option] .cm-completionLabel').filter({hasText:/^reapi$/i});
+  assert.equal(await page.locator('#pg-explorer .pg-project > summary').count(), 0);
+  assert.equal(await tree.first().isVisible(), true);
+  async function checkKeyword(prefix, label) {
+    await editor.press('Control+Home');
+    await page.keyboard.type(prefix);
+    const option = page.locator('[role=option] .cm-completionLabel').filter({hasText: new RegExp('^' + label + '$')});
+    await option.waitFor();
+    await option.click();
+    assert.ok((await editor.innerText()).startsWith(prefix.startsWith('switch') ? 'switch (1) { default' : label));
+    await editor.press('Control+z');
+    await editor.press('Control+z');
+  }
+  await checkKeyword('#inc', '#include');
+  await checkKeyword('#defin', '#define');
+  await checkKeyword('switch (1) { def', 'default');
   async function checkCompletion(expectReapi) {
     await editor.press('Control+Home');
     await page.keyboard.insertText(expectReapi ? '#include <r' : '#include <am');
