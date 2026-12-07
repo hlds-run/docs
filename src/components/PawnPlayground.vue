@@ -3603,7 +3603,6 @@ onBeforeUnmount(() => {
 .pg-workspace { position: relative; display: grid; grid-template-columns: minmax(0, var(--pg-explorer-size)) .65rem minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--sl-color-bg); }
 .pg-workspace[data-explorer="false"] { grid-template-columns: minmax(0, 1fr); }
 .pg-explorer-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; background: var(--pg-panel); border-inline-end: 1px solid var(--pg-border); }
-.pg-explorer-splitter::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 2px; block-size: 2.3rem; background: var(--sl-color-gray-3); border-radius: 1rem; }
 .pg-explorer-splitter:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
 .pg-explorer-splitter:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
@@ -3809,7 +3808,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-panel-toggle svg { width: .95rem; height: .95rem; }
 .pg-panel-splitter { position: relative; flex: 0 0 .65rem; block-size: .65rem; cursor: row-resize; touch-action: none; user-select: none;
   background: var(--pg-panel); border-block: 1px solid var(--pg-border); }
-.pg-panel-splitter::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 2.3rem; block-size: 2px; background: var(--sl-color-gray-3); border-radius: 1rem; }
 .pg-panel-splitter:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
 .pg-panel-splitter:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 @media (pointer: coarse) {
@@ -3833,8 +3831,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor-pane[data-active="true"] > .pg-split-label { color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
 .pg-split-handle { position: relative; cursor: col-resize; touch-action: none; user-select: none;
   flex: 0 0 var(--pg-divider-width); background: var(--pg-panel); border-inline: 1px solid var(--pg-border); }
-.pg-split-handle::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 2px; block-size: 2.3rem;
-  background: var(--sl-color-gray-3); border-radius: 1rem; pointer-events: none; }
 .pg-split-handle:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
 .pg-split-handle:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 @media (pointer: coarse) { .pg-editor-group { --pg-divider-width: 1.15rem; } }
@@ -3899,7 +3895,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-explorer-size) .9rem var(--pg-inline-height); }
   .pg-workspace[data-expanded="false"][data-explorer="false"] { grid-template-rows: var(--pg-inline-height); }
   .pg-explorer-splitter { cursor: row-resize; border-inline-end: 0; border-block-end: 1px solid var(--pg-border); }
-  .pg-explorer-splitter::after { inline-size: 2.3rem; block-size: 2px; }
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
 .pg-explorer { border-inline-end: 0; border-bottom: 1px solid var(--pg-border); border-radius: .55rem .55rem 0 0; }
   .pg-editor-header { border-start-end-radius: 0; }
@@ -3927,4 +3922,34 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-format-comparison h3 { margin: 0 0 .35rem; font-size: .85rem; }
 .pg-format-comparison pre { margin: 0; padding: .5rem; border: 1px solid var(--pg-border); border-radius: .35rem; background: var(--pg-panel); overflow: auto; max-block-size: 16rem; }
 .pg-format-preview-footer { display: flex; justify-content: flex-end; padding: .65rem 1rem; border-top: 1px solid var(--pg-border); }
+</style>
+
+<style>
+/* Visual grips are smaller than the existing pointer and keyboard targets. */
+.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter) {
+  --pg-grip-color: color-mix(in srgb, var(--sl-color-gray-3) 68%, transparent);
+}
+.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter):is(:hover, :focus-visible, :active) {
+  --pg-grip-color: var(--sl-color-text-accent);
+}
+.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 15px;
+  height: 5px;
+  pointer-events: none;
+  background: radial-gradient(circle, var(--pg-grip-color) 1px, transparent 1.8px) repeat 0 0 / 5px 5px;
+}
+.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle)[aria-orientation="vertical"]::after {
+  width: 5px;
+  height: 15px;
+}
+@media (forced-colors: active) {
+  .pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter)::after {
+    forced-color-adjust: none;
+    --pg-grip-color: CanvasText;
+  }
+}
 </style>

@@ -152,7 +152,6 @@ async function addSelected() {
 .pg-library[open] { block-size: var(--pg-library-size); }
 .pg-library summary { box-sizing: border-box; block-size: 2rem; padding: .4rem .6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-weight: 650; }
 .pg-library-splitter { position: relative; block-size: .65rem; cursor: row-resize; touch-action: none; user-select: none; border-block-start: 1px solid var(--pg-border, var(--sl-color-gray-5)); }
-.pg-library-splitter::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 2rem; block-size: 2px; background: var(--sl-color-gray-3); border-radius: 1rem; }
 .pg-library-splitter:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
 .pg-library-splitter:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 @media (pointer: coarse) { .pg-library-splitter { block-size: 1.15rem; } }
