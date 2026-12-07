@@ -384,9 +384,10 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       ]) callbackSkipped.push(await callback(source, context));
       const lintFormat = async (source, sdkContext, enabled = true) => (await lintPawn({
         base: '/docs', files: [{ path: 'plugin.sma', source }], sdkContext,
-        ...(enabled ? { rules: { [literalFormat]: 'warning' } } : {}),
+        ...(enabled === 'default' ? {} : { rules: { [literalFormat]: enabled ? 'warning' : 'off' } }),
       })).findings;
       const literalFormatFound = await lintFormat(literalFormatFixture, stockContext);
+      const literalFormatDefault = await lintFormat(literalFormatFixture, stockContext, 'default');
       const literalFormatOff = await lintFormat(literalFormatFixture, stockContext, false);
       const literalFormatSkipped = [];
       for (const [source, context] of [
@@ -410,7 +411,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const handleSkipped = await lintHandles({...stockContext, compiler: 'nova'}, true);
       return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
         depFound, depDefault, depFallback, callbackOff, callbackFound, callbackSkipped,
-        literalFormatFound, literalFormatOff, literalFormatSkipped, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
+        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
     }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
@@ -446,6 +447,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       [handleRules[3], 4, '0'], [handleRules[0], 7, 'items'], [handleRules[1], 10, 'table'], [handleRules[2], 13, 'pack'],
     ]);
     assert.deepEqual(out.literalFormatOff, []);
+    assert.deepEqual(out.literalFormatDefault, out.literalFormatFound);
     assert.deepEqual(out.literalFormatSkipped, [[], [], []]);
     assert.deepEqual(out.literalFormatFound.map(({ rule, start, end }) =>
       [rule, start.line, literalFormatFixture.slice(start.offset, end.offset)]), [
