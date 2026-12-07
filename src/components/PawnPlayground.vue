@@ -492,7 +492,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'compiler-settings', name: 'Compiler settings', run: openCompilerSettings },
       { key: 'workspace-recovery', name: 'Workspace recovery', run: () => editorSettings.value?.showModal() },
       { key: 'editor-settings', name: 'Editor settings', run: () => editorSettings.value?.showModal() },
-      { key: 'explorer', name: explorerVisible.value ? 'Hide Explorer' : 'Show Explorer', run: () => { explorerVisible.value = !explorerVisible.value; } },
+      { key: 'explorer', name: explorerOpen.value ? 'Hide Explorer' : 'Show Explorer', run: toggleExplorer },
       { key: 'output', name: panelVisible.value ? 'Hide bottom panel' : 'Show bottom panel', run: togglePanel },
       { key: 'maximise', name: expanded.value ? 'Exit full screen' : 'Open full screen', run: () => { void setExpanded(!expanded.value); } },
       { key: 'reset-layout', name: 'Reset panel layout', run: resetLayout },
@@ -587,6 +587,10 @@ const explorerVisible = ref<boolean>(playgroundLayoutDefaults.explorerVisible);
 const preferredExplorerWidth = ref<number>(playgroundLayoutDefaults.explorerWidth);
 const preferredExplorerHeight = ref<number>(playgroundLayoutDefaults.explorerHeight);
 const narrowWorkspace = ref(false);
+const narrowExplorerOverride = ref<boolean>();
+const explorerOpen = computed(() => narrowWorkspace.value
+  ? narrowExplorerOverride.value ?? explorerVisible.value
+  : explorerVisible.value);
 const workspaceSize = ref({ width: 0, height: 0 });
 const explorerMinimum = computed(() => narrowWorkspace.value ? 72 : 160);
 const explorerMaximum = computed(() => {
@@ -1049,7 +1053,15 @@ function applyLayout(settings: ReturnType<typeof readPlaygroundLayout>) {
 
 function resetLayout() {
   applyLayout(playgroundLayoutDefaults);
+  narrowExplorerOverride.value = undefined;
 }
+
+function setExplorerOpen(open: boolean) {
+  if (narrowWorkspace.value) narrowExplorerOverride.value = open;
+  else explorerVisible.value = open;
+}
+
+function toggleExplorer() { setExplorerOpen(!explorerOpen.value); }
 
 function updateNarrowWorkspace() { narrowWorkspace.value = narrowQuery?.matches ?? false; }
 function updateExplorerSize(size: number) {
@@ -1321,12 +1333,20 @@ function editFile(name: string) {
   view?.focus();
 }
 
+function openTreeFile(name: string) {
+  if (narrowWorkspace.value) setExplorerOpen(false);
+  editFile(name);
+  if (narrowWorkspace.value && !expanded.value) {
+    void nextTick(() => host.value?.scrollIntoView({ block: 'nearest' }));
+  }
+}
+
 function expandPath(path: string) {
   expandedFolders.value = [...new Set([...expandedFolders.value, ...ancestors(path)])];
 }
 
 function revealInExplorer(path: string, folder = false) {
-  explorerVisible.value = true;
+  setExplorerOpen(true);
   searchingWorkspace.value = false;
   if (projectFolder.value) projectFolder.value.open = true;
   expandPath(path);
@@ -1692,7 +1712,7 @@ async function openWorkspaceSearch(useSelection = false, folder = '') {
     if (selection.trim() && !/[\r\n]/.test(selection)) workspaceQuery.value = selection;
   }
   closeContextMenu();
-  explorerVisible.value = true;
+  setExplorerOpen(true);
   searchingWorkspace.value = true;
   await nextTick();
   workspaceSearchInput.value?.focus({ preventScroll: true });
@@ -2662,7 +2682,7 @@ onBeforeUnmount(() => {
       <div id="pg-expanded-workspace"></div>
     </dialog>
     <Teleport defer to="#pg-expanded-workspace" :disabled="!expanded">
-    <div ref="workspaceRoot" class="pg-workspace" :data-explorer="explorerVisible" :data-expanded="expanded"
+    <div ref="workspaceRoot" class="pg-workspace" :data-explorer="explorerOpen" :data-expanded="expanded"
       :style="{ '--pg-explorer-size': currentExplorerSize + 'px' }" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles" @keydown="workspaceNavigationShortcut">
       <div v-if="contextMenu" ref="menuRoot" class="pg-context-menu" role="menu"
         :aria-label="contextMenu.target.kind === 'editor' ? 'Editor actions' : 'Actions for ' + (contextMenu.target.path || 'Pawn project')"
@@ -2673,7 +2693,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files or folders to open them</div>
-      <aside v-show="explorerVisible" id="pg-explorer" ref="explorer" class="pg-explorer" aria-labelledby="pg-explorer-title">
+      <aside v-show="explorerOpen" id="pg-explorer" ref="explorer" class="pg-explorer" aria-labelledby="pg-explorer-title">
         <section v-if="searchingWorkspace" class="pg-workspace-search" aria-labelledby="pg-explorer-title"
           @keydown.esc.stop.prevent="closeWorkspaceSearch">
           <div class="pg-explorer-header">
@@ -2740,7 +2760,7 @@ onBeforeUnmount(() => {
                 :aria-current="!row.folder && active === row.path ? 'true' : undefined"
                 :aria-expanded="row.folder ? expandedFolders.includes(row.path) : undefined"
                 :title="row.path" :disabled="!ready"
-                @click="row.folder ? toggleFolder(row.path) : $event.altKey && canOpenToSide(row.path) ? openFileToSide(row.path) : editFile(row.path)"
+                @click="row.folder ? toggleFolder(row.path) : $event.altKey && canOpenToSide(row.path) ? openFileToSide(row.path) : openTreeFile(row.path)"
                 @keydown="navigateFiles($event, row.path, row.folder)" @contextmenu.prevent="openTreeMenu($event, row.path, row.folder)">
                 <span v-if="row.folder" class="pg-tree-chevron" :data-open="expandedFolders.includes(row.path)" aria-hidden="true">›</span>
                 <span v-else class="pg-tree-chevron" aria-hidden="true"></span>
@@ -2788,7 +2808,7 @@ onBeforeUnmount(() => {
         <PlaygroundIncludeLibrary :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
         </div>
       </aside>
-      <div v-if="explorerVisible" class="pg-explorer-splitter" role="separator" aria-label="Resize Explorer"
+      <div v-if="explorerOpen" class="pg-explorer-splitter" role="separator" aria-label="Resize Explorer"
         :aria-orientation="narrowWorkspace ? 'horizontal' : 'vertical'" aria-controls="pg-explorer" tabindex="0"
         :aria-valuemin="explorerMinimum" :aria-valuemax="explorerMaximum" :aria-valuenow="currentExplorerSize"
         :aria-valuetext="`${currentExplorerSize} pixels`" title="Drag to resize · Arrow keys · Double-click to reset"
@@ -3023,8 +3043,8 @@ onBeforeUnmount(() => {
                 title="Command Palette (Ctrl / ⌘ + Shift + P or F1)" @click="openCommandPalette">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 7 5 5-5 5m7 0h4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg><span>Commands</span>
               </button>
-              <button type="button" class="pg-panel-toggle" :aria-expanded="explorerVisible" aria-controls="pg-explorer"
-                :title="explorerVisible ? 'Hide Explorer' : 'Show Explorer'" @click="explorerVisible = !explorerVisible">
+              <button type="button" class="pg-panel-toggle" :aria-expanded="explorerOpen" aria-controls="pg-explorer"
+                :title="explorerOpen ? 'Hide Explorer' : 'Show Explorer'" @click="toggleExplorer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></svg><span>Explorer</span>
               </button>
               <button type="button" class="pg-action" title="Format document (Alt / ⌥ + Shift + F)"
