@@ -139,6 +139,39 @@ try {
   await formatArgumentsRule.selectOption('off');
   await controls('Done').click();
   const stockRules = page.getByRole('group', { name: 'AMX Mod X SDK rules', exact: true });
+
+  const formatType = stockRules.getByLabel('Literal type does not match the format specifier');
+  const callbackArity = stockRules.getByLabel('Callback requires more parameters than AMXX passes');
+  const badType = page.getByRole('button', { name: /amxx\.literal-format-type.*scalar value/ });
+  const badCallback = page.getByRole('button', { name: /amxx\.literal-callback-arity.*FrameHook.*only 0/ });
+  const signatures = [
+    '#include <amxmodx>', '#include <fakemeta>',
+    'public FrameHook(extra) {}', 'public GoodCommand(id) {}',
+    'public plugin_init() {', '    fmt("Temperature %d", "warm");',
+    '    register_forward(FM_GetGameDescription, "FrameHook");',
+    '    register_clcmd("demo", "GoodCommand");', '}',
+  ].join('\n') + '\n';
+  await enterCode(signatures, 'GoodCommand');
+  await controls('Lint').click();
+  await page.getByText('Lint found no issues', { exact: false }).waitFor();
+  await controls('Pawn format and lint settings').click();
+  assert.equal(await formatType.inputValue(), 'off');
+  assert.equal(await callbackArity.inputValue(), 'off');
+  await formatType.selectOption('warning');
+  await callbackArity.selectOption('warning');
+  await controls('Done').click();
+  await controls('Lint').click();
+  await badType.waitFor();
+  await badCallback.waitFor();
+  assert.equal(await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).count(), 1);
+  await badType.click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), '"warm"');
+  await badCallback.click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), '"FrameHook"');
+  await controls('Pawn format and lint settings').click();
+  await formatType.selectOption('off');
+  await callbackArity.selectOption('off');
+  await controls('Done').click();
   const emptyArrayRule = stockRules.getByLabel('Read from a known-empty Array');
   const emptyArrayFinding = page.getByRole('button', { name: /amxx\.empty-array-read.*empty array/ });
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    new Array:items = ArrayCreate(1, 16);\n    return ArrayGetCell(items, 0);\n}\n', 'ArrayGetCell(items, 0)');
