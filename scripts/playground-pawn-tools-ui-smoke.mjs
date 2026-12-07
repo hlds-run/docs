@@ -88,6 +88,12 @@ try {
     await checkCentered(dialog);
     await dialog.getByLabel(ownSelect).waitFor();
     assert.equal(await dialog.getByLabel(unrelatedSelect, {exact:true}).count(), 0);
+    if (name === 'Lint settings') {
+      const descriptions = await dialog.locator('.pg-pawn-lint-rule select').evaluateAll(selects => selects.map(select =>
+        document.getElementById(select.getAttribute('aria-describedby'))?.textContent?.trim()));
+      assert.ok(descriptions.length > 10);
+      assert.ok(descriptions.every(description => description?.length > 20));
+    }
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
     assert.equal(await options.evaluate(el => document.activeElement === el), true);
@@ -112,6 +118,39 @@ try {
   await showPanel.press('Enter');
   await panel.waitFor();
   assert.equal(await panel.getByRole('tab', {name:'Compiler output',exact:true}).evaluate(el => document.activeElement === el), true);
+  {
+    // Moving the inline divider must trade height, not grow the document.
+    const divider = page.getByRole('separator', { name: 'Resize bottom panel' });
+    await divider.scrollIntoViewIfNeeded();
+    const geometry = () => divider.evaluate(el => ({
+      top: el.getBoundingClientRect().top,
+      workspace: el.closest('.pg-workspace').getBoundingClientRect().height,
+      console: el.nextElementSibling.getBoundingClientRect().height,
+      page: document.scrollingElement.scrollHeight,
+      scroll: window.scrollY,
+    }));
+    const start = await geometry();
+    const handle = await divider.boundingBox();
+    assert.ok(handle);
+    const x = handle.x + handle.width / 2;
+    const y = handle.y + handle.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 48, { steps: 4 });
+    const down = await geometry();
+    assert.ok(down.top > start.top + 30);
+    assert.ok(down.console < start.console - 30);
+    await page.mouse.move(x, y - 28, { steps: 4 });
+    const up = await geometry();
+    await page.mouse.up();
+    assert.ok(up.top < down.top - 30);
+    assert.ok(up.console > down.console + 30);
+    for (const size of [down, up]) {
+      assert.equal(size.workspace, start.workspace);
+      assert.equal(size.page, start.page);
+      assert.equal(size.scroll, start.scroll);
+    }
+  }
   await page.setViewportSize({width:320,height:780});
   await controls('Fullscreen').click();
   await controls('Exit fullscreen').waitFor();
@@ -129,6 +168,27 @@ try {
   await page.setViewportSize({width:1280,height:900});
   await explorerRegion.waitFor();
   const examples = page.locator('#pg-example');
+  const examplesDialog = page.getByRole('dialog', { name: 'Examples', exact: true });
+  const examplesButton = controls('Examples');
+  async function openExamples() {
+    await examplesButton.click();
+    await examplesDialog.waitFor();
+    assert.equal(await examples.evaluate(el => document.activeElement === el), true);
+  }
+  assert.equal(await explorerRegion.locator('#pg-example').count(), 0);
+  await openExamples();
+  await page.keyboard.press('Escape');
+  await examplesDialog.waitFor({ state: 'hidden' });
+  await examplesButton.and(page.locator(':focus')).waitFor();
+  await controls('Fullscreen').click();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openExamples();
+  await checkCentered(examplesDialog);
+  await examplesDialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await examplesDialog.waitFor({ state: 'hidden' });
+  await controls('Exit fullscreen').click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openExamples();
   await examples.selectOption({ label: 'Try Format · fix indentation' });
   await controls('Load example').click();
   await content.locator('.cm-line').filter({ hasText: 'Format Demo' }).waitFor();
@@ -142,9 +202,16 @@ try {
   await content.press('Control+z');
   assert.deepEqual(await content.locator('.cm-line').allTextContents(), misindented);
 
+  await openExamples();
   await examples.selectOption({ label: 'Try Lint · find unreachable code' });
   await controls('Load example').click();
+  await controls('Keep editing').click();
+  await examplesDialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(await content.locator('.cm-line').allTextContents(), misindented);
+  await openExamples();
+  await controls('Load example').click();
   await controls('Replace workspace').click();
+  await examplesDialog.waitFor({ state: 'hidden' });
   await page.locator('.cm-lintRange-warning').waitFor();
   assert.equal(await page.getByRole('tab', { name: 'Compiler output' }).getAttribute('aria-selected'), 'true');
   await controls('Lint').click();
@@ -154,6 +221,7 @@ try {
   await page.getByRole('button', { name: /Ln 18, Col/ }).waitFor();
   await page.reload();
 
+  await openExamples();
   await examples.selectOption({ label: 'Format showcase · Strict AMXX' });
   await controls('Load example').click();
   await page.getByText('Demo: Format uses the Strict AMXX preset.').waitFor();
@@ -204,6 +272,7 @@ try {
   await controls('Format').click();
   await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
   assert.ok((await readEditorLines()).includes('        server_print("Players are online.");'));
+  await openExamples();
   await examples.selectOption({ label: 'Lint showcase · all rules' });
   await controls('Load example').click();
   await controls('Replace workspace').click();
