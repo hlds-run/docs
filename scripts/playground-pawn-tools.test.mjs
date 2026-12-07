@@ -188,6 +188,22 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
   assert.deepEqual(decodePawnTool('format', result.output, result.exit, format), {
     source: unformatted.replace('\nreturn', '\n\treturn'), changed: true,
   });
+  const file = { path: 'standalone.sma', source: '#pragma semicolon 1\r\n// я🐱\r\nenum Badge:BadgeCount { FirstBadge };\r\npublic pick(value) { return _:Badge:Badge:value; }\r\n' };
+  const safe = normalizePawnTool('preview-safe-fixes', { files: [file] });
+  result = await run(safe);
+  assert.deepEqual(decodePawnTool(safe.action, result.output, result.exit, safe),
+    { count: 1, source: file.source.replace('Badge:Badge:value', 'Badge:value') });
+  for (const [source, rules] of [
+    [file.source, { 'tags.repeated-cast': 'off' }],
+    ['#include <amxmodx>\r\n' + file.source, {}],
+    [file.source.replace('public pick', '// pawnlint-disable-next-line tags.repeated-cast -- compatibility\r\npublic pick'), {}],
+  ]) {
+    const request = normalizePawnTool(safe.action, { files: [{ ...file, source }], rules });
+    result = await run(request);
+    assert.deepEqual(decodePawnTool(safe.action, result.output, result.exit, request), { source, count: 0 });
+  }
+  assert.equal((await run({ ...safe, stock: {} })).exit, 2);
+  assert.equal((await run({ ...safe, files: [file, { ...file, path: 'other.sma' }] })).exit, 2);
   const files = [{ path: 'nested/test.sma', source: lintSource }, { path: 'include/demo.inc', source: lintSource }];
   const lint = normalizePawnTool('lint', { files, rules: { [todo]: 'warning' } });
   result = await run(lint);
