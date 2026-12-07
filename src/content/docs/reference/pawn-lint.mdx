@@ -275,8 +275,10 @@ Ordinary Pawn source needs no special comments or lint configuration. If
 your entry file is at the workspace root, verified SDK format checks can
 still run alongside a direct quoted project header, for example
 `#include "api/plugin.inc"`. These local headers can contain ordinary
-native declarations. For now, the check skips ambiguous paths and headers
-with preprocessor directives or other declarations.
+native declarations, optionally after ordinary line comments and a plain
+`#if defined` / `#endinput` / `#endif` / `#define` include guard. The check
+skips ambiguous paths, shared guard names, other preprocessor directives,
+and other declarations.
 
 A third-party native’s signature alone does not say whether it formats
 text. The linter does not guess based on `any:...` or a percent sign.
