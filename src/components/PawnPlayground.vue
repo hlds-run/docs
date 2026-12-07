@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, s
 import { Compartment, countColumn, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
 import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
-import { bracketMatching, indentService, indentUnit } from '@codemirror/language';
+import { bracketMatching, indentService, indentUnit, syntaxTree } from '@codemirror/language';
 import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
 import { highlightSelectionMatches, openSearchPanel } from '@codemirror/search';
 import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, isolateHistory, moveLineDown, moveLineUp, redo, redoDepth, selectAll, toggleLineComment, undo, undoDepth } from '@codemirror/commands';
@@ -468,7 +468,6 @@ const example = computed(() => examples[selectedExample.value]);
 const host = ref<HTMLElement>();
 const upload = ref<HTMLInputElement>();
 const uploadFolder = ref<HTMLInputElement>();
-const projectFolder = ref<HTMLDetailsElement>();
 const files = ref<WorkspaceFile[]>([{ name: main, source: starter }]);
 const includePins = ref<PackagePin[]>([]);
 const includePackageBusy = ref(false);
@@ -1087,7 +1086,14 @@ function jumpToPawnLint(finding: PawnToolFinding) {
 
 const filePositions = new Map<string, { top: number; left: number }>();
 const coreIncludes = ['amxmodx', 'amxmisc', 'cstrike', 'engine', 'fakemeta', 'fun', 'hamsandwich', 'sqlx', 'xs'];
-const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'for', 'while', 'return', 'continue', 'break'];
+const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'default', 'for', 'while', 'return', 'continue', 'break'];
+const pawnDirectiveOptions = [
+  'assert', 'define', 'else', 'elseif', 'emit', 'endif', 'endinput', 'endscript', 'error',
+  'file', 'if', 'include', 'line', 'pragma', 'tryinclude', 'undef',
+].map(name => ({
+  label: '#' + name, type: 'keyword', detail: 'Pawn directive',
+  apply: ['else', 'endif', 'endinput', 'endscript'].includes(name) ? '#' + name : '#' + name + ' ',
+}));
 const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'register_concmd', 'register_clcmd', 'register_event', 'get_user_name', 'server_print', 'client_print', 'set_task'];
 const editorStates = new Map<string, EditorState>();
 let disposed = false;
@@ -1276,6 +1282,13 @@ function pawnCompletion(context: CompletionContext) {
       return true;
     });
     return { from, options, validFor: /^[a-z0-9_./-]*$/i };
+  }
+  const line = context.state.doc.lineAt(context.pos);
+  const directive = /^([ \t]*)#[a-z_]*$/i.exec(context.state.sliceDoc(line.from, context.pos));
+  const token = syntaxTree(context.state).resolveInner(context.pos, -1).name;
+  if (token === 'blockComment' || token === 'lineComment' || token === 'string' || token === 'formatSpecifier') return null;
+  if (directive) {
+    return { from: line.from + directive[1].length, options: pawnDirectiveOptions, validFor: /^#[a-z_]*$/i };
   }
   const word = context.matchBefore(/\w+/);
   if (!word && !context.explicit) return null;
@@ -1676,7 +1689,6 @@ function expandPath(path: string) {
 function revealInExplorer(path: string, folder = false) {
   setExplorerOpen(true);
   searchingWorkspace.value = false;
-  if (projectFolder.value) projectFolder.value.open = true;
   expandPath(path);
   if (folder) toggleFolder(path, true);
   else selectedFolder.value = parentPath(path);
@@ -1701,7 +1713,6 @@ function setEntry(path: string, focus = true) {
 
 async function startNaming(name = '', folder = selectedFolder.value, kind: 'file' | 'folder' = 'file') {
   if (!ready.value || name === main) return;
-  if (projectFolder.value) projectFolder.value.open = true;
   explorerSelection.value = [];
   explorerAnchor = '';
   pendingRemoval.value = undefined;
@@ -2298,7 +2309,6 @@ function addFile(name: string, source: string) {
     fileNotice.value = 'Workspace files must total no more than 8 MiB.';
   } else {
     files.value.push({ name: candidate, source });
-    if (projectFolder.value) projectFolder.value.open = true;
     editFile(candidate);
     invalidateBuild();
     return true;
@@ -2489,7 +2499,6 @@ async function importBatch(getEntries: () => Promise<Awaited<ReturnType<typeof d
       if (!issue && !explicitFolders.value.includes(folder)) explicitFolders.value.push(folder);
       else if (issue) skipped.push(`${folder}: ${issue}.`);
     }
-    if (projectFolder.value) projectFolder.value.open = true;
     const script = added.filter(file => isPawnEntry(file.name)).sort((a, b) =>
       a.name.split('/').length - b.name.split('/').length || a.name.localeCompare(b.name))[0];
     const first = script || added[0];
@@ -2731,7 +2740,6 @@ function loadExample(confirm = false) {
   recentFiles.value = [];
   closedTabs.value = [];
   openTabs.value = [main, ...files.value.slice(1).map(file => file.name)];
-  if (projectFolder.value) projectFolder.value.open = true;
   explorerSelection.value = [];
   explorerAnchor = '';
   pendingRemoval.value = undefined;
@@ -3252,7 +3260,7 @@ onBeforeUnmount(() => {
         <div class="pg-explorer-files">
         <div class="pg-explorer-header">
           <div class="pg-explorer-titlebar">
-            <h2 id="pg-explorer-title">Explorer</h2>
+            <h2 id="pg-explorer-title" @contextmenu.prevent="openTreeMenu($event, '', true)">Explorer</h2>
             <div class="pg-row-actions">
               <button type="button" class="pg-icon-button pg-examples-trigger" title="Browse example workspaces"
                 aria-haspopup="dialog" aria-controls="pg-examples-dialog" :disabled="!ready || busy || uploadLock" @click="openExamples">Examples</button>
@@ -3275,9 +3283,7 @@ onBeforeUnmount(() => {
           <input ref="upload" type="file" multiple hidden @change="importFiles">
           <input ref="uploadFolder" type="file" multiple webkitdirectory hidden @change="importFiles">
         </div>
-        <details ref="projectFolder" class="pg-project" open>
-          <summary @click="selectedFolder = ''" @contextmenu="openTreeMenu($event, '', true)"
-            @keydown="isContextKey($event) && openTreeMenu($event, '', true)">Pawn project <span class="pg-count">{{ files.length }}</span></summary>
+        <div class="pg-project" @contextmenu.self.prevent="openTreeMenu($event, '', true)">
           <span id="pg-explorer-selected" class="pg-sr">Selected for Explorer actions</span>
           <ul ref="fileList" class="pg-tree" aria-label="Workspace files and folders">
             <li v-for="row in explorerRows" :key="row.path" class="pg-tree-row" :data-active="row.folder ? selectedFolder === row.path : active === row.path" :data-selected="selectedVisibleRows.has(row.path)" :style="{ '--pg-depth': row.depth }">
@@ -3310,7 +3316,7 @@ onBeforeUnmount(() => {
             <button type="button" class="pg-remove" @click="removeFiles">Delete</button>
             <button type="button" class="pg-keep-file" @click="cancelFileRemoval">Cancel</button>
           </div>
-        </details>
+        </div>
         <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
         </div>
         <PlaygroundIncludeLibrary v-model:height="preferredIncludeLibraryHeight" :available-height="narrowWorkspace ? currentExplorerSize : workspaceSize.height"
@@ -3875,8 +3881,6 @@ onBeforeUnmount(() => {
 .pg-explorer-buttons { min-inline-size: 0; flex-wrap: wrap; }
 .pg-workspace .pg-icon-button { display: inline-flex; align-items: center; justify-content: center; gap: .24rem; min-width: 1.65rem; min-height: 1.75rem; padding: .14rem .26rem; border-color: transparent; background: transparent; color: var(--sl-color-gray-2); font-size: .75rem; }
 .pg-icon-button svg { width: .9rem; height: .9rem; }
-.pg-project > summary { padding: .3rem .6rem; font-size: .78rem; font-weight: 650; border-block: 1px solid var(--pg-border); background: color-mix(in srgb, var(--sl-color-gray-4) 12%, var(--pg-panel)); }
-.pg-count { margin-inline-start: .25rem; color: var(--sl-color-gray-3); font-weight: 400; }
 .pg-tree { list-style: none; margin: 0; padding: .2rem 0; max-height: 17rem; overflow: auto; }
 .pg-tree-row { --pg-indent: .82rem; display: flex; min-width: 0; border-inline-start: 2px solid transparent; }
 .pg-tree-row :is(.pg-tree-file,.pg-row-actions button) { min-height: 1.65rem; }
