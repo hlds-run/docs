@@ -20,7 +20,7 @@ export type PawnStockContext = {
 };
 type Context = { base?: string; signal?: AbortSignal; sdkContext?: PawnStockContext };
 export type PawnFormatOptions = {
-  style?: 'default' | 'stock-tabs';
+  style?: 'default' | 'stock-tabs' | 'strict';
   indent?: 'spaces' | 'tabs';
   width?: number;
   braces?: 'preserve' | 'space';
