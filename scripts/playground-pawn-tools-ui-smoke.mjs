@@ -140,7 +140,13 @@ try {
     await page.mouse.up();
     const edge = await editorSettings.boundingBox();
     assert.ok(edge.x + edge.width <= 1280 && edge.y + edge.height <= 900);
+    // A window dragged to the edge still fits after the browser is resized.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const resized = await editorSettings.boundingBox();
+    assert.ok(resized.x >= 0 && resized.y >= 0);
+    assert.ok(resized.x + resized.width <= 1024 && resized.y + resized.height <= 768);
     await editorSettings.getByRole('button',{name:'Close settings',exact:true}).click();
+    await page.setViewportSize({ width: 1280, height: 900 });
     await settings.and(page.locator(':focus')).waitFor();
     await settings.click();
     assert.deepEqual(await editorSettings.boundingBox(), initial);
