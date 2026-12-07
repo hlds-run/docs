@@ -48,6 +48,37 @@ try {
   await chrome.getByRole('tab', {name:'plugin.sma',exact:true}).waitFor();
   assert.equal(await chrome.getByRole('button', {name:/^(Lint|Copy link|Compiler settings|Hide panel)$/}).count(), 0);
   await explorerRegion.getByRole('button', {name:'Copy link',exact:true}).waitFor();
+  {
+    const dock = explorerRegion.locator('#pg-include-library');
+    const handle = explorerRegion.getByRole('separator', { name: 'Resize API include library' });
+    await dock.locator('summary').waitFor();
+    assert.equal(await dock.evaluate(el => el.open), true);
+    await dock.getByText('Add third-party SDK headers.', { exact: false }).waitFor();
+    const relativeBounds = () => dock.evaluate(el => {
+      const library = el.getBoundingClientRect();
+      const explorer = el.closest('#pg-explorer').getBoundingClientRect();
+      return [library.top - explorer.top, library.bottom - explorer.bottom, library.height];
+    });
+    const initial = await relativeBounds();
+    assert.ok(Math.abs(initial[1]) < 2 && initial[2] === 144, JSON.stringify(initial));
+    await handle.press('ArrowUp');
+    await handle.and(page.locator('[aria-valuenow="160"]')).waitFor();
+    assert.deepEqual(await relativeBounds(), [initial[0] - 16, initial[1], 160]);
+    const point = await handle.boundingBox();
+    assert.ok(point);
+    await page.mouse.move(point.x + point.width / 2, point.y + point.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(point.x + point.width / 2, point.y + point.height / 2 - 20);
+    await page.mouse.up();
+    await handle.and(page.locator('[aria-valuenow="180"]')).waitFor();
+    await handle.dblclick();
+    await handle.and(page.locator('[aria-valuenow="144"]')).waitFor();
+    await dock.locator('summary').click();
+    await handle.waitFor({ state: 'hidden' });
+    await dock.locator('summary').click();
+    await handle.waitFor();
+    assert.deepEqual(await relativeBounds(), initial);
+  }
   await panel.getByRole('button', {name:'Lint',exact:true}).waitFor();
   await panel.getByRole('combobox', {name:'Compiler',exact:true}).waitFor();
   const toolSpecs = [
@@ -68,11 +99,18 @@ try {
   // The formatter publishes a busy status and then a no-op result. Neither
   // should insert a row above the editor or move/shrink the editor viewport.
   const sourceEditor = page.getByRole('region', { name: 'Source editor', exact: true }).locator('.cm-scroller');
-  const toolsAtRest = await sourceEditor.boundingBox();
+  // The pointer test above can leave the document scrolled to the bottom
+  // of Explorer. Measure inside the editor, independently of page scroll.
+  const sourceGeometry = () => sourceEditor.evaluate(el => {
+    const scroller = el.getBoundingClientRect();
+    const editor = el.closest('.pg-edit').getBoundingClientRect();
+    return { y: scroller.y - editor.y, height: scroller.height };
+  });
+  const toolsAtRest = await sourceGeometry();
   assert.ok(toolsAtRest);
   await controls('Format').click();
   await page.getByText('plugin.sma needed no safe formatting edits.', { exact: true }).waitFor();
-  const afterNoopFormat = await sourceEditor.boundingBox();
+  const afterNoopFormat = await sourceGeometry();
   assert.ok(afterNoopFormat);
   assert.equal(afterNoopFormat.y, toolsAtRest.y);
   assert.equal(afterNoopFormat.height, toolsAtRest.height);
@@ -243,6 +281,16 @@ try {
   await page.getByText('Demo: Format uses the Strict AMXX preset.').waitFor();
   const readEditorLines = () => content.locator('.cm-line').allTextContents();
   const unformattedDemo = await readEditorLines();
+  const viewPreset = controls('View preset settings');
+  await viewPreset.click();
+  const presetDialog = page.getByRole('dialog', { name: 'Format settings', exact: true });
+  await presetDialog.getByText('This example runs Strict AMXX without changing your preset.').waitFor();
+  assert.match(await presetDialog.locator('#pg-strict-preset-help').textContent(), /four spaces.*explicit semicolons/);
+  assert.equal(await presetDialog.locator('#pg-format-preset').inputValue(), 'default');
+  await page.keyboard.press('Escape');
+  await presetDialog.waitFor({ state: 'hidden' });
+  await viewPreset.and(page.locator(':focus')).waitFor();
+  assert.deepEqual(await readEditorLines(), unformattedDemo);
   const formatPreview = page.getByRole('dialog', { name: 'Preview Format Changes' });
   async function openFormatPreview() {
     await controls('Command Palette').click();
@@ -288,6 +336,24 @@ try {
   await controls('Format').click();
   await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
   assert.ok((await readEditorLines()).includes('        server_print("Players are online.");'));
+  await viewPreset.click();
+  const savedDemo = await readEditorLines();
+  await presetDialog.getByRole('button', { name: 'Set Strict AMXX as my preset', exact: true }).click();
+  assert.equal(await presetDialog.locator('#pg-format-preset').inputValue(), 'strict');
+  assert.equal(await presetDialog.getByLabel('Indent width').isEnabled(), false);
+  await presetDialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await viewPreset.waitFor({ state: 'hidden' });
+  assert.deepEqual(await readEditorLines(), savedDemo);
+  await page.reload();
+  await controls('Format settings').click();
+  assert.equal(await presetDialog.locator('#pg-format-preset').inputValue(), 'strict');
+  await presetDialog.getByRole('button', { name: 'Reset format settings', exact: true }).click();
+  await presetDialog.getByRole('button', { name: 'Done', exact: true }).click();
+
+  await openExamples();
+  await examples.selectOption({ label: 'Format showcase · Strict AMXX' });
+  await controls('Load example').click();
+  await viewPreset.waitFor();
   await openExamples();
   await examples.selectOption({ label: 'Lint showcase · all rules' });
   await controls('Load example').click();

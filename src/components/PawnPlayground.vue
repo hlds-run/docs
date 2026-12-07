@@ -661,6 +661,7 @@ const explorer = ref<HTMLElement>();
 const explorerVisible = ref<boolean>(playgroundLayoutDefaults.explorerVisible);
 const preferredExplorerWidth = ref<number>(playgroundLayoutDefaults.explorerWidth);
 const preferredExplorerHeight = ref<number>(playgroundLayoutDefaults.explorerHeight);
+const preferredIncludeLibraryHeight = ref<number>(playgroundLayoutDefaults.includeLibraryHeight);
 const narrowWorkspace = ref(false);
 const narrowExplorerOverride = ref<boolean>();
 const explorerOpen = computed(() => narrowWorkspace.value
@@ -746,6 +747,7 @@ const pawnLintRuleGroups = [
   { title: 'AMX Mod X SDK rules', rules: pawnLintRules.filter(rule => rule.id.startsWith('amxx.')) },
 ];
 const pawnToolDialog = ref<HTMLDialogElement>();
+const formatSettingsButton = ref<HTMLButtonElement>();
 const pawnToolSection = ref<'format' | 'lint'>('format');
 const pawnToolSettingsTitle = computed(() => pawnToolSection.value === 'format' ? 'Format settings' : 'Lint settings');
 let pawnToolSettingsOrigin: HTMLElement | undefined;
@@ -818,8 +820,16 @@ function resetPawnToolSection() {
     : { liveLint, scope, rules });
 }
 
+async function saveStrictDemoPreset() {
+  pawnToolSettings.value.style = 'strict';
+  exampleToolShowcase.value = undefined;
+  await nextTick();
+  pawnToolDialog.value?.querySelector<HTMLSelectElement>('#pg-format-preset')?.focus({ preventScroll: true });
+}
+
 function restorePawnToolSettingsFocus() {
-  pawnToolSettingsOrigin?.focus({ preventScroll: true });
+  if (pawnToolSettingsOrigin?.isConnected) pawnToolSettingsOrigin.focus({ preventScroll: true });
+  else if (pawnToolSection.value === 'format') formatSettingsButton.value?.focus({ preventScroll: true });
   pawnToolSettingsOrigin = undefined;
 }
 
@@ -1275,6 +1285,7 @@ function navigateBottomTabs(event: KeyboardEvent) {
 function applyLayout(settings: ReturnType<typeof readPlaygroundLayout>) {
   preferredExplorerWidth.value = settings.explorerWidth;
   preferredExplorerHeight.value = settings.explorerHeight;
+  preferredIncludeLibraryHeight.value = settings.includeLibraryHeight;
   preferredPanelHeight.value = settings.outputHeight;
   setSplitWidth(settings.splitPercent);
   explorerVisible.value = settings.explorerVisible;
@@ -2881,10 +2892,11 @@ onMounted(async () => {
   updateNarrowWorkspace();
   narrowQuery.addEventListener('change', updateNarrowWorkspace);
   try { applyLayout(readPlaygroundLayout(localStorage.getItem(playgroundLayoutKey))); } catch { /* Storage may be disabled. */ }
-  watch([preferredExplorerWidth, preferredExplorerHeight, preferredPanelHeight, splitWidth, explorerVisible, panelVisible], () => {
+  watch([preferredExplorerWidth, preferredExplorerHeight, preferredIncludeLibraryHeight, preferredPanelHeight, splitWidth, explorerVisible, panelVisible], () => {
     try {
       localStorage.setItem(playgroundLayoutKey, JSON.stringify({
         explorerWidth: preferredExplorerWidth.value, explorerHeight: preferredExplorerHeight.value,
+        includeLibraryHeight: preferredIncludeLibraryHeight.value,
         outputHeight: preferredPanelHeight.value, splitPercent: splitWidth.value, explorerVisible: explorerVisible.value, outputVisible: panelVisible.value,
       }));
     } catch { /* The active layout still works without storage. */ }
@@ -3017,7 +3029,8 @@ onBeforeUnmount(() => {
             </li>
           </ul>
         </section>
-        <div v-show="!searchingWorkspace">
+        <div v-show="!searchingWorkspace" class="pg-explorer-docked">
+        <div class="pg-explorer-files">
         <div class="pg-explorer-header">
           <div class="pg-explorer-titlebar">
             <h2 id="pg-explorer-title">Explorer</h2>
@@ -3084,7 +3097,9 @@ onBeforeUnmount(() => {
           </div>
         </details>
         <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
-        <PlaygroundIncludeLibrary :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
+        </div>
+        <PlaygroundIncludeLibrary v-model:height="preferredIncludeLibraryHeight" :available-height="narrowWorkspace ? currentExplorerSize : workspaceSize.height"
+          :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
         </div>
       </aside>
       <div v-if="explorerOpen" class="pg-explorer-splitter" role="separator" aria-label="Resize Explorer"
@@ -3284,9 +3299,18 @@ onBeforeUnmount(() => {
           </div>
           <div class="pg-settings-body pg-pawn-tool-settings">
             <template v-if="pawnToolSection === 'format'">
+              <div v-if="exampleToolShowcase === 'strict-format'" class="pg-format-preset-demo">
+                <strong>This example runs Strict AMXX without changing your preset.</strong>
+                <button type="button" class="pg-action" @click="saveStrictDemoPreset">Set Strict AMXX as my preset</button>
+              </div>
+              <p v-if="exampleToolShowcase === 'strict-format' || pawnToolSettings.style === 'strict'" id="pg-strict-preset-help">
+                Strict AMXX uses four spaces per level, opening braces on separate lines, consistent spacing and explicit semicolons where safe.
+                It preserves uncertain macro and include-dependent code.
+              </p>
               <label>Formatting preset
-                <select id="pg-format-preset" v-model="pawnToolSettings.style"><option value="default">Default (spaces)</option><option value="stock-tabs">AMX Mod X stock style (tabs)</option><option value="strict">Strict AMXX (spaces, semicolons)</option></select>
+                <select id="pg-format-preset" v-model="pawnToolSettings.style" aria-describedby="pg-format-preset-help"><option value="default">Default (spaces)</option><option value="stock-tabs">AMX Mod X stock style (tabs)</option><option value="strict">Strict AMXX (spaces, semicolons)</option></select>
               </label>
+              <p id="pg-format-preset-help">Your preset is saved in this browser and used for other files. Default fixes safe indentation and spacing. Stock style uses tabs and keeps existing punctuation.</p>
               <label>Indent characters
                 <select v-model="pawnToolSettings.indent" :disabled="pawnToolSettings.style === 'strict'"><option value="">From preset</option><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select>
               </label>
@@ -3296,7 +3320,6 @@ onBeforeUnmount(() => {
               <label>Space before an inline opening brace
                 <select v-model="pawnToolSettings.braces" :disabled="pawnToolSettings.style === 'strict'"><option value="preserve">Preserve</option><option value="space">Insert one space</option></select>
               </label>
-              <p v-if="pawnToolSettings.style === 'strict'">Strict AMXX uses four spaces, braces on their own lines, and explicit semicolons where it can preserve the meaning of the source. It skips uncertain macros and includes.</p>
               <p>Format document changes only the active file. Formatting never runs automatically.</p>
             </template>
             <template v-else>
@@ -3342,7 +3365,7 @@ onBeforeUnmount(() => {
               <div class="pg-tool-split pg-tool-split-compact" role="group" aria-label="Format actions">
                 <button type="button" class="pg-chrome-button pg-tool-run" aria-label="Format" title="Format document (Alt / ⌥ + Shift + F)"
                   :disabled="!canFormatPawn" @click="formatDocument"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16M8 10h12M8 14h12M4 19h16"/></svg><span>Format</span></button>
-                <button type="button" class="pg-tool-options" aria-label="Format settings" title="Format settings"
+                <button type="button" class="pg-tool-options" ref="formatSettingsButton" aria-label="Format settings" title="Format settings"
                   aria-haspopup="dialog" aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings('format')"><PlaygroundIcon name="settings" /></button>
               </div>
               <button v-if="!narrowWorkspace" type="button" class="pg-chrome-button"
@@ -3373,6 +3396,8 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="exampleToolShowcase" class="pg-pawn-tool-notice">
             <span>{{ exampleToolShowcase === 'strict-format' ? 'Demo: Format uses the Strict AMXX preset.' : 'Demo: Lint runs all available rules across this workspace.' }}</span>
+            <button v-if="exampleToolShowcase === 'strict-format'" type="button" class="pg-action" aria-haspopup="dialog"
+              aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings('format')">View preset settings</button>
             <button type="button" class="pg-action" @click="exampleToolShowcase = undefined; clearPawnTools()">Use my settings</button>
           </div>
           <nav v-if="fileBreadcrumbs.length" class="pg-breadcrumbs" aria-label="Active file path">
@@ -3664,6 +3689,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   inline-size: 2rem; min-block-size: 2rem; border-color: transparent; }
 .pg-editor-settings-button svg { inline-size: 1.1rem; block-size: 1.1rem; }
 .pg-pawn-tool-notice { margin: 0; padding: .2rem .55rem; font-size: .79rem; border-block-end: 1px solid var(--pg-border); display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.pg-format-preset-demo { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem;
+  margin-block-end: .6rem; padding: .5rem .65rem; background: var(--pg-panel); border-inline-start: 2px solid var(--sl-color-text-accent); font-size: .83rem; }
 .pg-pawn-tool-settings label { display: grid; gap: .2rem; }
 .pg-pawn-tool-settings .pg-live-lint-option { display: flex; align-items: center; gap: .45rem; }
 .pg-pawn-lint-rules { min-inline-size: 0; border: 1px solid var(--pg-border); }
@@ -3751,7 +3778,10 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 /* Allocate a stable editor/console area before measuring the splitter's limits. */
 .pg-workspace[data-expanded="false"] { --pg-inline-height: clamp(32rem, 72dvh, 46rem);
   box-sizing: border-box; block-size: var(--pg-inline-height); grid-template-rows: minmax(0, 1fr); }
-.pg-explorer { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.pg-explorer { min-block-size: 0; overflow: hidden; }
+.pg-explorer-docked { display: grid; grid-template-rows: minmax(0, 1fr) auto; block-size: 100%; }
+.pg-explorer-files, .pg-workspace-search { min-block-size: 0; max-block-size: 100%; overflow: auto; overscroll-behavior: contain; }
+.pg-explorer-files .pg-tree { max-block-size: none; overflow: visible; }
 .pg-main, .pg-edit { display: flex; flex-direction: column; min-block-size: 0; }
 .pg-edit, .pg-editor { flex: 1 1 0; min-block-size: 0; }
 .pg-edit > :not(.pg-editor-group) { flex-shrink: 0; }
