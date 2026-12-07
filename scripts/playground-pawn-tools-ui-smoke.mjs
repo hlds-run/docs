@@ -46,8 +46,54 @@ try {
   const explorerRegion = page.getByRole('complementary', {name:'Explorer',exact:true});
   const compilerSettings = controls('Compiler settings');
   await chrome.getByRole('tab', {name:'plugin.sma',exact:true}).waitFor();
+  const editorTabStyle = () => chrome.locator('.pg-tab[data-active="true"]').evaluate(el => {
+    const css = getComputedStyle(el);
+    return [css.borderTopLeftRadius, css.borderBottomLeftRadius, css.backgroundColor,
+      getComputedStyle(el.closest('.pg-edit')).backgroundColor,
+      getComputedStyle(el, '::after').backgroundImage.includes('radial-gradient')];
+  });
+  const selectedEditorStyle = await editorTabStyle();
+  assert.ok(parseFloat(selectedEditorStyle[0]) > 0);
+  assert.equal(selectedEditorStyle[1], '0px');
+  assert.equal(selectedEditorStyle[2], selectedEditorStyle[3]);
+  assert.equal(selectedEditorStyle[4], true);
+  const outputStyle = await panel.getByRole('tab', { name: 'Compiler output', exact: true }).evaluate(el => {
+    const css = getComputedStyle(el);
+    return [css.borderTopLeftRadius, css.backgroundColor, getComputedStyle(el.closest('.pg-console')).backgroundColor];
+  });
+  assert.ok(parseFloat(outputStyle[0]) > 0);
+  assert.equal(outputStyle[1], outputStyle[2]);
+
   assert.equal(await chrome.getByRole('button', {name:/^(Lint|Copy link|Compiler settings|Hide panel)$/}).count(), 0);
   await explorerRegion.getByRole('button', {name:'Copy link',exact:true}).waitFor();
+  {
+    const activity = page.getByRole('group', {name:'Workspace activities'});
+    const explorerView = activity.getByRole('button', {name:'Explorer view',exact:true});
+    const searchView = activity.getByRole('button', {name:'Search view',exact:true});
+    const quickJump = activity.getByRole('button', {name:'Go to file',exact:true});
+    const searchInput = page.getByRole('searchbox', {name:'Search text in workspace'});
+    const fileActions = explorerRegion.getByRole('group', {name:'Explorer actions'});
+    await fileActions.getByRole('button', {name:'New file',exact:true}).waitFor();
+    assert.equal(await fileActions.getByRole('button', {name:'Go to file',exact:true}).count(), 0);
+    assert.equal(await explorerView.getAttribute('aria-pressed'), 'true');
+    await searchView.press('Enter');
+    await searchInput.fill('plugin');
+    await fileActions.waitFor({state:'hidden'});
+    assert.equal(await searchView.getAttribute('aria-pressed'), 'true');
+    await quickJump.click();
+    const jumpInput = page.getByRole('combobox', {name:'Search workspace files'});
+    await jumpInput.waitFor();
+    await jumpInput.press('Escape');
+    await quickJump.and(page.locator(':focus')).waitFor();
+    assert.equal(await searchView.getAttribute('aria-pressed'), 'true');
+    await explorerView.press('Space');
+    await fileActions.waitFor();
+    await searchView.click();
+    assert.equal(await searchInput.inputValue(), 'plugin');
+    await searchInput.fill('');
+    await searchInput.press('Escape');
+    await explorerView.and(page.locator(':focus')).waitFor();
+  }
   {
     const dock = explorerRegion.locator('#pg-include-library');
     const handle = explorerRegion.getByRole('separator', { name: 'Resize API include library' });
@@ -257,6 +303,11 @@ try {
   await page.setViewportSize({width:320,height:780});
   await controls('Fullscreen').click();
   await controls('Exit fullscreen').waitFor();
+  const narrowActivities = page.getByRole('group', {name:'Workspace activities'});
+  assert.equal(await narrowActivities.evaluate(el => getComputedStyle(el).flexDirection), 'row');
+  await narrowActivities.getByRole('button', {name:'Search view',exact:true}).click();
+  await page.getByRole('searchbox', {name:'Search text in workspace'}).waitFor();
+  await narrowActivities.getByRole('button', {name:'Explorer view',exact:true}).click();
   await junction.waitFor({ state: 'hidden' }); // Stacked panels have no two-axis junction.
   for (const element of ['.pg-editor-header', '.pg-console-header', '.pg-workspace']) {
     assert.equal(await page.locator(element).evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, element);
