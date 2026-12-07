@@ -18,7 +18,7 @@ import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-na
 import { readWorkspaceRecovery, recoveryBlockedByLink, workspaceRecoveryKey, writeWorkspaceRecovery, type RecoveryState } from '../lib/playground-recovery.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import {
-  formatPawnOptions, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey,
+  formatPawnOptions, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey, pawnLintShowcaseComplexity,
 } from '../lib/playground-pawn-tools-settings.mjs';
 import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
 import { pawnLintDocsHref, playgroundLintDocs } from '../lib/playground-lint-docs';
@@ -969,7 +969,7 @@ async function lintWorkspace() {
   const job = startPawnTool('lint');
   try {
     const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
-    const complexity = showcase ? { max: 3, variant: 'classic' as const }
+    const complexity = showcase ? pawnLintShowcaseComplexity
       : { max: settings.complexityMax, variant: settings.complexityVariant };
     const result = await lintPawn({ base: props.base, files: inputs, rules, complexity, sdkContext, signal: job.signal });
     if (job.signal.aborted || pawnToolJob !== job) return;
