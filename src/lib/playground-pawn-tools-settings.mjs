@@ -10,7 +10,7 @@ export function normalizePawnToolSettings(value, manifest = []) {
     return [rule.id, ['off', 'info', 'warning', 'error'].includes(severity) ? severity : rule.defaultSeverity];
   }));
   return {
-    style: options.style === 'stock-tabs' ? 'stock-tabs' : 'default',
+    style: ['stock-tabs', 'strict'].includes(options.style) ? options.style : 'default',
     indent: ['spaces', 'tabs'].includes(options.indent) ? options.indent : '',
     width: /^(?:[1-9]|1[0-6])$/.test(options.width) ? String(options.width) : '',
     braces: options.braces === 'space' ? 'space' : 'preserve',
@@ -22,6 +22,7 @@ export function normalizePawnToolSettings(value, manifest = []) {
 
 export function formatPawnOptions(settings) {
   const { style, indent, width, braces } = normalizePawnToolSettings(settings);
+  if (style === 'strict') return { style }; // Fixed preset; custom options are retained for other styles.
   return { style, braces, ...(indent ? { indent } : {}), ...(width ? { width: Number(width) } : {}) };
 }
 
