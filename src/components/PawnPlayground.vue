@@ -3528,4 +3528,26 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pg-explorer-size) .9rem auto; }
   .pg-workspace[data-explorer="false"] { grid-template-rows: auto; }
   .pg-explorer { overflow: auto; }
-  .pg-explorer-splitter { cursor: row-resize; border-inline-end: 0; border-block-end: 1px solid v[Truncated]
+  .pg-explorer-splitter { cursor: row-resize; border-inline-end: 0; border-block-end: 1px solid var(--pg-border); }
+  .pg-explorer-splitter::after { inline-size: 2.3rem; block-size: 2px; }
+  .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
+.pg-explorer { border-inline-end: 0; border-bottom: 1px solid var(--pg-border); border-radius: .55rem .55rem 0 0; }
+  .pg-file-tabs { border-start-end-radius: 0; }
+  .pg-editor-tools small { display: none; }
+  .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) .9rem minmax(0, 1fr); }
+  .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: minmax(0, 1fr); }
+  .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
+  .pg-tree { max-height: 9.5rem; }
+  .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
+}
+.pg-examples { display: grid; min-width: 0; gap: .45rem; border-top: 1px solid var(--pg-border); padding: .65rem; }
+.pg-examples label { font-size: .83rem; }
+.pg-examples select, .pg-examples button { font-size: .81rem; }
+.pg-example-summary, .pg-example-review { display: grid; gap: .35rem; font-size: .79rem; }
+.pg-example-review { color: var(--sl-color-gray-2); }
+.pg-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .55rem; margin-block: .55rem; }
+.pg-comparison-card { min-width: 0; border: 1px solid var(--pg-border); border-radius: .4rem; padding: .55rem; font-size: .83rem; }
+.pg-comparison-card h3, .pg-comparison-card p { margin: 0 0 .35rem; }
+.pg-comparison-card p { font-weight: 650; color: var(--sl-color-red-high, var(--sl-color-text)); }
+.pg-comparison-card p[data-ok="true"] { color: var(--sl-color-green-high, var(--sl-color-text)); }
+</style>
