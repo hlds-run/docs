@@ -64,7 +64,7 @@ try {
   assert.ok(parseFloat(outputStyle[0]) > 0);
   assert.equal(outputStyle[1], outputStyle[2]);
 
-  assert.equal(await chrome.getByRole('button', {name:/^(Lint|Copy link|Compiler settings|Hide panel)$/}).count(), 0);
+  assert.equal(await chrome.getByRole('button', {name:/^(Explorer|Explorer view|Lint|Copy link|Compiler settings|Hide panel)$/}).count(), 0);
   await explorerRegion.getByRole('button', {name:'Copy link',exact:true}).waitFor();
   {
     const activity = page.getByRole('group', {name:'Workspace activities'});
@@ -876,7 +876,7 @@ ${'        '}
   await addFile('lib/test.inc', '// TODO: side file · Player player_id @player', '@player');
   const breadcrumbs = page.getByRole('navigation', { name: 'Active file path' });
   assert.equal(await breadcrumbs.getByRole('button', { name: 'Reveal lib/test.inc in Explorer' }).getAttribute('aria-current'), 'location');
-  await controls('Explorer').click();
+  await controls('Explorer view').click();
   await page.locator('#pg-explorer').waitFor({ state: 'hidden' });
   await breadcrumbs.getByRole('button', { name: 'Reveal lib in Explorer', exact: true }).press('Enter');
   const folderRow = page.locator('.pg-tree-file[data-path="lib"]');
@@ -1272,14 +1272,15 @@ public main() {
   await page.getByText('No matching commands.', {exact: true}).waitFor();
   await commandInput.press('Escape');
   await page.setViewportSize({width: 425,height: 800});
-  const editorExplorer = controls('Explorer');
+  const explorerActivity = page.getByRole('group', {name:'Workspace activities'}).getByRole('button', {name:'Explorer view',exact:true});
+  assert.equal(await chrome.getByRole('button', {name:/^Explorer(?: view)?$/}).count(), 0);
   const tree = page.getByRole('list', {name:'Workspace files and folders',exact:true});
   await tree.waitFor();
   await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
   await tree.waitFor({state:'hidden'});
-  assert.equal(await editorExplorer.getAttribute('aria-expanded'), 'false');
+  assert.equal(await explorerActivity.getAttribute('aria-pressed'), 'false');
   await page.getByRole('textbox',{name:'Edit plugin.sma',exact:true}).waitFor();
-  await editorExplorer.click();
+  await explorerActivity.click();
   await tree.waitFor();
   await tree.locator('.pg-tree-file[data-path="restore-tab.inc"]').press('Enter');
   await tree.waitFor({state:'hidden'});
@@ -1287,7 +1288,7 @@ public main() {
   assert.match(await restoreFile.innerText(), /keep this line/);
   await page.setViewportSize({width: 1280,height: 900});
   await tree.waitFor();
-  assert.equal(await editorExplorer.getAttribute('aria-expanded'), 'true');
+  assert.equal(await explorerActivity.getAttribute('aria-pressed'), 'true');
   await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
   await controls('New folder').click();
   await page.locator('#pg-file-name').fill('zip-empty/deep');
