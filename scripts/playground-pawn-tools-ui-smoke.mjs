@@ -157,9 +157,53 @@ try {
   await examples.selectOption({ label: 'Format showcase · Strict AMXX' });
   await controls('Load example').click();
   await page.getByText('Demo: Format uses the Strict AMXX preset.').waitFor();
+  const readEditorLines = () => content.locator('.cm-line').allTextContents();
+  const unformattedDemo = await readEditorLines();
+  const formatPreview = page.getByRole('dialog', { name: 'Preview Format Changes' });
+  async function openFormatPreview() {
+    await controls('Command Palette').click();
+    const palette = page.getByRole('combobox', { name: 'Search Playground commands' });
+    await palette.fill('>Preview Format Changes');
+    await palette.press('Enter');
+    await formatPreview.waitFor();
+  }
+  await openFormatPreview();
+  assert.equal(await formatPreview.getByRole('button', { name: 'Cancel' }).evaluate(el => el === document.activeElement), true);
+  assert.match(await formatPreview.locator('pre').nth(0).textContent(), /server_print +\(/);
+  assert.match(await formatPreview.locator('pre').nth(1).textContent(), / {8}server_print\("Players are online."\);/);
+  assert.deepEqual(await readEditorLines(), unformattedDemo);
+  await page.keyboard.press('Escape');
+  await formatPreview.waitFor({ state: 'hidden' });
+  assert.equal(await controls('Command Palette').evaluate(el => el === document.activeElement), true);
+  assert.deepEqual(await readEditorLines(), unformattedDemo);
+  await openFormatPreview();
+  // Chrome's modal makes other controls inert, but an asynchronous state change may still invalidate the snapshot.
+  await page.locator('#pg-compiler').evaluate(select => {
+    select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await formatPreview.getByRole('button', { name: 'Apply formatting' }).click();
+  await page.getByText('Format preview expired. Preview the current file again.').waitFor();
+  assert.deepEqual(await readEditorLines(), unformattedDemo);
+  await page.locator('#pg-compiler').selectOption('amxx-1.10.0.5490');
+  await openFormatPreview();
+  await formatPreview.getByRole('button', { name: 'Apply formatting' }).click();
+  await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
+  assert.ok((await readEditorLines()).includes('        server_print("Players are online.");'));
+  await content.press('Control+z');
+  assert.deepEqual(await readEditorLines(), unformattedDemo);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFormatPreview();
+  const mobileDialog = await formatPreview.boundingBox();
+  assert.ok(mobileDialog && mobileDialog.x >= 0 && mobileDialog.x + mobileDialog.width <= 390);
+  const mobilePanes = await formatPreview.locator('pre').evaluateAll(panes => panes.map(pane => pane.getBoundingClientRect().top));
+  assert.ok(mobilePanes[1] > mobilePanes[0], 'preview stacks the comparison on mobile');
+  await formatPreview.getByRole('button', { name: 'Cancel' }).click();
+  await formatPreview.waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await controls('Format').click();
   await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
-  assert.ok((await content.locator('.cm-line').allTextContents()).includes('        server_print("Players are online.");'));
+  assert.ok((await readEditorLines()).includes('        server_print("Players are online.");'));
   await examples.selectOption({ label: 'Lint showcase · all rules' });
   await controls('Load example').click();
   await controls('Replace workspace').click();
