@@ -249,8 +249,9 @@ public OnScore(id, level, cid) { return id + level + cid; }
 Checks whether a supported call supplies enough arguments for its literal format string. `%%` prints a percent sign and consumes no argument. Supported stock functions are `format`, `formatex`, `fmt`, `server_print`, `console_print`, `client_print`, `client_print_color`, `log_amx`, and `log_message`. Plain strings, runtime-built formats, and unverified custom formatters are not checked just because they contain `%`.
 
 In the Playground, this check runs while typing by default, including projects
-that combine the verified AMX Mod X 1.10.0.5490 SDK with ReAPI 5.29.0.358
-enabled in the API include library. Replaced headers, unknown SDKs, or
+that combine the verified AMX Mod X 1.10.0.5490 SDK with any of the five pinned packages
+in the API include library. Angle, quoted, and bare include spellings work
+when they resolve to the same verified file. Replaced headers, unknown SDKs, or
 ambiguous bindings can prevent a reliable result.
 
 **Reported**

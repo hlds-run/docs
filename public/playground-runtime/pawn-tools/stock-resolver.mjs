@@ -68,20 +68,21 @@ export async function resolveStockEvidence(request, { fetcher = fetch } = {}) {
   // A cheap load gate, not security evidence or a Pawn lexer. The pinned Go
   // engines are authoritative about macros/directives and actual safe edits.
   if (!primary) return undefined;
-  const coreRoot = /^[ \t]*#[ \t]*include[ \t]*<amxmodx(?:\.inc)?>/m.test(primary.source);
+  const coreRoot = /^[ \t]*#[ \t]*include[ \t]*<amxmodx(?:\.inc)?>/m.test(primary.source) ||
+    request.action === 'lint' && /^[ \t]*#[ \t]*include(?:[ \t]*"amxmodx(?:\.inc)?"|[ \t]+amxmodx(?:\.inc)?)(?=[ \t\r\n]|$)/m.test(primary.source);
   const hookRoot = request.action === 'lint' &&
-    /^[ \t]*#[ \t]*include[ \t]*<(?:fakemeta|hamsandwich)(?:\.inc)?>/m.test(primary.source);
-  if (!coreRoot && !hookRoot) return undefined;
+    /^[ \t]*#[ \t]*include(?:[ \t]*[<"]|[ \t]+)(?:fakemeta|hamsandwich)(?:\.inc)?(?=[>" \t\r\n]|$)/m.test(primary.source);
+  if (!coreRoot && !hookRoot && !sdk.packageHeaders) return undefined;
   try {
-    const includes = extractClosure(await loadStockPack(fetcher), hookRoot ? STOCK_PAWN_TOOLS_HOOK_CLOSURE : STOCK_PAWN_TOOLS_CLOSURE);
+    const includes = extractClosure(await loadStockPack(fetcher), (hookRoot || sdk.packageHeaders) ? STOCK_PAWN_TOOLS_HOOK_CLOSURE : STOCK_PAWN_TOOLS_CLOSURE);
     if (!includes) return undefined;
     // normalizeStockContext accepted only the stock browser compiler with
     // empty build-time defines and no additional prefix or compiler flags.
     if (request.action === 'lint') {
       // Use the same browser-cached bytes compilation receives. Only the
       // Go verifier can authenticate individual headers and their closure.
-      for (const { name, source } of sdk.reapiHeaders ?? []) includes[name] = source;
-      return { sdk: sdk.compiler, entry: sdk.entry, includes, noExternalSymbols: true };
+      for (const { name, source } of sdk.packageHeaders ?? []) includes[name] = source;
+      return { sdk: sdk.compiler, entry: sdk.entry, includes, noExternalSymbols: true, noLocalShadows: true };
     }
     if (request.action !== 'format' || request.files.length !== 1) return undefined;
     const digests = Object.fromEntries(await Promise.all(
