@@ -3599,14 +3599,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); }
-.pg-workspace { position: relative; display: grid; grid-template-columns: minmax(0, var(--pg-explorer-size)) .65rem minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--sl-color-bg); }
+.pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); --pg-pane-radius: .45rem;
+  --pg-seam: color-mix(in srgb, var(--sl-color-bg) 84%, var(--pg-border)); }
+.pg-workspace { position: relative; display: grid; grid-template-columns: minmax(0, var(--pg-explorer-size)) .65rem minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--pg-seam); }
 .pg-workspace[data-explorer="false"] { grid-template-columns: minmax(0, 1fr); }
-.pg-explorer-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; background: var(--pg-panel); border-inline-end: 1px solid var(--pg-border); }
-.pg-explorer-splitter:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
-.pg-explorer-splitter:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
+.pg-explorer-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; }
 .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
-.pg-explorer { border-inline-end: 1px solid var(--pg-border); border-radius: .55rem 0 0 .55rem; background: var(--pg-panel); }
+.pg-explorer { background: var(--pg-seam); }
 .pg-explorer h2, .pg-console h2 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .9rem; }
 .pg-explorer { min-width: 0; }
 .pg-explorer-header { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; justify-content: space-between; padding: .38rem .55rem; }
@@ -3798,18 +3797,20 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-explorer { min-block-size: 0; overflow: hidden; }
 .pg-explorer-docked { display: grid; grid-template-rows: minmax(0, 1fr) auto; block-size: 100%; }
 .pg-explorer-files, .pg-workspace-search { min-block-size: 0; max-block-size: 100%; overflow: auto; overscroll-behavior: contain; }
+.pg-explorer-files, .pg-workspace-search, .pg-edit, .pg-console {
+  box-sizing: border-box; border: 1px solid var(--pg-border); border-radius: var(--pg-pane-radius);
+}
+.pg-explorer-files, .pg-workspace-search { background: var(--pg-panel); }
 .pg-explorer-files .pg-tree { max-block-size: none; overflow: visible; }
 .pg-main, .pg-edit { display: flex; flex-direction: column; min-block-size: 0; }
+.pg-edit { overflow: hidden; background: var(--sl-color-bg); }
 .pg-edit, .pg-editor { flex: 1 1 0; min-block-size: 0; }
 .pg-edit > :not(.pg-editor-group) { flex-shrink: 0; }
 .pg-editor :deep(.cm-editor) { block-size: 100%; }
 .pg-editor :deep(.cm-scroller) { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .pg-panel-toggle { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
 .pg-panel-toggle svg { width: .95rem; height: .95rem; }
-.pg-panel-splitter { position: relative; flex: 0 0 .65rem; block-size: .65rem; cursor: row-resize; touch-action: none; user-select: none;
-  background: var(--pg-panel); border-block: 1px solid var(--pg-border); }
-.pg-panel-splitter:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
-.pg-panel-splitter:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
+.pg-panel-splitter { position: relative; flex: 0 0 .65rem; block-size: .65rem; cursor: row-resize; touch-action: none; user-select: none; }
 @media (pointer: coarse) {
   .pg-panel-toggle { min-height: 2.75rem; }
   .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
@@ -3830,11 +3831,11 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-split-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: .5rem; border-block-end: 1px solid var(--pg-border); }
 .pg-editor-pane[data-active="true"] > .pg-split-label { color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
 .pg-split-handle { position: relative; cursor: col-resize; touch-action: none; user-select: none;
-  flex: 0 0 var(--pg-divider-width); background: var(--pg-panel); border-inline: 1px solid var(--pg-border); }
-.pg-split-handle:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
-.pg-split-handle:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
+  flex: 0 0 var(--pg-divider-width); }
 @media (pointer: coarse) { .pg-editor-group { --pg-divider-width: 1.15rem; } }
 .pg-editor-group { flex: 1 1 0; }
+.pg-editor-group:has(.pg-split-handle) { background: var(--pg-seam); }
+.pg-editor-group:has(.pg-split-handle) > .pg-editor-pane { border-radius: var(--pg-pane-radius); background: var(--sl-color-bg); }
 .pg-editor :deep(.cm-tooltip) { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border-color: var(--pg-border); }
 .pg-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected="true"]) { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-editor :deep(.cm-activeLine), .pg-editor :deep(.cm-activeLineGutter) { background: color-mix(in srgb, var(--sl-color-text-accent) 9%, transparent); }
@@ -3843,7 +3844,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor :deep(.cm-panel.cm-search) { padding-inline-end: 1.8rem; }
 .pg-editor :deep(.cm-search .cm-textfield) { max-inline-size: 100%; }
 .pg-console { box-sizing: border-box; flex: 0 0 auto; display: flex; flex-direction: column; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
-  padding: .45rem .65rem .55rem; border-end-end-radius: .55rem; background: var(--sl-color-bg); }
+  padding: .45rem .65rem .55rem; background: var(--sl-color-bg); }
 .pg-console-header, .pg-controls, .pg-console-tabs, .pg-console-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .pg-console-header { flex: 0 0 auto; justify-content: space-between; border-block-end: 1px solid var(--pg-border); padding-block-end: .3rem; }
 .pg-console-nav { gap: .18rem; min-inline-size: 0; }
@@ -3894,9 +3895,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-workspace[data-explorer="false"] { grid-template-rows: auto; }
   .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-explorer-size) .9rem var(--pg-inline-height); }
   .pg-workspace[data-expanded="false"][data-explorer="false"] { grid-template-rows: var(--pg-inline-height); }
-  .pg-explorer-splitter { cursor: row-resize; border-inline-end: 0; border-block-end: 1px solid var(--pg-border); }
+  .pg-explorer-splitter { cursor: row-resize; }
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
-.pg-explorer { border-inline-end: 0; border-bottom: 1px solid var(--pg-border); border-radius: .55rem .55rem 0 0; }
   .pg-editor-header { border-start-end-radius: 0; }
   .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) .9rem minmax(0, 1fr); }
   .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: minmax(0, 1fr); }
@@ -3925,31 +3925,38 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 </style>
 
 <style>
-/* Visual grips are smaller than the existing pointer and keyboard targets. */
-.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter) {
-  --pg-grip-color: color-mix(in srgb, var(--sl-color-gray-3) 68%, transparent);
-}
-.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter):is(:hover, :focus-visible, :active) {
-  --pg-grip-color: var(--sl-color-text-accent);
+/* The seam is the full hit target; the compact grip only appears on interaction. */
+.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter):focus-visible {
+  outline: none;
 }
 .pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter)::after {
   content: '';
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 15px;
-  height: 5px;
+  width: 12px;
+  height: 4px;
   pointer-events: none;
-  background: radial-gradient(circle, var(--pg-grip-color) 1px, transparent 1.8px) repeat 0 0 / 5px 5px;
+  opacity: 0;
+  background: radial-gradient(circle, var(--sl-color-text-accent) .8px, transparent 1.5px) repeat 0 0 / 4px 4px;
 }
 .pawn-playground :is(.pg-explorer-splitter, .pg-split-handle)[aria-orientation="vertical"]::after {
-  width: 5px;
-  height: 15px;
+  width: 4px;
+  height: 12px;
+}
+.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter):is(:hover, :focus-visible, :active)::after {
+  opacity: 1;
+}
+.pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter):focus-visible::after {
+  border-radius: 2px;
+  outline: 1px solid var(--sl-color-text-accent);
+  outline-offset: 1px;
 }
 @media (forced-colors: active) {
   .pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter)::after {
     forced-color-adjust: none;
-    --pg-grip-color: CanvasText;
+    outline-color: Highlight;
+    background-image: radial-gradient(circle, Highlight .8px, transparent 1.5px);
   }
 }
 </style>
