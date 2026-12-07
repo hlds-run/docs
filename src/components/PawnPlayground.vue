@@ -24,6 +24,7 @@ import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
 import preprocessorStrings from '../../examples/preprocessor_strings.sma?raw';
+import { createWorkspaceZip } from '../lib/playground-zip.mjs';
 import PlaygroundIcon from './PlaygroundIcon.vue';
 import PlaygroundIncludeLibrary from './PlaygroundIncludeLibrary.vue';
 import { playgroundIncludeNavigation, playgroundIncludeTarget, refreshIncludeNavigation, type PlaygroundIncludeDestination } from '../lib/playground-include-editor';
@@ -2287,6 +2288,29 @@ function buildOptions(target = compiler.value) {
   };
 }
 
+function downloadWorkspaceZip() {
+  if (!ready.value || uploadLock.value) return;
+  try {
+    const bytes = createWorkspaceZip(files.value, explicitFolders.value);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${baseName(entryFile.value).replace(/\.sma$/i, '') || 'pawn'}-workspace.zip`;
+    link.className = 'ym-disable-tracklink';
+    link.hidden = true;
+    try {
+      document.body.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    fileNotice.value = 'Workspace ZIP download started.';
+  } catch (error) {
+    fileNotice.value = `Could not export ZIP: ${error instanceof Error ? error.message : 'Archive creation failed.'}`;
+  }
+}
+
 function loadExample(confirm = false) {
   const item = example.value;
   if (!item || !ready.value || busy.value || uploadLock.value) return;
@@ -2803,6 +2827,10 @@ onBeforeUnmount(() => {
             <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="New folder" title="New folder" @click="startNaming('', selectedFolder, 'folder')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 19V5h7l2 3h9v4M3 19h8m7-6v8m-4-4h8"/></svg></button>
             <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open folder…" title="Open a folder from your device (or drop it here)" @click="uploadFolder?.click()"><PlaygroundIcon name="open" /></button>
             <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open files…" title="Open individual files from your device" @click="upload?.click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3h8l5 5v12H8zM3 6v16h13M15 3v6h6"/></svg></button>
+            <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock || !files.length"
+              aria-label="Download workspace ZIP" title="Download workspace ZIP" @click="downloadWorkspaceZip">
+              <PlaygroundIcon name="download" /><span aria-hidden="true">ZIP</span>
+            </button>
             <button type="button" class="pg-icon-button" :disabled="!expandedFolders.length" aria-label="Collapse folders" title="Collapse folders" @click="expandedFolders = []; selectedFolder = ''"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3h13v13M3 8h13v13H3zm3 6h7"/></svg></button>
           </div>
           <input ref="upload" type="file" multiple hidden @change="importFiles">
@@ -3310,6 +3338,7 @@ onBeforeUnmount(() => {
 .pg-workspace-match mark { background-color: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-weight: 650; }
 .pg-explorer-header h2 { font-size: .73rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
 .pg-explorer-buttons, .pg-row-actions { display: flex; align-items: center; gap: .12rem; }
+.pg-explorer-buttons { min-inline-size: 0; flex-wrap: wrap; }
 .pg-workspace .pg-icon-button { display: inline-flex; align-items: center; justify-content: center; gap: .24rem; min-width: 1.65rem; min-height: 1.75rem; padding: .14rem .26rem; border-color: transparent; background: transparent; color: var(--sl-color-gray-2); font-size: .75rem; }
 .pg-icon-button svg { width: .9rem; height: .9rem; }
 .pg-project > summary { padding: .3rem .6rem; font-size: .78rem; font-weight: 650; border-block: 1px solid var(--pg-border); background: color-mix(in srgb, var(--sl-color-gray-4) 12%, var(--pg-panel)); }
