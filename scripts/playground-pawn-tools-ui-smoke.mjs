@@ -130,7 +130,7 @@ try {
     const handle = explorerRegion.getByRole('separator', { name: 'Resize API include library' });
     await dock.locator('summary').waitFor();
     assert.equal(await dock.evaluate(el => el.open), true);
-    await dock.getByText('Add third-party SDK headers.', { exact: false }).waitFor();
+    await dock.getByText('Enable packages for compilation without adding files to Explorer.', { exact: false }).waitFor();
     assert.deepEqual(await dock.evaluate(el => {
       const library = getComputedStyle(el);
       const shell = el.closest('#pg-explorer');
