@@ -1,4 +1,5 @@
 export type PawnLintSeverity = 'off' | 'info' | 'warning' | 'error';
+export const pawnLintShowcaseComplexity: Readonly<{ max: 3; variant: 'classic' }>;
 export type PawnLintRule = { id: string; title: string; defaultSeverity: PawnLintSeverity };
 export type PawnToolSettings = {
   style: 'default' | 'stock-tabs' | 'strict';
