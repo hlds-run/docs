@@ -1335,6 +1335,17 @@ public main() {
   assert.match(await arityFinding.innerText(), /notify format describes 1 variadic arguments; only 0 supplied/);
   await enterCode(projectCall.replace('"%d", 0);', '"%d", 0, 7);'), '0, 7');
   await arityFinding.waitFor({ state: 'hidden' });
+  await addFile('api/fmt-contract.inc', '// pawnlint-format 2 4\nnative notify(id, const text[], flags, any:...);\n', 'native notify');
+  await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
+  const mixedCall = '#include <amxmodx>\n' + projectCall.replace('fmt-contract.inc', 'api/fmt-contract.inc')
+    .replace('notify(0, "%d", 0);', 'notify(0, "%d", 0); server_print("%s");');
+  await enterCode(mixedCall, 'server_print');
+  const mixedCustom = arityFinding.filter({ hasText: 'notify format' });
+  const mixedStock = arityFinding.filter({ hasText: 'server_print format' });
+  await Promise.all([mixedCustom.waitFor(), mixedStock.waitFor()]);
+  await enterCode(mixedCall.replace('"%d", 0);', '"%d", 0, 7);')
+    .replace('server_print("%s");', 'server_print("%s", "ok");'), '"ok"');
+  await Promise.all([mixedCustom.waitFor({ state: 'hidden' }), mixedStock.waitFor({ state: 'hidden' })]);
   assert.deepEqual(outbound, []);
   assert.deepEqual(errors, []);
   console.log('Real browser Pawn format/lint workflow passed');
