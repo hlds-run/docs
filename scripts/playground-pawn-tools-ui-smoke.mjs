@@ -138,6 +138,27 @@ try {
   await controls('Pawn format and lint settings').click();
   await formatArgumentsRule.selectOption('off');
   await controls('Done').click();
+  const stockRules = page.getByRole('group', { name: 'AMX Mod X SDK rules', exact: true });
+  const emptyArrayRule = stockRules.getByLabel('Read from a known-empty Array');
+  const emptyArrayFinding = page.getByRole('button', { name: /amxx\.empty-array-read.*empty array/ });
+  await enterCode('#include <amxmodx>\npublic plugin_init() {\n    new Array:items = ArrayCreate(1, 16);\n    return ArrayGetCell(items, 0);\n}\n', 'ArrayGetCell(items, 0)');
+  await controls('Lint').click();
+  await page.getByText('Lint found no issues', { exact: false }).waitFor();
+  await controls('Pawn format and lint settings').click();
+  assert.equal(await emptyArrayRule.inputValue(), 'off');
+  await emptyArrayRule.selectOption('warning');
+  assert.equal(await stockRules.getByLabel(/ArraySize after ArrayDestroy/).inputValue(), 'off');
+  assert.equal(await stockRules.getByLabel(/TrieGetSize after TrieDestroy/).inputValue(), 'off');
+  assert.equal(await stockRules.getByLabel(/GetPackPosition after DestroyDataPack/).inputValue(), 'off');
+  await controls('Done').click();
+  await controls('Lint').click();
+  await emptyArrayFinding.waitFor();
+  await emptyArrayFinding.click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), '0');
+  await controls('Pawn format and lint settings').click();
+  await emptyArrayRule.selectOption('off');
+  await controls('Done').click();
+
   await enterCode(code, 'unused_func');
   await addFile('lib/test.inc', '// TODO: side file', 'side file');
   const breadcrumbs = page.getByRole('navigation', { name: 'Active file path' });
