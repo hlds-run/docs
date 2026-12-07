@@ -77,6 +77,22 @@ try {
   assert.equal(afterNoopFormat.y, toolsAtRest.y);
   assert.equal(afterNoopFormat.height, toolsAtRest.height);
   assert.equal(await controls('Lint').locator('svg[aria-hidden="true"]').count(), 1);
+  // The default preset removes the reported gap without rewriting text in literals.
+  {
+    const raw = '#include <amxmodx>\n\npublic plugin_init()\n{\n'
+      + '    register_plugin("Hello Pawn", "1.0", "Playground")    ;\n'
+      + '    server_print("Keep ;");\n}\n';
+    await enterCode(raw, 'Keep ;');
+    const lines = () => content.locator('.cm-line').allTextContents();
+    assert.deepEqual(await lines(), raw.split('\n'));
+    await controls('Format').click();
+    await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
+    assert.deepEqual(await lines(), raw.replace(')    ;', ');').split('\n'));
+    await content.press('Control+z');
+    assert.deepEqual(await lines(), raw.split('\n'));
+    await page.reload(); // subsequent tests start from the unmodified workspace
+    await page.locator('#pg-compiler:not(:disabled)').waitFor();
+  }
 
   for (const [group, run, name, ownSelect, unrelatedSelect] of toolSpecs) {
     const split = page.getByRole('group', {name:group,exact:true});
