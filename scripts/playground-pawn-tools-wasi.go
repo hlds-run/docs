@@ -173,6 +173,30 @@ func run(stdin io.Reader, stdout io.Writer) int {
 			return fail("unsafe-formatting", "No changes applied: formatting would change the parsed Pawn source.")
 		}
 		out = formatResponse{string(formatted.Source), len(formatted.Edits) != 0}
+	case "preview-safe-fixes":
+		if len(in.Files) != 1 || in.Stock != nil {
+			return fail("invalid-input", "Safe fixes require one standalone file.")
+		}
+		e, err := pawnlint.New(pawnlint.Config{Rules: in.Rules, Complexity: in.Complexity})
+		if err != nil {
+			return fail("invalid-input", err.Error())
+		}
+		file := pawnlint.File{Path: in.Files[0].Path, Source: []byte(in.Files[0].Source)}
+		preview, err := e.PreviewSafeEdits(file)
+		if err != nil {
+			return fail("invalid-input", err.Error())
+		}
+		if len(preview.Edits) > findingsLimit {
+			return fail("output-limit", "Too many fixes to preview.")
+		}
+		fixed, err := preview.ApplyTo(file)
+		if err != nil {
+			return fail("runtime-failed", "Safe fix preview could not be applied to its original snapshot.")
+		}
+		out = struct {
+			Source string `json:"source"`
+			Count  int    `json:"count"`
+		}{string(fixed), len(preview.Edits)}
 	case "lint":
 		e, err := pawnlint.New(pawnlint.Config{Rules: in.Rules, Complexity: in.Complexity})
 		if err != nil {
