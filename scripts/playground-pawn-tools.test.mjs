@@ -440,6 +440,15 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
         ...mixedContext, workspacePaths: [...mixedContext.workspacePaths, 'local/AmxModX.INC'],
       });
 
+      const ordinaryHeader = { path: 'notify.inc', source: 'native notify(const text[], any:...);\n' };
+      const ordinaryContext = { ...stockContext, workspacePaths: ['plugin.sma', ordinaryHeader.path] };
+      const ordinaryCode = '#include <amxmodx>\n#include "notify.inc"\npublic plugin_init() { notify("%s"); show_hudmessage(0, "Score: %d"); }\n';
+      const lintOrdinary = async source => (await lintPawn({
+        base: '/docs', files: [{ path: 'plugin.sma', source }, ordinaryHeader], sdkContext: ordinaryContext,
+      })).findings.filter(f => f.rule === literalFormat);
+      const ordinaryFound = await lintOrdinary(ordinaryCode);
+      const ordinaryFixed = await lintOrdinary(ordinaryCode.replace('"Score: %d");', '"Score: %d", 7);'));
+
       const literalFormatDefault = await lintFormat(literalFormatFixture, stockContext, 'default');
       const literalFormatOff = await lintFormat(literalFormatFixture, stockContext, false);
       const literalFormatSkipped = [];
@@ -464,7 +473,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const handleSkipped = await lintHandles({...stockContext, compiler: 'nova'}, true);
       return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
         depFound, depDefault, depOff, depFallback, callbackOff, callbackFound, callbackSkipped,
-        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, mixedFound, mixedFixed, mixedMissing, mixedShadow, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
+        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, mixedFound, mixedFixed, mixedMissing, mixedShadow, ordinaryFound, ordinaryFixed, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
     }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
@@ -504,6 +513,11 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.deepEqual(out.mixedFixed, []);
     assert.deepEqual(out.mixedMissing, []);
     assert.deepEqual(out.mixedShadow, []);
+    assert.deepEqual(out.ordinaryFound.map(f => [f.path, f.rule, f.severity, f.start.line]), [
+      ['plugin.sma', literalFormat, 'error', 3],
+    ]);
+    assert.match(out.ordinaryFound[0].message, /show_hudmessage format describes 1 variadic arguments; only 0 supplied/);
+    assert.deepEqual(out.ordinaryFixed, []);
 
     assert.deepEqual(out.signatureOff, []);
     assert.deepEqual(out.signatureSkipped, []);
