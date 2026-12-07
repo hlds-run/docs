@@ -10,7 +10,13 @@ export const STOCK_PAWN_TOOLS_CLOSURE = Object.freeze([
   'string.inc', 'string_const.inc', 'string_stocks.inc', 'textparse_ini.inc', 'textparse_smc.inc',
   'vault.inc', 'vector.inc',
 ]);
-const STOCK_PAWN_TOOLS_ENTRIES = new Set(STOCK_PAWN_TOOLS_CLOSURE);
+// Only lint passes these raw headers to the Go SDK verifier. The formatter's
+// original compiler-checked digest closure is deliberately unchanged.
+export const STOCK_PAWN_TOOLS_HOOK_CLOSURE = Object.freeze([
+  ...STOCK_PAWN_TOOLS_CLOSURE, 'fakemeta.inc', 'fakemeta_const.inc', 'hlsdk_const.inc',
+  'hamsandwich.inc', 'ham_const.inc',
+]);
+const STOCK_PAWN_TOOLS_ENTRIES = new Set(STOCK_PAWN_TOOLS_HOOK_CLOSURE);
 const STOCK_PAWN_TOOLS_SHADOWS = new Set();
 const contextKeys = new Set(['compiler', 'entry', 'workspacePaths', 'compilerOptions']);
 const optionKeys = new Set(['debug', 'warningsAsErrors', 'warningOverrides', 'defines', 'tabSize', 'verbosity', 'stackCells']);
