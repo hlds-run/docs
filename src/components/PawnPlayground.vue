@@ -51,6 +51,50 @@ public plugin_init()
 }
 `;
 const examples: Example[] = [
+  {
+    title: 'Try Format · fix indentation',
+    description: 'Load this example, then click Format above the editor. Watch the body indent and the closing brace line up. Undo restores the original.',
+    docs: 'concepts/amxx-how-pawn-playground-works/',
+    compiler: 'amxx-1.10.0.5490',
+    source: `#include <amxmodx>
+#pragma semicolon 1
+
+public plugin_init()
+{
+register_plugin("Format Demo", "1.0", "Playground");
+if (get_playersnum() > 0)
+{
+  server_print("Players are online.");
+    }
+ }
+`,
+  },
+  {
+    title: 'Try Lint · find unreachable code',
+    description: 'Load this example, then click Lint above the editor. One branch returns and the other exits, so the final return cannot run. Click the warning in Pawn lint to jump there.',
+    docs: 'concepts/amxx-how-pawn-playground-works/',
+    compiler: 'amxx-1.10.0.5490',
+    source: `#include <amxmodx>
+#pragma semicolon 1
+
+public plugin_init()
+{
+    register_plugin("Lint Demo", "1.0", "Playground");
+    new result = player_bonus(get_playersnum());
+    server_print("Player bonus: %d", result);
+}
+
+public player_bonus(players)
+{
+    if (players > 0) {
+        return 10;
+    } else {
+        exit 0;
+    }
+    return 5; // Neither branch can reach here.
+}
+`,
+  },
   { title: 'Build strings at compile time', description: 'Build a namespaced server command and dictionary-style keys from one macro.', docs: 'concepts/amxx-pawn-preprocessor-strings/', source: preprocessorStrings, compiler: 'amxx-1.10.0.5490' },
   { title: 'Hello AMX Mod X', description: 'Register a first plugin and print to the server console.', source: starter, docs: 'tutorials/amxx-first-plugin/' },
   { title: 'Show a HUD message', description: 'Register a player command that shows a HUD message.', source: `#include <amxmodx>
