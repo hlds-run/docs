@@ -1367,6 +1367,16 @@ public main() {
   await ordinaryHud.waitFor({ state: 'hidden' });
   await controls('Lint').click();
   await page.getByText('Lint found no issues in plugin.sma with the current rules.', { exact: true }).waitFor();
+  const wrapCall = '#include <amxmodx>\nstock make_text(out[], cap, const msg[], any:...) { return vformat(out, cap, msg, 4); }\n'
+    + 'public plugin_init() { new b[64]; make_text(b, 63, "Score: %d"); }\n';
+  const wrapFinding = arityFinding.filter({ hasText: 'make_text format' });
+  await enterCode(wrapCall, 'Score: %d');
+  await wrapFinding.waitFor();
+  assert.equal(await arityFinding.count(), 1);
+  await enterCode(wrapCall.replace('"Score: %d");', '"Score: %d", 7);'), '7);');
+  await wrapFinding.waitFor({ state: 'hidden' });
+  await controls('Lint').click();
+  await page.getByText('Lint found no issues in plugin.sma with the current rules.', { exact: true }).waitFor();
   assert.deepEqual(outbound, []);
   assert.deepEqual(errors, []);
   console.log('Real browser Pawn format/lint workflow passed');
