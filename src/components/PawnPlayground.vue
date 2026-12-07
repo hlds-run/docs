@@ -744,6 +744,45 @@ const recoverySummary = computed(() => {
 const editorSettingsButton = ref<HTMLButtonElement>();
 let compilerSettingsOrigin: HTMLElement | undefined;
 
+let settingsDrag: {
+  pointer: number; dialog: HTMLDialogElement; x: number; y: number; left: number; top: number;
+} | undefined;
+
+function beginSettingsDrag(event: PointerEvent) {
+  if (settingsDrag || !event.isPrimary || event.button !== 0 ||
+    (event.target instanceof Element && event.target.closest('button'))) return;
+  const header = event.currentTarget as HTMLElement;
+  const dialog = header.closest('dialog');
+  if (!dialog?.open) return;
+  const rect = dialog.getBoundingClientRect();
+  const viewport = document.documentElement;
+  settingsDrag = {
+    pointer: event.pointerId, dialog, x: event.clientX, y: event.clientY,
+    left: rect.left - (viewport.clientWidth - rect.width) / 2,
+    top: rect.top - (viewport.clientHeight - rect.height) / 2,
+  };
+  header.setPointerCapture(event.pointerId);
+  event.preventDefault();
+}
+
+function moveSettingsDialog(event: PointerEvent) {
+  const drag = settingsDrag;
+  if (!drag || drag.pointer !== event.pointerId) return;
+  drag.dialog.style.setProperty('--pg-settings-x', `${drag.left + event.clientX - drag.x}px`);
+  drag.dialog.style.setProperty('--pg-settings-y', `${drag.top + event.clientY - drag.y}px`);
+}
+
+function endSettingsDrag(event: PointerEvent) {
+  if (settingsDrag?.pointer === event.pointerId) settingsDrag = undefined;
+}
+
+function resetSettingsPosition(event: Event) {
+  const dialog = event.currentTarget as HTMLDialogElement;
+  if (settingsDrag?.dialog === dialog) settingsDrag = undefined;
+  dialog.style.removeProperty('--pg-settings-x');
+  dialog.style.removeProperty('--pg-settings-y');
+}
+
 function openCompilerSettings() {
   const dialog = compilerSettings.value;
   if (!dialog || dialog.open) return;
@@ -3403,11 +3442,14 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </dialog>
-        <dialog id="pg-compiler-settings" ref="compilerSettings" class="pg-compiler-settings" aria-labelledby="pg-compiler-settings-title"
-          aria-describedby="pg-compiler-settings-description" @cancel.stop @close="restoreCompilerSettingsFocus">
-          <div class="pg-settings-header">
+        <dialog id="pg-compiler-settings" ref="compilerSettings" class="pg-compiler-settings pg-movable-settings" aria-labelledby="pg-compiler-settings-title"
+          aria-describedby="pg-compiler-settings-description" @cancel.stop @close="resetSettingsPosition($event); restoreCompilerSettingsFocus()">
+          <div class="pg-settings-header pg-settings-titlebar" @pointerdown="beginSettingsDrag" @pointermove="moveSettingsDialog"
+            @pointerup="endSettingsDrag" @pointercancel="endSettingsDrag" @lostpointercapture="endSettingsDrag">
             <h2 id="pg-compiler-settings-title">Compiler settings</h2>
-            <button type="button" autofocus @click="closeCompilerSettings">Done</button>
+            <button type="button" class="pg-settings-close" aria-label="Close settings" title="Close (Esc)" autofocus @click="closeCompilerSettings">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>
+            </button>
           </div>
           <div class="pg-settings-body">
             <p id="pg-compiler-settings-description">Changes apply to the next build. The command at the bottom reflects the primary compiler.</p>
@@ -3509,11 +3551,14 @@ onBeforeUnmount(() => {
             <PlaygroundCommand :tokens="commandTokens" />
           </div>
         </dialog>
-        <dialog id="pg-editor-settings" ref="editorSettings" class="pg-compiler-settings pg-editor-settings-dialog"
-          aria-labelledby="pg-editor-settings-title" @cancel.stop @close="recoveryConfirm = false; editorSettingsButton?.focus({ preventScroll: true })">
-          <div class="pg-settings-header">
+        <dialog id="pg-editor-settings" ref="editorSettings" class="pg-compiler-settings pg-movable-settings pg-editor-settings-dialog"
+          aria-labelledby="pg-editor-settings-title" @cancel.stop @close="resetSettingsPosition($event); recoveryConfirm = false; editorSettingsButton?.focus({ preventScroll: true })">
+          <div class="pg-settings-header pg-settings-titlebar" @pointerdown="beginSettingsDrag" @pointermove="moveSettingsDialog"
+            @pointerup="endSettingsDrag" @pointercancel="endSettingsDrag" @lostpointercapture="endSettingsDrag">
             <h2 id="pg-editor-settings-title">Editor settings</h2>
-            <button type="button" autofocus @click="editorSettings?.close()">Done</button>
+            <button type="button" class="pg-settings-close" aria-label="Close settings" title="Close (Esc)" autofocus @click="editorSettings?.close()">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>
+            </button>
           </div>
           <div class="pg-settings-body">
             <label class="pg-check"><input v-model="showWhitespace" type="checkbox" aria-describedby="pg-whitespace-help"> Show whitespace</label>
@@ -3558,11 +3603,14 @@ onBeforeUnmount(() => {
             </fieldset>
           </div>
         </dialog>
-        <dialog id="pg-pawn-tool-settings" ref="pawnToolDialog" class="pg-compiler-settings"
-          aria-labelledby="pg-pawn-tool-title" @cancel.stop @close="restorePawnToolSettingsFocus">
-          <div class="pg-settings-header">
+        <dialog id="pg-pawn-tool-settings" ref="pawnToolDialog" class="pg-compiler-settings pg-movable-settings"
+          aria-labelledby="pg-pawn-tool-title" @cancel.stop @close="resetSettingsPosition($event); restorePawnToolSettingsFocus()">
+          <div class="pg-settings-header pg-settings-titlebar" @pointerdown="beginSettingsDrag" @pointermove="moveSettingsDialog"
+            @pointerup="endSettingsDrag" @pointercancel="endSettingsDrag" @lostpointercapture="endSettingsDrag">
             <h2 id="pg-pawn-tool-title">{{ pawnToolSettingsTitle }}</h2>
-            <button type="button" autofocus @click="pawnToolDialog?.close()">Done</button>
+            <button type="button" class="pg-settings-close" aria-label="Close settings" title="Close (Esc)" autofocus @click="pawnToolDialog?.close()">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>
+            </button>
           </div>
           <div class="pg-settings-body pg-pawn-tool-settings">
             <template v-if="pawnToolSection === 'format'">
@@ -4211,6 +4259,20 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-compiler-settings::backdrop { background: rgb(8 14 29 / 62%); }
 .pg-settings-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem 1rem; border-bottom: 1px solid var(--pg-border); background: var(--pg-panel); }
 .pg-settings-header h2 { margin: 0; font-size: 1.08rem; }
+.pg-movable-settings {
+  /* Percentages in translate resolve against this dialog, not the viewport. */
+  --pg-settings-limit-x: max(0px, calc((100dvw - 100%) / 2 - .5rem));
+  --pg-settings-limit-y: max(0px, calc((100dvh - 100%) / 2 - .5rem));
+  translate: clamp(calc(-1 * var(--pg-settings-limit-x)), var(--pg-settings-x, 0px), var(--pg-settings-limit-x))
+    clamp(calc(-1 * var(--pg-settings-limit-y)), var(--pg-settings-y, 0px), var(--pg-settings-limit-y));
+}
+.pg-settings-titlebar { cursor: move; touch-action: none; user-select: none; padding-block: 0; padding-inline-end: 0; }
+.pg-settings-close {
+  display: grid; place-items: center; flex: 0 0 2.8rem; align-self: stretch;
+  min-block-size: 2.45rem; border: 0; border-radius: 0; padding: 0; background: transparent;
+}
+.pg-settings-close:hover { color: white; background: #c42b1c; }
+.pg-settings-close svg { inline-size: .95rem; block-size: .95rem; }
 .pg-settings-body { min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: .75rem 1rem 1rem; }
 .pg-settings-body p { margin: 0 0 .7rem; font-size: .85rem; }
 .pg-settings-group { min-inline-size: 0; margin: 0 0 .8rem; padding: 0 .65rem .55rem; border: 1px solid var(--pg-border); border-radius: .4rem; }
