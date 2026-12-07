@@ -505,7 +505,7 @@ const workspaceWholeWord = ref(false);
 const workspaceSearchFolder = ref('');
 let workspaceSearchOriginFolder = '';
 const workspaceSearchInput = ref<HTMLInputElement>();
-const workspaceSearchButton = ref<HTMLButtonElement>();
+const explorerActivityButton = ref<HTMLButtonElement>();
 const workspaceSearchList = ref<HTMLUListElement>();
 const workspaceMatches = computed(() => searchingWorkspace.value
   ? searchWorkspace(files.value, workspaceQuery.value, { matchCase: workspaceMatchCase.value, wholeWord: workspaceWholeWord.value, folder: workspaceSearchFolder.value })
@@ -1979,6 +1979,11 @@ function submitQuickItem() {
   if (item) applyQuickItem(item);
 }
 
+function showExplorerActivity() {
+  setExplorerOpen(true);
+  searchingWorkspace.value = false;
+}
+
 async function openWorkspaceSearch(useSelection = false, folder = '') {
   if (!ready.value) return;
   workspaceSearchFolder.value = folder;
@@ -2010,7 +2015,7 @@ async function closeWorkspaceSearch() {
   const row = folder && Array.from(fileList.value?.querySelectorAll<HTMLButtonElement>('.pg-tree-file') ?? [])
     .find(button => button.dataset.path === folder);
   if (row) row.focus({ preventScroll: true });
-  else workspaceSearchButton.value?.focus({ preventScroll: true });
+  else explorerActivityButton.value?.focus({ preventScroll: true });
 }
 
 function activateWorkspaceMatch(file: string, match: { line: number; column: number; text: string }) {
@@ -3015,6 +3020,22 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div v-if="canDrop" class="pg-drop-indicator" aria-hidden="true">Drop project files or folders to open them</div>
+      <div class="pg-activity" role="group" aria-label="Workspace activities">
+        <button ref="explorerActivityButton" type="button" class="pg-activity-button" :disabled="!ready"
+          aria-label="Explorer view" aria-controls="pg-explorer" :aria-pressed="explorerOpen && !searchingWorkspace"
+          title="Explorer" @click="showExplorerActivity">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 3h8l5 5v10H7zM4 6v15h13M15 3v6h5"/></svg>
+        </button>
+        <button type="button" class="pg-activity-button" :disabled="!ready" aria-label="Search view"
+          aria-controls="pg-explorer" :aria-pressed="explorerOpen && searchingWorkspace"
+          title="Find in Files (Ctrl / ⌘ + Shift + F)" @click="openWorkspaceSearch(false, workspaceSearchFolder)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg>
+        </button>
+        <button type="button" class="pg-activity-button" :disabled="!ready" aria-label="Go to file"
+          title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 3h8l5 5v13H6V3Zm8 0v6h5M9 14h7m-3-3 3 3-3 3"/></svg>
+        </button>
+      </div>
       <aside v-show="explorerOpen" id="pg-explorer" ref="explorer" class="pg-explorer" aria-labelledby="pg-explorer-title">
         <section v-if="searchingWorkspace" class="pg-workspace-search" aria-labelledby="pg-explorer-title"
           @keydown.esc.stop.prevent="closeWorkspaceSearch">
@@ -3069,11 +3090,6 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div role="group" aria-label="Explorer actions" class="pg-explorer-buttons">
-            <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="Go to file" title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button>
-            <button ref="workspaceSearchButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="Find in Files"
-              title="Find in Files (Ctrl / ⌘ + Shift + F)" @click="openWorkspaceSearch()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 5 5M4 20h8"/></svg>
-            </button>
             <button ref="newFileButton" type="button" class="pg-icon-button" :disabled="!ready" aria-label="New file" title="New file" @click="startNaming()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h8l5 5v4M5 3v17h6m2-17v6h5m0 4v8m-4-4h8"/></svg></button>
             <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="New folder" title="New folder" @click="startNaming('', selectedFolder, 'folder')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 19V5h7l2 3h9v4M3 19h8m7-6v8m-4-4h8"/></svg></button>
             <button type="button" class="pg-icon-button" :disabled="!ready || uploadLock" aria-label="Open folder…" title="Open a folder from your device (or drop it here)" @click="uploadFolder?.click()"><PlaygroundIcon name="open" /></button>
@@ -3642,11 +3658,23 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); --pg-pane-radius: .45rem;
+.pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); --pg-pane-radius: .45rem; --pg-tab-radius: .45rem;
+  --pg-tab-surface: var(--sl-color-bg);
+  --pg-tab-bar: color-mix(in srgb, var(--sl-color-bg) 84%, var(--pg-border));
   --pg-seam: color-mix(in srgb, var(--sl-color-bg) 84%, var(--pg-border)); }
-.pg-workspace { --pg-primary-seam: 4px; --pg-stacked-seam: 4px; position: relative; display: grid;
-  grid-template-columns: minmax(0, var(--pg-explorer-size)) var(--pg-primary-seam) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); background: var(--pg-seam); }
-.pg-workspace[data-explorer="false"] { grid-template-columns: minmax(0, 1fr); }
+.pg-workspace { --pg-activity-size: 2.45rem; --pg-primary-seam: 4px; --pg-stacked-seam: 4px; position: relative; display: grid;
+  grid-template-columns: var(--pg-activity-size) minmax(0, var(--pg-explorer-size)) var(--pg-primary-seam) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); background: var(--pg-seam); }
+.pg-workspace[data-explorer="false"] { grid-template-columns: var(--pg-activity-size) minmax(0, 1fr); }
+.pg-activity { display: flex; flex-direction: column; align-items: stretch; background: var(--pg-panel); border-inline-end: 1px solid var(--pg-border); }
+.pg-activity-button { position: relative; display: grid; place-items: center; flex: 0 0 auto; min-block-size: var(--pg-activity-size); padding: 0;
+  color: var(--sl-color-gray-2); background: transparent; border: 0; border-radius: 0; }
+.pg-activity-button svg { inline-size: 1.15rem; block-size: 1.15rem; }
+.pg-activity-button:not(:disabled):hover, .pg-activity-button[aria-pressed="true"] { color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
+.pg-activity-button[aria-pressed="true"]::before { content: ''; position: absolute; inset-block: .2rem; inset-inline-start: 0;
+  inline-size: 2px; background: var(--sl-color-text-accent); }
+@media (forced-colors: active) {
+  .pg-activity-button[aria-pressed="true"]::before { background: Highlight; forced-color-adjust: none; }
+}
 .pg-explorer-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; }
 .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
 .pg-explorer { background: var(--pg-seam); }
@@ -3777,9 +3805,10 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor-status button { min-height: 1.55rem; padding: .05rem .3rem; font-size: inherit; border-color: transparent; }
 .pg-remove-confirm p { flex: 1 1 100%; }
 .pg-main, .pg-edit, .pg-editor, .pg-console { min-width: 0; }
-.pg-editor-header { display: flex; align-items: stretch; min-inline-size: 0; border-block-end: 1px solid var(--pg-border);
-  background: var(--pg-panel); }
-.pg-file-tabs { display: flex; flex: 1 1 0; min-inline-size: 0; overflow-x: auto; scrollbar-width: thin; }
+.pg-editor-header { display: flex; align-items: stretch; min-inline-size: 0; background: var(--pg-tab-bar);
+  box-shadow: inset 0 -1px var(--pg-border); }
+.pg-file-tabs { display: flex; flex: 1 1 0; min-inline-size: 0; overflow-x: auto; scrollbar-width: thin;
+  gap: .15rem; padding: .18rem var(--pg-tab-radius) 0; }
 .pg-editor-header > .pg-chrome-button { border-inline-end-color: var(--pg-border); border-radius: 0; }
 .pg-editor-header > .pg-chrome-button[aria-expanded="false"] { color: var(--sl-color-text-accent); }
 .pg-editor-actions { display: flex; align-items: center; flex: 0 0 auto; padding-inline: .15rem; border-inline-start: 1px solid var(--pg-border); }
@@ -3819,10 +3848,11 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-chrome-button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   .pg-editor-preferences > button { min-block-size: 2.75rem; }
 }
-.pg-tab { flex-shrink: 0; display: flex; align-items: stretch; position: relative; border-inline-end: 1px solid var(--pg-border); }
-.pg-tab button { display: inline-flex; gap: .4rem; white-space: nowrap; align-items: center; border-radius: 0; border-color: transparent; font: .82rem var(--__sl-font-mono); }
-.pg-tab[data-active="true"] { box-shadow: inset 0 2px var(--sl-color-text-accent); background: var(--sl-color-bg); }
-.pg-tab[data-active="true"] button { background: transparent; }
+.pg-tab { flex-shrink: 0; display: flex; align-items: stretch; position: relative; }
+.pg-tab button { display: inline-flex; gap: .4rem; white-space: nowrap; align-items: center; border: 0; border-radius: .3rem;
+  background: transparent; color: var(--sl-color-gray-2); font: .82rem var(--__sl-font-mono); }
+.pg-tab:not([data-active="true"]):hover { background: color-mix(in srgb, var(--pg-tab-surface) 55%, transparent); border-radius: var(--pg-tab-radius) var(--pg-tab-radius) 0 0; }
+.pg-tab[data-active="true"] > [role="tab"] { color: var(--sl-color-text); font-weight: 650; }
 .pg-tab .pg-close-tab { min-width: 2rem; padding-inline: .4rem; color: var(--sl-color-gray-2); font-size: 1rem; }
 .pg-share-feedback { display: grid; gap: .25rem; padding: .3rem .6rem; border-bottom: 1px solid var(--pg-border); color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
 .pg-share-feedback input { min-width: 0; font-size: .78rem; }
@@ -3867,7 +3897,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   cursor: move; touch-action: none; }
 .pg-workspace[data-junction-dragging="true"], .pg-workspace[data-junction-dragging="true"] * { cursor: move !important; }
 @media (pointer: coarse) {
-  .pg-workspace { --pg-primary-seam: .75rem; --pg-stacked-seam: .9rem; }
+  .pg-workspace { --pg-activity-size: 2.45rem; --pg-primary-seam: .75rem; --pg-stacked-seam: .9rem; }
   .pg-panel-toggle { min-height: 2.75rem; }
   .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
   .pg-resize-junction { --pg-junction-size: 1.75rem; }
@@ -3903,12 +3933,46 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-console { box-sizing: border-box; flex: 0 0 auto; display: flex; flex-direction: column; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
   padding: .45rem .65rem .55rem; background: var(--sl-color-bg); }
 .pg-console-header, .pg-controls, .pg-console-tabs, .pg-console-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-.pg-console-header { flex: 0 0 auto; justify-content: space-between; border-block-end: 1px solid var(--pg-border); padding-block-end: .3rem; }
+.pg-console-header { flex: 0 0 auto; justify-content: space-between; align-items: flex-end;
+  margin: -.45rem -.65rem 0; padding: .22rem .65rem 0;
+  background: var(--pg-tab-bar); box-shadow: inset 0 -1px var(--pg-border); }
 .pg-console-nav { gap: .18rem; min-inline-size: 0; }
 .pg-controls { justify-content: flex-end; min-inline-size: 0; }
-.pg-console-tabs { gap: .2rem; }
-.pg-console-tabs button { border-color: transparent; background: transparent; font-size: .79rem; min-block-size: 2rem; }
-.pg-console-tabs button[aria-selected="true"] { border-block-end-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+.pg-console-tabs { gap: .2rem; padding-inline: var(--pg-tab-radius); }
+.pg-console-tabs button { border: 0; border-radius: var(--pg-tab-radius) var(--pg-tab-radius) 0 0; background: transparent;
+  color: var(--sl-color-gray-2); font-size: .79rem; min-block-size: 2rem; }
+.pg-console-tabs button[aria-selected="false"]:hover { background: color-mix(in srgb, var(--pg-tab-surface) 55%, transparent); }
+.pg-console-tabs button[aria-selected="true"] { color: var(--sl-color-text); font-weight: 650; }
+.pg-console-nav > .pg-tool-split, .pg-console-header > .pg-controls { margin-block-end: .25rem; }
+/* Connected active tabs: round the crown and blend the feet into the pane. */
+:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]) {
+  position: relative;
+  z-index: 1;
+  background: var(--pg-tab-surface);
+  border-radius: var(--pg-tab-radius) var(--pg-tab-radius) 0 0;
+}
+:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::before,
+:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::after {
+  content: '';
+  position: absolute;
+  block-size: var(--pg-tab-radius);
+  inline-size: var(--pg-tab-radius);
+  inset-block-end: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--pg-tab-foot-x) 0, transparent calc(var(--pg-tab-radius) - .55px),
+    var(--pg-tab-surface) var(--pg-tab-radius));
+}
+:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::before {
+  inset-inline-end: 100%; --pg-tab-foot-x: 0%;
+}
+:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::after {
+  inset-inline-start: 100%; --pg-tab-foot-x: 100%;
+}
+:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]):dir(rtl)::before { --pg-tab-foot-x: 100%; }
+:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]):dir(rtl)::after { --pg-tab-foot-x: 0%; }
+@media (forced-colors: active) {
+  :is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]) { outline: 1px solid Highlight; outline-offset: -1px; }
+}
 .pg-lint-count { display: inline-block; padding: 0 .35em; margin-inline-start: .2em; border-radius: .6em; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-console-view { min-block-size: 2.15rem; overflow: auto; overscroll-behavior: contain; }
 .pg-console-view:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
@@ -3948,18 +4012,22 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-check input { accent-color: var(--sl-color-accent); width: 1.15rem; height: 1.15rem; }
 .pg-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 46rem) {
-  .pg-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pg-explorer-size) var(--pg-stacked-seam) auto; }
-  .pg-workspace[data-explorer="false"] { grid-template-rows: auto; }
-  .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-explorer-size) var(--pg-stacked-seam) var(--pg-inline-height); }
-  .pg-workspace[data-expanded="false"][data-explorer="false"] { grid-template-rows: var(--pg-inline-height); }
+  .pg-workspace, .pg-workspace[data-explorer="false"] { grid-template-columns: minmax(0, 1fr); }
+  .pg-workspace { grid-template-rows: var(--pg-activity-size) var(--pg-explorer-size) var(--pg-stacked-seam) auto; }
+  .pg-activity { flex-direction: row; border-inline-end: 0; border-block-end: 1px solid var(--pg-border); }
+  .pg-activity-button { min-inline-size: var(--pg-activity-size); min-block-size: 0; }
+  .pg-activity-button[aria-pressed="true"]::before { inset: auto .2rem 0; inline-size: auto; block-size: 2px; }
+  .pg-workspace[data-explorer="false"] { grid-template-rows: var(--pg-activity-size) auto; }
+  .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-activity-size) var(--pg-explorer-size) var(--pg-stacked-seam) var(--pg-inline-height); }
+  .pg-workspace[data-expanded="false"][data-explorer="false"] { grid-template-rows: var(--pg-activity-size) var(--pg-inline-height); }
   .pg-explorer-splitter { cursor: row-resize; }
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
   .pg-explorer-files, .pg-workspace-search { border-start-end-radius: 0; }
   .pg-workspace-search, .pg-explorer :deep(.pg-library) { border-end-start-radius: var(--pg-pane-radius); }
   .pg-workspace[data-explorer="true"] .pg-edit { border-start-end-radius: var(--pg-pane-radius); }
   .pg-console, .pg-main:not(:has(> .pg-panel-splitter)) .pg-edit { border-end-start-radius: 0; }
-  .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) var(--pg-stacked-seam) minmax(0, 1fr); }
-  .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: minmax(0, 1fr); }
+  .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-activity-size) var(--pg-explorer-size) var(--pg-stacked-seam) minmax(0, 1fr); }
+  .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: var(--pg-activity-size) minmax(0, 1fr); }
   .pg-tree { max-height: 9.5rem; }
   .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
 }
