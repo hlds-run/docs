@@ -57,7 +57,7 @@ test('pinned WASI finds each configurable rule once in the two-file Lint Showcas
     ['language_checks.sma', 'flow.unreachable-after-branch', 'warning', 19, 'return'],
     ['language_checks.sma', 'tags.repeated-cast', 'warning', 24, 'Badge:'],
     ['plugin.sma', 'amxx.missing-literal-callback', 'warning', 11, '"RoundTimre"'],
-    ['plugin.sma', 'amxx.literal-callback-arity', 'warning', 14, '"lint_demo_too_many_args"'],
+    ['plugin.sma', 'amxx.literal-callback-arity', 'warning', 17, 'extra'],
     ['plugin.sma', 'amxx.deprecated-native', 'warning', 23, 'md5'],
     ['plugin.sma', 'amxx.literal-format', 'warning', 26, '"%d of %d"'],
     ['plugin.sma', 'amxx.literal-format-type', 'warning', 27, '"warm"'],
