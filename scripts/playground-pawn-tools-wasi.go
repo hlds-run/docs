@@ -28,6 +28,7 @@ type sourceFile struct {
 }
 
 type stockEvidence struct {
+	NoLocalShadows    bool              `json:"noLocalShadows"`
 	NoExternalSymbols bool              `json:"noExternalSymbols"`
 	SDK               string            `json:"sdk"`
 	Entry             string            `json:"entry"`
@@ -41,7 +42,7 @@ func (s *stockEvidence) isSelected(path string) bool {
 }
 
 func (s *stockEvidence) lint(path string) *pawnlint.StockIncludes {
-	if !s.isSelected(path) || (len(s.Includes) != 26 && len(s.Includes) != 31 && len(s.Includes) != 36 && len(s.Includes) != 41) {
+	if !s.isSelected(path) || (len(s.Includes) < 26 || len(s.Includes) > 48) {
 		return nil
 	}
 	total := 0
@@ -59,6 +60,7 @@ func (s *stockEvidence) lint(path string) *pawnlint.StockIncludes {
 		SDK:               pawnlint.StockAMXX1105490,
 		NoImplicitPrefix:  true,
 		NoExternalSymbols: s.NoExternalSymbols,
+		NoLocalShadows:    s.NoLocalShadows,
 		ReadResolved: func(name string) ([]byte, bool) {
 			text, ok := s.Includes[name]
 			return []byte(text), ok
