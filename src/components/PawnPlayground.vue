@@ -20,7 +20,7 @@ import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/p
 import {
   formatPawnOptions, loadPawnToolSettings, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey, pawnLintShowcaseComplexity,
 } from '../lib/playground-pawn-tools-settings.mjs';
-import { matchesVerifiedPackageLayout } from '../../public/playground-runtime/pawn-tools/stock-context.mjs';
+import { matchesVerifiedPackageLayout, normalizeStockContext } from '../../public/playground-runtime/pawn-tools/stock-context.mjs';
 import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
 import { pawnLintDocsHref, playgroundLintDocs } from '../lib/playground-lint-docs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
@@ -571,6 +571,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value && !pawnToolBusy.value, run: () => { void compile(); } },
       { key: 'format-pawn', name: 'Format document', detail: 'Alt / ⌥ + Shift + F', enabled: canFormatPawn.value, run: () => { void formatDocument(); } },
       { key: 'examples', name: 'Open Examples', enabled: !busy.value && !uploadLock.value, run: openExamples },
+      { key: 'preview-safe-fixes', name: 'Preview Safe Lint Fixes', enabled: canPreviewSafeLintFixes.value, run: () => { void previewSafeLintFixes(); } },
       { key: 'preview-format', name: 'Preview Format Changes', enabled: canFormatPawn.value, run: () => { void previewFormatChanges(); } },
       { key: 'lint-pawn', name: 'Run Pawn lint', enabled: canUsePawnTools.value, run: () => { void lintWorkspace(); } },
       { key: 'next-issue', name: 'Go to next problem', detail: 'F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(1); } },
@@ -826,7 +827,7 @@ const formatSettingsButton = ref<HTMLButtonElement>();
 const pawnToolSection = ref<'format' | 'lint'>('format');
 const pawnToolSettingsTitle = computed(() => pawnToolSection.value === 'format' ? 'Format settings' : 'Lint settings');
 let pawnToolSettingsOrigin: HTMLElement | undefined;
-const pawnToolBusy = ref<'format' | 'lint' | ''>('');
+const pawnToolBusy = ref<'format' | 'lint' | 'fix' | ''>('');
 const pawnToolNotice = ref('');
 const manualPawnLintFindings = ref<PawnToolFinding[]>([]);
 const manualPawnLintPaths = shallowRef(new Set<string>());
@@ -869,7 +870,7 @@ const pawnLintResultLimit = 200;
 let pawnToolJob: AbortController | undefined;
 const formatPreviewDialog = ref<HTMLDialogElement>();
 const formatPreview = shallowRef<{
-  path: string; firstLine: number; before: string; after: string;
+  kind: 'format' | 'fix'; path: string; firstLine: number; before: string; after: string;
   editor: EditorView; doc: EditorView['state']['doc']; revision: number; change: NonNullable<ReturnType<typeof pawnFormatChange>>;
 }>();
 let pawnToolRevision = 0;
@@ -877,6 +878,11 @@ let formatPreviewOrigin: HTMLElement | undefined;
 const canUsePawnTools = computed(() => ready.value && !busy.value && !uploadLock.value && !pawnToolBusy.value);
 const isPawnToolFile = (name: string) => /\.(?:sma|inc|i|h)$/i.test(name);
 const canFormatPawn = computed(() => canUsePawnTools.value && isPawnToolFile(active.value));
+const canPreviewSafeLintFixes = computed(() => {
+  if (!canUsePawnTools.value || compareId.value || includePins.value.length || files.value.length !== 1
+    || active.value !== entryFile.value || !isPawnEntry(active.value)) return false;
+  return Boolean(normalizeStockContext(pawnStockContext(), [{ path: active.value }]));
+});
 
 async function openPawnToolSettings(section: 'format' | 'lint') {
   const dialog = pawnToolDialog.value;
@@ -920,7 +926,7 @@ function clearPawnTools(message = '') {
   if (hadResults || wasRunning) pawnToolNotice.value = message;
 }
 watch(() => files.value.map(file => [file.name, file.source]), () => clearPawnTools('Source changed. Run lint again to refresh findings.'), { flush: 'sync' });
-watch([includePins, compilerId, entryFile, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines],
+watch([includePins, compilerId, compareId, entryFile, debug, tabSize, stackCells, verbosity, warningsAsErrors, warningOverrides, nova, defines],
   () => clearPawnTools('Compiler settings changed. Run lint again to refresh findings.'),
   { flush: 'sync', deep: true });
 
@@ -955,7 +961,7 @@ function pawnStockContext(forLint = false) {
 
 watch([active, exampleToolShowcase], () => {
   pawnToolRevision++;
-  if (pawnToolBusy.value === 'format') clearPawnTools('Formatting canceled because the active file or preset changed.');
+  if (pawnToolBusy.value === 'format' || pawnToolBusy.value === 'fix') clearPawnTools('Formatting canceled because the active file or preset changed.');
 }, { flush: 'sync' });
 watch(pawnToolSettings, settings => {
   clearPawnTools('Pawn tool settings changed. Run lint again to refresh findings.');
@@ -963,11 +969,11 @@ watch(pawnToolSettings, settings => {
   catch { /* Tool settings still work for this session. */ }
 }, { flush: 'sync', deep: true });
 
-function startPawnTool(kind: 'format' | 'lint') {
+function startPawnTool(kind: 'format' | 'lint' | 'fix') {
   const job = new AbortController();
   pawnToolJob = job;
   pawnToolBusy.value = kind;
-  pawnToolNotice.value = kind === 'format' ? 'Formatting…' : 'Running Pawn lint…';
+  pawnToolNotice.value = kind === 'format' ? 'Formatting…' : kind === 'fix' ? 'Preparing safe lint fixes…' : 'Running Pawn lint…';
   return job;
 }
 
@@ -995,12 +1001,16 @@ function applyFormatPreview() {
   if (!preview) return;
   formatPreviewDialog.value?.close();
   if (preview.revision !== pawnToolRevision || view !== preview.editor || preview.editor.state.doc !== preview.doc
-    || active.value !== preview.path || !canFormatPawn.value) {
-    pawnToolNotice.value = 'Format preview expired. Preview the current file again.';
+    || active.value !== preview.path || !(preview.kind === 'fix' ? canPreviewSafeLintFixes.value : canFormatPawn.value)) {
+    pawnToolNotice.value = preview.kind === 'fix' ? 'Lint fix preview expired. Preview the current file again.'
+      : 'Format preview expired. Preview the current file again.';
     return;
   }
   formatPreviewOrigin = undefined;
-  applyFormat(preview.editor, preview.path, preview.change);
+  if (preview.kind === 'format') { applyFormat(preview.editor, preview.path, preview.change); return; }
+  preview.editor.dispatch({ changes: preview.change, annotations: isolateHistory.of('full'), userEvent: 'input.fix' });
+  pawnToolNotice.value = `Applied safe lint fixes to ${preview.path}. Undo to restore the previous source.`;
+  preview.editor.focus();
 }
 
 function formatDocument() { return runFormatter(false); }
@@ -1025,18 +1035,47 @@ async function runFormatter(preview: boolean) {
     endPawnTool(job);
     if (!change) { pawnToolNotice.value = `${path} needed no safe formatting edits.`; return; }
     if (!preview) { applyFormat(editor, path, change); return; }
-    const dialog = formatPreviewDialog.value;
-    if (!dialog || dialog.open) return;
-    const firstLine = doc.lineAt(change.from);
-    const lastLine = doc.lineAt(change.to);
-    formatPreview.value = { path, firstLine: firstLine.number, before: source.slice(firstLine.from, lastLine.to),
-      after: source.slice(firstLine.from, change.from) + change.insert + source.slice(change.to, lastLine.to),
-      editor, doc, revision: pawnToolRevision, change };
-    formatPreviewOrigin = origin;
-    pawnToolNotice.value = '';
-    dialog.showModal();
+    showPawnChangePreview('format', editor, path, doc, change, origin);
   } catch (error) {
     if (!job.signal.aborted) pawnToolNotice.value = `Format failed: ${error instanceof Error ? error.message : String(error)}`;
+  } finally { endPawnTool(job); }
+}
+
+function showPawnChangePreview(kind: 'format' | 'fix', editor: EditorView, path: string,
+  doc: EditorView['state']['doc'], change: NonNullable<ReturnType<typeof pawnFormatChange>>, origin?: HTMLElement) {
+  const dialog = formatPreviewDialog.value;
+  if (!dialog || dialog.open) return;
+  const source = doc.toString();
+  const firstLine = doc.lineAt(change.from);
+  const lastLine = doc.lineAt(change.to);
+  formatPreview.value = { kind, path, firstLine: firstLine.number, before: source.slice(firstLine.from, lastLine.to),
+    after: source.slice(firstLine.from, change.from) + change.insert + source.slice(change.to, lastLine.to),
+    editor, doc, revision: pawnToolRevision, change };
+  formatPreviewOrigin = origin;
+  pawnToolNotice.value = '';
+  void nextTick(() => { if (dialog.isConnected && !dialog.open && formatPreview.value?.doc === doc) dialog.showModal(); });
+}
+
+async function previewSafeLintFixes() {
+  const editor = view;
+  if (!editor || !canPreviewSafeLintFixes.value) return;
+  const path = active.value, doc = editor.state.doc, revision = pawnToolRevision;
+  const origin = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+  const source = doc.toString();
+  const rules = { ...pawnToolSettings.value.rules };
+  const job = startPawnTool('fix');
+  try {
+    const { previewPawnSafeFixes } = await import('../lib/playground-pawn-tools.mjs');
+    const result = await previewPawnSafeFixes({ base: props.base, files: [{ path, source }], rules, signal: job.signal });
+    if (job.signal.aborted || pawnToolJob !== job || revision !== pawnToolRevision || view !== editor
+      || editor.state.doc !== doc || active.value !== path) return;
+    endPawnTool(job);
+    if (!canPreviewSafeLintFixes.value) return;
+    const change = result.count > 0 && pawnFormatChange(source, result.source);
+    if (change) showPawnChangePreview('fix', editor, path, doc, change, origin);
+    else pawnToolNotice.value = 'No safe lint fixes available. Findings can still be fixed by hand.';
+  } catch (error) {
+    if (!job.signal.aborted) pawnToolNotice.value = `Lint fix preview failed: ${error instanceof Error ? error.message : String(error)}`;
   } finally { endPawnTool(job); }
 }
 
@@ -3903,7 +3942,7 @@ onBeforeUnmount(() => {
           aria-labelledby="pg-format-preview-title" aria-describedby="pg-format-preview-description"
           @cancel.stop @close="dismissFormatPreview">
           <div class="pg-settings-header">
-            <h2 id="pg-format-preview-title">Preview Format Changes</h2>
+            <h2 id="pg-format-preview-title">{{ formatPreview?.kind === 'fix' ? 'Preview Safe Lint Fixes' : 'Preview Format Changes' }}</h2>
             <button type="button" autofocus @click="formatPreviewDialog?.close()">Cancel</button>
           </div>
           <div v-if="formatPreview" class="pg-settings-body">
@@ -3914,7 +3953,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="pg-format-preview-footer">
-            <button type="button" class="pg-primary" @click="applyFormatPreview">Apply formatting</button>
+            <button type="button" class="pg-primary" @click="applyFormatPreview">{{ formatPreview?.kind === 'fix' ? 'Apply lint fixes' : 'Apply formatting' }}</button>
           </div>
         </dialog>
       </div>
