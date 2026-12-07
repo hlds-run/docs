@@ -1,0 +1,330 @@
+---
+title: Pawn Lint rules
+description: See what each Pawn Playground lint rule checks, compare code examples, and suppress a finding with an explicit reason.
+---
+
+Pawn Lint analyzes Pawn source without running the plugin. A rule ID such as `amxx.literal-format` identifies the same rule in the editor, the lint output, and this reference.
+
+In [Pawn Playground](/docs/tools/pawn-playground/), open **Lint settings** beside **Lint** to select a scope and change rule severities: **Off**, **Info**, **Warning**, or **Error**. **Lint while typing** runs basic checks on the active Pawn file. Use **Lint** to run the enabled checks in the selected scope, including checks that need the stock SDK. These findings do not replace compiler diagnostics.
+
+## Rules
+
+| Rule | Reports |
+| --- | --- |
+| [`scope.unused-private-stock`](#scope.unused-private-stock) | A private stock without a source reference in a self-contained `.sma` |
+| [`scope.parameter-shadows-function`](#scope.parameter-shadows-function) | A parameter that hides a file-scope function |
+| [`flow.unreachable-after-branch`](#flow.unreachable-after-branch) | Code after an `if/else` with a `return` and an `exit` |
+| [`tags.repeated-cast`](#tags.repeated-cast) | Consecutive casts to the same tag |
+| [`style.todo-comment`](#style.todo-comment) | A line comment beginning with `TODO:` |
+| [`amxx.deprecated-native`](#amxx.deprecated-native) | A verified stock native marked deprecated |
+| [`amxx.missing-literal-callback`](#amxx.missing-literal-callback) | A named callback without a matching public declaration |
+| [`amxx.literal-callback-arity`](#amxx.literal-callback-arity) | A callback that needs more parameters than AMXX passes |
+| [`amxx.literal-format`](#amxx.literal-format) | Missing arguments for a literal format string |
+| [`amxx.literal-format-type`](#amxx.literal-format-type) | An argument that does not match its format specifier |
+| [`amxx.empty-array-read`](#amxx.empty-array-read) | An indexed read from a known-empty dynamic array |
+| [`amxx.array-after-destroy`](#amxx.array-after-destroy) | A size query after an Array has been destroyed |
+| [`amxx.trie-after-destroy`](#amxx.trie-after-destroy) | A size query after a Trie has been destroyed |
+| [`amxx.datapack-after-destroy`](#amxx.datapack-after-destroy) | A position query after a DataPack has been destroyed |
+
+<h2 id="suppressions">Suppress a finding</h2>
+
+Prefer fixing the code. If a finding is intentional, put a standalone `//` comment at the smallest applicable scope. Include the exact rule ID and explain why the exception is needed.
+
+<h3 id="pawnlint-disable-next-line">One line</h3>
+
+Put the comment immediately above the line where the diagnostic starts. An intervening blank line breaks the match. The comment does not cover an entire statement spanning multiple lines or an entire block.
+
+```pawn
+// pawnlint-disable-next-line style.todo-comment -- documented in the map cleanup issue
+// TODO: Update the old map name.
+```
+
+<h3 id="pawnlint-disable-file">One file</h3>
+
+Put the comment in the leading comment header, before the first `#include`, other preprocessor directive, or code. It affects only this file, not its includes or the rest of the workspace.
+
+```pawn
+// pawnlint-disable-file style.todo-comment, scope.unused-private-stock -- generated fixture; edit the generator instead
+#include <amxmodx>
+```
+
+<h3 id="pawnlint.suppression">Invalid suppression</h3>
+
+Both forms accept a comma-separated list of exact rule IDs followed by `--` and a nonempty reason. Neither form supports wildcards or disabling every rule without listing IDs. An unknown or duplicate ID, missing reason, or misplaced file directive produces `pawnlint.suppression`. An invalid directive suppresses nothing. This warning cannot itself be disabled.
+
+A suppression comment inside a conditional preprocessor branch or an area the parser cannot reliably analyze does not apply. Suppressions do not change compiler warnings, errors, or `#pragma` settings.
+
+## Pawn language and style
+
+These examples are snippets. The rules report only when the relevant source can be analyzed reliably; they do not guess what macros expand to or which conditional branches a build uses.
+
+<h3 id="scope.unused-private-stock">Unused private stock</h3>
+
+Reports an unreferenced `static stock` in a self-contained `.sma` where the linter can resolve source references. Remove dead helpers or call them where needed.
+
+**Reported**
+
+```pawn
+static stock points_per_round() { return 7; }
+public round_score() { return 0; }
+```
+
+**Not reported**
+
+```pawn
+static stock points_per_round() { return 7; }
+public round_score() { return points_per_round(); }
+```
+
+<h3 id="scope.parameter-shadows-function">Parameter shadows a function</h3>
+
+Reports a parameter with the same name as a function declared in the file. Rename the parameter so the two names remain distinct.
+
+**Reported**
+
+```pawn
+score() { return 1; }
+stock adjust(score) { return score; }
+```
+
+**Not reported**
+
+```pawn
+score() { return 1; }
+stock adjust(base_score) { return base_score; }
+```
+
+<h3 id="flow.unreachable-after-branch">Unreachable statement after a branch</h3>
+
+Reports a statement immediately after an `if/else` when one arm returns and the other exits. For two returning branches, the compiler already reports unreachable code.
+
+**Reported**
+
+```pawn
+public round_score(active) {
+    if (active) { return 2; }
+    else { exit 3; }
+    return 4;
+}
+```
+
+**Not reported**
+
+```pawn
+public round_score(active) {
+    if (active) { return 2; }
+    exit 3;
+}
+```
+
+<h3 id="tags.repeated-cast">Repeated tag cast</h3>
+
+Reports redundant consecutive casts to the same resolved tag. Keep the single cast that communicates the intended tag.
+
+**Reported**
+
+```pawn
+enum Badge:BadgeCount { FirstBadge };
+public badge() {
+    new Badge:tagged = Badge:1;
+    return _:Badge:Badge:tagged;
+}
+```
+
+**Not reported**
+
+```pawn
+enum Badge:BadgeCount { FirstBadge };
+public badge() {
+    new Badge:tagged = Badge:1;
+    return _:Badge:tagged;
+}
+```
+
+<h3 id="style.todo-comment">TODO comments</h3>
+
+Reports a leading `TODO:` in `//` comments when enabled. It does not search strings or block comments. Finish the work, or move the reminder to your tracker and link it if useful.
+
+**Reported**
+
+```pawn
+// TODO: Remove the compatibility alias after migration.
+```
+
+**Not reported**
+
+```pawn
+// Compatibility alias retained until migration issue #42 is closed.
+```
+
+## AMX Mod X rules
+
+In Playground, these checks need the verified stock AMX Mod X 1.10.0.5490 SDK. Run **Lint** with the corresponding rules enabled. The examples below assume the stock `#include <amxmodx>`. The analyzer skips cases where macros, replacements, or unresolved includes prevent it from proving the meaning of a call. The handle lifetime checks are for specific native calls and simple local flows, not a proof that every handle is used safely.
+
+<h3 id="amxx.deprecated-native">Deprecated native</h3>
+
+Reports source calls to a native marked deprecated in the verified SDK. This example replaces `md5` with `hash_string` but deliberately keeps MD5 for compatibility with existing checksums; use a different algorithm if your format allows it.
+
+**Reported**
+
+```pawn
+new digest[33];
+md5("input", digest);
+```
+
+**Not reported**
+
+```pawn
+new digest[33];
+hash_string("input", Hash_Md5, digest, charsmax(digest));
+```
+
+<h3 id="amxx.missing-literal-callback">Missing literal callback</h3>
+
+Checks that supported registration calls with a literal callback name resolve to a `public` function. Dynamically assembled names are not checked.
+
+**Reported**
+
+```pawn
+// With public RoundTimer() defined elsewhere:
+set_task(1.0, "RoundTimre");
+```
+
+**Not reported**
+
+```pawn
+// With public RoundTimer() defined elsewhere:
+set_task(1.0, "RoundTimer");
+```
+
+<h3 id="amxx.literal-callback-arity">Too many required callback parameters</h3>
+
+Reports callbacks with more required parameters than a verified registration passes. For example, `register_clcmd` passes at most three. For selector-driven callbacks, the linter requires evidence for that selector's signature.
+
+**Reported**
+
+```pawn
+public plugin_init() { register_clcmd("say /score", "OnScore"); }
+public OnScore(id, level, cid, extra) { return id + level + cid + extra; }
+```
+
+**Not reported**
+
+```pawn
+public plugin_init() { register_clcmd("say /score", "OnScore"); }
+public OnScore(id, level, cid) { return id + level + cid; }
+```
+
+<h3 id="amxx.literal-format">Missing format arguments</h3>
+
+Checks whether a supported call supplies enough arguments for its literal format string. `%%` prints a percent sign and consumes no argument. Supported stock functions are `format`, `formatex`, `fmt`, `server_print`, `console_print`, `client_print`, `client_print_color`, `log_amx`, and `log_message`. Plain strings, runtime-built formats, and unverified custom formatters are not checked just because they contain `%`.
+
+**Reported**
+
+```pawn
+server_print("%s");
+```
+
+**Not reported**
+
+```pawn
+server_print("%s", "text");
+server_print("100%%");
+```
+
+<h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
+
+Reports a provable mismatch between a supported format specifier and its argument, such as a string used for `%d`. The rule skips arguments or specifiers it cannot classify reliably.
+
+**Reported**
+
+```pawn
+server_print("Players: %d", "many");
+```
+
+**Not reported**
+
+```pawn
+server_print("Players: %d", 3);
+```
+
+<h3 id="amxx.empty-array-read">Read from a known-empty Array</h3>
+
+Reports a literal-index read immediately after a verified Array creation or clear in the same local flow. `ArrayCreate` can reserve capacity but does not insert items.
+
+**Reported**
+
+```pawn
+new Array:items = ArrayCreate(1, 16);
+new first = ArrayGetCell(items, 0);
+```
+
+**Not reported**
+
+```pawn
+new Array:items = ArrayCreate(1, 16);
+ArrayPushCell(items, 12);
+new first = ArrayGetCell(items, 0);
+```
+
+<h3 id="amxx.array-after-destroy">Array size after destruction</h3>
+
+Reports `ArraySize` on the same local handle immediately after `ArrayDestroy` in a block. Finish reads before `ArrayDestroy`.
+
+**Reported**
+
+```pawn
+new Array:items = ArrayCreate(1);
+ArrayDestroy(items);
+new count = ArraySize(items);
+```
+
+**Not reported**
+
+```pawn
+new Array:items = ArrayCreate(1);
+new count = ArraySize(items);
+ArrayDestroy(items);
+```
+
+<h3 id="amxx.trie-after-destroy">Trie size after destruction</h3>
+
+Reports `TrieGetSize` on the same local handle immediately after `TrieDestroy` in a block. Finish reads before `TrieDestroy`.
+
+**Reported**
+
+```pawn
+new Trie:table = TrieCreate();
+TrieDestroy(table);
+new count = TrieGetSize(table);
+```
+
+**Not reported**
+
+```pawn
+new Trie:table = TrieCreate();
+new count = TrieGetSize(table);
+TrieDestroy(table);
+```
+
+<h3 id="amxx.datapack-after-destroy">DataPack position after destruction</h3>
+
+Reports `GetPackPosition` on the same local handle immediately after `DestroyDataPack` in a block. Finish reads before `DestroyDataPack`.
+
+**Reported**
+
+```pawn
+new DataPack:pack = CreateDataPack();
+DestroyDataPack(pack);
+new position = GetPackPosition(pack);
+```
+
+**Not reported**
+
+```pawn
+new DataPack:pack = CreateDataPack();
+new position = GetPackPosition(pack);
+DestroyDataPack(pack);
+```
+
+See the [Pawn format strings](/docs/concepts/amxx-pawn-format-strings/) page for more format examples and the [pawnlint CLI documentation](https://github.com/wopox1337/go-amxx-compiler/blob/main/docs/pawnlint.md) to use the linter outside Playground.
