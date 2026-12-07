@@ -16,20 +16,33 @@ export const STOCK_PAWN_TOOLS_HOOK_CLOSURE = Object.freeze([
   ...STOCK_PAWN_TOOLS_CLOSURE, 'fakemeta.inc', 'fakemeta_const.inc', 'hlsdk_const.inc',
   'hamsandwich.inc', 'ham_const.inc',
 ]);
-const REAPI_HEADERS = new Set([
-  'cssdk_const.inc', 'reapi.inc', 'reapi_engine.inc', 'reapi_engine_const.inc', 'reapi_gamedll.inc',
-  'reapi_gamedll_const.inc', 'reapi_rechecker.inc', 'reapi_reunion.inc', 'reapi_version.inc', 'reapi_vtc.inc',
+const PACKAGE_SNAPSHOTS = new Map([
+  ['reapi@5.29.0.358', [
+    'cssdk_const.inc', 'reapi.inc', 'reapi_engine.inc', 'reapi_engine_const.inc', 'reapi_gamedll.inc',
+    'reapi_gamedll_const.inc', 'reapi_rechecker.inc', 'reapi_reunion.inc', 'reapi_version.inc', 'reapi_vtc.inc',
+  ]],
+  ['amxxeasyhttp@1.5.0', ['easy_http.inc', 'easy_http_json.inc']],
+  ['addtofullpack-manager@1.1.0', ['addtofullpack_manager.inc']],
+  ['weaponmod@2025-10-05', ['hl_wpnmod.inc', 'hl_wpnmod_compat.inc', 'hl_wpnmod_const.inc']],
+  ['environmentvariables@0.0.2', ['EnvironmentVariables.inc']],
 ]);
+export function matchesVerifiedPackageLayout(key, files) {
+  const expected = PACKAGE_SNAPSHOTS.get(key);
+  return Boolean(expected && Array.isArray(files) && expected.length === files.length &&
+    expected.every(name => files.some(file => file?.name === name)));
+}
+
+const PACKAGE_HEADERS = new Set([...PACKAGE_SNAPSHOTS.values()].flat());
 const encoder = new TextEncoder();
-const REAPI_SHADOWS = new Set([...REAPI_HEADERS].flatMap(name =>
-  [name, name.slice(0, -4)].flatMap(stem => ['', '.inc', '.p', '.pawn'].map(suffix => stem + suffix)),
+const PACKAGE_SHADOWS = new Set([...PACKAGE_HEADERS].flatMap(name =>
+  [name.toLowerCase(), name.slice(0, -4).toLowerCase()].flatMap(stem => ['', '.inc', '.p', '.pawn'].map(suffix => stem + suffix)),
 ));
-function normalizeReapiHeaders(files) {
-  if (!Array.isArray(files) || files.length !== REAPI_HEADERS.size) return undefined;
+function normalizePackageHeaders(files) {
+  if (!Array.isArray(files) || files.length < 1 || files.length > PACKAGE_HEADERS.size) return undefined;
   const names = new Set();
   let total = 0;
   for (const file of files) {
-    if (!object(file) || !REAPI_HEADERS.has(file.name) || names.has(file.name) || typeof file.source !== 'string' ||
+    if (!object(file) || !PACKAGE_HEADERS.has(file.name) || names.has(file.name) || typeof file.source !== 'string' ||
       file.source.length > 512 * 1024 || /[\0\uD800-\uDFFF]/u.test(file.source)) return undefined;
     total += encoder.encode(file.source).length;
     if (total > 512 * 1024) return undefined;
@@ -39,7 +52,7 @@ function normalizeReapiHeaders(files) {
 }
 const STOCK_PAWN_TOOLS_ENTRIES = new Set(STOCK_PAWN_TOOLS_HOOK_CLOSURE);
 const STOCK_PAWN_TOOLS_SHADOWS = new Set();
-const contextKeys = new Set(['compiler', 'entry', 'workspacePaths', 'compilerOptions', 'reapiHeaders']);
+const contextKeys = new Set(['compiler', 'entry', 'workspacePaths', 'compilerOptions', 'packageHeaders']);
 const optionKeys = new Set(['debug', 'warningsAsErrors', 'warningOverrides', 'defines', 'tabSize', 'verbosity', 'stackCells']);
 const stock = COMPILERS.find(c => c.id === STOCK_PAWN_TOOLS_SDK && !c.includePack);
 
@@ -60,16 +73,16 @@ function object(value) {
 }
 
 /** Invalid or unsupported proof context is deliberately not a tools error. */
-export function normalizeStockContext(value, files, allowReapi = false) {
+export function normalizeStockContext(value, files, allowPackages = false) {
   if (!stock || !object(value) || Object.keys(value).some(key => !contextKeys.has(key)) || value.compiler !== stock.id || !isPawnEntry(value.entry) ||
       !object(value.compilerOptions) || Object.keys(value.compilerOptions).some(key => !optionKeys.has(key)) ||
       !Array.isArray(value.workspacePaths) || value.workspacePaths.length < 1 ||
       value.workspacePaths.length > MAX_WORKSPACE_FILES) return undefined;
-  const reapiHeaders = value.reapiHeaders !== undefined && allowReapi ? normalizeReapiHeaders(value.reapiHeaders) : undefined;
-  if (value.reapiHeaders !== undefined && !reapiHeaders) return undefined;
+  const packageHeaders = value.packageHeaders !== undefined && allowPackages ? normalizePackageHeaders(value.packageHeaders) : undefined;
+  if (value.packageHeaders !== undefined && !packageHeaders) return undefined;
   const paths = createWorkspacePaths(), seen = new Set();
   for (const path of value.workspacePaths) {
-    if (paths.addFile(path) || isStockShadow(baseName(path)) || reapiHeaders && REAPI_SHADOWS.has(baseName(path).toLowerCase())) return undefined;
+    if (paths.addFile(path) || isStockShadow(baseName(path)) || allowPackages && PACKAGE_SHADOWS.has(baseName(path).toLowerCase())) return undefined;
     seen.add(path);
   }
   if (!seen.has(value.entry) || !files.every(({ path }) => seen.has(path))) return undefined;
@@ -82,5 +95,5 @@ export function normalizeStockContext(value, files, allowReapi = false) {
     const args = compilerArgs(options, stock, value.entry, value.workspacePaths);
     if (args.some(arg => arg.startsWith('-p') || /^[A-Za-z_][\w]*=/.test(arg))) return undefined;
   } catch { return undefined; }
-  return { compiler: stock.id, entry: value.entry, workspacePaths: [...seen], compilerOptions: options, ...(reapiHeaders ? { reapiHeaders } : {}) };
+  return { compiler: stock.id, entry: value.entry, workspacePaths: [...seen], compilerOptions: options, ...(packageHeaders ? { packageHeaders } : {}) };
 }
