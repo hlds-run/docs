@@ -59,6 +59,7 @@ export const articleTopics = {
   'tutorials/goldsrc-start-a-private-half-life-server': ["GoldSrc", "Getting started", "Tooling"],
 
   'guides/amxx-use-compiler-options': ['Pawn', 'Compilation', 'Tooling'],
+  'guides/amxx-check-format-arguments-in-playground': ['Pawn', 'Diagnostics', 'Tooling'],
   'guides/amxx-read-compiler-diagnostics': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-fix-missing-include': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-detect-button-press': ['Pawn', 'Engine hooks', 'Player sessions'],
@@ -172,6 +173,7 @@ export const articleDifficulty = {
     'guides/amxx-verify-plugin-artifact',
     'tutorials/amxx-bounded-text-buffer',
     'guides/amxx-fix-missing-include',
+    'guides/amxx-check-format-arguments-in-playground',
     'tutorials/amxx-before-your-first-plugin',
     'tutorials/amxx-command-arguments',
     'tutorials/amxx-count-death-messages',
