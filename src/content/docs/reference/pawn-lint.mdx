@@ -301,6 +301,27 @@ a value. Passing one, such as `7`, clears the diagnostic. The `4` tells
 `vformat` that variadic values start at the wrapper's fourth parameter.
 The rule does not infer a format contract for arbitrary function bodies.
 
+**Buffered logging wrappers**
+
+A same-file logger can format into a fixed local buffer before logging it:
+
+```pawn
+stock audit(const msg[], any:...)
+{
+    new buffer[128];
+    vformat(buffer, charsmax(buffer), msg, 2);
+    server_print("%s", buffer);
+}
+```
+
+`audit("Score: %d")` is missing a value; `audit("Score: %d", 7)` supplies it.
+Here the first variadic argument is the second parameter. This pattern uses
+the verified stock `charsmax(buffer)` or `sizeof(buffer) - 1` and passes
+the buffer through a literal `"%s"` to `server_print`, `log_amx`, or
+`log_message`. The linter does not infer a contract when the format can
+change before forwarding, the forwarding is conditional, or a stock
+binding has been overridden. No annotations are needed.
+
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
 Reports a provable mismatch between a supported format specifier and its argument, such as a string used for `%d`. The rule skips arguments or specifiers it cannot classify reliably.
