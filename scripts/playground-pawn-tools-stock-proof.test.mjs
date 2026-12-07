@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  STOCK_PAWN_TOOLS_SDK, STOCK_PAWN_TOOLS_CLOSURE, normalizeStockContext, resolveStockEvidence,
+  STOCK_PAWN_TOOLS_SDK, STOCK_PAWN_TOOLS_CLOSURE, STOCK_PAWN_TOOLS_HOOK_CLOSURE, normalizeStockContext, resolveStockEvidence,
 } from '../public/playground-runtime/pawn-tools/stock-resolver.mjs';
 
 const pack = await readFile(new URL('../public/playground-runtime/amxx-1.10.0.5490/includes.json.gz', import.meta.url));
@@ -74,4 +74,19 @@ test('missing files, default prefixes, invalid archive or insufficient context s
     mutate(json);
     assert.equal(await resolveStockEvidence(request, { fetcher: async () => new Response(JSON.stringify(json)) }), undefined);
   }
+});
+
+test('only lint can request the additional verified Fakemeta and Ham SDK headers', async () => {
+  const withHook = [{...files[0], source: files[0].source + '\n#include <fakemeta>\n'}];
+  const hookOnly = [{...files[0], source: '#include <hamsandwich>\n'}];
+  const fetcher = async () => new Response(pack);
+  for (const files of [withHook, hookOnly]) {
+    const linted = await resolveStockEvidence({ ...request, files, action: 'lint' }, { fetcher });
+    assert.deepEqual(Object.keys(linted.includes), STOCK_PAWN_TOOLS_HOOK_CLOSURE);
+  }
+  const formatted = await resolveStockEvidence({...request, files: withHook}, { fetcher });
+  assert.deepEqual(Object.keys(formatted.digests), STOCK_PAWN_TOOLS_CLOSURE);
+  assert.equal(await resolveStockEvidence({...request, files: hookOnly}, { fetcher }), undefined);
+  assert.equal(normalizeStockContext({...sdkContext,
+    workspacePaths: [...sdkContext.workspacePaths, 'local/HAM_Const.PAWN']}, files), undefined);
 });
