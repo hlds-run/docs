@@ -99,11 +99,18 @@ try {
   // The formatter publishes a busy status and then a no-op result. Neither
   // should insert a row above the editor or move/shrink the editor viewport.
   const sourceEditor = page.getByRole('region', { name: 'Source editor', exact: true }).locator('.cm-scroller');
-  const toolsAtRest = await sourceEditor.boundingBox();
+  // The pointer test above can leave the document scrolled to the bottom
+  // of Explorer. Measure inside the editor, independently of page scroll.
+  const sourceGeometry = () => sourceEditor.evaluate(el => {
+    const scroller = el.getBoundingClientRect();
+    const editor = el.closest('.pg-edit').getBoundingClientRect();
+    return { y: scroller.y - editor.y, height: scroller.height };
+  });
+  const toolsAtRest = await sourceGeometry();
   assert.ok(toolsAtRest);
   await controls('Format').click();
   await page.getByText('plugin.sma needed no safe formatting edits.', { exact: true }).waitFor();
-  const afterNoopFormat = await sourceEditor.boundingBox();
+  const afterNoopFormat = await sourceGeometry();
   assert.ok(afterNoopFormat);
   assert.equal(afterNoopFormat.y, toolsAtRest.y);
   assert.equal(afterNoopFormat.height, toolsAtRest.height);
