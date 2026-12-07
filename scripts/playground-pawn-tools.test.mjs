@@ -495,6 +495,10 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const implicitLogFound = await lintWrap(implicitLogCode);
       const implicitLogFixed = await lintWrap(implicitLogCode.replace('"Score: %d")', '"Score: %d", 7)'));
       const implicitLogStrict = await lintWrap(implicitLogCode.replace('semicolon 0', 'semicolon 1'));
+      const failStateCode = ['#include <amxmodx>', 'public plugin_init() {',
+        'set_fail_state("Raw %s");', 'set_fail_state("Score %d of %d", 7);', '}'].join('\n');
+      const failStateFindings = await lintWrap(failStateCode);
+      const failStateFixed = await lintWrap(failStateCode.replace('of %d", 7)', 'of %d", 7, 9)'));
 
       const literalFormatDefault = await lintFormat(literalFormatFixture, stockContext, 'default');
       const literalFormatOff = await lintFormat(literalFormatFixture, stockContext, false);
@@ -520,7 +524,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const handleSkipped = await lintHandles({...stockContext, compiler: 'nova'}, true);
       return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
         depFound, depDefault, depOff, depFallback, callbackOff, callbackFound, callbackSkipped,
-        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, mixedFound, mixedFixed, mixedMissing, mixedShadow, ordinaryFound, ordinaryFixed, guardedFound, guardedFixed, wrapFound, wrapFixed, wrapWrongIndex, logFound, logFixed, logConditional, logWithStock, implicitLogFound, implicitLogFixed, implicitLogStrict, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
+        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, mixedFound, mixedFixed, mixedMissing, mixedShadow, ordinaryFound, ordinaryFixed, guardedFound, guardedFixed, wrapFound, wrapFixed, wrapWrongIndex, logFound, logFixed, logConditional, logWithStock, implicitLogFound, implicitLogFixed, implicitLogStrict, failStateFindings, failStateFixed, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
     }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
@@ -587,6 +591,9 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.match(out.implicitLogFound[0].message, /audit format describes 1 variadic arguments; only 0 supplied/);
     assert.deepEqual(out.implicitLogFixed, []);
     assert.deepEqual(out.implicitLogStrict, []);
+    assert.deepEqual(out.failStateFindings.map(f => [f.rule, f.start.line]), [[literalFormat, 4]]);
+    assert.match(out.failStateFindings[0].message, /set_fail_state format describes 2 variadic arguments; only 1 supplied/);
+    assert.deepEqual(out.failStateFixed, []);
 
     assert.deepEqual(out.signatureOff, []);
     assert.deepEqual(out.signatureSkipped, []);

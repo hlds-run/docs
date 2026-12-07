@@ -322,6 +322,12 @@ the buffer through a literal `"%s"` to `server_print`, `log_amx`, or
 change before forwarding, the forwarding is conditional, or a stock
 binding has been overridden. No annotations are needed. In optional-semicolon mode, regular statement-ending line breaks in these wrappers work too.
 
+For the verified stock `set_fail_state` native, a single argument is raw text.
+`set_fail_state("Progress %d")` does not substitute anything. With at least one
+extra argument the native formats the text: `set_fail_state("Score %d of %d", 7)`
+is missing one value; use `set_fail_state("Score %d of %d", 7, 9)` instead.
+[See the AMX Mod X 1.10.0.5490 implementation](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxmodx.cpp#L4117-L4127).
+
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
 Reports a provable mismatch between a supported format specifier and its argument, such as a string used for `%d`. The rule skips arguments or specifiers it cannot classify reliably.
