@@ -549,7 +549,8 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'lint-pawn', name: 'Run Pawn lint', enabled: canUsePawnTools.value, run: () => { void lintWorkspace(); } },
       { key: 'next-issue', name: 'Go to next problem', detail: 'F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(1); } },
       { key: 'previous-issue', name: 'Go to previous problem', detail: 'Shift + F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(-1); } },
-      { key: 'pawn-tools-settings', name: 'Pawn format and lint settings', run: openPawnToolSettings },
+      { key: 'format-settings', name: 'Format settings', run: () => { void openPawnToolSettings('format'); } },
+      { key: 'lint-settings', name: 'Lint settings', run: () => { void openPawnToolSettings('lint'); } },
       { key: 'find-in-file', name: 'Find in Current File', detail: 'Ctrl / ⌘ + F', run: () => { if (view) openSearchPanel(view); } },
       { key: 'find-in-files', name: 'Find in Files', detail: 'Ctrl / ⌘ + Shift + F', run: () => { void openWorkspaceSearch(); } },
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
@@ -725,6 +726,8 @@ const pawnLintRuleGroups = [
   { title: 'AMX Mod X SDK rules', rules: pawnLintRules.filter(rule => rule.id.startsWith('amxx.')) },
 ];
 const pawnToolDialog = ref<HTMLDialogElement>();
+const pawnToolSection = ref<'format' | 'lint'>('format');
+const pawnToolSettingsTitle = computed(() => pawnToolSection.value === 'format' ? 'Format settings' : 'Lint settings');
 let pawnToolSettingsOrigin: HTMLElement | undefined;
 const pawnToolBusy = ref<'format' | 'lint' | ''>('');
 const pawnToolNotice = ref('');
@@ -771,11 +774,21 @@ const canUsePawnTools = computed(() => ready.value && !busy.value && !uploadLock
 const isPawnToolFile = (name: string) => /\.(?:sma|inc|i|h)$/i.test(name);
 const canFormatPawn = computed(() => canUsePawnTools.value && isPawnToolFile(active.value));
 
-function openPawnToolSettings() {
+async function openPawnToolSettings(section: 'format' | 'lint') {
   const dialog = pawnToolDialog.value;
   if (!dialog || dialog.open) return;
   pawnToolSettingsOrigin = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-  dialog.showModal();
+  pawnToolSection.value = section;
+  await nextTick();
+  if (dialog.isConnected && !dialog.open) dialog.showModal();
+}
+
+function resetPawnToolSection() {
+  const defaults = normalizePawnToolSettings(pawnToolDefaults, pawnLintRules);
+  const { style, indent, width, braces, liveLint, scope, rules } = defaults;
+  Object.assign(pawnToolSettings.value, pawnToolSection.value === 'format'
+    ? { style, indent, width, braces }
+    : { liveLint, scope, rules });
 }
 
 function restorePawnToolSettingsFocus() {
@@ -3169,40 +3182,44 @@ onBeforeUnmount(() => {
         <dialog id="pg-pawn-tool-settings" ref="pawnToolDialog" class="pg-compiler-settings"
           aria-labelledby="pg-pawn-tool-title" @cancel.stop @close="restorePawnToolSettingsFocus">
           <div class="pg-settings-header">
-            <h2 id="pg-pawn-tool-title">Pawn format and lint settings</h2>
+            <h2 id="pg-pawn-tool-title">{{ pawnToolSettingsTitle }}</h2>
             <button type="button" autofocus @click="pawnToolDialog?.close()">Done</button>
           </div>
           <div class="pg-settings-body pg-pawn-tool-settings">
-            <label>Formatting preset
-              <select id="pg-format-preset" v-model="pawnToolSettings.style"><option value="default">Default (spaces)</option><option value="stock-tabs">AMX Mod X stock style (tabs)</option><option value="strict">Strict AMXX (spaces, semicolons)</option></select>
-            </label>
-            <label>Indent characters
-              <select v-model="pawnToolSettings.indent" :disabled="pawnToolSettings.style === 'strict'"><option value="">From preset</option><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select>
-            </label>
-            <label>Indent width
-              <select v-model="pawnToolSettings.width" :disabled="pawnToolSettings.style === 'strict'"><option value="">From preset</option><option v-for="width in 16" :key="width" :value="String(width)">{{ width }}</option></select>
-            </label>
-            <label>Space before an inline opening brace
-              <select v-model="pawnToolSettings.braces" :disabled="pawnToolSettings.style === 'strict'"><option value="preserve">Preserve</option><option value="space">Insert one space</option></select>
-            </label>
-            <p v-if="pawnToolSettings.style === 'strict'">Strict AMXX uses four spaces, braces on their own lines, and explicit semicolons where it can preserve the meaning of the source. It skips uncertain macros and includes.</p>
-            <p>Format document changes only the active file. Formatting never runs automatically.</p>
-            <label class="pg-live-lint-option"><input type="checkbox" v-model="pawnToolSettings.liveLint" /> Lint while typing</label>
-            <p>Checks the active Pawn file (up to 64 KiB) after a short pause. Optional rules and workspace checks run only with Lint.</p>
-            <label>Lint scope
-              <select v-model="pawnToolSettings.scope"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
-            </label>
-            <fieldset v-for="group in pawnLintRuleGroups" :key="group.title" class="pg-pawn-lint-rules">
-              <legend>{{ group.title }}</legend>
-              <label v-for="rule in group.rules" :key="rule.id">
-                {{ rule.title }} <code>{{ rule.id }}</code>
-                <select v-model="pawnToolSettings.rules[rule.id]">
-                  <option value="off">Off</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option>
-                </select>
+            <template v-if="pawnToolSection === 'format'">
+              <label>Formatting preset
+                <select id="pg-format-preset" v-model="pawnToolSettings.style"><option value="default">Default (spaces)</option><option value="stock-tabs">AMX Mod X stock style (tabs)</option><option value="strict">Strict AMXX (spaces, semicolons)</option></select>
               </label>
-            </fieldset>
-            <p>SDK rules are opt-in. The browser checks the build entry against the bundled AMX Mod X 1.10.0.5490 headers when it can verify <code>&lt;amxmodx&gt;</code> and its include chain. It does not guess across unresolved includes, macros, or indirect handle uses. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
-            <button type="button" class="pg-action" @click="pawnToolSettings = normalizePawnToolSettings(pawnToolDefaults, pawnLintRules)">Reset Pawn tool settings</button>
+              <label>Indent characters
+                <select v-model="pawnToolSettings.indent" :disabled="pawnToolSettings.style === 'strict'"><option value="">From preset</option><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select>
+              </label>
+              <label>Indent width
+                <select v-model="pawnToolSettings.width" :disabled="pawnToolSettings.style === 'strict'"><option value="">From preset</option><option v-for="width in 16" :key="width" :value="String(width)">{{ width }}</option></select>
+              </label>
+              <label>Space before an inline opening brace
+                <select v-model="pawnToolSettings.braces" :disabled="pawnToolSettings.style === 'strict'"><option value="preserve">Preserve</option><option value="space">Insert one space</option></select>
+              </label>
+              <p v-if="pawnToolSettings.style === 'strict'">Strict AMXX uses four spaces, braces on their own lines, and explicit semicolons where it can preserve the meaning of the source. It skips uncertain macros and includes.</p>
+              <p>Format document changes only the active file. Formatting never runs automatically.</p>
+            </template>
+            <template v-else>
+              <label class="pg-live-lint-option"><input type="checkbox" v-model="pawnToolSettings.liveLint" /> Lint while typing</label>
+              <p>Checks the active Pawn file (up to 64 KiB) after a short pause. Optional rules and workspace checks run only with Lint.</p>
+              <label>Lint scope
+                <select v-model="pawnToolSettings.scope"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
+              </label>
+              <fieldset v-for="group in pawnLintRuleGroups" :key="group.title" class="pg-pawn-lint-rules">
+                <legend>{{ group.title }}</legend>
+                <label v-for="rule in group.rules" :key="rule.id">
+                  {{ rule.title }} <code>{{ rule.id }}</code>
+                  <select v-model="pawnToolSettings.rules[rule.id]">
+                    <option value="off">Off</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option>
+                  </select>
+                </label>
+              </fieldset>
+              <p>SDK rules are opt-in. The browser checks the build entry against the bundled AMX Mod X 1.10.0.5490 headers when it can verify <code>&lt;amxmodx&gt;</code> and its include chain. It does not guess across unresolved includes, macros, or indirect handle uses. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
+            </template>
+            <button type="button" class="pg-action" @click="resetPawnToolSection">Reset {{ pawnToolSettingsTitle.toLowerCase() }}</button>
           </div>
         </dialog>
         <section class="pg-edit" aria-label="Source editor">
@@ -3220,8 +3237,12 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div class="pg-editor-actions" role="group" aria-label="Editor actions">
-              <button type="button" class="pg-chrome-button pg-format-button" title="Format document (Alt / ⌥ + Shift + F)"
-                :disabled="!canFormatPawn" @click="formatDocument"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16M8 10h12M8 14h12M4 19h16"/></svg><span>Format</span></button>
+              <div class="pg-tool-split" role="group" aria-label="Format actions">
+                <button type="button" class="pg-chrome-button pg-format-button" title="Format document (Alt / ⌥ + Shift + F)"
+                  :disabled="!canFormatPawn" @click="formatDocument"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16M8 10h12M8 14h12M4 19h16"/></svg><span>Format</span></button>
+                <button type="button" class="pg-tool-options" aria-label="Format settings" title="Format settings"
+                  aria-haspopup="dialog" aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings('format')"><PlaygroundIcon name="settings" /></button>
+              </div>
               <button v-if="!narrowWorkspace" type="button" class="pg-chrome-button"
                 :disabled="!ready || files.length < 2" :aria-pressed="splitOpen"
                 :aria-label="splitOpen ? 'Join editors' : 'Split editor'" :title="splitOpen ? 'Join editors' : 'Split editor'"
@@ -3329,13 +3350,11 @@ onBeforeUnmount(() => {
                   <span v-if="tab === 'lint' && pawnLintFindings.length" class="pg-lint-count">{{ pawnLintFindings.length }}</span>
                 </button>
               </div>
-              <button type="button" class="pg-panel-lint" title="Run Pawn lint"
-                :disabled="!canUsePawnTools" @click="lintWorkspace">Lint</button>
-              <button type="button" class="pg-editor-settings-button"
-                aria-label="Pawn format and lint settings" title="Pawn format and lint settings"
-                aria-haspopup="dialog" aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg>
-              </button>
+              <div class="pg-tool-split" role="group" aria-label="Lint actions">
+                <button type="button" class="pg-panel-lint" title="Run Pawn lint" :disabled="!canUsePawnTools" @click="lintWorkspace">Lint</button>
+                <button type="button" class="pg-tool-options" aria-label="Lint settings" title="Lint settings"
+                  aria-haspopup="dialog" aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings('lint')"><PlaygroundIcon name="settings" /></button>
+              </div>
             </div>
             <div class="pg-controls">
               <label class="pg-compiler" for="pg-compiler"><span class="pg-sr">Compiler</span>
@@ -3344,12 +3363,12 @@ onBeforeUnmount(() => {
                   <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
                 </select>
               </label>
-              <button type="button" class="pg-chrome-button" aria-label="Compiler settings"
-                aria-haspopup="dialog" aria-controls="pg-compiler-settings" :disabled="!ready || busy"
-                title="Change compiler options" @click="openCompilerSettings">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
-              </button>
-              <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy || Boolean(pawnToolBusy)" @click="compile"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</button>
+              <div class="pg-tool-split pg-tool-split-primary" role="group" aria-label="Compile actions">
+                <button type="button" class="pg-primary pg-action" title="Compile (Ctrl/⌘ + Enter in editor)" :disabled="!ready || busy || Boolean(pawnToolBusy)" @click="compile"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</button>
+                <button type="button" class="pg-tool-options" aria-label="Compiler settings" title="Compiler settings"
+                  aria-haspopup="dialog" aria-controls="pg-compiler-settings" :disabled="!ready || busy"
+                  @click="openCompilerSettings"><PlaygroundIcon name="settings" /></button>
+              </div>
               <button v-if="busy" class="pg-action" type="button" @click="stop('Build canceled.')"><PlaygroundIcon name="stop" />Cancel</button>
               <a v-if="downloadUrl && !compareId" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
               <button type="button" class="pg-chrome-button pg-panel-hide" aria-label="Hide panel" :aria-expanded="panelVisible" aria-controls="pg-console"
@@ -3536,7 +3555,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-pawn-lint ul { display: grid; gap: .1rem; padding: 0; margin: .2rem 0; list-style: none; }
 .pg-pawn-lint button { display: flex; flex-wrap: wrap; gap: .25rem .55rem; text-align: start; width: 100%; padding: .2rem .4rem; overflow-wrap: anywhere; }
 .pg-pawn-lint button [data-severity] { font-weight: 600; }
-.pg-editor-settings-dialog { inline-size: min(27rem, calc(100% - 1.5rem)); }
+.pg-compiler-settings.pg-editor-settings-dialog { inline-size: min(27rem, calc(100% - 1.5rem)); }
 .pg-recovery { margin-block-start: 1rem; border: 1px solid var(--pg-border); border-radius: .4rem; padding: .55rem; }
 .pg-editor-settings-dialog .pg-settings-body .pg-recovery p { margin: .25rem 0; }
 .pg-recovery-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .35rem; }
@@ -3558,6 +3577,19 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   padding: .2rem .4rem; inline-size: 2rem; min-block-size: 2rem; border-color: transparent; background: transparent; font-size: .79rem; white-space: nowrap; }
 .pg-chrome-button svg { flex: 0 0 auto; inline-size: 1.05rem; block-size: 1.05rem; }
 .pg-format-button { inline-size: auto; }
+.pg-tool-split { display: inline-flex; align-items: stretch; flex: 0 0 auto; border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; background: var(--pg-panel); white-space: nowrap; }
+.pg-tool-split > button { border: 0; border-radius: 0; min-block-size: 1.95rem; }
+.pg-tool-split > button:first-child { border-start-start-radius: .29rem; border-end-start-radius: .29rem; }
+.pg-tool-split > .pg-tool-options { border-inline-start: 1px solid var(--sl-color-gray-4); border-start-end-radius: .29rem; border-end-end-radius: .29rem; }
+.pg-tool-split > button:enabled:hover { background: var(--sl-color-accent-low); color: var(--sl-color-white); }
+.pg-tool-options { display: inline-grid; place-items: center; inline-size: 1.85rem; padding: 0; font-size: .85rem; }
+.pg-tool-split-primary { border-color: var(--sl-color-accent-high); }
+.pg-tool-split-primary > button { min-block-size: 2.35rem; }
+.pg-tool-split-primary > .pg-tool-options { inline-size: 2rem; background: var(--sl-color-accent-low); border-inline-start-color: var(--sl-color-accent-high); }
+@media (pointer: coarse) {
+  .pg-tool-split > button { min-block-size: 2.75rem; }
+  .pg-tool-split > .pg-tool-options { inline-size: 2.75rem; }
+}
 .pg-editor-preferences { display: flex; align-items: center; margin-inline-end: auto; }
 .pg-editor-preferences > button { display: inline-flex; align-items: center; justify-content: center; }
 .pg-panel-restore { display: flex; justify-content: flex-end; border-block-start: 1px solid var(--pg-border); background: var(--pg-panel); }
@@ -3659,7 +3691,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-log-actions small { color: var(--sl-color-gray-2); }
 .pg-status { margin-block: .45rem; font-size: .86rem; color: var(--sl-color-gray-2); }
 
-.pg-compiler-settings { box-sizing: border-box; inline-size: min(44rem, calc(100% - 1.5rem)); max-block-size: min(45rem, calc(100dvh - 1.5rem)); padding: 0; border: 1px solid var(--pg-border); border-radius: .65rem; background: var(--sl-color-bg); color: var(--sl-color-text); overflow: hidden; overscroll-behavior: contain; }
+.pg-compiler-settings { position: fixed; inset: 0; margin: auto; block-size: fit-content; box-sizing: border-box; inline-size: min(44rem, calc(100% - 1.5rem)); max-block-size: min(45rem, calc(100dvh - 1.5rem)); padding: 0; border: 1px solid var(--pg-border); border-radius: .65rem; background: var(--sl-color-bg); color: var(--sl-color-text); overflow: hidden; overscroll-behavior: contain; }
 .pg-compiler-settings[open] { display: flex; flex-direction: column; }
 .pg-compiler-settings::backdrop { background: rgb(8 14 29 / 62%); }
 .pg-settings-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem 1rem; border-bottom: 1px solid var(--pg-border); background: var(--pg-panel); }
