@@ -326,6 +326,13 @@ For the verified stock `set_fail_state` native, a single argument is raw text.
 `set_fail_state("Progress %d")` does not substitute anything. With at least one
 extra argument the native formats the text: `set_fail_state("Score %d of %d", 7)`
 is missing one value; use `set_fail_state("Score %d of %d", 7, 9)` instead.
+
+The stock AMXX check also accepts parentheses and same-line string joins.
+`server_print(("Score %" + "d"))` still needs a value: the joined text is
+`"Score %d"`. Add one with `server_print(("Score %" + "d"), 7)`.
+`"100%" + "%"` joins into `"100%%"` and needs no value.
+The check does not infer a joined format from variables, escapes, or
+segments on separate source lines.
 [See the AMX Mod X 1.10.0.5490 implementation](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxmodx.cpp#L4117-L4127).
 
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
