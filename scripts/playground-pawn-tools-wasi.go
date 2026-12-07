@@ -77,8 +77,9 @@ type input struct {
 		Width  *int                `json:"width"`
 		Braces pawnfmt.BraceStyle  `json:"braces"`
 	} `json:"options"`
-	Rules map[pawnlint.RuleID]pawnlint.Severity `json:"rules"`
-	Stock *stockEvidence                        `json:"stock"`
+	Rules      map[pawnlint.RuleID]pawnlint.Severity `json:"rules"`
+	Complexity pawnlint.ComplexityOptions            `json:"complexity"`
+	Stock      *stockEvidence                        `json:"stock"`
 }
 
 type formatResponse struct {
@@ -173,7 +174,7 @@ func run(stdin io.Reader, stdout io.Writer) int {
 		}
 		out = formatResponse{string(formatted.Source), len(formatted.Edits) != 0}
 	case "lint":
-		e, err := pawnlint.New(pawnlint.Config{Rules: in.Rules})
+		e, err := pawnlint.New(pawnlint.Config{Rules: in.Rules, Complexity: in.Complexity})
 		if err != nil {
 			return fail("invalid-input", err.Error())
 		}
