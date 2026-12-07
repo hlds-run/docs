@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 const url = process.argv[2] ?? 'http://127.0.0.1:4321/docs/tools/pawn-playground/';
 const origin = new URL(url).origin;
 const browser = await chromium.launch({
@@ -640,6 +641,36 @@ public main() {
   await page.setViewportSize({width: 1280,height: 900});
   await tree.waitFor();
   assert.equal(await editorExplorer.getAttribute('aria-expanded'), 'true');
+  await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
+  await controls('New folder').click();
+  await page.locator('#pg-file-name').fill('zip-empty/deep');
+  await page.locator('#pg-file-name').press('Enter');
+  await tree.locator('.pg-tree-file[data-path="zip-empty"]').waitFor();
+  await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
+  await addFile('zip-sources/helper.inc', '// unsaved zip 🐱\n', 'unsaved zip');
+  const pendingZip = page.waitForEvent('download');
+  await controls('Download workspace ZIP').click();
+  const zipDownload = await pendingZip;
+  assert.equal(zipDownload.suggestedFilename(), 'plugin-workspace.zip');
+  const zip = await readFile(await zipDownload.path());
+  const end = zip.length - 22;
+  const central = zip.readUInt32LE(end + 16);
+  const exported = new Map();
+  for (let cursor = central; cursor < end;) {
+    assert.equal(zip.readUInt32LE(cursor), 0x02014b50);
+    const length = zip.readUInt16LE(cursor + 28);
+    const offset = zip.readUInt32LE(cursor + 42);
+    const name = zip.toString('utf8', cursor + 46, cursor + 46 + length);
+    const size = zip.readUInt32LE(cursor + 24);
+    exported.set(name, zip.toString('utf8', offset + 30 + length, offset + 30 + length + size));
+    cursor += 46 + length;
+  }
+  assert.deepEqual([...exported.keys()], [
+    'plugin.sma', 'restore-tab.inc', 'zip-empty/', 'zip-empty/deep/', 'zip-sources/', 'zip-sources/helper.inc',
+  ]);
+  assert.equal(exported.get('zip-sources/helper.inc'), '// unsaved zip 🐱\n');
+  assert.match(exported.get('restore-tab.inc'), /keep this line/);
+  assert.equal(exported.get('zip-empty/deep/'), '');
   assert.deepEqual(outbound, []);
   assert.deepEqual(errors, []);
   console.log('Real browser Pawn format/lint workflow passed');
