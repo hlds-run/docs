@@ -639,6 +639,10 @@ function restoreCompilerSettingsFocus() {
 }
 type PawnToolFinding = Awaited<ReturnType<typeof import('../lib/playground-pawn-tools.mjs').lintPawn>>['findings'][number];
 const pawnToolSettings = ref(normalizePawnToolSettings(pawnToolDefaults, pawnLintRules));
+const pawnLintRuleGroups = [
+  { title: 'Pawn language rules', rules: pawnLintRules.filter(rule => !rule.id.startsWith('amxx.')) },
+  { title: 'AMX Mod X SDK rules', rules: pawnLintRules.filter(rule => rule.id.startsWith('amxx.')) },
+];
 const pawnToolDialog = ref<HTMLDialogElement>();
 const pawnToolSettingsButton = ref<HTMLButtonElement>();
 const pawnToolBusy = ref<'format' | 'lint' | ''>('');
@@ -2937,16 +2941,16 @@ onBeforeUnmount(() => {
             <label>Lint scope
               <select v-model="pawnToolSettings.scope"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
             </label>
-            <fieldset class="pg-pawn-lint-rules">
-              <legend>Lint rules</legend>
-              <label v-for="rule in pawnLintRules" :key="rule.id">
+            <fieldset v-for="group in pawnLintRuleGroups" :key="group.title" class="pg-pawn-lint-rules">
+              <legend>{{ group.title }}</legend>
+              <label v-for="rule in group.rules" :key="rule.id">
                 {{ rule.title }} <code>{{ rule.id }}</code>
                 <select v-model="pawnToolSettings.rules[rule.id]">
                   <option value="off">Off</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option>
                 </select>
               </label>
             </fieldset>
-            <p>Lint can check unreachable code in the build entry with the bundled AMX Mod X 1.10.0.5490 SDK when only the verified <code>&lt;amxmodx&gt;</code> include is used. It does not expand the full compiler environment; rules may skip unresolved includes or macros. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
+            <p>SDK rules are opt-in. The browser checks the build entry against the bundled AMX Mod X 1.10.0.5490 headers when it can verify <code>&lt;amxmodx&gt;</code> and its include chain. It does not guess across unresolved includes, macros, or indirect handle uses. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
             <button type="button" class="pg-action" @click="pawnToolSettings = normalizePawnToolSettings(pawnToolDefaults, pawnLintRules)">Reset Pawn tool settings</button>
           </div>
         </dialog>
