@@ -655,7 +655,13 @@ const pawnToolDialog = ref<HTMLDialogElement>();
 const pawnToolSettingsButton = ref<HTMLButtonElement>();
 const pawnToolBusy = ref<'format' | 'lint' | ''>('');
 const pawnToolNotice = ref('');
-const pawnLintFindings = ref<PawnToolFinding[]>([]);
+const manualPawnLintFindings = ref<PawnToolFinding[]>([]);
+const manualPawnLintPaths = shallowRef(new Set<string>());
+const livePawnLintFindings = ref<PawnToolFinding[]>([]);
+const pawnLintFindings = computed(() => [
+  ...manualPawnLintFindings.value,
+  ...livePawnLintFindings.value.filter(item => !manualPawnLintPaths.value.has(item.path)),
+].slice(0, pawnLintResultLimit));
 const pawnLintFilter = ref('');
 const pawnLintFilterInput = ref<HTMLInputElement>();
 const pawnLintCopyNotice = ref('');
@@ -703,7 +709,8 @@ function clearPawnTools(message = '') {
   pawnToolJob?.abort();
   pawnToolJob = undefined;
   pawnToolBusy.value = '';
-  pawnLintFindings.value = [];
+  manualPawnLintFindings.value = [];
+  manualPawnLintPaths.value = new Set();
   if (hadResults || wasRunning) pawnToolNotice.value = message;
 }
 watch(() => files.value.map(file => [file.name, file.source]), () => clearPawnTools('Source changed. Run lint again to refresh findings.'), { flush: 'sync' });
@@ -776,7 +783,8 @@ async function lintWorkspace() {
     .filter(file => isPawnToolFile(file.name)).map(file => ({ path: file.name, source: file.source }));
   if (!inputs.length) { pawnToolNotice.value = 'Open a Pawn source or include file to run lint.'; return; }
   const knownPaths = new Set(inputs.map(file => file.path));
-  pawnLintFindings.value = [];
+  manualPawnLintFindings.value = [];
+  manualPawnLintPaths.value = new Set();
   openBottomTab('lint');
   const sdkContext = pawnStockContext();
   const job = startPawnTool('lint');
@@ -785,7 +793,8 @@ async function lintWorkspace() {
     const result = await lintPawn({ base: props.base, files: inputs, rules: settings.rules, sdkContext, signal: job.signal });
     if (job.signal.aborted || pawnToolJob !== job) return;
     const findings = result.findings.filter(item => knownPaths.has(item.path));
-    pawnLintFindings.value = findings.slice(0, pawnLintResultLimit);
+    manualPawnLintFindings.value = findings.slice(0, pawnLintResultLimit);
+    manualPawnLintPaths.value = knownPaths;
     const target = settings.scope === 'workspace' ? `${inputs.length} Pawn ${inputs.length === 1 ? 'file' : 'files'}` : currentPath;
     pawnToolNotice.value = findings.length
       ? `Lint found ${findings.length} ${findings.length === 1 ? 'issue' : 'issues'} in ${target}.${findings.length > pawnLintResultLimit ? ` Showing the first ${pawnLintResultLimit}.` : ''}`
@@ -794,6 +803,54 @@ async function lintWorkspace() {
     if (!job.signal.aborted) pawnToolNotice.value = `Lint failed: ${error instanceof Error ? error.message : String(error)}`;
   } finally { endPawnTool(job); }
 }
+
+// Workers are local and isolated. Keep background work bounded, independent
+// of foreground commands, and leave SDK-specific rules for manual runs.
+const livePawnLintDelay = 750;
+const livePawnLintMaxBytes = 64 * 1024;
+const livePawnLintFile = computed(() => files.value.find(file => file.name === active.value));
+const livePawnLintRules = computed(() => JSON.stringify(Object.fromEntries(
+  pawnLintRules.map(rule => [
+    rule.id, rule.defaultSeverity === 'off' ? 'off' : pawnToolSettings.value.rules[rule.id],
+  ]),
+)));
+const livePawnLintStock = computed(() => JSON.stringify(
+  active.value === entryFile.value ? pawnStockContext() ?? null : null,
+));
+let finishedLivePawnLint: { path: string; source: string; settings: string; stock: string } | undefined;
+
+watch(
+  [active, () => livePawnLintFile.value?.source, livePawnLintRules, livePawnLintStock, () => pawnToolSettings.value.liveLint,
+    canUsePawnTools, manualPawnLintPaths],
+  ([path, source, settings, stock, enabled, idle, checkedPaths], _, onCleanup) => {
+    const unchanged = finishedLivePawnLint?.path === path && finishedLivePawnLint.source === source
+      && finishedLivePawnLint.settings === settings && finishedLivePawnLint.stock === stock;
+    if (!enabled || !unchanged) {
+      finishedLivePawnLint = undefined;
+      if (livePawnLintFindings.value.length) livePawnLintFindings.value = [];
+    }
+    if (!enabled || !idle || source === undefined || !isPawnToolFile(path)
+      || !source.trim() || source.length > livePawnLintMaxBytes || unchanged || checkedPaths.has(path)) return;
+    const job = new AbortController();
+    const timer = setTimeout(async () => {
+      if (new TextEncoder().encode(source).length > livePawnLintMaxBytes) return;
+      try {
+        const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
+        const result = await lintPawn({
+          base: props.base, files: [{ path, source }], rules: JSON.parse(settings),
+          sdkContext: JSON.parse(stock) ?? undefined, signal: job.signal,
+        });
+        if (job.signal.aborted) return;
+        finishedLivePawnLint = { path, source, settings, stock };
+        livePawnLintFindings.value = result.findings.filter(item => item.path === path).slice(0, pawnLintResultLimit);
+      } catch {
+        // A missing offline runtime must not interrupt typing. Manual lint
+        // still displays the exact error and offers a way to retry.
+      }
+    }, livePawnLintDelay);
+    onCleanup(() => { clearTimeout(timer); job.abort(); });
+  },
+);
 
 function pawnLintRange(state: EditorState, finding: PawnToolFinding) {
   const { start, end } = finding;
@@ -2992,6 +3049,8 @@ onBeforeUnmount(() => {
               <select v-model="pawnToolSettings.braces"><option value="preserve">Preserve</option><option value="space">Insert one space</option></select>
             </label>
             <p>Format document changes only the active file. Formatting never runs automatically.</p>
+            <label class="pg-live-lint-option"><input type="checkbox" v-model="pawnToolSettings.liveLint" /> Lint while typing</label>
+            <p>Checks the active Pawn file (up to 64 KiB) after a short pause. Optional rules and workspace checks run only with Lint.</p>
             <label>Lint scope
               <select v-model="pawnToolSettings.scope"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
             </label>
@@ -3180,6 +3239,7 @@ onBeforeUnmount(() => {
             </div>
             <p v-else class="pg-status">{{ pawnToolBusy === 'lint' ? 'Checking Pawn source…'
               : pawnToolNotice.startsWith('Lint found no issues') ? 'No lint findings with the current rules.'
+              : pawnToolSettings.liveLint ? 'Live lint checks the active Pawn file. Run Lint for a full check.'
               : 'Run Lint to check the active Pawn file or the whole workspace.' }}</p>
           </div>
           <div v-show="bottomTab === 'output'" id="pg-console-view-output" role="tabpanel"
@@ -3316,6 +3376,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor-settings-button svg { inline-size: 1.1rem; block-size: 1.1rem; }
 .pg-pawn-tool-notice { margin: 0; padding: .2rem .55rem; font-size: .79rem; border-block-end: 1px solid var(--pg-border); display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .pg-pawn-tool-settings label { display: grid; gap: .2rem; }
+.pg-pawn-tool-settings .pg-live-lint-option { display: flex; align-items: center; gap: .45rem; }
 .pg-pawn-lint-rules { min-inline-size: 0; border: 1px solid var(--pg-border); }
 .pg-pawn-lint-rules label + label { margin-block-start: .65rem; }
 .pg-pawn-tool-settings select { min-inline-size: 0; }

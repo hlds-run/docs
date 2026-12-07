@@ -47,6 +47,27 @@ try {
   const warningRule = page.getByLabel(/TODO comments/i);
   const scope = page.getByLabel('Lint scope');
   await controls('Pawn format and lint settings').click();
+  const liveLint = page.getByRole('checkbox', { name: 'Lint while typing' });
+  assert.equal(await liveLint.isChecked(), true);
+  await warningRule.selectOption('warning'); // Optional rules still run only on request.
+  await controls('Done').click();
+  const liveSource = ['#include <amxmodx>', '#pragma semicolon 1', 'public plugin_init() {',
+    '  new flag = 1;', '  if (flag) { return 1; } else { exit 2; }', '  return 0;', '}',
+    '// TODO: live-lint opt-in check'].join('\n') + '\n';
+  await enterCode(liveSource, 'live-lint opt-in check');
+  await page.locator('.cm-lintRange-warning').waitFor();
+  assert.equal(await page.getByRole('tab', { name: 'Compiler output' }).getAttribute('aria-selected'), 'true');
+  await page.getByRole('tab', { name: /^Pawn lint/ }).click();
+  await page.getByRole('button', { name: /flow\.unreachable-after-branch/ }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /style\.todo-comment/ }).count(), 0);
+  await enterCode('public plugin_init() { return 0; } // clean_live_demo\n', 'clean_live_demo');
+  await page.locator('.cm-lintRange-warning').waitFor({ state: 'hidden' });
+  await controls('Pawn format and lint settings').click();
+  await liveLint.uncheck();
+  await controls('Done').click();
+  await page.reload();
+  await controls('Pawn format and lint settings').click();
+  assert.equal(await liveLint.isChecked(), false);
   await page.getByLabel('Indent width').selectOption('2');
   await page.getByLabel('Space before an inline opening brace').selectOption('space');
   await warningRule.selectOption('warning');

@@ -6,6 +6,7 @@ export type PawnToolSettings = {
   width: string;
   braces: 'preserve' | 'space';
   rules: Record<string, PawnLintSeverity>;
+  liveLint: boolean;
   scope: 'file' | 'workspace';
 };
 export const pawnToolSettingsKey: string;
