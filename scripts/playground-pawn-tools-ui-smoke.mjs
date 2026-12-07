@@ -234,10 +234,30 @@ try {
     [false, true, true, true], [true, true, true, false],
     [true, false, true, true], [true, true, false, true],
   ]);
+  const junction = page.locator('.pg-resize-junction');
+  const explorerSeam = page.getByRole('separator', { name: 'Resize Explorer', exact: true });
+  const outputSeam = page.getByRole('separator', { name: 'Resize bottom panel', exact: true });
+  const paneSizes = async () => [Number(await explorerSeam.getAttribute('aria-valuenow')), Number(await outputSeam.getAttribute('aria-valuenow'))];
+  assert.equal(await junction.evaluate(el => getComputedStyle(el).cursor), 'move');
+  assert.equal(await explorerSeam.evaluate(el => getComputedStyle(el).cursor), 'col-resize');
+  assert.equal(await outputSeam.evaluate(el => getComputedStyle(el).cursor), 'row-resize');
+  const gripBounds = await junction.boundingBox();
+  assert.ok(gripBounds);
+  const x = gripBounds.x + gripBounds.width / 2;
+  const y = gripBounds.y + gripBounds.height / 2;
+  const beforeJunction = await paneSizes();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 24, y - 16, { steps: 4 });
+  assert.deepEqual(await paneSizes(), [beforeJunction[0] + 24, beforeJunction[1] + 16]);
+  await page.mouse.move(x, y, { steps: 4 });
+  await page.mouse.up();
+  assert.deepEqual(await paneSizes(), beforeJunction);
   await controls('Exit fullscreen').click();
   await page.setViewportSize({width:320,height:780});
   await controls('Fullscreen').click();
   await controls('Exit fullscreen').waitFor();
+  await junction.waitFor({ state: 'hidden' }); // Stacked panels have no two-axis junction.
   for (const element of ['.pg-editor-header', '.pg-console-header', '.pg-workspace']) {
     assert.equal(await page.locator(element).evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, element);
   }
