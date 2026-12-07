@@ -76,7 +76,7 @@ export function normalizePawnTool(action, params) {
     const variant = input.variant === undefined ? undefined : requireChoice(input.variant, ['classic', 'modified'], 'complexity variant');
     complexity = { max: input.max, variant };
   }
-  return { action, files, rules, ...(complexity ? { complexity } : {}), sdkContext: normalizeStockContext(params.sdkContext, files) };
+  return { action, files, rules, ...(complexity ? { complexity } : {}), sdkContext: normalizeStockContext(params.sdkContext, files, true) };
 }
 
 export function encodePawnTool(request) {
