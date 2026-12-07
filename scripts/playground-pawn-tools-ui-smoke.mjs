@@ -205,6 +205,23 @@ try {
       assert.equal(size.scroll, start.scroll);
     }
   }
+  await controls('Fullscreen').click();
+  await controls('Exit fullscreen').waitFor();
+  for (const [label, dimension, orientation] of [
+    ['Resize Explorer', 'width', 'vertical'],
+    ['Resize bottom panel', 'height', 'horizontal'],
+  ]) {
+    const seam = page.getByRole('separator', { name: label, exact: true });
+    assert.equal(await seam.getAttribute('aria-orientation'), orientation);
+    const geometry = await seam.evaluate((el, dimension) => {
+      const rect = el.getBoundingClientRect();
+      const x = dimension === 'width' ? rect.left - 2 : rect.left + rect.width / 2;
+      const y = dimension === 'height' ? rect.top - 2 : rect.top + rect.height / 2;
+      return [rect[dimension], document.elementFromPoint(x, y) === el];
+    }, dimension);
+    assert.deepEqual(geometry, [4, true], label);
+  }
+  await controls('Exit fullscreen').click();
   await page.setViewportSize({width:320,height:780});
   await controls('Fullscreen').click();
   await controls('Exit fullscreen').waitFor();
@@ -370,6 +387,9 @@ try {
   await extraDemoParameter.waitFor();
   await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).click();
   assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
+  const complexityRow = page.getByRole('button', { name: /flow\.cyclomatic-complexity/ });
+  await complexityRow.click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'lint_demo_complexity');
   await page.getByRole('button', { name: /scope\.parameter-shadows-function/ }).click();
   await page.getByRole('textbox', { name: 'Edit language_checks.sma' }).waitFor();
   await controls('Use my settings').click();
@@ -379,6 +399,23 @@ try {
   await controls('Done').click();
   await controls('Lint settings').click();
   assert.equal(await page.getByLabel(/TODO comments/i).inputValue(), 'off');
+  const lintSettings = page.getByRole('dialog', { name: 'Lint settings' });
+  const complexitySeverity = lintSettings.getByRole('combobox', { name: /Cyclomatic complexity/ });
+  const complexityMax = lintSettings.getByRole('spinbutton', { name: 'Maximum complexity' });
+  const complexityMode = lintSettings.getByRole('combobox', { name: 'Switch scoring' });
+  assert.equal(await complexitySeverity.inputValue(), 'off');
+  assert.equal(await complexityMax.isEnabled(), false);
+  await complexitySeverity.selectOption('warning');
+  await complexityMax.fill('4');
+  await complexityMode.selectOption('modified');
+  await controls('Done').click();
+  await controls('Lint').click();
+  await complexityRow.waitFor();
+  assert.match(await complexityRow.innerText(), /5.*4/);
+  await controls('Lint settings').click();
+  assert.equal(await complexityMax.inputValue(), '4');
+  assert.equal(await complexityMode.inputValue(), 'modified');
+  await controls('Reset lint settings').click();
   await controls('Done').click();
   await page.reload();
   await controls('Format settings').click();
