@@ -23,3 +23,15 @@ public lint_demo_tags() {
     new Badge:tagged = Badge:1;
     return score() + adjust(_:Badge:Badge:tagged); // The second Badge cast is redundant.
 }
+
+// Score 5 with classic scoring; the demo lowers its limit to 3.
+public lint_demo_complexity(rank, premium, active) {
+    new points = rank > 3 ? 2 : 1;
+    if (premium && active) {
+        points++;
+    }
+    if (rank > 10) {
+        points++;
+    }
+    return points;
+}

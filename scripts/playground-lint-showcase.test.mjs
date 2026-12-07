@@ -2,6 +2,7 @@ import { access, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
+import { pawnLintShowcaseComplexity } from "../src/lib/playground-pawn-tools-settings.mjs";
 import { amxxHeaderValid, compileJob } from '../public/playground-runtime/compile-job.mjs';
 import { PAWN_LINT_RULES, PAWN_TOOLS_RUNTIME_DIR, PAWN_TOOLS_WASM } from '../public/playground-runtime/pawn-tools/manifest.mjs';
 import { resolveStockEvidence } from '../public/playground-runtime/pawn-tools/stock-resolver.mjs';
@@ -26,6 +27,7 @@ test('pinned WASI finds each configurable rule once in the two-file Lint Showcas
   const { WASI, File, OpenFile, ConsoleStdout } = await import(shim);
   const request = normalizePawnTool('lint', {
     files, rules: Object.fromEntries(PAWN_LINT_RULES.map(({ id }) => [id, 'warning'])),
+    complexity: pawnLintShowcaseComplexity,
     sdkContext: {
       compiler: sdk, entry: 'plugin.sma', workspacePaths: files.map(({ path }) => path),
       compilerOptions: { defines: '' },
@@ -56,6 +58,7 @@ test('pinned WASI finds each configurable rule once in the two-file Lint Showcas
     ['language_checks.sma', 'scope.parameter-shadows-function', 'warning', 11, 'score'],
     ['language_checks.sma', 'flow.unreachable-after-branch', 'warning', 19, 'return'],
     ['language_checks.sma', 'tags.repeated-cast', 'warning', 24, 'Badge:'],
+    ['language_checks.sma', 'flow.cyclomatic-complexity', 'warning', 28, 'lint_demo_complexity'],
     ['plugin.sma', 'amxx.missing-literal-callback', 'warning', 11, '"RoundTimre"'],
     ['plugin.sma', 'amxx.literal-callback-arity', 'warning', 17, 'extra'],
     ['plugin.sma', 'amxx.deprecated-native', 'warning', 23, 'md5'],

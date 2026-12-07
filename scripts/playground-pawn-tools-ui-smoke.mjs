@@ -205,9 +205,59 @@ try {
       assert.equal(size.scroll, start.scroll);
     }
   }
+  await controls('Fullscreen').click();
+  await controls('Exit fullscreen').waitFor();
+  for (const [label, dimension, orientation] of [
+    ['Resize Explorer', 'width', 'vertical'],
+    ['Resize bottom panel', 'height', 'horizontal'],
+  ]) {
+    const seam = page.getByRole('separator', { name: label, exact: true });
+    assert.equal(await seam.getAttribute('aria-orientation'), orientation);
+    const geometry = await seam.evaluate((el, dimension) => {
+      const rect = el.getBoundingClientRect();
+      const x = dimension === 'width' ? rect.left - 2 : rect.left + rect.width / 2;
+      const y = dimension === 'height' ? rect.top - 2 : rect.top + rect.height / 2;
+      return [rect[dimension], document.elementFromPoint(x, y) === el];
+    }, dimension);
+    assert.deepEqual(geometry, [4, true], label);
+  }
+  const paneCorners = () => page.evaluate(() => {
+    const radius = (el) => {
+      const css = getComputedStyle(el);
+      return [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius]
+        .map(value => value !== '0px');
+    };
+    return ['.pg-explorer-files', '#pg-include-library', '.pg-edit', '.pg-console']
+      .map(selector => radius(document.querySelector(selector)));
+  });
+  assert.deepEqual(await paneCorners(), [
+    [false, true, true, true], [true, true, true, false],
+    [true, false, true, true], [true, true, false, true],
+  ]);
+  const junction = page.locator('.pg-resize-junction');
+  const explorerSeam = page.getByRole('separator', { name: 'Resize Explorer', exact: true });
+  const outputSeam = page.getByRole('separator', { name: 'Resize bottom panel', exact: true });
+  const paneSizes = async () => [Number(await explorerSeam.getAttribute('aria-valuenow')), Number(await outputSeam.getAttribute('aria-valuenow'))];
+  assert.equal(await junction.evaluate(el => getComputedStyle(el).cursor), 'move');
+  assert.equal(await explorerSeam.evaluate(el => getComputedStyle(el).cursor), 'col-resize');
+  assert.equal(await outputSeam.evaluate(el => getComputedStyle(el).cursor), 'row-resize');
+  const gripBounds = await junction.boundingBox();
+  assert.ok(gripBounds);
+  const x = gripBounds.x + gripBounds.width / 2;
+  const y = gripBounds.y + gripBounds.height / 2;
+  const beforeJunction = await paneSizes();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 24, y - 16, { steps: 4 });
+  assert.deepEqual(await paneSizes(), [beforeJunction[0] + 24, beforeJunction[1] + 16]);
+  await page.mouse.move(x, y, { steps: 4 });
+  await page.mouse.up();
+  assert.deepEqual(await paneSizes(), beforeJunction);
+  await controls('Exit fullscreen').click();
   await page.setViewportSize({width:320,height:780});
   await controls('Fullscreen').click();
   await controls('Exit fullscreen').waitFor();
+  await junction.waitFor({ state: 'hidden' }); // Stacked panels have no two-axis junction.
   for (const element of ['.pg-editor-header', '.pg-console-header', '.pg-workspace']) {
     assert.equal(await page.locator(element).evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, element);
   }
@@ -370,6 +420,9 @@ try {
   await extraDemoParameter.waitFor();
   await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).click();
   assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
+  const complexityRow = page.getByRole('button', { name: /flow\.cyclomatic-complexity/ });
+  await complexityRow.click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'lint_demo_complexity');
   await page.getByRole('button', { name: /scope\.parameter-shadows-function/ }).click();
   await page.getByRole('textbox', { name: 'Edit language_checks.sma' }).waitFor();
   await controls('Use my settings').click();
@@ -379,6 +432,23 @@ try {
   await controls('Done').click();
   await controls('Lint settings').click();
   assert.equal(await page.getByLabel(/TODO comments/i).inputValue(), 'off');
+  const lintSettings = page.getByRole('dialog', { name: 'Lint settings' });
+  const complexitySeverity = lintSettings.getByRole('combobox', { name: /Cyclomatic complexity/ });
+  const complexityMax = lintSettings.getByRole('spinbutton', { name: 'Maximum complexity' });
+  const complexityMode = lintSettings.getByRole('combobox', { name: 'Switch scoring' });
+  assert.equal(await complexitySeverity.inputValue(), 'off');
+  assert.equal(await complexityMax.isEnabled(), false);
+  await complexitySeverity.selectOption('warning');
+  await complexityMax.fill('4');
+  await complexityMode.selectOption('modified');
+  await controls('Done').click();
+  await controls('Lint').click();
+  await complexityRow.waitFor();
+  assert.match(await complexityRow.innerText(), /5.*4/);
+  await controls('Lint settings').click();
+  assert.equal(await complexityMax.inputValue(), '4');
+  assert.equal(await complexityMode.inputValue(), 'modified');
+  await controls('Reset lint settings').click();
   await controls('Done').click();
   await page.reload();
   await controls('Format settings').click();

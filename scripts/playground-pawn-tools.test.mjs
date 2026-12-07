@@ -237,6 +237,26 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
     assert.deepEqual(JSON.parse(result.output), { findings: [] });
   }
 
+  const complexityRule = 'flow.cyclomatic-complexity';
+  const complexityFile = { path: 'branching.sma', source: `public measure(rank, bonus) {
+  switch (rank) {
+    case 1, 2: return bonus;
+    case 3: return rank;
+    default: return 0;
+  }
+}
+` };
+  for (const [complexity, expected] of [[{ max: 2, variant: 'classic' }, 1], [{ max: 2, variant: 'modified' }, 0], [{ max: 3 }, 0]]) {
+    const request = normalizePawnTool('lint', { files: [complexityFile], rules: { [complexityRule]: 'warning' }, complexity });
+    result = await run(request);
+    assert.equal(result.exit, 0, result.stderr + result.output);
+    const { findings } = decodePawnTool('lint', result.output, result.exit, request);
+    assert.equal(findings.filter(f => f.rule === complexityRule).length, expected);
+  }
+  for (const complexity of [{ max: -1 }, { max: 1.5 }, { variant: 'unknown' }, { extra: true }, null]) {
+    assert.throws(() => normalizePawnTool('lint', { files: [complexityFile], complexity }), /complexity/i);
+  }
+
   const crowded = normalizePawnTool('lint', { files: [{ path: 'too-many.sma', source: '// TODO: x\n'.repeat(5001) }],
     rules: { [todo]: 'info' } });
   result = await run(crowded);
@@ -244,7 +264,7 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
   assert.equal(JSON.parse(result.output).error.code, 'output-limit');
 
   {
-    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, deprecatedNative, missingCallback, literalFormat, ...signatureRules, ...handleRules, ...languageExpected.map(([id]) => id)].sort());
+    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, deprecatedNative, missingCallback, literalFormat, 'flow.cyclomatic-complexity', ...signatureRules, ...handleRules, ...languageExpected.map(([id]) => id)].sort());
     const file = { path: 'lint-language.sma', source: languageFixture };
     const request = normalizePawnTool('lint', { files: [file], rules: languageSettings });
     result = await run(request);

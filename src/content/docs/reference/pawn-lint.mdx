@@ -14,6 +14,7 @@ In [Pawn Playground](/docs/tools/pawn-playground/), open **Lint settings** besid
 | [`scope.unused-private-stock`](#scope.unused-private-stock) | A private stock without a source reference in a self-contained `.sma` |
 | [`scope.parameter-shadows-function`](#scope.parameter-shadows-function) | A parameter that hides a file-scope function |
 | [`flow.unreachable-after-branch`](#flow.unreachable-after-branch) | Code after an `if/else` with a `return` and an `exit` |
+| [`flow.cyclomatic-complexity`](#flow.cyclomatic-complexity) | A function whose branch score exceeds the configured maximum |
 | [`tags.repeated-cast`](#tags.repeated-cast) | Consecutive casts to the same tag |
 | [`style.todo-comment`](#style.todo-comment) | A line comment beginning with `TODO:` |
 | [`amxx.deprecated-native`](#amxx.deprecated-native) | A verified stock native marked deprecated |
@@ -114,6 +115,32 @@ public round_score(active) {
 public round_score(active) {
     if (active) { return 2; }
     exit 3;
+}
+```
+
+<h3 id="flow.cyclomatic-complexity">Cyclomatic complexity</h3>
+
+This optional rule reports a function whose branch score is **greater than** the configured maximum, 20 by default. In Playground, set its severity, **Maximum complexity**, and **Switch scoring** in **Lint settings**, then click **Lint**. A straight-line function starts at 1. Decisions such as `if`, loops, ternaries, and short-circuit `&&` and `||` add branches.
+
+**Classic** adds one for each non-default `case` arm. Pawn labels grouped by a comma or range in one arm count once. **Modified** adds one for the entire `switch`, regardless of its case count. This follows the distinction in [ESLint's complexity rule](https://eslint.org/docs/latest/rules/complexity#variant), adapted to Pawn.
+
+**Reported** with maximum 2 (score 3)
+
+```pawn
+public points(rank, bonus) {
+    new score = 1;
+    if (rank > 3) score++;
+    if (bonus) score++;
+    return score;
+}
+```
+
+**Not reported** with maximum 2 (score 2)
+
+```pawn
+public points(rank, bonus) {
+    new score = rank > 3 ? 2 : 1;
+    return score + (bonus != 0);
 }
 ```
 

@@ -45,3 +45,14 @@ test('diagnostic columns convert to UTF-16 without entering an incomplete code p
   assert.deepEqual([1, 2, 3, 4, 5, 8, 10, 11, 99].map(col => pawnToolColumn(line, col)),
     [0, 1, 1, 2, 2, 4, 5, 6, 6]);
 });
+
+test('complexity settings persist valid thresholds and use safe defaults', () => {
+  const configured = normalizePawnToolSettings({ complexityMax: 0, complexityVariant: 'modified' });
+  assert.equal(configured.complexityMax, 0);
+  assert.equal(configured.complexityVariant, 'modified');
+  assert.deepEqual(normalizePawnToolSettings(JSON.parse(JSON.stringify(configured))), configured);
+  for (const invalid of [-1, 0.5, '7', 0x8000_0000, null, '']) {
+    assert.equal(normalizePawnToolSettings({ complexityMax: invalid }).complexityMax, 20);
+  }
+  assert.equal(normalizePawnToolSettings({ complexityVariant: 'other' }).complexityVariant, 'classic');
+});
