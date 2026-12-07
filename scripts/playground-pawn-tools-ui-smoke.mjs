@@ -1346,6 +1346,17 @@ public main() {
   await enterCode(mixedCall.replace('"%d", 0);', '"%d", 0, 7);')
     .replace('server_print("%s");', 'server_print("%s", "ok");'), '"ok"');
   await Promise.all([mixedCustom.waitFor({ state: 'hidden' }), mixedStock.waitFor({ state: 'hidden' })]);
+  await addFile('ordinary.inc', 'native custom_notify(const text[], any:...);\n', 'native custom_notify');
+  await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
+  const ordinaryCall = '#include <amxmodx>\n#include "ordinary.inc"\npublic plugin_init() { custom_notify("%s"); show_hudmessage(0, "Score: %d"); }\n';
+  const ordinaryHud = arityFinding.filter({ hasText: 'show_hudmessage format' });
+  await enterCode(ordinaryCall, 'Score: %d');
+  await ordinaryHud.waitFor();
+  assert.equal(await arityFinding.count(), 1, 'Do not assume the unrelated native formats text');
+  await enterCode(ordinaryCall.replace('"Score: %d");', '"Score: %d", 7);'), '7);');
+  await ordinaryHud.waitFor({ state: 'hidden' });
+  await controls('Lint').click();
+  await page.getByText('Lint found no issues in plugin.sma with the current rules.', { exact: true }).waitFor();
   assert.deepEqual(outbound, []);
   assert.deepEqual(errors, []);
   console.log('Real browser Pawn format/lint workflow passed');
