@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { PAWN_LINT_RULES } from '../public/playground-runtime/pawn-tools/manifest.mjs';
 const url = process.argv[2] ?? 'http://127.0.0.1:4321/docs/tools/pawn-playground/';
 const origin = new URL(url).origin;
 const browser = await chromium.launch({
@@ -63,6 +64,67 @@ try {
   await sampleFinding.waitFor();
   await sampleFinding.click();
   await page.getByRole('button', { name: /Ln 18, Col/ }).waitFor();
+  await page.reload();
+
+  await examples.selectOption({ label: 'Format showcase · Strict AMXX' });
+  await controls('Load example').click();
+  await page.getByText('Demo: Format uses the Strict AMXX preset.').waitFor();
+  await controls('Format').click();
+  await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
+  assert.ok((await content.locator('.cm-line').allTextContents()).includes('        server_print("Players are online.");'));
+  await examples.selectOption({ label: 'Lint showcase · all rules' });
+  await controls('Load example').click();
+  await controls('Replace workspace').click();
+  await page.getByText('Demo: Lint runs all available rules across this workspace.').waitFor();
+  await controls('Lint').click();
+  const demoRows = page.getByRole('list', { name: 'Pawn lint findings' }).locator('[data-severity]');
+  await page.getByRole('button', { name: /amxx\.datapack-after-destroy/ }).waitFor();
+  assert.deepEqual((await demoRows.allTextContents()).map(text => text.split(' · ')[1]).sort(),
+    PAWN_LINT_RULES.map(rule => rule.id).sort());
+  await page.getByRole('button', { name: /scope\.parameter-shadows-function/ }).click();
+  await page.getByRole('textbox', { name: 'Edit language_checks.sma' }).waitFor();
+  await controls('Use my settings').click();
+  await controls('Pawn format and lint settings').click();
+  const formattingStyle = page.locator('#pg-format-preset');
+  assert.equal(await formattingStyle.inputValue(), 'default');
+  assert.equal(await page.getByLabel(/TODO comments/i).inputValue(), 'off');
+  await controls('Done').click();
+  await page.reload();
+  await controls('Pawn format and lint settings').click();
+  await formattingStyle.selectOption('strict');
+  assert.equal(await page.getByLabel('Indent width').isEnabled(), false);
+  await controls('Done').click();
+  const messy = `#include <amxmodx>
+#pragma semicolon 1
+
+public     plugin_init     (       )
+
+
+{
+	register_plugin("Format Demo", "1.0", "Playground");
+	if (      get_playersnum(   )>0)        {
+		server_print       ("Players are online.");
+
+
+${'        '}
+	}
+}
+`;
+  await enterCode(messy, 'Players are online.');
+  await controls('Format').click();
+  await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
+  const strictLines = await content.locator('.cm-line').allTextContents();
+  assert.ok(strictLines.includes('public plugin_init()'));
+  assert.ok(strictLines.includes('    if (get_playersnum() > 0)'));
+  assert.ok(strictLines.includes('        server_print("Players are online.");'));
+  assert.equal(strictLines[strictLines.indexOf('    if (get_playersnum() > 0)') + 1], '    {');
+  await enterCode('public main() {\n  return 7\n}\n', 'return 7');
+  await controls('Format').click();
+  await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
+  assert.ok((await content.locator('.cm-line').allTextContents()).includes('    return 7;'));
+  await controls('Pawn format and lint settings').click();
+  await formattingStyle.selectOption('default');
+  await controls('Done').click();
   await page.reload();
 
   const code = [
