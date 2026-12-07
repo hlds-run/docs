@@ -5,6 +5,10 @@ import { pawnToolDefaults, normalizePawnToolSettings, formatPawnOptions, pawnFor
 
 test('live lint is on by default and preserves only an explicit opt-out', () => {
   assert.deepEqual(normalizePawnToolSettings(null), pawnToolDefaults);
+  const strict = normalizePawnToolSettings({ style: 'strict', indent: 'tabs', width: '2', braces: 'space' });
+  assert.equal(strict.style, 'strict');
+  assert.equal(strict.width, '2'); // Restore the preference when the user switches back.
+  assert.deepEqual(formatPawnOptions(strict), { style: 'strict' });
   assert.equal(normalizePawnToolSettings({}).liveLint, true);
   assert.equal(normalizePawnToolSettings({ liveLint: 'false' }).liveLint, true);
   assert.equal(normalizePawnToolSettings({ liveLint: false }).liveLint, false);

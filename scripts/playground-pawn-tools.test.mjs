@@ -95,6 +95,16 @@ const languageExpected = [
 const languageSettings = Object.fromEntries(languageExpected.map(([id, severity]) => [id, severity]));
 
 
+test('strict formatter preset uses fixed options on both sides of the worker boundary', () => {
+  const format = options => normalizePawnTool('format', { path: 'test.sma', source: unformatted, options });
+  const strict = format({ style: 'strict' });
+  assert.equal(strict.options.style, 'strict');
+  assert.equal(strict.options.indent, undefined);
+  assert.throws(() => format({ style: 'strict', indent: 'tabs' }), /fixed formatter settings/);
+  assert.throws(() => format({ style: 'strict', width: 2 }), /fixed formatter settings/);
+  assert.throws(() => format({ style: 'strict', braces: 'preserve' }), /fixed formatter settings/);
+});
+
 test('validates paths, UTF-8 bytes and config before starting a worker', async () => {
   assert.deepEqual(normalizePawnTool('format', { path: 'test.sma', source: unformatted }).options,
     { style: 'default', indent: undefined, width: undefined, braces: undefined });

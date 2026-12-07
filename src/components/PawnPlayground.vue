@@ -23,6 +23,9 @@ import {
 import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
+import lintShowcaseStock from '../../examples/playground_lint_showcase.sma?raw';
+import lintShowcaseLanguage from '../../examples/playground_lint_showcase_language.sma?raw';
+import formatShowcaseSource from '../../examples/format_showcase.sma?raw';
 import preprocessorStrings from '../../examples/preprocessor_strings.sma?raw';
 import { createWorkspaceZip } from '../lib/playground-zip.mjs';
 import PlaygroundIcon from './PlaygroundIcon.vue';
@@ -39,7 +42,9 @@ type NovaOptions = {
 type Diagnostic = { file: string; line: number; severity: string; code?: string | number; message: string; logIndex: number };
 type CompileReply = { id: number; ok: boolean; log: string[]; diagnostics: Diagnostic[]; artifact: ArrayBuffer | null };
 type BuildResult = { compiler: Compiler; log: string[]; diagnostics: Diagnostic[]; download: string; size: number; error: string };
-type Example = { title: string; description: string; source: string; files?: readonly WorkspaceFile[]; compiler?: string; compare?: string; defines?: string; docs: string };
+type ToolShowcase = 'strict-format' | 'all-lint';
+
+type Example = { showcase?: ToolShowcase; title: string; description: string; source: string; files?: readonly WorkspaceFile[]; compiler?: string; compare?: string; defines?: string; docs: string };
 
 const props = defineProps<{ base: string; includeSources: Record<string, string | null> }>();
 const main = 'plugin.sma';
@@ -52,6 +57,23 @@ public plugin_init()
 }
 `;
 const examples: Example[] = [
+  {
+    title: 'Format showcase · Strict AMXX',
+    description: 'Load, then click Format. Compare indentation, spacing, braces, blank lines, and semicolons. The example uses Strict AMXX without changing your settings.',
+    docs: 'concepts/amxx-how-pawn-playground-works/',
+    compiler: 'amxx-1.10.0.5490',
+    showcase: 'strict-format',
+    source: formatShowcaseSource,
+  },
+  {
+    title: 'Lint showcase · all rules',
+    description: 'Load, then click Lint. The demo enables every rule across both example files without changing your settings. Select any finding to jump to it.',
+    docs: 'concepts/amxx-how-pawn-playground-works/',
+    compiler: 'amxx-1.10.0.5490',
+    showcase: 'all-lint',
+    source: lintShowcaseStock,
+    files: [{ name: 'language_checks.sma', source: lintShowcaseLanguage }],
+  },
   {
     title: 'Try Format · fix indentation',
     description: 'Load this example, then click Format above the editor. Watch the body indent and the closing brace line up. Undo restores the original.',
@@ -436,6 +458,7 @@ stock bool:miniban_repo_save(const authid[], const ban[MiniBanRecord])
   },
 ];
 const selectedExample = ref(-1);
+const exampleToolShowcase = ref<ToolShowcase>();
 const examplePending = ref(false);
 const example = computed(() => examples[selectedExample.value]);
 const host = ref<HTMLElement>();
@@ -802,7 +825,8 @@ async function formatDocument() {
   if (!editor || !canFormatPawn.value) return;
   const path = active.value;
   const source = editor.state.doc.toString();
-  const options = formatPawnOptions(pawnToolSettings.value);
+  const options = formatPawnOptions(exampleToolShowcase.value === 'strict-format'
+    ? { ...pawnToolSettings.value, style: 'strict' } : pawnToolSettings.value);
   const sdkContext = pawnStockContext();
   const job = startPawnTool('format');
   try {
@@ -824,7 +848,11 @@ async function lintWorkspace() {
   if (!canUsePawnTools.value) return;
   const settings = normalizePawnToolSettings(pawnToolSettings.value, pawnLintRules);
   const currentPath = active.value;
-  const inputs = files.value.filter(file => settings.scope === 'workspace' || file.name === currentPath)
+  const showcase = exampleToolShowcase.value === 'all-lint';
+  const wholeWorkspace = showcase || settings.scope === 'workspace';
+  const rules = showcase
+    ? Object.fromEntries(pawnLintRules.map(rule => [rule.id, 'warning' as const])) : settings.rules;
+  const inputs = files.value.filter(file => wholeWorkspace || file.name === currentPath)
     .filter(file => isPawnToolFile(file.name)).map(file => ({ path: file.name, source: file.source }));
   if (!inputs.length) { pawnToolNotice.value = 'Open a Pawn source or include file to run lint.'; return; }
   const knownPaths = new Set(inputs.map(file => file.path));
@@ -835,12 +863,12 @@ async function lintWorkspace() {
   const job = startPawnTool('lint');
   try {
     const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
-    const result = await lintPawn({ base: props.base, files: inputs, rules: settings.rules, sdkContext, signal: job.signal });
+    const result = await lintPawn({ base: props.base, files: inputs, rules, sdkContext, signal: job.signal });
     if (job.signal.aborted || pawnToolJob !== job) return;
     const findings = result.findings.filter(item => knownPaths.has(item.path));
     manualPawnLintFindings.value = findings.slice(0, pawnLintResultLimit);
     manualPawnLintPaths.value = knownPaths;
-    const target = settings.scope === 'workspace' ? `${inputs.length} Pawn ${inputs.length === 1 ? 'file' : 'files'}` : currentPath;
+    const target = wholeWorkspace ? `${inputs.length} Pawn ${inputs.length === 1 ? 'file' : 'files'}` : currentPath;
     pawnToolNotice.value = findings.length
       ? `Lint found ${findings.length} ${findings.length === 1 ? 'issue' : 'issues'} in ${target}.${findings.length > pawnLintResultLimit ? ` Showing the first ${pawnLintResultLimit}.` : ''}`
       : `Lint found no issues in ${target} with the current rules.`;
@@ -2375,6 +2403,7 @@ function loadExample(confirm = false) {
     return;
   }
   examplePending.value = false;
+  exampleToolShowcase.value = item.showcase;
   invalidateBuild();
   resetPanes();
   editorStates.clear();
@@ -2407,7 +2436,9 @@ function loadExample(confirm = false) {
   fallbackLink.value = '';
   showFile(main);
   host.value?.querySelector<HTMLElement>('.cm-content')?.focus();
-  status.value = compareId.value ? 'Example loaded. Select Compare builds to build it.' : 'Example loaded. Select Compile to build it.';
+  status.value = item.showcase === 'strict-format' ? 'Example loaded. Select Format to try the strict preset.'
+    : item.showcase === 'all-lint' ? 'Example loaded. Select Lint to try all rules.'
+    : compareId.value ? 'Example loaded. Select Compare builds to build it.' : 'Example loaded. Select Compile to build it.';
 }
 
 function snapshotWorkspace(): SharedWorkspace {
@@ -2545,6 +2576,7 @@ async function copyWorkspace() {
 }
 const fallbackLink = ref('');
 function restoreWorkspace(saved: SharedWorkspace) {
+  exampleToolShowcase.value = undefined;
   if (!compilers.value.some(item => item.id === saved.compiler)) throw new Error('The saved compiler is not available.');
   const options = saved.options;
   const range = (value: unknown, min: number, max: number): value is number =>
@@ -3118,17 +3150,18 @@ onBeforeUnmount(() => {
           </div>
           <div class="pg-settings-body pg-pawn-tool-settings">
             <label>Formatting preset
-              <select v-model="pawnToolSettings.style"><option value="default">Default (spaces)</option><option value="stock-tabs">AMX Mod X stock style (tabs)</option></select>
+              <select id="pg-format-preset" v-model="pawnToolSettings.style"><option value="default">Default (spaces)</option><option value="stock-tabs">AMX Mod X stock style (tabs)</option><option value="strict">Strict AMXX (spaces, semicolons)</option></select>
             </label>
             <label>Indent characters
-              <select v-model="pawnToolSettings.indent"><option value="">From preset</option><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select>
+              <select v-model="pawnToolSettings.indent" :disabled="pawnToolSettings.style === 'strict'"><option value="">From preset</option><option value="spaces">Spaces</option><option value="tabs">Tabs</option></select>
             </label>
             <label>Indent width
-              <select v-model="pawnToolSettings.width"><option value="">From preset</option><option v-for="width in 16" :key="width" :value="String(width)">{{ width }}</option></select>
+              <select v-model="pawnToolSettings.width" :disabled="pawnToolSettings.style === 'strict'"><option value="">From preset</option><option v-for="width in 16" :key="width" :value="String(width)">{{ width }}</option></select>
             </label>
             <label>Space before an inline opening brace
-              <select v-model="pawnToolSettings.braces"><option value="preserve">Preserve</option><option value="space">Insert one space</option></select>
+              <select v-model="pawnToolSettings.braces" :disabled="pawnToolSettings.style === 'strict'"><option value="preserve">Preserve</option><option value="space">Insert one space</option></select>
             </label>
+            <p v-if="pawnToolSettings.style === 'strict'">Strict AMXX uses four spaces, braces on their own lines, and explicit semicolons where it can preserve the meaning of the source. It skips uncertain macros and includes.</p>
             <p>Format document changes only the active file. Formatting never runs automatically.</p>
             <label class="pg-live-lint-option"><input type="checkbox" v-model="pawnToolSettings.liveLint" /> Lint while typing</label>
             <p>Checks the active Pawn file (up to 64 KiB) after a short pause. Optional rules and workspace checks run only with Lint.</p>
@@ -3220,6 +3253,10 @@ onBeforeUnmount(() => {
           <div class="pg-share-feedback" v-show="shareNotice || fallbackLink">
             <small role="status">{{ shareNotice }}</small>
             <input v-if="fallbackLink" v-model="fallbackLink" type="url" aria-label="Workspace link" readonly @focus="($event.target as HTMLInputElement).select()">
+          </div>
+          <div v-if="exampleToolShowcase" class="pg-pawn-tool-notice">
+            <span>{{ exampleToolShowcase === 'strict-format' ? 'Demo: Format uses the Strict AMXX preset.' : 'Demo: Lint runs all available rules across this workspace.' }}</span>
+            <button type="button" class="pg-action" @click="exampleToolShowcase = undefined; clearPawnTools()">Use my settings</button>
           </div>
           <div v-if="pawnToolNotice" class="pg-pawn-tool-notice">
             <span role="status">{{ pawnToolNotice }}</span>

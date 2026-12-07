@@ -48,10 +48,11 @@ export function normalizePawnTool(action, params) {
     for (const key of Object.keys(options)) {
       if (!['style', 'indent', 'width', 'braces'].includes(key)) invalid('Unknown formatter setting.');
     }
-    const style = requireChoice(options.style ?? 'default', ['default', 'stock-tabs'], 'style');
+    const style = requireChoice(options.style ?? 'default', ['default', 'stock-tabs', 'strict'], 'style');
     const indent = options.indent === undefined ? undefined : requireChoice(options.indent, ['spaces', 'tabs'], 'indent');
     const braces = options.braces === undefined ? undefined : requireChoice(options.braces, ['preserve', 'space'], 'braces');
     const width = options.width;
+    if (style === 'strict' && [indent, width, braces].some(value => value !== undefined)) invalid('Strict style uses fixed formatter settings.');
     if (width !== undefined && (!Number.isInteger(width) || width < 1 || width > 16)) invalid('Indent width must be from 1 to 16.');
     return { action, files: [file], options: { style, indent, width, braces }, sdkContext: normalizeStockContext(params.sdkContext, [file]) };
   }

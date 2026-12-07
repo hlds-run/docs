@@ -1,7 +1,7 @@
 export type PawnLintSeverity = 'off' | 'info' | 'warning' | 'error';
 export type PawnLintRule = { id: string; title: string; defaultSeverity: PawnLintSeverity };
 export type PawnToolSettings = {
-  style: 'default' | 'stock-tabs';
+  style: 'default' | 'stock-tabs' | 'strict';
   indent: '' | 'spaces' | 'tabs';
   width: string;
   braces: 'preserve' | 'space';
@@ -13,7 +13,7 @@ export const pawnToolSettingsKey: string;
 export const pawnToolDefaults: Readonly<PawnToolSettings>;
 export function normalizePawnToolSettings(value: unknown, manifest?: readonly PawnLintRule[]): PawnToolSettings;
 export function formatPawnOptions(settings: PawnToolSettings): {
-  style: PawnToolSettings['style']; braces: PawnToolSettings['braces'];
+  style: PawnToolSettings['style']; braces?: PawnToolSettings['braces'];
   indent?: 'spaces' | 'tabs'; width?: number;
 };
 export function pawnFormatChange(before: string, after: string): { from: number; to: number; insert: string } | null;
