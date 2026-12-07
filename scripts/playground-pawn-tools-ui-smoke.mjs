@@ -38,6 +38,32 @@ try {
     await content.filter({ visible: true }).and(page.getByRole('textbox', { name: `Edit ${path}` })).waitFor();
     await enterCode(source, token);
   }
+  const examples = page.locator('#pg-example');
+  await examples.selectOption({ label: 'Try Format · fix indentation' });
+  await controls('Load example').click();
+  await content.locator('.cm-line').filter({ hasText: 'Format Demo' }).waitFor();
+  const misindented = await content.locator('.cm-line').allTextContents();
+  assert.ok(misindented.some(line => line.startsWith('register_plugin')));
+  await controls('Format').click();
+  await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
+  const formattedSample = await content.locator('.cm-line').allTextContents();
+  assert.ok(formattedSample.some(line => line.startsWith('    register_plugin')));
+  assert.ok(formattedSample.some(line => line.startsWith('        server_print')));
+  await content.press('Control+z');
+  assert.deepEqual(await content.locator('.cm-line').allTextContents(), misindented);
+
+  await examples.selectOption({ label: 'Try Lint · find unreachable code' });
+  await controls('Load example').click();
+  await controls('Replace workspace').click();
+  await page.locator('.cm-lintRange-warning').waitFor();
+  assert.equal(await page.getByRole('tab', { name: 'Compiler output' }).getAttribute('aria-selected'), 'true');
+  await controls('Lint').click();
+  const sampleFinding = page.getByRole('button', { name: /flow\.unreachable-after-branch/ });
+  await sampleFinding.waitFor();
+  await sampleFinding.click();
+  await page.getByRole('button', { name: /Ln 18, Col/ }).waitFor();
+  await page.reload();
+
   const code = [
     'public plugin_init(){',
     'server_print("Привет 🐱"); // TODO: remove demo',
