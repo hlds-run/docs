@@ -3,11 +3,17 @@ export const workspaceSearchQueryLimit = 200;
 
 /** Search only the in-memory workspace. Locations are one-based UTF-16 offsets,
  * matching CodeMirror; case folding must not change the length of the source. */
-export function searchWorkspace(files, query, { matchCase = false, folder = '', limit = workspaceSearchLimit } = {}) {
+export function searchWorkspace(files, query, { matchCase = false, wholeWord = false, folder = '', limit = workspaceSearchLimit } = {}) {
   const groups = [];
   if (!query.trim() || query.length > workspaceSearchQueryLimit || /[\r\n]/.test(query))
     return { groups, count: 0, truncated: false };
-  const expression = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'gu' : 'giu');
+  const literal = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  // Include Pawn's public-function sigil and keep words in Unicode comments
+  // intact. Apply a boundary only where the literal itself has a word edge.
+  const word = '[\\p{L}\\p{M}\\p{N}_@]';
+  const left = wholeWord && /^[\p{L}\p{M}\p{N}_@]/u.test(query) ? `(?<!${word})` : '';
+  const right = wholeWord && /[\p{L}\p{M}\p{N}_@]$/u.test(query) ? `(?!${word})` : '';
+  const expression = new RegExp(left + literal + right, matchCase ? 'gu' : 'giu');
   const prefix = folder ? folder + '/' : '';
   let count = 0;
   for (const { name, source: raw } of files) {
