@@ -15,6 +15,11 @@ export async function lintPawn(params, signal = params?.signal) {
   return invoke('lint', params, signal);
 }
 
+/** Preview safe deletions on one standalone buffer; the caller owns snapshot and compiler-settings checks. */
+export async function previewPawnSafeFixes(params, signal = params?.signal) {
+  return invoke('preview-safe-fixes', params, signal);
+}
+
 function invoke(action, params, signal) {
   if (signal?.aborted) throw cancellation();
   const normalized = normalizePawnTool(action, params);
