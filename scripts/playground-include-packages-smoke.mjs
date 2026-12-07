@@ -20,12 +20,30 @@ try {
   await pkg.waitFor();
   await page.locator('#pg-compiler:not(:disabled)').waitFor();
   assert.equal(await tree.count(), 1);
+  const editor = page.getByRole('textbox', { name: 'Edit plugin.sma', exact: true });
+  const packageOption = page.locator('[role=option] .cm-completionLabel').filter({hasText:/^reapi$/i});
+  async function checkCompletion(expectReapi) {
+    await editor.press('Control+Home');
+    await page.keyboard.insertText(expectReapi ? '#include <r' : '#include <am');
+    await editor.press('Control+Space');
+    if (expectReapi) {
+      await packageOption.waitFor();
+      assert.equal(await packageOption.count(), 1);
+    } else {
+      await page.locator('[role=option] .cm-completionLabel').filter({hasText:/^amxmodx$/i}).waitFor();
+      assert.equal(await packageOption.count(), 0);
+    }
+    await editor.press('Escape');
+    await editor.press('Control+z');
+  }
+  await checkCompletion(false);
   // A checkbox changes compiler inputs, not the editor or Explorer.
   await pkg.click();
   await page.getByText(/^ReAPI enabled\. Add #include/).waitFor();
   assert.equal(await pkg.isChecked(), true);
   assert.equal(await tree.count(), 1);
   assert.doesNotMatch(await page.locator('.cm-content').innerText(), /#include <reapi>/);
+  await checkCompletion(true);
   await page.getByRole('button', { name: 'Insert #include in build entry' }).click();
   assert.match(await page.locator('.cm-content').innerText(), /#include <reapi>/);
   const compile = page.getByRole('button', { name: 'Compile', exact: true });
@@ -53,6 +71,7 @@ try {
   await page.getByText(/^ReAPI disabled/).waitFor();
   assert.equal(await pkg.isChecked(), false);
   assert.match(await page.locator('.cm-content').innerText(), /#include <reapi>/);
+  await checkCompletion(false);
   await compile.click();
   await page.getByText(/^Build failed/).waitFor();
   assert.match(await page.locator('.pg-console').innerText(), /cannot read from file.*reapi/i);
