@@ -120,6 +120,12 @@ try {
   await page.getByRole('button', { name: /amxx\.datapack-after-destroy/ }).waitFor();
   assert.deepEqual((await demoRows.allTextContents()).map(text => text.split(' · ')[1]).sort(),
     PAWN_LINT_RULES.map(rule => rule.id).sort());
+  const extraDemoParameter = page.getByRole('textbox', { name: 'Edit plugin.sma' })
+    .locator('.cm-line').filter({ hasText: 'public lint_demo_too_many_args' })
+    .locator('.cm-lintRange-warning').filter({ hasText: /^extra$/ });
+  await extraDemoParameter.waitFor();
+  await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
   await page.getByRole('button', { name: /scope\.parameter-shadows-function/ }).click();
   await page.getByRole('textbox', { name: 'Edit language_checks.sma' }).waitFor();
   await controls('Use my settings').click();
@@ -332,8 +338,11 @@ ${'        '}
   assert.equal(await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).count(), 1);
   await badType.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '"warm"');
+  const badCallbackParameter = content.locator('.cm-line').filter({ hasText: 'public FrameHook' })
+    .locator('.cm-lintRange-warning').filter({ hasText: /^extra$/ });
+  await badCallbackParameter.waitFor();
   await badCallback.click();
-  assert.equal(await page.evaluate(() => getSelection().toString()), '"FrameHook"');
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
   const hamSignatures = [
     '#include <amxmodx>', '#include <hamsandwich>',
     'public WrongJump(id, extra) {}', 'public GoodJump(id) {}',
@@ -346,8 +355,11 @@ ${'        '}
   const badHam = page.getByRole('button', { name: /amxx\.literal-callback-arity.*WrongJump.*only 1/ });
   await badHam.waitFor();
   assert.equal(await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).count(), 1);
+  const badHamParameter = content.locator('.cm-line').filter({ hasText: 'public WrongJump' })
+    .locator('.cm-lintRange-warning').filter({ hasText: /^extra$/ });
+  await badHamParameter.waitFor();
   await badHam.click();
-  assert.equal(await page.evaluate(() => getSelection().toString()), '"WrongJump"');
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
   await controls('Pawn format and lint settings').click();
   await formatType.selectOption('off');
   await callbackArity.selectOption('off');
