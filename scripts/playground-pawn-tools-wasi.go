@@ -43,7 +43,7 @@ func (s *stockEvidence) isSelected(path string) bool {
 }
 
 func (s *stockEvidence) lint(path string) *pawnlint.StockIncludes {
-	if !s.isSelected(path) || len(s.Includes) != 26 {
+	if !s.isSelected(path) || (len(s.Includes) != 26 && len(s.Includes) != 31) {
 		return nil
 	}
 	total := 0
