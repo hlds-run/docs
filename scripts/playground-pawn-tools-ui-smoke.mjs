@@ -100,6 +100,14 @@ try {
     await dock.locator('summary').waitFor();
     assert.equal(await dock.evaluate(el => el.open), true);
     await dock.getByText('Add third-party SDK headers.', { exact: false }).waitFor();
+    assert.deepEqual(await dock.evaluate(el => {
+      const library = getComputedStyle(el);
+      const shell = el.closest('#pg-explorer');
+      const files = shell.querySelector('.pg-explorer-files');
+      return [getComputedStyle(shell).borderTopWidth, getComputedStyle(files).borderTopWidth,
+        getComputedStyle(el.parentElement).borderTopWidth, library.borderTopWidth,
+        library.borderTopLeftRadius, library.backgroundColor, library.borderRightWidth];
+    }), ['1px', '0px', '1px', '0px', '0px', 'rgba(0, 0, 0, 0)', '0px']);
     const relativeBounds = () => dock.evaluate(el => {
       const library = el.getBoundingClientRect();
       const explorer = el.closest('#pg-explorer').getBoundingClientRect();
@@ -273,11 +281,11 @@ try {
       return [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius]
         .map(value => value !== '0px');
     };
-    return ['.pg-explorer-files', '#pg-include-library', '.pg-edit', '.pg-console']
+    return ['#pg-explorer', '#pg-include-library', '.pg-edit', '.pg-console']
       .map(selector => radius(document.querySelector(selector)));
   });
   assert.deepEqual(await paneCorners(), [
-    [false, true, true, true], [true, true, true, false],
+    [false, true, true, false], [false, false, false, false],
     [true, false, true, true], [true, true, false, true],
   ]);
   const junction = page.locator('.pg-resize-junction');
@@ -1020,6 +1028,7 @@ public main() {
   await stockFlow.click();
   assert.equal(await pane(primary).getAttribute('data-active'), 'true');
   const divider = page.getByRole('separator', { name: 'Resize split editors' });
+  assert.equal(await divider.evaluate(el => el.getBoundingClientRect().width), 4);
   await divider.press('ArrowRight');
   assert.equal(await divider.getAttribute('aria-valuenow'), '55');
   const boundary = await divider.boundingBox();
