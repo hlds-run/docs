@@ -407,6 +407,7 @@ const fileBreadcrumbs = computed(() => {
 });
 const entryFile = ref(main);
 const openTabs = ref([main]);
+const closedTabs = ref<string[]>([]);
 const tabBar = ref<HTMLElement>();
 const fileName = ref('');
 const nameInput = ref<HTMLInputElement>();
@@ -487,6 +488,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
       { key: 'word-wrap', name: 'Toggle Word Wrap', detail: 'Alt / ⌥ + Z', run: toggleWordWrap },
       { key: 'focus-other-editor', name: 'Focus Other Editor', enabled: canFocusOtherEditor.value, run: focusOtherEditor },
+      { key: 'reopen-closed-editor', name: 'Reopen Closed Editor', enabled: closedTabs.value.length > 0, run: reopenClosedEditor },
       { key: 'compiler-settings', name: 'Compiler settings', run: openCompilerSettings },
       { key: 'workspace-recovery', name: 'Workspace recovery', run: () => editorSettings.value?.showModal() },
       { key: 'editor-settings', name: 'Editor settings', run: () => editorSettings.value?.showModal() },
@@ -1183,6 +1185,7 @@ function showFile(name: string, preferredPane = focusedPane) {
   if (!file || !targetHost) return;
   recentFiles.value = [name, ...recentFiles.value.filter(path => path !== name)].slice(0, MAX_WORKSPACE_FILES);
   if (!openTabs.value.includes(name)) openTabs.value.push(name);
+  if (closedTabs.value.includes(name)) closedTabs.value = closedTabs.value.filter(path => path !== name);
   void nextTick(() => {
     const strip = tabBar.value;
     const tab = strip?.querySelector('[aria-selected="true"]');
@@ -1517,6 +1520,7 @@ async function copyRelativePath(path: string) {
 function closeTabsMatching(keep: string, match: (name: string, index: number) => boolean) {
   const remaining = openTabs.value.filter((name, index) => name === main || name === keep || !match(name, index));
   if (panePaths.value.some(path => path && !remaining.includes(path))) joinEditors();
+  rememberClosedTabs(openTabs.value.filter(name => !remaining.includes(name)));
   openTabs.value = remaining;
   if (!remaining.includes(active.value)) showFile(keep);
   focusTab();
@@ -1558,6 +1562,7 @@ const contextActions = computed<ContextAction[]>(() => {
     const position = tabIndex(path);
     return [
       { label: 'Close', disabled: path === main, run: () => closeTab(path, true) },
+      ...(closedTabs.value.length ? [{ label: 'Reopen Closed Editor', run: reopenClosedEditor }] : []),
       { label: 'Close Others', disabled: !openTabs.value.some(name => name !== main && name !== path),
         run: () => closeTabsMatching(path, () => true) },
       { label: 'Close to the Right', disabled: openTabs.value.length <= position + 1,
@@ -1798,11 +1803,25 @@ function focusTab() {
   requestAnimationFrame(() => tabBar.value?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus());
 }
 
+function rememberClosedTabs(paths: string[]) {
+  // Closing a tab is not deleting a file. Keep only a small, local history
+  // and leave contents, selection and undo state in the existing editor cache.
+  if (!paths.length) return;
+  const eligible = paths.filter(path => files.value.some(file => file.name === path));
+  if (eligible.length) closedTabs.value = [...closedTabs.value.filter(path => !eligible.includes(path)), ...eligible].slice(-20);
+}
+
+function reopenClosedEditor() {
+  const name = closedTabs.value.at(-1);
+  if (name) editFile(name);
+}
+
 function closeTab(name: string, focus = false) {
   if (name === main) return;
   const index = tabIndex(name);
   if (index < 0) return;
   if (panePaths.value.includes(name)) joinEditors();
+  rememberClosedTabs([name]);
   openTabs.value.splice(index, 1);
   if (active.value === name) {
     const neighbor = [...openTabs.value.slice(index), ...openTabs.value.slice(0, index).reverse()]
@@ -1953,6 +1972,7 @@ function renameFolder(from: string, to: string) {
   explicitFolders.value = folders;
   expandedFolders.value = expandedFolders.value.map(moved);
   openTabs.value = openTabs.value.map(moved);
+  closedTabs.value = closedTabs.value.map(moved);
   entryFile.value = moved(entryFile.value);
   selectedFolder.value = to;
   expandPath(to);
@@ -2084,6 +2104,7 @@ function removeFile(name: string) {
   const removed = files.value.map(file => file.name).filter(removes);
   if (panePaths.value.some(path => removes(path))) joinEditors();
   files.value = files.value.filter(file => !removes(file.name));
+  closedTabs.value = closedTabs.value.filter(path => !removes(path));
   explicitFolders.value = explicitFolders.value.filter(folder => !removes(folder));
   expandedFolders.value = expandedFolders.value.filter(folder => !removes(folder));
   if (removes(selectedFolder.value)) selectedFolder.value = parentPath(name);
@@ -2220,6 +2241,7 @@ function loadExample(confirm = false) {
   selectedFolder.value = '';
   files.value = [{ name: main, source: item.source }, ...(item.files ?? []).map(file => ({ ...file }))];
   recentFiles.value = [];
+  closedTabs.value = [];
   openTabs.value = [main, ...files.value.slice(1).map(file => file.name)];
   if (projectFolder.value) projectFolder.value.open = true;
   pendingRemoval.value = '';
@@ -2380,6 +2402,7 @@ function restoreWorkspace(saved: SharedWorkspace) {
   editorStates.clear();
   filePositions.clear();
   recentFiles.value = [];
+  closedTabs.value = [];
   expandedFolders.value = [];
   selectedFolder.value = '';
   pendingRemoval.value = '';
