@@ -457,6 +457,8 @@ stock bool:miniban_repo_save(const authid[], const ban[MiniBanRecord])
     ],
   },
 ];
+const examplesDialog = ref<HTMLDialogElement>();
+let examplesOrigin: HTMLElement | undefined;
 const selectedExample = ref(-1);
 const exampleToolShowcase = ref<ToolShowcase>();
 const examplePending = ref(false);
@@ -546,6 +548,7 @@ const quickItems = computed<QuickItem[]>(() => {
     const commands = [
       { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value && !pawnToolBusy.value, run: () => { void compile(); } },
       { key: 'format-pawn', name: 'Format document', detail: 'Alt / ⌥ + Shift + F', enabled: canFormatPawn.value, run: () => { void formatDocument(); } },
+      { key: 'examples', name: 'Open Examples', enabled: !busy.value && !uploadLock.value, run: openExamples },
       { key: 'preview-format', name: 'Preview Format Changes', enabled: canFormatPawn.value, run: () => { void previewFormatChanges(); } },
       { key: 'lint-pawn', name: 'Run Pawn lint', enabled: canUsePawnTools.value, run: () => { void lintWorkspace(); } },
       { key: 'next-issue', name: 'Go to next problem', detail: 'F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(1); } },
@@ -678,7 +681,7 @@ let workspaceResizeObserver: ResizeObserver | undefined;
 let narrowQuery: MediaQueryList | undefined;
 let explorerDrag: { pointerId: number; coordinate: number; size: number; horizontal: boolean; direction: 1 | -1 } | undefined;
 const mainHeight = ref(0);
-const panelMaximum = computed(() => expanded.value && mainHeight.value
+const panelMaximum = computed(() => mainHeight.value
   ? Math.floor(Math.min(720, mainHeight.value * 0.55, Math.max(0, mainHeight.value - 150)))
   : 720);
 const panelMinimum = computed(() => Math.min(108, panelMaximum.value));
@@ -721,6 +724,22 @@ function restoreCompilerSettingsFocus() {
   compilerSettingsOrigin = undefined;
 }
 type PawnToolFinding = Awaited<ReturnType<typeof import('../lib/playground-pawn-tools.mjs').lintPawn>>['findings'][number];
+const pawnLintRuleHelp: Readonly<Record<string, string>> = {
+  'scope.unused-private-stock': 'Flags a private stock function with no references in the analyzed source.',
+  'scope.parameter-shadows-function': 'Flags a parameter whose name hides a known file-scope function.',
+  'flow.unreachable-after-branch': 'Flags code after an if/else when one branch returns and the other exits.',
+  'tags.repeated-cast': 'Flags two consecutive casts to the same Pawn tag.',
+  'style.todo-comment': 'Reports TODO markers in comments so unfinished work is easy to find.',
+  'amxx.deprecated-native': 'Flags calls to deprecated natives in the verified SDK, such as md5().',
+  'amxx.missing-literal-callback': 'Flags a callback name passed as a string when the matching public function is missing.',
+  'amxx.literal-format': 'Flags literal format strings that require more arguments than the call supplies.',
+  'amxx.literal-format-type': 'Flags literal arguments that do not match a known format specifier, such as a string passed to %d.',
+  'amxx.literal-callback-arity': 'Flags extra parameters in callback declarations when the SDK proves how many arguments the callback receives.',
+  'amxx.array-after-destroy': 'Flags ArraySize immediately after ArrayDestroy on the same local handle.',
+  'amxx.trie-after-destroy': 'Flags TrieGetSize immediately after TrieDestroy on the same local handle.',
+  'amxx.datapack-after-destroy': 'Flags GetPackPosition immediately after DestroyDataPack on the same local handle.',
+  'amxx.empty-array-read': 'Flags an indexed read from a known-empty Array. Reserved capacity does not add elements.',
+};
 const pawnToolSettings = ref(normalizePawnToolSettings(pawnToolDefaults, pawnLintRules));
 const pawnLintRuleGroups = [
   { title: 'Pawn language rules', rules: pawnLintRules.filter(rule => !rule.id.startsWith('amxx.')) },
@@ -2474,6 +2493,23 @@ function downloadWorkspaceZip() {
   }
 }
 
+function openExamples() {
+  const dialog = examplesDialog.value;
+  if (!dialog || dialog.open || !ready.value || busy.value || uploadLock.value) return;
+  examplesOrigin = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+  examplePending.value = false;
+  dialog.returnValue = '';
+  dialog.showModal();
+}
+
+function restoreExamplesFocus(event: Event) {
+  const dialog = event.currentTarget as HTMLDialogElement;
+  if (dialog.returnValue === 'loaded') view?.focus();
+  else if (examplesOrigin?.isConnected) examplesOrigin.focus({ preventScroll: true });
+  examplesOrigin = undefined;
+  examplePending.value = false;
+}
+
 function loadExample(confirm = false) {
   const item = example.value;
   if (!item || !ready.value || busy.value || uploadLock.value) return;
@@ -2517,7 +2553,7 @@ function loadExample(confirm = false) {
   shareNotice.value = '';
   fallbackLink.value = '';
   showFile(main);
-  host.value?.querySelector<HTMLElement>('.cm-content')?.focus();
+  examplesDialog.value?.close('loaded');
   status.value = item.showcase === 'strict-format' ? 'Example loaded. Select Format to try the strict preset.'
     : item.showcase === 'all-lint' ? 'Example loaded. Select Lint to try all rules.'
     : compareId.value ? 'Example loaded. Select Compare builds to build it.' : 'Example loaded. Select Compile to build it.';
@@ -2985,9 +3021,13 @@ onBeforeUnmount(() => {
         <div class="pg-explorer-header">
           <div class="pg-explorer-titlebar">
             <h2 id="pg-explorer-title">Explorer</h2>
-            <button type="button" class="pg-icon-button" aria-label="Copy link" title="Copy a shareable link containing this workspace's source and files" :disabled="!ready || sharing" @click="copyWorkspace">
-              <PlaygroundIcon name="link" />
-            </button>
+            <div class="pg-row-actions">
+              <button type="button" class="pg-icon-button pg-examples-trigger" title="Browse example workspaces"
+                aria-haspopup="dialog" aria-controls="pg-examples-dialog" :disabled="!ready || busy || uploadLock" @click="openExamples">Examples</button>
+              <button type="button" class="pg-icon-button" aria-label="Copy link" title="Copy a shareable link containing this workspace's source and files" :disabled="!ready || sharing" @click="copyWorkspace">
+                <PlaygroundIcon name="link" />
+              </button>
+            </div>
           </div>
           <div role="group" aria-label="Explorer actions" class="pg-explorer-buttons">
             <button type="button" class="pg-icon-button" :disabled="!ready" aria-label="Go to file" title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button>
@@ -3044,24 +3084,6 @@ onBeforeUnmount(() => {
           </div>
         </details>
         <small v-if="fileNotice" class="pg-file-notice" role="status">{{ fileNotice }}</small>
-        <div class="pg-examples">
-          <label for="pg-example">Examples
-            <select id="pg-example" v-model="selectedExample" :disabled="!ready || busy" @change="examplePending = false">
-              <option :value="-1" disabled>Choose an example…</option>
-              <option v-for="(sample, index) in examples" :key="sample.title" :value="index">{{ sample.title }}</option>
-            </select>
-          </label>
-          <div v-if="example" class="pg-example-summary">
-            <small>{{ example.description }}</small>
-            <a :href="`${base}/${example.docs}`">Read the guide</a>
-          </div>
-          <button v-if="!examplePending" type="button" class="pg-action" :disabled="!example || busy" @click="loadExample()">Load example</button>
-          <div v-else class="pg-example-review" role="group" aria-label="Replace workspace">
-            <small>This replaces current files and compiler settings.</small>
-            <button type="button" @click="loadExample(true)">Replace workspace</button>
-            <button type="button" @click="examplePending = false">Keep editing</button>
-          </div>
-        </div>
         <PlaygroundIncludeLibrary :base="base" :disabled="!ready || busy" :project-names="auxiliaryFiles.map(file => file.name)" @add="addLibraryHeaders" @insert="insertLibraryInclude" />
         </div>
       </aside>
@@ -3074,6 +3096,31 @@ onBeforeUnmount(() => {
         @dblclick="narrowWorkspace ? preferredExplorerHeight = playgroundLayoutDefaults.explorerHeight : preferredExplorerWidth = playgroundLayoutDefaults.explorerWidth"></div>
 
       <div ref="mainPane" class="pg-main">
+        <dialog id="pg-examples-dialog" ref="examplesDialog" class="pg-compiler-settings pg-examples-dialog"
+          aria-labelledby="pg-examples-title" @cancel.stop @close="restoreExamplesFocus">
+          <div class="pg-settings-header">
+            <h2 id="pg-examples-title">Examples</h2>
+            <button type="button" @click="examplesDialog?.close()">Close</button>
+          </div>
+          <div class="pg-settings-body pg-examples">
+            <label for="pg-example">Example
+              <select id="pg-example" autofocus v-model="selectedExample" :disabled="!ready || busy || uploadLock" @change="examplePending = false">
+                <option :value="-1" disabled>Choose an example…</option>
+                <option v-for="(sample, index) in examples" :key="sample.title" :value="index">{{ sample.title }}</option>
+              </select>
+            </label>
+            <div v-if="example" class="pg-example-summary">
+              <small>{{ example.description }}</small>
+              <a :href="`${base}/${example.docs}`">Read the guide</a>
+            </div>
+            <button v-if="!examplePending" type="button" class="pg-action" :disabled="!example || busy || uploadLock" @click="loadExample()">Load example</button>
+            <div v-else class="pg-example-review" role="group" aria-label="Replace workspace">
+              <small>This replaces current files and compiler settings.</small>
+              <button type="button" :disabled="busy || uploadLock" @click="loadExample(true)">Replace workspace</button>
+              <button type="button" @click="examplesDialog?.close()">Keep editing</button>
+            </div>
+          </div>
+        </dialog>
         <dialog id="pg-compiler-settings" ref="compilerSettings" class="pg-compiler-settings" aria-labelledby="pg-compiler-settings-title"
           aria-describedby="pg-compiler-settings-description" @cancel.stop @close="restoreCompilerSettingsFocus">
           <div class="pg-settings-header">
@@ -3253,19 +3300,24 @@ onBeforeUnmount(() => {
               <p>Format document changes only the active file. Formatting never runs automatically.</p>
             </template>
             <template v-else>
-              <label class="pg-live-lint-option"><input type="checkbox" v-model="pawnToolSettings.liveLint" /> Lint while typing</label>
-              <p>Checks the active Pawn file (up to 64 KiB) after a short pause. Optional rules and workspace checks run only with Lint.</p>
+              <label class="pg-live-lint-option"><input type="checkbox" v-model="pawnToolSettings.liveLint" aria-describedby="pg-live-lint-help" /> Lint while typing</label>
+              <p id="pg-live-lint-help">Checks the active Pawn file (up to 64 KiB) after a short pause. Optional rules and workspace checks run only with Lint.</p>
               <label>Lint scope
-                <select v-model="pawnToolSettings.scope"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
+                <select v-model="pawnToolSettings.scope" aria-describedby="pg-lint-scope-help"><option value="file">Active file</option><option value="workspace">All Pawn workspace files</option></select>
               </label>
+              <p id="pg-lint-scope-help">Controls what the Lint button checks. Active file checks just the editor tab; workspace checks all Pawn sources and includes, including closed files.</p>
+              <p id="pg-lint-severity-help">Off skips a rule. Info, Warning and Error change how findings are shown in the editor and Lint panel. Even Error does not stop Compile.</p>
               <fieldset v-for="group in pawnLintRuleGroups" :key="group.title" class="pg-pawn-lint-rules">
                 <legend>{{ group.title }}</legend>
-                <label v-for="rule in group.rules" :key="rule.id">
-                  {{ rule.title }} <code>{{ rule.id }}</code>
-                  <select v-model="pawnToolSettings.rules[rule.id]">
-                    <option value="off">Off</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option>
-                  </select>
-                </label>
+                <div v-for="rule in group.rules" :key="rule.id" class="pg-pawn-lint-rule">
+                  <label>
+                    {{ rule.title }} <code>{{ rule.id }}</code>
+                    <select v-model="pawnToolSettings.rules[rule.id]" :aria-describedby="'pg-lint-rule-help-' + rule.id">
+                      <option value="off">Off</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option>
+                    </select>
+                  </label>
+                  <small :id="'pg-lint-rule-help-' + rule.id">{{ pawnLintRuleHelp[rule.id] }}</small>
+                </div>
               </fieldset>
               <p>SDK rules are opt-in. The browser checks the build entry against the bundled AMX Mod X 1.10.0.5490 headers when it can verify <code>&lt;amxmodx&gt;</code> and its include chain. It does not guess across unresolved includes, macros, or indirect handle uses. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
             </template>
@@ -3615,7 +3667,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-pawn-tool-settings label { display: grid; gap: .2rem; }
 .pg-pawn-tool-settings .pg-live-lint-option { display: flex; align-items: center; gap: .45rem; }
 .pg-pawn-lint-rules { min-inline-size: 0; border: 1px solid var(--pg-border); }
-.pg-pawn-lint-rules label + label { margin-block-start: .65rem; }
+.pg-pawn-lint-rule + .pg-pawn-lint-rule { margin-block-start: .75rem; }
+.pg-pawn-lint-rule small { display: block; margin-block-start: .23rem; color: var(--sl-color-gray-2); line-height: 1.4; }
 .pg-pawn-tool-settings select { min-inline-size: 0; }
 .pg-pawn-lint { padding-block: .35rem; }
 .pg-lint-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; margin-block-end: .3rem; padding-inline: .2rem; }
@@ -3695,14 +3748,15 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-workspace[data-expanded="true"] { block-size: 100%; min-block-size: 0; box-sizing: border-box; overflow: hidden;
   border: 0; border-radius: 0; grid-template-rows: minmax(0, 1fr);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.pg-workspace[data-expanded="true"] .pg-explorer { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
-.pg-workspace[data-expanded="true"] .pg-main,
-.pg-workspace[data-expanded="true"] .pg-edit { display: flex; flex-direction: column; min-block-size: 0; }
-.pg-workspace[data-expanded="true"] .pg-edit,
-.pg-workspace[data-expanded="true"] .pg-editor { flex: 1 1 0; min-block-size: 0; }
-.pg-workspace[data-expanded="true"] .pg-edit > :not(.pg-editor-group) { flex-shrink: 0; }
-.pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-editor) { block-size: 100%; }
-.pg-workspace[data-expanded="true"] .pg-editor :deep(.cm-scroller) { min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; }
+/* Allocate a stable editor/console area before measuring the splitter's limits. */
+.pg-workspace[data-expanded="false"] { --pg-inline-height: clamp(32rem, 72dvh, 46rem);
+  box-sizing: border-box; block-size: var(--pg-inline-height); grid-template-rows: minmax(0, 1fr); }
+.pg-explorer { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.pg-main, .pg-edit { display: flex; flex-direction: column; min-block-size: 0; }
+.pg-edit, .pg-editor { flex: 1 1 0; min-block-size: 0; }
+.pg-edit > :not(.pg-editor-group) { flex-shrink: 0; }
+.pg-editor :deep(.cm-editor) { block-size: 100%; }
+.pg-editor :deep(.cm-scroller) { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .pg-panel-toggle { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
 .pg-panel-toggle svg { width: .95rem; height: .95rem; }
 .pg-panel-splitter { position: relative; flex: 0 0 .65rem; block-size: .65rem; cursor: row-resize; touch-action: none; user-select: none;
@@ -3736,7 +3790,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-split-handle:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); }
 .pg-split-handle:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
 @media (pointer: coarse) { .pg-editor-group { --pg-divider-width: 1.15rem; } }
-.pg-workspace[data-expanded="true"] .pg-editor-group { flex: 1 1 0; }
+.pg-editor-group { flex: 1 1 0; }
 .pg-editor :deep(.cm-tooltip) { background: var(--sl-color-bg-nav); color: var(--sl-color-text); border-color: var(--pg-border); }
 .pg-editor :deep(.cm-tooltip-autocomplete ul li[aria-selected="true"]) { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-editor :deep(.cm-activeLine), .pg-editor :deep(.cm-activeLineGutter) { background: color-mix(in srgb, var(--sl-color-text-accent) 9%, transparent); }
@@ -3744,7 +3798,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor :deep(.cm-editor.cm-focused) { outline-offset: -2px; }
 .pg-editor :deep(.cm-panel.cm-search) { padding-inline-end: 1.8rem; }
 .pg-editor :deep(.cm-search .cm-textfield) { max-inline-size: 100%; }
-.pg-editor :deep(.cm-scroller) { min-height: 18rem; max-height: min(58dvh, 39rem); }
 .pg-console { box-sizing: border-box; flex: 0 0 auto; display: flex; flex-direction: column; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
   padding: .45rem .65rem .55rem; border-end-end-radius: .55rem; background: var(--sl-color-bg); }
 .pg-console-header, .pg-controls, .pg-console-tabs, .pg-console-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
@@ -3795,7 +3848,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 @media (max-width: 46rem) {
   .pg-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pg-explorer-size) .9rem auto; }
   .pg-workspace[data-explorer="false"] { grid-template-rows: auto; }
-  .pg-explorer { overflow: auto; }
+  .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-explorer-size) .9rem var(--pg-inline-height); }
+  .pg-workspace[data-expanded="false"][data-explorer="false"] { grid-template-rows: var(--pg-inline-height); }
   .pg-explorer-splitter { cursor: row-resize; border-inline-end: 0; border-block-end: 1px solid var(--pg-border); }
   .pg-explorer-splitter::after { inline-size: 2.3rem; block-size: 2px; }
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
@@ -3803,11 +3857,13 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-editor-header { border-start-end-radius: 0; }
   .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) .9rem minmax(0, 1fr); }
   .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: minmax(0, 1fr); }
-  .pg-editor :deep(.cm-scroller) { min-height: 14rem; }
   .pg-tree { max-height: 9.5rem; }
   .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
 }
-.pg-examples { display: grid; min-width: 0; gap: .45rem; border-top: 1px solid var(--pg-border); padding: .65rem; }
+.pg-examples-dialog { inline-size: min(28rem, calc(100% - 1.5rem)); }
+.pg-examples { display: grid; min-width: 0; gap: .65rem; }
+.pg-examples label > select { display: block; width: 100%; margin-top: .25rem; }
+@media (pointer: coarse) { .pg-workspace .pg-examples-trigger { min-block-size: 2.75rem; } }
 .pg-examples label { font-size: .83rem; }
 .pg-examples select, .pg-examples button { font-size: .81rem; }
 .pg-example-summary, .pg-example-review { display: grid; gap: .35rem; font-size: .79rem; }
