@@ -51,7 +51,7 @@ function invoke(action, params, signal) {
       worker.onmessageerror = startup;
       worker.postMessage({ action, params: action === 'format'
         ? { ...normalized.files[0], options: normalized.options, sdkContext: normalized.sdkContext }
-        : { files: normalized.files, rules: normalized.rules, sdkContext: normalized.sdkContext } });
+        : { files: normalized.files, rules: normalized.rules, complexity: normalized.complexity, sdkContext: normalized.sdkContext } });
     } catch { startup(); }
   });
 }
