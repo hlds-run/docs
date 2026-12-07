@@ -506,6 +506,7 @@ const workspaceSearchFolder = ref('');
 let workspaceSearchOriginFolder = '';
 const workspaceSearchInput = ref<HTMLInputElement>();
 const explorerActivityButton = ref<HTMLButtonElement>();
+const searchActivityButton = ref<HTMLButtonElement>();
 const workspaceSearchList = ref<HTMLUListElement>();
 const workspaceMatches = computed(() => searchingWorkspace.value
   ? searchWorkspace(files.value, workspaceQuery.value, { matchCase: workspaceMatchCase.value, wholeWord: workspaceWholeWord.value, folder: workspaceSearchFolder.value })
@@ -1332,7 +1333,17 @@ function resizeExplorer(event: PointerEvent) {
   const drag = explorerDrag;
   if (drag?.pointerId !== event.pointerId || drag.horizontal !== narrowWorkspace.value) return;
   const coordinate = drag.horizontal ? event.clientY : event.clientX;
-  updateExplorerSize(drag.size + (coordinate - drag.coordinate) * drag.direction);
+  const requested = drag.size + (coordinate - drag.coordinate) * drag.direction;
+  if (!drag.horizontal && junctionPointer.value === undefined && requested < explorerMinimum.value - 12) {
+    // Restore the width from before this drag when the sidebar is reopened.
+    preferredExplorerWidth.value = clampPaneSize(drag.size, explorerMinimum.value, explorerMaximum.value);
+    explorerDrag = undefined;
+    setExplorerOpen(false);
+    const returnFocus = searchingWorkspace.value ? searchActivityButton : explorerActivityButton;
+    returnFocus.value?.focus({ preventScroll: true });
+    return;
+  }
+  updateExplorerSize(requested);
 }
 
 function endExplorerResize(event: PointerEvent) {
@@ -1979,9 +1990,21 @@ function submitQuickItem() {
   if (item) applyQuickItem(item);
 }
 
-function showExplorerActivity() {
+function toggleExplorerActivity() {
+  if (explorerOpen.value && !searchingWorkspace.value) {
+    setExplorerOpen(false);
+    return;
+  }
   setExplorerOpen(true);
   searchingWorkspace.value = false;
+}
+
+function toggleSearchActivity() {
+  if (explorerOpen.value && searchingWorkspace.value) {
+    setExplorerOpen(false);
+    return;
+  }
+  void openWorkspaceSearch(false, workspaceSearchFolder.value);
 }
 
 async function openWorkspaceSearch(useSelection = false, folder = '') {
@@ -3023,17 +3046,25 @@ onBeforeUnmount(() => {
       <div class="pg-activity" role="group" aria-label="Workspace activities">
         <button ref="explorerActivityButton" type="button" class="pg-activity-button" :disabled="!ready"
           aria-label="Explorer view" aria-controls="pg-explorer" :aria-pressed="explorerOpen && !searchingWorkspace"
-          title="Explorer" @click="showExplorerActivity">
+          title="Explorer" @click="toggleExplorerActivity">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 3h8l5 5v10H7zM4 6v15h13M15 3v6h5"/></svg>
         </button>
-        <button type="button" class="pg-activity-button" :disabled="!ready" aria-label="Search view"
+        <button ref="searchActivityButton" type="button" class="pg-activity-button" :disabled="!ready" aria-label="Search view"
           aria-controls="pg-explorer" :aria-pressed="explorerOpen && searchingWorkspace"
-          title="Find in Files (Ctrl / ⌘ + Shift + F)" @click="openWorkspaceSearch(false, workspaceSearchFolder)">
+          title="Find in Files (Ctrl / ⌘ + Shift + F)" @click="toggleSearchActivity">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg>
         </button>
         <button type="button" class="pg-activity-button" :disabled="!ready" aria-label="Go to file"
           title="Go to file (Ctrl / ⌘ + P)" @click="openQuickFiles()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 3h8l5 5v13H6V3Zm8 0v6h5M9 14h7m-3-3 3 3-3 3"/></svg>
+        </button>
+        <button ref="editorSettingsButton" type="button" class="pg-activity-button pg-activity-settings"
+          aria-haspopup="dialog" aria-controls="pg-editor-settings" aria-label="Editor settings"
+          title="Editor settings" @click="editorSettings?.showModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9.3 3-.8 2.4-2 .9-2.3-.9-1.5 2.6 1.8 1.8-.2 2.2-1.8 1.8L4 16.4l2.5-.5 1.8 1.3.5 2.5h3l.7-2.4 2.1-.9 2.3.9 1.5-2.6-1.7-1.8.1-2.2 1.8-1.8-1.5-2.6-2.5.5-1.8-1.3L12.3 3z" transform="translate(1.3 1)"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
         </button>
       </div>
       <aside v-show="explorerOpen" id="pg-explorer" ref="explorer" class="pg-explorer" aria-labelledby="pg-explorer-title">
@@ -3147,7 +3178,7 @@ onBeforeUnmount(() => {
       <div v-if="explorerOpen" class="pg-explorer-splitter" role="separator" aria-label="Resize Explorer"
         :aria-orientation="narrowWorkspace ? 'horizontal' : 'vertical'" aria-controls="pg-explorer" tabindex="0"
         :aria-valuemin="explorerMinimum" :aria-valuemax="explorerMaximum" :aria-valuenow="currentExplorerSize"
-        :aria-valuetext="`${currentExplorerSize} pixels`" title="Drag to resize · Arrow keys · Double-click to reset"
+        :aria-valuetext="`${currentExplorerSize} pixels`" :title="narrowWorkspace ? 'Drag to resize · Arrow keys · Double-click to reset' : 'Drag past minimum to hide · Arrow keys · Double-click to reset'"
         @pointerdown="beginExplorerResize($event)" @pointermove="resizeExplorer" @pointerup="endExplorerResize"
         @pointercancel="endExplorerResize" @lostpointercapture="endExplorerResize" @keydown="resizeExplorerWithKeys"
         @dblclick="narrowWorkspace ? preferredExplorerHeight = playgroundLayoutDefaults.explorerHeight : preferredExplorerWidth = playgroundLayoutDefaults.explorerWidth"></div>
@@ -3483,16 +3514,8 @@ onBeforeUnmount(() => {
             </section>
           </div>
           <div class="pg-editor-status">
-            <div class="pg-editor-preferences" role="group" aria-label="Editor preferences">
-              <button ref="editorSettingsButton" type="button" class="pg-editor-settings-button"
-                aria-haspopup="dialog" aria-controls="pg-editor-settings" aria-label="Editor settings"
-                title="Editor settings" @click="editorSettings?.showModal()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m9.3 3-.8 2.4-2 .9-2.3-.9-1.5 2.6 1.8 1.8-.2 2.2-1.8 1.8L4 16.4l2.5-.5 1.8 1.3.5 2.5h3l.7-2.4 2.1-.9 2.3.9 1.5-2.6-1.7-1.8.1-2.2 1.8-1.8-1.5-2.6-2.5.5-1.8-1.3L12.3 3z" transform="translate(1.3 1)"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-              </button>
-                <button v-if="recoveryPending && !recoveryOnSharedUrl" type="button" class="pg-action"
+            <div v-if="recoveryPending && !recoveryOnSharedUrl" class="pg-editor-preferences" role="group" aria-label="Editor preferences">
+                <button type="button" class="pg-action"
                   aria-haspopup="dialog" aria-controls="pg-editor-settings" @click="editorSettings?.showModal()">Workspace recovery</button>
             </div>
             <div class="pg-tool-feedback">
@@ -3667,9 +3690,11 @@ onBeforeUnmount(() => {
 .pg-workspace[data-explorer="false"] { grid-template-columns: var(--pg-activity-size) minmax(0, 1fr); }
 .pg-activity { display: flex; flex-direction: column; align-items: stretch; background: var(--pg-panel); border-inline-end: 1px solid var(--pg-border); }
 .pg-activity-button { position: relative; display: grid; place-items: center; flex: 0 0 auto; min-block-size: var(--pg-activity-size); padding: 0;
-  color: var(--sl-color-gray-2); background: transparent; border: 0; border-radius: 0; }
+  color: color-mix(in srgb, var(--sl-color-text) 60%, var(--pg-panel)); background: transparent; border: 0; border-radius: 0; }
+.pg-activity-settings { margin-block-start: auto; }
 .pg-activity-button svg { inline-size: 1.15rem; block-size: 1.15rem; }
-.pg-activity-button:not(:disabled):hover, .pg-activity-button[aria-pressed="true"] { color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
+.pg-activity-button[aria-pressed="false"]:hover, .pg-activity-button:not([aria-pressed]):hover { color: var(--sl-color-text); }
+.pg-activity-button[aria-pressed="true"] { color: var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
 .pg-activity-button[aria-pressed="true"]::before { content: ''; position: absolute; inset-block: .2rem; inset-inline-start: 0;
   inline-size: 2px; background: var(--sl-color-text-accent); }
 @media (forced-colors: active) {
@@ -3766,9 +3791,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-quick-file li strong { flex: 0 0 auto; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-quick-file li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
 .pg-quick-file li:hover, .pg-quick-file li[aria-selected="true"] { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); }
-.pg-editor-settings-button { display: inline-grid; place-items: center; flex: 0 0 auto; padding: .2rem;
-  inline-size: 2rem; min-block-size: 2rem; border-color: transparent; }
-.pg-editor-settings-button svg { inline-size: 1.1rem; block-size: 1.1rem; }
 .pg-pawn-tool-notice { margin: 0; padding: .2rem .55rem; font-size: .79rem; border-block-end: 1px solid var(--pg-border); display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .pg-format-preset-demo { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem;
   margin-block-end: .6rem; padding: .5rem .65rem; background: var(--pg-panel); border-inline-start: 2px solid var(--sl-color-text-accent); font-size: .83rem; }
@@ -3799,7 +3821,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-recovery-confirm { border-inline-start: 2px solid var(--sl-color-text-accent); padding-inline-start: .5rem; }
 .pg-editor-settings-dialog .pg-settings-body p { margin-inline-start: 1.65rem; color: var(--sl-color-gray-2); }
 .pg-editor-settings-dialog .pg-settings-body .pg-editor-shortcut { margin: .85rem 0 0; border-top: 1px solid var(--pg-border); padding-top: .55rem; }
-@media (pointer: coarse) { .pg-editor-settings-button { inline-size: 2.75rem; min-block-size: 2.75rem; } }
 .pg-editor-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .65rem; padding: .1rem .55rem; border-top: 1px solid var(--pg-border); background: var(--pg-panel); color: var(--sl-color-gray-2); font-size: .72rem; }
 .pg-editor-status button { min-height: 1.55rem; padding: .05rem .3rem; font-size: inherit; border-color: transparent; }
 .pg-remove-confirm p { flex: 1 1 100%; }
@@ -4012,6 +4033,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-workspace { grid-template-rows: var(--pg-activity-size) var(--pg-explorer-size) var(--pg-pane-gap) auto; }
   .pg-activity { flex-direction: row; border-inline-end: 0; border-block-end: 1px solid var(--pg-border); }
   .pg-activity-button { min-inline-size: var(--pg-activity-size); min-block-size: 0; }
+  .pg-activity-settings { margin-block-start: 0; margin-inline-start: auto; }
   .pg-activity-button[aria-pressed="true"]::before { inset: auto .2rem 0; inline-size: auto; block-size: 2px; }
   .pg-workspace[data-explorer="false"] { grid-template-rows: var(--pg-activity-size) auto; }
   .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-activity-size) var(--pg-explorer-size) var(--pg-pane-gap) var(--pg-inline-height); }
