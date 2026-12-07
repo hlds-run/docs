@@ -76,10 +76,34 @@ try {
     await fileActions.getByRole('button', {name:'New file',exact:true}).waitFor();
     assert.equal(await fileActions.getByRole('button', {name:'Go to file',exact:true}).count(), 0);
     assert.equal(await explorerView.getAttribute('aria-pressed'), 'true');
+    assert.notEqual(await explorerView.evaluate(el => getComputedStyle(el).color), await searchView.evaluate(el => getComputedStyle(el).color));
+    await explorerView.click();
+    await explorerRegion.waitFor({state:'hidden'});
+    assert.equal(await explorerView.getAttribute('aria-pressed'), 'false');
+    await explorerView.click();
+    await explorerRegion.waitFor();
+    const dragSeam = page.getByRole('separator', {name:'Resize Explorer',exact:true});
+    const oldWidth = Number(await dragSeam.getAttribute('aria-valuenow'));
+    const minWidth = Number(await dragSeam.getAttribute('aria-valuemin'));
+    const seamBox = await dragSeam.boundingBox();
+    assert.ok(seamBox);
+    await page.mouse.move(seamBox.x + seamBox.width / 2, seamBox.y + seamBox.height / 3);
+    await page.mouse.down();
+    await page.mouse.move(seamBox.x + seamBox.width / 2 - (oldWidth - minWidth) - 24, seamBox.y + seamBox.height / 3, {steps: 4});
+    await page.mouse.up();
+    await explorerRegion.waitFor({state:'hidden'});
+    await explorerView.and(page.locator(':focus')).waitFor();
+    await explorerView.click();
+    await dragSeam.waitFor();
+    assert.equal(Number(await dragSeam.getAttribute('aria-valuenow')), oldWidth);
     await searchView.press('Enter');
     await searchInput.fill('plugin');
     await fileActions.waitFor({state:'hidden'});
     assert.equal(await searchView.getAttribute('aria-pressed'), 'true');
+    await searchView.click();
+    await explorerRegion.waitFor({state:'hidden'});
+    await searchView.click();
+    assert.equal(await searchInput.inputValue(), 'plugin');
     await quickJump.click();
     const jumpInput = page.getByRole('combobox', {name:'Search workspace files'});
     await jumpInput.waitFor();
@@ -93,6 +117,13 @@ try {
     await searchInput.fill('');
     await searchInput.press('Escape');
     await explorerView.and(page.locator(':focus')).waitFor();
+    const settings = activity.getByRole('button', {name:'Editor settings',exact:true});
+    await settings.waitFor();
+    assert.ok(await settings.evaluate(el => el.getBoundingClientRect().bottom >= el.parentElement.getBoundingClientRect().bottom - 1));
+    await settings.click();
+    const editorSettings = page.getByRole('dialog',{name:'Editor settings',exact:true});
+    await editorSettings.getByRole('button',{name:'Done',exact:true}).click();
+    await settings.and(page.locator(':focus')).waitFor();
   }
   {
     const dock = explorerRegion.locator('#pg-include-library');
