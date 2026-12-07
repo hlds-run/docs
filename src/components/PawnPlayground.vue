@@ -690,6 +690,7 @@ const panelMinimum = computed(() => Math.min(108, panelMaximum.value));
 const panelHeight = computed(() => Math.min(panelMaximum.value, Math.max(panelMinimum.value, preferredPanelHeight.value)));
 let panelResizeObserver: ResizeObserver | undefined;
 let panelDrag: { pointerId: number; y: number; height: number } | undefined;
+const junctionPointer = ref<number>();
 const compilerSettings = ref<HTMLDialogElement>();
 const editorSettings = ref<HTMLDialogElement>();
 const recovery = shallowRef<RecoveryState>({ state: 'off', raw: null, draft: null, valid: true });
@@ -1314,7 +1315,7 @@ function updateExplorerSize(size: number) {
   preference.value = clampPaneSize(size, explorerMinimum.value, explorerMaximum.value);
 }
 
-function beginExplorerResize(event: PointerEvent) {
+function beginExplorerResize(event: PointerEvent, focusHandle = true) {
   if (event.button !== 0 || !event.isPrimary || !explorer.value) return;
   const handle = event.currentTarget as HTMLElement;
   const rect = explorer.value.getBoundingClientRect();
@@ -1323,7 +1324,7 @@ function beginExplorerResize(event: PointerEvent) {
   explorerDrag = { pointerId: event.pointerId, coordinate: horizontal ? event.clientY : event.clientX,
     size: horizontal ? rect.height : rect.width, horizontal, direction };
   handle.setPointerCapture(event.pointerId);
-  handle.focus({ preventScroll: true });
+  if (focusHandle) handle.focus({ preventScroll: true });
   event.preventDefault();
 }
 
@@ -1352,12 +1353,12 @@ function resizeExplorerWithKeys(event: KeyboardEvent) {
   updateExplorerSize(sizes[event.key]);
 }
 
-function beginPanelResize(event: PointerEvent) {
+function beginPanelResize(event: PointerEvent, focusHandle = true) {
   if (event.button !== 0 || !event.isPrimary || !panel.value) return;
   const handle = event.currentTarget as HTMLElement;
   panelDrag = { pointerId: event.pointerId, y: event.clientY, height: panel.value.getBoundingClientRect().height };
   handle.setPointerCapture(event.pointerId);
-  handle.focus({ preventScroll: true });
+  if (focusHandle) handle.focus({ preventScroll: true });
   event.preventDefault();
 }
 
@@ -1369,6 +1370,26 @@ function resizePanel(event: PointerEvent) {
 
 function endPanelResize(event: PointerEvent) {
   if (panelDrag?.pointerId === event.pointerId) panelDrag = undefined;
+}
+
+function beginJunctionResize(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary || narrowWorkspace.value || !explorer.value || !panel.value) return;
+  beginExplorerResize(event, false);
+  beginPanelResize(event, false);
+  junctionPointer.value = event.pointerId;
+}
+
+function resizeJunction(event: PointerEvent) {
+  if (junctionPointer.value !== event.pointerId || narrowWorkspace.value) return;
+  resizeExplorer(event);
+  resizePanel(event);
+}
+
+function endJunctionResize(event: PointerEvent) {
+  if (junctionPointer.value !== event.pointerId) return;
+  endExplorerResize(event);
+  endPanelResize(event);
+  junctionPointer.value = undefined;
 }
 
 function resizePanelWithKeys(event: KeyboardEvent) {
@@ -2983,7 +3004,7 @@ onBeforeUnmount(() => {
       <div id="pg-expanded-workspace"></div>
     </dialog>
     <Teleport defer to="#pg-expanded-workspace" :disabled="!expanded">
-    <div ref="workspaceRoot" class="pg-workspace" :data-explorer="explorerOpen" :data-expanded="expanded"
+    <div ref="workspaceRoot" class="pg-workspace" :data-explorer="explorerOpen" :data-expanded="expanded" :data-junction-dragging="junctionPointer !== undefined"
       :style="{ '--pg-explorer-size': currentExplorerSize + 'px' }" :data-dragging="canDrop" @dragenter="enterDropZone" @dragleave="leaveDropZone" @dragover="allowDrop" @drop="dropFiles" @keydown="workspaceNavigationShortcut">
       <div v-if="contextMenu" ref="menuRoot" class="pg-context-menu" role="menu"
         :aria-label="contextMenu.target.kind === 'editor' ? 'Editor actions' : 'Actions for ' + (contextMenu.target.path || 'Pawn project')"
@@ -3111,7 +3132,7 @@ onBeforeUnmount(() => {
         :aria-orientation="narrowWorkspace ? 'horizontal' : 'vertical'" aria-controls="pg-explorer" tabindex="0"
         :aria-valuemin="explorerMinimum" :aria-valuemax="explorerMaximum" :aria-valuenow="currentExplorerSize"
         :aria-valuetext="`${currentExplorerSize} pixels`" title="Drag to resize · Arrow keys · Double-click to reset"
-        @pointerdown="beginExplorerResize" @pointermove="resizeExplorer" @pointerup="endExplorerResize"
+        @pointerdown="beginExplorerResize($event)" @pointermove="resizeExplorer" @pointerup="endExplorerResize"
         @pointercancel="endExplorerResize" @lostpointercapture="endExplorerResize" @keydown="resizeExplorerWithKeys"
         @dblclick="narrowWorkspace ? preferredExplorerHeight = playgroundLayoutDefaults.explorerHeight : preferredExplorerWidth = playgroundLayoutDefaults.explorerWidth"></div>
 
@@ -3481,9 +3502,15 @@ onBeforeUnmount(() => {
           aria-orientation="horizontal" aria-controls="pg-console" tabindex="0"
           :aria-valuemin="panelMinimum" :aria-valuemax="panelMaximum" :aria-valuenow="panelHeight"
           :aria-valuetext="`${panelHeight} pixels`" title="Drag to resize · Up/Down keys"
-          @pointerdown="beginPanelResize" @pointermove="resizePanel" @pointerup="endPanelResize"
+          @pointerdown="beginPanelResize($event)" @pointermove="resizePanel" @pointerup="endPanelResize"
           @pointercancel="endPanelResize" @lostpointercapture="endPanelResize" @keydown="resizePanelWithKeys"
-          @dblclick="preferredPanelHeight = playgroundLayoutDefaults.outputHeight"></div>
+          @dblclick="preferredPanelHeight = playgroundLayoutDefaults.outputHeight">
+          <div v-if="explorerOpen && !narrowWorkspace" class="pg-resize-junction" aria-hidden="true"
+            title="Resize Explorer and bottom panel together"
+            @pointerdown.stop="beginJunctionResize" @pointermove.stop="resizeJunction"
+            @pointerup.stop="endJunctionResize" @pointercancel.stop="endJunctionResize"
+            @lostpointercapture.stop="endJunctionResize" @dblclick.stop></div>
+        </div>
         <section v-show="panelVisible" id="pg-console" ref="panel" class="pg-console" aria-label="Build and analysis"
           :style="{ blockSize: `${panelHeight}px` }">
           <div class="pg-console-header">
@@ -3833,11 +3860,17 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor :deep(.cm-scroller) { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .pg-panel-toggle { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
 .pg-panel-toggle svg { width: .95rem; height: .95rem; }
-.pg-panel-splitter { position: relative; flex: 0 0 var(--pg-primary-seam); block-size: var(--pg-primary-seam); cursor: row-resize; touch-action: none; user-select: none; }
+.pg-panel-splitter { position: relative; z-index: 1; flex: 0 0 var(--pg-primary-seam); block-size: var(--pg-primary-seam); cursor: row-resize; touch-action: none; user-select: none; }
+.pg-resize-junction { --pg-junction-size: 14px; position: absolute; z-index: 2; inset-block-start: 50%;
+  inset-inline-start: calc((var(--pg-primary-seam) + var(--pg-junction-size)) * -.5);
+  inline-size: var(--pg-junction-size); block-size: var(--pg-junction-size); translate: 0 -50%;
+  cursor: move; touch-action: none; }
+.pg-workspace[data-junction-dragging="true"], .pg-workspace[data-junction-dragging="true"] * { cursor: move !important; }
 @media (pointer: coarse) {
   .pg-workspace { --pg-primary-seam: .75rem; --pg-stacked-seam: .9rem; }
   .pg-panel-toggle { min-height: 2.75rem; }
   .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
+  .pg-resize-junction { --pg-junction-size: 1.75rem; }
 }
 .pg-breadcrumbs { border-block-end: 1px solid var(--pg-border); min-inline-size: 0; overflow-x: auto; }
 .pg-breadcrumbs ol { display: flex; align-items: center; gap: .15rem; list-style: none; margin: 0; padding: 0 .45rem; }
