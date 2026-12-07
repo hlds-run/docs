@@ -1,4 +1,5 @@
 export const pawnToolSettingsKey = 'hlds-pawn-playground-tools-v1';
+export const pawnLintShowcaseComplexity = Object.freeze({ max: 3, variant: 'classic' });
 export const pawnToolDefaults = Object.freeze({
   style: 'default', indent: '', width: '', braces: 'preserve', rules: Object.freeze({}),
   complexityMax: 20, complexityVariant: 'classic', scope: 'file', liveLint: true,
