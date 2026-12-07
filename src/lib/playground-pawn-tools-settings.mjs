@@ -1,6 +1,7 @@
 export const pawnToolSettingsKey = 'hlds-pawn-playground-tools-v1';
 export const pawnToolDefaults = Object.freeze({
-  style: 'default', indent: '', width: '', braces: 'preserve', rules: Object.freeze({}), scope: 'file', liveLint: true,
+  style: 'default', indent: '', width: '', braces: 'preserve', rules: Object.freeze({}),
+  complexityMax: 20, complexityVariant: 'classic', scope: 'file', liveLint: true,
 });
 
 export function normalizePawnToolSettings(value, manifest = []) {
@@ -15,6 +16,9 @@ export function normalizePawnToolSettings(value, manifest = []) {
     width: /^(?:[1-9]|1[0-6])$/.test(options.width) ? String(options.width) : '',
     braces: options.braces === 'space' ? 'space' : 'preserve',
     rules,
+    complexityMax: Number.isInteger(options.complexityMax) && options.complexityMax >= 0 && options.complexityMax <= 0x7fff_ffff
+      ? options.complexityMax : pawnToolDefaults.complexityMax,
+    complexityVariant: options.complexityVariant === 'modified' ? 'modified' : 'classic',
     liveLint: options.liveLint !== false,
     scope: options.scope === 'workspace' ? 'workspace' : 'file',
   };
