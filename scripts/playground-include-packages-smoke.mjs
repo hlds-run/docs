@@ -1,0 +1,82 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { decodeWorkspace, encodeWorkspace } from '../src/lib/playground-share.mjs';
+
+const url = process.argv[2] ?? 'http://127.0.0.1:4321/docs/tools/pawn-playground/';
+const browser = await chromium.launch({
+  ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}),
+  ...(process.env.CHROMIUM_SINGLE_PROCESS === '1' ? { args: ['--single-process', '--no-zygote'] } : {}),
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(15_000);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.goto(url);
+  const pkg = page.getByRole('checkbox', { name: 'Enable ReAPI', exact: true });
+  const tree = page.locator('#pg-explorer .pg-tree-file');
+  await pkg.waitFor();
+  await page.locator('#pg-compiler:not(:disabled)').waitFor();
+  assert.equal(await tree.count(), 1);
+  // A checkbox changes compiler inputs, not the editor or Explorer.
+  await pkg.click();
+  await page.getByText(/^ReAPI enabled\. Add #include/).waitFor();
+  assert.equal(await pkg.isChecked(), true);
+  assert.equal(await tree.count(), 1);
+  assert.doesNotMatch(await page.locator('.cm-content').innerText(), /#include <reapi>/);
+  await page.getByRole('button', { name: 'Insert #include in build entry' }).click();
+  assert.match(await page.locator('.cm-content').innerText(), /#include <reapi>/);
+  const compile = page.getByRole('button', { name: 'Compile', exact: true });
+  await compile.click();
+  await page.getByRole('link', { name: 'Download .amxx', exact: true }).waitFor();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download workspace ZIP' }).click();
+  const bytes = await readFile(await (await download).path());
+  assert.ok(bytes.includes(Buffer.from('reapi_engine_const.inc')));
+  const link = page.getByRole('button', { name: 'Copy link', exact: true });
+  await link.click();
+  await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('#workspace='));
+  const share = await page.evaluate(() => navigator.clipboard.readText());
+  const restored = await decodeWorkspace(new URL(share).hash);
+  assert.deepEqual(restored.files.map(file => file.name), ['plugin.sma']);
+  assert.equal(restored.options.includePackages[0].id, 'reapi');
+  await page.goto(share);
+  await page.reload();
+  await page.getByText(/^Shared workspace loaded/).waitFor();
+  assert.equal(await pkg.isChecked(), true);
+  assert.equal(await tree.count(), 1);
+  await compile.click();
+  await page.getByRole('link', { name: 'Download .amxx', exact: true }).waitFor();
+  await pkg.click();
+  await page.getByText(/^ReAPI disabled/).waitFor();
+  assert.equal(await pkg.isChecked(), false);
+  assert.match(await page.locator('.cm-content').innerText(), /#include <reapi>/);
+  await compile.click();
+  await page.getByText(/^Build failed/).waitFor();
+  assert.match(await page.locator('.pg-console').innerText(), /cannot read from file.*reapi/i);
+
+  // The old layout already contains loose copies; exact bytes may be moved.
+  const bundle = await page.evaluate(async () => (await fetch('/docs/playground-includes/reapi.json')).json());
+  const mainOnly = restored.files[0];
+  const navigate = async (files, options = {}) => {
+    const fragment = await encodeWorkspace({ files, compiler: restored.compiler, options });
+    await page.goto(new URL(url).origin + new URL(url).pathname + '?fixture=packages' + fragment);
+    await page.reload();
+    await page.getByText(/^Shared workspace loaded/).waitFor();
+    await pkg.waitFor();
+  };
+  await navigate([mainOnly, bundle.files[0]]);
+  assert.equal(await tree.count(), 2);
+  await pkg.click();
+  await page.getByText(/^ReAPI enabled/).waitFor();
+  assert.equal(await tree.count(), 1);
+  await navigate([mainOnly, { ...bundle.files[0], source: '// local changes\n' }]);
+  await pkg.click();
+  await page.getByText(/conflicts with an existing file or folder/).waitFor();
+  assert.equal(await pkg.isChecked(), false);
+  assert.equal(await tree.count(), 2);
+  assert.deepEqual(errors, []);
+  console.log('Real browser Playground package toggles, compilation, ZIP, share, and safe legacy conversion passed');
+} finally { await browser.close(); }
