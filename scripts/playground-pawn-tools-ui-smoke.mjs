@@ -50,6 +50,35 @@ try {
   await explorerRegion.getByRole('button', {name:'Copy link',exact:true}).waitFor();
   await panel.getByRole('button', {name:'Lint',exact:true}).waitFor();
   await panel.getByRole('combobox', {name:'Compiler',exact:true}).waitFor();
+  const toolSpecs = [
+    ['Format actions', 'Format', 'Format settings', 'Formatting preset', 'Lint scope'],
+    ['Lint actions', 'Lint', 'Lint settings', 'Lint scope', 'Formatting preset'],
+    ['Compile actions', 'Compile', 'Compiler settings', 'Primary compiler', 'Lint scope'],
+  ];
+  async function checkCentered(dialog) {
+    await dialog.waitFor();
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(box && viewport);
+    assert.ok(Math.abs(box.x + box.width / 2 - viewport.width / 2) <= 2, JSON.stringify(box));
+    assert.ok(Math.abs(box.y + box.height / 2 - viewport.height / 2) <= 2, JSON.stringify(box));
+    assert.ok(box.x >= 4 && box.y >= 4, JSON.stringify(box));
+  }
+  assert.equal(await controls('Pawn format and lint settings').count(), 0);
+  for (const [group, run, name, ownSelect, unrelatedSelect] of toolSpecs) {
+    const split = page.getByRole('group', {name:group,exact:true});
+    await split.getByRole('button', {name:run,exact:true}).waitFor();
+    const options = split.getByRole('button', {name,exact:true});
+    assert.equal(await options.getAttribute('aria-haspopup'), 'dialog');
+    await options.press('Enter');
+    const dialog = page.getByRole('dialog', {name,exact:true});
+    await checkCentered(dialog);
+    await dialog.getByLabel(ownSelect).waitFor();
+    assert.equal(await dialog.getByLabel(unrelatedSelect, {exact:true}).count(), 0);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.equal(await options.evaluate(el => document.activeElement === el), true);
+  }
   await compilerSettings.press('Enter');
   await page.getByRole('dialog', {name:'Compiler settings',exact:true}).waitFor();
   await page.keyboard.press('Escape');
@@ -75,6 +104,13 @@ try {
   await controls('Exit fullscreen').waitFor();
   for (const element of ['.pg-editor-header', '.pg-console-header', '.pg-workspace']) {
     assert.equal(await page.locator(element).evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, element);
+  }
+  for (const [, , name] of toolSpecs) {
+    await controls(name).click();
+    const dialog = page.getByRole('dialog', {name,exact:true});
+    await checkCentered(dialog);
+    await dialog.getByRole('button', {name:'Done',exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
   }
   await controls('Exit fullscreen').click();
   await page.setViewportSize({width:1280,height:900});
@@ -129,13 +165,15 @@ try {
   await page.getByRole('button', { name: /scope\.parameter-shadows-function/ }).click();
   await page.getByRole('textbox', { name: 'Edit language_checks.sma' }).waitFor();
   await controls('Use my settings').click();
-  await controls('Pawn format and lint settings').click();
+  await controls('Format settings').click();
   const formattingStyle = page.locator('#pg-format-preset');
   assert.equal(await formattingStyle.inputValue(), 'default');
+  await controls('Done').click();
+  await controls('Lint settings').click();
   assert.equal(await page.getByLabel(/TODO comments/i).inputValue(), 'off');
   await controls('Done').click();
   await page.reload();
-  await controls('Pawn format and lint settings').click();
+  await controls('Format settings').click();
   await formattingStyle.selectOption('strict');
   assert.equal(await page.getByLabel('Indent width').isEnabled(), false);
   await controls('Done').click();
@@ -167,7 +205,7 @@ ${'        '}
   await controls('Format').click();
   await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
   assert.ok((await content.locator('.cm-line').allTextContents()).includes('    return 7;'));
-  await controls('Pawn format and lint settings').click();
+  await controls('Format settings').click();
   await formattingStyle.selectOption('default');
   await controls('Done').click();
   await page.reload();
@@ -180,7 +218,7 @@ ${'        '}
   ].join('\n') + '\n';
   const warningRule = page.getByLabel(/TODO comments/i);
   const scope = page.getByLabel('Lint scope');
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   const liveLint = page.getByRole('checkbox', { name: 'Lint while typing' });
   assert.equal(await liveLint.isChecked(), true);
   await warningRule.selectOption('warning'); // Optional rules still run only on request.
@@ -196,16 +234,18 @@ ${'        '}
   assert.equal(await page.getByRole('button', { name: /style\.todo-comment/ }).count(), 0);
   await enterCode('public plugin_init() { return 0; } // clean_live_demo\n', 'clean_live_demo');
   await page.locator('.cm-lintRange-warning').waitFor({ state: 'hidden' });
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   await liveLint.uncheck();
   await controls('Done').click();
   await page.reload();
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   assert.equal(await liveLint.isChecked(), false);
-  await page.getByLabel('Indent width').selectOption('2');
-  await page.getByLabel('Space before an inline opening brace').selectOption('space');
   await warningRule.selectOption('warning');
   await scope.selectOption('workspace');
+  await controls('Done').click();
+  await controls('Format settings').click();
+  await page.getByLabel('Indent width').selectOption('2');
+  await page.getByLabel('Space before an inline opening brace').selectOption('space');
   await controls('Done').click();
   await enterCode(code, 'unused_func');
   const before = await content.locator('.cm-line').allTextContents();
@@ -283,7 +323,7 @@ ${'        '}
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    set_task(1.0, "RoundTimre");\n}\n', 'RoundTimre');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   assert.equal(await callbackRule.inputValue(), 'off');
   await callbackRule.selectOption('warning');
   await controls('Done').click();
@@ -291,7 +331,7 @@ ${'        '}
   await callbackFinding.waitFor();
   await callbackFinding.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '"RoundTimre"');
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   await callbackRule.selectOption('off');
   await controls('Done').click();
   const formatArgumentsRule = page.getByLabel('Missing format arguments in verified stock AMXX SDK');
@@ -299,7 +339,7 @@ ${'        '}
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    server_print(fmt("HP %d/%d", 50));\n}\n', 'HP %d/%d');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   assert.equal(await formatArgumentsRule.inputValue(), 'off');
   await formatArgumentsRule.selectOption('warning');
   await controls('Done').click();
@@ -307,7 +347,7 @@ ${'        '}
   await arityFinding.waitFor();
   await arityFinding.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '"HP %d/%d"');
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   await formatArgumentsRule.selectOption('off');
   await controls('Done').click();
   const stockRules = page.getByRole('group', { name: 'AMX Mod X SDK rules', exact: true });
@@ -326,7 +366,7 @@ ${'        '}
   await enterCode(signatures, 'GoodCommand');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   assert.equal(await formatType.inputValue(), 'off');
   assert.equal(await callbackArity.inputValue(), 'off');
   await formatType.selectOption('warning');
@@ -360,7 +400,7 @@ ${'        '}
   await badHamParameter.waitFor();
   await badHam.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   await formatType.selectOption('off');
   await callbackArity.selectOption('off');
   await controls('Done').click();
@@ -369,7 +409,7 @@ ${'        '}
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    new Array:items = ArrayCreate(1, 16);\n    return ArrayGetCell(items, 0);\n}\n', 'ArrayGetCell(items, 0)');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   assert.equal(await emptyArrayRule.inputValue(), 'off');
   await emptyArrayRule.selectOption('warning');
   assert.equal(await stockRules.getByLabel(/ArraySize after ArrayDestroy/).inputValue(), 'off');
@@ -380,7 +420,7 @@ ${'        '}
   await emptyArrayFinding.waitFor();
   await emptyArrayFinding.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '0');
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   await emptyArrayRule.selectOption('off');
   await controls('Done').click();
 
@@ -556,9 +596,11 @@ public main() {
   } finally { release(); }
 
   await page.reload();
-  await controls('Pawn format and lint settings').click();
+  await controls('Lint settings').click();
   assert.equal(await scope.inputValue(), 'workspace');
   assert.equal(await warningRule.inputValue(), 'warning');
+  await controls('Done').click();
+  await controls('Format settings').click();
   assert.equal(await page.getByLabel('Indent width').inputValue(), '2');
   await controls('Done').click();
   assert.doesNotMatch(await content.textContent(), /unused_func/);
