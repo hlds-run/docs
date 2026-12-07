@@ -485,6 +485,7 @@ const quickItems = computed<QuickItem[]>(() => {
       { key: 'find-file', name: 'Go to file', detail: 'Ctrl / ⌘ + P', run: () => { void openQuickFiles(); } },
       { key: 'go-line', name: 'Go to line', detail: 'Ctrl + G', run: () => { void openQuickFiles(':'); } },
       { key: 'word-wrap', name: 'Toggle Word Wrap', detail: 'Alt / ⌥ + Z', run: toggleWordWrap },
+      { key: 'focus-other-editor', name: 'Focus Other Editor', enabled: canFocusOtherEditor.value, run: focusOtherEditor },
       { key: 'compiler-settings', name: 'Compiler settings', run: openCompilerSettings },
       { key: 'workspace-recovery', name: 'Workspace recovery', run: () => editorSettings.value?.showModal() },
       { key: 'editor-settings', name: 'Editor settings', run: () => editorSettings.value?.showModal() },
@@ -823,6 +824,13 @@ let splitDrag: { pointerId: number; x: number; width: number; percent: number; d
 const panePaths = ref<[string, string]>(['', '']);
 const paneViews: [EditorView?, EditorView?] = [];
 let focusedPane: EditorPane = 0;
+const canFocusOtherEditor = computed(() => splitOpen.value && !narrowWorkspace.value &&
+  Boolean(panePaths.value[0] && panePaths.value[1]));
+
+function focusOtherEditor() {
+  if (!canFocusOtherEditor.value) return;
+  paneViews[focusedPane === 0 ? 1 : 0]?.focus();
+}
 
 function focusPane(pane: EditorPane) {
   const editor = paneViews[pane];
