@@ -40,3 +40,23 @@ test('folder-scoped search includes nested files but not sibling path prefixes',
   assert.equal(searchWorkspace(files, 'target', { folder: '' }).count, 5);
   assert.equal(searchWorkspace(files, 'target', { folder: 'empty' }).count, 0);
 });
+
+test('whole word separates Pawn names, including the public sigil, and keeps UTF-16 columns', () => {
+  const files = fs(['lib/a.inc', '// 😀 player Player player_id @player player2 (player)'], ['lib_extra/a.inc', 'player']);
+  const whole = { wholeWord: true, folder: 'lib' };
+  const names = searchWorkspace(files, 'player', whole);
+  assert.deepEqual(names.groups[0].matches.map(m => [m.column, m.text]), [
+    [7, 'player'], [14, 'Player'], [48, 'player'],
+  ]);
+  assert.equal(searchWorkspace(files, 'player', {...whole, matchCase: true}).count, 2);
+  assert.equal(searchWorkspace(files, '@player', whole).count, 1);
+  assert.equal(searchWorkspace(files, 'player', {...whole, limit: 3}).truncated, false);
+});
+
+test('whole word respects Unicode comment words and literal punctuation', () => {
+  const files = fs(['plugin.sma', 'рост прирост росток A+B xA+B A+Bx A+B:next']);
+  const opts = {wholeWord: true};
+  assert.equal(searchWorkspace(files, 'рост', opts).count, 1);
+  assert.equal(searchWorkspace(files, 'A+B', opts).count, 2);
+  assert.equal(searchWorkspace(files, 'A+B:', opts).count, 1);
+});
