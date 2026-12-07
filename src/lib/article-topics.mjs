@@ -60,6 +60,7 @@ export const articleTopics = {
 
   'guides/amxx-use-compiler-options': ['Pawn', 'Compilation', 'Tooling'],
   'guides/amxx-check-format-arguments-in-playground': ['Pawn', 'Diagnostics', 'Tooling'],
+  'guides/amxx-preview-safe-lint-fixes-in-playground': ['Pawn', 'Diagnostics', 'Tooling'],
   'guides/amxx-read-compiler-diagnostics': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-fix-missing-include': ["Pawn", "Compilation", "Diagnostics"],
   'guides/amxx-detect-button-press': ['Pawn', 'Engine hooks', 'Player sessions'],
@@ -174,6 +175,7 @@ export const articleDifficulty = {
     'tutorials/amxx-bounded-text-buffer',
     'guides/amxx-fix-missing-include',
     'guides/amxx-check-format-arguments-in-playground',
+    'guides/amxx-preview-safe-lint-fixes-in-playground',
     'tutorials/amxx-before-your-first-plugin',
     'tutorials/amxx-command-arguments',
     'tutorials/amxx-count-death-messages',
