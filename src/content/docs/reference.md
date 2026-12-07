@@ -13,6 +13,10 @@ Every declaration links to its original include file and line in the pinned SDK 
 
 Working with Fakemeta or Ham? Start with [your first GoldSrc calls from Pawn](../tutorials/amxx-first-engine-and-game-dll-calls/), or go straight to [parameters and return values](../guides/amxx-fakemeta-ham-returns/).
 
+### [Pawn Lint rules](./pawn-lint/)
+
+Find explanations, code examples, and suppression syntax for Pawn Playground lint diagnostics.
+
 ### [ReAPI](./reapi/)
 
 ReAPI exposes Pawn natives, forwards, hooks, and constants for ReHLDS, ReGameDLL_CS, and optional modules.

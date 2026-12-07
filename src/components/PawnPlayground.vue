@@ -21,6 +21,7 @@ import {
   formatPawnOptions, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey,
 } from '../lib/playground-pawn-tools-settings.mjs';
 import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
+import { pawnLintDocsHref, playgroundLintDocs } from '../lib/playground-lint-docs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
 import PlaygroundCompilerLog from './PlaygroundCompilerLog.vue';
 import lintShowcaseStock from '../../examples/playground_lint_showcase.sma?raw';
@@ -1456,6 +1457,7 @@ function showFile(name: string, preferredPane = focusedPane) {
     highlighting,
     playgroundIncludeNavigation(() => files.value, props.includeSources, openInclude,
       () => ({ active: file.name, entry: entryFile.value })),
+    playgroundLintDocs(props.base),
     EditorView.domEventHandlers({
       focus(_event, editor) { focusEditor(editor); return false; },
       contextmenu(event, editor) {
@@ -3508,6 +3510,12 @@ onBeforeUnmount(() => {
           </div>
           <div v-show="bottomTab === 'lint'" id="pg-console-view-lint" role="tabpanel"
             aria-labelledby="pg-console-tab-lint" class="pg-console-view" tabindex="0">
+            <p class="pg-lint-reference">
+              <a :href="pawnLintDocsHref(base)" target="_blank" rel="noopener noreferrer">Pawn lint rules</a>
+              <span aria-hidden="true"> · </span>
+              <a :href="pawnLintDocsHref(base, 'suppressions')" target="_blank" rel="noopener noreferrer">Suppression examples</a>
+              <small>Hover a suppression comment or press F12 on its line for help.</small>
+            </p>
             <div v-if="pawnLintFindings.length" class="pg-pawn-lint">
               <div class="pg-lint-filter">
                 <label for="pg-lint-filter" class="pg-sr">Filter lint findings</label>
@@ -3528,6 +3536,10 @@ onBeforeUnmount(() => {
                     <span :data-severity="finding.severity">{{ finding.severity }} · {{ finding.rule }}</span>
                     <span>{{ finding.message }}</span>
                   </button>
+                  <a class="pg-lint-rule-link" :href="pawnLintDocsHref(base, finding.rule)" target="_blank" rel="noopener noreferrer"
+                    :aria-label="`Documentation for ${finding.rule} (opens in a new tab)`" :title="`About ${finding.rule}`">
+                    <PlaygroundIcon name="link" />
+                  </a>
                 </li>
               </ul>
             </div>
@@ -3704,6 +3716,12 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-lint-filter small { color: var(--sl-color-gray-2); font-variant-numeric: tabular-nums; }
 .pg-pawn-lint ul { display: grid; gap: .1rem; padding: 0; margin: .2rem 0; list-style: none; }
 .pg-pawn-lint button { display: flex; flex-wrap: wrap; gap: .25rem .55rem; text-align: start; width: 100%; padding: .2rem .4rem; overflow-wrap: anywhere; }
+.pg-pawn-lint li { display: flex; align-items: stretch; gap: .2rem; }
+.pg-pawn-lint li > button { flex: 1 1 auto; min-inline-size: 0; }
+.pg-lint-rule-link { flex: 0 0 2rem; display: grid; place-items: center; min-block-size: 2rem; border-radius: .2rem; color: var(--sl-color-text-accent); }
+.pg-lint-rule-link:hover { background: var(--sl-color-accent-low); }
+.pg-lint-reference { margin: .25rem 0 0; font-size: .85em; }
+.pg-lint-reference small { display: block; color: var(--sl-color-gray-3); }
 .pg-pawn-lint button [data-severity] { font-weight: 600; }
 .pg-compiler-settings.pg-editor-settings-dialog { inline-size: min(27rem, calc(100% - 1.5rem)); }
 .pg-recovery { margin-block-start: 1rem; border: 1px solid var(--pg-border); border-radius: .4rem; padding: .55rem; }

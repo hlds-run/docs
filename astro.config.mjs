@@ -125,6 +125,7 @@ export default defineConfig({
 			sidebar: defineSidebar(docsSections.map(({ label, slug }) => ({
 				label,
 				items: [{ slug, icon: sectionIcons[slug] }, ...(slug === 'reference' ? [
+					{ slug: 'reference/pawn-lint', label: 'Pawn Lint rules' },
 					{ label: 'Game messages', collapsed: true, items: [
 						{ slug: 'reference/game-messages', label: 'Reviewed messages' },
 						{ slug: 'reference/game-messages/registry', label: 'Generated registry' },
