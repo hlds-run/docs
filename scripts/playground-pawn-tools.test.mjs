@@ -409,6 +409,11 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
         ...(enabled === 'default' ? {} : { rules: { [literalFormat]: enabled ? 'warning' : 'off' } }),
       })).findings;
       const literalFormatFound = await lintFormat(literalFormatFixture, stockContext);
+      const originalContract = '// pawnlint-format 2 4\nnative notify(id, const text[], flags, any:...);\npublic example() { notify(0, "%d", 0); }\n';
+      const customContractFound = await lintFormat(originalContract, undefined);
+      const customContractFixed = await lintFormat(originalContract.replace('"%d", 0);', '"%d", 0, 7);'), undefined);
+      const customContractAbsent = await lintFormat(originalContract.split('\n').slice(1).join('\n'), undefined);
+
       const literalFormatDefault = await lintFormat(literalFormatFixture, stockContext, 'default');
       const literalFormatOff = await lintFormat(literalFormatFixture, stockContext, false);
       const literalFormatSkipped = [];
@@ -433,7 +438,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const handleSkipped = await lintHandles({...stockContext, compiler: 'nova'}, true);
       return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
         depFound, depDefault, depOff, depFallback, callbackOff, callbackFound, callbackSkipped,
-        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
+        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
     }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
@@ -458,6 +463,11 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-a7c9c65-r1/worker.mjs'), 1);
     assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-203d205-r1/worker.mjs'), 1);
     assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-73be023-r1/worker.mjs'), 1);
+    assert.deepEqual(out.customContractFound.map(f => [f.rule, f.severity, f.start.line]), [[literalFormat, 'warning', 3]]);
+    assert.match(out.customContractFound[0].message, /notify format describes 1 variadic arguments; only 0 supplied/);
+    assert.deepEqual(out.customContractFixed, []);
+    assert.deepEqual(out.customContractAbsent, []);
+
     assert.deepEqual(out.signatureOff, []);
     assert.deepEqual(out.signatureSkipped, []);
     assert.deepEqual(out.signatureFound.map(({ rule, start, end }) =>

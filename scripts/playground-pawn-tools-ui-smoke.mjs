@@ -757,7 +757,7 @@ ${'        '}
   await controls('Lint settings').click();
   await callbackRule.selectOption('off');
   await controls('Done').click();
-  const formatArgumentsRule = page.getByLabel('Missing format arguments in verified stock AMXX SDK');
+  const formatArgumentsRule = page.getByLabel('Missing format arguments');
   const arityFinding = page.getByRole('button', { name: /amxx\.literal-format.*only 0 supplied/ });
   const printCode = '#include <amxmodx>\npublic plugin_init() {\n    server_print("%s");\n    server_print("100%%");\n}\n';
   await enterCode(printCode, '100%%');
