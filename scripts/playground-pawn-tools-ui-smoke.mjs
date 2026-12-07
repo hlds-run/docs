@@ -221,6 +221,19 @@ try {
     }, dimension);
     assert.deepEqual(geometry, [4, true], label);
   }
+  const paneCorners = () => page.evaluate(() => {
+    const radius = (el) => {
+      const css = getComputedStyle(el);
+      return [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius]
+        .map(value => value !== '0px');
+    };
+    return ['.pg-explorer-files', '#pg-include-library', '.pg-edit', '.pg-console']
+      .map(selector => radius(document.querySelector(selector)));
+  });
+  assert.deepEqual(await paneCorners(), [
+    [false, true, true, true], [true, true, true, false],
+    [true, false, true, true], [true, true, false, true],
+  ]);
   await controls('Exit fullscreen').click();
   await page.setViewportSize({width:320,height:780});
   await controls('Fullscreen').click();
