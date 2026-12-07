@@ -3567,10 +3567,6 @@ onBeforeUnmount(() => {
         </dialog>
         <section class="pg-edit" aria-label="Source editor">
           <div class="pg-editor-header">
-            <button type="button" class="pg-chrome-button" :aria-expanded="explorerOpen" aria-controls="pg-explorer" aria-label="Explorer"
-              :title="explorerOpen ? 'Hide Explorer' : 'Show Explorer'" @click="toggleExplorer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></svg>
-            </button>
             <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
               <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name" @contextmenu="openTabMenu($event, name)">
                 <button :id="'pg-tab-' + name" type="button" role="tab" aria-controls="pg-editor-panel" :aria-selected="active === name" :title="name" :tabindex="active === name ? 0 : -1" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
@@ -3967,8 +3963,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   box-shadow: inset 0 -1px var(--pg-border); }
 .pg-file-tabs { display: flex; flex: 1 1 0; min-inline-size: 0; overflow-x: auto; scrollbar-width: thin;
   gap: .15rem; padding: .18rem var(--pg-tab-radius) 0; }
-.pg-editor-header > .pg-chrome-button { border-inline-end-color: var(--pg-border); border-radius: 0; }
-.pg-editor-header > .pg-chrome-button[aria-expanded="false"] { color: var(--sl-color-text-accent); }
 .pg-editor-actions { display: flex; align-items: center; flex: 0 0 auto; padding-inline: .15rem; border-inline-start: 1px solid var(--pg-border); }
 .pg-chrome-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: .3rem;
   padding: .2rem .4rem; inline-size: 2rem; min-block-size: 2rem; border-color: transparent; background: transparent; font-size: .79rem; white-space: nowrap; }
