@@ -160,7 +160,7 @@ try {
   await controls('Done').click();
 
   await enterCode(code, 'unused_func');
-  await addFile('lib/test.inc', '// TODO: side file', 'side file');
+  await addFile('lib/test.inc', '// TODO: side file · Player player_id @player', '@player');
   const breadcrumbs = page.getByRole('navigation', { name: 'Active file path' });
   assert.equal(await breadcrumbs.getByRole('button', { name: 'Reveal lib/test.inc in Explorer' }).getAttribute('aria-current'), 'location');
   await controls('Explorer').click();
@@ -178,6 +178,24 @@ try {
   await workspaceResults.getByRole('button', { name: /^plugin\.sma,/ }).waitFor();
   assert.equal(await workspaceResults.getByRole('button').count(), 2);
   assert.equal(await workspaceSearch.evaluate(el => el === document.activeElement), true);
+  await workspaceSearch.fill('player');
+  assert.equal(await workspaceResults.getByRole('button').count(), 3);
+  const wholeWord = controls('Match whole word');
+  assert.equal(await wholeWord.getAttribute('aria-pressed'), 'false');
+  await wholeWord.press('Space');
+  assert.equal(await wholeWord.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await workspaceResults.locator('mark').allTextContents(), ['Player']);
+  await controls('Match case').press('Space');
+  await workspaceResults.waitFor({state: 'hidden'});
+  await controls('Match case').press('Space');
+  await workspaceResults.waitFor();
+  await workspaceSearch.press('Enter');
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'Player');
+  await workspaceSearch.press('Escape');
+  await folderRow.click({button: 'right'});
+  await page.getByRole('menuitem', { name: 'Find in Folder…', exact: true }).click();
+  assert.equal(await wholeWord.getAttribute('aria-pressed'), 'true');
+  await wholeWord.press('Space');
   await workspaceSearch.press('Escape');
   await page.waitForFunction(() => document.activeElement?.getAttribute('data-path') === 'lib');
   assert.equal(await folderRow.getAttribute('aria-expanded'), 'true');

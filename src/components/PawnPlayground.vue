@@ -429,13 +429,14 @@ const findFiles = ref(false);
 const searchingWorkspace = ref(false);
 const workspaceQuery = ref('');
 const workspaceMatchCase = ref(false);
+const workspaceWholeWord = ref(false);
 const workspaceSearchFolder = ref('');
 let workspaceSearchOriginFolder = '';
 const workspaceSearchInput = ref<HTMLInputElement>();
 const workspaceSearchButton = ref<HTMLButtonElement>();
 const workspaceSearchList = ref<HTMLUListElement>();
 const workspaceMatches = computed(() => searchingWorkspace.value
-  ? searchWorkspace(files.value, workspaceQuery.value, { matchCase: workspaceMatchCase.value, folder: workspaceSearchFolder.value })
+  ? searchWorkspace(files.value, workspaceQuery.value, { matchCase: workspaceMatchCase.value, wholeWord: workspaceWholeWord.value, folder: workspaceSearchFolder.value })
   : { groups: [], count: 0, truncated: false });
 const recentFiles = ref<string[]>([]);
 const fileQuery = ref('');
@@ -2661,8 +2662,10 @@ onBeforeUnmount(() => {
           <form class="pg-workspace-search-form" role="search" aria-label="Find text in workspace" @submit.prevent="firstWorkspaceMatch">
             <input ref="workspaceSearchInput" v-model="workspaceQuery" type="search" aria-label="Search text in workspace"
               :maxlength="workspaceSearchQueryLimit" placeholder="Search text…" autocomplete="off" spellcheck="false" @keydown="navigateWorkspaceMatches">
-            <button type="button" class="pg-icon-button pg-match-case" :aria-pressed="workspaceMatchCase"
+            <button type="button" class="pg-icon-button pg-search-toggle" :aria-pressed="workspaceMatchCase"
               aria-label="Match case" title="Match case" @click="workspaceMatchCase = !workspaceMatchCase">Aa</button>
+            <button type="button" class="pg-icon-button pg-search-toggle" :aria-pressed="workspaceWholeWord"
+              aria-label="Match whole word" title="Match whole word" @click="workspaceWholeWord = !workspaceWholeWord"><span class="pg-whole-word-icon" aria-hidden="true">ab</span></button>
           </form>
           <div v-if="workspaceSearchFolder" class="pg-workspace-search-scope">
             <code :title="workspaceSearchFolder + '/'">{{ workspaceSearchFolder }}/</code>
@@ -3183,7 +3186,9 @@ onBeforeUnmount(() => {
 .pg-explorer-header { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; justify-content: space-between; padding: .38rem .55rem; }
 .pg-workspace-search-form { display: flex; padding: 0 .45rem; gap: .22rem; }
 .pg-workspace-search-form input { width: 100%; min-width: 0; min-height: 2rem; }
-.pg-workspace-search-form .pg-match-case[aria-pressed="true"] { border-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+.pg-workspace-search-form .pg-search-toggle[aria-pressed="true"] { border-color: var(--sl-color-text-accent); color: var(--sl-color-text-accent); }
+.pg-workspace-search-form .pg-search-toggle { flex: 0 0 auto; }
+.pg-whole-word-icon { text-decoration: underline; text-underline-offset: .15em; }
 .pg-workspace-search-scope { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; margin: .25rem .45rem 0; }
 .pg-workspace-search-scope code { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .73rem; }
 .pg-workspace-search-scope button { min-block-size: 1.65rem; padding: .1rem .35rem; font-size: .73rem; }
