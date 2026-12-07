@@ -1,6 +1,6 @@
 // Bundle identity and configurable rule IDs of the exact embedded toolchain.
 // Add an ID only after the pinned runtime actually implements it.
-export const PAWN_TOOLCHAIN_REVISION = '203d205484f9e0f946820336b01a5550d76d47ae';
+export const PAWN_TOOLCHAIN_REVISION = '3f8f2c06063560eda55f12cd0c1c2fdeb9aa46d4';
 // Bump this when the Worker module graph or its WASI adapter changes without a new compiler pin.
 export const PAWN_TOOLS_ASSET_GENERATION = '1';
 const revision = `${PAWN_TOOLCHAIN_REVISION.slice(0, 7)}-r${PAWN_TOOLS_ASSET_GENERATION}`;
@@ -14,6 +14,8 @@ export const PAWN_LINT_RULES = Object.freeze([
   Object.freeze({ id: 'amxx.deprecated-native', title: 'Deprecated native in verified stock AMXX SDK', defaultSeverity: 'off' }),
   Object.freeze({ id: 'amxx.missing-literal-callback', title: 'Missing callback in verified stock AMXX SDK', defaultSeverity: 'off' }),
   Object.freeze({ id: 'amxx.literal-format', title: 'Missing format arguments in verified stock AMXX SDK', defaultSeverity: 'off' }),
+  Object.freeze({ id: 'amxx.literal-format-type', title: 'Literal type does not match the format specifier', defaultSeverity: 'off' }),
+  Object.freeze({ id: 'amxx.literal-callback-arity', title: 'Callback requires more parameters than AMXX passes', defaultSeverity: 'off' }),
   Object.freeze({ id: 'amxx.array-after-destroy', title: 'ArraySize after ArrayDestroy', defaultSeverity: 'off' }),
   Object.freeze({ id: 'amxx.trie-after-destroy', title: 'TrieGetSize after TrieDestroy', defaultSeverity: 'off' }),
   Object.freeze({ id: 'amxx.datapack-after-destroy', title: 'GetPackPosition after DestroyDataPack', defaultSeverity: 'off' }),

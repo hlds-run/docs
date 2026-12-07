@@ -1,7 +1,7 @@
 import {
-  STOCK_PAWN_TOOLS_CLOSURE as entries, isStockHeader, isStockShadow, normalizeStockContext,
+  STOCK_PAWN_TOOLS_CLOSURE, STOCK_PAWN_TOOLS_HOOK_CLOSURE, isStockHeader, isStockShadow, normalizeStockContext,
 } from './stock-context.mjs';
-export { STOCK_PAWN_TOOLS_SDK, STOCK_PAWN_TOOLS_CLOSURE, normalizeStockContext } from './stock-context.mjs';
+export { STOCK_PAWN_TOOLS_SDK, STOCK_PAWN_TOOLS_CLOSURE, STOCK_PAWN_TOOLS_HOOK_CLOSURE, normalizeStockContext } from './stock-context.mjs';
 
 const encoder = new TextEncoder();
 const archiveURL = new URL('../amxx-1.10.0.5490/includes.json.gz', import.meta.url);
@@ -42,7 +42,7 @@ async function digest(bytes) {
   return [...hash].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function extractClosure(pack) {
+function extractClosure(pack, entries) {
   if (pack === null || typeof pack !== 'object' || Array.isArray(pack) || Object.keys(pack).length > 128) return undefined;
   for (const key of Object.keys(pack)) {
     if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,80}$/.test(key) ||
@@ -67,9 +67,13 @@ export async function resolveStockEvidence(request, { fetcher = fetch } = {}) {
   const primary = sdk && request.files.find(file => file.path === sdk.entry);
   // A cheap load gate, not security evidence or a Pawn lexer. The pinned Go
   // engines are authoritative about macros/directives and actual safe edits.
-  if (!primary || !/^\s*#\s*include\s*<amxmodx(?:\.inc)?>/m.test(primary.source)) return undefined;
+  if (!primary) return undefined;
+  const coreRoot = /^[ \t]*#[ \t]*include[ \t]*<amxmodx(?:\.inc)?>/m.test(primary.source);
+  const hookRoot = request.action === 'lint' &&
+    /^[ \t]*#[ \t]*include[ \t]*<(?:fakemeta|hamsandwich)(?:\.inc)?>/m.test(primary.source);
+  if (!coreRoot && !hookRoot) return undefined;
   try {
-    const includes = extractClosure(await loadStockPack(fetcher));
+    const includes = extractClosure(await loadStockPack(fetcher), hookRoot ? STOCK_PAWN_TOOLS_HOOK_CLOSURE : STOCK_PAWN_TOOLS_CLOSURE);
     if (!includes) return undefined;
     // normalizeStockContext accepted only the stock browser compiler with
     // empty build-time defines and no additional prefix or compiler flags.

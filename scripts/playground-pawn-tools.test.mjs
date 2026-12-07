@@ -18,6 +18,8 @@ const todo = 'style.todo-comment';
 const deprecatedNative = 'amxx.deprecated-native';
 const missingCallback = 'amxx.missing-literal-callback';
 const literalFormat = 'amxx.literal-format';
+const signatureRules = ['amxx.literal-format-type', 'amxx.literal-callback-arity'];
+const signatureFixture = '#include <amxmodx>\n#include <fakemeta>\npublic Tick(extra) {}\npublic plugin_init() {\n    fmt("Value: %d", "warm");\n    register_forward(FM_GetGameDescription, "Tick");\n}\n';
 const handleRules = ['amxx.array-after-destroy', 'amxx.trie-after-destroy', 'amxx.datapack-after-destroy', 'amxx.empty-array-read'];
 const handleFixture = `#include <amxmodx>
 public plugin_init() {
@@ -232,7 +234,7 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
   assert.equal(JSON.parse(result.output).error.code, 'output-limit');
 
   {
-    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, deprecatedNative, missingCallback, literalFormat, ...handleRules, ...languageExpected.map(([id]) => id)].sort());
+    assert.deepEqual(pawnLintRules.map(rule => rule.id).sort(), [todo, deprecatedNative, missingCallback, literalFormat, ...signatureRules, ...handleRules, ...languageExpected.map(([id]) => id)].sort());
     const file = { path: 'lint-language.sma', source: languageFixture };
     const request = normalizePawnTool('lint', { files: [file], rules: languageSettings });
     result = await run(request);
@@ -274,7 +276,8 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     if (path === '/docs/playground-runtime/pawn-tools/worker.mjs' ||
         path === '/docs/playground-runtime/pawn-tools-runtime-8a45670-r1/worker.mjs' ||
         path === '/docs/playground-runtime/pawn-tools-runtime-85e08b4-r1/worker.mjs' ||
-        path === '/docs/playground-runtime/pawn-tools-runtime-a7c9c65-r1/worker.mjs') {
+        path === '/docs/playground-runtime/pawn-tools-runtime-a7c9c65-r1/worker.mjs' ||
+        path === '/docs/playground-runtime/pawn-tools-runtime-203d205-r1/worker.mjs') {
       legacyHits.set(path, (legacyHits.get(path) ?? 0) + 1);
       res.setHeader('content-type', 'text/javascript');
       res.setHeader('cache-control', 'max-age=3600');
@@ -305,14 +308,14 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     await page.goto(origin + '/docs/');
     const cachedLegacy = await page.evaluate(async () => {
       const reads = [];
-      for (const dir of ['pawn-tools', 'pawn-tools-runtime-8a45670-r1', 'pawn-tools-runtime-85e08b4-r1', 'pawn-tools-runtime-a7c9c65-r1']) {
+      for (const dir of ['pawn-tools', 'pawn-tools-runtime-8a45670-r1', 'pawn-tools-runtime-85e08b4-r1', 'pawn-tools-runtime-a7c9c65-r1', 'pawn-tools-runtime-203d205-r1']) {
         for (let i = 0; i < 2; i++) reads.push(await (await fetch('/docs/playground-runtime/' + dir + '/worker.mjs')).text());
       }
       return reads;
     });
-    assert.equal(cachedLegacy.length, 8);
+    assert.equal(cachedLegacy.length, 10);
     for (const body of cachedLegacy) assert.match(body, /Unknown linter rule or severity/);
-    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture }) => {
+    const out = await page.evaluate(async ({ unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture }) => {
       const { formatPawn, lintPawn } = await import('/docs/src/lib/playground-pawn-tools.mjs');
       const control = new AbortController();
       const cancelled = formatPawn({ base: '/docs', path: 'cancel.sma', source: unformatted, signal: control.signal });
@@ -385,13 +388,20 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
         base: '/docs', files: [{ path: 'plugin.sma', source: handleFixture }], sdkContext,
         ...(enabled ? { rules: Object.fromEntries(handleRules.map(rule => [rule, 'warning'])) } : {}),
       })).findings;
+      const lintSignatures = async (sdkContext, enabled) => (await lintPawn({
+        base: '/docs', files: [{ path: 'plugin.sma', source: signatureFixture }], sdkContext,
+        ...(enabled ? { rules: Object.fromEntries(signatureRules.map(rule => [rule, 'warning'])) } : {}),
+      })).findings;
+      const signatureOff = await lintSignatures(stockContext, false);
+      const signatureFound = await lintSignatures(stockContext, true);
+      const signatureSkipped = await lintSignatures({...stockContext, workspacePaths: ['plugin.sma', 'nested/Fakemeta_Const.inc']}, true);
       const handleOff = await lintHandles(stockContext, false);
       const handleFound = await lintHandles(stockContext, true);
       const handleSkipped = await lintHandles({...stockContext, compiler: 'nova'}, true);
       return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
         depFound, depDefault, depFallback, callbackOff, callbackFound, callbackSkipped,
-        literalFormatFound, literalFormatOff, literalFormatSkipped, handleOff, handleFound, handleSkipped };
-    }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture });
+        literalFormatFound, literalFormatOff, literalFormatSkipped, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
+    }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
     assert.deepEqual(out.second, { source: out.formatted.source, changed: false });
@@ -412,6 +422,13 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-8a45670-r1/worker.mjs'), 1);
     assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-85e08b4-r1/worker.mjs'), 1);
     assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-a7c9c65-r1/worker.mjs'), 1);
+    assert.equal(legacyHits.get('/docs/playground-runtime/pawn-tools-runtime-203d205-r1/worker.mjs'), 1);
+    assert.deepEqual(out.signatureOff, []);
+    assert.deepEqual(out.signatureSkipped, []);
+    assert.deepEqual(out.signatureFound.map(({ rule, start, end }) =>
+      [rule, start.line, signatureFixture.slice(start.offset, end.offset)]), [
+      [signatureRules[0], 5, '"warm"'], [signatureRules[1], 6, '"Tick"'],
+    ]);
     assert.deepEqual(out.handleOff, []);
     assert.deepEqual(out.handleSkipped, []);
     assert.deepEqual(out.handleFound.map(({ rule, start, end }) =>
