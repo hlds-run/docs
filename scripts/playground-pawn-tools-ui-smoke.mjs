@@ -168,6 +168,20 @@ try {
   assert.equal(await page.evaluate(() => getSelection().toString()), '"warm"');
   await badCallback.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '"FrameHook"');
+  const hamSignatures = [
+    '#include <amxmodx>', '#include <hamsandwich>',
+    'public WrongJump(id, extra) {}', 'public GoodJump(id) {}',
+    'public plugin_init() {',
+    '    RegisterHam(Ham_Player_Jump, "player", "WrongJump");',
+    '    RegisterHam(Ham_Player_Jump, "player", "GoodJump");', '}',
+  ].join('\n') + '\n';
+  await enterCode(hamSignatures, 'GoodJump');
+  await controls('Lint').click();
+  const badHam = page.getByRole('button', { name: /amxx\.literal-callback-arity.*WrongJump.*only 1/ });
+  await badHam.waitFor();
+  assert.equal(await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).count(), 1);
+  await badHam.click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), '"WrongJump"');
   await controls('Pawn format and lint settings').click();
   await formatType.selectOption('off');
   await callbackArity.selectOption('off');
