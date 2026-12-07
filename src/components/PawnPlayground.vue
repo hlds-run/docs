@@ -3618,7 +3618,7 @@ onBeforeUnmount(() => {
 .pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); --pg-pane-radius: .45rem;
   --pg-seam: color-mix(in srgb, var(--sl-color-bg) 84%, var(--pg-border)); }
 .pg-workspace { --pg-primary-seam: 4px; --pg-stacked-seam: 4px; position: relative; display: grid;
-  grid-template-columns: minmax(0, var(--pg-explorer-size)) var(--pg-primary-seam) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--pg-seam); }
+  grid-template-columns: minmax(0, var(--pg-explorer-size)) var(--pg-primary-seam) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); background: var(--pg-seam); }
 .pg-workspace[data-explorer="false"] { grid-template-columns: minmax(0, 1fr); }
 .pg-explorer-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; }
 .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
@@ -3751,7 +3751,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-remove-confirm p { flex: 1 1 100%; }
 .pg-main, .pg-edit, .pg-editor, .pg-console { min-width: 0; }
 .pg-editor-header { display: flex; align-items: stretch; min-inline-size: 0; border-block-end: 1px solid var(--pg-border);
-  background: var(--pg-panel); border-start-end-radius: .55rem; }
+  background: var(--pg-panel); }
 .pg-file-tabs { display: flex; flex: 1 1 0; min-inline-size: 0; overflow-x: auto; scrollbar-width: thin; }
 .pg-editor-header > .pg-chrome-button { border-inline-end-color: var(--pg-border); border-radius: 0; }
 .pg-editor-header > .pg-chrome-button[aria-expanded="false"] { color: var(--sl-color-text-accent); }
@@ -3817,7 +3817,13 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-explorer-files, .pg-workspace-search, .pg-edit, .pg-console {
   box-sizing: border-box; border: 1px solid var(--pg-border); border-radius: var(--pg-pane-radius);
 }
-.pg-explorer-files, .pg-workspace-search { background: var(--pg-panel); }
+/* Only the four corners that touch the workspace perimeter are square. */
+.pg-explorer-files, .pg-workspace-search { background: var(--pg-panel); border-start-start-radius: 0; }
+.pg-workspace-search, .pg-explorer :deep(.pg-library) { border-end-start-radius: 0; }
+.pg-edit { border-start-end-radius: 0; }
+.pg-workspace[data-explorer="false"] .pg-edit { border-start-start-radius: 0; }
+.pg-console, .pg-main:not(:has(> .pg-panel-splitter)) .pg-edit { border-end-end-radius: 0; }
+.pg-workspace[data-explorer="false"] :is(.pg-console, .pg-main:not(:has(> .pg-panel-splitter)) .pg-edit) { border-end-start-radius: 0; }
 .pg-explorer-files .pg-tree { max-block-size: none; overflow: visible; }
 .pg-main, .pg-edit { display: flex; flex-direction: column; min-block-size: 0; }
 .pg-edit { overflow: hidden; background: var(--sl-color-bg); }
@@ -3915,7 +3921,10 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
   .pg-workspace[data-expanded="false"][data-explorer="false"] { grid-template-rows: var(--pg-inline-height); }
   .pg-explorer-splitter { cursor: row-resize; }
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
-  .pg-editor-header { border-start-end-radius: 0; }
+  .pg-explorer-files, .pg-workspace-search { border-start-end-radius: 0; }
+  .pg-workspace-search, .pg-explorer :deep(.pg-library) { border-end-start-radius: var(--pg-pane-radius); }
+  .pg-workspace[data-explorer="true"] .pg-edit { border-start-end-radius: var(--pg-pane-radius); }
+  .pg-console, .pg-main:not(:has(> .pg-panel-splitter)) .pg-edit { border-end-start-radius: 0; }
   .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) var(--pg-stacked-seam) minmax(0, 1fr); }
   .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: minmax(0, 1fr); }
   .pg-tree { max-height: 9.5rem; }
