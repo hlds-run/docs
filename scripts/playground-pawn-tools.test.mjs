@@ -424,6 +424,22 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const projectFixed = await lintProject(localRoot.replace('"%d", 0);', '"%d", 0, 7);'), [localHeader]);
       const projectMissing = await lintProject(localRoot, []);
 
+      const mixedHeader = { ...localHeader, path: 'api/' + localHeader.path };
+      const mixedRoot = '#include <amxmodx>\n' + localRoot.replace('fmt-contract.inc', mixedHeader.path)
+        .replace('notify(0, "%d", 0);', 'notify(0, "%d", 0); server_print("%s");');
+      const mixedContext = { ...stockContext, workspacePaths: ['plugin.sma', mixedHeader.path] };
+      const lintMixed = async (source, headers, sdkContext = mixedContext) => (await lintPawn({
+        base: '/docs', files: [{ path: 'plugin.sma', source }, ...headers], sdkContext,
+        rules: { [literalFormat]: 'warning' },
+      })).findings;
+      const mixedFound = await lintMixed(mixedRoot, [mixedHeader]);
+      const mixedFixed = await lintMixed(mixedRoot.replace('"%d", 0);', '"%d", 0, 7);')
+        .replace('server_print("%s");', 'server_print("%s", "ok");'), [mixedHeader]);
+      const mixedMissing = await lintMixed(mixedRoot, []);
+      const mixedShadow = await lintMixed(mixedRoot, [mixedHeader], {
+        ...mixedContext, workspacePaths: [...mixedContext.workspacePaths, 'local/AmxModX.INC'],
+      });
+
       const literalFormatDefault = await lintFormat(literalFormatFixture, stockContext, 'default');
       const literalFormatOff = await lintFormat(literalFormatFixture, stockContext, false);
       const literalFormatSkipped = [];
@@ -448,7 +464,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const handleSkipped = await lintHandles({...stockContext, compiler: 'nova'}, true);
       return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
         depFound, depDefault, depOff, depFallback, callbackOff, callbackFound, callbackSkipped,
-        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
+        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, mixedFound, mixedFixed, mixedMissing, mixedShadow, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
     }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
@@ -480,6 +496,14 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.deepEqual(out.projectFound.map(f => [f.path, f.rule, f.start.line]), [['plugin.sma', literalFormat, 2]]);
     assert.deepEqual(out.projectFixed, []);
     assert.deepEqual(out.projectMissing, []);
+    assert.deepEqual(out.mixedFound.map(f => [f.path, f.rule, f.start.line]), [
+      ['plugin.sma', literalFormat, 3], ['plugin.sma', literalFormat, 3],
+    ]);
+    assert.match(out.mixedFound[0].message, /notify format describes 1 variadic arguments; only 0 supplied/);
+    assert.match(out.mixedFound[1].message, /server_print format describes 1 variadic arguments; only 0 supplied/);
+    assert.deepEqual(out.mixedFixed, []);
+    assert.deepEqual(out.mixedMissing, []);
+    assert.deepEqual(out.mixedShadow, []);
 
     assert.deepEqual(out.signatureOff, []);
     assert.deepEqual(out.signatureSkipped, []);
