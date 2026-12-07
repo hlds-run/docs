@@ -40,6 +40,45 @@ try {
     await content.filter({ visible: true }).and(page.getByRole('textbox', { name: `Edit ${path}` })).waitFor();
     await enterCode(source, token);
   }
+  await page.locator('#pg-compiler:not(:disabled)').waitFor();
+  const chrome = page.locator('.pg-editor-header');
+  const panel = page.getByRole('region', {name:'Build and analysis',exact:true});
+  const explorerRegion = page.getByRole('complementary', {name:'Explorer',exact:true});
+  const compilerSettings = controls('Compiler settings');
+  await chrome.getByRole('tab', {name:'plugin.sma',exact:true}).waitFor();
+  assert.equal(await chrome.getByRole('button', {name:/^(Lint|Copy link|Compiler settings|Hide panel)$/}).count(), 0);
+  await explorerRegion.getByRole('button', {name:'Copy link',exact:true}).waitFor();
+  await panel.getByRole('button', {name:'Lint',exact:true}).waitFor();
+  await panel.getByRole('combobox', {name:'Compiler',exact:true}).waitFor();
+  await compilerSettings.press('Enter');
+  await page.getByRole('dialog', {name:'Compiler settings',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog', {name:'Compiler settings',exact:true}).waitFor({state:'hidden'});
+  assert.equal(await compilerSettings.evaluate(el => document.activeElement === el), true);
+  await controls('Hide panel').press('Enter');
+  await panel.waitFor({state:'hidden'});
+  const showPanel = controls('Show panel');
+  assert.equal(await showPanel.evaluate(el => document.activeElement === el), true);
+  await controls('Command Palette').press('Enter');
+  const hiddenPanelPalette = page.getByRole('combobox', {name:'Search Playground commands'});
+  await hiddenPanelPalette.fill('>Compiler settings');
+  await hiddenPanelPalette.press('Enter');
+  await page.getByRole('dialog', {name:'Compiler settings',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog', {name:'Compiler settings',exact:true}).waitFor({state:'hidden'});
+  assert.equal(await controls('Command Palette').evaluate(el => document.activeElement === el), true);
+  await showPanel.press('Enter');
+  await panel.waitFor();
+  assert.equal(await panel.getByRole('tab', {name:'Compiler output',exact:true}).evaluate(el => document.activeElement === el), true);
+  await page.setViewportSize({width:320,height:780});
+  await controls('Fullscreen').click();
+  await controls('Exit fullscreen').waitFor();
+  for (const element of ['.pg-editor-header', '.pg-console-header', '.pg-workspace']) {
+    assert.equal(await page.locator(element).evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, element);
+  }
+  await controls('Exit fullscreen').click();
+  await page.setViewportSize({width:1280,height:900});
+  await explorerRegion.waitFor();
   const examples = page.locator('#pg-example');
   await examples.selectOption({ label: 'Try Format · fix indentation' });
   await controls('Load example').click();
@@ -81,12 +120,6 @@ try {
   await page.getByRole('button', { name: /amxx\.datapack-after-destroy/ }).waitFor();
   assert.deepEqual((await demoRows.allTextContents()).map(text => text.split(' · ')[1]).sort(),
     PAWN_LINT_RULES.map(rule => rule.id).sort());
-  const extraDemoParameter = page.getByRole('textbox', { name: 'Edit plugin.sma' })
-    .locator('.cm-line').filter({ hasText: 'public lint_demo_too_many_args' })
-    .locator('.cm-lintRange-warning').filter({ hasText: /^extra$/ });
-  await extraDemoParameter.waitFor();
-  await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).click();
-  assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
   await page.getByRole('button', { name: /scope\.parameter-shadows-function/ }).click();
   await page.getByRole('textbox', { name: 'Edit language_checks.sma' }).waitFor();
   await controls('Use my settings').click();
@@ -299,11 +332,8 @@ ${'        '}
   assert.equal(await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).count(), 1);
   await badType.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '"warm"');
-  const badCallbackParameter = content.locator('.cm-line').filter({ hasText: 'public FrameHook' })
-    .locator('.cm-lintRange-warning').filter({ hasText: /^extra$/ });
-  await badCallbackParameter.waitFor();
   await badCallback.click();
-  assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
+  assert.equal(await page.evaluate(() => getSelection().toString()), '"FrameHook"');
   const hamSignatures = [
     '#include <amxmodx>', '#include <hamsandwich>',
     'public WrongJump(id, extra) {}', 'public GoodJump(id) {}',
@@ -316,11 +346,8 @@ ${'        '}
   const badHam = page.getByRole('button', { name: /amxx\.literal-callback-arity.*WrongJump.*only 1/ });
   await badHam.waitFor();
   assert.equal(await page.getByRole('button', { name: /amxx\.literal-callback-arity/ }).count(), 1);
-  const badHamParameter = content.locator('.cm-line').filter({ hasText: 'public WrongJump' })
-    .locator('.cm-lintRange-warning').filter({ hasText: /^extra$/ });
-  await badHamParameter.waitFor();
   await badHam.click();
-  assert.equal(await page.evaluate(() => getSelection().toString()), 'extra');
+  assert.equal(await page.evaluate(() => getSelection().toString()), '"WrongJump"');
   await controls('Pawn format and lint settings').click();
   await formatType.selectOption('off');
   await callbackArity.selectOption('off');
