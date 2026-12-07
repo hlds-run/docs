@@ -76,6 +76,19 @@ try {
   const formatFinding = page.getByRole('button', {name: /amxx\.literal-format.*only 0 supplied/});
   await formatFinding.waitFor();
   assert.match(await formatFinding.innerText(), /server_print format describes 1 variadic arguments/);
+  for (const inc of ['reapi', '"reapi.inc"']) {
+    await replaceSource(mixedSource.replace('<reapi>', inc));
+    await formatFinding.waitFor();
+    assert.equal(await marker.count(), 1);
+  }
+  const easy = page.getByRole('checkbox', {name:'Enable AmxxEasyHttp',exact:true});
+  await easy.click();
+  await page.getByText(/^AmxxEasyHttp enabled/).waitFor();
+  await replaceSource(mixedSource.replace('#include <reapi>', '#include reapi\n#include "easy_http.inc"'));
+  await formatFinding.waitFor();
+  assert.equal(await marker.count(), 1);
+  await easy.click();
+  await page.getByText(/^AmxxEasyHttp disabled/).waitFor();
   await replaceSource(mixedSource.replace('=%s");', '=%s", "yes");'));
   await formatFinding.waitFor({state:'hidden'});
   await page.getByRole('button', {name:'Lint',exact:true}).click();
