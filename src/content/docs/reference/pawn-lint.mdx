@@ -261,6 +261,27 @@ server_print("%s", "text");
 server_print("100%%");
 ```
 
+**Custom native in the same file**
+
+Add a standalone `// pawnlint-format 2 4` comment immediately above the
+declaration. The numbers are one-based: parameter 2 is the format string,
+and argument 4 starts the variadic values.
+
+```pawn
+// pawnlint-format 2 4
+native notify(id, const text[], flags, any:...);
+
+public example()
+{
+    notify(0, "%d", 0);    // Reported: the value for %d is missing.
+    notify(0, "%d", 0, 7); // Not reported.
+}
+```
+
+This also enables format type checks for the declared native. The comment
+has no effect on compilation. Contracts in custom include files and
+ambiguous bindings are not checked yet.
+
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
 Reports a provable mismatch between a supported format specifier and its argument, such as a string used for `%d`. The rule skips arguments or specifiers it cannot classify reliably.
