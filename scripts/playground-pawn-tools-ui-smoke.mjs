@@ -8,6 +8,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
   page.setDefaultTimeout(12_000);
   const errors = [];
   const outbound = [];
@@ -212,14 +213,30 @@ public main() {
   const visibleFindings = page.getByRole('list', { name: 'Pawn lint findings' }).getByRole('button');
   assert.equal(await visibleFindings.count(), 1);
   assert.match(await visibleFindings.first().textContent(), /lib\/test\.inc/);
+  const copyFindings = controls('Copy findings');
+  await copyFindings.click();
+  await page.getByText('Shown lint findings copied.', { exact: true }).waitFor();
+  const copiedFiltered = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(copiedFiltered, /^lib\/test\.inc:\d+:\d+: warning \[style\.todo-comment\] /);
+  assert.equal(copiedFiltered.split('\n').length, 1);
+  assert.doesNotMatch(copiedFiltered, /plugin\.sma|analysis\.sma/);
   assert.ok(await page.locator('.cm-lint-marker-warning').count(), 'Filtering must leave editor marks intact');
   await content.press('F8');
   assert.equal(await content.getAttribute('aria-label'), 'Edit lib/test.inc');
   await findingsFilter.fill('no-matching-finding');
   await page.getByText('No lint findings match this filter.', { exact: true }).waitFor();
+  assert.equal(await copyFindings.isEnabled(), false);
+  assert.equal(await page.getByText('Shown lint findings copied.', { exact: true }).count(), 0);
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), copiedFiltered);
   await controls('Clear filter').click();
   assert.equal(await findingsFilter.inputValue(), '');
   assert.equal(await findingsFilter.evaluate(element => element === document.activeElement), true);
+  await copyFindings.click();
+  await page.getByText('Shown lint findings copied.', { exact: true }).waitFor();
+  const copiedAll = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(copiedAll, /^plugin\.sma:\d+:\d+:/m);
+  assert.match(copiedAll, /^analysis\.sma:\d+:\d+:/m);
+  assert.match(copiedAll, /^lib\/test\.inc:\d+:\d+:/m);
   await result.click();
   const match = /plugin\.sma:(\d+):(\d+)/.exec(await result.textContent());
   assert.equal(Number(match[1]), 2);
