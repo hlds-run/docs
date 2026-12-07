@@ -246,7 +246,7 @@ public OnScore(id, level, cid) { return id + level + cid; }
 
 <h3 id="amxx.literal-format">Missing format arguments</h3>
 
-Checks whether a supported call supplies enough arguments for its literal format string. `%%` prints a percent sign and consumes no argument. Supported stock functions are `format`, `formatex`, `fmt`, `server_print`, `console_print`, `client_print`, `client_print_color`, `log_amx`, and `log_message`. Plain strings, runtime-built formats, and unverified custom formatters are not checked just because they contain `%`.
+Checks whether a supported call supplies enough arguments for its literal format string. `%%` prints a percent sign and consumes no argument. Supported stock calls include `format`, `fmt`, `server_print`, `client_print`, `show_hudmessage`, `show_dhudmessage`, `ShowSyncHudMsg`, `log_to_file`, and `fprintf`. Plain strings, runtime-built formats, and unverified custom formatters are not checked just because they contain `%`.
 
 In the Playground, this check runs while typing by default, including projects
 that combine the verified AMX Mod X 1.10.0.5490 SDK with any of the five pinned packages
@@ -258,6 +258,7 @@ ambiguous bindings can prevent a reliable result.
 
 ```pawn
 server_print("%s");
+show_hudmessage(0, "Score: %d");
 ```
 
 **Not reported**
@@ -265,35 +266,20 @@ server_print("%s");
 ```pawn
 server_print("%s", "text");
 server_print("100%%");
+show_hudmessage(0, "Score: %d", 7);
 ```
 
-**Custom native in the same file or a local include**
+**Projects with their own headers**
 
-Add a standalone `// pawnlint-format 2 4` comment immediately above the
-declaration. The numbers are one-based: parameter 2 is the format string,
-and argument 4 starts the variadic values.
+Ordinary Pawn source needs no special comments or lint configuration. If
+your entry file is at the workspace root, verified SDK format checks can
+still run alongside a direct quoted project header, for example
+`#include "api/plugin.inc"`. These local headers can contain ordinary
+native declarations. For now, the check skips ambiguous paths and headers
+with preprocessor directives or other declarations.
 
-```pawn
-// pawnlint-format 2 4
-native notify(id, const text[], flags, any:...);
-
-public example()
-{
-    notify(0, "%d", 0);    // Reported: the value for %d is missing.
-    notify(0, "%d", 0, 7); // Not reported.
-}
-```
-
-This also enables format type checks for the declared native. The comment
-has no effect on compilation. You can also put the declaration and its
-comment together in a workspace header and use a quoted include such as
-`#include "notify.inc"`. The linter needs an unambiguous chain of local
-quoted includes. To mix one of these contracts with a verified SDK include
-such as `#include <amxmodx>`, put your entry file at the workspace root and
-use a qualified path such as `#include "api/notify.inc"`. In this mixed case,
-the local header must contain only annotated native declarations and no
-preprocessor directives. Conditional guards, unknown dependencies and
-ambiguous bindings are not checked.
+A third-party native’s signature alone does not say whether it formats
+text. The linter does not guess based on `any:...` or a percent sign.
 
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
