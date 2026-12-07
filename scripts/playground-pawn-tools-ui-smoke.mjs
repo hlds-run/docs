@@ -122,7 +122,30 @@ try {
     assert.ok(await settings.evaluate(el => el.getBoundingClientRect().bottom >= el.parentElement.getBoundingClientRect().bottom - 1));
     await settings.click();
     const editorSettings = page.getByRole('dialog',{name:'Editor settings',exact:true});
-    await editorSettings.getByRole('button',{name:'Done',exact:true}).click();
+    const titlebar = editorSettings.locator('.pg-settings-titlebar');
+    const initial = await editorSettings.boundingBox();
+    const title = await titlebar.boundingBox();
+    assert.equal(await titlebar.evaluate(el => getComputedStyle(el).cursor), 'move');
+    await page.mouse.move(title.x + 24, title.y + title.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(title.x + 104, title.y + title.height / 2 + 42, { steps: 4 });
+    await page.mouse.up();
+    const moved = await editorSettings.boundingBox();
+    assert.ok(Math.abs(moved.x - initial.x - 80) <= 1);
+    assert.ok(Math.abs(moved.y - initial.y - 42) <= 1);
+    // Keep the entire modal, including the close button, on screen.
+    await page.mouse.move(title.x + 104, title.y + title.height / 2 + 42);
+    await page.mouse.down();
+    await page.mouse.move(1279, 899, { steps: 4 });
+    await page.mouse.up();
+    const edge = await editorSettings.boundingBox();
+    assert.ok(edge.x + edge.width <= 1280 && edge.y + edge.height <= 900);
+    await editorSettings.getByRole('button',{name:'Close settings',exact:true}).click();
+    await settings.and(page.locator(':focus')).waitFor();
+    await settings.click();
+    assert.deepEqual(await editorSettings.boundingBox(), initial);
+    await page.keyboard.press('Escape');
+    await editorSettings.waitFor({ state: 'hidden' });
     await settings.and(page.locator(':focus')).waitFor();
   }
   {
@@ -355,7 +378,7 @@ try {
     await controls(name).click();
     const dialog = page.getByRole('dialog', {name,exact:true});
     await checkCentered(dialog);
-    await dialog.getByRole('button', {name:'Done',exact:true}).click();
+    await dialog.getByRole('button', {name:'Close settings',exact:true}).click();
     await dialog.waitFor({state:'hidden'});
   }
   await controls('Exit fullscreen').click();
@@ -481,14 +504,14 @@ try {
   await presetDialog.getByRole('button', { name: 'Set Strict AMXX as my preset', exact: true }).click();
   assert.equal(await presetDialog.locator('#pg-format-preset').inputValue(), 'strict');
   assert.equal(await presetDialog.getByLabel('Indent width').isEnabled(), false);
-  await presetDialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await presetDialog.getByRole('button', { name: 'Close settings', exact: true }).click();
   await viewPreset.waitFor({ state: 'hidden' });
   assert.deepEqual(await readEditorLines(), savedDemo);
   await page.reload();
   await controls('Format settings').click();
   assert.equal(await presetDialog.locator('#pg-format-preset').inputValue(), 'strict');
   await presetDialog.getByRole('button', { name: 'Reset format settings', exact: true }).click();
-  await presetDialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await presetDialog.getByRole('button', { name: 'Close settings', exact: true }).click();
 
   await openExamples();
   await examples.selectOption({ label: 'Format showcase · Strict AMXX' });
@@ -519,7 +542,7 @@ try {
   await controls('Format settings').click();
   const formattingStyle = page.locator('#pg-format-preset');
   assert.equal(await formattingStyle.inputValue(), 'default');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Lint settings').click();
   assert.equal(await page.getByLabel(/TODO comments/i).inputValue(), 'warning');
   const lintSettings = page.getByRole('dialog', { name: 'Lint settings' });
@@ -530,7 +553,7 @@ try {
   assert.equal(await complexityMax.isEnabled(), true);
   await complexityMax.fill('4');
   await complexityMode.selectOption('modified');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Lint').click();
   await complexityRow.waitFor();
   assert.match(await complexityRow.innerText(), /5.*4/);
@@ -538,12 +561,12 @@ try {
   assert.equal(await complexityMax.inputValue(), '4');
   assert.equal(await complexityMode.inputValue(), 'modified');
   await controls('Reset lint settings').click();
-  await controls('Done').click();
+  await controls('Close settings').click();
   await page.reload();
   await controls('Format settings').click();
   await formattingStyle.selectOption('strict');
   assert.equal(await page.getByLabel('Indent width').isEnabled(), false);
-  await controls('Done').click();
+  await controls('Close settings').click();
   const messy = `#include <amxmodx>
 #pragma semicolon 1
 
@@ -574,7 +597,7 @@ ${'        '}
   assert.ok((await content.locator('.cm-line').allTextContents()).includes('    return 7;'));
   await controls('Format settings').click();
   await formattingStyle.selectOption('default');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await page.reload();
 
   const code = [
@@ -588,8 +611,15 @@ ${'        '}
   await controls('Lint settings').click();
   const liveLint = page.getByRole('checkbox', { name: 'Lint while typing' });
   assert.equal(await liveLint.isChecked(), true);
+  const ruleControls = page.locator('.pg-pawn-lint-rule select[aria-describedby^="pg-lint-rule-help-"]');
+  assert.equal(await ruleControls.count(), PAWN_LINT_RULES.length);
+  for (const { id, defaultSeverity } of PAWN_LINT_RULES) {
+    const ruleControl = ruleControls.and(page.locator(`[aria-describedby="pg-lint-rule-help-${id}"]`));
+    assert.ok(defaultSeverity === 'warning' || defaultSeverity === 'error', id);
+    assert.equal(await ruleControl.inputValue(), defaultSeverity, id);
+  }
   assert.equal(await warningRule.inputValue(), 'warning');
-  await controls('Done').click();
+  await controls('Close settings').click();
   const liveSource = ['#include <amxmodx>', '#pragma semicolon 1', 'public plugin_init() {',
     '  set_task(1.0, "MissingLiveCallback");', '  new flag = 1;', '  if (flag) { return 1; } else { exit 2; }', '  return 0;', '}',
     '// TODO: live strict lint check'].join('\n') + '\n';
@@ -605,17 +635,17 @@ ${'        '}
   await page.locator('.cm-lintRange-warning, .cm-lintRange-error').first().waitFor({ state: 'hidden' });
   await controls('Lint settings').click();
   await liveLint.uncheck();
-  await controls('Done').click();
+  await controls('Close settings').click();
   await page.reload();
   await controls('Lint settings').click();
   assert.equal(await liveLint.isChecked(), false);
   await warningRule.selectOption('warning');
   await scope.selectOption('workspace');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Format settings').click();
   await page.getByLabel('Indent width').selectOption('2');
   await page.getByLabel('Space before an inline opening brace').selectOption('space');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await enterCode(code, 'unused_func');
   const before = await content.locator('.cm-line').allTextContents();
   assert.match(before.join("\n"),/unused_func/);
@@ -742,28 +772,28 @@ ${'        '}
   await controls('Lint settings').click();
   assert.equal(await callbackRule.inputValue(), 'error');
   await callbackRule.selectOption('off');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    set_task(1.0, "RoundTimre");\n}\n', 'RoundTimre');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
   await controls('Lint settings').click();
   assert.equal(await callbackRule.inputValue(), 'off');
   await callbackRule.selectOption('warning');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Lint').click();
   await callbackFinding.waitFor();
   await callbackFinding.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '"RoundTimre"');
   await controls('Lint settings').click();
   await callbackRule.selectOption('off');
-  await controls('Done').click();
+  await controls('Close settings').click();
   const formatArgumentsRule = page.getByLabel('Missing format arguments');
   const arityFinding = page.getByRole('button', { name: /amxx\.literal-format.*only 0 supplied/ });
   const printCode = '#include <amxmodx>\npublic plugin_init() {\n    server_print("%s");\n    server_print("100%%");\n}\n';
   await enterCode(printCode, '100%%');
   await controls('Lint settings').click();
   assert.equal(await formatArgumentsRule.inputValue(), 'error');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Lint').click();
   await arityFinding.waitFor();
   assert.equal(await arityFinding.count(), 1);
@@ -787,7 +817,7 @@ ${'        '}
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
   await controls('Lint settings').click();
   await formatArgumentsRule.selectOption('off');
-  await controls('Done').click();
+  await controls('Close settings').click();
   const stockRules = page.getByRole('group', { name: 'AMX Mod X SDK rules', exact: true });
 
   const formatType = stockRules.getByLabel('Literal type does not match the format specifier');
@@ -806,7 +836,7 @@ ${'        '}
   assert.equal(await callbackArity.inputValue(), 'error');
   await formatType.selectOption('off');
   await callbackArity.selectOption('off');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await enterCode(signatures, 'GoodCommand');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
@@ -815,7 +845,7 @@ ${'        '}
   assert.equal(await callbackArity.inputValue(), 'off');
   await formatType.selectOption('warning');
   await callbackArity.selectOption('warning');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Lint').click();
   await badType.waitFor();
   await badCallback.waitFor();
@@ -847,13 +877,13 @@ ${'        '}
   await controls('Lint settings').click();
   await formatType.selectOption('off');
   await callbackArity.selectOption('off');
-  await controls('Done').click();
+  await controls('Close settings').click();
   const emptyArrayRule = stockRules.getByLabel('Read from a known-empty Array');
   const emptyArrayFinding = page.getByRole('button', { name: /amxx\.empty-array-read.*empty array/ });
   await controls('Lint settings').click();
   assert.equal(await emptyArrayRule.inputValue(), 'error');
   await emptyArrayRule.selectOption('off');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n    new Array:items = ArrayCreate(1, 16);\n    return ArrayGetCell(items, 0);\n}\n', 'ArrayGetCell(items, 0)');
   await controls('Lint').click();
   await page.getByText('Lint found no issues', { exact: false }).waitFor();
@@ -863,14 +893,14 @@ ${'        '}
   assert.equal(await stockRules.getByLabel(/ArraySize after ArrayDestroy/).inputValue(), 'error');
   assert.equal(await stockRules.getByLabel(/TrieGetSize after TrieDestroy/).inputValue(), 'error');
   assert.equal(await stockRules.getByLabel(/GetPackPosition after DestroyDataPack/).inputValue(), 'error');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Lint').click();
   await emptyArrayFinding.waitFor();
   await emptyArrayFinding.click();
   assert.equal(await page.evaluate(() => getSelection().toString()), '0');
   await controls('Lint settings').click();
   await emptyArrayRule.selectOption('off');
-  await controls('Done').click();
+  await controls('Close settings').click();
 
   await enterCode(code, 'unused_func');
   await addFile('lib/test.inc', '// TODO: side file · Player player_id @player', '@player');
@@ -1047,10 +1077,10 @@ public main() {
   await controls('Lint settings').click();
   assert.equal(await scope.inputValue(), 'workspace');
   assert.equal(await warningRule.inputValue(), 'warning');
-  await controls('Done').click();
+  await controls('Close settings').click();
   await controls('Format settings').click();
   assert.equal(await page.getByLabel('Indent width').inputValue(), '2');
-  await controls('Done').click();
+  await controls('Close settings').click();
   assert.doesNotMatch(await content.textContent(), /unused_func/);
   // Both panes share the real compiler/linter but keep independent file and undo state.
   await enterCode(stockSource, 'new flag');
@@ -1224,7 +1254,7 @@ public main() {
   assert.equal(await divider.getAttribute('aria-valuenow'), '60');
   await controls('Editor settings').click();
   await controls('Reset panel layout').click();
-  await controls('Done').click();
+  await controls('Close settings').click();
   assert.equal(await divider.getAttribute('aria-valuenow'), '50');
   const layoutFile = page.getByRole('textbox', { name: 'Edit layout-test.inc' });
   await page.getByRole('tab', { name: 'layout-test.inc', exact: true }).click();
@@ -1246,7 +1276,7 @@ public main() {
   assert.equal(await layoutFile.evaluate(el => getComputedStyle(el).whiteSpace), 'pre');
   await controls('Editor settings').click();
   await page.getByRole('checkbox', { name: 'Word wrap' }).check();
-  await controls('Done').click();
+  await controls('Close settings').click();
   await page.reload();
   await content.waitFor();
   assert.equal(await content.evaluate(el => getComputedStyle(el).whiteSpace), 'break-spaces');
@@ -1323,7 +1353,7 @@ public main() {
   await scope.selectOption('file');
   await formatArgumentsRule.selectOption('error');
   await liveLint.setChecked(true);
-  await controls('Done').click();
+  await controls('Close settings').click();
   await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
   await addFile('fmt-contract.inc', '// pawnlint-format 2 4\nnative notify(id, const text[], flags, any:...);\n', 'native notify');
   await tree.locator('.pg-tree-file[data-path="plugin.sma"]').click();
