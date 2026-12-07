@@ -6,6 +6,8 @@ export type PawnToolSettings = {
   width: string;
   braces: 'preserve' | 'space';
   rules: Record<string, PawnLintSeverity>;
+  complexityMax: number;
+  complexityVariant: 'classic' | 'modified';
   liveLint: boolean;
   scope: 'file' | 'workspace';
 };
