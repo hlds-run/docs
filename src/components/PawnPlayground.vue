@@ -727,6 +727,7 @@ function restoreCompilerSettingsFocus() {
 }
 type PawnToolFinding = Awaited<ReturnType<typeof import('../lib/playground-pawn-tools.mjs').lintPawn>>['findings'][number];
 const pawnLintRuleHelp: Readonly<Record<string, string>> = {
+  'flow.cyclomatic-complexity': 'Reports functions above the configured branch score. Run Lint to check this optional rule.',
   'scope.unused-private-stock': 'Flags a private stock function with no references in the analyzed source.',
   'scope.parameter-shadows-function': 'Flags a parameter whose name hides a known file-scope function.',
   'flow.unreachable-after-branch': 'Flags code after an if/else when one branch returns and the other exits.',
@@ -815,10 +816,10 @@ async function openPawnToolSettings(section: 'format' | 'lint') {
 
 function resetPawnToolSection() {
   const defaults = normalizePawnToolSettings(pawnToolDefaults, pawnLintRules);
-  const { style, indent, width, braces, liveLint, scope, rules } = defaults;
+  const { style, indent, width, braces, liveLint, scope, rules, complexityMax, complexityVariant } = defaults;
   Object.assign(pawnToolSettings.value, pawnToolSection.value === 'format'
     ? { style, indent, width, braces }
-    : { liveLint, scope, rules });
+    : { liveLint, scope, rules, complexityMax, complexityVariant });
 }
 
 async function saveStrictDemoPreset() {
@@ -967,7 +968,9 @@ async function lintWorkspace() {
   const job = startPawnTool('lint');
   try {
     const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
-    const result = await lintPawn({ base: props.base, files: inputs, rules, sdkContext, signal: job.signal });
+    const complexity = showcase ? { max: 3, variant: 'classic' as const }
+      : { max: settings.complexityMax, variant: settings.complexityVariant };
+    const result = await lintPawn({ base: props.base, files: inputs, rules, complexity, sdkContext, signal: job.signal });
     if (job.signal.aborted || pawnToolJob !== job) return;
     const findings = result.findings.filter(item => knownPaths.has(item.path));
     manualPawnLintFindings.value = findings.slice(0, pawnLintResultLimit);
@@ -3342,6 +3345,19 @@ onBeforeUnmount(() => {
                     </select>
                   </label>
                   <small :id="'pg-lint-rule-help-' + rule.id">{{ pawnLintRuleHelp[rule.id] }}</small>
+                  <template v-if="rule.id === 'flow.cyclomatic-complexity'">
+                    <label>Maximum complexity
+                      <input v-model.number="pawnToolSettings.complexityMax" type="number" min="0" max="2147483647" step="1"
+                        :disabled="pawnToolSettings.rules[rule.id] === 'off'" aria-describedby="pg-complexity-max-help" />
+                    </label>
+                    <small id="pg-complexity-max-help">A function is reported only if its score exceeds this limit. The default is 20. An empty or invalid value uses the default.</small>
+                    <label>Switch scoring
+                      <select v-model="pawnToolSettings.complexityVariant" :disabled="pawnToolSettings.rules[rule.id] === 'off'" aria-describedby="pg-complexity-switch-help">
+                        <option value="classic">Classic: count each case arm</option><option value="modified">Modified: count each switch once</option>
+                      </select>
+                    </label>
+                    <small id="pg-complexity-switch-help">Classic counts each non-default case arm once, including grouped labels. Modified adds one per switch.</small>
+                  </template>
                 </div>
               </fieldset>
               <p>SDK rules are opt-in. The browser checks the build entry against the bundled AMX Mod X 1.10.0.5490 headers when it can verify <code>&lt;amxmodx&gt;</code> and its include chain. It does not guess across unresolved includes, macros, or indirect handle uses. Lint never changes code. Invalid lint suppressions always produce warnings.</p>
@@ -3601,7 +3617,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); --pg-pane-radius: .45rem;
   --pg-seam: color-mix(in srgb, var(--sl-color-bg) 84%, var(--pg-border)); }
-.pg-workspace { position: relative; display: grid; grid-template-columns: minmax(0, var(--pg-explorer-size)) .65rem minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--pg-seam); }
+.pg-workspace { --pg-primary-seam: 4px; --pg-stacked-seam: 4px; position: relative; display: grid;
+  grid-template-columns: minmax(0, var(--pg-explorer-size)) var(--pg-primary-seam) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); border-radius: .6rem; background: var(--pg-seam); }
 .pg-workspace[data-explorer="false"] { grid-template-columns: minmax(0, 1fr); }
 .pg-explorer-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; }
 .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
@@ -3810,8 +3827,9 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor :deep(.cm-scroller) { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .pg-panel-toggle { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; padding: .18rem .4rem; border-color: transparent; font-size: .77rem; white-space: nowrap; }
 .pg-panel-toggle svg { width: .95rem; height: .95rem; }
-.pg-panel-splitter { position: relative; flex: 0 0 .65rem; block-size: .65rem; cursor: row-resize; touch-action: none; user-select: none; }
+.pg-panel-splitter { position: relative; flex: 0 0 var(--pg-primary-seam); block-size: var(--pg-primary-seam); cursor: row-resize; touch-action: none; user-select: none; }
 @media (pointer: coarse) {
+  .pg-workspace { --pg-primary-seam: .75rem; --pg-stacked-seam: .9rem; }
   .pg-panel-toggle { min-height: 2.75rem; }
   .pg-panel-splitter { flex-basis: 1.15rem; block-size: 1.15rem; }
 }
@@ -3891,14 +3909,14 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-check input { accent-color: var(--sl-color-accent); width: 1.15rem; height: 1.15rem; }
 .pg-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 46rem) {
-  .pg-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pg-explorer-size) .9rem auto; }
+  .pg-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pg-explorer-size) var(--pg-stacked-seam) auto; }
   .pg-workspace[data-explorer="false"] { grid-template-rows: auto; }
-  .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-explorer-size) .9rem var(--pg-inline-height); }
+  .pg-workspace[data-expanded="false"] { block-size: auto; grid-template-rows: var(--pg-explorer-size) var(--pg-stacked-seam) var(--pg-inline-height); }
   .pg-workspace[data-expanded="false"][data-explorer="false"] { grid-template-rows: var(--pg-inline-height); }
   .pg-explorer-splitter { cursor: row-resize; }
   .pg-drop-indicator { position: absolute; z-index: 3; inset: .2rem; display: grid; place-items: center; padding: 1rem; text-align: center; border: 2px dashed var(--sl-color-text-accent); border-radius: .45rem; color: var(--sl-color-white); background: color-mix(in srgb, var(--sl-color-bg) 91%, transparent); pointer-events: none; font-weight: 700; }
   .pg-editor-header { border-start-end-radius: 0; }
-  .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) .9rem minmax(0, 1fr); }
+  .pg-workspace[data-expanded="true"] { grid-template-rows: var(--pg-explorer-size) var(--pg-stacked-seam) minmax(0, 1fr); }
   .pg-workspace[data-expanded="true"][data-explorer="false"] { grid-template-rows: minmax(0, 1fr); }
   .pg-tree { max-height: 9.5rem; }
   .pg-workspace .pg-icon-button, .pg-tree-file { min-height: 2.2rem; }
@@ -3925,7 +3943,17 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 </style>
 
 <style>
-/* The seam is the full hit target; the compact grip only appears on interaction. */
+/* Keep the mouse/touchpad target wider than the visible gap. Touch keeps its wider layout track. */
+@media (pointer: fine) {
+  .pawn-playground :is(.pg-explorer-splitter, .pg-panel-splitter) { z-index: 1; }
+  .pawn-playground :is(.pg-explorer-splitter, .pg-panel-splitter)::before {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
+  }
+  .pawn-playground .pg-explorer-splitter[aria-orientation="vertical"]::before { inset: 0 -3px; }
+}
+/* The compact grip only appears on interaction. */
 .pawn-playground :is(.pg-explorer-splitter, .pg-split-handle, .pg-panel-splitter, .pg-library-splitter):focus-visible {
   outline: none;
 }
