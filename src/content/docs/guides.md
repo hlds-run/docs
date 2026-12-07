@@ -51,6 +51,7 @@ For entity **fields** rather than function calls, [replace hardcoded pdata offse
 
 ## Development tools and migration
 
+- [Preview safe Pawn lint fixes in Playground](./amxx-preview-safe-lint-fixes-in-playground/) to inspect and undo a redundant cast fix.
 - [Check Pawn format arguments in Playground](./amxx-check-format-arguments-in-playground/) when a log message compiles but is missing a value.
 - [Use AMX Mod X compiler options](./amxx-use-compiler-options/) for repeatable builds with the right debug and warning settings.
 - [Try AMX Mod X Pawn in the browser with Spider](./amxx-spider-online-compiler/) for a quick first compile.
