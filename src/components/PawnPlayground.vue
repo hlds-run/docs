@@ -20,6 +20,7 @@ import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/p
 import {
   formatPawnOptions, loadPawnToolSettings, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey, pawnLintShowcaseComplexity,
 } from '../lib/playground-pawn-tools-settings.mjs';
+import { matchesVerifiedPackageLayout } from '../../public/playground-runtime/pawn-tools/stock-context.mjs';
 import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
 import { pawnLintDocsHref, playgroundLintDocs } from '../lib/playground-lint-docs';
 import PlaygroundCommand from './PlaygroundCommand.vue';
@@ -884,22 +885,31 @@ watch([includePins, compilerId, entryFile, debug, tabSize, stackCells, verbosity
   () => clearPawnTools('Compiler settings changed. Run lint again to refresh findings.'),
   { flush: 'sync', deep: true });
 
-const reapiLintSnapshot = computed(() => {
-  const reapi = includePins.value.find(pin => pin.id === 'reapi' && pin.version === '5.29.0.358');
-  return reapi && includeHeaderCache.get(packageKey(reapi));
+const verifiedLintPackages = computed(() => {
+  const keys = new Set<string>();
+  const headers: WorkspaceFile[] = [];
+  for (const pin of includePins.value) {
+    const key = packageKey(pin);
+    const cached = includeHeaderCache.get(key);
+    if (!cached || !matchesVerifiedPackageLayout(key, cached)) continue;
+    keys.add(key);
+    headers.push(...cached);
+  }
+  return { keys, headers: headers.length ? headers : undefined };
 });
+const lintPackageHeaders = computed(() => verifiedLintPackages.value.headers);
 function pawnStockContext(forLint = false) {
   const target = compiler.value;
   if (target?.id !== 'amxx-1.10.0.5490') return;
-  const reapiHeaders = forLint ? reapiLintSnapshot.value : undefined;
+  const packs = forLint ? verifiedLintPackages.value : undefined;
   return {
     compiler: target.id,
     entry: entryFile.value,
     workspacePaths: [...files.value.map(file => file.name), ...includePins.value.flatMap(pin => {
       const headers = includeHeaderCache.get(packageKey(pin));
-      return headers && headers !== reapiHeaders ? headers.map(file => file.name) : [];
+      return headers && !packs?.keys.has(packageKey(pin)) ? headers.map(file => file.name) : [];
     })],
-    ...(reapiHeaders ? { reapiHeaders } : {}),
+    ...(packs?.headers ? { packageHeaders: packs.headers } : {}),
     compilerOptions: buildOptions(target),
   };
 }
@@ -1057,21 +1067,21 @@ const livePawnLintSettings = computed(() => {
 const livePawnLintStock = computed(() => {
   const sdk = active.value === entryFile.value ? pawnStockContext(true) : undefined;
   if (!sdk) return 'null';
-  const { reapiHeaders: _headers, ...stock } = sdk;
+  const { packageHeaders: _headers, ...stock } = sdk;
   return JSON.stringify(stock);
 });
 const livePawnLintHeaders = computed(() => {
   const file = livePawnLintFile.value;
   return JSON.stringify(file ? pawnLintHeaderCandidates(file.name, file.source) : []);
 });
-let finishedLivePawnLint: { path: string; source: string; settings: string; stock: string; headers: string; reapi: WorkspaceFile[] | undefined } | undefined;
+let finishedLivePawnLint: { path: string; source: string; settings: string; stock: string; headers: string; packages: WorkspaceFile[] | undefined } | undefined;
 
 watch(
-  [active, () => livePawnLintFile.value?.source, livePawnLintSettings, livePawnLintStock, livePawnLintHeaders, reapiLintSnapshot, () => pawnToolSettings.value.liveLint,
+  [active, () => livePawnLintFile.value?.source, livePawnLintSettings, livePawnLintStock, livePawnLintHeaders, lintPackageHeaders, () => pawnToolSettings.value.liveLint,
     canUsePawnTools, manualPawnLintPaths],
-  ([path, source, settings, stock, headers, reapi, enabled, idle, checkedPaths], _, onCleanup) => {
+  ([path, source, settings, stock, headers, packages, enabled, idle, checkedPaths], _, onCleanup) => {
     const unchanged = finishedLivePawnLint?.path === path && finishedLivePawnLint.source === source
-      && finishedLivePawnLint.settings === settings && finishedLivePawnLint.stock === stock && finishedLivePawnLint.headers === headers && finishedLivePawnLint.reapi === reapi;
+      && finishedLivePawnLint.settings === settings && finishedLivePawnLint.stock === stock && finishedLivePawnLint.headers === headers && finishedLivePawnLint.packages === packages;
     if (!enabled || !unchanged) {
       finishedLivePawnLint = undefined;
       if (livePawnLintFindings.value.length) livePawnLintFindings.value = [];
@@ -1086,10 +1096,10 @@ watch(
         const sdk = JSON.parse(stock);
         const result = await lintPawn({
           base: props.base, files: [{ path, source }, ...JSON.parse(headers)], ...JSON.parse(settings),
-          sdkContext: sdk ? { ...sdk, ...(reapi ? { reapiHeaders: reapi } : {}) } : undefined, signal: job.signal,
+          sdkContext: sdk ? { ...sdk, ...(packages ? { packageHeaders: packages } : {}) } : undefined, signal: job.signal,
         });
         if (job.signal.aborted) return;
-        finishedLivePawnLint = { path, source, settings, stock, headers, reapi };
+        finishedLivePawnLint = { path, source, settings, stock, headers, packages };
         livePawnLintFindings.value = result.findings.filter(item => item.path === path).slice(0, pawnLintResultLimit);
       } catch {
         // A missing offline runtime must not interrupt typing. Manual lint
