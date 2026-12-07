@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { pawnToolDefaults, normalizePawnToolSettings, formatPawnOptions, pawnFormatChange, pawnToolColumn }
   from '../src/lib/playground-pawn-tools-settings.mjs';
 
-test('defaults are inert; only validated options survive local storage', () => {
+test('live lint is on by default and preserves only an explicit opt-out', () => {
   assert.deepEqual(normalizePawnToolSettings(null), pawnToolDefaults);
+  assert.equal(normalizePawnToolSettings({}).liveLint, true);
+  assert.equal(normalizePawnToolSettings({ liveLint: 'false' }).liveLint, true);
+  assert.equal(normalizePawnToolSettings({ liveLint: false }).liveLint, false);
   assert.deepEqual(normalizePawnToolSettings({ style: 'wat', indent: 'tabs', width: 999, todo: 'warn', scope: 'workspace' }),
     { ...pawnToolDefaults, indent: 'tabs', scope: 'workspace' });
   assert.deepEqual(formatPawnOptions({ ...pawnToolDefaults, style: 'stock-tabs', indent: 'spaces', width: '2', braces: 'space' }),
