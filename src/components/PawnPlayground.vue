@@ -646,6 +646,7 @@ const pawnToolNotice = ref('');
 const pawnLintFindings = ref<PawnToolFinding[]>([]);
 const pawnLintFilter = ref('');
 const pawnLintFilterInput = ref<HTMLInputElement>();
+const pawnLintCopyNotice = ref('');
 const shownPawnLintFindings = computed(() => {
   const terms = pawnLintFilter.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
   if (!terms.length) return pawnLintFindings.value;
@@ -654,6 +655,20 @@ const shownPawnLintFindings = computed(() => {
     return terms.every(term => text.includes(term));
   });
 });
+
+async function copyPawnLintFindings() {
+  const findings = shownPawnLintFindings.value;
+  if (!findings.length) return;
+  const lines = findings.map(({ path, start, severity, rule, message }) =>
+    `${path}:${start.line}:${start.column}: ${severity} [${rule}] ${message.replace(/[\r\n]+/g, ' ')}`);
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    if (shownPawnLintFindings.value === findings) pawnLintCopyNotice.value = 'Shown lint findings copied.';
+  } catch {
+    if (shownPawnLintFindings.value === findings) pawnLintCopyNotice.value = 'Could not copy lint findings.';
+  }
+}
+watch(shownPawnLintFindings, () => { pawnLintCopyNotice.value = ''; }, { flush: 'sync' });
 
 function clearPawnLintFilter() {
   pawnLintFilter.value = '';
@@ -3089,7 +3104,10 @@ onBeforeUnmount(() => {
                   type="search" placeholder="Filter by file, severity, rule, or message" aria-controls="pg-lint-findings"
                   spellcheck="false" autocomplete="off" class="ym-disable-keys">
                 <button v-if="pawnLintFilter" type="button" class="pg-action" @click="clearPawnLintFilter">Clear filter</button>
+                <button type="button" class="pg-action" :disabled="!shownPawnLintFindings.length"
+                  title="Copy only the lint findings shown here" @click="copyPawnLintFindings"><PlaygroundIcon name="copy" />Copy findings</button>
                 <small v-if="pawnLintFilter.trim()" role="status">{{ shownPawnLintFindings.length }} of {{ pawnLintFindings.length }} shown</small>
+                <small v-if="pawnLintCopyNotice" role="status">{{ pawnLintCopyNotice }}</small>
               </div>
               <p v-if="!shownPawnLintFindings.length" class="pg-status">No lint findings match this filter.</p>
               <ul v-show="shownPawnLintFindings.length" id="pg-lint-findings" aria-label="Pawn lint findings">
