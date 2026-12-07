@@ -28,8 +28,9 @@ export type PawnFormatOptions = {
 export function formatPawn(
   params: PawnToolFile & Context & { options?: PawnFormatOptions }, signal?: AbortSignal,
 ): Promise<{ source: string; changed: boolean }>;
+export type PawnComplexityOptions = { max?: number; variant?: 'classic' | 'modified' };
 export function lintPawn(
-  params: Context & { files: readonly PawnToolFile[]; rules?: Record<string, PawnLintSeverity> },
+  params: Context & { files: readonly PawnToolFile[]; rules?: Record<string, PawnLintSeverity>; complexity?: PawnComplexityOptions },
   signal?: AbortSignal,
 ): Promise<{ findings: PawnLintFinding[] }>;
 export { pawnLintRules as PAWN_LINT_RULES, pawnToolchainRevision as PAWN_TOOLCHAIN_REVISION } from './playground-pawn-tools-manifest.mjs';
