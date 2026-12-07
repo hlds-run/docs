@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pawnToolDefaults, normalizePawnToolSettings, formatPawnOptions, pawnFormatChange, pawnToolColumn }
+import { loadPawnToolSettings, pawnToolDefaults, normalizePawnToolSettings, formatPawnOptions, pawnFormatChange, pawnToolColumn }
   from '../src/lib/playground-pawn-tools-settings.mjs';
 
 test('live lint is on by default and preserves only an explicit opt-out', () => {
@@ -55,4 +55,29 @@ test('complexity settings persist valid thresholds and use safe defaults', () =>
     assert.equal(normalizePawnToolSettings({ complexityMax: invalid }).complexityMax, 20);
   }
   assert.equal(normalizePawnToolSettings({ complexityVariant: 'other' }).complexityVariant, 'classic');
+});
+
+import { PAWN_LINT_RULES } from '../public/playground-runtime/pawn-tools/manifest.mjs';
+
+test('strict default enables every rule at warning or error', () => {
+  const clean = loadPawnToolSettings(null, PAWN_LINT_RULES);
+  assert.equal(clean.lintSettingsVersion, 2);
+  assert.equal(clean.liveLint, true);
+  assert.equal(Object.keys(clean.rules).length, PAWN_LINT_RULES.length);
+  assert.ok(Object.values(clean.rules).every(rule => ['warning', 'error'].includes(rule)));
+  assert.equal(clean.rules['amxx.missing-literal-callback'], 'error');
+  assert.equal(clean.rules['flow.cyclomatic-complexity'], 'warning');
+});
+
+test('legacy defaults migrate while explicit preferences survive', () => {
+  const current = loadPawnToolSettings({
+    liveLint: false, complexityMax: 12, scope: 'workspace', style: 'strict',
+    rules: { 'style.todo-comment': 'off', 'amxx.literal-format': 'off', 'amxx.empty-array-read': 'info' },
+  }, PAWN_LINT_RULES);
+  assert.equal(current.rules['style.todo-comment'], 'warning'); // v1 default, not known to be chosen
+  assert.equal(current.rules['amxx.literal-format'], 'off'); // v1 override
+  assert.equal(current.rules['amxx.empty-array-read'], 'info');
+  assert.deepEqual([current.liveLint, current.complexityMax, current.scope, current.style], [false, 12, 'workspace', 'strict']);
+  const saved = { ...current, rules: { ...current.rules, 'style.todo-comment': 'off' } };
+  assert.deepEqual(loadPawnToolSettings(JSON.parse(JSON.stringify(saved)), PAWN_LINT_RULES), saved);
 });
