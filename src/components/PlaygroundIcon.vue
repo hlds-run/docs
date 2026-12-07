@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ name: 'add' | 'open' | 'link' | 'play' | 'stop' | 'download' | 'copy' | 'terminal' | 'settings' }>();
+defineProps<{ name: 'add' | 'open' | 'link' | 'play' | 'stop' | 'download' | 'copy' | 'terminal' | 'settings' | 'lint' }>();
 </script>
 
 <template>
@@ -12,6 +12,7 @@ defineProps<{ name: 'add' | 'open' | 'link' | 'play' | 'stop' | 'download' | 'co
     <g v-else-if="name === 'download'"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></g>
     <g v-else-if="name === 'copy'"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></g>
     <g v-else-if="name === 'terminal'"><path d="m5 7 5 5-5 5m8 0h6"/></g>
+    <g v-else-if="name === 'lint'"><path d="M4 5h11M4 10h8m-8 5h4m4 0 3 3 5-6"/></g>
     <g v-else-if="name === 'settings'"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></g>
   </svg>
 </template>

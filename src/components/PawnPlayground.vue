@@ -3237,8 +3237,8 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div class="pg-editor-actions" role="group" aria-label="Editor actions">
-              <div class="pg-tool-split" role="group" aria-label="Format actions">
-                <button type="button" class="pg-chrome-button pg-format-button" title="Format document (Alt / ⌥ + Shift + F)"
+              <div class="pg-tool-split pg-tool-split-compact" role="group" aria-label="Format actions">
+                <button type="button" class="pg-chrome-button pg-tool-run" aria-label="Format" title="Format document (Alt / ⌥ + Shift + F)"
                   :disabled="!canFormatPawn" @click="formatDocument"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16M8 10h12M8 14h12M4 19h16"/></svg><span>Format</span></button>
                 <button type="button" class="pg-tool-options" aria-label="Format settings" title="Format settings"
                   aria-haspopup="dialog" aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings('format')"><PlaygroundIcon name="settings" /></button>
@@ -3272,10 +3272,6 @@ onBeforeUnmount(() => {
           <div v-if="exampleToolShowcase" class="pg-pawn-tool-notice">
             <span>{{ exampleToolShowcase === 'strict-format' ? 'Demo: Format uses the Strict AMXX preset.' : 'Demo: Lint runs all available rules across this workspace.' }}</span>
             <button type="button" class="pg-action" @click="exampleToolShowcase = undefined; clearPawnTools()">Use my settings</button>
-          </div>
-          <div v-if="pawnToolNotice" class="pg-pawn-tool-notice">
-            <span role="status">{{ pawnToolNotice }}</span>
-            <button v-if="pawnToolBusy" type="button" class="pg-action" @click="clearPawnTools('Pawn tools canceled.')">Cancel Pawn tools</button>
           </div>
           <nav v-if="fileBreadcrumbs.length" class="pg-breadcrumbs" aria-label="Active file path">
             <ol>
@@ -3317,6 +3313,11 @@ onBeforeUnmount(() => {
                 <button v-if="recoveryPending && !recoveryOnSharedUrl" type="button" class="pg-action"
                   aria-haspopup="dialog" aria-controls="pg-editor-settings" @click="editorSettings?.showModal()">Workspace recovery</button>
             </div>
+            <div class="pg-tool-feedback">
+              <span role="status" :title="pawnToolNotice">{{ pawnToolNotice }}</span>
+              <button v-if="pawnToolBusy" type="button" class="pg-feedback-cancel" title="Cancel Pawn tools"
+                aria-label="Cancel Pawn tools" @click="clearPawnTools('Pawn tools canceled.')">×</button>
+            </div>
             <span v-if="menuNotice" class="pg-menu-notice" role="status">{{ menuNotice }}</span>
             <button type="button" :disabled="!ready" title="Go to line (Ctrl + G)" @click="openQuickFiles(':')">Ln {{ cursor.line }}, Col {{ cursor.column }}</button>
             <button type="button" :aria-pressed="useTabs" title="Toggle spaces or tabs" @click="useTabs = !useTabs">{{ useTabs ? 'Tabs' : 'Spaces' }}: {{ tabSize }}</button>
@@ -3350,8 +3351,9 @@ onBeforeUnmount(() => {
                   <span v-if="tab === 'lint' && pawnLintFindings.length" class="pg-lint-count">{{ pawnLintFindings.length }}</span>
                 </button>
               </div>
-              <div class="pg-tool-split" role="group" aria-label="Lint actions">
-                <button type="button" class="pg-panel-lint" title="Run Pawn lint" :disabled="!canUsePawnTools" @click="lintWorkspace">Lint</button>
+              <div class="pg-tool-split pg-tool-split-compact" role="group" aria-label="Lint actions">
+                <button type="button" class="pg-chrome-button pg-tool-run" aria-label="Lint" title="Run Pawn lint"
+                  :disabled="!canUsePawnTools" @click="lintWorkspace"><PlaygroundIcon name="lint" /><span>Lint</span></button>
                 <button type="button" class="pg-tool-options" aria-label="Lint settings" title="Lint settings"
                   aria-haspopup="dialog" aria-controls="pg-pawn-tool-settings" @click="openPawnToolSettings('lint')"><PlaygroundIcon name="settings" /></button>
               </div>
@@ -3576,26 +3578,34 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-chrome-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: .3rem;
   padding: .2rem .4rem; inline-size: 2rem; min-block-size: 2rem; border-color: transparent; background: transparent; font-size: .79rem; white-space: nowrap; }
 .pg-chrome-button svg { flex: 0 0 auto; inline-size: 1.05rem; block-size: 1.05rem; }
-.pg-format-button { inline-size: auto; }
 .pg-tool-split { display: inline-flex; align-items: stretch; flex: 0 0 auto; border: 1px solid var(--sl-color-gray-4); border-radius: .35rem; background: var(--pg-panel); white-space: nowrap; }
 .pg-tool-split > button { border: 0; border-radius: 0; min-block-size: 1.95rem; }
 .pg-tool-split > button:first-child { border-start-start-radius: .29rem; border-end-start-radius: .29rem; }
 .pg-tool-split > .pg-tool-options { border-inline-start: 1px solid var(--sl-color-gray-4); border-start-end-radius: .29rem; border-end-end-radius: .29rem; }
 .pg-tool-split > button:enabled:hover { background: var(--sl-color-accent-low); color: var(--sl-color-white); }
 .pg-tool-options { display: inline-grid; place-items: center; inline-size: 1.85rem; padding: 0; font-size: .85rem; }
+.pg-tool-split-compact > button { min-block-size: 1.65rem; }
+.pg-tool-split-compact > .pg-tool-options { inline-size: 1.55rem; }
+.pg-tool-split-compact > .pg-tool-run { inline-size: auto; min-inline-size: 1.7rem; gap: .22rem; padding: 0 .32rem; font-size: .73rem; }
+.pg-tool-run svg { inline-size: .9rem; block-size: .9rem; flex: 0 0 .9rem; }
+.pg-tool-feedback { display: flex; flex: 1 1 5rem; min-inline-size: 0; align-items: center; block-size: 1.55rem; gap: .15rem; }
+.pg-tool-feedback > span { flex: 1 1 0; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-tool-feedback > .pg-feedback-cancel { flex: 0 0 auto; line-height: 1; }
 .pg-tool-split-primary { border-color: var(--sl-color-accent-high); }
 .pg-tool-split-primary > button { min-block-size: 2.35rem; }
 .pg-tool-split-primary > .pg-tool-options { inline-size: 2rem; background: var(--sl-color-accent-low); border-inline-start-color: var(--sl-color-accent-high); }
 @media (pointer: coarse) {
   .pg-tool-split > button { min-block-size: 2.75rem; }
-  .pg-tool-split > .pg-tool-options { inline-size: 2.75rem; }
+  .pg-tool-split > .pg-tool-options, .pg-tool-split-compact > .pg-tool-run { min-inline-size: 2.75rem; }
 }
 .pg-editor-preferences { display: flex; align-items: center; margin-inline-end: auto; }
 .pg-editor-preferences > button { display: inline-flex; align-items: center; justify-content: center; }
 .pg-panel-restore { display: flex; justify-content: flex-end; border-block-start: 1px solid var(--pg-border); background: var(--pg-panel); }
+@media (max-width: 64rem) {
+  .pg-tool-run span { display: none; }
+}
 @media (max-width: 46rem) {
-  .pg-format-button { inline-size: 2rem; }
-  .pg-format-button span { position: absolute; clip-path: inset(50%); }
+  .pg-tool-feedback { flex-basis: 100%; }
 }
 @media (pointer: coarse) {
   .pg-chrome-button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
@@ -3672,7 +3682,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-console-header, .pg-controls, .pg-console-tabs, .pg-console-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .pg-console-header { flex: 0 0 auto; justify-content: space-between; border-block-end: 1px solid var(--pg-border); padding-block-end: .3rem; }
 .pg-console-nav { gap: .18rem; min-inline-size: 0; }
-.pg-panel-lint { font-size: .79rem; min-block-size: 2rem; }
 .pg-controls { justify-content: flex-end; min-inline-size: 0; }
 .pg-console-tabs { gap: .2rem; }
 .pg-console-tabs button { border-color: transparent; background: transparent; font-size: .79rem; min-block-size: 2rem; }

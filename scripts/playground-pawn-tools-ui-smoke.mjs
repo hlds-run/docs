@@ -65,6 +65,19 @@ try {
     assert.ok(box.x >= 4 && box.y >= 4, JSON.stringify(box));
   }
   assert.equal(await controls('Pawn format and lint settings').count(), 0);
+  // The formatter publishes a busy status and then a no-op result. Neither
+  // should insert a row above the editor or move/shrink the editor viewport.
+  const sourceEditor = page.getByRole('region', { name: 'Source editor', exact: true }).locator('.cm-scroller');
+  const toolsAtRest = await sourceEditor.boundingBox();
+  assert.ok(toolsAtRest);
+  await controls('Format').click();
+  await page.getByText('plugin.sma needed no safe formatting edits.', { exact: true }).waitFor();
+  const afterNoopFormat = await sourceEditor.boundingBox();
+  assert.ok(afterNoopFormat);
+  assert.equal(afterNoopFormat.y, toolsAtRest.y);
+  assert.equal(afterNoopFormat.height, toolsAtRest.height);
+  assert.equal(await controls('Lint').locator('svg[aria-hidden="true"]').count(), 1);
+
   for (const [group, run, name, ownSelect, unrelatedSelect] of toolSpecs) {
     const split = page.getByRole('group', {name:group,exact:true});
     await split.getByRole('button', {name:run,exact:true}).waitFor();
@@ -763,7 +776,7 @@ public main() {
   assert.equal(await side.isVisible(), true);
   assert.deepEqual(await side.locator('.cm-line').allTextContents(), sideBefore);
   await controls('Format').click();
-  await page.locator('.pg-pawn-tool-notice').waitFor();
+  await page.locator('.pg-tool-feedback [role=status]').filter({hasText: /format/i}).waitFor();
   await page.setViewportSize({width: 1280,height: 900});
   await page.reload();
   await content.waitFor();
