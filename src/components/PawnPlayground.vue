@@ -1325,10 +1325,20 @@ function showFile(name: string, preferredPane = focusedPane) {
         return openEditorMenu(event, editor);
       },
       keydown(event, editor) {
-        if (isContextKey(event) && event.target instanceof Node && editor.contentDOM.contains(event.target)) {
-          return openEditorMenu(event, editor);
+        if (!(event.target instanceof Node) || !editor.contentDOM.contains(event.target)) return false;
+        // macOS Option+Shift can turn the logical key into a printable letter
+        // (e.g. Ï). Match the physical key so CodeMirror prevents insertion.
+        const formatKey = event.code === 'KeyF'
+          || ((!event.code || event.code === 'Unidentified') && event.key.toLowerCase() === 'f');
+        if (formatKey && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey
+          && !event.isComposing && !event.getModifierState('AltGraph')) {
+          if (!event.repeat) {
+            focusEditor(editor);
+            void formatDocument();
+          }
+          return true;
         }
-        return false;
+        return isContextKey(event) ? openEditorMenu(event, editor) : false;
       },
     }),
     keymap.of([
@@ -1347,7 +1357,6 @@ function showFile(name: string, preferredPane = focusedPane) {
       { key: 'Shift-Alt-ArrowUp', run: copyLineUp },
       { key: 'Shift-Alt-ArrowDown', run: copyLineDown },
       { key: 'Enter', run: insertNewlineAndIndent },
-      { key: 'Alt-Shift-f', run: () => { void formatDocument(); return true; } },
       { key: 'Mod-Enter', run: () => { compile(); return true; } },
       { key: 'Mod-/', run: toggleLineComment },
       ...closeBracketsKeymap, ...lintKeymap,

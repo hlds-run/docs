@@ -103,7 +103,24 @@ try {
   await enterCode(code, 'unused_func');
   const before = await content.locator('.cm-line').allTextContents();
   assert.match(before.join("\n"),/unused_func/);
-  await content.press('Alt+Shift+f');
+  // Mac Option+Shift+F reports a printable character, not "F".
+  const shortcuts = await content.evaluate(editor => {
+    const press = overrides => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Ï', code: 'KeyF', altKey: true, shiftKey: true,
+        bubbles: true, cancelable: true, ...overrides,
+      });
+      editor.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    return [
+      press({ code: 'KeyI' }),
+      press({ shiftKey: false }),
+      press({ modifierAltGraph: true }),
+      press({}),
+    ];
+  });
+  assert.deepEqual(shortcuts, [false, false, false, true]);
   await page.getByText('Formatted plugin.sma.', {exact: false}).waitFor();
   const after = await content.locator('.cm-line').allTextContents();
   assert.match(after[0], /\) \{/);
