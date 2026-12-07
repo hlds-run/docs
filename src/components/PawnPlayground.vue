@@ -1265,7 +1265,17 @@ function pawnCompletion(context: CompletionContext) {
     const project = auxiliaryFiles.value.map(file => ({
       label: file.name.endsWith('.inc') ? file.name.slice(0, -4) : file.name, type: 'namespace', detail: 'Project file',
     }));
-    return { from, options: [...project, ...standard], validFor: /^[a-z0-9_./-]*$/i };
+    const packages = includePins.value.flatMap(pin => (includeHeaderCache.get(packageKey(pin)) ?? []).map(file => ({
+      label: file.name.replace(/\.inc$/i, ''), type: 'namespace', detail: 'Enabled include package',
+    })));
+    const seen = new Set<string>();
+    const options = [...project, ...packages, ...standard].filter(item => {
+      const key = item.label.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return { from, options, validFor: /^[a-z0-9_./-]*$/i };
   }
   const word = context.matchBefore(/\w+/);
   if (!word && !context.explicit) return null;
