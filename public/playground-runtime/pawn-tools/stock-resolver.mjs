@@ -63,7 +63,7 @@ function extractClosure(pack, entries) {
 }
 
 export async function resolveStockEvidence(request, { fetcher = fetch } = {}) {
-  const sdk = normalizeStockContext(request.sdkContext, request.files);
+  const sdk = normalizeStockContext(request.sdkContext, request.files, request.action === 'lint');
   const primary = sdk && request.files.find(file => file.path === sdk.entry);
   // A cheap load gate, not security evidence or a Pawn lexer. The pinned Go
   // engines are authoritative about macros/directives and actual safe edits.
@@ -77,7 +77,12 @@ export async function resolveStockEvidence(request, { fetcher = fetch } = {}) {
     if (!includes) return undefined;
     // normalizeStockContext accepted only the stock browser compiler with
     // empty build-time defines and no additional prefix or compiler flags.
-    if (request.action === 'lint') return { sdk: sdk.compiler, entry: sdk.entry, includes, noExternalSymbols: true };
+    if (request.action === 'lint') {
+      // Use the same browser-cached bytes compilation receives. Only the
+      // Go verifier can authenticate individual headers and their closure.
+      for (const { name, source } of sdk.reapiHeaders ?? []) includes[name] = source;
+      return { sdk: sdk.compiler, entry: sdk.entry, includes, noExternalSymbols: true };
+    }
     if (request.action !== 'format' || request.files.length !== 1) return undefined;
     const digests = Object.fromEntries(await Promise.all(
       Object.entries(includes).map(async ([name, text]) => [name, await digest(encoder.encode(text))]),

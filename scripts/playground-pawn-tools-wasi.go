@@ -4,13 +4,11 @@ package main
 
 import (
 	"bytes"
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"slices"
 	"strings"
 
 	"github.com/wopox1337/go-amxx-compiler/internal/pawnfmt"
@@ -43,7 +41,7 @@ func (s *stockEvidence) isSelected(path string) bool {
 }
 
 func (s *stockEvidence) lint(path string) *pawnlint.StockIncludes {
-	if !s.isSelected(path) || (len(s.Includes) != 26 && len(s.Includes) != 31) {
+	if !s.isSelected(path) || (len(s.Includes) != 26 && len(s.Includes) != 31 && len(s.Includes) != 36 && len(s.Includes) != 41) {
 		return nil
 	}
 	total := 0
@@ -178,23 +176,25 @@ func run(stdin io.Reader, stdout io.Writer) int {
 		if err != nil {
 			return fail("invalid-input", err.Error())
 		}
-		// Analyze separately to cap accumulated findings while processing
-		// the workspace, including on artificially dense sources.
-		files := append([]sourceFile(nil), in.Files...)
-		slices.SortFunc(files, func(a, b sourceFile) int { return cmp.Compare(a.Path, b.Path) })
-		findings := make([]pawnlint.Finding, 0)
-		for index, file := range files {
-			if index > 0 && file.Path == files[index-1].Path {
+		// Analyze one bounded snapshot so local quoted includes remain visible.
+		seen := make(map[string]bool, len(in.Files))
+		files := make([]pawnlint.File, 0, len(in.Files))
+		for _, file := range in.Files {
+			if seen[file.Path] {
 				return fail("invalid-input", "Duplicate lint input path.")
 			}
-			result, err := e.Analyze(pawnlint.File{Path: file.Path, Source: []byte(file.Source), StockIncludes: in.Stock.lint(file.Path)})
-			if err != nil {
-				return fail("invalid-input", err.Error())
-			}
-			if len(findings)+len(result) > findingsLimit {
-				return fail("output-limit", fmt.Sprintf("More than %d findings. Lint one file or disable a rule.", findingsLimit))
-			}
-			findings = append(findings, result...)
+			seen[file.Path] = true
+			files = append(files, pawnlint.File{Path: file.Path, Source: []byte(file.Source), StockIncludes: in.Stock.lint(file.Path)})
+		}
+		findings, err := e.AnalyzeWithLimit(findingsLimit, files...)
+		if errors.Is(err, pawnlint.ErrFindingLimit) {
+			return fail("output-limit", fmt.Sprintf("More than %d findings. Lint one file or disable a rule.", findingsLimit))
+		}
+		if err != nil {
+			return fail("invalid-input", err.Error())
+		}
+		if findings == nil {
+			findings = []pawnlint.Finding{}
 		}
 		out = lintResponse{findings}
 	default:

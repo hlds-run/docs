@@ -884,13 +884,22 @@ watch([includePins, compilerId, entryFile, debug, tabSize, stackCells, verbosity
   () => clearPawnTools('Compiler settings changed. Run lint again to refresh findings.'),
   { flush: 'sync', deep: true });
 
-function pawnStockContext() {
+const reapiLintSnapshot = computed(() => {
+  const reapi = includePins.value.find(pin => pin.id === 'reapi' && pin.version === '5.29.0.358');
+  return reapi && includeHeaderCache.get(packageKey(reapi));
+});
+function pawnStockContext(forLint = false) {
   const target = compiler.value;
   if (target?.id !== 'amxx-1.10.0.5490') return;
+  const reapiHeaders = forLint ? reapiLintSnapshot.value : undefined;
   return {
     compiler: target.id,
     entry: entryFile.value,
-    workspacePaths: [...files.value.map(file => file.name), ...includePins.value.flatMap(pin => includeHeaderCache.get(packageKey(pin))?.map(file => file.name) ?? [])],
+    workspacePaths: [...files.value.map(file => file.name), ...includePins.value.flatMap(pin => {
+      const headers = includeHeaderCache.get(packageKey(pin));
+      return headers && headers !== reapiHeaders ? headers.map(file => file.name) : [];
+    })],
+    ...(reapiHeaders ? { reapiHeaders } : {}),
     compilerOptions: buildOptions(target),
   };
 }
@@ -982,6 +991,24 @@ async function runFormatter(preview: boolean) {
   } finally { endPawnTool(job); }
 }
 
+// This is an input budget, not an include resolver. The toolchain proves
+// actual quoted include paths, macro behavior and symbol identity itself.
+function pawnLintHeaderCandidates(path: string, source: string) {
+  const hasQuotedInclude = /^[ \t]*#[ \t]*(?:try)?include[ \t]*"/m;
+  if (!hasQuotedInclude.test(source)) return [];
+  const selected: { path: string; source: string }[] = [];
+  let remaining = 128 * 1024;
+  for (const file of files.value) {
+    if (file.name === path || !/\.inc$/.test(file.name)) continue;
+    if (selected.length >= 24 || file.source.length > 64 * 1024) return [];
+    const bytes = charBytes(file.source);
+    if (bytes > remaining || bytes > 64 * 1024) return [];
+    remaining -= bytes;
+    selected.push({ path: file.name, source: file.source });
+  }
+  return selected;
+}
+
 async function lintWorkspace() {
   if (!canUsePawnTools.value) return;
   const settings = normalizePawnToolSettings(pawnToolSettings.value, pawnLintRules);
@@ -994,16 +1021,17 @@ async function lintWorkspace() {
     .filter(file => isPawnToolFile(file.name)).map(file => ({ path: file.name, source: file.source }));
   if (!inputs.length) { pawnToolNotice.value = 'Open a Pawn source or include file to run lint.'; return; }
   const knownPaths = new Set(inputs.map(file => file.path));
+  const snapshot = wholeWorkspace ? inputs : [...inputs, ...pawnLintHeaderCandidates(inputs[0].path, inputs[0].source)];
   manualPawnLintFindings.value = [];
   manualPawnLintPaths.value = new Set();
   openBottomTab('lint');
-  const sdkContext = pawnStockContext();
+  const sdkContext = pawnStockContext(true);
   const job = startPawnTool('lint');
   try {
     const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
     const complexity = showcase ? pawnLintShowcaseComplexity
       : { max: settings.complexityMax, variant: settings.complexityVariant };
-    const result = await lintPawn({ base: props.base, files: inputs, rules, complexity, sdkContext, signal: job.signal });
+    const result = await lintPawn({ base: props.base, files: snapshot, rules, complexity, sdkContext, signal: job.signal });
     if (job.signal.aborted || pawnToolJob !== job) return;
     const findings = result.findings.filter(item => knownPaths.has(item.path));
     manualPawnLintFindings.value = findings.slice(0, pawnLintResultLimit);
@@ -1026,17 +1054,24 @@ const livePawnLintSettings = computed(() => {
   const { rules, complexityMax, complexityVariant } = normalizePawnToolSettings(pawnToolSettings.value, pawnLintRules);
   return JSON.stringify({ rules, complexity: { max: complexityMax, variant: complexityVariant } });
 });
-const livePawnLintStock = computed(() => JSON.stringify(
-  active.value === entryFile.value ? pawnStockContext() ?? null : null,
-));
-let finishedLivePawnLint: { path: string; source: string; settings: string; stock: string } | undefined;
+const livePawnLintStock = computed(() => {
+  const sdk = active.value === entryFile.value ? pawnStockContext(true) : undefined;
+  if (!sdk) return 'null';
+  const { reapiHeaders: _headers, ...stock } = sdk;
+  return JSON.stringify(stock);
+});
+const livePawnLintHeaders = computed(() => {
+  const file = livePawnLintFile.value;
+  return JSON.stringify(file ? pawnLintHeaderCandidates(file.name, file.source) : []);
+});
+let finishedLivePawnLint: { path: string; source: string; settings: string; stock: string; headers: string; reapi: WorkspaceFile[] | undefined } | undefined;
 
 watch(
-  [active, () => livePawnLintFile.value?.source, livePawnLintSettings, livePawnLintStock, () => pawnToolSettings.value.liveLint,
+  [active, () => livePawnLintFile.value?.source, livePawnLintSettings, livePawnLintStock, livePawnLintHeaders, reapiLintSnapshot, () => pawnToolSettings.value.liveLint,
     canUsePawnTools, manualPawnLintPaths],
-  ([path, source, settings, stock, enabled, idle, checkedPaths], _, onCleanup) => {
+  ([path, source, settings, stock, headers, reapi, enabled, idle, checkedPaths], _, onCleanup) => {
     const unchanged = finishedLivePawnLint?.path === path && finishedLivePawnLint.source === source
-      && finishedLivePawnLint.settings === settings && finishedLivePawnLint.stock === stock;
+      && finishedLivePawnLint.settings === settings && finishedLivePawnLint.stock === stock && finishedLivePawnLint.headers === headers && finishedLivePawnLint.reapi === reapi;
     if (!enabled || !unchanged) {
       finishedLivePawnLint = undefined;
       if (livePawnLintFindings.value.length) livePawnLintFindings.value = [];
@@ -1048,12 +1083,13 @@ watch(
       if (new TextEncoder().encode(source).length > livePawnLintMaxBytes) return;
       try {
         const { lintPawn } = await import('../lib/playground-pawn-tools.mjs');
+        const sdk = JSON.parse(stock);
         const result = await lintPawn({
-          base: props.base, files: [{ path, source }], ...JSON.parse(settings),
-          sdkContext: JSON.parse(stock) ?? undefined, signal: job.signal,
+          base: props.base, files: [{ path, source }, ...JSON.parse(headers)], ...JSON.parse(settings),
+          sdkContext: sdk ? { ...sdk, ...(reapi ? { reapiHeaders: reapi } : {}) } : undefined, signal: job.signal,
         });
         if (job.signal.aborted) return;
-        finishedLivePawnLint = { path, source, settings, stock };
+        finishedLivePawnLint = { path, source, settings, stock, headers, reapi };
         livePawnLintFindings.value = result.findings.filter(item => item.path === path).slice(0, pawnLintResultLimit);
       } catch {
         // A missing offline runtime must not interrupt typing. Manual lint

@@ -248,6 +248,11 @@ public OnScore(id, level, cid) { return id + level + cid; }
 
 Checks whether a supported call supplies enough arguments for its literal format string. `%%` prints a percent sign and consumes no argument. Supported stock functions are `format`, `formatex`, `fmt`, `server_print`, `console_print`, `client_print`, `client_print_color`, `log_amx`, and `log_message`. Plain strings, runtime-built formats, and unverified custom formatters are not checked just because they contain `%`.
 
+In the Playground, this check runs while typing by default, including projects
+that combine the verified AMX Mod X 1.10.0.5490 SDK with ReAPI 5.29.0.358
+enabled in the API include library. Replaced headers, unknown SDKs, or
+ambiguous bindings can prevent a reliable result.
+
 **Reported**
 
 ```pawn
@@ -261,7 +266,7 @@ server_print("%s", "text");
 server_print("100%%");
 ```
 
-**Custom native in the same file**
+**Custom native in the same file or a local include**
 
 Add a standalone `// pawnlint-format 2 4` comment immediately above the
 declaration. The numbers are one-based: parameter 2 is the format string,
@@ -279,8 +284,11 @@ public example()
 ```
 
 This also enables format type checks for the declared native. The comment
-has no effect on compilation. Contracts in custom include files and
-ambiguous bindings are not checked yet.
+has no effect on compilation. You can also put the declaration and its
+comment together in a workspace header and use a quoted include such as
+`#include "notify.inc"`. The linter needs an unambiguous chain of local
+quoted includes; this check does not guess through conditional guards,
+angle-bracket dependencies, or unresolved bindings.
 
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 

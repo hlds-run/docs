@@ -61,6 +61,26 @@ try {
   await checkCompletion(true);
   await page.getByRole('button', { name: 'Insert #include in build entry' }).click();
   assert.match(await page.locator('.cm-content').innerText(), /#include <reapi>/);
+  const originalSource = await editor.innerText();
+  const mixedSource = '#include <amxmodx>\n#include <reapi>\npublic plugin_init() {\n  server_print("is_rehlds=%i", is_rehlds());\n  server_print("is_rehlds=%s");\n}\n';
+  const replaceSource = async (source) => {
+    await editor.click();
+    await editor.press('Control+a');
+    await page.keyboard.insertText(source);
+  };
+  await replaceSource(mixedSource);
+  const marker = editor.locator('.cm-lintRange-error');
+  await marker.waitFor();
+  assert.equal(await marker.count(), 1);
+  await page.getByRole('tab', {name: /^Pawn lint/}).click();
+  const formatFinding = page.getByRole('button', {name: /amxx\.literal-format.*only 0 supplied/});
+  await formatFinding.waitFor();
+  assert.match(await formatFinding.innerText(), /server_print format describes 1 variadic arguments/);
+  await replaceSource(mixedSource.replace('=%s");', '=%s", "yes");'));
+  await formatFinding.waitFor({state:'hidden'});
+  await page.getByRole('button', {name:'Lint',exact:true}).click();
+  await page.getByText(/^Lint found no issues/).waitFor();
+  await replaceSource(originalSource);
   const compile = page.getByRole('button', { name: 'Compile', exact: true });
   await compile.click();
   await page.getByRole('link', { name: 'Download .amxx', exact: true }).waitFor();
