@@ -288,8 +288,12 @@ This also enables format type checks for the declared native. The comment
 has no effect on compilation. You can also put the declaration and its
 comment together in a workspace header and use a quoted include such as
 `#include "notify.inc"`. The linter needs an unambiguous chain of local
-quoted includes; this check does not guess through conditional guards,
-angle-bracket dependencies, or unresolved bindings.
+quoted includes. To mix one of these contracts with a verified SDK include
+such as `#include <amxmodx>`, put your entry file at the workspace root and
+use a qualified path such as `#include "api/notify.inc"`. In this mixed case,
+the local header must contain only annotated native declarations and no
+preprocessor directives. Conditional guards, unknown dependencies and
+ambiguous bindings are not checked.
 
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
