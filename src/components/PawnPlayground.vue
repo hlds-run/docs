@@ -546,6 +546,7 @@ const quickItems = computed<QuickItem[]>(() => {
     const commands = [
       { key: 'compile', name: 'Compile project', detail: 'Ctrl / ⌘ + Enter', enabled: !busy.value && !pawnToolBusy.value, run: () => { void compile(); } },
       { key: 'format-pawn', name: 'Format document', detail: 'Alt / ⌥ + Shift + F', enabled: canFormatPawn.value, run: () => { void formatDocument(); } },
+      { key: 'preview-format', name: 'Preview Format Changes', enabled: canFormatPawn.value, run: () => { void previewFormatChanges(); } },
       { key: 'lint-pawn', name: 'Run Pawn lint', enabled: canUsePawnTools.value, run: () => { void lintWorkspace(); } },
       { key: 'next-issue', name: 'Go to next problem', detail: 'F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(1); } },
       { key: 'previous-issue', name: 'Go to previous problem', detail: 'Shift + F8', enabled: navigableIssues.value.length > 0, run: () => { navigateIssue(-1); } },
@@ -770,6 +771,13 @@ function clearPawnLintFilter() {
 }
 const pawnLintResultLimit = 200;
 let pawnToolJob: AbortController | undefined;
+const formatPreviewDialog = ref<HTMLDialogElement>();
+const formatPreview = shallowRef<{
+  path: string; firstLine: number; before: string; after: string;
+  editor: EditorView; doc: EditorView['state']['doc']; revision: number; change: NonNullable<ReturnType<typeof pawnFormatChange>>;
+}>();
+let pawnToolRevision = 0;
+let formatPreviewOrigin: HTMLElement | undefined;
 const canUsePawnTools = computed(() => ready.value && !busy.value && !uploadLock.value && !pawnToolBusy.value);
 const isPawnToolFile = (name: string) => /\.(?:sma|inc|i|h)$/i.test(name);
 const canFormatPawn = computed(() => canUsePawnTools.value && isPawnToolFile(active.value));
@@ -797,6 +805,7 @@ function restorePawnToolSettingsFocus() {
 }
 
 function clearPawnTools(message = '') {
+  pawnToolRevision++;
   const hadResults = pawnLintFindings.value.length > 0 || pawnToolNotice.value.startsWith('Lint');
   const wasRunning = Boolean(pawnToolJob);
   pawnToolJob?.abort();
@@ -822,14 +831,15 @@ function pawnStockContext() {
   };
 }
 
-watch(active, () => {
-  if (pawnToolBusy.value === 'format') clearPawnTools('Formatting canceled because you changed files.');
+watch([active, exampleToolShowcase], () => {
+  pawnToolRevision++;
+  if (pawnToolBusy.value === 'format') clearPawnTools('Formatting canceled because the active file or preset changed.');
 }, { flush: 'sync' });
 watch(pawnToolSettings, settings => {
   clearPawnTools('Pawn tool settings changed. Run lint again to refresh findings.');
   try { localStorage.setItem(pawnToolSettingsKey, JSON.stringify(normalizePawnToolSettings(settings, pawnLintRules))); }
   catch { /* Tool settings still work for this session. */ }
-}, { deep: true });
+}, { flush: 'sync', deep: true });
 
 function startPawnTool(kind: 'format' | 'lint') {
   const job = new AbortController();
@@ -845,11 +855,42 @@ function endPawnTool(job: AbortController) {
   pawnToolBusy.value = '';
 }
 
-async function formatDocument() {
+function applyFormat(editor: EditorView, path: string, change: NonNullable<ReturnType<typeof pawnFormatChange>>) {
+  editor.dispatch({ changes: change, annotations: isolateHistory.of('full'), userEvent: 'input.format' });
+  pawnToolNotice.value = `Formatted ${path}. Undo to restore previous formatting.`;
+  editor.focus();
+}
+
+function dismissFormatPreview() {
+  formatPreview.value = undefined;
+  if (formatPreviewOrigin?.isConnected) formatPreviewOrigin.focus({ preventScroll: true });
+  else view?.focus();
+  formatPreviewOrigin = undefined;
+}
+
+function applyFormatPreview() {
+  const preview = formatPreview.value;
+  if (!preview) return;
+  formatPreviewDialog.value?.close();
+  if (preview.revision !== pawnToolRevision || view !== preview.editor || preview.editor.state.doc !== preview.doc
+    || active.value !== preview.path || !canFormatPawn.value) {
+    pawnToolNotice.value = 'Format preview expired. Preview the current file again.';
+    return;
+  }
+  formatPreviewOrigin = undefined;
+  applyFormat(preview.editor, preview.path, preview.change);
+}
+
+function formatDocument() { return runFormatter(false); }
+function previewFormatChanges() { return runFormatter(true); }
+
+async function runFormatter(preview: boolean) {
   const editor = view;
   if (!editor || !canFormatPawn.value) return;
   const path = active.value;
-  const source = editor.state.doc.toString();
+  const origin = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+  const doc = editor.state.doc;
+  const source = doc.toString();
   const options = formatPawnOptions(exampleToolShowcase.value === 'strict-format'
     ? { ...pawnToolSettings.value, style: 'strict' } : pawnToolSettings.value);
   const sdkContext = pawnStockContext();
@@ -861,9 +902,17 @@ async function formatDocument() {
     const change = pawnFormatChange(source, result.source.replace(/\r\n?/g, '\n'));
     endPawnTool(job);
     if (!change) { pawnToolNotice.value = `${path} needed no safe formatting edits.`; return; }
-    editor.dispatch({ changes: change, annotations: isolateHistory.of('full'), userEvent: 'input.format' });
-    pawnToolNotice.value = `Formatted ${path}. Undo to restore previous formatting.`;
-    editor.focus();
+    if (!preview) { applyFormat(editor, path, change); return; }
+    const dialog = formatPreviewDialog.value;
+    if (!dialog || dialog.open) return;
+    const firstLine = doc.lineAt(change.from);
+    const lastLine = doc.lineAt(change.to);
+    formatPreview.value = { path, firstLine: firstLine.number, before: source.slice(firstLine.from, lastLine.to),
+      after: source.slice(firstLine.from, change.from) + change.insert + source.slice(change.to, lastLine.to),
+      editor, doc, revision: pawnToolRevision, change };
+    formatPreviewOrigin = origin;
+    pawnToolNotice.value = '';
+    dialog.showModal();
   } catch (error) {
     if (!job.signal.aborted) pawnToolNotice.value = `Format failed: ${error instanceof Error ? error.message : String(error)}`;
   } finally { endPawnTool(job); }
@@ -1731,6 +1780,7 @@ const contextActions = computed<ContextAction[]>(() => {
     return [
       ...(targetInclude ? [{ label: 'Go to Include', shortcut: 'F12', run: () => openInclude(targetInclude.destination) }] : []),
       { label: 'Format Document', shortcut: 'Alt / ⌥ ⇧ F', disabled: !canFormatPawn.value, run: () => { void formatDocument(); } },
+      { label: 'Preview Format Changes', disabled: !canFormatPawn.value, run: () => { void previewFormatChanges(); } },
       { label: 'Undo', shortcut: 'Ctrl / ⌘ Z', disabled: !undoDepth(state), group: Boolean(targetInclude), run: () => { undo(editor); } },
       { label: 'Redo', shortcut: 'Ctrl / ⌘ ⇧ Z', disabled: !redoDepth(state), run: () => { redo(editor); } },
       { label: 'Cut', shortcut: 'Ctrl / ⌘ X', disabled: !selection, group: true, run: () => { void editorClipboard(editor, 'cut'); } },
@@ -3435,6 +3485,24 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </section>
+        <dialog ref="formatPreviewDialog" class="pg-compiler-settings pg-format-preview"
+          aria-labelledby="pg-format-preview-title" aria-describedby="pg-format-preview-description"
+          @cancel.stop @close="dismissFormatPreview">
+          <div class="pg-settings-header">
+            <h2 id="pg-format-preview-title">Preview Format Changes</h2>
+            <button type="button" autofocus @click="formatPreviewDialog?.close()">Cancel</button>
+          </div>
+          <div v-if="formatPreview" class="pg-settings-body">
+            <p id="pg-format-preview-description"><code>{{ formatPreview.path }}</code> · Changed region starts at line {{ formatPreview.firstLine }}. No changes applied yet.</p>
+            <div class="pg-format-comparison">
+              <div><h3 id="pg-format-before">Before</h3><pre tabindex="0" aria-labelledby="pg-format-before">{{ formatPreview.before || '(empty)' }}</pre></div>
+              <div><h3 id="pg-format-after">After</h3><pre tabindex="0" aria-labelledby="pg-format-after">{{ formatPreview.after || '(empty)' }}</pre></div>
+            </div>
+          </div>
+          <div class="pg-format-preview-footer">
+            <button type="button" class="pg-primary" @click="applyFormatPreview">Apply formatting</button>
+          </div>
+        </dialog>
       </div>
     </div>
     </Teleport>
@@ -3749,4 +3817,10 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-comparison-card h3, .pg-comparison-card p { margin: 0 0 .35rem; }
 .pg-comparison-card p { font-weight: 650; color: var(--sl-color-red-high, var(--sl-color-text)); }
 .pg-comparison-card p[data-ok="true"] { color: var(--sl-color-green-high, var(--sl-color-text)); }
+.pg-format-preview { position: fixed; inset: 0; margin: auto; block-size: fit-content; inline-size: min(60rem, calc(100% - 1.5rem)); }
+.pg-format-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
+.pg-format-comparison > div { min-inline-size: 0; }
+.pg-format-comparison h3 { margin: 0 0 .35rem; font-size: .85rem; }
+.pg-format-comparison pre { margin: 0; padding: .5rem; border: 1px solid var(--pg-border); border-radius: .35rem; background: var(--pg-panel); overflow: auto; max-block-size: 16rem; }
+.pg-format-preview-footer { display: flex; justify-content: flex-end; padding: .65rem 1rem; border-top: 1px solid var(--pg-border); }
 </style>
