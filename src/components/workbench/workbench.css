@@ -1,0 +1,132 @@
+/* Shared, framework-neutral workbench chrome. Theme tokens come from Starlight. */
+.wb-kit {
+  --wb-border: var(--sl-color-gray-5);
+  --wb-panel: var(--sl-color-bg-nav);
+  --wb-pane-radius: .45rem;
+  --wb-gap: 4px;
+  --wb-tab-radius: .45rem;
+  --wb-tab-surface: var(--sl-color-bg);
+  --wb-tab-bar: color-mix(in srgb, var(--wb-tab-surface) 84%, var(--wb-border));
+}
+.wb-panel {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-pane-radius);
+}
+.wb-tab-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: .2rem;
+  padding: .2rem var(--wb-tab-radius) 0;
+  background: var(--wb-tab-bar);
+  box-shadow: inset 0 -1px var(--wb-border);
+}
+.wb-tab-bar > .wb-tab {
+  font: inherit;
+  font-size: .79rem;
+  min-block-size: 2rem;
+  padding: .3rem .6rem;
+  border: 0;
+  border-radius: var(--wb-tab-radius) var(--wb-tab-radius) 0 0;
+  color: var(--sl-color-gray-2);
+  background: transparent;
+  white-space: nowrap;
+}
+.wb-tab:not(:disabled) { cursor: pointer; }
+.wb-tab-bar > .wb-tab:not(:disabled)[aria-selected="false"]:hover {
+  background: color-mix(in srgb, var(--wb-tab-surface) 55%, transparent);
+}
+.wb-tab-bar > .wb-tab[aria-selected="true"] { color: var(--sl-color-text); font-weight: 650; }
+.wb-tab:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
+.wb-file-tab { display: inline-flex; gap: .4rem; align-items: center; font-family: var(--__sl-font-mono); }
+.wb-tab-bar > .wb-file-tab { font-family: var(--__sl-font-mono); }
+.wb-file-badge { border-radius: .2rem; background: var(--sl-color-accent-low); color: var(--sl-color-text-accent); padding-inline: .25rem; font-size: .7rem; }
+.wb-build-action.wb-primary { background: var(--sl-color-accent-high); color: var(--sl-color-accent-low); border-color: transparent; font-weight: 700; }
+.wb-build-action:not([aria-busy="true"]) .wb-build-spinner { display: none; }
+/* Connected active tabs: round the crown and blend the feet into the pane. */
+:is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"]) {
+  position: relative;
+  z-index: 1;
+  background: var(--wb-tab-surface);
+  border-radius: var(--wb-tab-radius) var(--wb-tab-radius) 0 0;
+}
+:is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"])::before,
+:is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"])::after {
+  content: '';
+  position: absolute;
+  block-size: var(--wb-tab-radius);
+  inline-size: var(--wb-tab-radius);
+  inset-block-end: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--wb-tab-foot-x) 0, transparent calc(var(--wb-tab-radius) - .55px),
+    var(--wb-tab-surface) var(--wb-tab-radius));
+}
+:is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"])::before {
+  inset-inline-end: 100%; --wb-tab-foot-x: 0%;
+}
+:is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"])::after {
+  inset-inline-start: 100%; --wb-tab-foot-x: 100%;
+}
+:is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"]):dir(rtl)::before { --wb-tab-foot-x: 100%; }
+:is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"]):dir(rtl)::after { --wb-tab-foot-x: 0%; }
+@media (forced-colors: active) {
+  :is(.wb-tab-group[data-active="true"], .wb-tab:not(.wb-tab-in-group)[aria-selected="true"]) { outline: 1px solid Highlight; outline-offset: -1px; }
+}
+.wb-build-action { position: relative; }
+.wb-build-label { display: inline-flex; align-items: center; gap: inherit; }
+/* Keep the idle label's width when the spinner takes over. */
+.wb-build-action[aria-busy="true"] { opacity: 1; cursor: progress; }
+.wb-build-action[aria-busy="true"] .wb-build-label { visibility: hidden; }
+.wb-build-spinner { position: absolute; inset: 0; margin: auto; box-sizing: border-box;
+  inline-size: 1rem; block-size: 1rem; border: 2px solid currentColor; border-inline-end-color: transparent;
+  border-radius: 50%; pointer-events: none; animation: wb-build-turn .7s linear infinite; }
+@keyframes wb-build-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .wb-build-spinner { animation: none; } }
+
+/* Compact pointer controls, without shrinking touch targets. */
+.wb-kit { --wb-control-height: 1.875rem; --wb-icon-control-width: 1.875rem; }
+.wb-kit .wb-compact-control { min-block-size: var(--wb-control-height); font-size: .79rem; }
+@media (pointer: coarse) {
+  .wb-kit { --wb-control-height: 2.75rem; --wb-icon-control-width: 2.75rem; }
+  .wb-tab-bar > .wb-tab { min-block-size: var(--wb-control-height); white-space: normal; }
+}
+
+.wb-kit .wb-download:not([hidden]) {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--wb-icon-control-width);
+  block-size: var(--wb-control-height);
+  min-block-size: var(--wb-control-height);
+  padding: 0;
+  color: light-dark(#176640, #88e0aa);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: .35rem;
+  font-size: 1rem;
+  text-decoration: none;
+}
+.wb-kit .wb-download:not([hidden]):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.wb-download:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.wb-download-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  inset-block-start: calc(100% + .2rem);
+  inset-inline-end: 0;
+  white-space: nowrap;
+  padding: .18rem .45rem;
+  border: 1px solid var(--wb-border);
+  border-radius: .25rem;
+  background: var(--wb-panel);
+  color: var(--sl-color-text);
+  font: .78rem/1.35 system-ui, sans-serif;
+  pointer-events: none;
+}
+.wb-download:is(:hover, :focus-visible) > .wb-download-tooltip { display: block; }
+.wb-download[data-tooltip-start] > .wb-download-tooltip { inset-inline: 0 auto; }

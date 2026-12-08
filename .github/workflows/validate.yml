@@ -96,6 +96,7 @@ jobs:
             .github/workflows/validate.yml package.json package-lock.json astro.config.mjs \
             public/playground-runtime src/pages/tools/pawn-playground.astro src/components/PawnPlayground.vue \
             ':(glob)src/components/Playground*.vue' ':(glob)src/lib/playground-*' ':(glob)src/lib/code-viewer.*' \
+            src/pages/tools/go-amxx-lab.astro src/components/workbench ':(glob)scripts/workbench-*' \
             ':(glob)scripts/*playground*' ':(glob)syntax/*pawn*' examples; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
