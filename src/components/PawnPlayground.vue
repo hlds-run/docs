@@ -5,11 +5,11 @@ import { nextTabIndex } from './workbench/tabs.mjs';
 import './workbench/workbench.css';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue';
 import { Compartment, countColumn, EditorSelection, EditorState, type Extension } from '@codemirror/state';
-import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
-import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
-import { bracketMatching, indentService, indentUnit, syntaxTree } from '@codemirror/language';
-import { lintGutter, lintKeymap, setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
-import { highlightSelectionMatches, openSearchPanel } from '@codemirror/search';
+import { EditorView, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
+import { acceptCompletion } from '@codemirror/autocomplete';
+import { indentUnit } from '@codemirror/language';
+import { setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
+import { openSearchPanel } from '@codemirror/search';
 import { copyLineDown, copyLineUp, indentLess, indentMore, insertNewlineAndIndent, isolateHistory, moveLineDown, moveLineUp, redo, redoDepth, selectAll, toggleLineComment, undo, undoDepth } from '@codemirror/commands';
 import {
   MAX_FILE_BYTES, MAX_WORKSPACE_BYTES, MAX_WORKSPACE_FILES, ancestors, baseName, createWorkspacePaths,
@@ -22,7 +22,7 @@ import { parseQuickNavigation, rankQuickFiles } from '../lib/playground-quick-na
 import { readWorkspaceRecovery, recoveryBlockedByLink, workspaceRecoveryKey, writeWorkspaceRecovery, type RecoveryState } from '../lib/playground-recovery.mjs';
 import { encodeWorkspace, decodeWorkspace, type SharedWorkspace } from '../lib/playground-share.mjs';
 import {
-  formatPawnOptions, loadPawnToolSettings, normalizePawnToolSettings, pawnFormatChange, pawnToolColumn, pawnToolDefaults, pawnToolSettingsKey, pawnLintShowcaseComplexity,
+  formatPawnOptions, loadPawnToolSettings, normalizePawnToolSettings, pawnFormatChange, pawnToolDefaults, pawnToolSettingsKey, pawnLintShowcaseComplexity,
 } from '../lib/playground-pawn-tools-settings.mjs';
 import { matchesVerifiedPackageLayout, normalizeStockContext } from '../../public/playground-runtime/pawn-tools/stock-context.mjs';
 import { pawnLintRules } from '../lib/playground-pawn-tools-manifest.mjs';
@@ -39,6 +39,7 @@ import PlaygroundIncludeLibrary from './PlaygroundIncludeLibrary.vue';
 import { combineIncludeHeaders, fetchIncludeHeaders, includePackagePins, type PackagePin } from '../lib/playground-include-packages';
 import { playgroundIncludeNavigation, playgroundIncludeTarget, refreshIncludeNavigation, type PlaygroundIncludeDestination } from '../lib/playground-include-editor';
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
+import { pawnEditorCompletion, pawnEditingExtensions, pawnEditingKeymap, pawnLintRange } from '../lib/pawn-workbench-editor';
 
 type Compiler = { id: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
 type WorkspaceFile = { name: string; source: string };
@@ -1192,16 +1193,6 @@ watch(
   },
 );
 
-function pawnLintRange(state: EditorState, finding: PawnToolFinding) {
-  const { start, end } = finding;
-  if (start.line < 1 || start.line > state.doc.lines) return;
-  const line = state.doc.line(start.line);
-  const toLine = state.doc.line(Math.min(state.doc.lines, Math.max(start.line, end.line)));
-  const from = line.from + pawnToolColumn(line.text, start.column);
-  const to = Math.max(from, toLine.from + pawnToolColumn(toLine.text, end.column));
-  return { from, to };
-}
-
 function jumpToPawnLint(finding: PawnToolFinding) {
   editFile(finding.path);
   if (!view || active.value !== finding.path) return;
@@ -1213,16 +1204,6 @@ function jumpToPawnLint(finding: PawnToolFinding) {
 }
 
 const filePositions = new Map<string, { top: number; left: number }>();
-const coreIncludes = ['amxmodx', 'amxmisc', 'cstrike', 'engine', 'fakemeta', 'fun', 'hamsandwich', 'sqlx', 'xs'];
-const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'default', 'for', 'while', 'return', 'continue', 'break'];
-const pawnDirectiveOptions = [
-  'assert', 'define', 'else', 'elseif', 'emit', 'endif', 'endinput', 'endscript', 'error',
-  'file', 'if', 'include', 'line', 'pragma', 'tryinclude', 'undef',
-].map(name => ({
-  label: '#' + name, type: 'keyword', detail: 'Pawn directive',
-  apply: ['else', 'endif', 'endinput', 'endscript'].includes(name) ? '#' + name : '#' + name + ' ',
-}));
-const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'register_concmd', 'register_clcmd', 'register_event', 'get_user_name', 'server_print', 'client_print', 'set_task'];
 const editorStates = new Map<string, EditorState>();
 let disposed = false;
 let view: EditorView | undefined;
@@ -1391,40 +1372,10 @@ const commandTokens = computed(() => {
   ];
 });
 
-function pawnCompletion(context: CompletionContext) {
-  const match = context.matchBefore(/#(?:try)?include[ \t]+[<"][a-z0-9_./-]*/i);
-  if (match) {
-    const from = match.from + Math.max(match.text.lastIndexOf('<'), match.text.lastIndexOf('"')) + 1;
-    const standard = coreIncludes.map(label => ({ label, type: 'namespace', detail: 'AMX Mod X include' }));
-    const project = auxiliaryFiles.value.map(file => ({
-      label: file.name.endsWith('.inc') ? file.name.slice(0, -4) : file.name, type: 'namespace', detail: 'Project file',
-    }));
-    const packages = includePins.value.flatMap(pin => (includeHeaderCache.get(packageKey(pin)) ?? []).map(file => ({
-      label: file.name.replace(/\.inc$/i, ''), type: 'namespace', detail: 'Enabled include package',
-    })));
-    const seen = new Set<string>();
-    const options = [...project, ...packages, ...standard].filter(item => {
-      const key = item.label.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    return { from, options, validFor: /^[a-z0-9_./-]*$/i };
-  }
-  const line = context.state.doc.lineAt(context.pos);
-  const directive = /^([ \t]*)#[a-z_]*$/i.exec(context.state.sliceDoc(line.from, context.pos));
-  const token = syntaxTree(context.state).resolveInner(context.pos, -1).name;
-  if (token === 'blockComment' || token === 'lineComment' || token === 'string' || token === 'formatSpecifier') return null;
-  if (directive) {
-    return { from: line.from + directive[1].length, options: pawnDirectiveOptions, validFor: /^#[a-z_]*$/i };
-  }
-  const word = context.matchBefore(/\w+/);
-  if (!word && !context.explicit) return null;
-  return { from: word?.from ?? context.pos, options: [
-    ...pawnWords.map(label => ({ label, type: 'keyword' })),
-    ...amxxWords.map(label => ({ label, type: 'function', detail: 'AMX Mod X' })),
-  ], validFor: /^\w*$/ };
-}
+const pawnCompletion = pawnEditorCompletion(() => ({
+  project: auxiliaryFiles.value.map(file => file.name.endsWith('.inc') ? file.name.slice(0, -4) : file.name),
+  packages: includePins.value.flatMap(pin => (includeHeaderCache.get(packageKey(pin)) ?? []).map(file => file.name.replace(/\.inc$/i, ''))),
+}));
 
 async function setExpanded(value: boolean) {
   const dialog = expandedDialog.value;
@@ -1717,19 +1668,9 @@ function showFile(name: string, preferredPane = focusedPane) {
       { key: 'Enter', run: insertNewlineAndIndent },
       { key: 'Mod-Enter', run: () => { compile(); return true; } },
       { key: 'Mod-/', run: toggleLineComment },
-      ...closeBracketsKeymap, ...lintKeymap,
+      ...pawnEditingKeymap,
     ]),
-    EditorState.languageData.of(() => [{ commentTokens: { line: '//', block: { open: '/*', close: '*/' } } }]),
-    autocompletion({ override: [pawnCompletion], defaultKeymap: true }),
-    closeBrackets(), bracketMatching(),
-    indentService.of((context, position) => {
-      const line = context.state.doc.lineAt(position);
-      const before = line.text.slice(0, position - line.from);
-      if (!/\{[ \t]*$/.test(before)) return null;
-      return context.lineIndent(line.from) + context.unit;
-    }),
-    highlightActiveLine(), highlightActiveLineGutter(),
-    highlightSelectionMatches(), lintGutter(),
+    pawnEditingExtensions(pawnCompletion),
     whitespaceExtension.of(showWhitespace.value ? highlightWhitespace() : []),
     wordWrapExtension.of(wordWrapExtensions()),
     widthExtension.of(indentationExtensions()),

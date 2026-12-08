@@ -35,3 +35,4 @@ node scripts/playground-pawn-tools-ui-smoke.mjs "$url"
 node scripts/playground-include-packages-smoke.mjs "$url"
 node scripts/playground-explorer-selection-smoke.mjs "$url"
 WORKBENCH_BROWSER_URL='http://127.0.0.1:49161/docs/' node --test scripts/workbench-browser.test.mjs
+node scripts/pawn-dictionary-workbench-smoke.mjs 'http://127.0.0.1:49161/docs/tools/pawn-dictionary/'
