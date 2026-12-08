@@ -337,8 +337,12 @@ segments on separate source lines.
 
 In a standalone stock format literal, `^n` (newline), `^r` (carriage
 return), and `^t` (tab) don't consume arguments. For example,
-`server_print("Score: %d^n")` still needs one value. The check skips other
-escapes or a changed escape character.
+`server_print("Score: %d^n")` still needs one value. Chat color controls
+`^1` through `^4` also don't consume values: for example,
+`client_print_color(0, 0, "^4Score: ^1%d", 7)` needs just the value `7`.
+A semicolon can end a color escape before a digit (`^4;9`). The check
+skips other escapes, including `^0`, multi-digit decimal and hex, or a
+changed escape character.
 
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
