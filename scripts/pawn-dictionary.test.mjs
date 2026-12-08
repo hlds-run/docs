@@ -66,7 +66,7 @@ test('other function rewriting requires an opt-in and CRLF/UTF-8 are preserved',
   const src = plugin('    server_print("Готово");', 'public show(id) { client_print(id, print_chat, "Привет %s", "Pawn"); }\n').replaceAll('\n', '\r\n');
   const safe = extract(src, { language: 'ru' });
   assert.equal(safe.changes, 1);
-  assert.match(safe.skipped[0].message, /outside plugin_init/);
+  assert.match(safe.skipped[0].message, /outside a recognized AMX Mod X callback/);
   const all = extract(src, { language: 'ru', includeOtherFunctions: true });
   assert.equal(all.changes, 2);
   assert.ok(all.dictionary.startsWith('[ru]\r\n'));
@@ -74,10 +74,44 @@ test('other function rewriting requires an opt-in and CRLF/UTF-8 are preserved',
   assert.doesNotMatch(all.source, /(?<!\r)\n/);
 });
 
+const callbackBody = [
+  'public plugin_precache() { client_putinserver(1); }',
+  'public plugin_cfg() { server_print("Config loaded"); }',
+  'public client_putinserver(id) { return client_print(id, print_chat, "Welcome %d", id); }',
+  'public other(id) { return client_print(id, print_chat, "Manual"); }',
+].join('\n') + '\n';
+
+test('extracts stock callbacks by default with a one-registration fallback', () => {
+  const src = plugin('    server_print("Ready");', callbackBody);
+  const out = extract(src);
+  assert.equal(out.changes, 3);
+  assert.deepEqual(out.entries.map(entry => entry.value), ['Ready', 'Config loaded', 'Welcome %d']);
+  assert.equal(out.skipped.length, 1);
+  assert.match(out.source, /^#include <amxmodx>\nnew bool:g_PawnDictionaryReady;/);
+  assert.equal(out.source.match(/register_dictionary\(/g).length, 1);
+  assert.match(out.source, /g_PawnDictionaryReady = \(register_dictionary\("dict_plugin.txt"\) != 0\);[\s\S]*server_print\("%L"/);
+  assert.ok(out.source.includes('public plugin_precache() { client_putinserver(1); }'));
+  assert.ok(out.source.includes('return (g_PawnDictionaryReady ? client_print(id, print_chat, "%L", LANG_PLAYER, "'
+    + out.entries[2].key + '", id) : client_print(id, print_chat, "Welcome %d", id));'));
+  assert.match(out.source, /plugin_cfg\(\) \{ \(g_PawnDictionaryReady \? server_print/);
+  assert.match(out.source, /public other.*"Manual"/);
+  assert.equal(extract(src, { includeOtherFunctions: true }).changes, 4);
+});
+
+test('guard identifier avoids declarations and macros; nested calls never produce overlapping edits', () => {
+  const src = plugin('', 'public client_putinserver(id) { server_print("Outer %d", client_print(id, print_chat, "Inner")); }\n',
+    '#include <amxmodx>\n#define g_PawnDictionaryReady 1');
+  const out = extract(src);
+  assert.equal(out.changes, 1);
+  assert.match(out.skipped[0].message, /overlapping edits/);
+  assert.match(out.source, /new bool:g_PawnDictionaryReady_2;/);
+  assert.match(out.source, /server_print\("Outer %d", \(g_PawnDictionaryReady_2 \? client_print/);
+});
+
 test('original and rewritten fixture compile with pinned stock AMXX 1.10', async () => {
   const id = testCompilers[0].id;
   assert.equal(id, 'amxx-1.10.0.5490');
-  const source = plugin('    server_print("Ready %d", get_playersnum());\n    client_print(0, print_chat, "Hello");\n    show_hudmessage(0, "Readiness 100%%");');
+  const source = plugin('    server_print("Ready %d", get_playersnum());\n    client_print(0, print_chat, "Hello");\n    show_hudmessage(0, "Readiness 100%%");', callbackBody, '#include <amxmodx>\n#pragma semicolon 1');
   const out = extract(source);
   const getIncludes = async compiler => JSON.parse(gunzipSync(await readFile(
     new URL('../public/playground-runtime/' + (compiler.includePack ?? compiler.id) + '/includes.json.gz', import.meta.url))));

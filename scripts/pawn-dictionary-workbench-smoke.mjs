@@ -28,7 +28,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[aria-label="Original Pawn source"]')?.textContent.includes('Welcome to the server!'));
   assert.ok(await editable.locator('.cm-line span[class]').count() > 5, 'Pawn should use token highlighting');
   await button('Extract dictionary').click();
-  await page.getByText('2 dictionary entries · 2 call sites updated · 1 left unchanged', { exact: true }).waitFor();
+  await page.getByText('2 dictionary entries · 3 call sites updated', { exact: true }).waitFor();
   const dictionary = page.getByRole('textbox',{ name: 'Generated AMXX dictionary', exact: true });
   assert.equal(await dictionary.getAttribute('aria-readonly'), 'true');
   assert.match(await dictionary.innerText(), /\[en\][\s\S]+Players online: %d/);
@@ -36,6 +36,9 @@ try {
   await tabs.getByRole('tab', { name: 'Dictionary', exact: true }).press('ArrowRight');
   const rewritten = page.getByRole('textbox', { name: 'Rewritten Pawn source', exact: true });
   assert.match(await rewritten.innerText(), /register_dictionary[\s\S]+%L/);
+  const generated = await rewritten.innerText();
+  assert.ok(generated.includes('g_PawnDictionaryReady ? client_print(id, print_chat, "%L", LANG_PLAYER'));
+  assert.ok(generated.includes(': client_print(id, print_chat, "Welcome to the server!")'));
   assert.ok(await rewritten.locator('.cm-line span[class]').count() > 5);
   for (const [label, expected, contents] of [['Download dictionary', 'dict_welcome.txt', /\[en\]/],
     ['Download rewritten .sma', 'welcome.localized.sma', /register_dictionary/]]) {
