@@ -9,15 +9,18 @@ Lessons link directly to the API they use. The [first preparation lesson](./amxx
 
 ## AMX Mod X
 
+[Follow the AMX Mod X scripting course](./amxx-scripting-course/) for the full path from Pawn basics to advanced plugins and debugging.
+
 1. [Get ready to write your first AMX Mod X plugin](./amxx-before-your-first-plugin/)
 2. [Your first AMX Mod X plugin](./amxx-first-plugin/)
-3. [Build a greeting command with one argument](./amxx-command-arguments/)
-4. [Build your AMX Mod X plugin in VS Code](./amxx-vscode-workflow/) (optional editor setup)
-5. [Count a game event on a test server](./amxx-count-death-messages/)
-6. [Make a server setting report its changes](./amxx-watch-a-setting/)
-7. [Make your first engine and Game DLL calls from Pawn](./amxx-first-engine-and-game-dll-calls/).
+3. [Learn Pawn language basics with a console report](./amxx-pawn-language-basics/)
+4. [Build a greeting command with one argument](./amxx-command-arguments/)
+5. [Build your AMX Mod X plugin in VS Code](./amxx-vscode-workflow/) (optional editor setup)
+6. [Count a game event on a test server](./amxx-count-death-messages/)
+7. [Make a server setting report its changes](./amxx-watch-a-setting/)
+8. [Make your first engine and Game DLL calls from Pawn](./amxx-first-engine-and-game-dll-calls/).
 
-Optional next exercises: [Observe client entry with Fakemeta](./amxx-first-fakemeta-forward/) and [Observe a player spawn with HamSandwich](./amxx-first-ham-spawn-hook/). Both hooks are read-only.
+Optional next exercises: [Observe client entry with Fakemeta](./amxx-first-fakemeta-forward/) and [Observe a player spawn with HamSandwich](./amxx-first-ham-spawn-hook/). Both hooks are read-only. For a different event source, [observe a round-start log event](./amxx-first-round-log-event/).
 
 Want to check a short Pawn example before installing anything? [Try the Spider web compiler](../guides/amxx-spider-online-compiler/).
 

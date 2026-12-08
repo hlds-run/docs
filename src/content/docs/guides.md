@@ -22,6 +22,8 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Return a REST POST result to the right player](./amxx-easy-http-post-to-player/) with a synthetic JSON request and a session-safe callback.
 
+- [Reuse a compiled regular expression](./amxx-reuse-compiled-regex/) without leaking the handle or validating truncated input.
+
 - [Close files after reading them in AMX Mod X](./amxx-close-file-handles/) without leaking descriptors on an early return.
 
 - [Release resources from AMX Mod X modules](./amxx-module-resource-cleanup/) without confusing owned handles and borrowed results.
