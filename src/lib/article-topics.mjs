@@ -45,7 +45,7 @@ export const articleTopics = {
   'guides/amxx-pick-or-place-at-crosshair': ['Pawn', 'Vectors and angles', 'Entities'],
   'guides/amxx-local-offsets-and-view-cones': ['Pawn', 'Vectors and angles', 'Entities'],
   'guides/goldsrc-choose-vector-angle-apis': ['GoldSrc', 'Vectors and angles', 'Engine hooks'],
-  'tutorials/amxx-first-engine-and-game-dll-calls': ['Getting started', 'Pawn', 'Engine hooks'],
+
   'tutorials/amxx-vscode-workflow': ['Pawn', 'Tooling', 'Compilation'],
   'tutorials/amxx-watch-a-setting': ['Pawn', 'ConVars'],
   'tutorials/metamod-cpp-setup': ['Getting started', 'Metamod', 'Compilation'],
