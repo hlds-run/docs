@@ -41,7 +41,7 @@ test('shared workbench chrome in Pawn Playground and Go to AMXX Lab', { skip: !u
     await page.goto(new URL('tools/pawn-playground/', url).href);
     const compile = page.getByRole('button', { name: 'Compile', exact: true });
     const settings = page.getByRole('button', { name: 'Compiler settings', exact: true });
-    const select = page.getByLabel('Compiler', { exact: true });
+    const select = page.locator('#pg-compiler');
     await compile.click(wait);
     await page.getByText(/^Build succeeded/).waitFor(wait);
     const download = page.getByRole('link', { name: 'Download .amxx', exact: true });
@@ -64,7 +64,7 @@ test('shared workbench chrome in Pawn Playground and Go to AMXX Lab', { skip: !u
     assert.equal(await page.getByRole('dialog', { name: 'Compiler settings' }).isVisible(), true);
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await phone.goto(new URL('tools/pawn-playground/', url).href);
-    const phoneSelect = phone.getByLabel('Compiler', { exact: true });
+    const phoneSelect = phone.locator('#pg-compiler');
     await phoneSelect.waitFor(wait);
     assert.ok((await phoneSelect.boundingBox()).height >= 44);
     const phoneSettings = phone.getByRole('button', { name: 'Compiler settings', exact: true });
