@@ -40,4 +40,8 @@ public lint_demo_handles() {
     new DataPack:pack = CreateDataPack();
     DestroyDataPack(pack);
     GetPackPosition(pack); // Read while the pack is still alive.
+
+    // These calls are intentionally wrong and this function is never run.
+    ArrayCreate(); // Keep the handle so you can release it.
+    ArrayCreate(0); // Each array element needs at least one cell.
 }
