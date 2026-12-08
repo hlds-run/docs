@@ -372,7 +372,7 @@ stock show_count(count) {
 }
 ```
 
-Change `%s` to `%d` to print the count. Reference and multi-tag parameters, indexed arguments, and cases whose binding is uncertain are not inferred.
+Change `%s` to `%d` to print the count. In verified stock AMXX code, parentheses around a single operand do not change the result: `server_print("%s", ((count)))` still highlights `count`. The rule does not infer the type of computed, indexed, or cast operands, reference or multi-tag parameters, or arguments whose bindings are uncertain.
 
 <h3 id="amxx.empty-array-read">Read from a known-empty Array</h3>
 
