@@ -1,4 +1,8 @@
 ---
+import WorkbenchDownload from '../../components/workbench/WorkbenchDownload.vue';
+import WorkbenchTab from '../../components/workbench/WorkbenchTab.vue';
+import PlaygroundIcon from '../../components/PlaygroundIcon.vue';
+import '../../components/workbench/workbench.css';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { goAmxxExamples } from '../../lib/go-amxx-examples.mjs';
 import { goAmxxBindings } from '../../lib/go-amxx-generated-bindings.mjs';
@@ -22,7 +26,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
 ---
 <StarlightPage frontmatter={{ title: 'Go to AMXX Lab', description: 'Compile a small Go subset directly to an AMX Mod X plugin. Experimental browser tool.', template: 'splash' }}>
   <p><a href={`${base}/tools/`}>Tools</a> / Go to AMXX Lab</p>
-  <div class="go-lab not-content">
+  <div class="go-lab wb-kit not-content">
     <p class="eyebrow">HLDS.RUN LAB · EXPERIMENTAL PROJECT</p>
     <p class="lead">Write a small plugin using Go syntax and download its compiled <code>.amxx</code>. This experiment emits Pawn virtual-machine instructions directly. It does not generate Pawn source or run your plugin on a server.</p>
     <p class="related"><a href="#how-it-works">How compilation works</a> · <a href="#compare-the-bytecode">Try a bytecode comparison</a></p>
@@ -30,38 +34,50 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
       <li>Go source</li><li>Pawn bytecode</li><li>Download .amxx</li>
     </ol>
     <div class="workbench">
-      <section class="panel" aria-labelledby="edit-title">
-        <header class="bar"><h2 id="edit-title">Go source</h2><small>plugin.go</small></header>
+      <section class="wb-panel lab-panel" aria-label="Go source">
+        <div class="wb-tab-bar" role="tablist" aria-label="Open Go files">
+          <WorkbenchTab id="edit-title" class="wb-file-tab" controls="go-source-pane" selected>
+            <span class="wb-file-badge" aria-hidden="true">G</span>plugin.go
+          </WorkbenchTab>
+        </div>
+        <div id="go-source-pane" role="tabpanel" aria-labelledby="edit-title">
         <div class="examples">
           <div class="examples-row">
             <label for="examples">Examples</label>
-            <select id="examples" disabled aria-describedby="example-description">
+            <select id="examples" class="wb-compact-control" disabled aria-describedby="example-description">
               {goAmxxExamples.map(({ id, title }) => <option value={id}>{title}</option>)}
             </select>
-            <button type="button" id="load-example" disabled>Load example</button>
+            <button type="button" class="wb-compact-control" id="load-example" disabled>Load example</button>
           </div>
           <p id="example-description" aria-live="polite">{goAmxxExamples[0].description}</p>
         </div>
         <div id="source-editor" class="source-editor"></div>
         <textarea id="source" aria-labelledby="edit-title" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="8192">{goAmxxExamples[0].source}</textarea>
         <div class="actions">
-          <button type="button" class="primary" id="compile" disabled title="Compile (Ctrl or Cmd + Enter)">Compile .amxx</button>
-          <button type="button" id="reset" disabled>Restore Hello World</button>
+          <button type="button" class="wb-build-action wb-primary wb-compact-control" id="compile" disabled
+            aria-label="Compile .amxx" aria-busy="false" title="Compile (Ctrl or Cmd + Enter)">
+            <span class="wb-build-label"><PlaygroundIcon name="play" />Compile .amxx</span>
+            <span class="wb-build-spinner" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="wb-compact-control" id="reset" disabled>Restore Hello World</button>
+        </div>
         </div>
       </section>
-      <section class="panel" aria-labelledby="result-title">
-        <header class="bar"><h2 id="result-title">Compiler output</h2><small>AMX MOD X 1.10</small></header>
-        <div class="body">
+      <section class="wb-panel lab-panel" aria-label="Build results">
+        <div class="wb-tab-bar" id="go-result-tabs" role="tablist" aria-label="Build result views">
+          <WorkbenchTab id="result-title" controls="go-build-output" selected>Compiler output</WorkbenchTab>
+          <WorkbenchTab id="vm-title" controls="vm-output" selected={false} disabled>Pawn VM instructions</WorkbenchTab>
+        </div>
+        <div class="body" id="go-build-output" role="tabpanel" aria-labelledby="result-title" tabindex="0">
           <p class="status" id="status" role="status">Ready to compile.</p>
           <pre id="details" aria-label="Build details">Edit the message on the left, then compile.</pre>
-          <a class="download ym-disable-tracklink" id="download" download="plugin.amxx" hidden>Download .amxx</a>
-          <details class="vm-output" id="vm-output" hidden>
-            <summary>Pawn VM instructions</summary>
-            <p>Offsets are bytes from the start of the CODE section. Numbers after an instruction are the values encoded in the file.</p>
-            <pre id="vm-listing" aria-label="Pawn VM instruction listing"><code></code></pre>
-            <button type="button" class="vm-copy" id="vm-copy">Copy instructions</button>
-            <span id="vm-copy-status" role="status"></span>
-          </details>
+          <WorkbenchDownload id="download" data-tooltip-start hidden />
+        </div>
+        <div class="body vm-output" id="vm-output" role="tabpanel" aria-labelledby="vm-title" tabindex="0" hidden>
+          <p>Offsets are bytes from the start of the CODE section. Numbers after an instruction are the values encoded in the file.</p>
+          <pre id="vm-listing" aria-label="Pawn VM instruction listing"><code></code></pre>
+          <button type="button" class="vm-copy wb-compact-control" id="vm-copy">Copy instructions</button>
+          <span id="vm-copy-status" role="status"></span>
         </div>
       </section>
     </div>
@@ -294,6 +310,7 @@ const generatedNatives = Object.entries(goAmxxBindings.natives)
 </StarlightPage>
 <script>
   import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+  import { nextTabIndex } from '../../components/workbench/tabs.mjs';
   import { go } from '@codemirror/lang-go';
   import { HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
   import { Compartment, EditorState } from '@codemirror/state';
@@ -326,7 +343,32 @@ const controls = [buildButton, resetButton, exampleSelect, loadButton];
 const status = root.querySelector('#status');
 const details = root.querySelector('#details');
 const download = root.querySelector('#download');
-const vmOutput = root.querySelector('#vm-output');
+const resultTabs = root.querySelector<HTMLElement>('#go-result-tabs')!;
+const outputTab = root.querySelector<HTMLButtonElement>('#result-title')!;
+const bytecodeTab = root.querySelector<HTMLButtonElement>('#vm-title')!;
+const outputPane = root.querySelector<HTMLElement>('#go-build-output')!;
+const vmOutput = root.querySelector<HTMLElement>('#vm-output')!;
+
+function selectResultTab(tab: HTMLButtonElement, focus = false) {
+  if (tab.disabled) return;
+  for (const candidate of [outputTab, bytecodeTab]) {
+    const selected = candidate === tab;
+    candidate.setAttribute('aria-selected', String(selected));
+    candidate.tabIndex = selected ? 0 : -1;
+  }
+  outputPane.hidden = tab !== outputTab;
+  vmOutput.hidden = tab !== bytecodeTab;
+  if (focus) tab.focus();
+}
+for (const tab of [outputTab, bytecodeTab]) tab.addEventListener('click', () => selectResultTab(tab));
+resultTabs.addEventListener('keydown', (event) => {
+  const tabs = [outputTab, bytecodeTab].filter(tab => !tab.disabled);
+  const current = tabs.findIndex(tab => tab === event.target);
+  const index = nextTabIndex(event.key, current, tabs.length, resultTabs.matches(':dir(rtl)'));
+  if (index < 0) return;
+  event.preventDefault();
+  selectResultTab(tabs[index], true);
+});
 const vmListing = root.querySelector('#vm-listing code');
 const vmCopy = root.querySelector('#vm-copy');
 const vmCopyStatus = root.querySelector('#vm-copy-status');
@@ -357,7 +399,9 @@ function clearDownload() {
   url = undefined;
   download.hidden = true;
   download.removeAttribute('href');
-  vmOutput.hidden = true;
+  const moveFocus = bytecodeTab === document.activeElement || vmOutput.contains(document.activeElement);
+  selectResultTab(outputTab, moveFocus);
+  bytecodeTab.disabled = true;
   vmListing.textContent = '';
   vmCopyStatus.textContent = '';
 }
@@ -372,6 +416,8 @@ function markDirty() {
 async function build() {
   if (busy) return;
   busy = true;
+  buildButton.setAttribute('aria-busy', 'true');
+  buildButton.setAttribute('aria-label', 'Compiling…');
   for (const control of controls) control.disabled = true;
   editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(true)) });
   clearDownload();
@@ -393,13 +439,15 @@ async function build() {
     download.href = url;
     download.hidden = false;
     vmListing.textContent = result.listing;
-    vmOutput.hidden = false;
+    bytecodeTab.disabled = false;
   } catch (error) {
     status.dataset.state = 'error';
     status.textContent = 'Build failed';
     details.textContent = error instanceof Error ? error.message : 'Compilation failed.';
   } finally {
     busy = false;
+    buildButton.setAttribute('aria-busy', 'false');
+    buildButton.setAttribute('aria-label', 'Compile .amxx');
     for (const control of controls) control.disabled = false;
     editor.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(false)) });
   }
@@ -445,16 +493,14 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     .flow{display:flex;flex-wrap:wrap;gap:.45rem;list-style:none;padding:0;margin:1.4rem 0 .85rem;color:var(--muted);font:600 .82rem ui-monospace,monospace}
     .flow li{border:1px solid var(--edge);border-radius:.32rem;padding:.3rem .6rem}
     .flow li:last-child{color:var(--accent)}
-    .workbench{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.8rem}
-    .panel{border:1px solid var(--edge);border-radius:.7rem;overflow:hidden;background:var(--panel)}
-    .bar,.actions{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.8rem .95rem}
-    .bar{border-bottom:1px solid var(--edge)}
-    .bar small{color:var(--muted);font:500 .8rem ui-monospace,monospace}
+    .workbench{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--wb-gap)}
+    .lab-panel{overflow:hidden;background:var(--bg)}
+    .actions{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.8rem .95rem}
     textarea{display:block;width:100%;min-height:18rem;resize:vertical;border:0;border-bottom:1px solid var(--edge);padding:.9rem 1rem;background:var(--bg);color:var(--text);font:500 max(16px,1rem)/1.55 ui-monospace,monospace;tab-size:4;outline-offset:-3px}
     .examples{padding:.75rem .95rem;border-bottom:1px solid var(--edge)}
     .examples-row{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
     .examples label{font-size:.87rem;font-weight:650}
-    .examples select{flex:1;min-inline-size:0;max-inline-size:100%;font:inherit;font-size:.88rem;min-height:2.55rem;padding:.45rem .55rem;border:1px solid var(--edge);border-radius:.4rem;background:var(--bg);color:var(--text)}
+    .examples select{flex:1;min-inline-size:0;max-inline-size:100%;font:inherit;font-size:.88rem;padding:.28rem .55rem;border:1px solid var(--edge);border-radius:.4rem;background:var(--bg);color:var(--text)}
     .examples p{margin:.4rem 0 0;color:var(--muted);font-size:.84rem}
     @media(max-width:30rem){.examples label{flex-basis:100%}}
     .source-editor{--go-keyword:#d6a8ff;--go-string:#b3dc89;--go-comment:#a1aab8;--go-literal:#ffbd80;--go-type:#80dce5;--go-function:#9dc8ff}
@@ -472,10 +518,9 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     .source-editor :global(.go-type){color:var(--go-type)}
     .source-editor :global(.go-function){color:var(--go-function)}
     .body{padding:.75rem .95rem}
-    button,a.download{font:650 .88rem system-ui;line-height:1.3;min-height:2.55rem;border:1px solid var(--edge);border-radius:.4rem;padding:.55rem .85rem;color:var(--text);background:var(--bg);text-decoration:none;cursor:pointer}
+    button{font:600 .79rem system-ui;line-height:1.3;border:1px solid var(--edge);border-radius:.35rem;padding:.25rem .55rem;color:var(--text);background:var(--bg);text-decoration:none;cursor:pointer}
     button:disabled{opacity:.55;cursor:default}
-    button.primary{background:var(--sl-color-accent-low);color:var(--sl-color-accent-high);border-color:var(--accent)}
-    a.download{display:inline-flex;align-items:center;color:var(--accent)}
+    .wb-build-label :global(svg){inline-size:1em;block-size:1em;margin-inline-end:.3rem}
     [hidden]{display:none!important}
     :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     pre{padding:.6rem .7rem;white-space:pre-wrap;overflow-wrap:anywhere;min-height:7.25rem;background:var(--bg);border:1px solid var(--edge);border-radius:.35rem;color:var(--text);font:500 .84rem/1.55 ui-monospace,monospace}
@@ -496,8 +541,6 @@ window.addEventListener('pagehide', (event) => { if (!event.persisted) clearDown
     .docs{max-width:75ch;color:var(--muted);margin:1.6rem 0}
     .docs h2{color:var(--text)}
     .related a{color:var(--accent)}
-    .vm-output{margin-top:1rem}
-    .vm-output summary{cursor:pointer;color:var(--accent);font-weight:650}
     .vm-output pre{white-space:pre;overflow:auto;max-height:23rem;min-height:0}
     .vm-output p{font-size:.85rem;color:var(--muted)}
     .vm-copy + span{margin-inline-start:.55rem;color:var(--muted)}
