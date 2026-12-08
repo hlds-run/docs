@@ -42,6 +42,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [What AMX Mod X client signals can and cannot tell you](./amxx-client-signals-and-moderation/), based on Mistrick’s server tools.
 - [How ReDeathmatch positions its ticket counters](./redeathmatch-tickets-hud-layout/)
 - [Hedgehog Fog: entity lifecycle in Modding Kit](./hedgehog-fog-modding-kit-entity-lifecycle/) and [infection events in CS Zombie Panic](./hedgehog-fog-zombie-panic-infection-events/).
+- [How the Modding Kit gives each particle effect a live emitter](./hedgehog-fog-particle-effect-lifecycle/).
 
 ## Tooling and languages
 
