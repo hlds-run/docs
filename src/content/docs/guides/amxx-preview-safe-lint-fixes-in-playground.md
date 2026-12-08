@@ -16,15 +16,15 @@ enum Badge:BadgeCount { FirstBadge };
 
 public badge_value(value)
 {
-    return _:Badge:Badge:value;
+    return _:Badge: Badge:value;
 }
 ```
 
 1. Press **F1** and choose **Preview Safe Lint Fixes**.
-2. Compare **Before** and **After**. The preview removes the second `Badge:`; the first cast and the outer `_:` stay in place. At this point nothing in the editor has changed.
+2. Compare **Before** and **After**. The preview removes the second `Badge:`; the first cast, the space, and the outer `_:` stay in place. At this point nothing in the editor has changed.
 3. Pick **Apply lint fixes** or **Cancel**. After applying, one Undo in the editor restores the original.
 
-The resulting line is `return _:Badge:value;`. With these compiler settings, the before and after examples produce identical `.amxx` files.
+The resulting line is `return _:Badge: value;`. Spaces and tabs between two casts on the same line are preserved; the preview does not remove a cast across a comment or line break. With these compiler settings, the before and after examples produce identical `.amxx` files.
 
 ## When Playground leaves the file alone
 

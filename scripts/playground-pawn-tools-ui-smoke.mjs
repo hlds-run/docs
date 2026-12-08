@@ -493,7 +493,7 @@ try {
   assert.ok((await readEditorLines()).includes('        server_print("Players are online.");'));
   await content.press('Control+z');
   assert.deepEqual(await readEditorLines(), unformattedDemo);
-  const safeSource = '#pragma semicolon 1\n// я🐱\nenum Badge:BadgeCount { FirstBadge };\npublic pick(value) { return _:Badge:Badge:value; }\n';
+  const safeSource = '#pragma semicolon 1\n// я🐱\nenum Badge:BadgeCount { FirstBadge };\npublic pick(value) { return _:Badge: Badge:value; }\n';
   const safePreview = page.getByRole('dialog', { name: 'Preview Safe Lint Fixes',exact:true });
   async function requestSafePreview() {
     await controls('Command Palette').click();
@@ -501,15 +501,15 @@ try {
     await palette.fill('>Preview Safe Lint Fixes');
     await palette.press('Enter');
   }
-  await enterCode(safeSource, 'Badge:Badge:value');
+  await enterCode(safeSource, 'Badge: Badge:value');
   await requestSafePreview();
   await safePreview.waitFor();
-  assert.match(await safePreview.locator('pre').nth(0).textContent(), /Badge:Badge:/);
-  assert.match(await safePreview.locator('pre').nth(1).textContent(), /Badge:value/);
-  assert.ok((await readEditorLines()).some(line => line.includes('Badge:Badge:value')));
+  assert.match(await safePreview.locator('pre').nth(0).textContent(), /Badge: Badge:/);
+  assert.match(await safePreview.locator('pre').nth(1).textContent(), /Badge: value/);
+  assert.ok((await readEditorLines()).some(line => line.includes('Badge: Badge:value')));
   await safePreview.getByRole('button', { name: 'Cancel' }).click();
   await safePreview.waitFor({ state: 'hidden' });
-  assert.ok((await readEditorLines()).some(line => line.includes('Badge:Badge:value')));
+  assert.ok((await readEditorLines()).some(line => line.includes('Badge: Badge:value')));
   await requestSafePreview();
   await safePreview.waitFor();
   await page.locator('#pg-compiler').evaluate(select => {
@@ -518,18 +518,18 @@ try {
   });
   await safePreview.getByRole('button', { name: 'Apply lint fixes' }).click();
   await page.getByText('Lint fix preview expired. Preview the current file again.').waitFor();
-  assert.ok((await readEditorLines()).some(line => line.includes('Badge:Badge:value')));
+  assert.ok((await readEditorLines()).some(line => line.includes('Badge: Badge:value')));
   await page.locator('#pg-compiler').selectOption('amxx-1.10.0.5490');
   await requestSafePreview();
   await safePreview.waitFor();
   await safePreview.getByRole('button', { name: 'Apply lint fixes' }).click();
-  assert.ok((await readEditorLines()).some(line => line.includes('_:Badge:value')));
+  assert.ok((await readEditorLines()).some(line => line.includes('_:Badge: value')));
   await content.press('Control+z');
-  assert.ok((await readEditorLines()).some(line => line.includes('Badge:Badge:value')));
-  await enterCode('#include <amxmodx>\n' + safeSource, 'Badge:Badge:value');
+  assert.ok((await readEditorLines()).some(line => line.includes('Badge: Badge:value')));
+  await enterCode('#include <amxmodx>\n' + safeSource, 'Badge: Badge:value');
   await requestSafePreview();
   await page.getByText('No safe lint fixes available.', { exact: false }).waitFor();
-  assert.ok((await readEditorLines()).some(line => line.includes('Badge:Badge:value')));
+  assert.ok((await readEditorLines()).some(line => line.includes('Badge: Badge:value')));
   await enterCode(unformattedDemo.join('\n'), 'Players are online.');
   await page.setViewportSize({ width: 390, height: 844 });
   await openFormatPreview();
