@@ -28,6 +28,8 @@ Previously saved custom severities are kept. If an old saved severity matches th
 | [`amxx.array-after-destroy`](#amxx.array-after-destroy) | A size query after an Array has been destroyed |
 | [`amxx.trie-after-destroy`](#amxx.trie-after-destroy) | A size query after a Trie has been destroyed |
 | [`amxx.datapack-after-destroy`](#amxx.datapack-after-destroy) | A position query after a DataPack has been destroyed |
+| [`amxx.discarded-handle`](#amxx.discarded-handle) | A resource-opening call discards its returned handle |
+| [`amxx.invalid-array-cell-size`](#amxx.invalid-array-cell-size) | A nonpositive literal element width passed to `ArrayCreate` |
 
 <h2 id="suppressions">Suppress a finding</h2>
 
@@ -452,5 +454,43 @@ new DataPack:pack = CreateDataPack();
 new position = GetPackPosition(pack);
 DestroyDataPack(pack);
 ```
+
+<h3 id="amxx.discarded-handle">Discarded resource handle</h3>
+
+Stock `ArrayCreate`, `TrieCreate`, `CreateDataPack`, `menu_create`, and `fopen` return handles. If the operation succeeds and the result is discarded, the plugin has no handle with which to release that resource.
+
+**Reported**
+
+```pawn
+ArrayCreate(1);
+```
+
+**Not reported**
+
+```pawn
+new Array:items = ArrayCreate(1);
+ArrayDestroy(items);
+```
+
+The check reports direct calls used as standalone statements. It does not track eventual cleanup of a handle that is stored, returned, or passed to another function.
+
+<h3 id="amxx.invalid-array-cell-size">Invalid array element width</h3>
+
+The first argument of [`ArrayCreate`](/docs/reference/amxx/cellarray/ArrayCreate/) gives the width of one element, in cells. Stock AMX Mod X rejects zero or a negative width. Reserve capacity is the second argument; zero there is allowed.
+
+**Reported**
+
+```pawn
+new Array:items = ArrayCreate(0, 16);
+```
+
+**Not reported**
+
+```pawn
+new Array:items = ArrayCreate(1, 0);
+ArrayDestroy(items);
+```
+
+The rule checks positional signed decimal literals, not named arguments, constants, or computed sizes. Both resource rules require verified stock AMXX headers.
 
 See the [Pawn format strings](/docs/concepts/amxx-pawn-format-strings/) page for more format examples and the [pawnlint CLI documentation](https://github.com/wopox1337/go-amxx-compiler/blob/main/docs/pawnlint.md) to use the linter outside Playground.

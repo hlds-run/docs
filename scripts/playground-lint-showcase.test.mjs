@@ -68,6 +68,8 @@ test('pinned WASI finds each configurable rule once in the two-file Lint Showcas
     ['plugin.sma', 'amxx.array-after-destroy', 'warning', 34, 'items'],
     ['plugin.sma', 'amxx.trie-after-destroy', 'warning', 38, 'table'],
     ['plugin.sma', 'amxx.datapack-after-destroy', 'warning', 42, 'pack'],
+    ['plugin.sma', 'amxx.discarded-handle', 'warning', 45, 'ArrayCreate'],
+    ['plugin.sma', 'amxx.invalid-array-cell-size', 'warning', 46, '0'],
   ]);
 });
 

@@ -1,6 +1,6 @@
 // Bundle identity and configurable rule IDs of the exact embedded toolchain.
 // Add an ID only after the pinned runtime actually implements it.
-export const PAWN_TOOLCHAIN_REVISION = '3ef1db09485146d75f0bcc76ff9b4fe24cf4fe52';
+export const PAWN_TOOLCHAIN_REVISION = '7a4625866cb0d588f0c2e38e8ac5d2d52a85e0a3';
 // Bump this when the Worker module graph or its WASI adapter changes without a new compiler pin.
 export const PAWN_TOOLS_ASSET_GENERATION = '3';
 const revision = `${PAWN_TOOLCHAIN_REVISION.slice(0, 7)}-r${PAWN_TOOLS_ASSET_GENERATION}`;
@@ -21,5 +21,7 @@ export const PAWN_LINT_RULES = Object.freeze([
   Object.freeze({ id: 'amxx.trie-after-destroy', title: 'TrieGetSize after TrieDestroy', defaultSeverity: 'error' }),
   Object.freeze({ id: 'amxx.datapack-after-destroy', title: 'GetPackPosition after DestroyDataPack', defaultSeverity: 'error' }),
   Object.freeze({ id: 'amxx.empty-array-read', title: 'Read from a known-empty Array', defaultSeverity: 'error' }),
+  Object.freeze({ id: 'amxx.discarded-handle', title: 'Discarded resource handle', defaultSeverity: 'warning' }),
+  Object.freeze({ id: 'amxx.invalid-array-cell-size', title: 'Invalid array element width', defaultSeverity: 'error' }),
   Object.freeze({ id: 'style.todo-comment', title: 'TODO comments', defaultSeverity: 'warning' }),
 ]);
