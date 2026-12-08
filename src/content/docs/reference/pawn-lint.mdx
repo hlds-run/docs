@@ -364,6 +364,16 @@ server_print("Players: %d", "many");
 server_print("Players: %d", 3);
 ```
 
+The rule also checks simple function parameters. Here it highlights `count` because `%s` expects a string, but `count` is a scalar:
+
+```pawn
+stock show_count(count) {
+    server_print("Players: %s", count);
+}
+```
+
+Change `%s` to `%d` to print the count. Reference and multi-tag parameters, indexed arguments, and cases whose binding is uncertain are not inferred.
+
 <h3 id="amxx.empty-array-read">Read from a known-empty Array</h3>
 
 Reports a literal-index read immediately after a verified Array creation or clear in the same local flow. `ArrayCreate` can reserve capacity but does not insert items.
