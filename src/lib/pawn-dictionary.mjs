@@ -5,6 +5,10 @@ const formats = new Map([
   ['client_print', { slot: 2, target: 'LANG_PLAYER' }],
   ['show_hudmessage', { slot: 1, target: 'LANG_PLAYER' }],
 ]);
+// Stock AMXX 1.10 meta_api.cpp dispatches these hooks after map activation
+// for normal callers. A plugin (or bot) can still call one early, so the
+// generated call retains the original format until registration succeeds.
+const lifecycle = new Map([['plugin_cfg', 0], ['client_putinserver', 1]]);
 const reserved = new Set([...formats.keys(), 'register_dictionary', 'plugin_init', 'LANG_SERVER', 'LANG_PLAYER']);
 export const PAWN_DICTIONARY_MAX_BYTES = 256 * 1024;
 const MAX_TOKENS = 24_000;
@@ -20,7 +24,8 @@ function scan(source) {
   let pos = 0;
   let line = 1;
   let depth = 0;
-  let hasAmxmodx = false;
+  let includeEnd = -1;
+  const macroNames = new Set();
   const fail = (message) => ({ problem: { line, message } });
   while (pos < source.length) {
     const start = pos;
@@ -43,13 +48,14 @@ function scan(source) {
       const directive = source.slice(start, pos).trim();
       if (/\\$/.test(directive)) return fail('Multiline preprocessor directives are not supported.');
       if (/^#\s*include\s+<amxmodx>(?:[ \t]*\/\/.*)?$/.test(directive)) {
-        if (hasAmxmodx || tokens.length) return fail('Put the stock <amxmodx> include before any Pawn code.');
-        hasAmxmodx = true;
+        if (includeEnd >= 0 || tokens.length) return fail('Put the stock <amxmodx> include before any Pawn code.');
+        includeEnd = end + 1;
       }
       else if (/^#\s*pragma\s+semicolon\s+[01](?:[ \t]*\/\/.*)?$/.test(directive)) { /* does not change call binding */ }
       else {
         const define = /^#\s*define\s+([A-Za-z_]\w*)[ \t]+(?:-?(?:\d+(?:\.\d+)?|0[xX][\dA-Fa-f]+)|"(?:\^[^\r\n]|[^"^\r\n])*")(?:[ \t]*\/\/.*)?$/.exec(directive);
-        if (!hasAmxmodx || !define || reserved.has(define[1]) || define[1].startsWith('_')) return fail('Only the stock <amxmodx> include, simple constants, and #pragma semicolon are supported. This directive could change which function runs.');
+        if (includeEnd < 0 || !define || reserved.has(define[1]) || define[1].startsWith('_')) return fail('Only the stock <amxmodx> include, simple constants, and #pragma semicolon are supported. This directive could change which function runs.');
+        macroNames.add(define[1]);
       }
       continue;
     }
@@ -88,7 +94,7 @@ function scan(source) {
     }
   }
   if (stack.length) return fail('Unbalanced delimiters.');
-  return { tokens, hasAmxmodx };
+  return { tokens, includeEnd, macroNames };
 }
 
 function argumentsOf(tokens, open) {
@@ -139,14 +145,25 @@ export function extractPawnDictionary(source, { file = 'plugin.sma', language = 
   if (utf8.encode(source).length > PAWN_DICTIONARY_MAX_BYTES) return none(0, 'Source exceeds 256 KiB.');
   if (source.includes('\0') || /[\r](?!\n)/.test(source)) return none(0, 'Use UTF-8 text with LF or CRLF line endings.');
   if (/\\[\t ]*\r?$/m.test(source)) return none(0, 'Line continuations require manual review.');
-  const { tokens, hasAmxmodx, problem } = scan(source);
+  const { tokens, includeEnd, macroNames, problem } = scan(source);
   if (problem) return none(problem.line, problem.message);
-  if (!hasAmxmodx) return none(0, 'Add #include <amxmodx> to identify the stock AMX Mod X functions.');
+  if (includeEnd < 0) return none(0, 'Add #include <amxmodx> to identify the stock AMX Mod X functions.');
   const candidates = [];
   const init = [];
+  const callbacks = [];
   for (const [i, token] of tokens.entries()) {
     if (token.kind !== 'identifier') continue;
     if (token.text === '__LINE__') return none(token.line, 'This source uses __LINE__; inserting a registration would change its value.');
+    if (lifecycle.has(token.text) && !macroNames.has(token.text) && token.depth === 0 &&
+        tokens[i - 1]?.text === 'public' && tokens[i + 1]?.text === '(') {
+      const close = tokens[i + 1].match;
+      const body = tokens[close + 1];
+      const count = lifecycle.get(token.text);
+      if (body?.text === '{' && close === i + 2 + count &&
+          (count === 0 || tokens[i + 2].kind === 'identifier')) {
+        callbacks.push({ from: body.end, to: tokens[body.match].start });
+      }
+    }
     if (!reserved.has(token.text)) continue;
     if (token.text === 'register_dictionary') return none(token.line, 'This plugin already uses register_dictionary. Merge entries manually to avoid conflicts.');
     if (token.text === 'plugin_init') {
@@ -162,9 +179,22 @@ export function extractPawnDictionary(source, { file = 'plugin.sma', language = 
   const newline = source.includes('\r\n') ? '\r\n' : '\n';
   const skipped = [], edits = [], entries = [];
   const usedKeys = new Set(), byValue = new Map();
-  for (const [i, token] of candidates) {
-    if (!includeOtherFunctions && (token.start < init[0].brace.end || token.start >= init[0].end)) {
-      skipped.push({ line: token.line, message: token.text + ': outside plugin_init; confirm it runs after dictionary registration.' });
+  const names = new Set(macroNames);
+  for (const token of tokens) if (token.kind === 'identifier') names.add(token.text);
+  const flagBase = 'g_PawnDictionaryReady';
+  let ready = flagBase;
+  for (let j = 2; names.has(ready); j++) ready = flagBase + '_' + j;
+  let needsGuard = false;
+  for (const [index, [i, token]] of candidates.entries()) {
+    const guarded = token.start < init[0].brace.end || token.start >= init[0].end;
+    if (guarded && !includeOtherFunctions && !callbacks.some(body => token.start >= body.from && token.start < body.to)) {
+      skipped.push({ line: token.line, message: token.text + ': outside a recognized AMX Mod X callback; enable Include other functions to extract with an original-text fallback.' });
+      continue;
+    }
+    const callEnd = tokens[tokens[i + 1].match].end;
+    const nextCandidate = candidates[index + 1]?.[1];
+    if (guarded && nextCandidate && nextCandidate.start < callEnd) {
+      skipped.push({ line: token.line, message: token.text + ': contains another supported call; the outer call was left unchanged to avoid overlapping edits.' });
       continue;
     }
     const { slot, target } = formats.get(token.text);
@@ -184,7 +214,15 @@ export function extractPawnDictionary(source, { file = 'plugin.sma', language = 
       byValue.set(raw, key);
       entries.push({ key, value: raw, line: literal.line });
     }
-    edits.push({ from: literal.start, to: literal.end, value: '"%L", ' + target + ', "' + key + '"' });
+    const replacement = '"%L", ' + target + ', "' + key + '"';
+    if (guarded) {
+      const originalCall = source.slice(token.start, callEnd);
+      const localizedCall = source.slice(token.start, literal.start) + replacement + source.slice(literal.end, callEnd);
+      // The parenthesized conditional evaluates only one native call, keeps
+      // the original result, and works inside assignments and expressions.
+      edits.push({ from: token.start, to: callEnd, value: '(' + ready + ' ? ' + localizedCall + ' : ' + originalCall + ')' });
+      needsGuard = true;
+    } else edits.push({ from: literal.start, to: literal.end, value: replacement });
   }
   const changes = edits.length;
   if (!changes) return { source, dictionary: '', filename, entries, changes, skipped };
@@ -192,7 +230,12 @@ export function extractPawnDictionary(source, { file = 'plugin.sma', language = 
   const next = source.slice(insertion);
   const indent = /^[^\S\r\n]*(?:\r?\n)([\t ]+)(?=\S)/.exec(next)?.[1] ?? '    ';
   const spaceAfter = /^[\t ]*(?:\r?\n)/.test(next) ? '' : newline + indent;
-  edits.push({ from: insertion, to: insertion, value: newline + indent + 'register_dictionary("' + filename + '");' + spaceAfter });
+  const register = 'register_dictionary("' + filename + '")';
+  // CLang returns 1 for a successful merge, -1 if already cached, and 0
+  // on open/parse failure. Only the startup hook adds the registration.
+  const registration = needsGuard ? ready + ' = (' + register + ' != 0)' : register;
+  if (needsGuard) edits.push({ from: includeEnd, to: includeEnd, value: 'new bool:' + ready + ';' + newline + newline });
+  edits.push({ from: insertion, to: insertion, value: newline + indent + registration + ';' + spaceAfter });
   edits.sort((a, b) => a.from - b.from);
   let rewritten = '';
   let cursor = 0;
