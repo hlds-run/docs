@@ -17,6 +17,8 @@ Lessons link directly to the API they use. The [first preparation lesson](./amxx
 6. [Make a server setting report its changes](./amxx-watch-a-setting/)
 7. [Make your first engine and Game DLL calls from Pawn](./amxx-first-engine-and-game-dll-calls/).
 
+Optional next exercises: [Observe client entry with Fakemeta](./amxx-first-fakemeta-forward/) and [Observe a player spawn with HamSandwich](./amxx-first-ham-spawn-hook/). Both hooks are read-only.
+
 Want to check a short Pawn example before installing anything? [Try the Spider web compiler](../guides/amxx-spider-online-compiler/).
 
 ## Metamod

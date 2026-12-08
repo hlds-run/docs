@@ -3,6 +3,8 @@ title: Trace a GoldSrc call from Pawn to C++
 description: Follow a Fakemeta or Ham Sandwich call into its pinned implementation and determine what gets back to Pawn.
 ---
 
+If you want to see a hook run before tracing the native layers, try [the first Fakemeta forward](../../tutorials/amxx-first-fakemeta-forward/) or [the first HamSandwich spawn hook](../../tutorials/amxx-first-ham-spawn-hook/).
+
 A C++ declaration tells you what the engine or game DLL returns. It doesn't tell you what your Pawn expression receives. To find that out, follow the selector through the AMX Mod X bridge and read how it passes arguments and converts results. This guide uses AMX Mod X **1.10.0.5490**, ReHLDS **3.15.0.896**, and ReGameDLL_CS **5.30.0.814**. The C++ implementations below describe those builds, not every GoldSrc mod.
 
 ## 1. Find out who owns the call
