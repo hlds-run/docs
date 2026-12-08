@@ -820,6 +820,8 @@ const pawnLintRuleHelp: Readonly<Record<string, string>> = {
   'amxx.array-after-destroy': 'Flags ArraySize immediately after ArrayDestroy on the same local handle.',
   'amxx.trie-after-destroy': 'Flags TrieGetSize immediately after TrieDestroy on the same local handle.',
   'amxx.datapack-after-destroy': 'Flags GetPackPosition immediately after DestroyDataPack on the same local handle.',
+  'amxx.discarded-handle': 'A standalone resource-opening call loses the handle needed for cleanup if it succeeds.',
+  'amxx.invalid-array-cell-size': 'ArrayCreate rejects a nonpositive literal element width. Reserved capacity is a separate argument.',
   'amxx.empty-array-read': 'Flags an indexed read from a known-empty Array. Reserved capacity does not add elements.',
 };
 const pawnToolSettings = ref(normalizePawnToolSettings(pawnToolDefaults, pawnLintRules));
