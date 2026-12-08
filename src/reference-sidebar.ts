@@ -21,6 +21,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-vscode-workflow', 'Build in VS Code'],
       ['amxx-count-death-messages', 'Count game events'],
       ['amxx-first-engine-and-game-dll-calls', 'Call GoldSrc APIs from Pawn'],
+      ['amxx-first-fakemeta-forward', 'Observe client entry with Fakemeta'],
+      ['amxx-first-ham-spawn-hook', 'Observe a player spawn with Ham'],
       ['amxx-watch-a-setting', 'Watch a ConVar'],
     ],
     'Metamod C++': [
