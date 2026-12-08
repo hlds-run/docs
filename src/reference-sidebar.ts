@@ -141,6 +141,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Hedgehog Fog case studies': [
       ['hedgehog-fog-modding-kit-entity-lifecycle', 'Modding Kit entity lifecycle'],
+      ['hedgehog-fog-particle-effect-lifecycle', 'Modding Kit particle effects'],
       ['hedgehog-fog-zombie-panic-infection-events', 'Zombie Panic infection events'],
       ['hedgehog-fog-zombie-panic-sprite-crosshair', 'Zombie Panic sprite crosshairs'],
       ['hedgehog-fog-zombie-panic-objective-markers', 'Zombie Panic objective markers'],
