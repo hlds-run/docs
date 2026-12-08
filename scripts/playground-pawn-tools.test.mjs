@@ -20,7 +20,7 @@ const missingCallback = 'amxx.missing-literal-callback';
 const literalFormat = 'amxx.literal-format';
 const signatureRules = ['amxx.literal-format-type', 'amxx.literal-callback-arity'];
 const signatureFixture = '#include <amxmodx>\n#include <fakemeta>\npublic Tick(extra) {}\npublic plugin_init() {\n    fmt("Value: %d", "warm");\n    register_forward(FM_GetGameDescription, "Tick");\n}\n';
-const handleRules = ['amxx.array-after-destroy', 'amxx.trie-after-destroy', 'amxx.datapack-after-destroy', 'amxx.empty-array-read'];
+const handleRules = ['amxx.array-after-destroy', 'amxx.trie-after-destroy', 'amxx.datapack-after-destroy', 'amxx.empty-array-read', 'amxx.discarded-handle', 'amxx.invalid-array-cell-size'];
 const handleFixture = `#include <amxmodx>
 public plugin_init() {
     new Array:empty = ArrayCreate(1, 16);
@@ -34,6 +34,8 @@ public plugin_init() {
     new DataPack:pack = CreateDataPack();
     DestroyDataPack(pack);
     GetPackPosition(pack);
+    ArrayCreate(1);
+    ArrayCreate(0);
 }
 `;
 
@@ -555,7 +557,7 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       ]) literalFormatSkipped.push(await lintFormat(source, context));
       const lintHandles = async (sdkContext, enabled) => (await lintPawn({
         base: '/docs', files: [{ path: 'plugin.sma', source: handleFixture }], sdkContext,
-        rules: Object.fromEntries(handleRules.map(rule => [rule, enabled ? 'warning' : 'off'])),
+        ...(enabled === 'default' ? {} : { rules: Object.fromEntries(handleRules.map(rule => [rule, enabled ? 'warning' : 'off'])) }),
       })).findings;
       const lintSignatures = async (sdkContext, enabled) => (await lintPawn({
         base: '/docs', files: [{ path: 'plugin.sma', source: signatureFixture }], sdkContext,
@@ -566,10 +568,11 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
       const signatureSkipped = await lintSignatures({...stockContext, workspacePaths: ['plugin.sma', 'nested/Fakemeta_Const.inc']}, true);
       const handleOff = await lintHandles(stockContext, false);
       const handleFound = await lintHandles(stockContext, true);
+      const handleDefault = await lintHandles(stockContext, 'default');
       const handleSkipped = await lintHandles({...stockContext, compiler: 'nova'}, true);
       return { cancelName, formatted, second, lint, language, stockChanged, stockFound, fallback,
         depFound, depDefault, depOff, depFallback, callbackOff, callbackFound, callbackSkipped,
-        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, mixedFound, mixedFixed, mixedMissing, mixedShadow, ordinaryFound, ordinaryFixed, guardedFound, guardedFixed, wrapFound, wrapFixed, wrapWrongIndex, logFound, logFixed, logConditional, logWithStock, implicitLogFound, implicitLogFixed, implicitLogStrict, failStateFindings, failStateFixed, joinedFormatFindings, joinedFormatFixed, spacedFormatFindings, spacedFormatFixed, colorFormatFindings, colorFormatFixed, paddingFindings, paddingFixed, parameterFindings, parameterFixed, groupedParameterFindings, groupedParameterFixed, groupedComputedSkipped, handleOff, handleFound, handleSkipped, signatureOff, signatureFound, signatureSkipped };
+        literalFormatFound, literalFormatDefault, literalFormatOff, literalFormatSkipped, customContractFound, customContractFixed, customContractAbsent, projectFound, projectFixed, projectMissing, mixedFound, mixedFixed, mixedMissing, mixedShadow, ordinaryFound, ordinaryFixed, guardedFound, guardedFixed, wrapFound, wrapFixed, wrapWrongIndex, logFound, logFixed, logConditional, logWithStock, implicitLogFound, implicitLogFixed, implicitLogStrict, failStateFindings, failStateFixed, joinedFormatFindings, joinedFormatFixed, spacedFormatFindings, spacedFormatFixed, colorFormatFindings, colorFormatFixed, paddingFindings, paddingFixed, parameterFindings, parameterFixed, groupedParameterFindings, groupedParameterFixed, groupedComputedSkipped, handleOff, handleFound, handleDefault, handleSkipped, signatureOff, signatureFound, signatureSkipped };
     }, { unformatted, lintSource, todo, languageFixture, languageSettings, stockFixture, stockContext, deprecatedNative, deprecatedFixture, missingCallback, callbackFixture, literalFormat, literalFormatFixture, handleRules, handleFixture, signatureRules, signatureFixture });
     assert.equal(out.cancelName, 'AbortError');
     assert.deepEqual(out.formatted, { source: unformatted.replace('\nreturn', '\n  return'), changed: true });
@@ -664,7 +667,10 @@ test('real Chromium module Worker: browser-local operations, repeated calls, can
     assert.deepEqual(out.handleFound.map(({ rule, start, end }) =>
       [rule, start.line, handleFixture.slice(start.offset, end.offset)]), [
       [handleRules[3], 4, '0'], [handleRules[0], 7, 'items'], [handleRules[1], 10, 'table'], [handleRules[2], 13, 'pack'],
+      [handleRules[4], 14, 'ArrayCreate'], [handleRules[5], 15, '0'],
     ]);
+    assert.deepEqual(out.handleDefault.map(({ rule, severity }) => [rule, severity]),
+      out.handleFound.map(({ rule }) => [rule, pawnLintRules.find(entry => entry.id === rule).defaultSeverity]));
     assert.deepEqual(out.literalFormatOff, []);
     assert.deepEqual(out.literalFormatDefault, out.literalFormatFound.map(finding => ({ ...finding, severity: 'error' })));
     assert.deepEqual(out.literalFormatSkipped, [[], [], []]);
