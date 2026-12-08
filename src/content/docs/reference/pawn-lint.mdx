@@ -344,6 +344,10 @@ A semicolon can end a color escape before a digit (`^4;9`). The check
 skips other escapes, including `^0`, multi-digit decimal and hex, or a
 changed escape character.
 
+For verified stock AMXX, both `%-08d` and `%0-8d` accept one value
+with a bounded width. For example, `server_print("%0-8d / %d", 7)`
+still needs a second value; pass `7, 9` to satisfy both specifiers.
+
 <h3 id="amxx.literal-format-type">Format argument type mismatch</h3>
 
 Reports a provable mismatch between a supported format specifier and its argument, such as a string used for `%d`. The rule skips arguments or specifiers it cannot classify reliably.

@@ -1,6 +1,6 @@
 // Bundle identity and configurable rule IDs of the exact embedded toolchain.
 // Add an ID only after the pinned runtime actually implements it.
-export const PAWN_TOOLCHAIN_REVISION = '29f59596f5b11af7dc85192f30fb38a01639c1a8';
+export const PAWN_TOOLCHAIN_REVISION = '4a87b5be15c86e9b2211f8ff44c99447e68ecaeb';
 // Bump this when the Worker module graph or its WASI adapter changes without a new compiler pin.
 export const PAWN_TOOLS_ASSET_GENERATION = '3';
 const revision = `${PAWN_TOOLCHAIN_REVISION.slice(0, 7)}-r${PAWN_TOOLS_ASSET_GENERATION}`;
