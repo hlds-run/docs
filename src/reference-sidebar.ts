@@ -9,6 +9,8 @@ type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 const articleGroups: Record<string, Record<string, [slug: string, label: string][]>> = {
   tutorials: {
     'First AMX Mod X plugin': [
+      ['amxx-scripting-course', 'AMX Mod X scripting course'],
+      ['amxx-pawn-language-basics', 'Learn Pawn language basics'],
       ['amxx-before-your-first-plugin', 'Get ready'],
       ['amxx-first-plugin', 'Build your first plugin'],
       ['amxx-first-map-plugin', 'Run on one map'],
@@ -20,6 +22,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-command-arguments', 'Handle command arguments'],
       ['amxx-vscode-workflow', 'Build in VS Code'],
       ['amxx-count-death-messages', 'Count game events'],
+      ['amxx-first-round-log-event', 'Observe round-start logs'],
       ['amxx-first-engine-and-game-dll-calls', 'Call GoldSrc APIs from Pawn'],
       ['amxx-first-fakemeta-forward', 'Observe client entry with Fakemeta'],
       ['amxx-first-ham-spawn-hook', 'Observe a player spawn with Ham'],
@@ -71,6 +74,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-pawn-bit-flags', 'Combine Pawn bit flags'],
     ],
     'Resource cleanup': [
+      ['amxx-reuse-compiled-regex', 'Reuse a compiled regex'],
       ['amxx-close-file-handles', 'Close file handles'],
       ['amxx-menu-handle-lifetime', 'Destroy menu handles'],
       ['amxx-module-resource-cleanup', 'Release module resources'],

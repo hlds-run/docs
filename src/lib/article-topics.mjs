@@ -2,6 +2,10 @@
 // tags, which are merged by topic URL instead of being copied here.
 /** @type {Record<string, string[]>} */
 export const articleTopics = {
+  'tutorials/amxx-scripting-course': ['Getting started', 'Pawn', 'Documentation'],
+  'tutorials/amxx-pawn-language-basics': ['Getting started', 'Pawn', 'Console commands'],
+  'tutorials/amxx-first-round-log-event': ['Pawn', 'Game messages', 'Diagnostics'],
+  'guides/amxx-reuse-compiled-regex': ['Pawn', 'Resource ownership', 'Console commands'],
   'tutorials/amxx-bounded-text-buffer': ["Pawn", "Getting started"],
   'tutorials/amxx-before-your-first-plugin': ['Getting started', 'Tooling', 'Documentation'],
   'tutorials/amxx-command-arguments': ['Pawn', 'Console commands'],
@@ -161,6 +165,9 @@ export const articleTopics = {
 // Rate the prerequisites, not the section or the length of the article.
 export const articleDifficulty = {
   Beginner: [
+    'tutorials/amxx-scripting-course',
+    'tutorials/amxx-pawn-language-basics',
+    'tutorials/amxx-first-round-log-event',
     'tutorials/amxx-first-view-vectors',
     'concepts/goldsrc-vectors-and-angle-units',
     'tutorials/metamod-observe-first-map-callback',
@@ -201,6 +208,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/amxx-reuse-compiled-regex',
     'concepts/amxx-pawn-preprocessor-strings',
     'guides/amxx-use-compiler-options',
     'guides/amxx-read-compiler-diagnostics',
