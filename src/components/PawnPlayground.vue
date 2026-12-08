@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import WorkbenchDownload from './workbench/WorkbenchDownload.vue';
+import WorkbenchTab from './workbench/WorkbenchTab.vue';
+import { nextTabIndex } from './workbench/tabs.mjs';
+import './workbench/workbench.css';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue';
 import { Compartment, countColumn, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
@@ -1458,11 +1462,11 @@ function openBottomTab(tab: BottomTab) {
 }
 
 function navigateBottomTabs(event: KeyboardEvent) {
-  const key = event.key;
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+  const index = nextTabIndex(event.key, bottomTabs.indexOf(bottomTab.value), bottomTabs.length,
+    consoleTabs.value?.matches(':dir(rtl)'));
+  if (index < 0) return;
   event.preventDefault();
-  const next = key === 'Home' ? 'output' : key === 'End' ? 'lint' : bottomTab.value === 'output' ? 'lint' : 'output';
-  bottomTab.value = next;
+  bottomTab.value = bottomTabs[index];
   void nextTick(() => consoleTabs.value?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus());
 }
 
@@ -2394,15 +2398,12 @@ function navigateTabs(event: KeyboardEvent, name: string) {
   const count = openTabs.value.length;
   const current = tabIndex(name);
   if (isContextKey(event)) { openTabMenu(event, name); return; }
-  let index: number;
-  switch (event.key) {
-    case 'ArrowLeft': index = (current + count - 1) % count; break;
-    case 'ArrowRight': index = (current + 1) % count; break;
-    case 'Home': index = 0; break;
-    case 'End': index = count - 1; break;
-    case 'Delete': if (name !== main) { event.preventDefault(); closeTab(name, true); } return;
-    default: return;
+  if (event.key === 'Delete') {
+    if (name !== main) { event.preventDefault(); closeTab(name, true); }
+    return;
   }
+  const index = nextTabIndex(event.key, current, count, tabBar.value?.matches(':dir(rtl)'));
+  if (index < 0) return;
   event.preventDefault();
   showFile(openTabs.value[index]);
   focusTab();
@@ -3300,7 +3301,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pawn-playground not-content ym-hide-content ym-disable-keys ym-disable-clickmap">
+  <div class="pawn-playground wb-kit not-content ym-hide-content ym-disable-keys ym-disable-clickmap">
     <dialog ref="expandedDialog" class="pg-expanded-dialog" aria-label="Expanded Pawn Playground" @cancel="cancelExpanded">
       <div id="pg-expanded-workspace"></div>
     </dialog>
@@ -3340,7 +3341,7 @@ onBeforeUnmount(() => {
           </svg>
         </button>
       </div>
-      <aside v-show="explorerOpen" id="pg-explorer" ref="explorer" class="pg-explorer" aria-labelledby="pg-explorer-title">
+      <aside v-show="explorerOpen" id="pg-explorer" ref="explorer" class="pg-explorer wb-panel" aria-labelledby="pg-explorer-title">
         <section v-if="searchingWorkspace" class="pg-workspace-search" aria-labelledby="pg-explorer-title"
           @keydown.esc.stop.prevent="closeWorkspaceSearch">
           <div class="pg-explorer-header">
@@ -3714,13 +3715,13 @@ onBeforeUnmount(() => {
             <button type="button" class="pg-action" @click="resetPawnToolSection">Reset {{ pawnToolSettingsTitle.toLowerCase() }}</button>
           </div>
         </dialog>
-        <section class="pg-edit" aria-label="Source editor">
+        <section class="pg-edit wb-panel" aria-label="Source editor">
           <div class="pg-editor-header">
             <div ref="tabBar" class="pg-file-tabs" role="tablist" aria-label="Open files">
-              <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab" :data-active="active === name" @contextmenu="openTabMenu($event, name)">
-                <button :id="'pg-tab-' + name" type="button" role="tab" aria-controls="pg-editor-panel" :aria-selected="active === name" :title="name" :tabindex="active === name ? 0 : -1" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
+              <div v-for="name in openTabs" :key="name" role="presentation" class="pg-tab wb-tab-group" :data-active="active === name" @contextmenu="openTabMenu($event, name)">
+                <WorkbenchTab :id="'pg-tab-' + name" class="wb-tab-in-group" controls="pg-editor-panel" :selected="active === name" :title="name" :disabled="!ready" @click="showFile(name)" @keydown="navigateTabs($event, name)">
                   <span class="pg-file-kind" :data-kind="fileKind(name)" aria-hidden="true">{{ fileKind(name) === 'inc' ? 'I' : fileKind(name) === 'sma' ? 'P' : '·' }}</span>{{ baseName(name) }}
-                </button>
+                </WorkbenchTab>
                 <button v-if="name !== main" class="pg-close-tab" type="button" tabindex="-1" :aria-label="'Close ' + name" :title="'Close ' + name" @click="closeTab(name, true)">×</button>
               </div>
             </div>
@@ -3827,17 +3828,16 @@ onBeforeUnmount(() => {
             @pointerup.stop="endJunctionResize" @pointercancel.stop="endJunctionResize"
             @lostpointercapture.stop="endJunctionResize" @dblclick.stop></div>
         </div>
-        <section v-show="panelVisible" id="pg-console" ref="panel" class="pg-console" aria-label="Build and analysis"
+        <section v-show="panelVisible" id="pg-console" ref="panel" class="pg-console wb-panel" aria-label="Build and analysis"
           :style="{ blockSize: `${panelHeight}px` }">
           <div class="pg-console-header">
             <div class="pg-console-nav">
               <div ref="consoleTabs" class="pg-console-tabs" role="tablist" aria-label="Bottom panel views" @keydown="navigateBottomTabs">
-                <button v-for="tab in bottomTabs" :id="'pg-console-tab-' + tab" :key="tab" type="button" role="tab"
-                  :aria-selected="bottomTab === tab" :tabindex="bottomTab === tab ? 0 : -1"
-                  :aria-controls="'pg-console-view-' + tab" @click="bottomTab = tab">
+                <WorkbenchTab v-for="tab in bottomTabs" :id="'pg-console-tab-' + tab" :key="tab"
+                  :selected="bottomTab === tab" :controls="'pg-console-view-' + tab" @click="bottomTab = tab">
                   {{ tab === 'output' ? 'Compiler output' : 'Pawn lint' }}
                   <span v-if="tab === 'lint' && pawnLintFindings.length" class="pg-lint-count">{{ pawnLintFindings.length }}</span>
-                </button>
+                </WorkbenchTab>
               </div>
               <div class="pg-tool-split pg-tool-split-compact" role="group" aria-label="Lint actions">
                 <button type="button" class="pg-chrome-button pg-tool-run" aria-label="Lint" title="Run Pawn lint"
@@ -3848,24 +3848,24 @@ onBeforeUnmount(() => {
             </div>
             <div class="pg-controls">
               <label class="pg-compiler" for="pg-compiler"><span class="pg-sr">Compiler</span>
-                <select id="pg-compiler" v-model="compilerId" :disabled="!ready || busy">
+                <select id="pg-compiler" class="wb-compact-control" v-model="compilerId" :disabled="!ready || busy">
                   <option v-if="!compilers.length" value="" disabled>Loading compilers…</option>
                   <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
                 </select>
               </label>
               <div class="pg-tool-split pg-tool-split-primary" role="group" aria-label="Compile actions">
-                <button type="button" class="pg-primary pg-action pg-build-action"
+                <button type="button" class="pg-primary pg-action pg-build-action wb-build-action wb-compact-control"
                   :title="busy ? undefined : 'Compile (Ctrl/⌘ + Enter in editor)'" :aria-busy="busy"
                   :aria-label="busy ? (compareId ? 'Comparing builds…' : 'Compiling…') : undefined"
                   :disabled="!ready || busy || Boolean(pawnToolBusy)" @click="compile">
-                  <span class="pg-build-label"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</span>
-                  <span v-if="busy" class="pg-build-spinner" aria-hidden="true"></span>
+                  <span class="pg-build-label wb-build-label"><PlaygroundIcon name="play" />{{ compareId ? 'Compare builds' : 'Compile' }}</span>
+                  <span v-if="busy" class="pg-build-spinner wb-build-spinner" aria-hidden="true"></span>
                 </button>
-                <button type="button" class="pg-tool-options" aria-label="Compiler settings" title="Compiler settings"
+                <button type="button" class="pg-tool-options wb-compact-control" aria-label="Compiler settings" title="Compiler settings"
                   aria-haspopup="dialog" aria-controls="pg-compiler-settings" :disabled="!ready || busy"
                   @click="openCompilerSettings"><PlaygroundIcon name="settings" /></button>
               </div>
-              <a v-if="downloadUrl && !compareId" :href="downloadUrl" download="plugin.amxx" class="pg-download pg-action ym-disable-tracklink"><PlaygroundIcon name="download" />Download .amxx</a>
+              <WorkbenchDownload v-if="downloadUrl && !compareId" :href="downloadUrl" class="pg-download" />
               <button type="button" class="pg-chrome-button pg-panel-hide" aria-label="Hide panel" :aria-expanded="panelVisible" aria-controls="pg-console"
                 title="Hide bottom panel" @click="togglePanelFromControl">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 8 6 6 6-6M5 19h14"/></svg>
@@ -3963,10 +3963,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.pawn-playground { min-width: 0; --pg-border: var(--sl-color-gray-5); --pg-panel: var(--sl-color-bg-nav); --pg-pane-radius: .45rem; --pg-pane-gap: 4px; --pg-resize-hit-slop: 3px; --pg-tab-radius: .45rem;
-  --pg-tab-surface: var(--sl-color-bg);
-  --pg-tab-bar: color-mix(in srgb, var(--sl-color-bg) 84%, var(--pg-border));
-  --pg-seam: color-mix(in srgb, var(--sl-color-bg) 84%, var(--pg-border)); }
+.pawn-playground { min-width: 0; --pg-border: var(--wb-border); --pg-panel: var(--wb-panel); --pg-pane-radius: var(--wb-pane-radius); --pg-pane-gap: var(--wb-gap); --pg-resize-hit-slop: 3px; --pg-tab-radius: var(--wb-tab-radius);
+  --pg-tab-surface: var(--wb-tab-surface);
+  --pg-tab-bar: var(--wb-tab-bar);
+  --pg-seam: var(--wb-tab-bar); }
 .pg-workspace { --pg-activity-size: 2.45rem; position: relative; display: grid;
   grid-template-columns: var(--pg-activity-size) minmax(0, var(--pg-explorer-size)) var(--pg-pane-gap) minmax(0, 1fr); min-width: 0; border: 1px solid var(--pg-border); background: var(--pg-seam); }
 .pg-workspace[data-explorer="false"] { grid-template-columns: var(--pg-activity-size) minmax(0, 1fr); }
@@ -4128,8 +4128,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-tool-feedback > span { flex: 1 1 0; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-tool-feedback > .pg-feedback-cancel { flex: 0 0 auto; line-height: 1; }
 .pg-tool-split-primary { border-color: var(--sl-color-accent-high); }
-.pg-tool-split-primary > button { min-block-size: 2.35rem; }
-.pg-tool-split-primary > .pg-tool-options { inline-size: 2rem; background: var(--sl-color-accent-low); border-inline-start-color: var(--sl-color-accent-high); }
+.pg-tool-split-primary > button { min-block-size: var(--wb-control-height); }
+.pg-tool-split-primary > .pg-tool-options { inline-size: var(--wb-icon-control-width); background: var(--sl-color-accent-low); border-inline-start-color: var(--sl-color-accent-high); }
 @media (pointer: coarse) {
   .pg-tool-split > button { min-block-size: 2.75rem; }
   .pg-tool-split > .pg-tool-options, .pg-tool-split-compact > .pg-tool-run { min-inline-size: 2.75rem; }
@@ -4170,9 +4170,6 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-explorer { min-block-size: 0; overflow: hidden; }
 .pg-explorer-docked { display: grid; grid-template-rows: minmax(0, 1fr) auto; block-size: 100%; }
 .pg-explorer-files, .pg-workspace-search { min-block-size: 0; max-block-size: 100%; overflow: auto; overscroll-behavior: contain; }
-.pg-explorer, .pg-edit, .pg-console {
-  box-sizing: border-box; border: 1px solid var(--pg-border); border-radius: var(--pg-pane-radius);
-}
 /* Only the four corners that touch the workspace perimeter are square. */
 .pg-explorer { background: var(--pg-panel); border-start-start-radius: 0; border-end-start-radius: 0; }
 .pg-edit { border-start-end-radius: 0; }
@@ -4240,52 +4237,15 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-console-tabs button[aria-selected="false"]:hover { background: color-mix(in srgb, var(--pg-tab-surface) 55%, transparent); }
 .pg-console-tabs button[aria-selected="true"] { color: var(--sl-color-text); font-weight: 650; }
 .pg-console-nav > .pg-tool-split, .pg-console-header > .pg-controls { margin-block-end: .25rem; }
-/* Connected active tabs: round the crown and blend the feet into the pane. */
-:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]) {
-  position: relative;
-  z-index: 1;
-  background: var(--pg-tab-surface);
-  border-radius: var(--pg-tab-radius) var(--pg-tab-radius) 0 0;
-}
-:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::before,
-:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::after {
-  content: '';
-  position: absolute;
-  block-size: var(--pg-tab-radius);
-  inline-size: var(--pg-tab-radius);
-  inset-block-end: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at var(--pg-tab-foot-x) 0, transparent calc(var(--pg-tab-radius) - .55px),
-    var(--pg-tab-surface) var(--pg-tab-radius));
-}
-:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::before {
-  inset-inline-end: 100%; --pg-tab-foot-x: 0%;
-}
-:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"])::after {
-  inset-inline-start: 100%; --pg-tab-foot-x: 100%;
-}
-:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]):dir(rtl)::before { --pg-tab-foot-x: 100%; }
-:is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]):dir(rtl)::after { --pg-tab-foot-x: 0%; }
-@media (forced-colors: active) {
-  :is(.pg-tab[data-active="true"], .pg-console-tabs button[aria-selected="true"]) { outline: 1px solid Highlight; outline-offset: -1px; }
-}
 .pg-lint-count { display: inline-block; padding: 0 .35em; margin-inline-start: .2em; border-radius: .6em; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
 .pg-console-view { min-block-size: 2.15rem; overflow: auto; overscroll-behavior: contain; }
 .pg-console-view:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
-.pg-compiler { flex: 1 1 13.5rem; min-width: 0; }
-.pg-compiler select { inline-size: 100%; }
+.pg-compiler { flex: 1 1 12rem; min-width: 0; max-inline-size: 15rem; }
+.pg-compiler select, .pg-tool-split-primary > button { min-height: var(--wb-control-height); }
+.pg-compiler select { inline-size: 100%; min-block-size: var(--wb-control-height); padding-block: .2rem; }
+@media (pointer: coarse) { .pg-compiler { max-inline-size: none; } }
 .pg-primary { background: var(--sl-color-accent-high); color: var(--sl-color-accent-low); border-color: transparent; font-weight: 700; }
 .pg-action, .pg-download { display: inline-flex; align-items: center; gap: .35rem; }
-.pg-build-action { position: relative; }
-.pg-build-label { display: inline-flex; align-items: center; gap: inherit; }
-/* Keep the idle label's width when the spinner takes over. */
-.pg-build-action[aria-busy="true"] { opacity: 1; cursor: progress; }
-.pg-build-action[aria-busy="true"] .pg-build-label { visibility: hidden; }
-.pg-build-spinner { position: absolute; inset: 0; margin: auto; box-sizing: border-box;
-  inline-size: 1rem; block-size: 1rem; border: 2px solid currentColor; border-inline-end-color: transparent;
-  border-radius: 50%; pointer-events: none; animation: pg-build-turn .7s linear infinite; }
-@keyframes pg-build-turn { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .pg-build-spinner { animation: none; } }
 .pg-download { text-decoration: none; }
 .pg-log-block { min-width: 0; border: 1px solid var(--pg-border); border-radius: .35rem; }
 .pg-log-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .3rem; padding: .2rem .35rem; }
