@@ -58,6 +58,8 @@ export function analyticsPath(href) {
   if (url.origin !== DOCS_ORIGIN || !url.pathname.startsWith('/docs/') || url.search || url.hash) return null;
   // Search can change the address in the same document without a page reload.
   if (/^\/docs\/search(?:\/|$)/.test(url.pathname)) return null;
+  // The dictionary tool can contain private plugin source; do not load vendor tags there.
+  if (/^\/docs\/tools\/pawn-dictionary(?:\/|$)/.test(url.pathname)) return null;
   return url.origin + url.pathname;
 }
 

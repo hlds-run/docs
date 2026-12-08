@@ -30,7 +30,10 @@ export const onRequest = defineMiddleware(async ({ url }, next) => {
   const headers = new Headers(response.headers);
   headers.delete('content-length');
 
-  return new Response(html.replace(/<\/body>(?=\s*<\/html>\s*$)/i, `${deaconScript}$&`), {
+  // Do not execute third-party widgets alongside local plugin source.
+  const privateTool = url.pathname.replace(/\/$/, '') === `${base}/tools/pawn-dictionary`;
+  const body = privateTool ? html : html.replace(/<\/body>(?=\s*<\/html>\s*$)/i, `${deaconScript}$&`);
+  return new Response(body, {
     status: response.status,
     statusText: response.statusText,
     headers,

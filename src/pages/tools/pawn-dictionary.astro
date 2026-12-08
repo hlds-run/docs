@@ -1,0 +1,31 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import PawnDictionary from '../../components/PawnDictionary.vue';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<StarlightPage frontmatter={{
+  title: 'Pawn Dictionary Extractor',
+  description: 'Move supported hardcoded Pawn messages into an AMX Mod X dictionary. Preview and download the changes locally.',
+  template: 'splash',
+}}>
+  <p><a href={base + '/tools/'}>Tools</a> / AMX Mod X</p>
+  <p>Move supported messages into an AMX Mod X language file. The extractor runs in your browser and does not upload or persist the source.</p>
+  <PawnDictionary client:load />
+  <noscript>Enable JavaScript to run the local extractor.</noscript>
+  <h2>Use the generated files</h2>
+  <ol>
+    <li>Put the downloaded <code>.txt</code> in your server’s <code>addons/amxmodx/data/lang/</code> directory.</li>
+    <li>Review the rewritten <code>.sma</code> and build it in <a href={base + '/tools/pawn-playground/'}>Pawn Playground</a> with stock AMX Mod X 1.10. Test the plugin and its messages on a test server before deploying.</li>
+    <li>To translate the messages, add a new language section in the dictionary. Keep keys, format placeholders such as <code>%s</code> and <code>%d</code>, and escapes such as <code>^n</code>. This tool does not automatically translate text.</li>
+  </ol>
+  <h2>What it changes</h2>
+  <p>The extractor handles single string literals passed to <code>server_print</code>, <code>client_print</code>, and <code>show_hudmessage</code> in a single UTF-8 plugin with the stock <code>&lt;amxmodx&gt;</code> include. The generated <code>%L</code> selects the server language for server prints and each player’s language for client/HUD messages. For example:</p>
+  <pre class="not-content"><code>{'server_print("Players online: %d", get_playersnum());\n// becomes\nserver_print("%L", LANG_SERVER, "ML_WELCOME_…", get_playersnum());'}</code></pre>
+  <p>By default it changes only calls in <code>public plugin_init()</code>, where the generated dictionary registration precedes them. Only enable other functions if you’ve verified they cannot print before registration. Leave already localized code, dynamic messages, additional includes, conditionals and custom formatters to manual review; the tool reports skips rather than assuming how they work.</p>
+  <p>Inspired by <a href="https://github.com/mrglaster/AMX-Plugins-Translator">mrglaster’s AMX Plugins Translator</a>. See the pinned AMX Mod X <a href="https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/format.cpp#L652-L682">multilingual formatter</a> for how <code>%L</code> consumes its arguments.</p>
+</StarlightPage>
+<style>
+:global(.main-pane:has(.dict-tool)) { --sl-content-width: 75rem; }
+pre { white-space: pre-wrap; }
+</style>

@@ -44,7 +44,7 @@ function page(href, { protectWorkspace = true, term = 'docs/tools/pawn-playgroun
 test('Playground and HUD keep distinct stable terms using the same discussions component', () => {
   assert.match(footer, /protectWorkspace = discussionId === 'tools\/pawn-playground'/);
   assert.match(footer, /const term = entry\.data\.discussion \?\? `docs\/\$\{discussionId\}`/);
-  assert.match(footer, /discussionsHidden = !discussionId \|\| \['index', 'search'\]\.includes\(discussionId\)/);
+  assert.match(footer, /discussionsHidden = !discussionId \|\| \['index', 'search', 'tools\/pawn-dictionary'\]\.includes\(discussionId\)/);
   assert.match(footer, /<PageDiscussion \{term\} \{protectWorkspace\} \/>/);
   for (const [path, protectWorkspace] of [['pawn-playground', true], ['cs16-hud-generator', false]]) {
     const term = 'docs/tools/' + path;
