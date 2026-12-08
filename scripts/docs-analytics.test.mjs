@@ -38,7 +38,7 @@ function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMo
 }
 
 test('skips nonproduction, search and URLs containing query or share data', () => {
-  for (const url of [hud + '#share=private', hud + '?setup=private', origin + '/docs/search/', 'http://localhost:4321/docs/']) {
+  for (const url of [hud + '#share=private', hud + '?setup=private', origin + '/docs/search/', origin + '/docs/tools/pawn-dictionary/', 'http://localhost:4321/docs/']) {
     assert.equal(analyticsPath(url), null);
     assert.equal(fixture(url, { stored: 'allow' }).doc.head.children.length, 0);
   }
