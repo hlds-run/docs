@@ -7,7 +7,7 @@ const mode = Astro.locals.starlightViewModes.modes.find(({ isCurrent }) => isCur
 const discussionId = mode === 'zen-mode' ? id.replace(/^zen-mode\//, '') : id;
 const term = entry.data.discussion ?? `docs/${discussionId}`;
 const protectWorkspace = discussionId === 'tools/pawn-playground';
-const discussionsHidden = !discussionId || ['index', 'search'].includes(discussionId) || entry.id === '404';
+const discussionsHidden = !discussionId || ['index', 'search', 'tools/pawn-dictionary'].includes(discussionId) || entry.id === '404';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const repo = 'https://github.com/hlds-run/docs';
 const groups = [
