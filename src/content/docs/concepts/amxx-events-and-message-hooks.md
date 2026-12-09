@@ -5,6 +5,8 @@ description: Choose between observing a GoldSrc user message and intercepting it
 
 **An event tells you what happened. A message is what the server is about to send.** When a player dies, the death has already happened. With [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/), AMX Mod X calls your function when it observes a matching notice, so you can react, for example by updating a counter. With [`register_message`](../../reference/amxx/messages/register_message/), you see the outgoing notice before it goes to the client. You can change or block that notice, but you can't undo the death.
 
+For a real interoperability example, follow [a chat command from say to SayText](../amxx-chat-command-and-saytext/). It distinguishes command dispatch, per-recipient output, and events that observe but do not rewrite delivery.
+
 ## One broadcast or 32 personal messages?
 
 - **One broadcast to all 32 players.** ReGameDLL sends the usual Counter-Strike death notice in a single [`MSG_ALL` broadcast](https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4fb4dde19f9/regamedll/dlls/multiplay_gamerules.cpp#L5388-L5395). A [`register_message`](../../reference/amxx/messages/register_message/) hook runs once, and a matching event callback with [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) runs once. The hook changes or blocks the broadcast as a whole; it doesn't get a separate copy for each recipient.
