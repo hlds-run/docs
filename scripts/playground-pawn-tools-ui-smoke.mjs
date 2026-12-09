@@ -40,11 +40,19 @@ try {
     await content.filter({ visible: true }).and(page.getByRole('textbox', { name: `Edit ${path}` })).waitFor();
     await enterCode(source, token);
   }
-  await page.locator('#pg-compiler:not(:disabled)').waitFor();
+  await page.locator('#pg-settings-compiler:not(:disabled)').waitFor({ state: 'attached' });
   const chrome = page.locator('.pg-editor-header');
   const panel = page.getByRole('region', {name:'Build and analysis',exact:true});
   const explorerRegion = page.getByRole('complementary', {name:'Explorer',exact:true});
   const compilerSettings = controls('Compiler settings');
+  const compilerSelect = page.locator('#pg-settings-compiler');
+  const compilerDialog = page.getByRole('dialog', { name: 'Compiler settings', exact: true });
+  async function selectCompiler(value) {
+    await compilerSettings.click();
+    await compilerSelect.selectOption(value);
+    await compilerDialog.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await compilerDialog.waitFor({ state: 'hidden' });
+  }
   await chrome.getByRole('tab', {name:'plugin.sma',exact:true}).waitFor();
   const editorTabStyle = () => chrome.locator('.pg-tab[data-active="true"]').evaluate(el => {
     const css = getComputedStyle(el);
@@ -194,7 +202,7 @@ try {
     assert.deepEqual(await relativeBounds(), initial);
   }
   await panel.getByRole('button', {name:'Lint',exact:true}).waitFor();
-  await panel.getByRole('combobox', {name:'Compiler',exact:true}).waitFor();
+  assert.equal(await panel.locator('select').count(), 0);
   const toolSpecs = [
     ['Format actions', 'Format', 'Format settings', 'Formatting preset', 'Lint scope'],
     ['Lint actions', 'Lint', 'Lint settings', 'Lint scope', 'Formatting preset'],
@@ -243,7 +251,7 @@ try {
     await content.press('Control+z');
     assert.deepEqual(await lines(), raw.split('\n'));
     await page.reload(); // subsequent tests start from the unmodified workspace
-    await page.locator('#pg-compiler:not(:disabled)').waitFor();
+    await page.locator('#pg-settings-compiler:not(:disabled)').waitFor({ state: 'attached' });
   }
 
   for (const [group, run, name, ownSelect, unrelatedSelect] of toolSpecs) {
@@ -479,14 +487,14 @@ try {
   assert.deepEqual(await readEditorLines(), unformattedDemo);
   await openFormatPreview();
   // Chrome's modal makes other controls inert, but an asynchronous state change may still invalidate the snapshot.
-  await page.locator('#pg-compiler').evaluate(select => {
+  await compilerSelect.evaluate(select => {
     select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await formatPreview.getByRole('button', { name: 'Apply formatting' }).click();
   await page.getByText('Format preview expired. Preview the current file again.').waitFor();
   assert.deepEqual(await readEditorLines(), unformattedDemo);
-  await page.locator('#pg-compiler').selectOption('amxx-1.10.0.5490');
+  await selectCompiler('amxx-1.10.0.5490');
   await openFormatPreview();
   await formatPreview.getByRole('button', { name: 'Apply formatting' }).click();
   await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
@@ -512,14 +520,14 @@ try {
   assert.ok((await readEditorLines()).some(line => line.includes('Badge: Badge:value')));
   await requestSafePreview();
   await safePreview.waitFor();
-  await page.locator('#pg-compiler').evaluate(select => {
+  await compilerSelect.evaluate(select => {
     select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await safePreview.getByRole('button', { name: 'Apply lint fixes' }).click();
   await page.getByText('Lint fix preview expired. Preview the current file again.').waitFor();
   assert.ok((await readEditorLines()).some(line => line.includes('Badge: Badge:value')));
-  await page.locator('#pg-compiler').selectOption('amxx-1.10.0.5490');
+  await selectCompiler('amxx-1.10.0.5490');
   await requestSafePreview();
   await safePreview.waitFor();
   await safePreview.getByRole('button', { name: 'Apply lint fixes' }).click();
@@ -790,16 +798,15 @@ ${'        '}
   await lintTab.click();
   await stockFlow.waitFor();
   await page.locator('.pg-log-block').waitFor({state: 'hidden'});
-  const compilerSelect = page.locator('#pg-compiler');
   const selectedStock = await compilerSelect.inputValue();
   const alternate = await compilerSelect.locator('option').evaluateAll(options =>
     options.find(option => option.value !== '' && !option.selected)?.value);
   assert.ok(alternate);
-  await compilerSelect.selectOption(alternate);
+  await selectCompiler(alternate);
   await stockFlow.waitFor({state: 'hidden'});
   await controls('Lint').click();
   await page.getByText('Lint found no issues', {exact: false}).waitFor();
-  await compilerSelect.selectOption(selectedStock);
+  await selectCompiler(selectedStock);
   await enterCode('#include <amxmodx>\npublic plugin_init() {\n  no_such_demo();\n}\n', 'no_such_demo');
   await checkBusyBuild({ reducedMotion: true });
   await page.locator('.pg-log-block').getByRole('button', { name: /no_such_demo/ }).first().waitFor();
