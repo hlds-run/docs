@@ -64,9 +64,14 @@ Number of printed characters
 ```pawn
 #include <amxmodx>
 
+public stock const PluginName[] = "Ready announcement";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Print a readiness message and show the connected client count.";
+
 public plugin_init()
 {
-    register_plugin("Ready announcement", "1.0", "HLDS.run");
     register_clcmd("say /ready", "announce_ready");
 }
 

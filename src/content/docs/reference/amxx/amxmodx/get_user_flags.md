@@ -64,9 +64,14 @@ Bitflag sum of client's admin flags
 #include <amxmodx>
 #include <amxmisc>
 
+public stock const PluginName[] = "Admin Flags Example";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "AMX Mod X";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Check a command issuer's administrative access flags.";
+
 public plugin_init()
 {
-    register_plugin("Admin Flags Example", "1.0", "AMX Mod X");
     register_concmd("amx_access_check", "cmd_access_check", ADMIN_KICK, "- checks player admin flags");
 }
 
