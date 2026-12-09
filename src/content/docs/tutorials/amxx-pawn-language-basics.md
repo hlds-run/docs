@@ -72,4 +72,6 @@ Passed: 1/2
 1. Set the threshold to `3`. Both entries should pass, including Bob at the exact boundary.
 2. Restore `5` and add a third name and score row. Predict the output, then run it. Do not increase either loop's bound to include the size itself.
 
+To see which changes inside a helper reach its caller, read [values, references and copies in Pawn](../../concepts/amxx-pawn-reference-vs-copy/).
+
 Next, [accept one command argument](../amxx-command-arguments/) so the input no longer has to be fixed in the source.

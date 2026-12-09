@@ -21,7 +21,7 @@ Use one private **Counter-Strike 1.6** server for the whole path. Each step adds
 
 | Step | Build or change one thing | Ready to move on when |
 | --- | --- | --- |
-| 1. See Hello World | [Build and load your first plugin](../amxx-first-plugin/). | The plugin is listed in `amxx plugins` and your server console prints its message. |
+| 1. Compile Hello World and load a plugin | [Compile the default Hello Pawn example](../../tools/pawn-playground/), then [build and load your first server plugin](../amxx-first-plugin/). | Playground produces an `.amxx`. On the test server, `amxx plugins` lists **Ready announcement**, and typing `/ready` in chat shows **You are ready.** |
 | 2. Add inputs and state | [Learn Pawn basics](../amxx-pawn-language-basics/), [build a console command](../amxx-command-arguments/), then [observe one CS 1.6 round start](../amxx-first-round-log-event/). | The game callback increases the in-memory total and the console command prints it. |
 | 3. Remember a value | [Save the round counter to a file](../amxx-course-rounds-file/). | `course_rounds` shows the same total after a map change. |
 | 4. Ask a local service | [Send the counter in an async HTTP request](../amxx-course-rounds-http/). | The fixture echoes your count and you recognize a stopped-service failure. |
