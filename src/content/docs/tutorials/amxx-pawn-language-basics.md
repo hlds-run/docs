@@ -74,4 +74,8 @@ Passed: 1/2
 
 To see which changes inside a helper reach its caller, read [values, references and copies in Pawn](../../concepts/amxx-pawn-reference-vs-copy/).
 
+## Go deeper: the Pawn Language Guide
+
+CompuPhase’s official [Pawn Language Guide](https://raw.githubusercontent.com/compuphase/pawn/66e67291326b193045e52e4d6bcb51663260d6c3/doc/pawn-lang.pdf#page=1) is a reference for the language itself, not the AMX Mod X API. Start with **Data and declarations** for cells, tags and arrays, then **Functions** for argument passing and return values. For example, [printed page 71 (PDF page 75)](https://raw.githubusercontent.com/compuphase/pawn/66e67291326b193045e52e4d6bcb51663260d6c3/doc/pawn-lang.pdf#page=75) explains the rules for returning arrays. For server callbacks and natives, use the AMX Mod X examples and API reference on this site.
+
 Next, [accept one command argument](../amxx-command-arguments/) so the input no longer has to be fixed in the source.
