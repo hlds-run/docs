@@ -3,6 +3,8 @@ title: Build your first view vectors in AMX Mod X
 description: Convert a player’s view angles to forward, right, and up, then calculate a point in front of their eyes without moving the player.
 ---
 
+import GoldSrcAngleLab from '../../../components/GoldSrcAngleLab.astro';
+
 A map coordinate says **where**. A view angle says **which way**. This read-only AMX Mod X plugin computes a point 64 map units in front of a player’s eyes and prints the vectors so you can check each step. It works with GoldSrc player view angles and does not require ReAPI or Ham.
 
 ## 1. Predict the result before testing in game
@@ -12,6 +14,10 @@ For pitch 0°, yaw 0°, roll 0°, GoldSrc’s basis is forward `(1, 0, 0)`, righ
 ![A player’s eye and three view axes at zero angles: forward +X, right −Y, up +Z. The point 64 units ahead lies on forward](../../../assets/goldsrc-view-basis.svg)
 
 AMX Mod X’s [`angle_vector`](../../reference/amxx/vector/angle_vector/) returns the chosen axis. This example uses the [`xs_anglevectors`](../../reference/amxx/xs/xs_anglevectors/) stock to obtain all three in one call. It does not need the shared engine direction globals.
+
+### Move the view before you run the plugin
+
+<GoldSrcAngleLab mode="forward" />
 
 ## 2. Build the read-only example
 
