@@ -156,6 +156,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-forward-lifecycle', 'Plugin & player lifecycle'],
       ['amxx-client-identity', 'Client identity'],
       ['goldsrc-callbacks-and-deferred-work', 'Deferred callbacks'],
+      ['amxx-hltv-autorecord', 'How HLTV AutoRecord works'],
       ['amxx-resource-ownership', 'Resource ownership'],
       ['amxx-native-providers', 'Pawn native providers'],
     ],
