@@ -1,0 +1,59 @@
+---
+title: Tutorials
+description: Build your first GoldSrc plugin, then follow a step-by-step AMX Mod X course from your first chat command to networking and SQLite.
+---
+
+import TutorialsIntro from '../../components/TutorialsIntro.astro';
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<TutorialsIntro />
+
+## AMX Mod X
+
+**New to AMX Mod X?** [Set up a private test server](./amxx-before-your-first-plugin/) before installing your first plugin. To try the compiler first, use Playground without a server; it won't run the plugin for you.
+
+Follow the [AMX Mod X scripting course](./amxx-scripting-course/) in order, or start at the first result you haven't seen yet. You will build one small project: a **Counter-Strike 1.6 round counter**. Each step adds one new capability.
+
+<div class="tutorial-course">
+
+1. [Load your first plugin](./amxx-first-plugin/). Type `/ready` in the game and check for the reply `You are ready.`.
+2. [Learn Pawn basics](./amxx-pawn-language-basics/), [add a console command](./amxx-command-arguments/), then [listen for round starts](./amxx-first-round-log-event/). Make the counter change when a round begins and inspect it on demand.
+3. [Save and read the counter from a file](./amxx-course-rounds-file/). Reload the map and verify that the total survives.
+4. [Send the counter in an HTTP request](./amxx-course-rounds-http/). Call a service on the same machine and check the response without blocking the server.
+5. [Exchange the counter over a UDP socket](./amxx-course-rounds-udp/). Send one datagram, receive one reply, and see what happens if there is no reply.
+6. [Store the counter in SQLite](../guides/amxx-sqlite-round-counter-crud/). Practice inserting, reading, updating, and deleting rows without a database server.
+
+</div>
+
+## Practice a specific skill
+
+<CardGrid>
+  <Card title="Game events and settings">
+    <ul>
+      <li><a href="./amxx-count-death-messages/">Count a game event</a></li>
+      <li><a href="./amxx-watch-a-setting/">Watch a ConVar change</a></li>
+      <li><a href="./amxx-first-map-plugin/">Run a plugin on just one map</a></li>
+    </ul>
+  </Card>
+  <Card title="Build outside the browser">
+    <ul>
+      <li><a href="./amxx-vscode-workflow/">Build in VS Code</a></li>
+      <li><a href="./amxxpack-first-build/">Build one plugin with AMXXPack</a></li>
+      <li><a href="./amxx-before-your-first-plugin/#try-the-documentation-search">Find a native in the API reference</a></li>
+    </ul>
+  </Card>
+</CardGrid>
+
+## Explore the engine
+
+Once you can compile and test a Pawn plugin, [call the engine and Game DLL from Pawn](./amxx-first-engine-and-game-dll-calls/). To see two different callback sources in action, [observe client entry with Fakemeta](./amxx-first-fakemeta-forward/) or [observe a player spawn with HamSandwich](./amxx-first-ham-spawn-hook/). Neither lesson changes game behavior.
+
+### GoldSrc coordinates
+
+[Build your first view vectors](./amxx-first-view-vectors/) and calculate a point in front of a player.
+
+### Metamod
+
+Choose this branch if you want to write a native C++ plugin rather than a Pawn script. [Set up a Metamod lab](./metamod-cpp-setup/), [load your first Metamod plugin](./metamod-first-plugin/), then [observe a map callback](./metamod-observe-first-map-callback/). Not sure which path fits? [Compare the native and scripting layers](../concepts/metamod-sdk-and-module-choices/).
+
+Need to solve a problem in an existing plugin? Browse [Guides](../guides/). If you want to understand how something works before changing it, visit [Concepts](../concepts/).

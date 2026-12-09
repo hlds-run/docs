@@ -109,6 +109,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-engine-updater-history', 'Why Engine Updater existed'],
       ['amxx-glossary', 'AMX Mod X glossary'],
       ['amxx-pawn-declarations-and-tags', 'Pawn declarations & tags'],
+      ['amxx-pawn-reference-vs-copy', 'Values, references and copies in Pawn'],
+      ['pawn-string-returns', 'Returning a string from Pawn'],
       ['amxx-pawn-format-strings', 'Pawn format strings'],
       ['pawn-enum-steps', 'Custom Pawn enum steps'],
       ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
