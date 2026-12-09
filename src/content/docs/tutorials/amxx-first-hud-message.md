@@ -12,9 +12,14 @@ Save this as `first_hud_message.sma`. Compile it using the AMX Mod X base packag
 ~~~pawn playground title="first_hud_message.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "First HUD Message";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-hud-message/";
+public stock const PluginDescription[] = "Shows a short HUD message on command.";
+
 public plugin_init()
 {
-    register_plugin("First HUD Message", "1.0", "HLDS.run Docs");
     register_clcmd("docs_hud", "ShowPracticeHud");
 }
 

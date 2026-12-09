@@ -24,6 +24,8 @@ The pinned module [creates a non-owning wrapper for the child](https://github.co
 public stock const PluginName[] = "JSON Snapshot Reload";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-reload-json-snapshots/";
+public stock const PluginDescription[] = "Validate and replace the active JSON settings snapshot.";
 
 new JSON:g_Profile = Invalid_JSON;
 

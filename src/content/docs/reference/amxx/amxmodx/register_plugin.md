@@ -11,7 +11,7 @@ sidebar:
     aria-label: "register_plugin (Native)"
     data-symbol-location: "amxmodx.inc:251"
     data-source-file: "plugins/include/amxmodx.inc"
-    data-symbol-summary: "Sets the calling plugin's display name, version, author, URL, and description. During loading, AMX Mod X reads optional public strings named `PluginName`, `PluginVersion`, `PluginAuthor`, `PluginURL`, and `PluginDescription` from the compiled plugin. A plugin that uses these fields declares them in its own Pawn code. A later call to `register_plugin` updates the metadata from its arguments. Plugin loader in the pinned source. "
+    data-symbol-summary: "Sets the calling plugin's display name, version, author, URL, and description. During loading, AMX Mod X reads optional public strings named `PluginName`, `PluginVersion`, `PluginAuthor`, `PluginURL`, and `PluginDescription` from the compiled plugin. A plugin that uses these fields declares them in its own Pawn code. A later call to `register_plugin` updates the metadata from its arguments. Plugin loader in the pinned source. For a new plugin targeting AMX Mod X 1.10, prefer the five public declarations. See the introductory plugin lesson for the legacy and current forms side by side. "
 head:
   - tag: meta
     attrs:
@@ -25,6 +25,8 @@ head:
 Sets the calling plugin's display name, version, author, URL, and description.
 
 During loading, AMX Mod X reads optional public strings named `PluginName`, `PluginVersion`, `PluginAuthor`, `PluginURL`, and `PluginDescription` from the compiled plugin. A plugin that uses these fields declares them in its own Pawn code. A later call to `register_plugin` updates the metadata from its arguments. [Plugin loader in the pinned source](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L163-L187).
+
+For a new plugin targeting AMX Mod X 1.10, prefer the five public declarations. See the [introductory plugin lesson](https://hlds-run.github.io/docs/tutorials/amxx-first-plugin/) for the legacy and current forms side by side.
 
 
 ## Declaration
@@ -54,16 +56,5 @@ native · [amxmodx.inc line 251](../../../../source/amxx/amxmodx/#L251) · [Upst
 ## Return value
 
 Plugin id of the calling plugin
-
-## Example
-
-```pawn
-#include <amxmodx>
-
-public plugin_init()
-{
-    register_plugin("Example", "1.0", "Author");
-}
-```
 
 [API reference overview](../../../)

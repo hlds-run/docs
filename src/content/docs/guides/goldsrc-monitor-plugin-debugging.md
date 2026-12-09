@@ -49,9 +49,14 @@ If you have not hooked your own plugin’s selection routine yet, save the follo
 
 const Float:PROBE_DISTANCE = 1024.0;
 
+public stock const PluginName[] = "Monitor trace probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/goldsrc-monitor-plugin-debugging/";
+public stock const PluginDescription[] = "Log a one-shot trace for comparison with a GoldSrc Monitor view.";
+
 public plugin_init()
 {
-    register_plugin("Monitor trace probe", "1.0", "HLDS.run Docs");
     register_clcmd("monitor_trace_probe", "CommandProbe");
 }
 

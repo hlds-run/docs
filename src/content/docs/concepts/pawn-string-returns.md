@@ -5,14 +5,19 @@ description: See what stock AMX Mod X 1.10.0.5490 copies on an array return, whi
 
 Yes, a Pawn helper can return a string. In this example, it returns an array with a known size. The compiler copies that array to temporary storage in the caller before destroying the helper’s local variables. It does **not** give the caller a pointer to a local variable.
 
-## The original example
+## The example, with current plugin metadata
 
 ~~~pawn playground title="plugin.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Hello Pawn";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/pawn-string-returns/";
+public stock const PluginDescription[] = "Print a fixed-size string returned by a Pawn helper.";
+
 public plugin_init()
 {
-    register_plugin("Hello Pawn", "1.0", "Playground");
     server_print("Hello from Pawn!" + "%s", getParam());
 }
 
@@ -22,7 +27,7 @@ getParam() {
 }
 ~~~
 
-The example compiles as written with stock AMX Mod X 1.10.0.5490. The expected server console output is:
+The original formatting and return expression are unchanged; the example uses the current metadata declarations. It compiles with stock AMX Mod X 1.10.0.5490. The expected server console output is:
 
 ```text
 Hello from Pawn!newparam
@@ -71,10 +76,14 @@ A fixed-size array result is convenient for a short private helper with a stable
 ~~~pawn playground title="string_returns.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "String returns";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Example";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/pawn-string-returns/";
+public stock const PluginDescription[] = "Compare an array return with an explicit caller-owned text buffer.";
+
 public plugin_init()
 {
-    register_plugin("String returns", "1.0", "Example");
-
     server_print("[array return] %s", GetFixedText());
 
     new text[24];

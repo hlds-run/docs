@@ -3,7 +3,7 @@ title: Read Pawn declarations and tags
 description: See what public, stock, const, new, Float, and bool mean in one small AMX Mod X plugin.
 ---
 
-The words in a Pawn declaration do different jobs. This short example puts them next to each other. The code uses AMX Mod X 1.10's [plugin metadata declarations](https://github.com/alliedmodders/amxmodx/pull/714).
+The words in a Pawn declaration do different jobs. This short example puts them next to each other. The code uses AMX Mod X 1.10's [plugin metadata declarations](https://github.com/alliedmodders/amxmodx/pull/714). The loader [reads the five exact public names](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L164-L187), so `plugin_init` does not register metadata manually.
 
 ~~~pawn
 #include <amxmodx>
@@ -11,6 +11,8 @@ The words in a Pawn declaration do different jobs. This short example puts them 
 public stock const PluginName[] = "Declaration demo";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-pawn-declarations-and-tags/";
+public stock const PluginDescription[] = "Show scalar tags and fixed string declarations in one report.";
 
 public plugin_init()
 {

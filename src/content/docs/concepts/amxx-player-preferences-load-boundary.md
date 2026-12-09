@@ -32,9 +32,14 @@ This example caches one boolean for a HUD or spawn handler. Leave the feature of
 new const PREF_HINTS[] = "myplugin_spawn_hints";
 new bool:g_ShowHints[MAX_PLAYERS + 1];
 
+public stock const PluginName[] = "Preference lifecycle";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-player-preferences-load-boundary/";
+public stock const PluginDescription[] = "Wait for stored player preferences before applying the hint setting.";
+
 public plugin_init()
 {
-    register_plugin("Preference lifecycle", "1.0", "HLDS.run Docs");
     register_clcmd("say /hints", "Cmd_ToggleHints");
 }
 

@@ -66,9 +66,14 @@ Replace the generated `src/scripts/hello_pack.sma` with:
 #include <amxmodx>
 #include <pack_message>
 
+public stock const PluginName[] = "Hello AMXXPack";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "Course demo";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxxpack-first-build/";
+public stock const PluginDescription[] = "Prints a greeting supplied by a project-local include.";
+
 public plugin_init()
 {
-    register_plugin("Hello AMXXPack", "1.0.0", "Course demo");
     server_print("%s", PACK_MESSAGE);
 }
 ~~~

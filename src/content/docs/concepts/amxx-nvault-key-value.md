@@ -64,9 +64,14 @@ enum DemoPreference
 new g_vault = INVALID_HANDLE;
 new const g_demoKey[] = "prefs:demo";
 
+public stock const PluginName[] = "nVault preferences demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-nvault-key-value/";
+public stock const PluginDescription[] = "Save, load, and delete a local per-client preference in nVault.";
+
 public plugin_init()
 {
-    register_plugin("nVault preferences demo", "1.0", "HLDS.run");
 
     g_vault = nvault_open("hldsrun_preferences_demo");
     if (g_vault == INVALID_HANDLE)

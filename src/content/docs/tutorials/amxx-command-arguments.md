@@ -9,18 +9,19 @@ Build a greeting command, try it without an argument, then supply a name. Start 
 
 ## Add the command
 
-Save as `tutorial_greet.sma`. [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) uses [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) to set the plugin metadata and [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/) to add the command. The three `#define` lines are the traditional way to keep the name, version, and author together at the top of the file. The Pawn preprocessor substitutes the string literals when compiling; the macros don’t register anything on their own. [`read_argc`](../../reference/amxx/amxmodx/read_argc/) includes the command itself, so a count of one means nothing followed it.
+Save as `tutorial_greet.sma`. Use the same [public metadata as the first plugin](../amxx-first-plugin/#write-and-compile-the-plugin). [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/) to add the command. [`read_argc`](../../reference/amxx/amxmodx/read_argc/) includes the command itself, so a count of one means nothing followed it.
 
-~~~pawn playground title="tutorial_greet.sma" note="9-10: Register the plugin metadata and connect lesson_greet to its handler." note="15-18: The command itself counts as argument 0. With no name, print usage and stop." note="21-24: Read argument 1 into the name buffer and reply in the caller’s console."
+~~~pawn playground title="tutorial_greet.sma" note="3-7: AMX Mod X reads these public strings when it loads the plugin." note="11: Connect lesson_greet to its handler." note="16-19: The command itself counts as argument 0. With no name, print usage and stop." note="22-25: Read argument 1 into the name buffer and reply in the caller’s console."
 #include <amxmodx>
 
-#define PLUGIN_NAME "Greeting lesson"
-#define PLUGIN_VERSION "1.0"
-#define PLUGIN_AUTHOR "HLDS.run"
+public stock const PluginName[] = "Greeting lesson";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-command-arguments/";
+public stock const PluginDescription[] = "Greets a name supplied in the client console.";
 
 public plugin_init()
 {
-    register_plugin(PLUGIN_NAME, PLUGIN_VERSION, PLUGIN_AUTHOR);
     register_clcmd("lesson_greet", "greet");
 }
 
@@ -58,6 +59,8 @@ Use the value in the `id` column, not the row number in brackets, with `amxx plu
    Name: Greeting lesson
    Version: 1.0
    Author: HLDS.run
+   URL: https://hlds-run.github.io/docs/tutorials/amxx-command-arguments/
+   Description: Greets a name supplied in the client console.
    Filename: tutorial_greet.amxx
    Status: running
 ~~~
@@ -69,4 +72,4 @@ Use the value in the `id` column, not the row number in brackets, with `amxx plu
 3. Enter `lesson_greet Gordon`. You should see **Hello, Gordon!**.
 4. Enter `lesson_greet "Gordon Freeman"`. The quotes keep both words in one argument; you should see **Hello, Gordon Freeman!**.
 
-You handled both missing and present input. In the [next lesson](../amxx-count-death-messages/), you’ll listen to a game event and switch to metadata that AMX Mod X 1.10 reads automatically.
+You handled both missing and present input. In the [next lesson](../amxx-count-death-messages/), you’ll listen to a game event and keep the same metadata declarations.

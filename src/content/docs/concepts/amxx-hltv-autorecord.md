@@ -79,9 +79,14 @@ The parser keeps the decimal as text to avoid interpreting a valid 32-bit unsign
 ~~~pawn playground title="hltv_challenge_fixtures.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "HLTV reply fixtures";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-hltv-autorecord/";
+public stock const PluginDescription[] = "Classify fixed HLTV challenge and reply fixtures without sending packets.";
+
 public plugin_init()
 {
-    register_plugin("HLTV reply fixtures", "1.0", "HLDS.run");
 
     check_reply("challenge rcon 42^n", "42");
     check_reply("challenge rcon 4294967295^r^n", "4294967295");

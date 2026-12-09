@@ -61,6 +61,8 @@ Compile and install `format_demo.sma` using the [first plugin tutorial](../../tu
 public stock const PluginName[] = "Format specifier demo";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-pawn-format-strings/";
+public stock const PluginDescription[] = "Print representative numeric, string, and translation formats.";
 
 public plugin_init()
 {

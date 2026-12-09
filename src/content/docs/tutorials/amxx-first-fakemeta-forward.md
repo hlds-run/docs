@@ -13,9 +13,14 @@ Save the complete file as `join_observer.sma`.
 #include <amxmodx>
 #include <fakemeta>
 
+public stock const PluginName[] = "Join observer";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-fakemeta-forward/";
+public stock const PluginDescription[] = "Logs when a client enters the server without changing game state.";
+
 public plugin_init()
 {
-    register_plugin("Join observer", "1.0", "HLDS.run");
     register_forward(FM_ClientPutInServer, "OnClientEntered", 1);
 }
 

@@ -51,9 +51,14 @@ Save this as `nova_compare.sma`:
 ```pawn title="nova_compare.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Nova comparison";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Example";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-nova-pawn-compiler/";
+public stock const PluginDescription[] = "Compile the same Pawn input with stock and Nova compilers.";
+
 public plugin_init()
 {
-    register_plugin("Nova comparison", "1.0", "Example");
     server_print("[Nova comparison] hello");
 }
 ```

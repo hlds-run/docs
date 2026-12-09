@@ -153,3 +153,46 @@ test('Go WASI and stock AMXX emit identical d0 bytes for a plugin', { skip: !tes
   assert.equal(candidate.ok, true, candidate.log.join('\n'));
   assert.deepEqual(new Uint8Array(candidate.artifact), new Uint8Array(reference.artifact));
 });
+
+test('the starter compiles on each compiler and exports modern plugin metadata when supported', async () => {
+  const component = await readFile(new URL('../src/components/PawnPlayground.vue', import.meta.url), 'utf8');
+  const source = component.match(/const starter = `([^\x60]+)`;/)?.[1];
+  assert.ok(source);
+  const fields = {
+    PluginName: 'Hello Pawn',
+    PluginVersion: '1.0',
+    PluginAuthor: 'Playground',
+    PluginURL: 'https://hlds-run.github.io/docs/',
+    PluginDescription: 'Print a greeting in the server console.',
+  };
+  for (const { id } of testCompilers) {
+    const result = await compile(id, source, { debug: 0 });
+    assert.ok(result.ok, result.log.join('\n'));
+    assert.equal(result.diagnostics.length, 0, id);
+    const amx = inflateSync(new Uint8Array(result.artifact).slice(24));
+    const data = amx.readUInt32LE(16);
+    const exported = {};
+    for (let at = amx.readUInt32LE(44); at < amx.readUInt32LE(48); at += 8) {
+      const offset = amx.readUInt32LE(at + 4);
+      const name = amx.subarray(offset, amx.indexOf(0, offset)).toString();
+      if (!Object.hasOwn(fields, name)) continue;
+      const start = data + amx.readUInt32LE(at);
+      const values = [];
+      for (let i = start; i <= amx.length - 4; i += 4) {
+        const cell = amx.readUInt32LE(i);
+        if (!cell) break;
+        values.push(cell);
+      }
+      exported[name] = Buffer.from(values).toString();
+    }
+    assert.deepEqual(exported, id === 'amxx-1.8.2' ? {} : fields, id);
+  }
+  const comparison = component.match(/title: 'Check API compatibility'.*?source: `([^\x60]+)`/s)?.[1];
+  assert.ok(comparison);
+  const old = await compile('amxx-1.8.2', comparison);
+  assert.equal(old.ok, false);
+  assert.ok(old.diagnostics.some(item => item.code === '017' && item.message.includes('client_printex')), old.log.join('\n'));
+  assert.ok(old.diagnostics.every(item => item.code !== '056'), old.log.join('\n'));
+  const newer = await compile('amxx-1.9.0.5303', comparison);
+  assert.ok(newer.ok, newer.log.join('\n'));
+});

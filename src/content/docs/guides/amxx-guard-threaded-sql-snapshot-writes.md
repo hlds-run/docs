@@ -82,9 +82,14 @@ enum _:SnapshotContext
 
 new Handle:g_Tuple = Empty_Handle;
 
+public stock const PluginName[] = "Snapshot guard probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-guard-threaded-sql-snapshot-writes/";
+public stock const PluginDescription[] = "Write snapshots with a revision guard in a threaded SQLite query.";
+
 public plugin_init()
 {
-    register_plugin("Snapshot guard probe", "1.0", "HLDS.run");
 
     if (!SQL_SetAffinity("sqlite"))
     {

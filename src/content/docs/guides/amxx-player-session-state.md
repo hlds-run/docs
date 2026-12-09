@@ -15,9 +15,14 @@ This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/). Use [Your first AMX
 #include <amxmodx>
 #include <amxmisc>
 
+public stock const PluginName[] = "Delayed welcome";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-player-session-state/";
+public stock const PluginDescription[] = "Send a delayed welcome only to the same player session.";
+
 public plugin_init()
 {
-    register_plugin("Delayed welcome", "1.0", "HLDS.run");
 }
 
 public client_putinserver(id)
@@ -44,7 +49,7 @@ public send_welcome(const context[])
 }
 ~~~
 
-- [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [`client_putinserver`](../../reference/amxx/amxmodx/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) and passes the positive ID, not the slot, to [`set_task_ex`](../../reference/amxx/amxmisc/set_task_ex/) from `<amxmisc>`. The task runs once by default, and `.len` is a count of Pawn cells. This callback only uses the payload, so it leaves its trailing task ID parameter out.
+- [`client_putinserver`](../../reference/amxx/amxmodx/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) and passes the positive ID, not the slot, to [`set_task_ex`](../../reference/amxx/amxmisc/set_task_ex/) from `<amxmisc>`. The task runs once by default, and `.len` is a count of Pawn cells. This callback only uses the payload, so it leaves its trailing task ID parameter out.
 - [`find_player_ex`](../../reference/amxx/amxmodx/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_matchuserid) searches for that connection, and [`FindPlayer_ExcludeBots`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_excludebots) limits the welcome to non-bot clients. A zero result means no match; otherwise [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) sends the message to the resolved slot.
 
 ~~~mermaid

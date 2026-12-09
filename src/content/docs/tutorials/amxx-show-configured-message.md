@@ -12,12 +12,16 @@ Save the example as `configured_message.sma`. Follow [Your first AMX Mod X plugi
 ~~~pawn playground title="configured_message.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Configured Message";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-show-configured-message/";
+public stock const PluginDescription[] = "Reads the configured text of an announcement ConVar.";
+
 new g_MessageCvar;
 
 public plugin_init()
 {
-    register_plugin("Configured Message", "1.0", "HLDS.run Docs");
-
     g_MessageCvar = create_cvar(
         "docs_notice_text",
         "Practice is open.",

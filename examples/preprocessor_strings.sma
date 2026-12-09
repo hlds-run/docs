@@ -1,5 +1,11 @@
 #include <amxmodx>
 
+public stock const PluginName[] = "Arena status demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Build a namespaced command and mode labels at compile time.";
+
 #define ARENA_PREFIX "arena_"
 #define STATUS_SUFFIX "status"
 #define STATUS_COMMAND ARENA_PREFIX + STATUS_SUFFIX
@@ -30,7 +36,6 @@ new const g_ModeRows[][ModeRow] =
 
 public plugin_init()
 {
-    register_plugin("Arena status demo", "1.0", "HLDS.run Docs");
     register_srvcmd(STATUS_COMMAND, "print_arena_status");
 
     server_print("[arena] Run %s in the server console.", STATUS_COMMAND);

@@ -53,9 +53,14 @@ Save as `entity_base_probe.sma`. From the console on a private test server, run 
 
 new const MARKER_CLASS[] = "myplugin_probe_marker";
 
+public stock const PluginName[] = "Entity base probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-choose-entity-base-class/";
+public stock const PluginDescription[] = "Create a non-solid entity using a known Game DLL factory.";
+
 public plugin_init()
 {
-    register_plugin("Entity base probe", "1.0", "HLDS.run Docs");
     register_srvcmd("entity_base_probe", "CommandProbeEntity");
 }
 

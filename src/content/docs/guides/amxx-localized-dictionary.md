@@ -55,9 +55,14 @@ Register the dictionary once in `plugin_init`, before a command or callback can 
 ~~~pawn title="localization_probe.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Localization probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-localized-dictionary/";
+public stock const PluginDescription[] = "Compare translation targets, player output, and missing keys.";
+
 public plugin_init()
 {
-    register_plugin("Localization probe", "1.0", "HLDS.run");
 
     if (!register_dictionary("hldsrun_doc_loc_probe.txt"))
     {

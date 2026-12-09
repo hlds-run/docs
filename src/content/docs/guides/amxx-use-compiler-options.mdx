@@ -13,8 +13,13 @@ export const greetingInclude = `stock print_greeting() {
 export const starterSource = `#include <amxmodx>
 #include <greeting>
 
+public stock const PluginName[] = "Compiler options";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-use-compiler-options/";
+public stock const PluginDescription[] = "Build a greeting plugin with explicit include and compiler settings.";
+
 public plugin_init() {
-    register_plugin("Compiler options", "1.0", "HLDS.run Docs");
     print_greeting();
 }
 `;
@@ -61,7 +66,7 @@ flowchart LR
 
 | Setting | What to use |
 | --- | --- |
-| Debug and optimization | `-d1` keeps runtime checks without debug symbols and is the stock default. Use `-d2` for symbols and checks. Use `-d3` to also disable the compiler’s peephole optimization when comparing emitted instructions. `-d0` removes both symbols and runtime checks; don’t switch to it just to make a smaller file. |
+| Debug and optimization | `-d1` keeps runtime checks without debug symbols. Use `-d2` for symbols and checks. Pick explicitly: the tested stock 1.10.0.5490 build without `-d` matched `-d2` even though its help labels `-d1` as the default. See [Pawn assertions](../../concepts/pawn-assertions/). Use `-d3` to also disable the compiler’s peephole optimization when comparing emitted instructions. `-d0` removes both symbols and runtime checks; don’t switch to it just to make a smaller file. |
 | Tab width | `-t4` tells the compiler how to count a tab when it checks indentation. Match the project’s tab width rather than silencing loose-indentation warnings. Stock AMXX defaults to eight positions. |
 | Verbosity | `-v0` is quiet, `-v1` normal, and `-v2` verbose. That setting applies to the Pawn compiler; the outer launcher can still print its own banner and summary. |
 | Stack and heap | `-S4096` reserves 4,096 shared stack/heap cells (16 KiB with AMXX’s 32-bit cells). `-S8192` reserves 32 KiB. Change this after checking actual memory needs, not to fix a missing include. |

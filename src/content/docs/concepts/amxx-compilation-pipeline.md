@@ -37,6 +37,12 @@ A compilation starts with a main source file; the compiler reads the files it br
 #include <amxmodx>
 #include "lesson_message.inc"
 
+public stock const PluginName[] = "Included message demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-compilation-pipeline/";
+public stock const PluginDescription[] = "Call a Pawn helper imported from a separate include.";
+
 public plugin_init()
 {
     PrintLessonMessage();

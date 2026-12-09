@@ -31,9 +31,14 @@ const Float:SURFACE_GAP = 2.0;
 new const MARKER_CLASS[] = "hlds_docs_aim_marker";
 new gPointClass;
 
+public stock const PluginName[] = "Aim pick and place";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-pick-or-place-at-crosshair/";
+public stock const PluginDescription[] = "Inspect the aim target or place a marker on a world hit.";
+
 public plugin_init()
 {
-    register_plugin("Aim pick and place", "1.0", "HLDS.run Docs");
     register_clcmd("aim_pick", "CmdAim");
     register_clcmd("aim_place", "CmdAim");
     gPointClass = engfunc(EngFunc_AllocString, "info_target");

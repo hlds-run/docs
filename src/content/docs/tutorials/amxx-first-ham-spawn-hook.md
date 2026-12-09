@@ -13,10 +13,14 @@ Save the complete file as `spawn_observer.sma`.
 #include <amxmodx>
 #include <hamsandwich>
 
+public stock const PluginName[] = "Spawn observer";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-ham-spawn-hook/";
+public stock const PluginDescription[] = "Observes successful player spawns without changing the spawn behavior.";
+
 public plugin_init()
 {
-    register_plugin("Spawn observer", "1.0", "HLDS.run");
-
     if (!IsHamValid(Ham_Spawn))
     {
         set_fail_state("Ham_Spawn is not configured for this game");

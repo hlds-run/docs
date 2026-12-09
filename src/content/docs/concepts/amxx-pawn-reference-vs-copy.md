@@ -38,6 +38,8 @@ Save as `score_reference_demo.sma`. Compile and load it on your private server a
 public stock const PluginName[] = "Score reference demo";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-pawn-reference-vs-copy/";
+public stock const PluginDescription[] = "Compare scalar copies, out parameters, and an independent score snapshot.";
 
 public plugin_init()
 {

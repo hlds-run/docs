@@ -12,9 +12,14 @@ Use a private GoldSrc server and have both its **server console** and a connecte
 ~~~pawn playground title="output_destinations.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Output Destinations";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-compare-output-destinations/";
+public stock const PluginDescription[] = "Sends one message to several console and chat destinations.";
+
 public plugin_init()
 {
-    register_plugin("Output Destinations", "1.0", "HLDS.run Docs");
     register_clcmd("docs_output", "ShowOutputDestinations");
 }
 

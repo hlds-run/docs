@@ -35,9 +35,14 @@ On a Counter-Strike 1.6 test server with matching gamedata, compile `pdata_layou
 #include <amxmodx>
 #include <fakemeta>
 
+public stock const PluginName[] = "Pdata layout report";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-fakemeta-entity-gamedata/";
+public stock const PluginDescription[] = "Print a read-only report for named Game DLL fields.";
+
 public plugin_init()
 {
-    register_plugin("Pdata layout report", "1.0", "HLDS.run Docs");
     register_srvcmd("pdata_layout_report", "CmdReport");
 }
 

@@ -10,9 +10,14 @@ A range check sounds simple until you have to decide whether the endpoints count
 ```pawn playground title="range_probe.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Range probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-pawn-condition/";
+public stock const PluginDescription[] = "Reports whether a value is within the allowed range.";
+
 public plugin_init()
 {
-    register_plugin("Range probe", "1.0", "HLDS.run");
     register_srvcmd("amxx_check_range", "check_range");
 }
 

@@ -26,6 +26,8 @@ This plugin shows the pattern without modifying the user's command. Toggle `exam
 public stock const PluginName[] = "Bound hook setting";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-cache-hot-hook-inputs/";
+public stock const PluginDescription[] = "Read a bound setting inside a hot player hook.";
 
 new g_watchCommands;
 new g_observedCommands;

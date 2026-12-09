@@ -11,9 +11,14 @@ Use a regular expression when a value has a recognizable shape, not to check a s
 
 new Regex:g_MapLabel;
 
+public stock const PluginName[] = "Map label check";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-reuse-compiled-regex/";
+public stock const PluginDescription[] = "Validate a command argument with a reusable regular expression.";
+
 public plugin_init()
 {
-    register_plugin("Map label check", "1.0", "HLDS.run");
 
     new errorCode, errorText[128];
     g_MapLabel = regex_compile("^^map-[0-9]{3}$", errorCode, errorText, charsmax(errorText));

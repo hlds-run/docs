@@ -30,6 +30,8 @@ Save as `return_probe.sma`, compile it and load it on a **local Counter-Strike 1
 public stock const PluginName[] = "Return probe";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-fakemeta-ham-returns/";
+public stock const PluginDescription[] = "Contrast read-only Fakemeta and Ham return values.";
 
 const Float:ProbeDepth = 128.0;
 new bool:g_ProbeActive[MAX_PLAYERS + 1];

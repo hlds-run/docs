@@ -31,6 +31,12 @@ When AMX Mod X must find a function by name, export it as a **public** function.
 ~~~pawn
 #include <amxmodx>
 
+public stock const PluginName[] = "Public callback names demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/goldsrc-callbacks-and-deferred-work/";
+public stock const PluginDescription[] = "Schedule two public callbacks with distinct exported names.";
+
 public plugin_init()
 {
     set_task(1.0, "ShowReady");

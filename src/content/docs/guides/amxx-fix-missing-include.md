@@ -17,9 +17,14 @@ Here's the complete example with the fix. To reproduce the error locally, remove
 #include <amxmodx>
 #include <amxmisc>
 
+public stock const PluginName[] = "Count players";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-fix-missing-include/";
+public stock const PluginDescription[] = "Read the connected player list and report its count.";
+
 public plugin_init()
 {
-    register_plugin("Count players", "1.0", "HLDS.run");
     register_srvcmd("amxx_count_players", "count_players");
 }
 

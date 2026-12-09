@@ -14,9 +14,14 @@ Save as `docs_config_value.sma`. In [`plugin_init`](../../reference/amxx/amxmodx
 
 new g_startDelayCvar;
 
+public stock const PluginName[] = "Config value example";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-read-cvars-after-configs/";
+public stock const PluginDescription[] = "Create a ConVar config and report its final startup value.";
+
 public plugin_init()
 {
-    register_plugin("Config value example", "1.0", "HLDS.run");
 
     g_startDelayCvar = create_cvar("docs_start_delay", "10",
         .description = "Example delay in seconds",
@@ -44,7 +49,7 @@ Paths below are relative to the mod directory, such as `cstrike/`. With a custom
 | `AutoExecConfig(true, "settings", "myplugin")` | `addons/amxmodx/configs/plugins/myplugin/settings.cfg` | Can create and queue it under the subfolder. |
 | `AutoExecConfig(false, "docs_config_value")` | `addons/amxmodx/configs/plugins/docs_config_value.cfg` | Skips it without generating a file. An existing file is still queued. |
 
-The default name comes from the **compiled plugin filename**, not from the title passed to `register_plugin`. The [pinned native](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxmodx.cpp#L4642-L4669) registers the request and applies the `plugin-` prefix when no name is supplied. [The core adds the subfolder and extension](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CoreConfig.cpp#L79-L152). Use a short fixed name, and choose a different config path for each plugin.
+The default name comes from the **compiled plugin filename**, not from the title published as `PluginName`. The [pinned native](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxmodx.cpp#L4642-L4669) registers the request and applies the `plugin-` prefix when no name is supplied. [The core adds the subfolder and extension](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CoreConfig.cpp#L79-L152). Use a short fixed name, and choose a different config path for each plugin.
 
 ### Know what is generated
 

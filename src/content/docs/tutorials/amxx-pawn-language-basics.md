@@ -8,11 +8,16 @@ Take a plugin you've already [compiled and loaded once](../amxx-first-plugin/) a
 ~~~pawn playground title="pawn_report.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Pawn report";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-pawn-language-basics/";
+public stock const PluginDescription[] = "Prints a score report using variables, arrays and control flow.";
+
 #define PASS_SCORE 5
 
 public plugin_init()
 {
-    register_plugin("Pawn report", "1.0", "HLDS.run");
     register_srvcmd("pawn_report", "PrintReport");
 }
 

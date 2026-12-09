@@ -37,6 +37,12 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
 #include <amxmisc>
 #include <sockets>
 
+public stock const PluginName[] = "Course round counter: UDP";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-course-rounds-udp/";
+public stock const PluginDescription[] = "Exchanges the round count with a local service in a UDP datagram.";
+
 const POLL = 4300;
 new g_rounds;
 new g_socket = -1;
@@ -45,7 +51,6 @@ new g_expected[16];
 
 public plugin_init()
 {
-    register_plugin("Course round counter: UDP", "1.0", "HLDS.run");
     register_srvcmd("course_rounds", "SendRounds");
     register_logevent("RoundStarted", 2, "0=World triggered", "1=Round_Start");
 }

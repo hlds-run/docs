@@ -12,9 +12,14 @@ Use this probe only on a disposable test server. It takes its divisor from the *
 ~~~pawn title="trace_probe.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Trace probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-runtime-trace-symbols/";
+public stock const PluginDescription[] = "Trigger a controlled arithmetic error for a private debugger exercise.";
+
 public plugin_init()
 {
-    register_plugin("Trace probe", "1.0", "HLDS.run");
     register_srvcmd("amxx_trace_probe", "command_trace_probe");
 }
 

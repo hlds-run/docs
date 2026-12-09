@@ -29,9 +29,14 @@ Save this as `directives_demo.sma` in the packaged `scripting/` directory. The f
 #define REPORT_VALUE 1
 #pragma semicolon 1
 
+public stock const PluginName[] = "Directives demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-pawn-compiler-directives/";
+public stock const PluginDescription[] = "Print a value supplied by an emitted VM instruction.";
+
 public plugin_init()
 {
-    register_plugin("Directives demo", "1.0", "HLDS.run");
 
 #if REPORT_VALUE
     server_print("[directives] value=%d", demo_value());

@@ -43,7 +43,8 @@ reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/register_plugin:
     Sets the calling plugin's display name, version, author, URL, and description.
 
     During loading, AMX Mod X reads optional public strings named `PluginName`, `PluginVersion`, `PluginAuthor`, `PluginURL`, and `PluginDescription` from the compiled plugin. A plugin that uses these fields declares them in its own Pawn code. A later call to `register_plugin` updates the metadata from its arguments. [Plugin loader in the pinned source](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L163-L187).
-  example: register_plugin_native.sma
+
+    For a new plugin targeting AMX Mod X 1.10, prefer the five public declarations. See the [introductory plugin lesson](https://hlds-run.github.io/docs/tutorials/amxx-first-plugin/) for the legacy and current forms side by side.
 reference/amxx/1.10.0.5490/plugins/include/amxmodx.inc/get_user_team:
   example: get_user_team.sma
 reference/amxx/1.10.0.5490/plugins/include/float.inc/floatabs:

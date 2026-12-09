@@ -20,9 +20,14 @@ public plugin_natives()
     register_native("hldsrun_doc_points_read_v1", "native_points_read");
 }
 
+public stock const PluginName[] = "Optional points provider";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-gate-optional-native/";
+public stock const PluginDescription[] = "Provide the optional points native for the consumer probe.";
+
 public plugin_init()
 {
-    register_plugin("Optional points provider", "1.0", "HLDS.run");
 }
 
 public native_points_read(plugin, params)
@@ -62,9 +67,14 @@ public filter_optional_points(const name[], index, trap)
     return PLUGIN_CONTINUE;
 }
 
+public stock const PluginName[] = "Optional points consumer";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-gate-optional-native/";
+public stock const PluginDescription[] = "Check for an optional native before calling the points provider.";
+
 public plugin_init()
 {
-    register_plugin("Optional points consumer", "1.0", "HLDS.run");
     g_canReadPoints = !g_missingPointsNative
         && bool:LibraryExists("hldsrun_doc_points_v1", LibType_Library);
     register_srvcmd("hldsrun_doc_points_probe", "command_points_probe");

@@ -12,9 +12,14 @@ Both plugins print in `plugin_init`, the same startup callback. They have no tim
 ~~~pawn playground title="order_probe_a.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Order probe A";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-check-plugin-startup-order/";
+public stock const PluginDescription[] = "Prints the first startup-order marker.";
+
 public plugin_init()
 {
-    register_plugin("Order probe A", "1.0", "HLDS.run");
     server_print("[order probe] A initialized");
 }
 ~~~
@@ -22,9 +27,14 @@ public plugin_init()
 ~~~pawn playground title="order_probe_b.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Order probe B";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-check-plugin-startup-order/";
+public stock const PluginDescription[] = "Prints the second startup-order marker.";
+
 public plugin_init()
 {
-    register_plugin("Order probe B", "1.0", "HLDS.run");
     server_print("[order probe] B initialized");
 }
 ~~~

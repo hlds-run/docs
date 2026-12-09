@@ -501,6 +501,8 @@ const safeComment = (value) => String(value).replace(/[\r\n\x00-\x1f\x7f\u2028\u
 const nop = new Set(['break', 'nop']);
 // Public variables injected by the stock AMXX 1.10 SDK header.
 const stockPublicVariables = new Set(['MapName', 'MaxClients', 'NULL_STRING', 'NULL_VECTOR']);
+// These names are explicitly interpreted as strings by AMX Mod X 1.10.
+const pluginMetadataVariables = new Set(['PluginName', 'PluginVersion', 'PluginAuthor', 'PluginURL', 'PluginDescription']);
 
 // These types and arities come from the stock AMXX 1.10 SDK. Never guess argument
 // types from a value merely looking like a valid address or Float cell.
@@ -750,8 +752,22 @@ function recoverPawn(inspection) {
     const spec = nativeSpecs.get(name);
     if (spec) includes.add(spec.include ?? 'amxmodx');
   }
-  if (publicVariables.some(({ name }) => stockPublicVariables.has(name))) includes.add('amxmodx');
+  const metadata = new Map(), duplicates = new Set();
+  for (const { name, address } of publicVariables) {
+    if (!pluginMetadataVariables.has(name) || duplicates.has(name)) continue;
+    if (metadata.has(name)) {
+      metadata.delete(name);
+      duplicates.add(name);
+      continue;
+    }
+    metadata.set(name, pawnString(dataView, address));
+  }
+  if (publicVariables.some(({ name }) => stockPublicVariables.has(name)) || metadata.size) includes.add('amxmodx');
   if (includes.size) lines.push('', ...[...includes].sort().map((name) => '#include <' + name + '>'));
+  const knownMetadata = [...metadata].filter(([, literal]) => literal !== null);
+  if (knownMetadata.length) {
+    lines.push('', ...knownMetadata.map(([name, literal]) => 'public stock const ' + name + '[] = ' + literal + ';'));
+  }
 
   for (const name of new Set(nativeNames.values())) {
     if (nativeSpecs.has(name)) continue;
@@ -769,7 +785,7 @@ function recoverPawn(inspection) {
   }
   const renderedPublics = new Set(functions.map(({ address, name }) => address + ':' + name));
   const missingPublic = publics.some(({ address, name }) => !renderedPublics.has(address + ':' + name));
-  const missingVariable = publicVariables.some(({ name }) => !stockPublicVariables.has(name));
+  const missingVariable = publicVariables.some(({ name }) => !stockPublicVariables.has(name) && metadata.get(name) == null);
   const needsReview = !recovered || recovered !== starts.length || missingPublic || missingVariable;
   if (needsReview) {
     if (missingPublic || missingVariable) warnings.add('Some public symbols could not be reconstructed.');

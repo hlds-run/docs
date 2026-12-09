@@ -50,9 +50,14 @@ public plugin_precache()
         ParticleEffectHook_Particle_EntityInit, "Beacon_EntityInit");
 }
 
+public stock const PluginName[] = "Particle beacon demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/hedgehog-fog-particle-effect-lifecycle/";
+public stock const PluginDescription[] = "Create a test particle emitter and release it during plugin cleanup.";
+
 public plugin_init()
 {
-    register_plugin("Particle beacon demo", "1.0", "HLDS.run Docs");
     register_clcmd("beacon_demo", "Command_Beacon", ADMIN_RCON);
 }
 

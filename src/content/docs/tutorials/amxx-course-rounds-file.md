@@ -21,13 +21,18 @@ flowchart LR
 #include <amxmodx>
 #include <amxmisc>
 
+public stock const PluginName[] = "Course round counter: file";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-course-rounds-file/";
+public stock const PluginDescription[] = "Saves the round count to a file and restores it on the next map.";
+
 const MAX_ROUNDS = 9999;
 new g_rounds;
 new g_path[128];
 
 public plugin_init()
 {
-    register_plugin("Course round counter: file", "1.0", "HLDS.run");
     get_datadir(g_path, charsmax(g_path));
     add(g_path, charsmax(g_path), "/course_rounds.txt");
     g_rounds = read_count();

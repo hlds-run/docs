@@ -425,11 +425,11 @@ try {
   await controls('Load example').click();
   await content.locator('.cm-line').filter({ hasText: 'Format Demo' }).waitFor();
   const misindented = await content.locator('.cm-line').allTextContents();
-  assert.ok(misindented.some(line => line.startsWith('register_plugin')));
+  assert.ok(misindented.some(line => line.startsWith('if (get_playersnum')));
   await controls('Format').click();
   await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
   const formattedSample = await content.locator('.cm-line').allTextContents();
-  assert.ok(formattedSample.some(line => line.startsWith('    register_plugin')));
+  assert.ok(formattedSample.some(line => line.startsWith('    if (get_playersnum')));
   assert.ok(formattedSample.some(line => line.startsWith('        server_print')));
   await content.press('Control+z');
   assert.deepEqual(await content.locator('.cm-line').allTextContents(), misindented);
@@ -449,8 +449,15 @@ try {
   await controls('Lint').click();
   const sampleFinding = page.getByRole('button', { name: /flow\.unreachable-after-branch/ });
   await sampleFinding.waitFor();
+  const location = (await sampleFinding.innerText()).match(/plugin\.sma:(\d+):\d+/);
+  assert.ok(location, 'the unreachable return has a source location');
   await sampleFinding.click();
-  await page.getByRole('button', { name: /Ln 18, Col/ }).waitFor();
+  await page.getByRole('button', { name: new RegExp(`^Ln ${location[1]}, Col \\d+$`) }).waitFor();
+  await page.waitForFunction(() => {
+    const selection = document.getSelection();
+    const line = selection?.anchorNode?.parentElement?.closest('.cm-line');
+    return line?.textContent?.trim() === 'return 5; // Neither branch can reach here.';
+  });
   await page.reload();
 
   await openExamples();

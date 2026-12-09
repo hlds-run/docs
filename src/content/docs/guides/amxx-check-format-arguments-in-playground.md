@@ -12,6 +12,12 @@ Open this file with **Open in Playground**. Keep the default **AMX Mod X 1.10.0.
 ```pawn playground title="missing_format_argument.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Missing format argument demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-check-format-arguments-in-playground/";
+public stock const PluginDescription[] = "Show an intentionally missing log argument in the Pawn linter.";
+
 public plugin_init() {
     server_print("Warmup lasts %d seconds.");
 }
@@ -27,6 +33,12 @@ Here, pass the number of seconds after the format string. The second call uses `
 
 ```pawn playground title="fixed_format_argument.sma"
 #include <amxmodx>
+
+public stock const PluginName[] = "Fixed format argument demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-check-format-arguments-in-playground/";
+public stock const PluginDescription[] = "Supply the variadic argument and print a literal percent sign.";
 
 public plugin_init() {
     new const warmupSeconds = 15;
