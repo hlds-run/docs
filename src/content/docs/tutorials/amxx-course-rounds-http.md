@@ -19,7 +19,7 @@ sequenceDiagram
     HTTP-->>Game: Invoke the completion callback
 ```
 
-If you use the **Open in Playground** button, enable **AmxxEasyHttp** in the API include library to compile. Running the code still needs the actual server module and local fixture.
+If you use the **Open in Playground** button, **AmxxEasyHttp** is already selected in the API include library. Running the code still needs the actual server module and local fixture.
 
 ## Run the loopback fixture
 
@@ -52,7 +52,7 @@ class RoundEcho(BaseHTTPRequestHandler):
 HTTPServer(("127.0.0.1", 8080), RoundEcho).serve_forever()
 ~~~
 
-~~~pawn playground title="course_rounds_http.sma"
+~~~pawn playground title="course_rounds_http.sma" include-packages="amxxeasyhttp@1.5.0"
 #include <amxmodx>
 #include <easy_http>
 
