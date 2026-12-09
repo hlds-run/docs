@@ -1,5 +1,5 @@
 ---
-import { degrees, forwardReadout, plot, signed, unit, yawReadout } from '../lib/goldsrc-angle-lab.mjs';
+import { degrees, forwardReadout, playerViewReadout, plot, signed, unit, yawReadout } from '../lib/goldsrc-angle-lab.mjs';
 
 interface Props {
   mode: 'yaw' | 'forward';
@@ -17,23 +17,19 @@ const controls = yaw ? [
 const presets = yaw ? [
   ['Across 0°', 350, 10], ['Reverse', 10, 350], ['+180°', 0, 180], ['−180°', 0, -180], ['360°', 0, 360],
 ] : [
-  ['Level', 0, 0], ['Turn 90°', 90, 0], ['Look down', 90, 30], ['Look up', 90, -30], ['Straight up', 90, -90],
+  ['Level', 0, 0], ['Turn 90°', 90, 0], ['Look down', 90, 30], ['Look up', 90, -30], ['Straight up', 90, -90], ['Straight down', 90, 90],
 ];
 const a = controls[0].value;
 const b = controls[1].value;
 const turn = yawReadout(a, b);
 const forward = forwardReadout(a, b);
-const graphs = yaw ? [{ label: 'Top view · XY', axes: ['+X', '+Y'], rays: [unit(a), unit(b)] }]
-  : [
-    { label: 'Top view · XY', axes: ['+X', '+Y'], rays: [forward.top] },
-    { label: 'Side view · Z', axes: ['XY length', '+Z'], rays: [forward.side] },
-  ];
+const views = yaw ? [] : playerViewReadout(a, b);
 ---
 
 <goldsrc-angle-lab data-mode={mode}>
   <p>{yaw
     ? 'Turn from the dashed current heading to the solid target. Seen from above, positive yaw rotates +X toward +Y.'
-    : 'Change yaw and pitch to see where a unit forward vector points. Both projections use the same scale; looking straight up or down collapses the XY projection to a point.'}</p>
+    : 'Turn the player with yaw and tilt their view with pitch. All three views show the same arrow from the player’s eye in fixed world coordinates. A short arrow is foreshortened; a ring means it points straight through the plane.'}</p>
 
   <div data-controls data-mdast="ignore" data-pagefind-ignore hidden>
     <div class="sliders">
@@ -51,30 +47,52 @@ const graphs = yaw ? [{ label: 'Top view · XY', axes: ['+X', '+Y'], rays: [unit
     </div>
   </div>
 
-  <div class="graphs" data-count={graphs.length}>
-    {graphs.map(({ label, axes, rays }) => (
+  {yaw ? (
+    <div class="graphs">
       <div class="graph">
-        <p>{label}</p>
+        <p>Top view · XY</p>
         <svg viewBox="0 0 240 210" aria-hidden="true" focusable="false">
           <circle class="axis" cx="120" cy="105" r="72" />
           <path class="axis" d="M 28 105 H 212 M 120 13 V 197" />
-          <text x="206" y="126" text-anchor="end">{axes[0]}</text>
-          <text x="128" y="25">{axes[1]}</text>
-          {yaw && <path class="arc" data-arc d={turn.arc} />}
-          {rays.map((ray, i) => {
+          <text x="206" y="126" text-anchor="end">+X</text>
+          <text x="128" y="25">+Y</text>
+          <path class="arc" data-arc d={turn.arc} />
+          {[unit(a), unit(b)].map((ray, i) => {
             const [x, y] = plot(ray);
             return (
-              <g class:list={['ray', { current: yaw && i === 0 }]}>
+              <g class:list={['ray', { current: i === 0 }]}>
                 <line x1="120" y1="105" x2={x} y2={y} />
-                <circle cx={x} cy={y} r={yaw && i === 0 ? 5 : 3.5} />
+                <circle cx={x} cy={y} r={i === 0 ? 5 : 3.5} />
               </g>
             );
           })}
           <circle cx="120" cy="105" r="2" fill="currentColor" />
         </svg>
       </div>
-    ))}
-  </div>
+    </div>
+  ) : (
+    <div class="graphs player-views">
+      {views.map(view => (
+        <div class="graph" data-view={view.id}>
+          <p><strong>{view.title}</strong><br /><span class="view-caption">{view.camera}</span></p>
+          <svg viewBox="22 13 196 184" aria-hidden="true" focusable="false">
+            <circle class="axis guide-ring" cx="120" cy="105" r="66" />
+            <path class="axis" d="M 28 105 H 212 M 120 20 V 190" />
+            <text x="209" y="126" text-anchor="end">+{view.axes[0]}</text>
+            <text x="30" y="126">−{view.axes[0]}</text>
+            <text x="128" y="29">+{view.axes[1]}</text>
+            <text x="128" y="188">−{view.axes[1]}</text>
+            <path class="player-limbs" d={view.limb} />
+            <circle class="player-head" cx="120" cy="105" r="10" />
+            <circle class="player-face" cx={view.faceX} cy={view.faceY} r="2.5" />
+            <path class="player-arrow" d={view.arrow} hidden={view.zero} />
+            <circle class="player-zero" cx="120" cy="105" r="7" hidden={!view.zero} />
+          </svg>
+          <p class="projection-readout" data-projection>{view.readout}</p>
+        </div>
+      ))}
+    </div>
+  )}
 
   <dl aria-live="polite" aria-atomic="true">
     {yaw ? (
@@ -96,7 +114,7 @@ const graphs = yaw ? [{ label: 'Top view · XY', axes: ['+X', '+Y'], rays: [unit
 </goldsrc-angle-lab>
 
 <script>
-  import { degrees, forwardReadout, plot, signed, unit, yawReadout } from '../lib/goldsrc-angle-lab.mjs';
+  import { degrees, forwardReadout, playerViewReadout, plot, signed, unit, yawReadout } from '../lib/goldsrc-angle-lab.mjs';
 
   class GoldSrcAngleLab extends HTMLElement {
     connectedCallback() {
@@ -118,9 +136,8 @@ const graphs = yaw ? [{ label: 'Top view · XY', axes: ['+X', '+Y'], rays: [unit
           outputs[i].value = label;
           slider.setAttribute('aria-valuetext', label);
         });
-        let points;
+        const points = yaw ? [unit(a), unit(b)] : [];
         if (yaw) {
-          points = [unit(a), unit(b)];
           const turn = yawReadout(a, b);
           arc?.setAttribute('d', turn.arc);
           readout('raw', signed(turn.raw));
@@ -130,7 +147,19 @@ const graphs = yaw ? [{ label: 'Top view · XY', axes: ['+X', '+Y'], rays: [unit
           readout('turn', turn.turn);
         } else {
           const forward = forwardReadout(a, b);
-          points = [forward.top, forward.side];
+          playerViewReadout(a, b).forEach(view => {
+            const panel = this.querySelector(`[data-view="${view.id}"]`);
+            const set = (selector: string, attr: string, value: string | number) =>
+              panel?.querySelector(selector)?.setAttribute(attr, String(value));
+            set('.player-limbs', 'd', view.limb);
+            set('.player-face', 'cx', view.faceX);
+            set('.player-face', 'cy', view.faceY);
+            set('.player-arrow', 'd', view.arrow);
+            panel?.querySelector('.player-arrow')?.toggleAttribute('hidden', view.zero);
+            panel?.querySelector('.player-zero')?.toggleAttribute('hidden', !view.zero);
+            const projection = panel?.querySelector('[data-projection]');
+            if (projection) projection.textContent = view.readout;
+          });
           readout('vector', `(${forward.vector})`);
         }
         rays.forEach((ray, i) => {
@@ -248,6 +277,28 @@ const graphs = yaw ? [{ label: 'Top view · XY', axes: ['+X', '+Y'], rays: [unit
   .ray.current line { stroke-dasharray: 6 4; }
   .ray.current circle { fill: none; stroke: currentColor; }
   .arc { fill: none; stroke: var(--sl-color-text-accent); stroke-width: 2; stroke-dasharray: 2 3; }
+
+  .player-views { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+  .view-caption, .projection-readout { font-size: var(--sl-text-sm); }
+  .view-caption { color: var(--sl-color-gray-2); }
+  .projection-readout { min-block-size: 1.6em; font-variant-numeric: tabular-nums; }
+  .guide-ring { stroke-dasharray: 2 4; }
+  .player-limbs {
+    fill: none;
+    stroke: var(--sl-color-gray-2);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .player-head { fill: var(--sl-color-bg-sidebar); stroke: var(--sl-color-gray-2); stroke-width: 2; }
+  .player-face { fill: var(--sl-color-gray-2); }
+  .player-arrow, .player-zero {
+    fill: none;
+    stroke: var(--sl-color-text-accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
   dl {
     display: flex;
