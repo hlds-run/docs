@@ -36,6 +36,7 @@ var little = binary.LittleEndian
 type program struct {
 	code, data []byte
 	publics    map[string]int
+	metadata   Plugin
 	natives    []string
 }
 
@@ -119,8 +120,9 @@ func loadAMX(raw []byte, memSize uint64) (*program, error) {
 		return nil, fmt.Errorf("invalid AMX image sections")
 	}
 	if (natives-publics)%symbolSize != 0 || (libraries-natives)%symbolSize != 0 ||
+		(tags-pubvars)%symbolSize != 0 || (tags-pubvars)/symbolSize > maxSymbols ||
 		(natives-publics)/symbolSize > maxSymbols || (libraries-natives)/symbolSize > maxSymbols {
-		return nil, fmt.Errorf("invalid AMX public/native symbol tables")
+		return nil, fmt.Errorf("invalid AMX symbol tables")
 	}
 	readName := func(addr uint64) (string, error) {
 		if addr < names+2 || addr >= cod {
@@ -159,6 +161,28 @@ func loadAMX(raw []byte, memSize uint64) (*program, error) {
 			return nil, fmt.Errorf("duplicate AMX public %q", name)
 		}
 		p.publics[name] = int(addr)
+	}
+	// AMX Mod X 1.10 reads these string exports before plugin_init. Other
+	// public variables do not participate in this simulator's metadata.
+	fields := map[string]*string{
+		"PluginName": &p.metadata.Name, "PluginVersion": &p.metadata.Version,
+		"PluginAuthor": &p.metadata.Author, "PluginURL": &p.metadata.URL,
+		"PluginDescription": &p.metadata.Description,
+	}
+	for pos := pubvars; pos < tags; pos += symbolSize {
+		name, err := readName(at(int(pos + 4)))
+		if err != nil {
+			return nil, err
+		}
+		field, known := fields[name]
+		if !known {
+			continue
+		}
+		str, err := p.readString(int32(at(int(pos))))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		*field = str
 	}
 	return p, nil
 }
@@ -380,6 +404,8 @@ type Plugin struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
 	Author  string `json:"author"`
+	URL string `json:"url,omitempty"`
+	Description string `json:"description,omitempty"`
 }
 
 type Event struct {
@@ -442,10 +468,21 @@ func New(file []byte) (*Session, error) {
 		return nil, err
 	}
 	s := &Session{program: p}
+	if err := s.readPluginMetadata(); err != nil {
+		return nil, err
+	}
 	if _, err := s.call("plugin_init"); err != nil {
 		return nil, err
 	}
 	return s, nil
+}
+
+func (s *Session) readPluginMetadata() error {
+	s.plugin = s.program.metadata
+	if s.plugin.Name != "" {
+		return s.record("plugin:register", s.plugin.Name, 0)
+	}
+	return nil
 }
 
 func (s *Session) Snapshot() Snapshot {
@@ -981,6 +1018,9 @@ func (l *lifecycleSession) openMap(name, event string) error {
 	}
 	l.mapName, l.mapStarted, l.status = name, old.now, "running"
 	if err := l.record(event, name, 0); err != nil {
+		return err
+	}
+	if err := l.core.readPluginMetadata(); err != nil {
 		return err
 	}
 	return l.runForward("plugin_init", 0)
