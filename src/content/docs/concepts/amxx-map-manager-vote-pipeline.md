@@ -1,6 +1,6 @@
 ---
 title: How Map Manager Modular runs a vote
-description: See how the scheduler, ballot core, and optional nominations share responsibility without owning the same state.
+description: See which plugins Map Manager Modular requires, how add-ons extend the ballot, and where the shared contracts still couple them.
 ---
 
 A map vote looks like one feature to players. But **when to ask**, **what to put on the ballot**, and **when to act on the result** change for different reasons. [Mistrick's Map Manager Modular][upstream] separates these decisions across Pawn plugins. The [distributed plugin list][plugins] identifies the core and scheduler as the main plugins and nominations as an add-on. The design below describes the pinned source, not a requirement for every map manager.
@@ -14,6 +14,35 @@ A map vote looks like one feature to players. But **when to ask**, **what to put
 | [Nominations][nomination] | Keeps nomination state and proposes maps when the core asks for candidates. It does not own the ballot or the map transition. |
 
 These are separate scripts, not processes or a network service. The [core publishes its library and natives][core-api] via [`plugin_natives`](../../reference/amxx/amxmodx/plugin_natives/), [`register_library`](../../reference/amxx/amxmodx/register_library/), and [`register_native`](../../reference/amxx/amxmodx/register_native/). Natives let another plugin request an action; forwards let the core call interested plugins at a particular phase. For example, the core [defines its hooks][core-forwards] with [`CreateMultiForward`](../../reference/amxx/amxmodx/CreateMultiForward/) and runs them with [`ExecuteForward`](../../reference/amxx/amxmodx/ExecuteForward/). The [public include][prepare] describes the extension contract.
+
+## What can be switched off?
+
+The arrows below point from a **consumer** to the plugin whose API it uses. A forward may run in the opposite direction: the core calls a listener, but it does not import the listener's library. The [core public include][core-dependency] and [scheduler public include][scheduler-dependency] declare the libraries that supply their APIs. This is a slice of the Map Manager dependency graph, not a list of AMX Mod X modules or required assets.
+
+~~~mermaid
+flowchart TD
+    accTitle: Map Manager Modular dependencies point from the consumer to its provider
+    RTV["RTV and online checker"] --> Scheduler["Scheduler: when to vote and act"]
+    RTV --> Core["Core: map list, ballot and tally"]
+    Scheduler --> Core
+    Nominations["Nominations"] --> Core
+    Nominations --> Scheduler
+    Scheduler -.->|Optional runoff coordination| Nominations
+    Nominations -.-> Blocklist["Recent-map blocklist"]
+    Nominations -.-> Lists["Time-window lists"]
+    Lists --> Core
+    Blocklist --> Core
+    GUI["Experimental graphical vote"] --> Core
+~~~
+
+Solid arrows are requirements for the plugin at the tail. Dotted arrows are integrations the consumer explicitly allows to be absent in this revision. The [distributed plugin list][plugin-options] places the core and scheduler under **Main plugins**; it lists the rest as add-ons, some enabled by default. In particular, [nominations import both main APIs][nomination-imports] and consult the scheduler's one-map mode. The [scheduler filters just the missing nomination library and native][scheduler-filters] so the reverse, optional link can be absent. [Nominations likewise filter the blocklist and time-window list integrations][nomination-filters], not the scheduler. On [the pinned AMX Mod X 1.10 runtime][native-filter-return], a handled missing-native call returns zero; it does not execute the absent feature. In this example that means no recent-map block count or extra time-window lists when their providers are missing.
+
+## What this separation buys
+
+- **One route into scheduling policy.** [Rock the Vote][rtv-request] and the [online checker](../amxx-map-manager-online-checker/) use the same scheduler entry point with different reasons. The add-ons decide when to ask; neither needs its own round deferral or map transition logic. The [time-window list add-on](../amxx-map-manager-time-window-lists/) changes the active map pool through the core's list API, without replacing the vote scheduler.
+- **One tally, two ways to present it.** The [experimental GUI](../amxx-map-manager-graphical-vote/) suppresses the built-in text ballot in [its vote-start handler][gui-start], reads the core's items, and [passes each accepted click back to the core][gui-vote]. Changing the presentation does not require a separate tally or map-change implementation. The limit is that the [text menu is suppressed for that vote][core-countdown], not negotiated per player. Enabling the GUI is not a fallback strategy for clients that cannot use it.
+
+The cost is a contract across plugins rather than a single file: configuration, callback phases, and missing-provider defaults all become part of the behavior. When adopting this pattern, test the main plugins alone and again with each add-on you plan to ship; a successful compile cannot prove either combination works.
 
 ## Follow one ballot
 
@@ -46,3 +75,13 @@ The [core][core-timers] and [scheduler][scheduler-timers] even reuse some numeri
 [prepare]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/include/map_manager.inc#L254-L274
 [start-native]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/include/map_manager.inc#L89-L96
 [push-native]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/include/map_manager.inc#L128-L139
+[core-dependency]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/include/map_manager.inc#L1-L16
+[scheduler-dependency]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/include/map_manager_scheduler.inc#L1-L13
+[plugin-options]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/configs/plugins-map_manager.ini#L1-L74
+[nomination-imports]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_nomination.sma#L1-L5
+[scheduler-filters]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_scheduler.sma#L145-L174
+[nomination-filters]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_nomination.sma#L160-L196
+[native-filter-return]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L381-L397
+[rtv-request]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_rtv.sma#L134-L143
+[gui-start]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_gui.sma#L324-L339
+[gui-vote]: https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/scripting/map_manager_gui.sma#L504-L515
