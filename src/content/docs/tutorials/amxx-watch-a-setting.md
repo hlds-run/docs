@@ -9,18 +9,19 @@ Add one server setting and see a message each time it changes. A [**ConVar**](..
 
 ## Register, bind, and watch the setting
 
-Save as `tutorial_setting.sma`. Use the public metadata from the [previous lesson](../amxx-count-death-messages/) and add two optional fields: `PluginURL` points to the plugin or project, and `PluginDescription` tells the server operator what the plugin does. AMX Mod X reads all five values when it loads the plugin.
+Save as `tutorial_setting.sma`. Use the same five public metadata fields as in the [previous lesson](../amxx-count-death-messages/): `PluginURL` points to the plugin or project, and `PluginDescription` tells the server operator what the plugin does. AMX Mod X reads all five values when it loads the plugin.
 
 In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`create_cvar`](../../reference/amxx/cvars/create_cvar/) registers the setting and returns its pointer. Pass it to [`bind_pcvar_num`](../../reference/amxx/cvars/bind_pcvar_num/) to initialize a Pawn variable and keep it in sync when the ConVar changes. Give the same pointer to [`hook_cvar_change`](../../reference/amxx/cvars/hook_cvar_change/) if you also need to react to a change and read the old and new values. The binding is for reading; the hook is for reacting. [`server_print`](../../reference/amxx/amxmodx/server_print/) writes the result to the server console.
 
 ~~~pawn playground title="tutorial_setting.sma"
 #include <amxmodx>
 
+
 public stock const PluginName[] = "Setting change lesson";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
-public stock const PluginURL[] = "https://hlds.run/";
-public stock const PluginDescription[] = "Reports changes to the lesson cvar.";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-watch-a-setting/";
+public stock const PluginDescription[] = "Reports changes to the lesson ConVar.";
 
 new g_lessonPoints;
 
@@ -39,15 +40,15 @@ public on_points_changed(pcvar, const oldValue[], const newValue[])
 
 ## Check the full metadata
 
-[Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins`. This time the `url` column shows `https://hlds.run/`. Use the ID from the `id` column with `amxx plugin <id>` to see the URL and the description together. For example, if the ID is `9`:
+[Compile and load the plugin](../amxx-first-plugin/#load-and-check-the-plugin). In the **server console**, run `amxx plugins`. Use the ID from the `id` column with `amxx plugin <id>` to see the full URL and description. For example, if the ID is `9`:
 
 ~~~text
 > amxx plugin 9
    Name: Setting change lesson
    Version: 1.0
    Author: HLDS.run
-   URL: https://hlds.run/
-   Description: Reports changes to the lesson cvar.
+   URL: https://hlds-run.github.io/docs/tutorials/amxx-watch-a-setting/
+   Description: Reports changes to the lesson ConVar.
    Filename: tutorial_setting.amxx
    Status: running
 ~~~

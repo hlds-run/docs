@@ -14,9 +14,14 @@ Save this file and compile with `./amxxpc warning_probe.sma` on Linux, or `amxxp
 
 new const ReadyLine[] = "[warning_probe] ready";
 
+public stock const PluginName[] = "Warning probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-fix-first-compiler-warning/";
+public stock const PluginDescription[] = "Demonstrates how to fix an unused-symbol warning.";
+
 public plugin_init()
 {
-    register_plugin("Warning probe", "1.0", "HLDS.run");
 }
 ```
 
@@ -24,7 +29,7 @@ Look for `warning 203: symbol is never used: "ReadyLine"`. AMX Mod X 1.10.0.5490
 
 ## Make the declaration earn its place
 
-The plugin was meant to write a startup marker. Add this statement inside `plugin_init`, after `register_plugin`:
+The plugin was meant to write a startup marker. Add this statement inside the empty `plugin_init` callback:
 
 ```pawn
 server_print("%s", ReadyLine);

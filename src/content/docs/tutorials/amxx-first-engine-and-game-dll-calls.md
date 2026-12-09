@@ -15,13 +15,15 @@ Save the complete file as `layer_probe.sma`.
 #include <fakemeta_stocks>
 #include <hamsandwich>
 
+
 public stock const PluginName[] = "Layer probe";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-engine-and-game-dll-calls/";
+public stock const PluginDescription[] = "Compares an engine yaw call with its stock and prints the Game DLL description.";
 
 public plugin_init()
 {
-    register_plugin(PluginName, PluginVersion, PluginAuthor);
     register_clcmd("amxx_layers", "CmdInspectLayers");
 }
 

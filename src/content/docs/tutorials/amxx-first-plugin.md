@@ -22,14 +22,32 @@ Keep the `.sma` to edit later. Install the `.amxx` on the server. Changing the e
 
 ## Write and compile the plugin
 
-Save this as `announce_ready.sma` in the package's `addons/amxmodx/scripting` directory.
+Older tutorials use [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) inside `plugin_init` to set the name, version and author. Here is that older form, for comparison only:
 
-```pawn playground title="announce_ready.sma"
+```pawn
 #include <amxmodx>
 
 public plugin_init()
 {
     register_plugin("Ready announcement", "1.0", "HLDS.run");
+}
+```
+
+For AMX Mod X 1.10, use the public metadata strings below **instead**. `PluginName`, `PluginVersion` and `PluginAuthor` replace the old call; `PluginURL` and `PluginDescription` add the lesson link and a short explanation for the operator. They go outside functions, and the [pinned loader](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L164-L187) finds them by their exact names before `plugin_init`. Don’t combine the two forms.
+
+Save this as `announce_ready.sma` in the package's `addons/amxmodx/scripting` directory.
+
+```pawn playground title="announce_ready.sma"
+#include <amxmodx>
+
+public stock const PluginName[] = "Ready announcement";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-plugin/";
+public stock const PluginDescription[] = "Replies to the /ready chat command.";
+
+public plugin_init()
+{
     register_clcmd("say /ready", "announce_ready");
 }
 
@@ -40,7 +58,7 @@ public announce_ready(id)
 }
 ```
 
-AMX Mod X calls [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) after server activation. The plugin calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and registers a chat command with [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). Its handler passes the caller's client index to [`client_print`](../../reference/amxx/amxmodx/client_print/), which sends the reply to that player using [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat). [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command.
+AMX Mod X calls [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) after server activation. The callback registers a chat command with [`register_clcmd`](../../reference/amxx/amxmodx/register_clcmd/). Its handler passes the caller's client index to [`client_print`](../../reference/amxx/amxmodx/client_print/), which sends the reply to that player using [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat). [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) consumes the command.
 
 **Open in Playground** loads this file into an editor for a browser-only compile check. Click **Compile** there to try it. To follow the server installation steps below, use the local command or rename the browser download from `plugin.amxx` to `announce_ready.amxx`.
 
@@ -59,7 +77,7 @@ A successful run ends with **Done.** and produces `announce_ready.amxx`.
 If you see an error instead, start with the first line that reports one. For example, a typo such as `client_prnt` instead of [`client_print`](../../reference/amxx/amxmodx/client_print/) produces a message like:
 
 ~~~text
-announce_ready.sma(11) : error 017: undefined symbol "client_prnt"
+announce_ready.sma(16) : error 017: undefined symbol "client_prnt"
 ~~~
 
 The file name and number in parentheses point to the line to inspect. Here the compiler cannot find a function with that spelling. Fix it, save the source, and run the compiler again. A missing include or an unmatched bracket can also stop a build. Warnings are different: the compiler may still produce an output, but read them before installing it. Don't use an older `.amxx` left in the folder as proof this build worked.

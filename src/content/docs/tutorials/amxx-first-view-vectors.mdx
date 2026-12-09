@@ -28,9 +28,14 @@ Save this as `view_vectors_probe.sma`, compile it, and load it on your test serv
 #include <fakemeta>
 #include <xs>
 
+public stock const PluginName[] = "View vectors probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-view-vectors/";
+public stock const PluginDescription[] = "Prints the player view basis and a point in front of their eyes.";
+
 public plugin_init()
 {
-    register_plugin("View vectors probe", "1.0", "HLDS.run Docs");
     register_clcmd("view_vectors_probe", "CmdProbe");
 }
 

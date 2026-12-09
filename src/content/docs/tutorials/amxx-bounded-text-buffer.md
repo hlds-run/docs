@@ -10,9 +10,14 @@ Make a short label from the current map name, then change the size of the label 
 ```pawn playground title="map_label.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Map labels";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-bounded-text-buffer/";
+public stock const PluginDescription[] = "Builds a map label within a fixed string buffer.";
+
 public plugin_init()
 {
-    register_plugin("Map labels", "1.0", "HLDS.run");
     register_srvcmd("amxx_map_label", "print_map_label");
 }
 

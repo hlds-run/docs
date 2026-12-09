@@ -56,12 +56,17 @@ HTTPServer(("127.0.0.1", 8080), RoundEcho).serve_forever()
 #include <amxmodx>
 #include <easy_http>
 
+public stock const PluginName[] = "Course round counter: HTTP";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-course-rounds-http/";
+public stock const PluginDescription[] = "Sends the round count to a local HTTP service and checks its response.";
+
 new g_rounds;
 new bool:g_pending;
 
 public plugin_init()
 {
-    register_plugin("Course round counter: HTTP", "1.0", "HLDS.run");
     register_srvcmd("course_rounds", "CheckRounds");
     register_logevent("RoundStarted", 2, "0=World triggered", "1=Round_Start");
 }

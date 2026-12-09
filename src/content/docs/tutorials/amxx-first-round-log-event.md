@@ -8,9 +8,14 @@ On a private **Counter-Strike 1.6** server running AMX Mod X **1.10.0.5490**, ob
 ~~~pawn playground title="round_log.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Round log observer";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-first-round-log-event/";
+public stock const PluginDescription[] = "Observes Counter-Strike round-start log events.";
+
 public plugin_init()
 {
-    register_plugin("Round log observer", "1.0", "HLDS.run");
     register_logevent("OnRoundStartLog", 2, "0=World triggered", "1=Round_Start");
 }
 

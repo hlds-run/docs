@@ -9,7 +9,7 @@ Listen to a game message and print what your plugin received. Complete [Your fir
 
 ## Listen for a death message
 
-Save as `tutorial_death_counter.sma`. In the [previous lesson](../amxx-command-arguments/), the Pawn preprocessor substituted the `#define` values, and the plugin passed them to [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) when it initialized. AMX Mod X 1.10 added support for reading plugin metadata from public variables at load time. Declare three `public stock const` strings at file scope using the exact names `PluginName`, `PluginVersion`, and `PluginAuthor`. AMX Mod X reads them when it loads the plugin, so there’s no registration call for the metadata.
+Save as `tutorial_death_counter.sma`. Keep the [five public metadata strings from the first plugin](../amxx-first-plugin/#write-and-compile-the-plugin) at file scope. AMX Mod X 1.10 reads them on load; event registration belongs in `plugin_init`.
 
 [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) is still where [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) subscribes to the [`DeathMsg` event](../../concepts/amxx-glossary/#event). The named flag [`RegisterEvent_Global`](../../reference/amxx/amxconst/RegisterEventFlags/#registerevent_global) listens for messages broadcast to all clients.
 
@@ -25,9 +25,12 @@ The Pawn `enum` gives those field positions names. Set the first one to `1` beca
 ~~~pawn playground title="tutorial_death_counter.sma"
 #include <amxmodx>
 
+
 public stock const PluginName[] = "Event counter lesson";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tutorials/amxx-count-death-messages/";
+public stock const PluginDescription[] = "Counts DeathMsg events without changing game state.";
 
 enum
 {
@@ -73,11 +76,13 @@ Use the value in the `id` column, not the row number in brackets, with `amxx plu
    Name: Event counter lesson
    Version: 1.0
    Author: HLDS.run
+   URL: https://hlds-run.github.io/docs/tutorials/amxx-count-death-messages/
+   Description: Counts DeathMsg events without changing game state.
    Filename: tutorial_death_counter.amxx
    Status: running
 ~~~
 
-The commands display the same fields as in the previous lesson, even though this plugin does not call [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/).
+Check that the name, version and author match the public strings in the source.
 
 [Search for register_event_ex](../../search/?q=register_event_ex&scope=sdk%2Famxx) and open the [native's reference](../../reference/amxx/amxmodx/register_event_ex/). Find the named broadcast flag used here and see how a fourth argument would filter the event by a message field. This is how you find the options when the example uses only one of them.
 
@@ -88,4 +93,4 @@ The commands display the same fields as in the previous lesson, even though this
 3. Let another in-game death happen. The next line should show **message 2**.
 4. Change map and trigger one more death. Expect **message 1**: the counter lives only in the current plugin instance.
 
-You saw the difference between subscribing and handling each message. From here on, the AMX Mod X tutorials use public metadata instead of the older macro-and-registration pattern. In the [next lesson](../amxx-watch-a-setting/#check-the-full-metadata), you’ll see the complete form, including `PluginURL` and `PluginDescription`. To see when to observe a message and when to intercept it, read [AMX Mod X events and message hooks](../../concepts/amxx-events-and-message-hooks/).
+You saw the difference between subscribing and handling each message. In the [next lesson](../amxx-watch-a-setting/#check-the-full-metadata), use the server console to verify the URL and description as well. To see when to observe a message and when to intercept it, read [AMX Mod X events and message hooks](../../concepts/amxx-events-and-message-hooks/).
