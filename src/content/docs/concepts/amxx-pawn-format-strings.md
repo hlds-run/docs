@@ -20,7 +20,7 @@ This article covers the [AMX Mod X 1.10.0.5490 API](../../reference/amxx/) and i
 | `%s` | A string | Its text, without interpreting percent signs inside it. |
 | `%a` | A string handle from [`ArrayGetStringHandle`](../../reference/amxx/cellarray/ArrayGetStringHandle/) | The text of that array item. This is **not** the C hexadecimal-float conversion and is not for normal Pawn strings. |
 | `%L` | A language target, then a dictionary key, then values used by the translation | The translated line using the explicit language target (for example `"en"` or a client index). |
-| `%l` | A dictionary key, then values used by the translation | The translated line using the formatting call's current language target. |
+| `%l` | A dictionary key, then values used by the translation | The translated line using the global formatting target on AMX Mod X 1.10.0.5490. |
 | `%n` | A connected player's slot index, or `0` | The player's name, or `Console` for `0`. |
 | `%N` | A connected player's slot index, or `0` | `name<userid><authid><team>`, or `Console<0><Console><Console>` for `0`. |
 | `%%` | No argument | A literal `%`. |
@@ -75,6 +75,7 @@ public plugin_init()
         "CT", "CT", "CT", "Counter", "Counter");
     server_print("edge cases: |%05d|%06.1f|%-05d|%-06.1f|", -12, -1.5, 12, 1.5);
     server_print("player: %n / %N", 0, 0);
+    SetGlobalTransTarget(LANG_SERVER);
     server_print("reports: %L / %l", "en", "FMT_DEMO_STATUS", 75, "FMT_DEMO_STATUS", 25);
 
     new Array:labels = ArrayCreate(8);
@@ -98,7 +99,7 @@ reports: Ready: 75% / Ready: 25%
 array string: CT
 ~~~
 
-The two reports differ by destination selection: `%L` requests English explicitly, while [`server_print`](../../reference/amxx/amxmodx/server_print/) uses the server language for `%l`. For `%a`, [`ArrayCreate`](../../reference/amxx/cellarray/ArrayCreate/) gives each item room for eight cells, and [`ArrayPushString`](../../reference/amxx/cellarray/ArrayPushString/) stores a terminated string. Pass the borrowed handle straight to the formatter; it is not a copy and must not be saved or used after [`ArrayDestroy`](../../reference/amxx/cellarray/ArrayDestroy/). Use `%s` for ordinary strings.
+The two reports differ by language selection: `%L` requests English explicitly, while `%l` reads the [global formatting target](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/format.cpp#L680-L699) set to `LANG_SERVER` just before printing. See [Localize a plugin](../../guides/amxx-localized-dictionary/#2-choose-who-supplies-the-language) for the difference between this target and the current recipient. For `%a`, [`ArrayCreate`](../../reference/amxx/cellarray/ArrayCreate/) gives each item room for eight cells, and [`ArrayPushString`](../../reference/amxx/cellarray/ArrayPushString/) stores a terminated string. Pass the borrowed handle straight to the formatter; it is not a copy and must not be saved or used after [`ArrayDestroy`](../../reference/amxx/cellarray/ArrayDestroy/). Use `%s` for ordinary strings.
 
 ## Real-world example: a ticket counter with variable width
 
