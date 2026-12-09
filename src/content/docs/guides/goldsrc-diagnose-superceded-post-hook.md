@@ -38,10 +38,7 @@ public plugin_init()
     register_forward(FM_PlayerPreThink, "ObserveOuterPre", 0);
     register_forward(FM_PlayerPreThink, "ObserveOuterPost", 1);
 
-    if (IsHamValid(Ham_Player_PreThink))
-        RegisterHam(Ham_Player_PreThink, "player", "ObserveInnerPre");
-    else
-        set_fail_state("Ham_Player_PreThink unavailable on this mod");
+    RegisterHam(Ham_Player_PreThink, "player", "ObserveInnerPre");
 }
 
 public ArmProbe()

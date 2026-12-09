@@ -40,8 +40,7 @@ public plugin_init()
 {
     register_clcmd("amxx_return_probe", "ClCmd_ReturnProbe");
 
-    if (IsHamValid(Ham_IsAlive))
-        RegisterHam(Ham_IsAlive, "player", "OnIsAlive_Post", 1);
+    RegisterHam(Ham_IsAlive, "player", "OnIsAlive_Post", 1);
 }
 
 public ClCmd_ReturnProbe(client)
@@ -67,17 +66,10 @@ public ClCmd_ReturnProbe(client)
     console_print(client, "game copied=%d, description=%s", copied, game);
     console_print(client, "trace fraction=%.3f, hit entity=%d, start solid=%d", fraction, hitEntity, startSolid);
 
-    if (IsHamValid(Ham_IsAlive))
-    {
-        g_ProbeActive[client] = true;
-        new alive = ExecuteHamB(Ham_IsAlive, client);
-        g_ProbeActive[client] = false;
-        console_print(client, "Ham call result=%d", alive);
-    }
-    else
-    {
-        console_print(client, "Ham_IsAlive is unavailable for this mod.");
-    }
+    g_ProbeActive[client] = true;
+    new alive = ExecuteHamB(Ham_IsAlive, client);
+    g_ProbeActive[client] = false;
+    console_print(client, "Ham call result=%d", alive);
 
     return PLUGIN_HANDLED;
 }
@@ -105,7 +97,7 @@ Look at the three results separately:
 
 - **Trace:** A fraction below `1.0` means the trace stopped short of its endpoint. Check `TR_StartSolid` separately; a trace that starts inside solid geometry is not a clean measurement of floor distance. The entity result is a separate field: `-1` means Fakemeta did not report an entity, and does not by itself prove the trace was unobstructed. The trace handle belongs to this command and is freed after the reads. The player index is an argument to the trace, not the trace handle.
 - **Description:** `copied=1` is the status of the Pawn wrapper; the actual text is in `game`. The string content depends on the loaded Game DLL.
-- **Ham:** In a stock setup, the original and the call result should agree. A live player normally returns `1`. If another plugin changes or blocks the original, you may see different output. [`IsHamValid`][ham-valid] checks whether the method is configured for the current mod; this example does not substitute other mods' selectors.
+- **Ham:** In a stock setup, the original and the call result should agree. A live player normally returns `1`. If another plugin changes or blocks the original, you may see different output. Use this probe with game data that supports the selected Ham method.
 
 The sample compiled with AMX Mod X **1.10.0.5490**, with no warnings.
 
@@ -128,7 +120,6 @@ New to these calls? Start with [your first engine and Game DLL calls in Pawn](..
 [dll-wrapper]: https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/modules/fakemeta/dllfunc.cpp#L180-L184
 [alive]: ../../reference/amxx/amxmodx/is_user_alive/
 [trace-stock]: ../../reference/amxx/fakemeta_util/fm_trace_line/
-[ham-valid]: ../../reference/amxx/hamsandwich/IsHamValid/
 [register-forward]: ../../reference/amxx/fakemeta/register_forward/
 [orig-fm]: ../../reference/amxx/fakemeta/get_orig_retval/
 [fm-return]: ../../reference/amxx/fakemeta/forward_return/
