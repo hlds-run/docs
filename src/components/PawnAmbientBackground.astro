@@ -1,0 +1,208 @@
+---
+import { ambientPawn, ambientTokens, ambientTokenStyle } from '../lib/pawn-ambient.mjs';
+
+const rows = ambientPawn.map(ambientTokens);
+---
+
+<pawn-ambient-background data-pagefind-ignore data-mdast="ignore">
+  <button type="button" class="ambient-setting" aria-pressed="false" disabled>Hide background code</button>
+  <div class="ambient-canvas" style={ambientTokenStyle} aria-hidden="true" hidden>
+    {rows.map((tokens, i) => (
+      <div class="ambient-row" style={`--row:${i}`}>
+        <div class="ambient-belt">
+          <code class="ambient-line">{tokens.map(({ text, role }) => (
+            <span data-tone={role}>{text}</span>
+          ))}</code>
+        </div>
+      </div>
+    ))}
+  </div>
+</pawn-ambient-background>
+
+<script>
+  import { ambientGutters, ambientMask } from '../lib/pawn-ambient.mjs';
+
+  const roomy = matchMedia('(min-width: 80rem) and (hover: hover) and (pointer: fine)');
+  const key = 'hlds-docs:pawn-background-hidden';
+
+  class PawnAmbientBackground extends HTMLElement {
+    listeners?: AbortController;
+    layoutObserver?: ResizeObserver;
+    layoutFrame = 0;
+
+    connectedCallback() {
+      if (this.listeners) return;
+      const button = this.querySelector<HTMLButtonElement>('.ambient-setting');
+      const canvas = this.querySelector<HTMLElement>('.ambient-canvas');
+      const main = this.closest('main');
+      if (!button || !canvas || !main) return;
+
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      const reading = [...main.querySelectorAll<HTMLElement>(':scope > .content-panel > .sl-container')];
+      const frame = main.closest('.page');
+      const nav = frame?.querySelector<HTMLElement>(':scope > nav.sidebar .sidebar-pane');
+      const toc = frame?.querySelector<HTMLElement>('.right-sidebar-container');
+      const header = frame?.querySelector<HTMLElement>(':scope > header.header');
+      let gutters: number[][] = [];
+      let off = false;
+      let chromeBottom = 0;
+      let tiled = false;
+
+      const tileRows = () => {
+        if (tiled) return;
+        tiled = true;
+        // Repeat off the server so every prerendered SDK page ships only one
+        // copy of the source. Narrow screens never instantiate the copies.
+        for (const belt of canvas.querySelectorAll('.ambient-belt')) {
+          const line = belt.firstElementChild;
+          if (!line) continue;
+          for (let i = 1; i < 5; i++) belt.append(line.cloneNode(true));
+        }
+      };
+      try { off = localStorage.getItem(key) === '1'; } catch { /* use page-local state */ }
+
+      const paint = () => {
+        this.layoutFrame = 0;
+        const width = document.documentElement.clientWidth;
+        const rects = reading.map(panel => panel.getBoundingClientRect()).filter(rect => rect.width > 0);
+        const readingBounds = rects.length ? {
+          left: Math.min(...rects.map(rect => rect.left)),
+          right: Math.max(...rects.map(rect => rect.right)),
+        } : null;
+        const sidebar = nav?.getBoundingClientRect();
+        const aside = toc?.getBoundingClientRect();
+        chromeBottom = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+        const readingLeft = readingBounds?.left ?? width;
+        const readingRight = readingBounds?.right ?? 0;
+        gutters = roomy.matches ? ambientGutters(width, readingBounds, {
+          sidebarEnd: sidebar?.width && sidebar.right <= readingLeft ? sidebar.right : 0,
+          tocStart: aside?.width && aside.left >= readingRight ? aside.left : width,
+        }) : [];
+        canvas.hidden = off || !gutters.length;
+        button.disabled = !gutters.length;
+        button.setAttribute('aria-pressed', String(off));
+        if (canvas.hidden) canvas.removeAttribute('data-inspecting');
+        if (gutters.length) {
+          if (!off) tileRows();
+          canvas.style.setProperty('--ambient-mask', ambientMask(gutters, width));
+          canvas.style.setProperty('--ambient-top', `${chromeBottom}px`);
+        }
+      };
+      const measure = () => {
+        if (!this.layoutFrame) this.layoutFrame = requestAnimationFrame(paint);
+      };
+      this.layoutObserver = new ResizeObserver(measure);
+      for (const element of [...reading, main, nav, toc, header]) {
+        if (element) this.layoutObserver.observe(element);
+      }
+      window.addEventListener('resize', measure, { passive: true, signal });
+      roomy.addEventListener('change', measure, { signal });
+      button.addEventListener('click', () => {
+        off = !off;
+        try { localStorage.setItem(key, off ? '1' : '0'); } catch { /* use page-local state */ }
+        paint();
+      }, { signal });
+      window.addEventListener('pointermove', ({ clientX, clientY, pointerType }) => {
+        if (canvas.hidden || pointerType === 'touch') return;
+        const inGutter = clientY > chromeBottom
+          && gutters.some(([start, end]) => clientX > start && clientX < end);
+        canvas.toggleAttribute('data-inspecting', inGutter);
+      }, { passive: true, signal });
+      document.documentElement.addEventListener('pointerleave', () => canvas.removeAttribute('data-inspecting'), { signal });
+      window.addEventListener('blur', () => canvas.removeAttribute('data-inspecting'), { signal });
+      measure();
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+      this.listeners = undefined;
+      this.layoutObserver?.disconnect();
+      cancelAnimationFrame(this.layoutFrame);
+      this.layoutFrame = 0;
+    }
+  }
+
+  if (!customElements.get('pawn-ambient-background')) customElements.define('pawn-ambient-background', PawnAmbientBackground);
+</script>
+
+<style>
+  pawn-ambient-background { display: contents; }
+  .ambient-setting, .ambient-canvas { display: none; }
+
+  @media screen and (min-width: 80rem) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    .ambient-setting {
+      display: inline-block;
+      padding: 0;
+      border: 0;
+      color: var(--sl-color-text-accent);
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+    .ambient-setting:disabled { display: none; }
+    .ambient-setting:hover { text-decoration: underline; }
+
+    .ambient-canvas:not([hidden]) {
+      display: grid;
+      position: fixed;
+      z-index: 1;
+      inset: var(--ambient-top, 0) 0 0;
+      align-content: space-evenly;
+      pointer-events: none;
+      overflow: clip;
+      mask-image: var(--ambient-mask, linear-gradient(transparent, transparent));
+      opacity: .14;
+      --ambient-tile: max(37rem, 28vw);
+      font: 400 clamp(.73rem, .68rem + .09vw, .89rem)/1.4 var(--__sl-font-mono, monospace);
+    }
+    :global([data-theme='light']) .ambient-canvas { opacity: .17; }
+    .ambient-canvas[data-inspecting] { opacity: .48; }
+    :global([data-theme='light']) .ambient-canvas[data-inspecting] { opacity: .54; }
+
+    .ambient-row { display: flex; transform: translateX(calc(-1 * var(--row) * 9ch)); }
+    .ambient-belt {
+      display: flex;
+      width: max-content;
+      color: var(--sl-color-gray-3);
+      animation: pawn-drift calc(90s + var(--row) * 11s) linear infinite;
+      animation-delay: calc(-14s * var(--row));
+    }
+    .ambient-line {
+      display: inline-block;
+      flex: 0 0 var(--ambient-tile);
+      inline-size: var(--ambient-tile);
+      padding: 0;
+      background: transparent;
+      border: 0;
+      white-space: pre;
+      font: inherit;
+      color: inherit;
+    }
+    .ambient-canvas[data-inspecting] .ambient-belt,
+    pawn-ambient-background:has(.ambient-setting:focus-visible) .ambient-belt {
+      animation-play-state: paused;
+    }
+
+    [data-tone='public'] { color: var(--pawn-tone-public-dark); }
+    [data-tone='stock'] { color: var(--pawn-tone-stock-dark); }
+    [data-tone='const'] { color: var(--pawn-tone-const-dark); }
+    [data-tone='declaration'] { color: var(--pawn-tone-declaration-dark); }
+    [data-tone='string'] { color: var(--hlds-secondary); }
+    [data-tone='call'] { color: var(--hlds-link); }
+    [data-tone='name'] { color: var(--pawn-tone-typeTag-dark); }
+    :global([data-theme='light']) [data-tone='public'] { color: var(--pawn-tone-public-light); }
+    :global([data-theme='light']) [data-tone='stock'] { color: var(--pawn-tone-stock-light); }
+    :global([data-theme='light']) [data-tone='const'] { color: var(--pawn-tone-const-light); }
+    :global([data-theme='light']) [data-tone='declaration'] { color: var(--pawn-tone-declaration-light); }
+    :global([data-theme='light']) [data-tone='name'] { color: var(--pawn-tone-typeTag-light); }
+
+    @keyframes pawn-drift {
+      from { transform: translateX(calc(-1 * var(--ambient-tile))); }
+      to { transform: translateX(0); }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ambient-belt { animation: none; }
+  }
+</style>
