@@ -13,6 +13,7 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
   import { ambientGutters, ambientMask, ambientPawn, ambientTokens, ambientExample, ambientLayout, ambientTile, ambientGroup } from '../lib/pawn-ambient.mjs';
 
   const roomy = matchMedia('(min-width: 80rem) and (hover: hover) and (pointer: fine)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'hlds-docs:pawn-background-hidden';
 
   class PawnAmbientBackground extends HTMLElement {
@@ -20,6 +21,7 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
     layoutObserver?: ResizeObserver;
     layoutFrame = 0;
     pointerFrame = 0;
+    motionFrame = 0;
 
     connectedCallback() {
       if (this.listeners) return;
@@ -41,6 +43,41 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
       let chromeBottom = 0;
       let layoutKey = '';
       let pointer: { x: number; y: number } | null = null;
+      let rate = 1;
+      let target = 1;
+      const supportsRamp = typeof Animation !== 'undefined' && typeof Animation.prototype.updatePlaybackRate === 'function';
+      canvas.toggleAttribute('data-static-brake', !supportsRamp);
+      const animations = () => [...ink.querySelectorAll('.ambient-belt')].flatMap(belt =>
+        belt.getAnimations());
+      const setMotion = (hold: boolean) => {
+        if (!supportsRamp) return;
+        const next = hold ? 0 : 1;
+        if (canvas.hidden || reducedMotion.matches) {
+          cancelAnimationFrame(this.motionFrame);
+          this.motionFrame = 0;
+          rate = target = 1;
+          return;
+        }
+        if (target === next) return;
+        cancelAnimationFrame(this.motionFrame);
+        target = next;
+        const start = rate;
+        const startedAt = performance.now();
+        const belts = animations();
+        const duration = 1050;
+        const tick = (now: number) => {
+          const t = Math.max(0, Math.min(1, (now - startedAt) / duration));
+          // Smoothstep: zero acceleration at the endpoints of the speed ramp.
+          rate = start + (next - start) * (t * t * (3 - 2 * t));
+          for (const animation of belts) animation.updatePlaybackRate(rate);
+          this.motionFrame = t < 1 ? requestAnimationFrame(tick) : 0;
+        };
+        this.motionFrame = requestAnimationFrame(tick);
+      };
+      const syncMotion = () => {
+        const hold = canvas.hasAttribute('data-inspecting') || button.matches(':focus-visible');
+        setMotion(hold);
+      };
       const lines = new Map(ambientPawn.map(line => [line, ambientTokens(line)]));
 
       const fillRows = (width: number, height: number) => {
@@ -74,6 +111,15 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
           fragment.append(belt);
         }
         ink.replaceChildren(fragment);
+        if (supportsRamp && (rate !== 1 || this.motionFrame)) {
+          const hold = target === 0;
+          for (const animation of animations()) animation.updatePlaybackRate(rate);
+          // Rebind a running ramp to the refreshed row animations after resize.
+          if (this.motionFrame) {
+            target = 1 - target;
+            setMotion(hold);
+          }
+        }
       };
       canvas.style.setProperty('--ambient-tile', ambientTile + 'px');
       canvas.style.setProperty('--ambient-cycle', (ambientTile * ambientGroup) + 'px');
@@ -88,10 +134,12 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
           ink.style.setProperty('--spot-y', (pointer.y - chromeBottom) + 'px');
         }
         canvas.toggleAttribute('data-inspecting', inGutter);
+        syncMotion();
       };
       const clearPointer = () => {
         pointer = null;
         canvas.removeAttribute('data-inspecting');
+        syncMotion();
       };
       try { off = localStorage.getItem(key) === '1'; } catch { /* use page-local state */ }
 
@@ -132,6 +180,9 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
       }
       window.addEventListener('resize', measure, { passive: true, signal });
       roomy.addEventListener('change', measure, { signal });
+      reducedMotion.addEventListener('change', syncMotion, { signal });
+      button.addEventListener('focus', syncMotion, { signal });
+      button.addEventListener('blur', syncMotion, { signal });
       button.addEventListener('click', () => {
         off = !off;
         try { localStorage.setItem(key, off ? '1' : '0'); } catch { /* use page-local state */ }
@@ -153,7 +204,8 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
       this.layoutObserver?.disconnect();
       cancelAnimationFrame(this.layoutFrame);
       cancelAnimationFrame(this.pointerFrame);
-      this.layoutFrame = this.pointerFrame = 0;
+      cancelAnimationFrame(this.motionFrame);
+      this.layoutFrame = this.pointerFrame = this.motionFrame = 0;
     }
   }
 
@@ -222,8 +274,8 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
       font: inherit;
       color: inherit;
     }
-    .ambient-canvas[data-inspecting] :global(.ambient-belt),
-    pawn-ambient-background:has(.ambient-setting:focus-visible) :global(.ambient-belt) {
+    .ambient-canvas[data-static-brake][data-inspecting] :global(.ambient-belt),
+    pawn-ambient-background:has(.ambient-setting:focus-visible) .ambient-canvas[data-static-brake] :global(.ambient-belt) {
       animation-play-state: paused;
     }
 
