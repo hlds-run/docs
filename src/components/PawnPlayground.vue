@@ -3790,12 +3790,6 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div class="pg-controls">
-              <label class="pg-compiler" for="pg-compiler"><span class="pg-sr">Compiler</span>
-                <select id="pg-compiler" class="wb-compact-control" v-model="compilerId" :disabled="!ready || busy">
-                  <option v-if="!compilers.length" value="" disabled>Loading compilers…</option>
-                  <option v-for="entry in compilers" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
-                </select>
-              </label>
               <div class="pg-tool-split pg-tool-split-primary" role="group" aria-label="Compile actions">
                 <button type="button" class="pg-primary pg-action pg-build-action wb-build-action wb-compact-control"
                   :title="busy ? undefined : 'Compile (Ctrl/⌘ + Enter in editor)'" :aria-busy="busy"
@@ -3827,11 +3821,11 @@ onBeforeUnmount(() => {
               <div class="pg-lint-filter">
                 <label for="pg-lint-filter" class="pg-sr">Filter lint findings</label>
                 <input id="pg-lint-filter" ref="pawnLintFilterInput" v-model="pawnLintFilter" maxlength="128"
-                  type="search" placeholder="Filter by file, severity, rule, or message" aria-controls="pg-lint-findings"
+                  type="search" placeholder="Filter findings" aria-controls="pg-lint-findings"
                   spellcheck="false" autocomplete="off" class="ym-disable-keys">
                 <button v-if="pawnLintFilter" type="button" class="pg-action" @click="clearPawnLintFilter">Clear filter</button>
-                <button type="button" class="pg-action" :disabled="!shownPawnLintFindings.length"
-                  title="Copy only the lint findings shown here" @click="copyPawnLintFindings"><PlaygroundIcon name="copy" />Copy findings</button>
+                <button type="button" class="pg-action pg-lint-copy" :disabled="!shownPawnLintFindings.length" aria-label="Copy findings"
+                  title="Copy only the lint findings shown here" @click="copyPawnLintFindings"><PlaygroundIcon name="copy" /><span>Copy findings</span></button>
                 <small v-if="pawnLintFilter.trim()" role="status">{{ shownPawnLintFindings.length }} of {{ pawnLintFindings.length }} shown</small>
                 <small v-if="pawnLintCopyNotice" role="status">{{ pawnLintCopyNotice }}</small>
               </div>
@@ -4166,7 +4160,7 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-editor :deep(.cm-editor.cm-focused) { outline-offset: -2px; }
 .pg-editor :deep(.cm-panel.cm-search) { padding-inline-end: 1.8rem; }
 .pg-editor :deep(.cm-search .cm-textfield) { max-inline-size: 100%; }
-.pg-console { box-sizing: border-box; flex: 0 0 auto; display: flex; flex-direction: column; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
+.pg-console { container: pg-console / inline-size; box-sizing: border-box; flex: 0 0 auto; display: flex; flex-direction: column; min-block-size: 0; overflow: auto; overscroll-behavior: contain;
   padding: .45rem .65rem .55rem; background: var(--sl-color-bg); }
 .pg-console-header, .pg-controls, .pg-console-tabs, .pg-console-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .pg-console-header { flex: 0 0 auto; justify-content: space-between; align-items: flex-end;
@@ -4181,12 +4175,8 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-console-tabs button[aria-selected="true"] { color: var(--sl-color-text); font-weight: 650; }
 .pg-console-nav > .pg-tool-split, .pg-console-header > .pg-controls { margin-block-end: .25rem; }
 .pg-lint-count { display: inline-block; padding: 0 .35em; margin-inline-start: .2em; border-radius: .6em; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
-.pg-console-view { min-block-size: 2.15rem; overflow: auto; overscroll-behavior: contain; }
+.pg-console-view { flex: 1 1 0; min-inline-size: 0; min-block-size: 2.15rem; overflow: auto; overscroll-behavior: contain; }
 .pg-console-view:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -2px; }
-.pg-compiler { flex: 1 1 12rem; min-width: 0; max-inline-size: 15rem; }
-.pg-compiler select, .pg-tool-split-primary > button { min-height: var(--wb-control-height); }
-.pg-compiler select { inline-size: 100%; min-block-size: var(--wb-control-height); padding-block: .2rem; }
-@media (pointer: coarse) { .pg-compiler { max-inline-size: none; } }
 .pg-primary { background: var(--sl-color-accent-high); color: var(--sl-color-accent-low); border-color: transparent; font-weight: 700; }
 .pg-action, .pg-download { display: inline-flex; align-items: center; gap: .35rem; }
 .pg-download { text-decoration: none; }
@@ -4195,6 +4185,29 @@ button:not(:disabled):hover, .pg-download:hover { border-color: var(--sl-color-t
 .pg-log-actions button { min-height: 1.95rem; font-size: .78rem; }
 .pg-log-actions small { color: var(--sl-color-gray-2); }
 .pg-status { margin-block: .45rem; font-size: .86rem; color: var(--sl-color-gray-2); }
+
+@container pg-console (max-width: 29rem) {
+  .pg-console-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: .12rem; }
+  .pg-console-nav { justify-content: space-between; }
+  .pg-console-tabs { flex-wrap: nowrap; gap: .1rem; padding-inline: 0; }
+  .pg-console-tabs button { white-space: nowrap; padding-inline: .35rem; min-block-size: var(--wb-control-height); }
+  .pg-console-nav > .pg-tool-split { margin-block-end: 0; }
+  .pg-controls { justify-content: flex-start; gap: .25rem; }
+  .pg-controls > .pg-panel-hide { margin-inline-start: auto; }
+  .pg-build-action { padding-inline: .5rem; }
+  .pg-console-view :deep(.pg-log) { max-block-size: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pg-console-view :deep(.pg-log-jump) { max-inline-size: 100%; white-space: inherit; overflow-wrap: inherit; }
+  .pg-comparison-card { overflow-wrap: anywhere; }
+  .pg-lint-filter { padding-inline: 0; }
+  .pg-lint-filter input { flex-basis: 7rem; }
+  .pg-lint-filter input, .pg-pawn-lint .pg-lint-filter button { min-block-size: var(--wb-control-height); }
+  .pg-pawn-lint .pg-lint-filter .pg-lint-copy { justify-content: center; min-inline-size: var(--wb-icon-control-width); }
+  .pg-lint-copy span { display: none; }
+  .pg-lint-filter small { flex-basis: 100%; }
+  .pg-pawn-lint li > button { display: grid; min-block-size: var(--wb-control-height); }
+  .pg-lint-rule-link { flex-basis: var(--wb-icon-control-width); }
+}
+@media (hover: none) { .pg-lint-reference small { display: none; } }
 
 .pg-compiler-settings { position: fixed; inset: 0; margin: auto; block-size: fit-content; box-sizing: border-box; inline-size: min(44rem, calc(100% - 1.5rem)); max-block-size: min(45rem, calc(100dvh - 1.5rem)); padding: 0; border: 1px solid var(--pg-border); border-radius: .65rem; background: var(--sl-color-bg); color: var(--sl-color-text); overflow: hidden; overscroll-behavior: contain; }
 .pg-compiler-settings[open] { display: flex; flex-direction: column; }

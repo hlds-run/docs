@@ -18,7 +18,7 @@ try {
   const pkg = page.getByRole('checkbox', { name: 'Enable ReAPI', exact: true });
   const tree = page.locator('#pg-explorer .pg-tree-file');
   await pkg.waitFor();
-  await page.locator('#pg-compiler:not(:disabled)').waitFor();
+  await page.locator('#pg-settings-compiler:not(:disabled)').waitFor({ state: 'attached' });
   assert.equal(await tree.count(), 1);
   const editor = page.getByRole('textbox', { name: 'Edit plugin.sma', exact: true });
   const packageOption = page.locator('[role=option] .cm-completionLabel').filter({hasText:/^reapi$/i});
