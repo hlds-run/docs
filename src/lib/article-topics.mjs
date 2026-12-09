@@ -131,6 +131,7 @@ export const articleTopics = {
   'concepts/amxx-cvar-pointer-handles': ['ConVars', 'Pawn', 'Resource ownership'],
   'concepts/amxx-cvars-or-config-files': ['ConVars', 'File I/O'],
   'concepts/amxx-events-and-message-hooks': ['Game messages', 'Engine hooks'],
+  'concepts/amxx-hltv-autorecord': ['Networking', 'Asynchronous work', 'Server administration'],
   'concepts/amxx-voice-routing-chatadditions': ['Engine hooks', 'Networking', 'Player sessions'],
   'concepts/amxx-forward-lifecycle': ['Lifecycle', 'Player sessions', 'Engine hooks'],
   'concepts/amxx-glossary': ['Getting started', 'Pawn', 'Documentation'],
@@ -281,6 +282,7 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'concepts/amxx-hltv-autorecord',
     'concepts/next21-kart-racing-physics',
     'concepts/next21-kart-racing-sprite-ui',
     'concepts/goldsrc-weaponlist-inventory-hud',
