@@ -21,12 +21,6 @@ public stock const PluginDescription[] = "Observes successful player spawns with
 
 public plugin_init()
 {
-    if (!IsHamValid(Ham_Spawn))
-    {
-        set_fail_state("Ham_Spawn is not configured for this game");
-        return;
-    }
-
     RegisterHamPlayer(Ham_Spawn, "OnPlayerSpawned", .Post = 1);
 }
 
@@ -46,7 +40,7 @@ Use [`RegisterHamPlayer()`](../../reference/amxx/hamsandwich/RegisterHamPlayer/)
 
 **Bot support is already on.** In [the stock AMX Mod X 1.10.0.5490 include](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/plugins/include/hamsandwich.inc#L37-L79), `RegisterHamPlayer(method, callback, Post)` calls `RegisterHam(method, "player", callback, Post, true)`. The `true` is the underlying [`RegisterHam()`](../../reference/amxx/hamsandwich/RegisterHam/) native's `specialbot` flag. It covers the special bot implementation that does not use the ordinary player class; it is **not** an extra argument to `RegisterHamPlayer()` and does not filter out bots. If your feature is humans-only, use [`is_user_bot()`](../../reference/amxx/amxmodx/is_user_bot/) inside the callback instead. If bots matter to your feature, test with the actual bot implementation your server uses.
 
-[`Ham_Spawn`](../../reference/amxx/ham_const/Ham/#ham_spawn) identifies the virtual spawn method. [`IsHamValid()`](../../reference/amxx/hamsandwich/IsHamValid/) checks that this method is configured for the current game. `.Post = 1` registers a post hook, so [`is_user_alive()`](../../reference/amxx/amxmodx/is_user_alive/) observes the state the Game DLL just produced. Use a pre hook to observe the old state, not to decide whether this spawn has already made the player alive.
+[`Ham_Spawn`](../../reference/amxx/ham_const/Ham/#ham_spawn) identifies the virtual spawn method used in this CS 1.6 setup. `.Post = 1` registers a post hook, so [`is_user_alive()`](../../reference/amxx/amxmodx/is_user_alive/) observes the state the Game DLL just produced. Use a pre hook to observe the old state, not to decide whether this spawn has already made the player alive.
 
 ~~~mermaid
 flowchart LR

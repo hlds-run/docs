@@ -45,15 +45,8 @@ public CmdInspectLayers(id)
     client_print(id, print_console, "[layers] yaw: engine %.1f, stock %.1f", engineYaw, stockYaw);
     client_print(id, print_console, "[layers] game: %s", gameDescription);
 
-    if (IsHamValid(Ham_IsAlive))
-    {
-        new alive = ExecuteHam(Ham_IsAlive, id);
-        client_print(id, print_console, "[layers] alive: %d", alive ? 1 : 0);
-    }
-    else
-    {
-        client_print(id, print_console, "[layers] Ham_IsAlive is unavailable for this game");
-    }
+    new alive = ExecuteHam(Ham_IsAlive, id);
+    client_print(id, print_console, "[layers] alive: %d", alive ? 1 : 0);
 
     return PLUGIN_HANDLED;
 }
@@ -76,7 +69,7 @@ Look for two yaw values that agree and a description from your game's DLL. The d
 | [`engfunc(EngFunc_VecToYaw, ...)`](../../reference/amxx/fakemeta_const/enum-L41/#engfunc_vectoyaw) | Ask the engine to convert a direction into a yaw angle. | Read `engineYaw`. For this selector, Fakemeta writes the C routine's `float` into a Pawn output argument; the native call itself returns a status. |
 | [`EF_VecToYaw(...)`](../../reference/amxx/fakemeta_stocks/EF_VecToYaw/) | Call the same engine routine through a Pawn stock (a helper from an include). | Read `stockYaw`. This helper names and tags the `Float:` arguments so you're not relying on the variadic `engfunc()` signature alone. It doesn't change where the angle is returned. |
 | [`dllfunc(DLLFunc_GetGameDescription, ...)`](../../reference/amxx/fakemeta_const/enum-L134/#dllfunc_getgamedescription) | Ask the Game DLL for its description of the current game. | Read `gameDescription`. Fakemeta copies the text into your buffer; use `charsmax()` so there's room for the string terminator. The C routine's string pointer isn't a Pawn string return value. |
-| [`ExecuteHam(Ham_IsAlive, id)`](../../reference/amxx/ham_const/Ham/#ham_isalive) | Call a virtual method on the player's game object. | Read the return value as true/false. [`IsHamValid()`](../../reference/amxx/hamsandwich/IsHamValid/) checks whether Ham has the method configured for this game. |
+| [`ExecuteHam(Ham_IsAlive, id)`](../../reference/amxx/ham_const/Ham/#ham_isalive) | Call a virtual method on the player's game object. | Read the return value as true/false. This example assumes the matching HamSandwich game data for CS 1.6. |
 
 The selectors like `EngFunc_VecToYaw` are names for particular operations, not functions you call directly. The `any:...` in the [`engfunc()`](../../reference/amxx/fakemeta/engfunc/) and [`dllfunc()`](../../reference/amxx/fakemeta/dllfunc/) declarations means the rest of the arguments vary by selector. A C return type on a selector page doesn't tell you what the Pawn wrapper returns. Look for an output argument or a buffer before assuming you can assign the result of the call.
 
