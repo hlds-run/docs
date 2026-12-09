@@ -113,14 +113,136 @@ For example, if the owner publishes training progress as `0.0` to `1.0`, a displ
 
 With an invalid ID, the [stock getter returns a zero cell](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CMisc.h#L183-L196) and the [setter raises a native error](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxmodx.cpp#L61-L74). Do not use a zero read as proof of absence. The interface supplies no array size or index, so use it only for scalars, never as a string, array, player table, or resource-handle transport.
 
-## When another interface fits better
+## Same round phase, three interfaces
 
-| Need | Use |
-| --- | --- |
-| Read a counter, phase, or progress gauge right now | A documented, owner-written xvar is often sufficient. |
-| Let another trusted plugin supply an advisory scalar, such as a display hint | A writable xvar is reasonable only with a documented single writer, unit, range, and safe fallback. The receiver still validates the value; a write does not call provider code. |
-| Let the administrator set a server policy and keep it in config | A [ConVar](../amxx-cvar-reading-and-binding/), not a mutable xvar. |
-| Ask the provider to act, check permissions, enforce an invariant, or return structured data | A [native](../amxx-native-providers/) with an explicit input and output contract. |
-| Notify every interested plugin when a round phase changes | A forward. An xvar alone only tells a reader the value when it asks; intermediate transitions can be missed. |
+Start with the question the other plugin needs to ask. These interfaces are not upgrades you have to adopt in order.
 
-Keep authoritative state behind a provider native when malformed writes could change game or moderation behavior. Remember the useful distinction: **an xvar shares a cell; a native exposes a decision; a forward announces an event.**
+| What the consumer needs | Use | What it costs |
+| --- | --- | --- |
+| “What phase is it when I run this command?” | **xvar** for a tiny, optional read-only-by-convention integration. | A public name and a scalar contract. No header or required dependency, but no protection from other plugins writing the cell. |
+| “What phase is it?” or “Can I request a restart?” | **Native** for a deliberate API. A getter can return a computed value without exposing storage. An action can validate input and reject invalid transitions. | A shared `.inc`, a provider that registers the native, and an explicit dependency strategy. |
+| “Tell me every time the phase changes.” | **Forward** for notifications. The provider calls interested plugins instead of making them poll. | A named callback and an agreed signature. It notifies listeners when executed; it doesn't replay earlier transitions. |
+| “Let an admin configure the round limit.” | [**ConVar**](../amxx-cvar-reading-and-binding/) for server configuration. | A named setting the admin can manage in config; it isn't a feed of live match events. |
+
+A small debug reporter can stop at xvar. A match suite with a HUD and a stats plugin can use **native + forward**: the HUD asks for the current phase when it first draws; the stats plugin reacts to subsequent transitions as they happen. They do not need a public writable cell or a timer to poll it.
+
+### Native plus forward: the same phase without public storage
+
+Use this version **instead of** the xvar provider above. The provider keeps the phase private. It registers a getter in [`plugin_natives`](../../reference/amxx/amxmodx/plugin_natives/), then creates a [global forward](../../reference/amxx/amxmodx/CreateMultiForward/) with two integer arguments. `ET_IGNORE` makes this a notification, not a vote: listeners can't veto the change with a return value.
+
+~~~pawn title="docs_round_api.sma"
+#include <amxmodx>
+
+public stock const PluginName[] = "Docs Round API";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Exposes a round phase query and change notification";
+
+new g_phase;
+new g_phaseChanged = -1;
+
+public plugin_natives()
+{
+    register_library("docs_round_api");
+    register_native("docs_get_round_phase", "NativeGetRoundPhase");
+}
+
+public NativeGetRoundPhase(pluginId, argc)
+{
+    return g_phase;
+}
+
+public plugin_init()
+{
+    g_phaseChanged = CreateMultiForward("docs_round_phase_changed", ET_IGNORE, FP_CELL, FP_CELL);
+    register_logevent("OnRoundStart", 2, "1=Round_Start");
+    register_logevent("OnRoundEnd", 2, "1=Round_End");
+}
+
+public OnRoundStart()
+{
+    SetRoundPhase(1);
+}
+
+public OnRoundEnd()
+{
+    SetRoundPhase(2);
+}
+
+SetRoundPhase(nextPhase)
+{
+    if (g_phase == nextPhase)
+    {
+        return;
+    }
+
+    new previousPhase = g_phase;
+    g_phase = nextPhase;
+
+    if (g_phaseChanged != -1)
+    {
+        new ignored;
+        ExecuteForward(g_phaseChanged, ignored, previousPhase, nextPhase);
+    }
+}
+
+public plugin_end()
+{
+    if (g_phaseChanged != -1)
+    {
+        DestroyForward(g_phaseChanged);
+    }
+}
+~~~
+
+Put the contract in your compiler's include directory. It tells consumers the valid values and signatures; it does not implement either interface.
+
+~~~pawn title="docs_round_api.inc"
+#if defined _docs_round_api_included
+    #endinput
+#endif
+#define _docs_round_api_included
+
+#pragma reqlib docs_round_api
+
+// 0 = no transition observed, 1 = Round_Start, 2 = Round_End.
+native docs_get_round_phase();
+
+// Runs after the provider stores a new phase.
+forward docs_round_phase_changed(previousPhase, nextPhase);
+~~~
+
+The reporter declares the dependency by including that header. The console command **pulls** a snapshot; the public callback receives each **pushed** update even if nobody runs the command.
+
+~~~pawn title="docs_round_api_reporter.sma"
+#include <amxmodx>
+#include <docs_round_api>
+
+public stock const PluginName[] = "Docs Round API Reporter";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Queries round state and reports changes";
+
+public plugin_init()
+{
+    register_srvcmd("docs_round_api_report", "ReportRoundPhase");
+}
+
+public ReportRoundPhase()
+{
+    server_print("[round] Current phase: %d", docs_get_round_phase());
+}
+
+public docs_round_phase_changed(previousPhase, nextPhase)
+{
+    server_print("[round] Phase changed: %d -> %d", previousPhase, nextPhase);
+}
+~~~
+
+Compile the two `.sma` files separately. Enable both on a CS 1.6 test server with the provider listed first, and run `log on`. Before the first observed event the command can report `0`; after `Round_Start`, expect `0 -> 1` from the callback and `1` from the command. After `Round_End`, expect `1 -> 2` and `2`. These numbers describe the same observed log events as the xvar example above.
+
+Unlike the xvar reporter, this reporter **requires** the provider. If you remove the provider and change maps, expect a load error, not a fallback. For a genuinely optional native, use an explicit strategy for [optional dependencies in the native-provider guide](../amxx-native-providers/). A plugin that only reacts to notifications can instead implement the same public callback without importing this required include or calling the native; without the provider, there is simply no notification.
+
+**Choose by the job:** xvar shares a cell, a native lets the consumer ask the owner, and a forward lets the owner notify listeners. Only add the parts you need.
