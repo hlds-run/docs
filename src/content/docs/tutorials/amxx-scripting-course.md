@@ -15,6 +15,23 @@ flowchart LR
     D -->|Change one thing| A
 ~~~
 
+## Follow one project from the first print to a database
+
+Use one private **Counter-Strike 1.6** server for the whole path. Each step adds one capability and gives you an observable checkpoint. Start with the first step you cannot yet verify; the numbered chapters below are the original course syllabus, not extra prerequisites.
+
+| Step | Build or change one thing | Ready to move on when |
+| --- | --- | --- |
+| 1. See Hello World | [Build and load your first plugin](../amxx-first-plugin/). | The plugin is listed in `amxx plugins` and your server console prints its message. |
+| 2. Add inputs and state | [Learn Pawn basics](../amxx-pawn-language-basics/), [build a console command](../amxx-command-arguments/), then [observe one CS 1.6 round start](../amxx-first-round-log-event/). | The game callback increases the in-memory total and the console command prints it. |
+| 3. Remember a value | [Save the round counter to a file](../amxx-course-rounds-file/). | `course_rounds` shows the same total after a map change. |
+| 4. Ask a local service | [Send the counter in an async HTTP request](../amxx-course-rounds-http/). | The fixture echoes your count and you recognize a stopped-service failure. |
+| 5. Own a socket | [Exchange the same count in one UDP datagram](../amxx-course-rounds-udp/). | You can explain who closes the socket and demonstrate a bounded failure. |
+| 6. Put state in a table | [Store the counter in SQLite and practice CRUD](../../guides/amxx-sqlite-round-counter-crud/). | The confirmed count survives reload, and you can insert, read, update and delete an isolated row. |
+
+Install **only one** counter version at a time: they intentionally reuse the same command. HTTP and UDP exchange test data and start with fresh counts. SQLite is the next way to persist state, not a feature layered on top of UDP. You can take the networking steps separately from storage. If each value has a known key and you do not need queries, [consider nVault instead](../../concepts/amxx-nvault-key-value/). If you later need a shared database, see the optional [server environment credential guide](../../guides/amxx-sqlx-password-from-environment/); no credential or external database is needed for SQLite.
+
+The approach follows [Django's first project tutorial](https://docs.djangoproject.com/en/6.0/intro/tutorial01/) and the [Rust Book's I/O project](https://doc.rust-lang.org/book/ch12-00-an-io-project.html): keep one familiar project and verify each new behavior before moving on.
+
 ## 1. Set up a private test loop
 
 [Get the tools ready](../amxx-before-your-first-plugin/) and [build your first plugin](../amxx-first-plugin/). Make one visible change, compile it again, and confirm the new version is the one running. Keep a test server separate from your public server. A successful compile does not prove the plugin was installed or that its callback ran.
@@ -45,7 +62,7 @@ Original: [Basic Plugins](https://www.amxmodx.org/doc/source/scripting/scripts.h
 | Events and messages | [Count a game event](../amxx-count-death-messages/) with [`register_event_ex`](../../reference/amxx/amxmodx/register_event_ex/) and [compare event observation with message hooks](../../concepts/amxx-events-and-message-hooks/). | Trigger one real death and compare the log with the event arguments. A displayed message is not itself a change in game state. |
 | Log events | [Observe a CS 1.6 round start in the server log](../amxx-first-round-log-event/). | Play an ordinary round and check the dedicated server console without changing money, equipment, or the round. |
 | Localization | [Load a plugin dictionary](../../guides/amxx-localized-dictionary/) and use `%L` with the correct recipient. | Try two configured languages; check that placeholders and argument order are preserved. |
-| SQL | [Guard threaded SQL writes](../../guides/amxx-guard-threaded-sql-snapshot-writes/). Use [SQLX](../../reference/amxx/sqlx/), not the legacy DBI calls, for a new plugin. Start with a separate test database and a read-only query. | Check the callback on success and on a deliberately unavailable test database. A submitted query is not a successful write. |
+| SQL | [Start with a local SQLite table](../../guides/amxx-sqlite-round-counter-crud/) using [SQLX](../../reference/amxx/sqlx/), then [guard threaded writes](../../guides/amxx-guard-threaded-sql-snapshot-writes/) in more advanced projects. | Check the callback on success and on a deliberately unavailable test database. A submitted query is not a successful write. |
 | Regular expressions | [Compile and reuse one expression](../../guides/amxx-reuse-compiled-regex/). | Try a match, a non-match, and a bad pattern; release the compiled handle. |
 | Entities | [Choose an actual entity base class](../../guides/amxx-choose-entity-base-class/) and [find an entity with a trace](../../guides/amxx-find-entity-under-crosshair/). | Try aiming at a prop, a wall, and empty space; keep those outcomes distinct. |
 | Fakemeta | [Observe client entry](../amxx-first-fakemeta-forward/) and [trace the call to its implementation](../../guides/goldsrc-trace-fakemeta-ham-calls/). To observe a player spawning, use the separate [HamSandwich lesson](../amxx-first-ham-spawn-hook/). | Confirm the callback and its timing before replacing a value or blocking a call. |

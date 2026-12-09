@@ -27,6 +27,22 @@ public OnRoundStartLog()
 1. Compile and install `round_log.amxx`; change maps and confirm it is running in `amxx plugins`.
 2. Turn on server logging for the test (`log on`). Use clients on both teams and wait for an ordinary round start. If freeze time is enabled, wait for that period to finish.
 3. Look for `[round-log] Round_Start` in the dedicated server console. Join another round and look for another line. A join or individual player spawn on its own is not the event this filter is meant to select.
-4. Restore the original server logging setting and remove this observer when you finish.
+4. Leave logging enabled if you are following the next exercise. Restore the original setting when you finish testing.
 
 If nothing appears, first check whether your Game DLL logs the expected world event. Don't replace the filter with a player spawn guess. To track individual spawns instead, use the [HamSandwich spawn lesson](../amxx-first-ham-spawn-hook/); to observe messages sent to clients, use [events and message hooks](../../concepts/amxx-events-and-message-hooks/).
+
+## Count events in memory
+
+Keep the observer installed for one more check. In the example above, add `new g_rounds;` after the include, add `register_srvcmd("course_rounds", "ShowRounds");` inside `plugin_init`, and add `g_rounds++;` at the beginning of `OnRoundStartLog`. Add this callback after the existing ones:
+
+~~~pawn
+public ShowRounds()
+{
+    server_print("[course] Rounds observed: %d", g_rounds);
+    return PLUGIN_HANDLED;
+}
+~~~
+
+Recompile and reload. Run `course_rounds` in the server console before and after a normal round starts; the result increases by one. A global Pawn variable lasts while this plugin instance is loaded, not across a map change. Reload the map and check before the next round starts: it starts at zero again. Remove this observer before loading the next version, which registers the same command.
+
+Next in the [scripting course](../amxx-scripting-course/): [save a round counter to a file](../amxx-course-rounds-file/).

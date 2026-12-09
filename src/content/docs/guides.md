@@ -26,6 +26,9 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Close files after reading them in AMX Mod X](./amxx-close-file-handles/) without leaking descriptors on an early return.
 
+- [Store a round counter in SQLite](./amxx-sqlite-round-counter-crud/) and practice CRUD without a separate database server.
+- [Pass a MySQL password through the server environment](./amxx-sqlx-password-from-environment/) rather than storing it in Pawn or a ConVar.
+
 - [Release resources from AMX Mod X modules](./amxx-module-resource-cleanup/) without confusing owned handles and borrowed results.
 
 ## Engine and Game DLL calls from Pawn

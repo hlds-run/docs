@@ -59,3 +59,33 @@ Swap just the two lines in `plugins.ini`, save, and reload the same map. What sh
 You compared two plugins in **one list**, executing the **same callback**, on the **same map**. AMX Mod X 1.10.0.5490 [reads the entries in sequence](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L78-L141). A loaded plugin is [added at the end of the manager's list](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L22-L31), and the [forward that runs those callbacks](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CForward.cpp#L22-L53) follows that order.
 
 This does not tell you when a delayed task, HTTP request, or map config is ready. Don't solve those problems by moving random lines in `plugins.ini`. For plugins that require a companion, follow the author's install instructions; for settings that are ready later, see [when map configs run](../../concepts/amxx-map-config-lifecycle/). Remove the two probe lines and reload the map when you are done.
+
+## After the exercise: keep a plugin suite together
+
+For a suite that should load on every map, give it one list such as `addons/amxmodx/configs/plugins-map_manager.ini`. This is a **global** add-on list alongside `plugins.ini`, not a map rule. Keep the matching binaries in `addons/amxmodx/plugins/`, just as before. AMX Mod X reads the group file itself; do not add its name to `plugins.ini`.
+
+For example, [Map Manager Modular by Mistrick](https://github.com/Mistrick/MapManagerModular/tree/6d91acedc0605f5758a6ef3958d3e8109c3c16e5) ships [its own group manifest](https://github.com/Mistrick/MapManagerModular/blob/6d91acedc0605f5758a6ef3958d3e8109c3c16e5/cstrike/addons/amxmodx/configs/plugins-map_manager.ini#L1-L53). Keep the core first, the scheduler next, and installed add-ons below. This excerpt illustrates the structure; it is not a replacement for the release's full manifest and settings:
+
+~~~ini title="addons/amxmodx/configs/plugins-map_manager.ini"
+; Required for this setup
+map_manager_core.amxx
+map_manager_scheduler.amxx
+
+; Optional features
+map_manager_rtv.amxx
+; map_manager_sounds.amxx
+~~~
+
+If you move a suite from `plugins.ini` into a group, move each active line **including its options**, rather than copying it. Keep one active entry per binary and check other group and map lists, too. The stock loader [skips a name it already has](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L119-L141), so a duplicate isn't a reliable way to override flags or move the plugin later. A semicolon comments only that one line. An explicit `disabled` entry is different: the [pre-scan adds it to the blocklist for this map load](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L757-L779).
+
+### Do not encode dependencies in group filenames
+
+The [actual plugin-load pass in stock AMX Mod X 1.10.0.5490](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L511-L520) reads the main list, then global add-on lists, then the exact-map list, then the map-prefix list if applicable. This is the plugin-load pass, not the earlier module/cache scan. For a list only for `de_dust2`, the file belongs under `configs/maps/plugins-de_dust2.ini`; for `de_` maps it is `configs/maps/plugins-de.ini`. See [the map-specific exercise](../amxx-first-map-plugin/).
+
+In the [group discovery code](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L194-L246), Linux and macOS enumerate directory entries and check the literal lowercase `plugins-` prefix and `.ini` suffix. Windows enumerates `*.ini` and applies the same literal prefix check; in this pin its loop advances past the first wildcard result before testing names. The [loader consumes those results without sorting](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L267-L281). Use lowercase names and verify discovery on the actual host. Don't depend on `plugins-01-core.ini` beating `plugins-02-addons.ini`. Put related files in one list in the upstream order. If a standalone group isn't discovered, keep its entries together in the main list while you diagnose it, with no second active copy.
+
+### Check the move and one optional feature
+
+1. Save a [backup outside the live filename pattern](../../guides/amxx-back-up-plugin-list/); for example, `plugins-map_manager.ini.bak` does not match `plugins-*.ini`.
+2. Reload the same private test map. Run `amxx plugins` in the **server** console and check the exact filenames, order, and `running` status. Trigger a normal vote using the suite's documented setup. A manifest entry alone does not establish that the dependency loaded.
+3. If you have enabled the optional sounds add-on, comment out only that line and reload the map. Its row should be **absent**, not `bad load`, while the core and scheduler still run. If it is still present, first look for another active entry or an edit to the wrong server instance.

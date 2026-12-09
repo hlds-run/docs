@@ -29,6 +29,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Resource ownership and lifetime](./amxx-resource-ownership/)
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
 - [How AMX Mod X plugins control HLTV recording](./amxx-hltv-autorecord/), including the difference between proxy RCON and game-server queries.
+- [What to store in nVault](./amxx-nvault-key-value/): learn key/value storage, journals, and how to encode records or arrays.
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
 - [How ChatAdditions filters voice by listener](./amxx-voice-routing-chatadditions/) without overriding the game’s normal restrictions.
 - [How Map Manager Modular runs a vote](./amxx-map-manager-vote-pipeline/)

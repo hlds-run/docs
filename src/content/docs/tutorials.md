@@ -9,7 +9,7 @@ Lessons link directly to the API they use. The [first preparation lesson](./amxx
 
 ## AMX Mod X
 
-[Follow the AMX Mod X scripting course](./amxx-scripting-course/) for the full path from Pawn basics to advanced plugins and debugging.
+[Follow the AMX Mod X scripting course](./amxx-scripting-course/) for a single project from Hello World to a saved counter, local HTTP, UDP and SQLite.
 
 1. [Get ready to write your first AMX Mod X plugin](./amxx-before-your-first-plugin/)
 2. [Your first AMX Mod X plugin](./amxx-first-plugin/)

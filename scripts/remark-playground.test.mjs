@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { glob, readFile, readdir } from 'node:fs/promises';
+import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { ExpressiveCode } from 'expressive-code';
 import { toHtml } from 'hast-util-to-html';
@@ -45,6 +47,42 @@ test('attach a workspace only to an opted-in fence, preserving existing code met
   assert.match(renderedLinks(await root.run(root.parse(`~~~pawn playground ${title}\n${code}\n~~~`)))[0], /^\/tools\/pawn-playground\//);
 });
 
+test('attach pinned include packages without displaying their metadata', async () => {
+  const engine = renderer(testBase);
+  const input = pins => `~~~pawn playground title="sample.sma" include-packages="${pins}"\npublic plugin_init() {}\n~~~`;
+  const tree = await engine.run(engine.parse(input('amxxeasyhttp@1.5.0 environmentvariables@0.0.2')));
+  assert.doesNotMatch(tree.children[0].meta, /include-packages/);
+  const [href] = renderedLinks(tree);
+  assert.deepEqual((await decodeWorkspace(new URL(href, 'https://test.invalid').hash)).options, {
+    includePackages: [{ id: 'amxxeasyhttp', version: '1.5.0' }, { id: 'environmentvariables', version: '0.0.2' }],
+  });
+  for (const invalid of ['', '../path@1.0', 'reapi@1 reapi@2', 'ReApi@1.0']) {
+    await assert.rejects(engine.run(engine.parse(input(invalid))), /include-packages/);
+  }
+});
+
+async function packageHeaders(pins = []) {
+  const includes = [];
+  for (const { id, version } of pins) {
+    const sdk = new URL(`../sdk/${id}/${version}/`, import.meta.url);
+    const manifest = JSON.parse(await readFile(new URL('manifest.json', sdk), 'utf8'));
+    assert.equal(manifest.sdk, id);
+    assert.equal(manifest.version, version);
+    const root = new URL('upstream/', sdk);
+    const paths = new Set((manifest.files ?? []).filter(path => path.endsWith('.inc')));
+    for (const pattern of manifest.globs ?? []) {
+      for await (const path of glob(pattern, { cwd: fileURLToPath(root) })) {
+        if (path.endsWith('.inc')) paths.add(path);
+      }
+    }
+    assert.ok(paths.size > 0, `No pinned package headers for ${id}@${version}`);
+    for (const path of paths) {
+      includes.push({ name: basename(path), source: await readFile(new URL(path, root), 'utf8') });
+    }
+  }
+  return includes;
+}
+
 test('put the Playground link and native copy button in the same title bar', async () => {
   const renderer = new ExpressiveCode({ plugins: [playgroundCodeAction()], shiki: false });
   const href = '/docs/tools/pawn-playground/#workspace=1.sample';
@@ -80,7 +118,7 @@ test('all complete tutorial Pawn fences compile from their actual links and only
       assert.equal(entry.source, blocks[index], filename);
       const result = await compileJob({
         id: ++count, compiler: workspace.compiler, source: entry.source,
-        includes, options: workspace.options,
+        includes: [...includes, ...await packageHeaders(workspace.options.includePackages)], options: workspace.options,
       }, { getIncludes });
       assert.ok(result.ok, `${filename}\n${result.log.join('\n')}`);
       assert.ok(amxxHeaderValid(new Uint8Array(result.artifact)), filename);
