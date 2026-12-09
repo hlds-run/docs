@@ -20,14 +20,14 @@ For example, the HUD callback recovers slot `7` with `1007 − 1000`. Removing `
 
 ## Schedule, replace, and cancel by player
 
-This example uses [`set_task_ex`][task], the named-flags wrapper for [`set_task`][old-task]. Both timers are one-shots. The first uses no task payload and looks up a saved connection ID by slot. The second keeps the connection ID in its payload. The two forms show where the task ID ends up:
+This example uses [`set_task_ex`][task] from `<amxmisc>`. It accepts [named timing flags][task-flags] instead of flag strings. Both timers are one-shots. The first uses no task payload and looks up a saved connection ID by slot. The second keeps the connection ID in its payload. The two forms show where the task ID ends up:
 
 - Without data: `public Callback(taskId)`.
 - With data and a nonzero length: `public Callback(const payload[], taskId)`. The length is in Pawn cells; the array comes first, even if it holds only one integer.
 
 The [AMX Mod X 1.10.0.5490 task dispatcher][dispatcher] calls the forward in exactly this order.
 
-~~~pawn
+~~~pawn playground title="player_task_ids.sma"
 #include <amxmodx>
 #include <amxmisc>
 
@@ -142,7 +142,7 @@ The Zombie Plague source also [declares many bases together with `enum (+= 100)`
 A single plugin-wide timer just needs one named ID. For example, [ReDeathmatch Tickets][redm-single] uses one constant to replace its HUD refresh task, which updates all players. If a plugin has exactly one timer kind per player and reserves the slot numbers for it, the task ID can just be `id`. [ChatAdditions' DeathMute add-on][chat-direct] uses the slot directly for its mute delay. If you only need identity or other data in a one-shot callback and never need to find or cancel the task by player, passing the userid in a payload can be simpler than inventing task ID ranges. Resolve it back to a live player before delivering the result, as in [the player session guide](../amxx-player-session-state/). For the underlying timing model, see [callbacks and deferred work](../../concepts/goldsrc-callbacks-and-deferred-work/).
 
 [task]: ../../reference/amxx/amxmisc/set_task_ex/
-[old-task]: ../../reference/amxx/amxmodx/set_task/
+[task-flags]: ../../reference/amxx/amxconst/SetTaskFlags/
 [exists]: ../../reference/amxx/amxmodx/task_exists/
 [remove]: ../../reference/amxx/amxmodx/remove_task/
 [max-players]: ../../reference/amxx/amxconst/MAX_PLAYERS/

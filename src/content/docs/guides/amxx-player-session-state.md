@@ -11,8 +11,9 @@ This targets [AMX Mod X 1.10.0.5490](../../reference/amxx/). Use [Your first AMX
 
 ## Save the user ID, then find the player in the callback
 
-~~~pawn
+~~~pawn playground title="delayed_welcome.sma"
 #include <amxmodx>
+#include <amxmisc>
 
 public plugin_init()
 {
@@ -28,10 +29,10 @@ public client_putinserver(id)
         return;
     }
 
-    set_task(10.0, "send_welcome", 0, context, sizeof context);
+    set_task_ex(10.0, "send_welcome", .parameter = context, .len = sizeof context);
 }
 
-public send_welcome(context[])
+public send_welcome(const context[])
 {
     new id = find_player_ex(FindPlayer_MatchUserId | FindPlayer_ExcludeBots, context[0]);
     if (id == 0)
@@ -43,7 +44,7 @@ public send_welcome(context[])
 }
 ~~~
 
-- [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [`client_putinserver`](../../reference/amxx/amxmodx/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) and passes the positive ID, not the slot, to [`set_task`](../../reference/amxx/amxmodx/set_task/).
+- [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). [`client_putinserver`](../../reference/amxx/amxmodx/client_putinserver/) captures [`get_user_userid`](../../reference/amxx/amxmodx/get_user_userid/) and passes the positive ID, not the slot, to [`set_task_ex`](../../reference/amxx/amxmisc/set_task_ex/) from `<amxmisc>`. The task runs once by default, and `.len` is a count of Pawn cells. This callback only uses the payload, so it leaves its trailing task ID parameter out.
 - [`find_player_ex`](../../reference/amxx/amxmodx/find_player_ex/) with [`FindPlayer_MatchUserId`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_matchuserid) searches for that connection, and [`FindPlayer_ExcludeBots`](../../reference/amxx/amxconst/FindPlayerFlags/#findplayer_excludebots) limits the welcome to non-bot clients. A zero result means no match; otherwise [`client_print`](../../reference/amxx/amxmodx/client_print/) with [`print_chat`](../../reference/amxx/amxconst/enum-L277/#print_chat) sends the message to the resolved slot.
 
 ~~~mermaid
