@@ -24,14 +24,15 @@ The [1.10 allocator](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d26
 ## Give each displayed menu one owner
 
 1. On open, discard any old owned menu. Build a new one with [`menu_create`](../../reference/amxx/newmenus/menu_create/) and [`menu_additem`](../../reference/amxx/newmenus/menu_additem/).
-2. Record ownership. [`menu_display`](../../reference/amxx/newmenus/menu_display/) sets an input deadline, and [`set_task`](../../reference/amxx/amxmodx/set_task/) releases an idle menu even without a key press. Give the timer a separate task ID range.
+2. Record ownership. [`menu_display`](../../reference/amxx/newmenus/menu_display/) sets an input deadline, and [`set_task_ex`](../../reference/amxx/amxmisc/set_task_ex/) releases an idle menu even without a key press. Give the timer a separate task ID range.
 3. Clear ownership **before** calling [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/). Destroying a displayed menu can synchronously call its handler, which must not destroy the same resource again.
 4. Negative results such as [`MENU_EXIT`](../../reference/amxx/amxconst/macros-menu-and-menu-item-status-codes-L406/#menu_exit) and [`MENU_TIMEOUT`](../../reference/amxx/amxconst/macros-menu-and-menu-item-status-codes-L406/#menu_timeout) are cleanup paths, not item indexes. Do not display a replacement immediately in a cancellation handler.
 
 Save as `round_tips_menu.sma`.
 
-~~~pawn
+~~~pawn playground title="round_tips_menu.sma"
 #include <amxmodx>
+#include <amxmisc>
 
 const TASK_CLOSE_MENU = 1700;
 const MENU_SECONDS = 20;
@@ -58,7 +59,7 @@ public open_round_tips(id)
     }
 
     g_ownedMenu[id] = menu + 1;
-    set_task(CLEANUP_SECONDS, "expire_round_tips", TASK_CLOSE_MENU + id);
+    set_task_ex(CLEANUP_SECONDS, "expire_round_tips", .id = TASK_CLOSE_MENU + id);
     menu_display(id, menu, 0, MENU_SECONDS);
     return PLUGIN_HANDLED;
 }
@@ -124,7 +125,7 @@ release_round_tips(id)
 
 - **One owned handle per player slot.** AMX Mod X can return handle `0` from [`menu_create`](../../reference/amxx/newmenus/menu_create/). The array stores `handle + 1` so its initial zero still means “nothing to release.” The handler compares its handle with the current entry; a callback for a menu the plugin no longer owns must do nothing.
 - **Clear ownership before releasing.** [`menu_destroy`](../../reference/amxx/newmenus/menu_destroy/) can call the handler before returning. Clearing the slot first makes that nested callback fail the ownership check instead of destroying the handle twice. [`remove_task`](../../reference/amxx/amxmodx/remove_task/) also cancels the old slot timer before another menu can take its place.
-- **Expiry and release are different.** The 20-second [`menu_display`](../../reference/amxx/newmenus/menu_display/) deadline makes subsequent input report a timeout; it does not have to call the handler at the 20-second mark. The 21-second [`set_task`](../../reference/amxx/amxmodx/set_task/) callback releases an idle or displaced menu even if no key press arrives. It targets the stored handle, never whichever menu is currently on screen.
+- **Expiry and release are different.** The 20-second [`menu_display`](../../reference/amxx/newmenus/menu_display/) deadline makes subsequent input report a timeout; it does not have to call the handler at the 20-second mark. The 21-second [`set_task_ex`](../../reference/amxx/amxmisc/set_task_ex/) callback releases an idle or displaced menu even if no key press arrives. It targets the stored handle, never whichever menu is currently on screen.
 - **Validate again when the action runs.** A negative item value means cancellation or timeout, not a choice. The player might also have died after opening the menu, so recheck [`is_user_alive`](../../reference/amxx/amxmodx/is_user_alive/) before printing the active-player tip. Tear down the old slot's menu and timer in [`client_disconnected`](../../reference/amxx/amxmodx/client_disconnected/) so they cannot affect a new occupant; [`plugin_end`](../../reference/amxx/amxmodx/plugin_end/) handles any leftovers.
 
 Only the command setup belongs at startup. Allocating the menu when the player opens it keeps the choices tied to that player's current state and avoids allocating anything for players who never use the command. For the standard registration and chat output calls, see [Your first AMX Mod X plugin](../../tutorials/amxx-first-plugin/).
