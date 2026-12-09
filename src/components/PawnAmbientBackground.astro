@@ -1,26 +1,16 @@
 ---
-import { ambientPawn, ambientTokens, ambientTokenStyle } from '../lib/pawn-ambient.mjs';
-
-const rows = ambientPawn.map(ambientTokens);
+import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
 ---
 
 <pawn-ambient-background data-pagefind-ignore data-mdast="ignore">
   <button type="button" class="ambient-setting" aria-pressed="false" disabled>Hide background code</button>
   <div class="ambient-canvas" style={ambientTokenStyle} aria-hidden="true" hidden>
-    {rows.map((tokens, i) => (
-      <div class="ambient-row" style={`--row:${i}`}>
-        <div class="ambient-belt">
-          <code class="ambient-line">{tokens.map(({ text, role }) => (
-            <span data-tone={role}>{text}</span>
-          ))}</code>
-        </div>
-      </div>
-    ))}
+    <div class="ambient-ink"></div>
   </div>
 </pawn-ambient-background>
 
 <script>
-  import { ambientGutters, ambientMask } from '../lib/pawn-ambient.mjs';
+  import { ambientGutters, ambientMask, ambientPawn, ambientTokens, ambientExample, ambientLayout, ambientTile, ambientGroup } from '../lib/pawn-ambient.mjs';
 
   const roomy = matchMedia('(min-width: 80rem) and (hover: hover) and (pointer: fine)');
   const key = 'hlds-docs:pawn-background-hidden';
@@ -29,13 +19,15 @@ const rows = ambientPawn.map(ambientTokens);
     listeners?: AbortController;
     layoutObserver?: ResizeObserver;
     layoutFrame = 0;
+    pointerFrame = 0;
 
     connectedCallback() {
       if (this.listeners) return;
       const button = this.querySelector<HTMLButtonElement>('.ambient-setting');
       const canvas = this.querySelector<HTMLElement>('.ambient-canvas');
+      const ink = canvas?.querySelector<HTMLElement>('.ambient-ink');
       const main = this.closest('main');
-      if (!button || !canvas || !main) return;
+      if (!button || !canvas || !ink || !main) return;
 
       this.listeners = new AbortController();
       const { signal } = this.listeners;
@@ -47,18 +39,59 @@ const rows = ambientPawn.map(ambientTokens);
       let gutters: number[][] = [];
       let off = false;
       let chromeBottom = 0;
-      let tiled = false;
+      let layoutKey = '';
+      let pointer: { x: number; y: number } | null = null;
+      const lines = new Map(ambientPawn.map(line => [line, ambientTokens(line)]));
 
-      const tileRows = () => {
-        if (tiled) return;
-        tiled = true;
-        // Repeat off the server so every prerendered SDK page ships only one
-        // copy of the source. Narrow screens never instantiate the copies.
-        for (const belt of canvas.querySelectorAll('.ambient-belt')) {
-          const line = belt.firstElementChild;
-          if (!line) continue;
-          for (let i = 1; i < 5; i++) belt.append(line.cloneNode(true));
+      const fillRows = (width: number, height: number) => {
+        const { rows, cells } = ambientLayout(width, height);
+        const nextKey = rows + ':' + cells;
+        if (nextKey === layoutKey) return;
+        layoutKey = nextKey;
+        const fragment = document.createDocumentFragment();
+        for (let row = 0; row < rows; row++) {
+          const belt = document.createElement('div');
+          belt.className = 'ambient-belt';
+          belt.style.setProperty('--row', String(row));
+          belt.style.setProperty('--speed', String(row % 7));
+          const group = Array.from({ length: ambientGroup }, (_, column) => {
+            const line = document.createElement('code');
+            line.className = 'ambient-line';
+            for (const { text, role } of lines.get(ambientExample(row, column)) ?? []) {
+              if (role === 'plain') line.append(text);
+              else {
+                const span = document.createElement('span');
+                span.dataset.tone = role;
+                span.textContent = text;
+                line.append(span);
+              }
+            }
+            return line;
+          });
+          for (let column = 0; column < cells; column++) {
+            belt.append(group[column % ambientGroup].cloneNode(true));
+          }
+          fragment.append(belt);
         }
+        ink.replaceChildren(fragment);
+      };
+      canvas.style.setProperty('--ambient-tile', ambientTile + 'px');
+      canvas.style.setProperty('--ambient-cycle', (ambientTile * ambientGroup) + 'px');
+
+      const paintPointer = () => {
+        this.pointerFrame = 0;
+        const point = pointer;
+        const inGutter = !canvas.hidden && point !== null && point.y > chromeBottom
+          && gutters.some(([start, end]) => point.x > start && point.x < end);
+        if (inGutter && pointer) {
+          ink.style.setProperty('--spot-x', pointer.x + 'px');
+          ink.style.setProperty('--spot-y', (pointer.y - chromeBottom) + 'px');
+        }
+        canvas.toggleAttribute('data-inspecting', inGutter);
+      };
+      const clearPointer = () => {
+        pointer = null;
+        canvas.removeAttribute('data-inspecting');
       };
       try { off = localStorage.getItem(key) === '1'; } catch { /* use page-local state */ }
 
@@ -84,10 +117,11 @@ const rows = ambientPawn.map(ambientTokens);
         button.setAttribute('aria-pressed', String(off));
         if (canvas.hidden) canvas.removeAttribute('data-inspecting');
         if (gutters.length) {
-          if (!off) tileRows();
           canvas.style.setProperty('--ambient-mask', ambientMask(gutters, width));
           canvas.style.setProperty('--ambient-top', `${chromeBottom}px`);
+          if (!off) fillRows(width, Math.max(0, window.innerHeight - chromeBottom));
         }
+        paintPointer();
       };
       const measure = () => {
         if (!this.layoutFrame) this.layoutFrame = requestAnimationFrame(paint);
@@ -105,12 +139,11 @@ const rows = ambientPawn.map(ambientTokens);
       }, { signal });
       window.addEventListener('pointermove', ({ clientX, clientY, pointerType }) => {
         if (canvas.hidden || pointerType === 'touch') return;
-        const inGutter = clientY > chromeBottom
-          && gutters.some(([start, end]) => clientX > start && clientX < end);
-        canvas.toggleAttribute('data-inspecting', inGutter);
+        pointer = { x: clientX, y: clientY };
+        if (!this.pointerFrame) this.pointerFrame = requestAnimationFrame(paintPointer);
       }, { passive: true, signal });
-      document.documentElement.addEventListener('pointerleave', () => canvas.removeAttribute('data-inspecting'), { signal });
-      window.addEventListener('blur', () => canvas.removeAttribute('data-inspecting'), { signal });
+      document.documentElement.addEventListener('pointerleave', clearPointer, { signal });
+      window.addEventListener('blur', clearPointer, { signal });
       measure();
     }
 
@@ -119,7 +152,8 @@ const rows = ambientPawn.map(ambientTokens);
       this.listeners = undefined;
       this.layoutObserver?.disconnect();
       cancelAnimationFrame(this.layoutFrame);
-      this.layoutFrame = 0;
+      cancelAnimationFrame(this.pointerFrame);
+      this.layoutFrame = this.pointerFrame = 0;
     }
   }
 
@@ -148,27 +182,35 @@ const rows = ambientPawn.map(ambientTokens);
       position: fixed;
       z-index: 1;
       inset: var(--ambient-top, 0) 0 0;
-      align-content: space-evenly;
       pointer-events: none;
       overflow: clip;
       mask-image: var(--ambient-mask, linear-gradient(transparent, transparent));
-      opacity: .14;
-      --ambient-tile: max(37rem, 28vw);
       font: 400 clamp(.73rem, .68rem + .09vw, .89rem)/1.4 var(--__sl-font-mono, monospace);
     }
-    :global([data-theme='light']) .ambient-canvas { opacity: .17; }
-    .ambient-canvas[data-inspecting] { opacity: .48; }
-    :global([data-theme='light']) .ambient-canvas[data-inspecting] { opacity: .54; }
+    .ambient-ink {
+      display: grid;
+      inline-size: 100%;
+      min-width: 0;
+      align-content: space-evenly;
+      --base-alpha: .16;
+      --lit-alpha: .67;
+      mask-image: linear-gradient(rgb(0 0 0 / var(--base-alpha)), rgb(0 0 0 / var(--base-alpha)));
+    }
+    :global([data-theme='light']) .ambient-ink { --base-alpha: .20; --lit-alpha: .69; }
+    .ambient-canvas[data-inspecting] .ambient-ink {
+      mask-image: radial-gradient(circle 210px at var(--spot-x) var(--spot-y),
+        rgb(0 0 0 / var(--lit-alpha)) 0, rgb(0 0 0 / .44) 36%,
+        rgb(0 0 0 / var(--base-alpha)) 100%);
+    }
 
-    .ambient-row { display: flex; transform: translateX(calc(-1 * var(--row) * 9ch)); }
-    .ambient-belt {
+    .ambient-ink :global(.ambient-belt) {
       display: flex;
       width: max-content;
       color: var(--sl-color-gray-3);
-      animation: pawn-drift calc(90s + var(--row) * 11s) linear infinite;
-      animation-delay: calc(-14s * var(--row));
+      animation: pawn-drift calc(220s + var(--speed) * 9s) linear infinite;
+      animation-delay: calc(-19s * var(--row));
     }
-    .ambient-line {
+    .ambient-ink :global(.ambient-line) {
       display: inline-block;
       flex: 0 0 var(--ambient-tile);
       inline-size: var(--ambient-tile);
@@ -176,33 +218,36 @@ const rows = ambientPawn.map(ambientTokens);
       background: transparent;
       border: 0;
       white-space: pre;
+      overflow: clip;
       font: inherit;
       color: inherit;
     }
-    .ambient-canvas[data-inspecting] .ambient-belt,
-    pawn-ambient-background:has(.ambient-setting:focus-visible) .ambient-belt {
+    .ambient-canvas[data-inspecting] :global(.ambient-belt),
+    pawn-ambient-background:has(.ambient-setting:focus-visible) :global(.ambient-belt) {
       animation-play-state: paused;
     }
 
-    [data-tone='public'] { color: var(--pawn-tone-public-dark); }
-    [data-tone='stock'] { color: var(--pawn-tone-stock-dark); }
-    [data-tone='const'] { color: var(--pawn-tone-const-dark); }
-    [data-tone='declaration'] { color: var(--pawn-tone-declaration-dark); }
-    [data-tone='string'] { color: var(--hlds-secondary); }
-    [data-tone='call'] { color: var(--hlds-link); }
-    [data-tone='name'] { color: var(--pawn-tone-typeTag-dark); }
-    :global([data-theme='light']) [data-tone='public'] { color: var(--pawn-tone-public-light); }
-    :global([data-theme='light']) [data-tone='stock'] { color: var(--pawn-tone-stock-light); }
-    :global([data-theme='light']) [data-tone='const'] { color: var(--pawn-tone-const-light); }
-    :global([data-theme='light']) [data-tone='declaration'] { color: var(--pawn-tone-declaration-light); }
-    :global([data-theme='light']) [data-tone='name'] { color: var(--pawn-tone-typeTag-light); }
+    .ambient-ink :global([data-tone='public']) { color: var(--pawn-tone-public-dark); }
+    .ambient-ink :global([data-tone='stock']) { color: var(--pawn-tone-stock-dark); }
+    .ambient-ink :global([data-tone='const']) { color: var(--pawn-tone-const-dark); }
+    .ambient-ink :global([data-tone='declaration']) { color: var(--pawn-tone-declaration-dark); }
+    .ambient-ink :global([data-tone='string']) { color: var(--hlds-secondary); }
+    .ambient-ink :global([data-tone='keyword']) { color: var(--hlds-link); }
+    .ambient-ink :global([data-tone='number']) { color: var(--hlds-secondary); }
+    .ambient-ink :global([data-tone='call']) { color: var(--hlds-link); }
+    .ambient-ink :global([data-tone='name']) { color: var(--pawn-tone-typeTag-dark); }
+    :global([data-theme='light']) .ambient-ink :global([data-tone='public']) { color: var(--pawn-tone-public-light); }
+    :global([data-theme='light']) .ambient-ink :global([data-tone='stock']) { color: var(--pawn-tone-stock-light); }
+    :global([data-theme='light']) .ambient-ink :global([data-tone='const']) { color: var(--pawn-tone-const-light); }
+    :global([data-theme='light']) .ambient-ink :global([data-tone='declaration']) { color: var(--pawn-tone-declaration-light); }
+    :global([data-theme='light']) .ambient-ink :global([data-tone='name']) { color: var(--pawn-tone-typeTag-light); }
 
     @keyframes pawn-drift {
-      from { transform: translateX(calc(-1 * var(--ambient-tile))); }
+      from { transform: translateX(calc(-1 * var(--ambient-cycle))); }
       to { transform: translateX(0); }
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ambient-belt { animation: none; }
+    .ambient-ink :global(.ambient-belt) { animation: none; }
   }
 </style>
