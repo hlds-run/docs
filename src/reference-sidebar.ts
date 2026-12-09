@@ -171,6 +171,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-nvault-key-value', 'What to store in nVault'],
       ['amxx-resource-ownership', 'Resource ownership'],
       ['amxx-native-providers', 'Pawn native providers'],
+      ['amxx-xvars', 'Share a scalar with xvars'],
     ],
     Configuration: [
       ['amxx-cvars-or-config-files', 'ConVars vs. config files'],

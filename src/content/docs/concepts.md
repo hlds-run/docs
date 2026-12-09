@@ -30,6 +30,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Read cvars on demand or bind them](./amxx-cvar-reading-and-binding/)
 - [What an AMX Mod X cvar pointer really is](./amxx-cvar-pointer-handles/), including why a zero value is not a missing handle.
 - [Resource ownership and lifetime](./amxx-resource-ownership/)
+- [Share live scalar state with xvars](./amxx-xvars/) and choose when to prefer a ConVar or a native.
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
 - [How AMX Mod X plugins control HLTV recording](./amxx-hltv-autorecord/), including the difference between proxy RCON and game-server queries.
 - [What to store in nVault](./amxx-nvault-key-value/): learn key/value storage, journals, and how to encode records or arrays.
