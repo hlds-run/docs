@@ -38,7 +38,7 @@ sequenceDiagram
     Engine->>Game: ClientPutInServer(slot)
     Game-->>Engine: Normal call completes
     Engine->>Pawn: Fakemeta post with slot
-    Pawn-->>Engine: Log once; FMRES_IGNORED
+    Pawn-->>Engine: Log once and return FMRES_IGNORED
 ~~~
 
 ## 2. Join twice and check the server console
