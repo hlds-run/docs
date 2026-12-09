@@ -23,6 +23,9 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-vscode-workflow', 'Build in VS Code'],
       ['amxx-count-death-messages', 'Count game events'],
       ['amxx-first-round-log-event', 'Observe round-start logs'],
+      ['amxx-course-rounds-file', 'Save the round counter to a file'],
+      ['amxx-course-rounds-http', 'Check the round counter over HTTP'],
+      ['amxx-course-rounds-udp', 'Exchange the round count over UDP'],
       ['amxx-first-engine-and-game-dll-calls', 'Call GoldSrc APIs from Pawn'],
       ['amxx-first-fakemeta-forward', 'Observe client entry with Fakemeta'],
       ['amxx-first-ham-spawn-hook', 'Observe a player spawn with Ham'],
@@ -72,6 +75,10 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-read-server-environment', 'Read a server launch setting'],
       ['amxx-restrict-admin-commands', 'Restrict admin commands'],
       ['amxx-pawn-bit-flags', 'Combine Pawn bit flags'],
+    ],
+    Data: [
+      ['amxx-sqlite-round-counter-crud', 'Store a round counter in SQLite'],
+      ['amxx-sqlx-password-from-environment', 'Read a database password from the environment'],
     ],
     'Resource cleanup': [
       ['amxx-reuse-compiled-regex', 'Reuse a compiled regex'],
@@ -157,6 +164,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-client-identity', 'Client identity'],
       ['goldsrc-callbacks-and-deferred-work', 'Deferred callbacks'],
       ['amxx-hltv-autorecord', 'How HLTV AutoRecord works'],
+      ['amxx-nvault-key-value', 'What to store in nVault'],
       ['amxx-resource-ownership', 'Resource ownership'],
       ['amxx-native-providers', 'Pawn native providers'],
     ],
