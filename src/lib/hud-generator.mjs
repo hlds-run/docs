@@ -603,9 +603,14 @@ ${namedTasks ? `${frameMotion ? '' : `const Float:HUD_MOTION_REFRESH_INTERVAL = 
       return `#include <amxmodx>
 #include <amxmisc>
 ${frameMotion ? '#include <fakemeta>\n' : ''}
-${taskDeclaration}${motionSupport}${frameSupport}public stock const PluginName[] = "HUD Preview";
+${taskDeclaration}${motionSupport}${frameSupport}// AMXX 1.8.2 does not support public arrays.
+#if AMXX_VERSION_NUM > 182
+public stock const PluginName[] = "HUD Preview";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Preview generated HUD and DHUD messages.";
+#endif
 
 ${declarations ? declarations + '\n' : ''}public plugin_init()
 {
@@ -620,9 +625,14 @@ ${helpers}`;
     }
     return `#include <amxmodx>
 
+// AMXX 1.8.2 does not support public arrays.
+#if AMXX_VERSION_NUM > 182
 public stock const PluginName[] = "HUD Preview";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Preview generated HUD and DHUD messages.";
+#endif
 
 ${declarations ? declarations + '\n' : ''}public plugin_init()
 {
@@ -636,9 +646,14 @@ ${hudDeliveryBoundary}${trigger === 'command' ? '    return PLUGIN_HANDLED;\n' :
   }
   return `#include <amxmodx>
 
+// AMXX 1.8.2 does not support public arrays.
+#if AMXX_VERSION_NUM > 182
 public stock const PluginName[] = "HUD Preview";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Preview generated HUD and DHUD messages.";
+#endif
 
 public plugin_init()
 {
