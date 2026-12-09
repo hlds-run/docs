@@ -103,4 +103,4 @@ The first argument to `emit_sound` is the emitting entity, not a recipient. Othe
 | A cue plays but gets cut off | Test for another sound from the same entity and fixed channel; change one channel at a time. |
 | Nearby listeners hear it but distant listeners do not | That's expected for a positional cue; test attenuation before raising volume. |
 
-The [AMX Mod X precache API](https://www.amxmodx.org/api/amxmodx/precache_sound) distinguishes WAV precaching from generic downloads. The [emit_sound API](https://www.amxmodx.org/api/amxmodx/emit_sound) documents channel replacement and the volume, attenuation, flag and pitch constants.
+The [AMX Mod X precache API](/docs/reference/amxx/amxmodx/precache_sound/) distinguishes WAV precaching from generic downloads. The [emit_sound API](/docs/reference/amxx/amxmodx/emit_sound/) documents channel replacement and the volume, attenuation, flag and pitch constants.
