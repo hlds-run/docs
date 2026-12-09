@@ -31,6 +31,8 @@ test('recovered Inspector timer fixture recompiles without manual includes', asy
   assert.equal(result.total, 4);
   assert.deepEqual(result.warnings, []);
   assert.match(result.source, /^#include <amxmodx>$/m);
+  assert.match(result.source, /^public stock const PluginName\[\] = "Deterministic Task Probe";$/m);
+  assert.match(result.source, /^public stock const PluginDescription\[\] = "Replay timers with equal deadlines in a fixed order.";$/m);
   assert.doesNotMatch(result.source, /^#error/m);
   const lines = result.source.split('\n');
   for (const { name, firstLine, lastLine } of result.functions) {

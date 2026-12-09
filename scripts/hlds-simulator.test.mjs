@@ -7,17 +7,20 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
 
-// Stock AMX Mod X 1.10.0.5490 -d0 artifacts, built from original tiny timing probes.
-const timers = Buffer.from('WFhNQQADAQS9AQAAEAYAABBGAAAYAAAAeJztlL9r20AUx5/cELQUNHhIIEO2LiE0W8niQBI3BdUJkVKaSSi2ao5IspEuxZClY8eOIXO7dcjQsX9A/4SMGdK10KVr+z30tbk4lamhYx58+N679+PenUDeosjNT9f1xJVVR8R9JOJhz2uL/IY9E5HXYEg+gAvQQ+4l9Cv0k9mHXkFdsyeVfaNeU7+DBfCD/i/jo84x54LHAMdvLUNbEqosKdqqKHW19GOdFNUySLqDvCfD9Kyv8kjlSkuR9FWJhKjalDIp3hqvULmGoyMdl6fyMh524iyBjrZTleS6lM6R70dBePii87xav9rdDvcPpZ0OYi0y4qzr4Am4cir9TH1PHVGbYwXnrF0DS6z/wvgC4w7jLuNCbTbu+t6Uf+tM/JbRFfZrsN/qnP2WGv+3397Ef1fb7xg8td5WN+rfZjr34xy51/+Q+2D3bQckQFMLkAEFcmrJuFl3pfquIYgZO+XeAesH4IT9jG1I9Z3G32AP+Dw7YMzUnfFM28z/KGWsb80VTc2omR/Sz6z7tLlXWHex7W81Addd3sec05uR7/M97HcU693s3E3wpmamuvxyxjx1NWnNTH8A3VaEwQ==', 'base64');
-const repeated = Buffer.from('WFhNQQADAQTOAgAAeAoAAHhKAAAYAAAAeJztVL9rFFEQnvuBHDFFQIsIgtepaCSiQghoAmdi1PMid/EXBM693Etuyd7esbs5F2wsLCzTRlJYWFhYWIqksTaChYJFivwFgq2NzvC+vXt3JssGYueD776dNzPfzJt9t+EQ0e7PXG6EcuSkiC4fIQp5L7xF9JvXBBE1GOvAO8Z7xlaG6IPsMX9k3swSfWLeSRN9Yx5le5c5x/hBev0CD6U0HwOfAp9j5jSagD0tNuM2I8d4wOBy00vMUzRru3agaE5ZXlBTVkAl1VFeec31qaKc5YLlLimHKkGr3QtpO2srtluVTPLUiu0HyqvqTfJVUA0sf5UdzVZH6Wf5qaqQA30O8DoS7tluQHesdslqKuaw4NjKZX/pXrFYrSyUb5Zu6Of7M4WF+TLNOi0uzSvE+S8wTjNepTRvgkNwA3w8YsZT5J6X2SKfwF9S/fZ32Dbs17A/b29fFT4JvRT08gN62fTeegr2TleveC1OLwM+s4/eMuzhrv9ZrF6U/3AfvRXY4/C/3Ng4FL3FQ9JrwH7e1TsxlUQv6iOHuDTihkm/Y7GvMN6k4/MyRt6CkXMUtS8x3rL9CL6v0NsCZ6GThY7oSuw49e60rLOoEddzCjUWM/F5e/UsOWbPjzO9nl9AbzSTvOfiAWKT9Cl9jGS1P/gH2g6012O0zXugaP93MdjDToJ+/6+/V5n0nNtgiyEffbnrLun/Yp70HRafz1jF3l2Gx2gxasiXdZH0e4lmPscoMq4zKvBJ3hpqmKsCHYf0d7aAuhK3ZPgINaM1Z/Tv4Qw16j+TmTNrnNGGP+rfApew1wF7mFfUt2/UTxpbQS2ZWfsAfdeh1cb5bcwjipH4SeS2sCff7THoir8JX9RjHdo+9c98MkFOI2HfyzFz9gdmMYnnJ4gfQ04dzxbOHN3PjqE1g3kL5sGilzfmNHiHovPkDc0m9d5fHhzlyvoDO87kRQ==', 'base64');
+// Tiny timing probes compiled with stock AMX Mod X 1.10.0.5490 -d0.
+const timers = Buffer.from('WFhNQQADAQQzAgAAdAcAAHRHAAAYAAAAeJztkjFv00AUx19JBB5BYixSBqSCBG2REEJdCmpJi2RClKQVDCgY+2isJLY5nyEIBkY+Ah+CgRExw84HYGBkRYIV+F/9N7gGB1Vi5KSf3rt37/733rPNMZGPnx3nuDhiFkQWGyIGMbMl8h3rsojcAiPyCrwGp5H7BvYp7DvYLux7WAd8kHx9ov0KmuAb90eR2wQngANOgefgLFg9InIJ9iTYBi9BH8zAHYDyroxh12UQTpVuhzo1uet6Runc7Ss/jgJJJtleGA3DKDSSKv1Q6WGiw8huzNB46VhueEnHmyrY2cYkVJFJpbPjusP+oHe9s5X7u9c2Bjd70t0Xu5qZUay52VSpr8PEhHHEyL5Y7u70XHq7Sqc2pT2JPWP7n3EOy2DJzqZBC57w7BxnucS9tUHj4P5uZX/x137d2kXqLVCvdUi90T/We/Fz/6xW7zZYLc3m7ZzZVHO/HCL3TPPvuf/X72sTKGBoNZiCEES0Kc+t70v+XQfA49mYsS7vx+Ae9ey6IPl3Kr7BNnD5dp9n9l7GN+0a8U1LwnfWwAqx5xMQ8Ox8RcNq7rFmw/yMdS0zHlMroO9Ta4U19NhDwrdsv4/ZazGPaWluKc8eVd5tMecBa/Co1+LbirGA8WL2qqRZxFrMtfY+4zPmBozHrKfQ1uxZSr1kpflY3aEc/OaG+YM/9NlmrOi5yJU5d/r0fdYXsb66fJd9lv9LqZn7WmkW1Zrq8tM59dTdKf6Bak0/AAabtls=', 'base64');
+const repeated = Buffer.from('WFhNQQADAQQ1AwAAzAsAAMxLAAAYAAAAeJztVUFrE1EQniZVAhXx0IvSw4IHEdpGEUEiWiVtTTGmIWkLYiFskpfu0s3usruJET306FHES6WCN3+B4MEf4CFCDx7Ek94ETx4867zs95pNbLYt1JsPvn5v3sx8b3betO1OEH39mUqdoRS9HyOaP0nU5bPuXaLfvK4RkcF4CuwyPjOeJIm+MBeZvzGvjxP9YN5JEP2SMXxOrJdiOs0s1znweXAafJ2Z0ykHuyhtxgOZz9hgdBg+Q2P9LeZJxnPGDuMVw2C8YfC1t94yz9GiaZuBoJzQvaAq9IAKoi28Usv2qSysRla3a8KicuC4/RDXam2YdkVmki+CSqD7m+SJptMW4V7+qIiO6Qc+B3gsWHE90w7onu4W9KZg7mQtU9jsL6zm85XySmmpcCfcry1kV5ZLVOxdcrsVGI4HY174Nc90A9OxcdITC7erpTx2a8LzZcii5XCx1AnbRbOMC9hLnkwO2lOwTdjfEyF/7HZv9PyMx4ifZmhDerkRegK2llR6+ZtxekmwNUKvAbu459+K1VP5OyP0NmAHsF9ubx+L3utj0jNgf9jTOzt3GD1VRwpxY4g7ReEb8/PSVamfiM9LRPJWIjkT0LzCsNi+D98LpTce8jh0ktCRujL2Eg3O5EXcEVfzGO6YSsbn7VezzInWLOdR1axmd/0INT87hu+L1inr2EUd7/6B9jQ0P8VoR+dA0Oi3GK5BO3Fwvf/X36tEYZ9dsM7gP9m9Wbcp/F3UKJxh6fMZmzgrMjyGw6giX67LFL6L6nmOkWfMM8rwybwW7pDLwL0BapH3ZBhpQPotRh2+mSGNWdRqQsOArwqfiTrT0JD7GrTSB/RCw95GroZcdVZDvAWfjzMD53XUYkXsqIYFVGHX0GMfcfL8EfbBPu+whN7O4jvKkXrk/6rsiFoJ2mrlIt/t4a4qDfYimrNI/TlRfVczoIMLOGuDPfRZvZsfuf+wsWXcJd/QPULd6h1cfL9J/TdQtWeQ61B/jtSsSX8TPlVjHdo+DfY8c4gcNR8H1d2I6bM/1IsM9g8RP4OcOvZqvtTveDuitYB+SyyDpZ5Go+c9Os9Ks0n999PAKleuP0BEDw8=', 'base64');
 
-const changed = Buffer.from('WFhNQQADAQRPAgAA3AcAANxHAAAYAAAAeJztUzFrU1EY/V5S8A1FOoh0cKggiGClDooGaguxaYUYQ/MUBSE+k2vySPoS3rutBRd/gD/AikNHcRanDh1ctBUcHTI4CDpk0MFZz807j8T4IlE7+sHh3O/e757zve8mnUMiH77a9pTYsmiJ3J4Q6WCvsyzyHXFBRO4AD4lt4BnQRe1z8KuUyEvwF/Au+CZ4D2wD7ySKDrlL/ka2oAE7OWxF+VGTA8cBG5gF0iKLF8ELkq27fk0VlQpCyXlBqM1SSqrS8qu9peNVGtJurtc8v+z5npZA1bxQq6AcbUqodFm7YUMqPaloHapgw5QEnq/lqtsuuGsKvJltesrXoRSu5/PlkrN6pbAcrW8sZZ1rq5JrtlwtsslvOQOcBJ5aET8ma3KVfCRm4AHvngameT9NfsE6Yb7D/DXzbeZv9/OXDB+jnkW9Gfn5/ucRem+Y7/bPFw5Cr9vv75/09phPp2K9/flx9J5sbfXm8ikd5ZOsT7F+CjgPfKTPCvUnWJdmnfkd3wLmpP/Gwx7xNyd5eMzPAUV6PPoLL8xx/hQ9fudl0WuHHu//wOtEevza4hi1/+PXyAJ1wAV8oCbRu8XrGcDheQg0uFcEAqAF3AUU9c5K9CbxvFeAPHAZKPHM3Funx2A49K7QR+gbR47nAXvR7EMRwUBtiXsV9mi8qiPqk2agEmpD1se9N8hG/z7XmYG9WWCNupq91KnRTtDOcJYt1tepEd8b7q9KLT00t4z031APeGxQo0ld87+cY4/xtw33ZbTuJcx9VG04Yu4mfgDL8bpq', 'base64');
+const changed = Buffer.from('WFhNQQADAQSyAgAATAkAAExJAAAYAAAAeJztlL9rFEEUx98lEU6wiGCRIkgqRTCXBFQkEKNcjAms8chdAlbnZnfMLXfZW3fnYkAFCztbC2OdMoV/gqXG2FqnU7DRPqDf2f1uXNc7OX+UDnz4zpt5830zb4+zjoscfCkWh6UozwoiwZCIhTVrUeQrxmURuQO2yCvwGuwidw/6ZEDkPfQl9AA6Av0ELYLPkoxD6rFCoiehKCOnGZ8xMZgCRTADNFgEo/BbhZ4CDfAcRMAFj8CgyNWn0FkpN2x/XVWUCiOZ98JIm6lUldP23Xha85ymBK3OuufXPd/TEild13bUFCc+mswjFW6qsB6Enq/lph0s2RsKulVuecrXkSytWFa9WlteXLqRzFevl2u3lqUSG1/r6EY7ZDCnIif0Au21fa7EZsl0ZdnibBU3NinzrbathX02owTOSvzGWIcHExXGI4zfMD4cSPTdvnXF6Ch4wPzzYEx+PD/Xw2+P8ej3/dl/4bcweHS/v/J7y1gf+e3P9OP3Yns77ssHnjvB/ALzh8ElsFNI9neYN8S8AeaZ3/ZtMJn5Rvka6Zu71fDoddHE/GYf/6AW+jhzjjV+VavAWg9Z68JQ/7Ue/0bubh+5/8fPowwawAY+WJfku6XzMVDjfgSaXKuAELTBGlD0m5Lkm6T9XgAWmANV7plzHdYQ1tckYJ1pMEHMfgu43BvPeZQy99bM7/BeJa636eVy7tBr4hd9UHyrTb1HX5VRl3sO81pkjbGT6Vnq7eZ8s2/xu/Q/ZK2AavOdY5lczT2Tu5m5S4nvqzE3vY8wJx3z3A/ZF+NXoWfqm44q1xz2Mn1Tt/xefc3nRsxP+9CkGv/7nE9n1sxvYCPTC4d1JNOnrLc5u8az6W9kPHMufz+XXjrXt+k+em58zX/eJO+Yvi1/L+N1t0vfe+VGPfpuxjfX7+Pw', 'base64');
 
-const clientMessages = Buffer.from('WFhNQQADAQQxAgAAnAcAAJxHAAAYAAAAeJztVD1vE0EUfPZF5BRRuKCgoEhHEyMoQCgFRDogQTIGxQFBZc5mFZ+47Fm358QoTQoKCgqEKCjMD+AfgERBRUVHS0GRgg5RU8AsN4vWxtgUlKw0mn375n2e7NGiyKevYViTUGoVkduByAhvo3WR7zjnRWQD6BGPgCfAR2ifgkPghZTnJfk1+R35A7BgY2gfWhvxX2w8+BsYZdcWcb8orV62FyldqFz66WA70e1EJ4XkajsxeGyXj2JUvmutPNGFdNMEETSMKtpFbO7LtbjfjHcUeBj9FBhp3mw02q2tzavN9fJ+63K0dX1TrqRZXNjehuzxFHASeF4p+Rm5T75LPuYY2GfsCnCc8SP6F+iv0B/S/57+gLaQj1Jfpb4GJMAR4KyNo+5wTv5GteQq7cqc/EvMv+Lmrc7OXwvG+w9m5D8HPGTejWB2XreHN8G4/WrCfvzLPrhg+QTzBcy3DNwBTnvf9K1X29/NvJ2scRefZ/Tuav0/v58ISKXcqQI0YH90y8ANIKdv2nsGdBhnzxkpv6fbtf2PagCXgBZ9Nm7AfP4xzGP9u959lXU0+3xAfY+alMj43vF6i4F7QJd3wxlWqVG0B7RtjTrnNbx3WLOg3nj9urpuL65Pt4/uH3Zbp8/pDe8pdX/Tn/byDzin66/u9bHn9aBlfAY90b/L4fT+d1D0T5u9Tu55WjeH5R2gT437fi3qM/YYTezI1fVPk+9DapamzOb2Pi3Xv/juPwACcKc9', 'base64');
+const clientMessages = Buffer.from('WFhNQQADAQSdAgAAEAkAABBJAAAYAAAAeJztVD1vE0EQHX8hEyhcIEFB4SISDXagIEIugMgGEmGcyE4ipXKO8yo+cb473UfiiIYfQEnJD6CgiOj5AfSIGok2BUj0Ydb3Rl4bf1BQstLTzuy8fTv79uzSZaJvP4vFEhXpMEPUzxGVeK20RXTB4z4RbTIOgfeMM8Y75n7kucj4ROn4jPkr5u+MPOMc+S+d874LvY/nK4yAcZ1xI0u0yvM1xjrjLWODoXt6xuC2Hh3w/JA6ff+krrxYhRS4yZHjdR3PiSlS4bEKu0HoeDHZrsMMJJGKu7EVvaTnVtCyBornYX1EiKi112x2O7vtrdbTNN5/XN/dbtPOSHkjift+iKShIjt0gtjxPayMxNJwr91EtK/CSFOeuL4VEw1x9yrjlg5y6ax9eYXabfio1++gnhM+5qvgZ8AvMRzGJcY9xhvwNpfon6GeRZ5Zor8C/XPwvizRj/OT/ecW6K8zGpm0/iG/WFd8KBcm85tT+Y+85K8fjOrQy0KvzDjQPhtvsloYn216s8wTTdS8ZmF+73LW//HnqDNcSj1VDI/BP5nRG+0wQtRmrfuMF9inx11K31O81v9ZTUaD0UFN70ugp0cfuhoBI2LUGGtAH/31UKtMaWjNI/QYg5+gryrWfWj1ENvQWkMP2+BHuIvWP0Zcxj4FfakPDF8c7I0R29hnL/DWQt5DPuvs0NDxwY8Qu0Z/A8QRYMETWavinvPOqBn6WvfUeBuFNRccglfy/hbuYCMWH2rgiG8Jcn1GxfCsAr1Tw9/I6FfOFd+kT/nm5nlcWeLb3/TnGfoJjb8D6Vv6ODF68GjyDt5U/6IhfPMdFOqz7l6h8fctXLmHnvU3EIAj79cB30eP9SmP5FxztLA+BGdlxt3E91la/+LdfwPxv9Vy', 'base64');
 
-const lifecycleFixture = Buffer.from('WFhNQQADAQQCAgAAIAYAACBGAAAYAAAAeJztkT9rFEEYxt+9C7KQFFeksLBYKxEkKP4hBNFAYjSwnkdyilbrejseQzZzy+5cjNik8GOkSJEiiIUfwsJCwc5WrCxE9Auoz9w+K+uqV1g78OPZ9++872xwTOT9V9/viC99T+RuWySAL1gT+Y6zKCL3wR45AEfgFXKfQQX6AvKS7MN+B/XBBynPZ+o36qxX6jx0BnqS9mlngwvAB8sA4yyH0KvSG6eFkkGqlbFRoovByBg1sCqpfNnYalOofEflkqXjoTaRMkn1qY22kquhLqzKo9IpZXaU5dpYGDaycbH1s9/EezPOuvG2gu6uTPyFdG+HYbTZ31jvXi+/71xb6d/akLV0FFvsscs9F8Ap915eqYfUPWpGna8UPGHtGXCc9c8Zn2HcY9xnXKifvF/tjw37Le03r8MrTk+wX4v9AnAPnK3N/oU1bfd/wBz9c6xts7bTqG3T1wcXwWL5Lyc7XaI9y13Og8teWe9yE97ZaU3fO2z922wu5+mU3s3cw1pu/T2n3fP//H42gQI52Kl9ByAEGjykfwAeU1P6XF6PNSPwgH53zkn5v6q3v8Geq7x3gXVjYBpzbYMYZGCJcxiqZU6PtW6WonZvdR7Rl3LmEftWeRljMfeqdl+q7RfzXar7h6w17Gf5BkntLt14S8X4n/ZS7PW3uGU/N/8Wc34ApSSSEQ==', 'base64');
+const lifecycleFixture = Buffer.from('WFhNQQADAQRnAgAAgAcAAIBHAAAYAAAAeJztkk1rE0EYxyeJYMAiPXgQ9LAHoQqaWqRSg2il0SrENKRpQRDSdXeaDN3OLvvSNvSSg4hHP4B48oN4FFHw4Afw4BcQBD0I+p/sPzKNMYhnB348L/O8zbM7OC7Ex8/l8qwoi5cFIXolIQbwDVaF+IGzJITYAgfkFXgNniL2De334DH4BB7C/xWyDIrQzTlJeYbyHOQxyAXa14wNaqAMmmBQyGudLwqhIE+BQ2BmfAIi8Axg3OUXkDdFMwsSKbxASZ12fJV4odbSS6U/8kVZqnQi4z0ZiyjIukp3pPZHqtIqFfltJ4qVNkbaSd1k51f+0HvfjRruroQ8WBn6E9HYqNc76+3WvcZqrm/eXmmvtURzWPlWlvbCmEZNJl6solSFmp5hsVzdaNWpbco4MSF3gtBNh3s3pwLmwPdiLs0OD3l3kTufo23k9dJRe2nMdmi/e1u/YeRZ1iuwngMegMtW72XmQIgLYIb+GeYWmTs7lluirw0WwTf6ToOrtE+w9xXzRuYv8n8xPbZK09/9/B9nMzEfptQej/1ixdr7nNbn//n9rAMJYrBn6Q6oAwW26fdAnzKgz8Q1mROCR/SbsyDy7zXa/V3WrLFvhXkZ0IzpgZREIAFVME967O3z7tJYDVOzy7lTxmecq0J/yFo+dY+15jnDGuOTCbsx790FLudzqGvWc5jXp280g6Su2M9hfsD8/tjug7/c/TbfYPL2WSu29lPhm+yZq6ytrT2Z0+SuAuvt9tmnL+AcIeuO4v70nqo1s8tdjvp3matZL+W7fKuXEkf/Tcn7Se+S1reYdG9/gx3G/ASdNcS/', 'base64');
 
-const queryFixture = Buffer.from('WFhNQQADAQS/AgAAmAoAAJhKAAAYAAAAeJztVD1v01AUvYlbKaIMDAwMIMFUgQgCtSAUIagUvopCSNuAQKpk3OQ1PHBty35uE9EfwMDQgSFDRwZGxNSNPwASEgwMDB0Qgg34A3BdnydeQ3BddeVJJ8fvfhyf+16S/j6izR+l0gEq0WqB6OkoUZ9j/RtEv3idJ6K7jCfAC8ZLxoUi0SvmPve8Zn7OeM8oMb5Qun6Ci4WUx8BHwCfAFeYR5mnsZ5I9Y55RYjxgWERTivkSVf3YUw3X6YkwopYrhafstoxavueJlhJtHQtiJb1IhMsipMCNO9KzpScVhaIjIyVCOw1SJJStnOgRyciOud7+o5R220EoPUUdrtvKJx+yvbUPUhtevEQ3naDuLAnmbnXLQET127WaPdecna5fS5/vXKk2b83SVdd3FM/ZxfmcYozjLBN+Bg7A98EHNTMeo/ck4xD6CfyhsH3/bmC/jv3bN7WLCR+GXgF6Rxn3GKfh7ThjP3pHUFtEbXLfZxnfkf9Y2F5nGXXDdEaMvGR8tVK9KT1rcW9636C3Br35DL3dzvwZmut79KhnnoTOpJXPo3mnunZ0QLsAr2vQ3sjQHkd9Hr1N6CWFWXrFjDNsQqtmDa8dPKfk/0jXj8HLBKNhpeeS5LrQWt3B17Ecvj5Zw2tNX+dQZ/rZNPyU4GMjw4++0//r79VguAyH0WMIRkjpf9QMIzZiPcQb2PuMBeSTdYbS340+6+uMGuMyYw65EJregI8q9HROZXiLBnofoleit8JoIeYBAjGF53ZG7yL2+l1JTxneIsOH3EFHv3clR7+LeDLrMp4rqHehrX1oTxI5F/E8M5cNj2XM6sPPCt4f5vC12zPK8r2MWAReMN5Lxlzmd6NizCqGzNWB56U96LTgI8YMOt7Jcd5mLf3jHhXO3IcPAb8Bcr2M3glA+4+NnI/7KeMOHMOLPovfB773bw==', 'base64');
+const queryFixture = Buffer.from('WFhNQQADAQQwAwAAEAwAABBMAAAYAAAAeJztVUtrE1EUPs2kJWAXQVwIuoirIphWKUoJopXURyXW2Be6itNkTK5OZoaZO22DLlz4BwSXXRR0LS79ASJdVBD/gC5c6FJ0Kei5me/iTWwepS4d+HruedzvfufcyTQ7TvTpWyaTpQztjhBtjRJlOZYtEf3iZ4aIbjMeAzuM94yfXPtB5dh+ZFtjfGdkGGMcU89h2GOwedgC7HW2abZ34NvKZ7iMDGOTETCeMI6miJ6yPcJ4znjGeMm4y3jNsIhm37K9SEU/9mTZtVtOGFHVFY4nKzURVX3Pc6rSqelYEEvhRU647oQUuHFdeBXhCUmRIyvSjh6QiCox5yt/dibVlSAUnqQ617Xz6o+otf0gOdaLm3TDDhbspsN2s9g+MKKFlVKpsrS8OL9wNVmvXi4u31ykcvv0S7Fs+CGcOSeqhiKQwvcQaZMly5XFElarfJgqueL6tqTNZIw0yZjAWtnzVqc/0+Wn4b/bLV1Q9jjjIfKnGDl1R4zT4D7JGNd7UTuCWnX/ZxmvkJ+1OutSRt1ePJaRF4wvVsKnDlB1jw7I9xV8ZfC96cO3355fgDOd/jc9/wDfVh8+U2PHnaI23cU9Aq3lVFKXG+3NPYH6Yfi2wdcYwJfqM8NlcI1be9d2z0l9n3T9IXBNM7JWMheV0+/65wG6Tgyha8vau9bUdQ51pp5tQ88OOHJjg+/0//P3U2a4DJvRYjiMkJJv1C1GbMRaiJfh+4w15NVzhpLfjZ71NQb/26M5xhJyITg91DQYEggYEaPAmAIa0FdDLt/FoTjrlLy/EvUxdE0i7oOrhnUVXFPQ0KvPCGvP4HawFuDJwfqo81BTNep0TnNKzFuiNgffg0blNxEL0LNraLfh55DvdX/zmH2EWainCB49P6Wh1zsQUedzH3sF9hYG9O6gn15778HXZ0n0GsPXOsQAHn3uxhD7XcRVr+tYF1CvZ6x1aE0CORfxYXrOGxrz6NWHng2cHw6ha78z6qd7HbEIds04l4y+zHejYPTq7NFXHZqbB+CpQkeMHnS8PsS8zVrqcY8SM/ehw4HeALlWn73TgNYfGzkf96O/Sfo3XDdm8RsHNyaU', 'base64');
+
+// Older player input remains supported; this is not a displayed example.
+const legacyTimers = Buffer.from('WFhNQQADAQS9AQAAEAYAABBGAAAYAAAAeJztlL9r20AUx5/cELQUNHhIIEO2LiE0W8niQBI3BdUJkVKaSSi2ao5IspEuxZClY8eOIXO7dcjQsX9A/4SMGdK10KVr+z30tbk4lamhYx58+N679+PenUDeosjNT9f1xJVVR8R9JOJhz2uL/IY9E5HXYEg+gAvQQ+4l9Cv0k9mHXkFdsyeVfaNeU7+DBfCD/i/jo84x54LHAMdvLUNbEqosKdqqKHW19GOdFNUySLqDvCfD9Kyv8kjlSkuR9FWJhKjalDIp3hqvULmGoyMdl6fyMh524iyBjrZTleS6lM6R70dBePii87xav9rdDvcPpZ0OYi0y4qzr4Am4cir9TH1PHVGbYwXnrF0DS6z/wvgC4w7jLuNCbTbu+t6Uf+tM/JbRFfZrsN/qnP2WGv+3397Ef1fb7xg8td5WN+rfZjr34xy51/+Q+2D3bQckQFMLkAEFcmrJuFl3pfquIYgZO+XeAesH4IT9jG1I9Z3G32AP+Dw7YMzUnfFM28z/KGWsb80VTc2omR/Sz6z7tLlXWHex7W81Addd3sec05uR7/M97HcU693s3E3wpmamuvxyxjx1NWnNTH8A3VaEwQ==', 'base64');
 
 test('WASM simulator executes timers, client prints, lifecycle and player identity queries', { timeout: 180_000 }, async (t) => {
   const env = { ...process.env, GOENV: 'off', GOTOOLCHAIN: 'local', GOWORK: 'off' };
@@ -48,11 +51,20 @@ test('WASM simulator executes timers, client prints, lifecycle and player identi
     return trace;
   };
 
-  const legacy = run(timers, [1000]);
-  assert.equal(legacy.queue, undefined);
-  assert.deepEqual(legacy.events.filter(e => e.kind === 'task:run').map(e => [e.timeMs, e.value]),
+  const initial = run(timers, [1000]);
+  assert.equal(initial.queue, undefined);
+  assert.deepEqual(initial.plugin, {
+    name: 'Deterministic Task Probe', version: '1.0', author: 'HLDS.run',
+    url: 'https://hlds-run.github.io/docs/',
+    description: 'Replay timers with equal deadlines in a fixed order.',
+  });
+  assert.equal(initial.events[0].kind, 'plugin:register');
+  const legacy = run(legacyTimers, [1000]);
+  assert.deepEqual(legacy.plugin, { name: initial.plugin.name, version: initial.plugin.version, author: initial.plugin.author });
+  assert.deepEqual(legacy.events, initial.events);
+  assert.deepEqual(initial.events.filter(e => e.kind === 'task:run').map(e => [e.timeMs, e.value]),
     [[500, 'TimerFirst'], [500, 'TimerSecond'], [1000, 'TimerLater']]);
-  assert.deepEqual(run(timers, [499, 1, 500]), legacy);
+  assert.deepEqual(run(timers, [499, 1, 500]), initial);
 
   assert.deepEqual(run(repeated, []).queue.map(q => q.id), [105, 101, 102, 104]);
   assert.deepEqual(run(repeated, [599]).queue.map(q => [q.dueMs, q.callback, q.repeat]),
@@ -125,10 +137,27 @@ test('WASM simulator executes timers, client prints, lifecycle and player identi
   const modifyBroadcast = (change) => {
     const offset = clientMessages.readUInt32LE(20);
     const image = inflateSync(clientMessages.subarray(offset, offset + clientMessages.readUInt32LE(8)));
-    const from = Buffer.alloc(40);
-    [39, 0x1cc, 39, 3, 39, 0, 39, 12, 123, 2].forEach((value, i) => from.writeInt32LE(value, i * 4));
-    const at = image.indexOf(from, image.readUInt32LE(12));
-    assert.ok(at >= image.readUInt32LE(12) && at < image.readUInt32LE(16) && at % 4 === 0);
+    const code = image.readUInt32LE(12), data = image.readUInt32LE(16);
+    const natives = image.readUInt32LE(36), libraries = image.readUInt32LE(40);
+    const nativeName = at => {
+      const offset = image.readUInt32LE(at + 4);
+      return image.subarray(offset, image.indexOf(0, offset)).toString();
+    };
+    const indexes = Array.from({ length: (libraries - natives) / 8 }, (_, i) => i);
+    const print = indexes.find(i => nativeName(natives + i * 8) === 'client_print');
+    assert.notEqual(print, undefined);
+    const signature = [39, null, 39, 3, 39, 0, 39, 12, 123, print];
+    const matches = [];
+    for (let at = code; at + 40 <= data; at += 4) {
+      if (!signature.every((value, i) => value === null || image.readInt32LE(at + i * 4) === value))
+        continue;
+      const string = data + image.readUInt32LE(at + 4);
+      if (string + 24 <= image.length &&
+        ['h', 'e', 'l', 'l', 'o', '\0'].every((value, i) => image.readInt32LE(string + i * 4) === value.charCodeAt(0)))
+        matches.push(at);
+    }
+    assert.equal(matches.length, 1);
+    const [at] = matches;
     change(image, at);
     const compressed = deflateSync(image);
     const header = Buffer.from(clientMessages.subarray(0, offset));

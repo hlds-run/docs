@@ -425,11 +425,11 @@ try {
   await controls('Load example').click();
   await content.locator('.cm-line').filter({ hasText: 'Format Demo' }).waitFor();
   const misindented = await content.locator('.cm-line').allTextContents();
-  assert.ok(misindented.some(line => line.startsWith('register_plugin')));
+  assert.ok(misindented.some(line => line.startsWith('if (get_playersnum')));
   await controls('Format').click();
   await page.getByText('Formatted plugin.sma.', { exact: false }).waitFor();
   const formattedSample = await content.locator('.cm-line').allTextContents();
-  assert.ok(formattedSample.some(line => line.startsWith('    register_plugin')));
+  assert.ok(formattedSample.some(line => line.startsWith('    if (get_playersnum')));
   assert.ok(formattedSample.some(line => line.startsWith('        server_print')));
   await content.press('Control+z');
   assert.deepEqual(await content.locator('.cm-line').allTextContents(), misindented);
