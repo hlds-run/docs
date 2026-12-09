@@ -6,6 +6,24 @@ import { encodeWorkspace } from '../src/lib/playground-share.mjs';
 // Keep the displayed block as the only source of truth for the browser example.
 const playgroundFence = /^playground(?:\s+|$)/;
 const pawnFilename = /(?:^|\s)title="([a-z0-9_][a-z0-9_.-]*\.sma)"(?:\s|$)/i;
+const includePackage = /^([a-z0-9][a-z0-9-]{0,40})@([a-z0-9][a-z0-9.+_-]{0,79})$/i;
+
+function takeIncludePackages(meta, location) {
+  const match = /(?:^|\s)include-packages="([^"]*)"(?=\s|$)/.exec(meta);
+  if (!match) {
+    if (/(?:^|\s)include-packages(?:=|\s|$)/.test(meta)) throw new Error(`${location}: invalid include-packages metadata.`);
+    return { meta, options: {} };
+  }
+  const cleanMeta = [meta.slice(0, match.index), meta.slice(match.index + match[0].length)].join(' ').trim();
+  const pins = match[1].trim().split(/\s+/).map(item => includePackage.exec(item));
+  if (/(?:^|\s)include-packages(?:=|\s|$)/.test(cleanMeta) || pins.length > 24 ||
+    pins.some(pin => !pin || pin[1] !== pin[1].toLowerCase()) ||
+    new Set(pins.map(pin => pin?.[1])).size !== pins.length) {
+    throw new Error(`${location}: include-packages needs distinct id@version pins.`);
+  }
+  return { meta: cleanMeta, options: { includePackages: pins.map(([, id, version]) => ({ id, version })) } };
+}
+
 
 export function workspaceMeta(base, fragment) {
   return `playground-workspace="${base.replace(/\/$/, '')}/tools/pawn-playground/${fragment}"`;
@@ -16,18 +34,19 @@ export default function remarkPlayground({ base = '/' } = {}) {
     const examples = [];
     visit(tree, 'code', node => {
       if (!playgroundFence.test(node.meta ?? '')) return;
-      const meta = node.meta.replace(playgroundFence, '');
+      const location = `${file.path ?? 'Markdown'}:${node.position?.start.line ?? '?'}`;
+      const { meta, options } = takeIncludePackages(node.meta.replace(playgroundFence, ''), location);
       if (node.lang !== 'pawn' || !pawnFilename.test(meta)) {
-        throw new Error(`${file.path ?? 'Markdown'}:${node.position?.start.line ?? '?'}: playground needs a complete Pawn fence with a .sma filename.`);
+        throw new Error(`${location}: playground needs a complete Pawn fence with a .sma filename.`);
       }
-      examples.push({ node, meta });
+      examples.push({ node, meta, options });
     });
 
-    await Promise.all(examples.map(async ({ node, meta }) => {
+    await Promise.all(examples.map(async ({ node, meta, options }) => {
       const fragment = await encodeWorkspace({
         compiler: DEFAULT_COMPILER,
         files: [{ name: 'plugin.sma', source: node.value + '\n' }],
-        options: {},
+        options,
       });
       // Keep filenames, highlights and line notes for Expressive Code.
       node.meta = `${meta} ${workspaceMeta(base, fragment)}`;
