@@ -127,6 +127,7 @@ export const articleTopics = {
   'guides/amxx-gate-optional-native': ["Pawn", "Diagnostics", "Lifecycle"],
   'guides/amxx-guard-threaded-sql-snapshot-writes': ["Asynchronous work", "SQL", "Diagnostics"],
   'guides/goldsrc-diagnose-superceded-post-hook': ["GoldSrc", "Engine hooks", "Diagnostics"],
+  'guides/goldsrc-emit-sound-cues': ['GoldSrc', 'AMX Mod X', 'Audio'],
   'guides/amxx-decompile-with-lysis': ["Pawn", "Tooling", "Compilation", "Bytecode"],
   'guides/amxx-read-pawn-vm-opcodes': ["Pawn", "Compilation", "Bytecode", "Diagnostics"],
 
@@ -330,6 +331,7 @@ export const articleDifficulty = {
     'guides/amxx-guard-threaded-sql-snapshot-writes',
     'guides/amxx-anchor-periodic-task-deadlines',
     'guides/goldsrc-diagnose-superceded-post-hook',
+    'guides/goldsrc-emit-sound-cues',
     'guides/amxx-bound-reentrant-forward',
     'guides/amxx-gate-optional-native',
     'guides/reapi-audit-hook-signature',
