@@ -58,9 +58,17 @@ const props = defineProps<{ base: string; includeSources: Record<string, string 
 const main = 'plugin.sma';
 const starter = `#include <amxmodx>
 
+// 1.8.2 can compile the example, but cannot export public arrays.
+#if AMXX_VERSION_NUM > 182
+public stock const PluginName[] = "Hello Pawn";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Print a greeting in the server console.";
+#endif
+
 public plugin_init()
 {
-    register_plugin("Hello Pawn", "1.0", "Playground");
     server_print("Hello from Pawn!");
 }
 `;
@@ -90,9 +98,14 @@ const examples: Example[] = [
     source: `#include <amxmodx>
 #pragma semicolon 1
 
+public stock const PluginName[] = "Format Demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Show how formatting changes indentation without changing behavior.";
+
 public plugin_init()
 {
-register_plugin("Format Demo", "1.0", "Playground");
 if (get_playersnum() > 0)
 {
   server_print("Players are online.");
@@ -108,9 +121,14 @@ if (get_playersnum() > 0)
     source: `#include <amxmodx>
 #pragma semicolon 1
 
+public stock const PluginName[] = "Lint Demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Find an unreachable return in a bonus calculation.";
+
 public plugin_init()
 {
-    register_plugin("Lint Demo", "1.0", "Playground");
     new result = player_bonus(get_playersnum());
     server_print("Player bonus: %d", result);
 }
@@ -127,12 +145,20 @@ public player_bonus(players)
 `,
   },
   { title: 'Build strings at compile time', description: 'Build a namespaced server command and dictionary-style keys from one macro.', docs: 'concepts/amxx-pawn-preprocessor-strings/', source: preprocessorStrings, compiler: 'amxx-1.10.0.5490' },
-  { title: 'Hello AMX Mod X', description: 'Register a first plugin and print to the server console.', source: starter, docs: 'tutorials/amxx-first-plugin/' },
+  { title: 'Hello AMX Mod X', description: 'Declare plugin metadata and print to the server console.', source: starter, docs: 'tutorials/amxx-first-plugin/' },
   { title: 'Show a HUD message', description: 'Register a player command that shows a HUD message.', source: `#include <amxmodx>
+
+// 1.8.2 can compile the example, but cannot export public arrays.
+#if AMXX_VERSION_NUM > 182
+public stock const PluginName[] = "Hello HUD";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Show a HUD greeting when a player enters the chat command.";
+#endif
 
 public plugin_init()
 {
-    register_plugin("Hello HUD", "1.0", "Playground");
     register_clcmd("say /hello", "show_hello");
 }
 
@@ -144,6 +170,15 @@ public show_hello(id)
 }
 `, docs: 'tutorials/amxx-first-hud-message/' },
   { title: 'Pass a build-time constant', description: 'Change MESSAGE_COUNT in Compiler settings and build the same source again.', defines: 'MESSAGE_COUNT=3', source: `#include <amxmodx>
+
+// 1.8.2 can compile the example, but cannot export public arrays.
+#if AMXX_VERSION_NUM > 182
+public stock const PluginName[] = "Build-time count";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Configure how many console messages the build prints.";
+#endif
 
 #if !defined MESSAGE_COUNT
     #define MESSAGE_COUNT 1
@@ -157,6 +192,15 @@ public plugin_init()
 `, docs: 'guides/amxx-use-compiler-options/#pass-a-number-into-the-build' },
   { title: 'Check API compatibility', description: 'Compare AMXX 1.8.2 and 1.9.0.5303 with the same code. The older SDK does not have client_printex.', compiler: 'amxx-1.8.2', compare: 'amxx-1.9.0.5303', source: `#include <amxmodx>
 #include <message_stocks>
+
+// 1.8.2 can compile the example, but cannot export public arrays.
+#if AMXX_VERSION_NUM > 182
+public stock const PluginName[] = "API compatibility probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Compare client_printex availability across AMXX releases.";
+#endif
 
 public plugin_init()
 {
@@ -176,10 +220,15 @@ public plugin_init()
 #include <amxmodx>
 #include <miniban_commands>
 
+public stock const PluginName[] = "Mini Ban";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "Playground";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
+public stock const PluginDescription[] = "Store temporary admin bans in a local JSON file.";
+
 // Composition root: wire entry points to the use cases.
 public plugin_init()
 {
-    register_plugin("Mini Ban", "1.0", "Playground");
     if (!is_linux_server() || !miniban_repo_open())
     {
         set_fail_state("Mini Ban requires Linux and a readable JSON ban store.");

@@ -22,7 +22,7 @@ import './workbench/workbench.css';
 
 const props = defineProps<{ base: string }>();
 
-const example = '#include <amxmodx>\n\npublic plugin_init()\n{\n    register_plugin("Welcome", "1.0", "Example");\n    server_print("Welcome to the server!");\n    server_print("Players online: %d", get_playersnum());\n}\n\npublic client_putinserver(id)\n{\n    client_print(id, print_chat, "Welcome to the server!");\n}\n';
+const example = '#include <amxmodx>\n\npublic stock const PluginName[] = "Welcome";\npublic stock const PluginVersion[] = "1.0";\npublic stock const PluginAuthor[] = "Example";\npublic stock const PluginURL[] = "https://hlds-run.github.io/docs/";\npublic stock const PluginDescription[] = "Extract translatable server and player messages.";\n\npublic plugin_init()\n{\n    server_print("Welcome to the server!");\n    server_print("Players online: %d", get_playersnum());\n}\n\npublic client_putinserver(id)\n{\n    client_print(id, print_chat, "Welcome to the server!");\n}\n';
 
 const source = ref('');
 const fileName = ref('plugin.sma');

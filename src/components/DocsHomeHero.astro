@@ -22,7 +22,7 @@ const layers = 'concepts/goldsrc-server-plugin-layers/';
 const troubleshoot = 'guides/metamod-plugin-wont-load/';
 const repo = 'https://github.com/hlds-run/docs';
 const greeting = 'Hello World';
-const sourceBefore = '#include <amxmodx>\n\npublic stock const PluginName[] = "Hello World";\npublic stock const PluginVersion[] = "1.0";\npublic stock const PluginAuthor[] = "HLDS.run";\n\npublic plugin_init()\n{\n    server_print("%s", "';
+const sourceBefore = '#include <amxmodx>\n\npublic stock const PluginName[] = "Hello World";\npublic stock const PluginVersion[] = "1.0";\npublic stock const PluginAuthor[] = "HLDS.run";\npublic stock const PluginURL[] = "https://hlds-run.github.io/docs/";\npublic stock const PluginDescription[] = "Print a greeting in the server console.";\n\npublic plugin_init()\n{\n    server_print("%s", "';
 const sourceAfter = '");\n}\n';
 const source = sourceBefore + greeting + sourceAfter;
 const routes = [
