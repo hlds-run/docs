@@ -15,13 +15,13 @@ flowchart LR
     C -->|Missing or outside policy| E["Fail without printing the value"]
 ```
 
-If you use **Open in Playground**, enable **EnvironmentVariables** in the API include library for compilation. Playground does not run the plugin or receive your server password.
+If you use **Open in Playground**, **EnvironmentVariables** is already selected in the API include library for compilation. Playground does not run the plugin or receive your server password.
 
 ## Give only the game server process the value
 
 Configure `HLDS_COURSE_DB_PASSWORD` through your service manager or orchestrator's secret injection, then restart the **server process**, not just the map. A variable set in a different terminal does not change an already running process. Use a least-privilege database account. If an operator uses a restricted secret file under the service manager instead, it is still a file and must be protected; the point is to keep credentials out of the plugin source, AMXX configs, ConVars, command-line arguments, logs and shell history.
 
-~~~pawn playground title="course_mysql_env.sma"
+~~~pawn playground title="course_mysql_env.sma" include-packages="environmentvariables@0.0.2"
 #include <amxmodx>
 #include <sqlx>
 #include <EnvironmentVariables>
