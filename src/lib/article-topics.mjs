@@ -147,6 +147,7 @@ export const articleTopics = {
   'concepts/amxx-glossary': ['Getting started', 'Pawn', 'Documentation'],
   'concepts/amxx-map-manager-vote-pipeline': ['Pawn', 'Plugin architecture'],
   'concepts/amxx-map-config-lifecycle': ['ConVars', 'Lifecycle'],
+  'concepts/amxx-xvars': ['Pawn', 'Plugin architecture', 'Lifecycle'],
   'concepts/amxx-native-providers': ['Pawn', 'Lifecycle', 'Diagnostics'],
   'concepts/amxx-pawn-array-initializers': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-declarations-and-tags': ['Pawn', 'Getting started'],
@@ -226,6 +227,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/amxx-xvars',
     'concepts/pawn-assertions',
     'guides/amxx-reuse-compiled-regex',
     'concepts/amxx-pawn-preprocessor-strings',
