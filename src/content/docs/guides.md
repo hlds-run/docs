@@ -63,6 +63,7 @@ For entity **fields** rather than function calls, [replace hardcoded pdata offse
 - [Choose VS Code language support for AMX Mod X](./amxx-vscode-extensions/) without changing compilers.
 - [Set up MrCatOff's AmxModX Language extension](./amxx-mrcatoff-extension/) and verify include discovery.
 - [Build an AMX Mod X project with AMXXPack](./amxxpack-guide/) for repeatable project builds.
+- [Prepare a clean AMXXPack release directory](./amxxpack-release-output/) with an explicit artifact allowlist.
 - [Debug a Pawn plugin in VS Code with Garey27's debugger](./amxx-debugger-guide/) on an isolated test server.
 - [Debug a GoldSrc plugin with GoldSrc Monitor](./goldsrc-monitor-plugin-debugging/) by comparing client observations with a server trace.
 - [Port an AMX Mod X 1.8.2 plugin to 1.10](./amxx-migrate-182-to-110/) and verify its original behavior.
