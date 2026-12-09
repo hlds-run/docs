@@ -39,6 +39,8 @@ The public-facing routine accepts rounds numbered from `1`. It rejects `0` and n
 public stock const PluginName[] = "Round assertion demo";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/pawn-assertions/";
+public stock const PluginDescription[] = "Reject an invalid round and check the internal score index.";
 
 new g_scores[SCORE_CAPACITY];
 

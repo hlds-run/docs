@@ -20,7 +20,7 @@ The readings below refer to [AMX Mod X 1.10.0.5490](https://github.com/alliedmod
 | [Outer AMXX header and entry table](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxxfile.h) | The wrapper version and available images. Each entry describes cell width, compressed length, decompressed image length, requested memory size, and the payload offset. |
 | [Inner AMX header](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amx.h#L263-L281) | The AMX file-format version, required VM version, flags, and offsets for code, data, and symbol tables. |
 | Code and initial data | The instructions the Pawn VM executes, plus initial contents such as globals and string literals. Heap and stack space are needed at runtime; they are not shipped as a dump of a running plugin. |
-| Publics, natives, and other tables | Public names identify entry points the host can call. Native names identify functions the host must supply. The native implementation itself is not copied into the plugin. |
+| Publics, natives, and other tables | Public function names identify entry points the host can call. Public variable names identify exported data such as plugin metadata. Native names identify functions the host must supply. The native implementation itself is not copied into the plugin. |
 | Optional debug data | Can supply filenames, line mappings, and symbols. This helps diagnostics, but does not restore comments, macros, or the exact original source. |
 
 The wrapper's numeric magic in this build is `0x414D5858`. The first four file bytes appear as `58 58 4d 41` in a hex dump because the integer is stored little-endian. The inner 16-bit magic in this fixture is `0xf1e0`. These values identify layers of the format; neither proves a plugin is compatible or safe to run. The [pinned loader](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxxfile.cpp) also has separate paths for legacy formats.
@@ -32,9 +32,14 @@ Save this as `artifact_map.sma` and compile it with the local compiler from [the
 ~~~pawn title="artifact_map.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Artifact Map";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-plugin-file-format/";
+public stock const PluginDescription[] = "Provide a small plugin with metadata for read-only binary inspection.";
+
 public plugin_init()
 {
-    register_plugin("Artifact Map", "1.0", "HLDS.run");
     server_print("[artifact-map] ready");
 }
 ~~~
@@ -64,16 +69,16 @@ if len(amx) != image or not stream.eof:
     raise SystemExit("Unexpected decompressed image length")
 
 size, amx_magic, file_version, vm_version, flags, record = struct.unpack_from("<IHBBHH", amx)
-code, data, heap, stack, _, public, native, library = struct.unpack_from("<8I", amx, 12)
-if amx_magic != 0xF1E0 or not (56 <= public <= native <= library <= code <= data <= size <= len(amx)):
+code, data, heap, stack, _, public, native, library, pubvar, tag, nametable = struct.unpack_from("<11I", amx, 12)
+if amx_magic != 0xF1E0 or not (56 <= public <= native <= library <= pubvar <= tag <= nametable <= code <= data <= size <= len(amx)):
     raise SystemExit("Unexpected AMX header")
-if record != 8 or (native - public) % record or (library - native) % record:
-    raise SystemExit("Unexpected function-table layout")
+if record != 8 or any(n % record for n in (native - public, library - native, tag - pubvar)):
+    raise SystemExit("Unexpected symbol-table layout")
 
 def names(start, stop):
     for pos in range(start, stop, record):
         name_offset = struct.unpack_from("<I", amx, pos + 4)[0]
-        if not library <= name_offset < code:
+        if not nametable + 2 <= name_offset < code:
             raise SystemExit("Unexpected name offset")
         end = amx.find(b"\0", name_offset, code)
         if end < 0:
@@ -86,12 +91,19 @@ print(f"AMX: file version {file_version}, VM version {vm_version}, flags 0x{flag
 print(f"Code offset {code}; data offset {data}; heap start {heap}; stack top {stack}")
 print("Public functions:", ", ".join(names(public, native)))
 print("Imported natives:", ", ".join(names(native, library)))
+print("Exported variables:", ", ".join(names(pubvar, tag)))
 ~~~
 
-![Terminal output from the compiled fixture: the wrapper has 32-bit cells, and the inner image lists plugin_init as a public plus register_plugin and server_print as native imports.](../../../assets/amxx-artifact-map-inspection.webp)
+On the pinned build, the name tables include:
 
-*Actual output from the pinned AMX Mod X compiler and the read-only Python inspection. No game server or compiled plugin was run. Sizes may differ if your build or debug settings differ.*
+~~~text
+Public functions: plugin_init
+Imported natives: server_print
+Exported variables: MapName, MaxClients, NULL_STRING, NULL_VECTOR, PluginAuthor, PluginDescription, PluginName, PluginURL, PluginVersion
+~~~
 
-Notice that `plugin_init` and `server_print` are both names in the file but live in **different tables**. That is why the host can find your callback by name while your plugin can call `server_print` without carrying its implementation. Also compare the three sizes in the screenshot: bytes stored on disk, bytes in the decoded image (which here includes debug data), and memory requested by the loader are different quantities.
+Alongside the five metadata variables, the SDK publishes additional variables such as `MaxClients`. The [AMX Mod X loader](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L164-L187) reads the metadata at those five names without calling a metadata native from `plugin_init`. The inspection does not run the plugin.
+
+Notice that `plugin_init` and `server_print` are both names in the file but live in **different tables**. That is why the host can find your callback by name while your plugin can call `server_print` without carrying its implementation. Also compare the three sizes in the script output: bytes stored on disk, bytes in the decoded image (which here includes debug data), and memory requested by the loader are different quantities.
 
 Next: [read the instructions the Pawn VM executes](../../guides/amxx-read-pawn-vm-opcodes/), [see what compiler directives do before or during code generation](../amxx-pawn-compiler-directives/), or [try Lysis on a plugin you compiled yourself](../../guides/amxx-decompile-with-lysis/).

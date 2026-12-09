@@ -47,6 +47,8 @@ Load this example by itself on a Counter-Strike 1.6 test server with AMX Mod X 1
 public stock const PluginName[] = "Observe a headshot notice";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-events-and-message-hooks/";
+public stock const PluginDescription[] = "Observe headshot notices without changing delivery.";
 
 public plugin_init()
 {
@@ -72,6 +74,8 @@ Now unload the first example and load this one. An ordinary kill still shows in 
 public stock const PluginName[] = "Intercept a headshot notice";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-events-and-message-hooks/";
+public stock const PluginDescription[] = "Intercept a headshot notice before delivery in a test.";
 
 public plugin_init()
 {

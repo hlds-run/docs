@@ -91,9 +91,14 @@ new g_sayText;
 new const g_marker[] = "hlds-chat-probe";
 new const g_wrappedText[] = "[hlds-chat] wrapped";
 
+public stock const PluginName[] = "Chat pipeline probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-chat-command-and-saytext/";
+public stock const PluginDescription[] = "Inspect chat command and SayText delivery on a private server.";
+
 public plugin_init()
 {
-    register_plugin("Chat pipeline probe", "1.0", "HLDS.run");
 
     g_sayText = get_user_msgid("SayText");
     if (g_sayText == 0)

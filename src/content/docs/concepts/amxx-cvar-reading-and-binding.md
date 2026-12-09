@@ -16,6 +16,12 @@ Older plugins commonly use [`register_cvar`](../../reference/amxx/cvars/register
 
 new g_pointsCvar;
 
+public stock const PluginName[] = "Direct ConVar read demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-cvar-reading-and-binding/";
+public stock const PluginDescription[] = "Read a ConVar through its stored handle.";
+
 public plugin_init()
 {
     g_pointsCvar = register_cvar("docs_lesson_points", "3");
@@ -35,6 +41,12 @@ Use [`create_cvar`](../../reference/amxx/cvars/create_cvar/) in new code. It can
 #include <amxmodx>
 
 new g_lessonPoints;
+
+public stock const PluginName[] = "Bound ConVar read demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-cvar-reading-and-binding/";
+public stock const PluginDescription[] = "Bind a ConVar to a Pawn variable and read it directly.";
 
 public plugin_init()
 {

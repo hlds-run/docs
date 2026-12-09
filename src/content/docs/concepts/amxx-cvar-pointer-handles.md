@@ -31,8 +31,13 @@ Not all handles work this way. For example, [`ArrayCreate`](../../reference/amxx
 
 new g_friendlyFireCvar;
 
+public stock const PluginName[] = "Cvar reference demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/concepts/amxx-cvar-pointer-handles/";
+public stock const PluginDescription[] = "Resolve a ConVar handle and print the value read through it.";
+
 public plugin_init() {
-    register_plugin("Cvar reference demo", "1.0", "HLDS.run Docs");
     g_friendlyFireCvar = get_cvar_pointer("mp_friendlyfire");
     register_srvcmd("docs_show_friendlyfire", "show_friendlyfire");
 }
