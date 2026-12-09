@@ -5,6 +5,18 @@ description: Follow a local AMX Mod X build from the browser editor to the downl
 
 [Pawn Playground](../../tools/pawn-playground/) downloads a compiler and runs it **in your browser**. You can try different AMX Mod X versions without installing each one. The tool does not upload your Pawn source or project files to a build server. It produces an `.amxx` file, but it does not load or run that file in GoldSrc.
 
+## What you can do here
+
+- **Try a complete example.** Use **Open in Playground** next to a lesson's code to start with its files and, where needed, its include packages already selected. Try the [course's HTTP example](../../tutorials/amxx-course-rounds-http/) to see this in practice.
+- **Work on more than one file.** Open or create Pawn files, enable pinned third-party headers from the include library, and use autocomplete and navigation in the editor. Export a project ZIP when you need the editable source, not just the compiled plugin.
+- **Format, lint, and compile.** These are separate actions. Format edits source, lint reports issues, and Compile builds an `.amxx`. Select the compiler version or configure a comparison from **Compiler settings**. Use the same version and includes as the server you target.
+
+## From Spider to a current AMX Mod X workbench
+
+[Spider](https://github.com/asherkin/spider/tree/935f421c3faaad25e0a228d4343c1bee659b7dc3) made browser-local compilation practical before Playground. In its AMX Mod X mode, the [worker loads an Emscripten compiler, writes source into its virtual filesystem, and sends the compiled bytes back to the page](https://github.com/asherkin/spider/blob/935f421c3faaad25e0a228d4343c1bee659b7dc3/src/js/worker.js#L18-L85). Neither workflow needs a remote build service. The [Spider guide](../../guides/amxx-spider-online-compiler/) remains available for the older AMX Mod X 1.8.3 workflow.
+
+**Start with [Pawn Playground](../../tools/pawn-playground/) for these docs.** The default compiler is AMX Mod X 1.10.0.5490, which matches the course. You also get a multi-file workspace, pinned includes, formatting, and linting in the same editor. The site serves the application and compiler assets; editing, formatting, linting, and building your project happen in your browser. Running the resulting plugin still requires a compatible game server.
+
 ## What happens when you click Compile
 
 1. **The editor takes a snapshot.** CodeMirror shows the text in your tabs. The page gathers `plugin.sma`, the additional files you opened or created, and the selected compiler settings. It passes that snapshot to a [Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers), a background task in the same browser, not a remote service.
@@ -26,7 +38,7 @@ The browser still requests the page and static assets, including a compiler and 
 | Action | What happens to your work |
 | --- | --- |
 | Enable an API include package | Select its checkbox in the API include library. The pinned headers are available to the compiler without appearing in Explorer. Add the normal `#include` directive to use them. Shared workspaces keep the package selection, and ZIP exports include the headers. |
-| Edit or open files | The editor keeps the working copy in the current tab. The tool does not write changes back to your original files or save edits across reloads. Copy out your source before leaving. |
+| Edit or open files | The editor keeps the working copy in the current tab. The tool does not write changes back to your original files. By default, edits do not survive a reload. Editor settings offer an opt-in recovery copy in this browser profile; export your source or ZIP for a portable copy. |
 | Download a build | A local `.amxx` file goes to your browser’s downloads. That file does not save the editable workspace. |
 | Copy workspace link | The tool compresses a snapshot of the source, additional files, compiler choice, build settings and open tabs into the URL after `#workspace=`. It does **not** include the compiled plugin. Opening the link restores that snapshot; the recipient must click **Compile** themselves. |
 
