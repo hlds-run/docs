@@ -21,6 +21,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     'AMX Mod X practice': [
       ['amxx-command-arguments', 'Handle command arguments'],
       ['amxx-vscode-workflow', 'Build in VS Code'],
+      ['amxxpack-first-build', 'Build one plugin with AMXXPack'],
       ['amxx-count-death-messages', 'Count game events'],
       ['amxx-first-round-log-event', 'Observe round-start logs'],
       ['amxx-course-rounds-file', 'Save the round counter to a file'],
@@ -91,6 +92,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-mrcatoff-extension', 'Set up MrCatOff’s extension'],
       ['amxx-use-compiler-options', 'Use AMX Mod X compiler options'],
       ['amxxpack-guide', 'Build with amxxpack'],
+      ['amxxpack-release-output', 'Stage an AMXXPack release'],
       ['amxx-spider-online-compiler', 'Try Pawn in Spider'],
       ['amxx-debugger-guide', 'Debug Pawn plugins'],
       ['goldsrc-monitor-plugin-debugging', 'Inspect GoldSrc client state'],
@@ -175,6 +177,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-cvar-pointer-handles', 'Opaque ConVar handles'],
     ],
     'Compilers & tools': [
+      ['amxxpack-build-and-runtime', 'How AMXXPack fits'],
       ['amxx-compilation-pipeline', 'How Pawn compiles'],
       ['amxx-how-pawn-playground-works', 'How Pawn Playground works'],
       ['amxx-nova-pawn-compiler', 'AMXX Nova Pawn Compiler'],

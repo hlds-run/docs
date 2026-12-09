@@ -24,6 +24,8 @@ Optional next exercises: [Observe client entry with Fakemeta](./amxx-first-fakem
 
 Want to check a short Pawn example before installing anything? [Try the Spider web compiler](../guides/amxx-spider-online-compiler/).
 
+[Build one Pawn plugin with AMXXPack](./amxxpack-first-build/) to try a project-local CLI and a shared include.
+
 ## Metamod
 
 1. [Set up a lab for GoldSrc Metamod C++](./metamod-cpp-setup/) and check the target binary.

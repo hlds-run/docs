@@ -32,3 +32,5 @@ Use `npm exec -- amxxpack build --watch` to rebuild when files change. This does
 :::caution[Includes are not server modules]
 An include can be present at compile time even when its native module is missing on the server. Install required runtime modules separately, from a source you trust, and test that the server actually loads the compiled plugin.
 :::
+
+For a guided first success, [build one plugin with a shared include](../../tutorials/amxxpack-first-build/). When packaging a release, [stage only the expected artifacts](../amxxpack-release-output/). See [how AMXXPack fits between Pawn and the server](../../concepts/amxxpack-build-and-runtime/) if you need to diagnose a missing dependency.

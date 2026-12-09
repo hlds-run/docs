@@ -20,6 +20,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [How AddToFullPack changes what each player sees](./goldsrc-addtofullpack-per-viewer/), including when to exclude an entity and when to edit its outgoing state.
 - [Effects flags, render fields, and per-viewer state](./amxx-render-effects-and-state/): choose between ReAPI, Fakemeta, Engine, and outgoing snapshot fields.
 - [What AMX Mod X compilation produces](./amxx-compilation-pipeline/)
+- [How AMXXPack connects source, compiler, and server](./amxxpack-build-and-runtime/).
 - [Client slots, connections, and account identity](./amxx-client-identity/)
 - [AMX Mod X forwards and lifecycle](./amxx-forward-lifecycle/)
 - [Map startup and config timing](./amxx-map-config-lifecycle/)
