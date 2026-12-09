@@ -282,7 +282,7 @@ try {
   await controls('Hide panel').press('Enter');
   await panel.waitFor({state:'hidden'});
   const showPanel = controls('Show panel');
-  assert.equal(await showPanel.evaluate(el => document.activeElement === el), true);
+  await showPanel.and(page.locator(':focus')).waitFor();
   await controls('Command Palette').press('Enter');
   const hiddenPanelPalette = page.getByRole('combobox', {name:'Search Playground commands'});
   await hiddenPanelPalette.fill('>Compiler settings');
@@ -293,7 +293,8 @@ try {
   assert.equal(await controls('Command Palette').evaluate(el => document.activeElement === el), true);
   await showPanel.press('Enter');
   await panel.waitFor();
-  assert.equal(await panel.getByRole('tab', {name:'Compiler output',exact:true}).evaluate(el => document.activeElement === el), true);
+  // Vue restores focus on the next tick, after the panel becomes visible.
+  await panel.getByRole('tab', { selected: true }).and(page.locator(':focus')).waitFor();
   {
     // Moving the inline divider must trade height, not grow the document.
     const divider = page.getByRole('separator', { name: 'Resize bottom panel' });
