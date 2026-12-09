@@ -50,7 +50,7 @@ If you later trace a hook callback, follow the registration and hook bridge too.
 
 ## 3. Check all three on a test server
 
-The command below reads a snapshot and prints to the server console. [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) keeps the probe out of client chat; [`server_print`](../../reference/amxx/amxmodx/server_print/) shows the Pawn results. It limits the Ham check to a slot reported as connected by [`is_user_connected`](../../reference/amxx/amxmodx/is_user_connected/) and first checks selector availability with [`IsHamValid`](../../reference/amxx/hamsandwich/IsHamValid/). Availability isn't proof of compatibility between arbitrary binaries and gamedata: run this on a matching test setup.
+The command below reads a snapshot and prints to the server console. [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) keeps the probe out of client chat; [`server_print`](../../reference/amxx/amxmodx/server_print/) shows the Pawn results. It limits the Ham check to a slot reported as connected by [`is_user_connected`](../../reference/amxx/amxmodx/is_user_connected/). Run this on a test setup whose HamSandwich game data matches its mod and platform.
 
 ~~~pawn title="trace_goldsrc_calls.sma"
 #include <amxmodx>
@@ -79,23 +79,18 @@ public command_trace_goldsrc_calls()
     server_print("[trace] count raw=%d stock=%d; description rc=%d text=[%s]",
         rawCount, stockCount, descriptionStatus, description);
 
-    if (IsHamValid(Ham_IsPlayer))
+    for (new id = 1; id <= MaxClients; id++)
     {
-        for (new id = 1; id <= MaxClients; id++)
+        if (is_user_connected(id))
         {
-            if (is_user_connected(id))
-            {
-                server_print("[trace] slot=%d game IsPlayer=%d", id, ExecuteHam(Ham_IsPlayer, id));
-                break;
-            }
+            server_print("[trace] slot=%d game IsPlayer=%d", id, ExecuteHam(Ham_IsPlayer, id));
+            break;
         }
     }
 
     return PLUGIN_HANDLED;
 }
 ~~~
-
-*Output from compiling the exact probe above. It verifies the Pawn build, not the behavior of a running server.*
 
 After [compiling and loading the probe](../../tutorials/amxx-first-plugin/), run `trace_goldsrc_calls` from the server console. The raw and stock counts should match, and the description should appear as text alongside `rc=1`. Run again with one ordinary player fully in the game and confirm that the Ham line appears with a nonzero result. With no connected players, there should be no Ham line. The code only inspects the first connected slot. These are test-server checks; successful compilation alone cannot verify the server's binary interfaces.
 
