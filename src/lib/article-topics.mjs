@@ -154,6 +154,7 @@ export const articleTopics = {
   'concepts/amxx-pawn-format-strings': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-reference-vs-copy': ['Pawn', 'Getting started'],
   'concepts/pawn-string-returns': ['Pawn', 'Compilation'],
+  'concepts/pawn-assertions': ['Pawn', 'Compilation', 'Diagnostics'],
   'concepts/amxx-pawn-declarations-and-tags': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-and-native-performance': ['Performance', 'Pawn', 'Metamod'],
   'concepts/amxx-resource-ownership': ['Resource ownership', 'Lifecycle'],
@@ -225,6 +226,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/pawn-assertions',
     'guides/amxx-reuse-compiled-regex',
     'concepts/amxx-pawn-preprocessor-strings',
     'guides/amxx-use-compiler-options',
