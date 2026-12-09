@@ -449,8 +449,15 @@ try {
   await controls('Lint').click();
   const sampleFinding = page.getByRole('button', { name: /flow\.unreachable-after-branch/ });
   await sampleFinding.waitFor();
+  const location = (await sampleFinding.innerText()).match(/plugin\.sma:(\d+):\d+/);
+  assert.ok(location, 'the unreachable return has a source location');
   await sampleFinding.click();
-  await page.getByRole('button', { name: /Ln 18, Col/ }).waitFor();
+  await page.getByRole('button', { name: new RegExp(`^Ln ${location[1]}, Col \\d+$`) }).waitFor();
+  await page.waitForFunction(() => {
+    const selection = document.getSelection();
+    const line = selection?.anchorNode?.parentElement?.closest('.cm-line');
+    return line?.textContent?.trim() === 'return 5; // Neither branch can reach here.';
+  });
   await page.reload();
 
   await openExamples();
