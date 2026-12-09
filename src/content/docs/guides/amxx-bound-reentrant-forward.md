@@ -30,9 +30,14 @@ public plugin_natives()
     register_native("hldsrun_doc_refresh", "native_refresh");
 }
 
+public stock const PluginName[] = "Bounded refresh publisher";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-bound-reentrant-forward/";
+public stock const PluginDescription[] = "Publish a refresh forward with a re-entry guard.";
+
 public plugin_init()
 {
-    register_plugin("Bounded refresh publisher", "1.0", "HLDS.run");
     g_refreshForward = CreateMultiForward("hldsrun_doc_on_refresh",
         ET_IGNORE, FP_CELL);
     register_srvcmd("hldsrun_doc_refresh_probe", "command_refresh_probe");
@@ -94,9 +99,14 @@ The [pinned native](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261
 
 native hldsrun_doc_refresh(revision);
 
+public stock const PluginName[] = "Refresh re-entry probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-bound-reentrant-forward/";
+public stock const PluginDescription[] = "Try a nested refresh and observe the publisher guard.";
+
 public plugin_init()
 {
-    register_plugin("Refresh re-entry probe", "1.0", "HLDS.run");
 }
 
 public hldsrun_doc_on_refresh(revision)

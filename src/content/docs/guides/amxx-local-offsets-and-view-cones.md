@@ -29,9 +29,14 @@ The example uses a fixed eye and yaw to make its outputs easy to check:
 #include <amxmodx>
 #include <xs>
 
+public stock const PluginName[] = "View cone probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-local-offsets-and-view-cones/";
+public stock const PluginDescription[] = "Compare local offsets and view-cone membership.";
+
 public plugin_init()
 {
-    register_plugin("View cone probe", "1.0", "HLDS.run Docs");
     register_srvcmd("view_cone_probe", "CmdProbe");
 }
 

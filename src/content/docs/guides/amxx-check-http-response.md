@@ -22,9 +22,14 @@ const STATUS_TIMEOUT_MS = 3000;
 
 new bool:g_statusPending;
 
+public stock const PluginName[] = "HTTP status check";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-check-http-response/";
+public stock const PluginDescription[] = "Send an asynchronous health check and report its result.";
+
 public plugin_init()
 {
-    register_plugin("HTTP status check", "1.0", "HLDS.run");
     register_srvcmd("amxx_check_service", "CheckService");
 }
 
@@ -94,7 +99,7 @@ public OnStatusResponse(EzHttpRequest:request)
 }
 ~~~
 
-1. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) supplies the metadata and [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) installs the server-console command. It uses [`server_print`](../../reference/amxx/amxmodx/server_print/) for feedback and returns [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled).
+1. In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) installs the server-console command. It uses [`server_print`](../../reference/amxx/amxmodx/server_print/) for feedback and returns [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled).
 2. [`ezhttp_create_options`](../../reference/amxxeasyhttp/easy_http/ezhttp_create_options/) gives this plugin explicit ownership when passed false. [`ezhttp_option_set_timeout`](../../reference/amxxeasyhttp/easy_http/ezhttp_option_set_timeout/) takes milliseconds. [`ezhttp_get`](../../reference/amxxeasyhttp/easy_http/ezhttp_get/) queues work and invokes the callback later. A zero handle means dispatch did not start. Version 1.5.0 [snapshots the options](https://github.com/Next21Team/AmxxEasyHttp/blob/06bc647b2a8897280ce87891d114c4111d85e034/src/module.cpp#L976-L978), so [`ezhttp_destroy_options`](../../reference/amxxeasyhttp/easy_http/ezhttp_destroy_options/) can release them immediately.
 3. Check transport first with [`ezhttp_get_error_code`](../../reference/amxxeasyhttp/easy_http/ezhttp_get_error_code/), which returns [`EzHttpErrorCode`](../../reference/amxxeasyhttp/easy_http/EzHttpErrorCode/). [`EZH_OK`](../../reference/amxxeasyhttp/easy_http/EzHttpErrorCode/#ezh_ok) means the transfer completed, not that the service was healthy. Use [`ezhttp_get_http_code`](../../reference/amxxeasyhttp/easy_http/ezhttp_get_http_code/) in the callback; only HTTP 200 carries this recipe's health payload.
 4. [`ezhttp_parse_json_response`](../../reference/amxxeasyhttp/easy_http/ezhttp_parse_json_response/) returns an [`EzJSON`](../../reference/amxxeasyhttp/easy_http_json/EzJSON/) handle or [`EzInvalid_JSON`](../../reference/amxxeasyhttp/easy_http_json/EzJSON/#ezinvalid_json). Check [`ezjson_is_object`](../../reference/amxxeasyhttp/easy_http_json/macros-helper-macros-for-checking-type-L36/#ezjson_is_object) and [`ezjson_object_has_value`](../../reference/amxxeasyhttp/easy_http_json/ezjson_object_has_value/) with [`EzJSONBoolean`](../../reference/amxxeasyhttp/easy_http_json/EzJSONType/#ezjsonboolean), then read with [`ezjson_object_get_bool`](../../reference/amxxeasyhttp/easy_http_json/ezjson_object_get_bool/). Call [`ezjson_free`](../../reference/amxxeasyhttp/easy_http_json/ezjson_free/) for every successfully allocated response handle.

@@ -78,9 +78,14 @@ const Float:MinDelay = 0.1;
 new Float:g_Origin;
 new g_NextTick;
 
+public stock const PluginName[] = "Anchored Sampler";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-anchor-periodic-task-deadlines/";
+public stock const PluginDescription[] = "Schedule periodic work against absolute map-clock deadlines.";
+
 public plugin_init()
 {
-    register_plugin("Anchored Sampler", "1.0", "HLDS.run Docs");
     register_srvcmd("docs_sample_stats", "PrintStats");
 }
 

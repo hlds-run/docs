@@ -23,9 +23,14 @@ enum { StatusChannel = 2 };
 const Float:StatusY = 0.18;
 const Float:NoticeY = 0.28;
 
+public stock const PluginName[] = "HUD Layer Probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-classic-hud-and-dhud-layers/";
+public stock const PluginDescription[] = "Refresh a classic HUD status independently of a DHUD notice.";
+
 public plugin_init()
 {
-    register_plugin("HUD Layer Probe", "1.0", "HLDS.run Docs");
     register_clcmd("hud_layers", "ShowLayers");
     register_clcmd("hud_replace", "ReplaceStatus");
 }

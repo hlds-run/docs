@@ -27,9 +27,14 @@ const Float:PROBE_DISTANCE = 64.0;
 const Float:STANDING_HALF_HEIGHT = 36.0;
 const Float:CROUCHING_HALF_HEIGHT = 18.0;
 
+public stock const PluginName[] = "Hull clearance probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-check-hull-clearance/";
+public stock const PluginDescription[] = "Test standing and crouching hull clearance without moving a player.";
+
 public plugin_init()
 {
-    register_plugin("Hull clearance probe", "1.0", "HLDS.run Docs");
     register_clcmd("hull_clearance_probe", "CmdProbe");
 }
 

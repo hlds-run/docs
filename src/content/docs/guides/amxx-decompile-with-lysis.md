@@ -29,9 +29,14 @@ Save this original sample in your AMX Mod X scripting directory. It only registe
 
 #define BONUS_LIMIT 5
 
+public stock const PluginName[] = "Lysis proof";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-decompile-with-lysis/";
+public stock const PluginDescription[] = "Print a bounded command argument for a local decompilation exercise.";
+
 public plugin_init()
 {
-    register_plugin("Lysis proof", "1.0", "HLDS.run");
     register_srvcmd("lysis_probe", "command_lysis_probe");
 }
 
@@ -86,7 +91,7 @@ Check both the output and diagnostics. The [CLI walks the file's functions](http
 
 ![Actual Lysis callback excerpts side by side: the build without symbols shows var1 and var2, while the build with symbols shows inputText and requestedBonus. Both show the upper bound of 5.](../../../assets/amxx-lysis-compare-debug-builds.webp)
 
-*Actual output from the same Lysis commit for the two AMXX 1.10.0.5490 builds. Each pane shows only the command callback, not all decompiler output. Neither plugin was run.*
+*Earlier output captured with the same Lysis commit and AMXX 1.10.0.5490. Each pane shows only the command callback; the move to public metadata declarations does not change that callback. Neither plugin was run.*
 
 - **Useful evidence:** both outputs show a check against `5` and the call that prints the bonus. The public callback name is visible in both outputs.
 - **Information loss:** the non-symbolic build shows `var1` and `var2`; the symbolic build retains `inputText[8]` and `requestedBonus` in this example. Neither recovers the source comment, the name `BONUS_LIMIT`, or the original include layout. The [compiler directives guide](../../concepts/amxx-pawn-compiler-directives/) explains why the preprocessor leaves only the substituted value here.

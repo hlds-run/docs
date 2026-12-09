@@ -30,8 +30,13 @@ Reset the state when a player enters the server. If adapting this to a menu or e
 
 new bool:g_useWasDown[MAX_PLAYERS + 1] = {true, ...};
 
+public stock const PluginName[] = "Use press demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-detect-button-press/";
+public stock const PluginDescription[] = "React once when the player starts pressing Use.";
+
 public plugin_init() {
-    register_plugin("Use press demo", "1.0", "HLDS.run Docs");
     register_forward(FM_CmdStart, "on_cmd_start");
 }
 
