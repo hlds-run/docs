@@ -26,9 +26,14 @@ Keep the probe read-only and use it on a private Counter-Strike test server. Sav
 #include <cstrike>
 #include <fakemeta>
 
+public stock const PluginName[] = "Named pdata probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-replace-pdata-offsets/";
+public stock const PluginDescription[] = "Read equivalent named and offset-based Counter-Strike fields.";
+
 public plugin_init()
 {
-    register_plugin("Named pdata probe", "1.0", "HLDS.run Docs");
     register_clcmd("named_pdata_probe", "CmdProbe");
 }
 

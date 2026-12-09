@@ -16,9 +16,14 @@ Save the following as `score_cells.sma` in the base package's scripting director
 
 new g_Weights[4] = {2, 4, 6, 8};
 
+public stock const PluginName[] = "Inspect Pawn VM";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-read-pawn-vm-opcodes/";
+public stock const PluginDescription[] = "Sum fixed weights for a bytecode-listing exercise.";
+
 public plugin_init()
 {
-    register_plugin("Inspect Pawn VM", "1.0", "HLDS.run Docs");
     register_srvcmd("docs_vm_score", "InspectScore");
 }
 
@@ -51,7 +56,7 @@ The first one asks the Pawn compiler for `score_cells.asm`, a **text listing of 
 
 ![Actual AMX Mod X compiler output shows the fresh VM listing, the bounds and indexed load instructions, and a separate successful plugin build.](../../../assets/pawn-vm-score-cells-listing.webp)
 
-*The output was captured from the official compiler on Linux. No GoldSrc server or JIT was run for this screenshot.*
+*Earlier listing capture from the official compiler on Linux. After the metadata move, native indices and image sizes can differ; the array-loop instructions are the focus. No GoldSrc server or JIT was run for this screenshot.*
 
 ## Trace one loop iteration
 
@@ -63,7 +68,7 @@ Find `proc ; InspectScore` in the listing, then look for the loop's signed compa
 | Load, store and address | `load.s.pri`, `load.s.alt`, `const.alt`, `lidx`, `stor.s.pri`, `pushaddr` | Frame-relative loads read locals; `const.alt` supplies the global array's data offset. `lidx` reads from base + index × cell size. `stor.s.pri` writes the updated sum back to its local slot. `pushaddr` in the final print prepares a local's address, not its value. |
 | Arithmetic and branch | `inc.s`, `add`, `jsgeq`, `jump` | Advance `i`, add the new weight, exit when the signed comparison finds `i >= limit`, or branch back to the loop. |
 | Dynamic check | `bounds 3` | Validate the index currently in `PRI` against the last valid index of the four-cell array. The earlier guard checks the **requested count**; this instruction checks the **actual index**. A count of four is valid, an index of four is not. |
-| Host boundary | `sysreq.c 2 ; read_argv_int` and `sysreq.c 3 ; server_print` | Invoke a native by the listing's native-table index. These numbers belong to this build, not a global ID across all plugins. Look to the host native for the supplied behavior; this listing does not contain its implementation. |
+| Host boundary | `sysreq.c` with `read_argv_int` or `server_print` in the instruction comment | Invoke a native by the listing's native-table index. These numbers belong to this build, not a global ID across all plugins. Look to the host native for the supplied behavior; this listing does not contain its implementation. |
 
 In this compiler build, a cell is 32 bits (four bytes). The global weights live in the plugin's data segment. Its VM stack grows toward lower offsets, and the VM heap grows toward higher offsets in the available data space. The reported stack/heap allowance is not total server memory and does not include unrelated host allocations made by native APIs. See the pinned handlers for [frame-relative loads][frame-load], [indexed loads][indexed-load], [stack and heap adjustments][memory], [branches][jumps] and [bounds checks / native calls][native].
 

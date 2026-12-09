@@ -14,8 +14,14 @@ Save this intentionally broken example as `diagnostics_demo.sma`:
 ```pawn title="diagnostics_demo.sma"
 #include <amxmodx>
 
+public stock const PluginName[] = "Diagnostics demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-read-compiler-diagnostics/";
+public stock const PluginDescription[] = "Reproduce an undefined native name and an unused variable.";
+
 public plugin_init() {
-    regster_plugin("Diagnostics demo", "1.0", "HLDS.run Docs");
+    sever_print("Ready");
     new const WelcomeMessage[] = "Ready";
 }
 ```
@@ -23,11 +29,11 @@ public plugin_init() {
 With AMX Mod X 1.10.0.5490, the relevant lines are:
 
 ```text
-diagnostics_demo.sma(4) : error 017: undefined symbol "regster_plugin"
-diagnostics_demo.sma(5) : warning 204: symbol is assigned a value that is never used: "WelcomeMessage"
+diagnostics_demo.sma(10) : error 017: undefined symbol "sever_print"
+diagnostics_demo.sma(11) : warning 204: symbol is assigned a value that is never used: "WelcomeMessage"
 ```
 
-1. **Fix error 017 first.** The compiler can't resolve `regster_plugin`; the native is [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/). If the name is already correct, [check which include declares it](../amxx-fix-missing-include/). A missing include file itself can produce fatal error 100; check the file and your include path.
+1. **Fix error 017 first.** The compiler can't resolve `sever_print`; the native is [`server_print`](../../reference/amxx/amxmodx/server_print/). If the name is already correct, [check which include declares it](../amxx-fix-missing-include/). A missing include file itself can produce fatal error 100; check the file and your include path.
 2. **Rebuild and then fix warning 204.** The string is assigned but never read. Either use it, for example `server_print("%s", WelcomeMessage);`, or delete it. Warning 203 is the related case of an unused symbol, such as a local declared without an initializer and never read or assigned.
 3. **Check for fresh output.** A warning alone normally permits a build. With `-E`, an enabled warning can fail the build: the stock compiler prints `error 203` rather than `warning 203`. An ordinary error such as 017 fails even without `-E`; fatal errors (for example 100 for an unreadable input file) stop compilation. Use a clean output path so a stale `.amxx` doesn't look like success. [Verify the build artifact](../amxx-verify-plugin-artifact/) before installing it.
 
@@ -66,8 +72,13 @@ stock legacy_ping() {
 
 new const ControlValue = 7;
 
+public stock const PluginName[] = "Nova warning scope";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-read-compiler-diagnostics/";
+public stock const PluginDescription[] = "Scope a deliberate unused-symbol warning to one included file.";
+
 public plugin_init() {
-    register_plugin("Nova warning scope", "1.0", "HLDS.run Docs");
     legacy_ping();
 }
 ```

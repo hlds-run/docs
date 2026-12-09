@@ -41,9 +41,14 @@ const Float:CLEANUP_SECONDS = 21.0;
 // Zero means no menu; an actual menu handle can be zero.
 new g_ownedMenu[MAX_PLAYERS + 1];
 
+public stock const PluginName[] = "Round tips menu";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-menu-handle-lifetime/";
+public stock const PluginDescription[] = "Show a per-player menu and release its handle on every exit path.";
+
 public plugin_init()
 {
-    register_plugin("Round tips menu", "1.0", "HLDS.run");
     register_clcmd("say /roundtips", "open_round_tips");
 }
 

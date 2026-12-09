@@ -34,6 +34,8 @@ The [AMX Mod X 1.10.0.5490 task dispatcher][dispatcher] calls the forward in exa
 public stock const PluginName[] = "Player task IDs";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-player-task-ids/";
+public stock const PluginDescription[] = "Schedule and cancel two per-player tasks with disjoint ID ranges.";
 
 enum (+= MAX_PLAYERS + 1)
 {

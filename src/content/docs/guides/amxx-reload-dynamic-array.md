@@ -17,9 +17,14 @@ Save this as `reload_notices.sma`. Compile and load it on a private server using
 const NoticeCells = 65;
 new Array:g_Notices = Invalid_Array;
 
+public stock const PluginName[] = "Reloadable Notices";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-reload-dynamic-array/";
+public stock const PluginDescription[] = "Swap a validated notice list and release the replaced array.";
+
 public plugin_init()
 {
-    register_plugin("Reloadable Notices", "1.0", "HLDS.run Docs");
     register_srvcmd("notice_reload", "ReloadNotices");
     register_srvcmd("notice_list", "ListNotices");
 }

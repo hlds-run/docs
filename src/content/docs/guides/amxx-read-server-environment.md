@@ -24,8 +24,13 @@ In the shell that will launch a **private test server**, run `export HLDS_RULESE
 
 new bool:g_practiceRuleset;
 
+public stock const PluginName[] = "Environment ruleset demo";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-read-server-environment/";
+public stock const PluginDescription[] = "Read an environment ruleset name with a safe default.";
+
 public plugin_init() {
-    register_plugin("Environment ruleset demo", "1.0", "HLDS.run Docs");
 
     new ruleset[32];
     new copied = GetEnvironmentVariable("HLDS_RULESET", ruleset, charsmax(ruleset));

@@ -37,15 +37,20 @@ Use `|`, not `||`, to combine masks. Numeric addition is not a substitute for OR
 
 AMX Mod X already uses this pattern for [`GetPlayersFlags`](../../reference/amxx/amxconst/GetPlayersFlags/). [`get_players_ex`](../../reference/amxx/amxmisc/get_players_ex/) takes that tag and writes its result into a [`MAX_PLAYERS`](../../reference/amxx/amxconst/MAX_PLAYERS/) array. Start with [`GetPlayers_ExcludeDead`](../../reference/amxx/amxconst/GetPlayersFlags/#getplayers_excludedead), [`GetPlayers_ExcludeBots`](../../reference/amxx/amxconst/GetPlayersFlags/#getplayers_excludebots), and [`GetPlayers_ExcludeHLTV`](../../reference/amxx/amxconst/GetPlayersFlags/#getplayers_excludehltv). Clearing only the bot-exclusion bit leaves the other filters in effect.
 
-The test plugin calls [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) and [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) inside [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) to expose a server-console command. It reports both counts with [`server_print`](../../reference/amxx/amxmodx/server_print/).
+The test plugin calls [`register_srvcmd`](../../reference/amxx/amxmodx/register_srvcmd/) inside [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/) to expose a server-console command. It reports both counts with [`server_print`](../../reference/amxx/amxmodx/server_print/).
 
 ~~~pawn title="docs_player_filters.sma"
 #include <amxmodx>
 #include <amxmisc>
 
+public stock const PluginName[] = "Player filter example";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-pawn-bit-flags/";
+public stock const PluginDescription[] = "Compare player filters with separate bits.";
+
 public plugin_init()
 {
-    register_plugin("Player filter example", "1.0", "HLDS.run");
     register_srvcmd("docs_player_filters", "count_alive_clients");
 }
 

@@ -13,9 +13,14 @@ Save as `admin_config_check.sma`. This example prints a label without changing s
 #include <amxmodx>
 #include <amxmisc>
 
+public stock const PluginName[] = "Admin config check";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-restrict-admin-commands/";
+public stock const PluginDescription[] = "Protect a demonstration console command with an admin access check.";
+
 public plugin_init()
 {
-    register_plugin("Admin config check", "1.0", "HLDS.run");
     register_dictionary("common.txt");
     register_concmd("amx_config_check", "config_check", ADMIN_CFG, "<label>", 1);
 }
@@ -34,7 +39,7 @@ public config_check(id, level, cid)
 }
 ~~~
 
-In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_plugin`](../../reference/amxx/amxmodx/register_plugin/) supplies the metadata and [`register_dictionary`](../../reference/amxx/lang/register_dictionary/) loads the standard access and usage strings. [`register_concmd`](../../reference/amxx/amxmodx/register_concmd/) registers the command for both consoles with default [`ADMIN_CFG`](../../reference/amxx/amxconst/macros-admin-level-constants-L119/#admin_cfg) (flag `h`). The fifth argument opts in to the command flag manager. Registration alone does **not** prevent the callback from running for an unauthorized player.
+In [`plugin_init`](../../reference/amxx/amxmodx/plugin_init/), [`register_dictionary`](../../reference/amxx/lang/register_dictionary/) loads the standard access and usage strings. [`register_concmd`](../../reference/amxx/amxmodx/register_concmd/) registers the command for both consoles with default [`ADMIN_CFG`](../../reference/amxx/amxconst/macros-admin-level-constants-L119/#admin_cfg) (flag `h`). The fifth argument opts in to the command flag manager. Registration alone does **not** prevent the callback from running for an unauthorized player.
 
 Pass the callback's `level` and `cid` to [`cmd_access`](../../reference/amxx/amxmisc/cmd_access/). The count is two because [`read_argc`](../../reference/amxx/amxmodx/read_argc/) includes the command itself. Return [`PLUGIN_HANDLED`](../../reference/amxx/amxconst/macros-return-codes-L162/#plugin_handled) if the check fails. On success, use [`read_argv`](../../reference/amxx/amxmodx/read_argv/) and [`charsmax`](../../reference/amxx/string_const/charsmax/) to read the label, and [`console_print`](../../reference/amxx/amxmodx/console_print/) to display it.
 

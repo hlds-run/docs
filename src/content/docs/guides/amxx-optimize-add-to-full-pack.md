@@ -35,6 +35,8 @@ The mask is one Pawn cell because the example is for GoldSrc’s 32 player slots
 public stock const PluginName[] = "FullPack viewer preview";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-optimize-add-to-full-pack/";
+public stock const PluginDescription[] = "Apply and clean up a per-viewer packet preview.";
 
 const FULLPACK_POST = 1;
 const PREVIEW_GLOW_AMOUNT = 16;
