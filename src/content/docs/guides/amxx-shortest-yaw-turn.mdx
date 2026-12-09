@@ -29,9 +29,14 @@ The complete test plugin runs in the server console and does not alter any entit
 const Float:FULL_TURN = 360.0;
 const Float:HALF_TURN = 180.0;
 
+public stock const PluginName[] = "Yaw turn probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-shortest-yaw-turn/";
+public stock const PluginDescription[] = "Step a yaw angle toward a target using the shortest turn.";
+
 public plugin_init()
 {
-    register_plugin("Yaw turn probe", "1.0", "HLDS.run Docs");
     register_srvcmd("yaw_turn_probe", "CmdProbe");
 }
 

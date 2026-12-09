@@ -19,6 +19,12 @@ enum
     Counter_Next
 };
 
+public stock const PluginName[] = "Spider enum demo";
+public stock const PluginVersion[] = "1.0.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-spider-online-compiler/";
+public stock const PluginDescription[] = "Print the next value of a small enum after a test load.";
+
 public plugin_init()
 {
     server_print("Next value: %d", Counter_Next);
@@ -34,7 +40,7 @@ public plugin_init()
 To see what a compile error looks like, remove the closing parenthesis from the print line and compile again. Restore it and recompile. Look for an error and line number in the output, not just for text highlighting in the editor.
 
 :::caution[Use the target compiler for modern plugins]
-The browser tool's AMX Mod X compiler reported `1.8.3-manual` in this check. Newer APIs and includes can differ from [AMX Mod X 1.10.0.5490](../../reference/amxx/). If the browser fails or gives a surprising result, rerun the same code and includes locally before changing your plugin. Don't use this browser build as proof of deployment compatibility.
+The browser tool's AMX Mod X compiler reported `1.8.3-manual` in this check. Newer APIs and includes can differ from [AMX Mod X 1.10.0.5490](../../reference/amxx/). The five metadata declarations are ordinary Pawn syntax; [automatic loading of those names](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CPlugin.cpp#L164-L187) is a server-side feature of the 1.10 target, not something Spider verifies. If the browser fails or gives a surprising result, rerun the same code and includes locally before changing your plugin. Don't use this browser build as proof of deployment compatibility.
 :::
 
 ## If you need a 1.10 API online

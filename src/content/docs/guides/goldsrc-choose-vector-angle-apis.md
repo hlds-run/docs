@@ -39,9 +39,14 @@ The name is straight from [id Software’s Quake renderer](https://github.com/id
 #include <fakemeta>
 #include <xs>
 
+public stock const PluginName[] = "Angle conversion probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/goldsrc-choose-vector-angle-apis/";
+public stock const PluginDescription[] = "Compare local and shared GoldSrc angle-to-vector calculations.";
+
 public plugin_init()
 {
-    register_plugin("Angle conversion probe", "1.0", "HLDS.run Docs");
     register_srvcmd("angle_conversion_probe", "CmdProbe");
 }
 

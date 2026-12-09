@@ -32,9 +32,14 @@ new g_rounds, g_saved, g_writing;
 new bool:g_ready;
 new bool:g_pending;
 
+public stock const PluginName[] = "Course round counter: SQLite";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-sqlite-round-counter-crud/";
+public stock const PluginDescription[] = "Create, query, update, and delete a round counter asynchronously.";
+
 public plugin_init()
 {
-    register_plugin("Course round counter: SQLite", "1.0", "HLDS.run");
     register_srvcmd("course_rounds", "ShowRounds");
     register_logevent("RoundStarted", 2, "0=World triggered", "1=Round_Start");
 

@@ -61,6 +61,8 @@ The command below reads a snapshot and prints to the server console. [`register_
 public stock const PluginName[] = "GoldSrc call trace";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/goldsrc-trace-fakemeta-ham-calls/";
+public stock const PluginDescription[] = "Report selected engine, Game DLL, and Ham outcomes.";
 
 public plugin_init()
 {

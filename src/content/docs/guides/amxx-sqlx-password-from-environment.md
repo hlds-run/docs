@@ -26,9 +26,14 @@ Configure `HLDS_COURSE_DB_PASSWORD` through your service manager or orchestrator
 #include <sqlx>
 #include <EnvironmentVariables>
 
+public stock const PluginName[] = "Course SQLX environment check";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/amxx-sqlx-password-from-environment/";
+public stock const PluginDescription[] = "Pass an environment-provided password to a threaded MySQL connection.";
+
 public plugin_init()
 {
-    register_plugin("Course SQLX environment check", "1.0", "HLDS.run");
 
     new password[128];
     new copied = GetEnvironmentVariable("HLDS_COURSE_DB_PASSWORD", password, charsmax(password));

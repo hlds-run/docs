@@ -26,9 +26,14 @@ new g_InnerPre;
 new g_OuterPost;
 new bool:g_InOuter;
 
+public stock const PluginName[] = "PreThink Boundary Probe";
+public stock const PluginVersion[] = "1.0";
+public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/goldsrc-diagnose-superceded-post-hook/";
+public stock const PluginDescription[] = "Compare Fakemeta and Ham PreThink callbacks in a boundary probe.";
+
 public plugin_init()
 {
-    register_plugin("PreThink Boundary Probe", "1.0", "HLDS.run Docs");
     register_srvcmd("docs_prethink_probe", "ArmProbe");
     register_forward(FM_PlayerPreThink, "ObserveOuterPre", 0);
     register_forward(FM_PlayerPreThink, "ObserveOuterPost", 1);

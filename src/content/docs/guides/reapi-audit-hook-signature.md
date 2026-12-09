@@ -28,6 +28,8 @@ This example uses a post hook to record the arguments without changing round beh
 public stock const PluginName[] = "ReAPI Round End Probe";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "HLDS.run";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/guides/reapi-audit-hook-signature/";
+public stock const PluginDescription[] = "Observe round-end hook arguments without changing the result.";
 
 public plugin_init()
 {
