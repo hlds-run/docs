@@ -28,6 +28,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [What an AMX Mod X cvar pointer really is](./amxx-cvar-pointer-handles/), including why a zero value is not a missing handle.
 - [Resource ownership and lifetime](./amxx-resource-ownership/)
 - [Callbacks and deferred work](./goldsrc-callbacks-and-deferred-work/)
+- [How AMX Mod X plugins control HLTV recording](./amxx-hltv-autorecord/), including the difference between proxy RCON and game-server queries.
 - [AMX Mod X events and message hooks](./amxx-events-and-message-hooks/)
 - [How ChatAdditions filters voice by listener](./amxx-voice-routing-chatadditions/) without overriding the game’s normal restrictions.
 - [How Map Manager Modular runs a vote](./amxx-map-manager-vote-pipeline/)
