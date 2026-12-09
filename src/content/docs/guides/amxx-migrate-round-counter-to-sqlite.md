@@ -15,6 +15,16 @@ This example imports the **total across all maps**. The old file has no history,
 
 Import into a **new staging database**, not an existing live database. If you already ran the SQLite counter and it has a total, decide which value is authoritative. Do not blindly add two cumulative totals.
 
+~~~mermaid
+flowchart TD
+    accTitle: Verify the imported total before switching plugins
+    A["Copy the old counter with the server stopped"] --> B["Import into staging SQLite"]
+    B --> C{"Does row 1 match the file?"}
+    C -->|No| D["Keep the old plugin and investigate"]
+    C -->|Yes| E["Switch to the SQLite plugin"]
+    E --> F["Check the total after a new round and a restart"]
+~~~
+
 ## 2. Import once, without replacing an existing row
 
 Save this as `import_rounds.py`. Use Python 3 on the machine that has the copied text file. The script accepts the lesson's decimal values from 0 to 9999, refuses malformed input and a different existing total, and checks the result after reopening the database.
@@ -73,7 +83,7 @@ If the source contained `42`, expect `Verified round total: 42`. Running the sam
 
 1. With the test server stopped, back up any previous SQLite database. Put the verified staging file in the correct SQLite directory. Set filesystem ownership and permissions so the server can write to the database **and its directory**.
 2. Disable the file-counter entry and enable only the SQLite-counter entry. They intentionally share the same command and count the same round event. Start the server and wait for the SQLite plugin's ready message.
-3. Run `course_rounds`. It should show the imported value for both the current and saved totals. Start one real round, wait for the SQLite write to succeed, and verify both totals increased by one. Restart the server and verify the count again. No HTTP or UDP fixture is needed.
+3. Run `course_rounds`. It should show the imported value for both the current and saved totals. If the imported value is below the demo limit of 9999, start one real round, wait for the SQLite write to succeed, and verify both totals increased by one. Restart the server and verify the count again. No HTTP or UDP fixture is needed.
 
 If you imported a nonzero count and see zero, or the database does not open, stop before playing more rounds. Check the actual data directory, database name, SQLite module, write permissions, and plugin log. A second empty database in another directory can look like a successful startup.
 
