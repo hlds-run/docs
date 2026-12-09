@@ -3,6 +3,8 @@
 public stock const PluginName[] = "HUD Font Probe";
 public stock const PluginVersion[] = "1.0.0";
 public stock const PluginAuthor[] = "HLDS.run Docs";
+public stock const PluginURL[] = "https://hlds-run.github.io/docs/tools/cs16-hud-generator/";
+public stock const PluginDescription[] = "Compares glyph widths and text layout in HUD and DHUD messages.";
 
 public plugin_init()
 {
