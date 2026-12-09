@@ -1,0 +1,260 @@
+---
+import { degrees, forwardReadout, plot, signed, unit, yawReadout } from '../lib/goldsrc-angle-lab.mjs';
+
+interface Props {
+  mode: 'yaw' | 'forward';
+}
+
+const { mode } = Astro.props;
+const yaw = mode === 'yaw';
+const controls = yaw ? [
+  { label: 'Current yaw', value: 350, min: -360, max: 360 },
+  { label: 'Target yaw', value: 10, min: -360, max: 360 },
+] : [
+  { label: 'Yaw', value: 90, min: -360, max: 360 },
+  { label: 'Pitch', value: 30, min: -90, max: 90 },
+];
+const presets = yaw ? [
+  ['Across 0°', 350, 10], ['Reverse', 10, 350], ['+180°', 0, 180], ['−180°', 0, -180], ['360°', 0, 360],
+] : [
+  ['Level', 0, 0], ['Turn 90°', 90, 0], ['Look down', 90, 30], ['Look up', 90, -30], ['Straight up', 90, -90],
+];
+const a = controls[0].value;
+const b = controls[1].value;
+const turn = yawReadout(a, b);
+const forward = forwardReadout(a, b);
+const graphs = yaw ? [{ label: 'Top view · XY', axes: ['+X', '+Y'], rays: [unit(a), unit(b)] }]
+  : [
+    { label: 'Top view · XY', axes: ['+X', '+Y'], rays: [forward.top] },
+    { label: 'Side view · Z', axes: ['XY length', '+Z'], rays: [forward.side] },
+  ];
+---
+
+<goldsrc-angle-lab data-mode={mode}>
+  <p>{yaw
+    ? 'Turn from the dashed current heading to the solid target. Seen from above, positive yaw rotates +X toward +Y.'
+    : 'Change yaw and pitch to see where a unit forward vector points. Both projections use the same scale; looking straight up or down collapses the XY projection to a point.'}</p>
+
+  <div data-controls data-mdast="ignore" data-pagefind-ignore hidden>
+    <div class="sliders">
+      {controls.map(({ label, value, min, max }) => (
+        <label>
+          <span>{label}: <output aria-hidden="true">{degrees(value)}</output></span>
+          <input type="range" min={min} max={max} value={value} aria-label={label} aria-valuetext={degrees(value)} />
+        </label>
+      ))}
+    </div>
+    <div class="presets">
+      {presets.map(([label, first, second]) => (
+        <button type="button" data-first={first} data-second={second}>{label}</button>
+      ))}
+    </div>
+  </div>
+
+  <div class="graphs" data-count={graphs.length}>
+    {graphs.map(({ label, axes, rays }) => (
+      <div class="graph">
+        <p>{label}</p>
+        <svg viewBox="0 0 240 210" aria-hidden="true" focusable="false">
+          <circle class="axis" cx="120" cy="105" r="72" />
+          <path class="axis" d="M 28 105 H 212 M 120 13 V 197" />
+          <text x="206" y="126" text-anchor="end">{axes[0]}</text>
+          <text x="128" y="25">{axes[1]}</text>
+          {yaw && <path class="arc" data-arc d={turn.arc} />}
+          {rays.map((ray, i) => {
+            const [x, y] = plot(ray);
+            return (
+              <g class:list={['ray', { current: yaw && i === 0 }]}>
+                <line x1="120" y1="105" x2={x} y2={y} />
+                <circle cx={x} cy={y} r={yaw && i === 0 ? 5 : 3.5} />
+              </g>
+            );
+          })}
+          <circle cx="120" cy="105" r="2" fill="currentColor" />
+        </svg>
+      </div>
+    ))}
+  </div>
+
+  <dl aria-live="polite" aria-atomic="true">
+    {yaw ? (
+      <>
+        <div><dt>Raw difference</dt><dd data-value="raw">{signed(turn.raw)}</dd></div>
+        <div><dt>Target in [0°, 360°)</dt><dd data-value="wrapped">{degrees(turn.wrapped)}</dd></div>
+        <div><dt>Shortest in [−180°, 180°)</dt><dd data-value="shortest">{signed(turn.shortest)}</dd></div>
+        <div><dt>Turn direction</dt><dd data-value="turn">{turn.turn}</dd></div>
+        <div><dt>Raw target in radians</dt><dd data-value="radians">{turn.radians}</dd></div>
+      </>
+    ) : (
+      <div><dt>Forward (X, Y, Z)</dt><dd data-value="vector">({forward.vector})</dd></div>
+    )}
+  </dl>
+  <p data-static>Fixed example: {yaw ? '350° to 10°. The shortest turn is +20°.' : 'Yaw 90° and pitch +30° give a negative Z component.'}</p>
+  <p class="note">{yaw
+    ? 'At exactly 180°, either direction is equally short. This lab picks −180°. These are mathematical wraps, not a byte-angle encoding.'
+    : 'Positive GoldSrc view pitch points downward. This shows only forward, so roll is not a control. The ±90° settings illustrate the math, not what a player can reach in normal play.'}</p>
+</goldsrc-angle-lab>
+
+<script>
+  import { degrees, forwardReadout, plot, signed, unit, yawReadout } from '../lib/goldsrc-angle-lab.mjs';
+
+  class GoldSrcAngleLab extends HTMLElement {
+    connectedCallback() {
+      if (this.dataset.ready) return;
+      this.dataset.ready = 'true';
+      const sliders = [...this.querySelectorAll('input[type="range"]')] as HTMLInputElement[];
+      const outputs = [...this.querySelectorAll('output')];
+      const yaw = this.dataset.mode === 'yaw';
+      const rays = [...this.querySelectorAll<SVGGElement>('.ray')];
+      const arc = this.querySelector('[data-arc]');
+      const readout = (key: string, value: string) => {
+        const node = this.querySelector(`[data-value="${key}"]`);
+        if (node && node.textContent !== value) node.textContent = value;
+      };
+      const render = () => {
+        const [a, b] = sliders.map(slider => slider.valueAsNumber);
+        sliders.forEach((slider, i) => {
+          const label = degrees(slider.valueAsNumber);
+          outputs[i].value = label;
+          slider.setAttribute('aria-valuetext', label);
+        });
+        let points;
+        if (yaw) {
+          points = [unit(a), unit(b)];
+          const turn = yawReadout(a, b);
+          arc?.setAttribute('d', turn.arc);
+          readout('raw', signed(turn.raw));
+          readout('wrapped', degrees(turn.wrapped));
+          readout('shortest', signed(turn.shortest));
+          readout('radians', turn.radians);
+          readout('turn', turn.turn);
+        } else {
+          const forward = forwardReadout(a, b);
+          points = [forward.top, forward.side];
+          readout('vector', `(${forward.vector})`);
+        }
+        rays.forEach((ray, i) => {
+          const [x, y] = plot(points[i]).map(String);
+          ray.querySelector('line')?.setAttribute('x2', x);
+          ray.querySelector('line')?.setAttribute('y2', y);
+          ray.querySelector('circle')?.setAttribute('cx', x);
+          ray.querySelector('circle')?.setAttribute('cy', y);
+        });
+      };
+      sliders.forEach(slider => slider.addEventListener('input', render));
+      this.querySelectorAll<HTMLButtonElement>('.presets button').forEach(button => {
+        button.addEventListener('click', () => {
+          sliders[0].value = button.dataset.first ?? '';
+          sliders[1].value = button.dataset.second ?? '';
+          render();
+        });
+      });
+      this.querySelector('[data-controls]')?.removeAttribute('hidden');
+      this.querySelector('[data-static]')?.setAttribute('hidden', '');
+      render();
+    }
+  }
+
+  customElements.define('goldsrc-angle-lab', GoldSrcAngleLab);
+</script>
+
+<style>
+  goldsrc-angle-lab {
+    display: grid;
+    gap: 0.75rem;
+    padding: clamp(0.75rem, 3%, 1.25rem);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.75rem;
+    background: var(--sl-color-bg-sidebar);
+  }
+
+  goldsrc-angle-lab [hidden] { display: none; }
+  goldsrc-angle-lab :is(div, p, dl, dd, label, button) { margin: 0; }
+
+  .sliders,
+  .graphs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.7rem;
+  }
+
+  .sliders label {
+    display: grid;
+    gap: 0.15rem;
+    font-weight: 650;
+  }
+
+  .sliders input {
+    inline-size: 100%;
+    min-block-size: 44px;
+    margin: 0;
+    accent-color: var(--sl-color-text-accent);
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .presets button {
+    min-block-size: 44px;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    color: var(--sl-color-text);
+    background: var(--sl-color-bg);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .presets button:hover { border-color: var(--sl-color-text-accent); }
+
+  goldsrc-angle-lab :is(button, input):focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 3px;
+  }
+
+  .graph {
+    min-inline-size: 0;
+    padding: 0.45rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg);
+    text-align: center;
+  }
+
+  .graph svg {
+    display: block;
+    inline-size: min(100%, 19rem);
+    block-size: auto;
+    margin-inline: auto;
+  }
+
+  svg .axis {
+    stroke: var(--sl-color-gray-4);
+    fill: none;
+  }
+
+  svg text {
+    fill: currentColor;
+    font-size: 12px;
+  }
+
+  .ray { color: var(--sl-color-text-accent); }
+  .ray line { stroke: currentColor; stroke-width: 3; }
+  .ray circle { fill: currentColor; }
+  .ray.current { color: var(--sl-color-gray-2); }
+  .ray.current line { stroke-dasharray: 6 4; }
+  .ray.current circle { fill: none; stroke: currentColor; }
+  .arc { fill: none; stroke: var(--sl-color-text-accent); stroke-width: 2; stroke-dasharray: 2 3; }
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  dt, .note { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+  dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+</style>
