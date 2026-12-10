@@ -8,7 +8,12 @@ import { pawnToolColumn } from './playground-pawn-tools-settings.mjs';
 import type { PawnLintFinding } from './playground-pawn-tools.mjs';
 
 const coreIncludes = ['amxmodx', 'amxmisc', 'cstrike', 'engine', 'fakemeta', 'fun', 'hamsandwich', 'sqlx', 'xs'];
-const pawnWords = ['public', 'new', 'static', 'stock', 'const', 'enum', 'native', 'forward', 'if', 'else', 'switch', 'case', 'default', 'for', 'while', 'return', 'continue', 'break'];
+const pawnWords = [
+  'assert', 'break', 'case', 'char', 'const', 'continue', 'default', 'defined', 'do',
+  'else', 'enum', 'exit', 'for', 'forward', 'goto', 'if', 'native', 'new',
+  'operator', 'public', 'return', 'sizeof', 'sleep', 'state', 'static', 'stock',
+  'switch', 'tagof', 'while',
+];
 const pawnDirectiveOptions = [
   'assert', 'define', 'else', 'elseif', 'emit', 'endif', 'endinput', 'endscript', 'error',
   'file', 'if', 'include', 'line', 'pragma', 'tryinclude', 'undef',
@@ -16,13 +21,20 @@ const pawnDirectiveOptions = [
   label: '#' + name, type: 'keyword', detail: 'Pawn directive',
   apply: ['else', 'endif', 'endinput', 'endscript'].includes(name) ? '#' + name : '#' + name + ' ',
 }));
-const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'register_concmd', 'register_clcmd', 'register_event', 'get_user_name', 'server_print', 'client_print', 'set_task'];
+const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'register_concmd', 'register_clcmd', 'register_event', 'get_user_name', 'server_print', 'client_print', 'set_task_ex', 'set_task'];
 
 export function pawnEditorCompletion(includes?: () => { project: string[]; packages: string[] }) {
   return (context: CompletionContext) => {
-    const match = context.matchBefore(/#(?:try)?include[ \t]+[<"][a-z0-9_./-]*/i);
-    if (match) {
-      const from = match.from + Math.max(match.text.lastIndexOf('<'), match.text.lastIndexOf('"')) + 1;
+    const line = context.state.doc.lineAt(context.pos);
+    const prefix = context.state.sliceDoc(line.from, context.pos);
+    const token = syntaxTree(context.state).resolveInner(context.pos, -1).name;
+    if (token === 'blockComment' || token === 'lineComment' || token === 'annotation' || token === 'deprecatedTag') return null;
+
+    // A quoted include name is highlighted as a string, so check the directive
+    // before suppressing ordinary string completions.
+    const include = /^[ \t]*#(?:try)?include[ \t]+[<"]([a-z0-9_./-]*)$/i.exec(prefix);
+    if (include) {
+      const from = context.pos - include[1].length;
       const extra = includes?.();
       const names = [
         ...(extra?.project ?? []).map(label => ({ label, type: 'namespace', detail: 'Project file' })),
@@ -38,10 +50,8 @@ export function pawnEditorCompletion(includes?: () => { project: string[]; packa
       });
       return { from, options, validFor: /^[a-z0-9_./-]*$/i };
     }
-    const line = context.state.doc.lineAt(context.pos);
-    const directive = /^([ \t]*)#[a-z_]*$/i.exec(context.state.sliceDoc(line.from, context.pos));
-    const token = syntaxTree(context.state).resolveInner(context.pos, -1).name;
-    if (token === 'blockComment' || token === 'lineComment' || token === 'string' || token === 'formatSpecifier') return null;
+    if (token === 'string' || token === 'formatSpecifier') return null;
+    const directive = /^([ \t]*)#[a-z_]*$/i.exec(prefix);
     if (directive) {
       return { from: line.from + directive[1].length, options: pawnDirectiveOptions, validFor: /^#[a-z_]*$/i };
     }
