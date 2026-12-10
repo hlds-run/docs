@@ -6,7 +6,7 @@ import './workbench/workbench.css';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue';
 import { Compartment, countColumn, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, highlightWhitespace, keymap, lineNumbers } from '@codemirror/view';
-import { acceptCompletion } from '@codemirror/autocomplete';
+import { acceptCompletion, closeCompletion } from '@codemirror/autocomplete';
 import { indentUnit } from '@codemirror/language';
 import { setDiagnostics, type Diagnostic as EditorDiagnostic } from '@codemirror/lint';
 import { openSearchPanel } from '@codemirror/search';
@@ -41,7 +41,9 @@ import { playgroundIncludeNavigation, playgroundIncludeTarget, refreshIncludeNav
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 import { pawnEditorCompletion, pawnEditingExtensions, pawnEditingKeymap, pawnLintRange } from '../lib/pawn-workbench-editor';
 
-type Compiler = { id: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
+import { sdkIncludes } from '../lib/generated-playground-sdk-includes.mjs';
+
+type Compiler = { id: string; includePack?: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
 type WorkspaceFile = { name: string; source: string };
 type NovaOptions = {
   traceIncludes: boolean; estimateStack: boolean; compactEncoding: 'default' | 'enabled' | 'disabled';
@@ -1423,10 +1425,18 @@ const commandTokens = computed(() => {
   ];
 });
 
-const pawnCompletion = pawnEditorCompletion(() => ({
+const sdkIncludesByPack: Readonly<Record<string, readonly string[]>> = sdkIncludes;
+const completionIncludes = computed(() => ({
+  sdk: compiler.value ? sdkIncludesByPack[compiler.value.includePack ?? compiler.value.id] ?? [] : [],
   project: auxiliaryFiles.value.map(file => file.name.endsWith('.inc') ? file.name.slice(0, -4) : file.name),
   packages: includePins.value.flatMap(pin => (includeHeaderCache.get(packageKey(pin)) ?? []).map(file => file.name.replace(/\.inc$/i, ''))),
 }));
+
+const pawnCompletion = pawnEditorCompletion(() => completionIncludes.value);
+// CodeMirror can reuse a previous result for the same prefix; discard it when the catalog changes.
+watch(() => JSON.stringify(completionIncludes.value), () => {
+  paneViews.forEach(editor => { if (editor) closeCompletion(editor); });
+}, { flush: 'sync' });
 
 async function setExpanded(value: boolean) {
   const dialog = expandedDialog.value;

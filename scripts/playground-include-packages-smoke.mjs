@@ -68,6 +68,35 @@ try {
     await editor.press('Control+a');
     await page.keyboard.insertText(source);
   };
+  const currentCompiler = 'amxx-1.10.0.5490';
+  async function selectCompiler(primary, comparison = '') {
+    await page.getByRole('button', { name: 'Compiler settings', exact: true }).click();
+    const settings = page.getByRole('dialog', { name: 'Compiler settings', exact: true });
+    await settings.getByLabel('Primary compiler').selectOption(primary);
+    await settings.getByLabel('Compare with').selectOption(comparison);
+    await settings.getByRole('button', { name: 'Close settings' }).click();
+  }
+  async function checkSdkHeaders(source, present, absent) {
+    await replaceSource(source);
+    await editor.press('Control+Space');
+    const options = page.locator('[role=option] .cm-completionLabel');
+    for (const header of present) {
+      await options.filter({ hasText: new RegExp('^' + header + '$') }).waitFor();
+    }
+    for (const header of absent) {
+      assert.equal(await options.filter({ hasText: new RegExp('^' + header + '$') }).count(), 0, header);
+    }
+    await editor.press('Escape');
+  }
+  await checkSdkHeaders('#include <', ['json', 'nvault', 'reapi'], ['ns2amx']);
+  await selectCompiler('amxx-1.8.2', currentCompiler);
+  await checkSdkHeaders('#tryinclude "', ['ns2amx', 'nvault', 'reapi'], ['json']);
+  for (const alias of ['nova', 'go-amxx-wasi-0.2.0']) {
+    await selectCompiler(alias);
+    await checkSdkHeaders('#include <', ['json', 'nvault'], ['ns2amx']);
+  }
+  await selectCompiler(currentCompiler);
+
   await replaceSource(mixedSource);
   const marker = editor.locator('.cm-lintRange-error');
   await marker.waitFor();
