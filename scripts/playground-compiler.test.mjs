@@ -154,7 +154,7 @@ test('Go WASI and stock AMXX emit identical d0 bytes for a plugin', { skip: !tes
   assert.deepEqual(new Uint8Array(candidate.artifact), new Uint8Array(reference.artifact));
 });
 
-test('the starter compiles on each compiler and exports modern plugin metadata when supported', async () => {
+test('the starter exports modern plugin metadata and fails on AMX Mod X 1.8.2', async () => {
   const component = await readFile(new URL('../src/components/PawnPlayground.vue', import.meta.url), 'utf8');
   const source = component.match(/const starter = `([^\x60]+)`;/)?.[1];
   assert.ok(source);
@@ -167,6 +167,12 @@ test('the starter compiles on each compiler and exports modern plugin metadata w
   };
   for (const { id } of testCompilers) {
     const result = await compile(id, source, { debug: 0 });
+    if (id === 'amxx-1.8.2') {
+      assert.equal(result.ok, false);
+      assert.equal(result.artifact, null);
+      assert.ok(result.diagnostics.some(item => item.code === '056'), result.log.join('\n'));
+      continue;
+    }
     assert.ok(result.ok, result.log.join('\n'));
     assert.equal(result.diagnostics.length, 0, id);
     const amx = inflateSync(new Uint8Array(result.artifact).slice(24));
@@ -185,7 +191,7 @@ test('the starter compiles on each compiler and exports modern plugin metadata w
       }
       exported[name] = Buffer.from(values).toString();
     }
-    assert.deepEqual(exported, id === 'amxx-1.8.2' ? {} : fields, id);
+    assert.deepEqual(exported, fields, id);
   }
   const comparison = component.match(/title: 'Check API compatibility'.*?source: `([^\x60]+)`/s)?.[1];
   assert.ok(comparison);
