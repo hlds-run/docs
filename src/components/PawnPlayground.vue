@@ -60,14 +60,11 @@ const props = defineProps<{ base: string; includeSources: Record<string, string 
 const main = 'plugin.sma';
 const starter = `#include <amxmodx>
 
-// 1.8.2 can compile the example, but cannot export public arrays.
-#if AMXX_VERSION_NUM > 182
 public stock const PluginName[] = "Hello Pawn";
 public stock const PluginVersion[] = "1.0";
 public stock const PluginAuthor[] = "Playground";
 public stock const PluginURL[] = "https://hlds-run.github.io/docs/";
 public stock const PluginDescription[] = "Print a greeting in the server console.";
-#endif
 
 public plugin_init()
 {
