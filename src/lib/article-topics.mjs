@@ -109,6 +109,7 @@ export const articleTopics = {
   'guides/amxxpack-release-output': ['Pawn', 'Compilation', 'Tooling'],
   'concepts/amxxpack-build-and-runtime': ['Pawn', 'Compilation', 'Plugin architecture'],
   'guides/goldsrc-compare-hud-text': ['GoldSrc', 'HUD', 'Diagnostics'],
+  'guides/goldsrc-diagnose-edict-exhaustion': ['GoldSrc', 'Lifecycle', 'Diagnostics'],
   'guides/goldsrc-compare-client-traffic': ['Performance', 'Networking', 'Diagnostics'],
   'guides/goldsrc-measure-server-frame-stability': ['Performance', 'Diagnostics', 'GoldSrc'],
   'guides/metamod-plugin-wont-load': ['Metamod', 'Diagnostics', 'Compilation'],
@@ -229,6 +230,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/goldsrc-diagnose-edict-exhaustion',
     'concepts/amxx-xvars',
     'concepts/pawn-assertions',
     'guides/amxx-reuse-compiled-regex',
