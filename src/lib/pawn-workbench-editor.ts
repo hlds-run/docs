@@ -23,7 +23,7 @@ const pawnDirectiveOptions = [
 }));
 const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'register_concmd', 'register_clcmd', 'register_event', 'get_user_name', 'server_print', 'client_print', 'set_task_ex', 'set_task'];
 
-export function pawnEditorCompletion(includes?: () => { project: string[]; packages: string[] }) {
+export function pawnEditorCompletion(includes?: () => { project: readonly string[]; packages: readonly string[]; sdk?: readonly string[] }) {
   return (context: CompletionContext) => {
     const line = context.state.doc.lineAt(context.pos);
     const prefix = context.state.sliceDoc(line.from, context.pos);
@@ -39,7 +39,7 @@ export function pawnEditorCompletion(includes?: () => { project: string[]; packa
       const names = [
         ...(extra?.project ?? []).map(label => ({ label, type: 'namespace', detail: 'Project file' })),
         ...(extra?.packages ?? []).map(label => ({ label, type: 'namespace', detail: 'Enabled include package' })),
-        ...coreIncludes.map(label => ({ label, type: 'namespace', detail: 'AMX Mod X include' })),
+        ...(extra?.sdk ?? coreIncludes).map(label => ({ label, type: 'namespace', detail: 'AMX Mod X include' })),
       ];
       const seen = new Set<string>();
       const options = names.filter(({ label }) => {
