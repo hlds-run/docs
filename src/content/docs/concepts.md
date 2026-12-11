@@ -12,6 +12,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [How Grab plugins move a target along your aim](./amxx-grab-depth-and-movement/).
 - [How third-person cameras shorten their boom near walls](./amxx-third-person-camera-collision/).
 - [ReGameDLL_CS entity classes and what to reuse](./regamedll-entity-classes/) with a [complete factory index](./regamedll-entity-factory-index/).
+- [When to check the result of `create_entity`](./amxx-entity-creation-failure/).
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
 - [Why rented servers once used an Engine Updater plugin](./goldsrc-engine-updater-history/).
 - [Choose the native or scripting layer](./metamod-sdk-and-module-choices/)
