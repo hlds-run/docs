@@ -1,8 +1,11 @@
 ---
 import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
+
+interface Props { quiet?: boolean }
+const { quiet = false } = Astro.props;
 ---
 
-<pawn-ambient-background data-pagefind-ignore data-mdast="ignore">
+<pawn-ambient-background data-quiet={quiet ? 'true' : undefined} data-pagefind-ignore data-mdast="ignore">
   <button type="button" class="ambient-setting" aria-pressed="false" disabled>Hide background code</button>
   <div class="ambient-canvas" style={ambientTokenStyle} aria-hidden="true" hidden>
     <canvas class="ambient-gutter"></canvas>
@@ -47,6 +50,8 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
       const toc = frame?.querySelector<HTMLElement>('.right-sidebar-container');
       const header = frame?.querySelector<HTMLElement>(':scope > header.header');
 
+      const quiet = this.dataset.quiet === 'true';
+      const driftPerMs = quiet ? .0025 : .008;
       let off = false;
       let scrolling = false;
       let chromeBottom = 0;
@@ -61,6 +66,7 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
       let lastPaint = 0;
       let light = false;
       let sheet: HTMLCanvasElement | undefined;
+      let softSheet: HTMLCanvasElement | undefined;
       let spot: CanvasRenderingContext2D | undefined;
       let spotMask: CanvasGradient | undefined;
       let atlasKey = '';
@@ -119,13 +125,35 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
             }
           }
         }
+        // Soften the bitmap once, not the live canvases. Keep the sharp atlas
+        // for the cursor reveal, and wrap the input to avoid seams at tile edges.
+        if (quiet) {
+          const blur = 4;
+          const pad = blur * 4;
+          const wrapped = document.createElement('canvas');
+          wrapped.width = cycle + 2 * pad;
+          wrapped.height = height;
+          const source = wrapped.getContext('2d');
+          const softened = softSheet ?? document.createElement('canvas');
+          softened.width = cycle;
+          softened.height = height;
+          const target = softened.getContext('2d');
+          if (source && target && 'filter' in target) {
+            source.drawImage(bitmap, pad, 0);
+            source.drawImage(bitmap, cycle - pad, 0, pad, height, 0, 0, pad, height);
+            source.drawImage(bitmap, 0, 0, pad, height, pad + cycle, 0, pad, height);
+            target.filter = 'blur(' + blur + 'px)';
+            target.drawImage(wrapped, -pad, 0);
+            softSheet = softened;
+          }
+        }
         dirty = true;
       };
 
-      const repeat = (ctx: CanvasRenderingContext2D, width: number, x: number, y: number) => {
-        if (!sheet) return;
+      const repeat = (ctx: CanvasRenderingContext2D, width: number, x: number, y: number, bitmap = sheet) => {
+        if (!bitmap) return;
         for (let left = -((x - phase) % cycle + cycle) % cycle; left < width; left += cycle) {
-          ctx.drawImage(sheet, Math.round(left), y);
+          ctx.drawImage(bitmap, Math.round(left), y);
         }
       };
       const highlight = (ctx: CanvasRenderingContext2D, left: number, x: number, y: number) => {
@@ -176,7 +204,7 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
             rampTime = Math.min(rampTime + delta, rampDuration);
             const t = rampTime / rampDuration;
             speed = rampFrom + (target - rampFrom) * t * t * (3 - 2 * t);
-            if (speed > 0) phase = (phase + delta * speed * .008) % cycle;
+            if (speed > 0) phase = (phase + delta * speed * driftPerMs) % cycle;
           }
           if (dirty || (!reducedMotion.matches && (speed > 0 || rampTime < rampDuration || delta > 0))) {
             const point = pointer;
@@ -186,8 +214,8 @@ import { ambientTokenStyle } from '../lib/pawn-ambient.mjs';
               const ctx = canvas.getContext('2d');
               if (!ctx) continue;
               ctx.clearRect(0, 0, canvas.width, canvas.height);
-              ctx.globalAlpha = light ? .20 : .16;
-              repeat(ctx, canvas.width, left, 0);
+              ctx.globalAlpha = quiet ? (light ? .12 : .10) : (light ? .20 : .16);
+              repeat(ctx, canvas.width, left, 0, softSheet ?? sheet);
               if (point && point.x >= left && point.x < right && point.y >= chromeBottom) {
                 highlight(ctx, left, Math.round(point.x), Math.round(point.y - chromeBottom));
               }
