@@ -7,6 +7,8 @@ These explanations describe why the system behaves the way it does. They are not
 
 Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is unfamiliar.
 
+- [When bit operations are worth it in Pawn](./pawn-bit-operations-performance/), with bytecode comparisons on AMX Mod X 1.10.
+- [Packed and unpacked Pawn strings](./pawn-packed-and-unpacked-strings/): decide when to pack a table and when to keep the default AMXX layout.
 - [Understand vectors, angle units and radians](./goldsrc-vectors-and-angle-units/)
 - [Why a sideways air strafe can add speed](./goldsrc-air-acceleration/).
 - [How Grab plugins move a target along your aim](./amxx-grab-depth-and-movement/).

@@ -65,6 +65,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-choose-vector-angle-apis', 'Choose a vector conversion API'],
     ],
     'Server performance': [
+      ['amxx-drain-a-bounded-work-queue', 'Drain a bounded work queue'],
       ['amxx-cache-hot-hook-inputs', 'Cache hot-hook inputs'],
       ['amxx-optimize-add-to-full-pack', 'Keep AddToFullPack cheap'],
       ['amxx-flush-round-stats', 'Write round statistics'],
@@ -125,6 +126,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-pawn-declarations-and-tags', 'Pawn declarations & tags'],
       ['amxx-pawn-reference-vs-copy', 'Values, references and copies in Pawn'],
       ['pawn-string-returns', 'Returning a string from Pawn'],
+      ['pawn-packed-and-unpacked-strings', 'Packed and unpacked strings'],
       ['amxx-pawn-format-strings', 'Pawn format strings'],
       ['pawn-enum-steps', 'Custom Pawn enum steps'],
       ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
@@ -143,6 +145,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-render-effects-and-state', 'Rendering fields and effects'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
+      ['pawn-bit-operations-performance', 'When bit tricks are worth it'],
       ['amxx-events-and-message-hooks', 'Events vs. message hooks'],
       ['amxx-voice-routing-chatadditions', 'ChatAdditions voice routing'],
       ['amxx-map-manager-vote-pipeline', 'Map Manager voting pipeline'],

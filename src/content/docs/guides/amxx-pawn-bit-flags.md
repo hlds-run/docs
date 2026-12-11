@@ -5,6 +5,8 @@ description: Give each option its own bit, then add, test, or clear filters with
 
 Use a mask when several options can be enabled at once. A dense enum such as `0, 1, 2, 3` is not a mask: `3` already contains both the `1` and `2` bits. For mutually exclusive choices, a dense enum is fine. For independent choices, give each one a different single bit.
 
+For arithmetic rewrites rather than API flags, see [when bit operations are worth it in Pawn](../../concepts/pawn-bit-operations-performance/).
+
 ## Declare a zero value and a nonzero seed
 
 This untagged enum defines local plugin options. `Notice_None` is the empty mask; the next member must explicitly start at `1` because shifting zero still gives zero. The remaining members evaluate to `2` and `4`.
