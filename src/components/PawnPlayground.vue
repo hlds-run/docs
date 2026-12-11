@@ -41,7 +41,7 @@ import { playgroundIncludeNavigation, playgroundIncludeTarget, refreshIncludeNav
 import { codeHighlighting, createCodeViewer } from '../lib/code-viewer';
 import { pawnEditorCompletion, pawnEditingExtensions, pawnEditingKeymap, pawnLintRange } from '../lib/pawn-workbench-editor';
 
-import { sdkIncludes } from '../lib/generated-playground-sdk-includes.mjs';
+import { sdkCatalog } from '../lib/generated-playground-sdk-includes.mjs';
 
 type Compiler = { id: string; includePack?: string; label: string; version: string; warningPragmas: boolean; supportsWarningsAsErrors?: boolean; supportsWarningOverrides?: boolean };
 type WorkspaceFile = { name: string; source: string };
@@ -1422,9 +1422,11 @@ const commandTokens = computed(() => {
   ];
 });
 
-const sdkIncludesByPack: Readonly<Record<string, readonly string[]>> = sdkIncludes;
+const sdkByPack: Readonly<Record<string, { headers: readonly string[]; functions: readonly string[] }>> = sdkCatalog;
+const activeSdk = computed(() => compiler.value ? sdkByPack[compiler.value.includePack ?? compiler.value.id] : undefined);
 const completionIncludes = computed(() => ({
-  sdk: compiler.value ? sdkIncludesByPack[compiler.value.includePack ?? compiler.value.id] ?? [] : [],
+  sdk: activeSdk.value?.headers ?? [],
+  sdkFunctions: activeSdk.value?.functions ?? [],
   project: auxiliaryFiles.value.map(file => file.name.endsWith('.inc') ? file.name.slice(0, -4) : file.name),
   packages: includePins.value.flatMap(pin => (includeHeaderCache.get(packageKey(pin)) ?? []).map(file => file.name.replace(/\.inc$/i, ''))),
 }));
