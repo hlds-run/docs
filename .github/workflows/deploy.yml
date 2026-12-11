@@ -100,6 +100,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-        with:
-          # Large reference sites can take longer to sync than the default 10 minutes.
-          timeout: 1200000
