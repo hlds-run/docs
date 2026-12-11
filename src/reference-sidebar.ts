@@ -143,6 +143,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-render-effects-and-state', 'Rendering fields and effects'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
+      ['pawn-bit-operations-performance', 'When bit tricks are worth it'],
       ['amxx-events-and-message-hooks', 'Events vs. message hooks'],
       ['amxx-voice-routing-chatadditions', 'ChatAdditions voice routing'],
       ['amxx-map-manager-vote-pipeline', 'Map Manager voting pipeline'],
