@@ -126,6 +126,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-third-person-camera-collision', 'How third-person cameras avoid walls'],
       ['regamedll-entity-classes', 'ReGameDLL_CS entity classes'],
       ['regamedll-entity-factory-index', 'Entity factory index'],
+      ['amxx-entity-creation-failure', 'When entity creation can return zero'],
       ['amxx-fakemeta-entity-gamedata', 'Entity fields and gamedata'],
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
       ['goldsrc-addtofullpack-per-viewer', 'Per-viewer entity snapshots'],
