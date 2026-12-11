@@ -12,6 +12,7 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Send a delayed AMX Mod X message to the right player](./amxx-player-session-state/) even if someone else takes the same slot.
 - [Detect one button press](./amxx-detect-button-press/) without firing again while Use is held.
+- [Drain a bounded Pawn work queue](./amxx-drain-a-bounded-work-queue/) for predictable batches, FIFO ordering, and explicit overflow.
 - [Keep per-player timers separate](./amxx-player-task-ids/) and cancel one timer without touching another.
 - [Read AMX Mod X cvars after configuration loads](./amxx-read-cvars-after-configs/) to initialize from the configured value.
 - [Parse a quoted setting line](./amxx-parse-quoted-settings/) without accepting partial or invalid data.
