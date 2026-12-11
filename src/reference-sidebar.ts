@@ -39,6 +39,9 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
   },
   guides: {
+    'Data': [
+      ["amxx-audit-trie-keys", "Audit keys in a Trie"],
+    ],
     'Players & entities': [
       ['amxx-player-session-state', 'Track a player session'],
       ['amxx-player-task-ids', 'Separate player timers'],
@@ -76,6 +79,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-easy-http-post-to-player', 'POST and handle the reply'],
     ],
     'Settings & access': [
+      ["amxx-validate-map-choices", "Validate a map list"],
       ['amxx-read-cvars-after-configs', 'Read ConVars after config'],
       ['amxx-parse-quoted-settings', 'Parse quoted settings'],
       ['amxx-read-server-environment', 'Read a server launch setting'],
@@ -87,12 +91,14 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-sqlx-password-from-environment', 'Read a database password from the environment'],
     ],
     'Resource cleanup': [
+      ["amxx-format-with-overlapping-buffers", "Format into an overlapping buffer"],
       ['amxx-reuse-compiled-regex', 'Reuse a compiled regex'],
       ['amxx-close-file-handles', 'Close file handles'],
       ['amxx-menu-handle-lifetime', 'Destroy menu handles'],
       ['amxx-module-resource-cleanup', 'Release module resources'],
     ],
     'Editors & debugging': [
+      ["amxx-inspect-loaded-plugin-metadata", "Inspect loaded plugin metadata"],
       ['amxx-vscode-extensions', 'Choose a VS Code extension'],
       ['amxx-mrcatoff-extension', 'Set up MrCatOff’s extension'],
       ['amxx-use-compiler-options', 'Use AMX Mod X compiler options'],
@@ -109,6 +115,9 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
   },
   concepts: {
+    'Lifecycles': [
+      ["amxx-menu-item-identity", "AMXX menu item identity"],
+    ],
     'Start here': [
       ['goldsrc-server-plugin-layers', 'GoldSrc server layers'],
       ['goldsrc-engine-updater-history', 'Why Engine Updater existed'],
@@ -149,6 +158,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['next21-lifebar-per-viewer-sprites', 'Lifebar per-viewer sprites'],
     ],
     'Mistrick case studies': [
+      ["amxx-map-manager-recent-map-blocklist", "Map Manager recent-map rules"],
+      ["amxx-map-manager-rtv-threshold", "Map Manager RTV thresholds"],
       ['amxx-map-manager-graphical-vote', 'Map Manager graphical vote'],
       ['amxx-client-signals-and-moderation', 'Client signals and moderation'],
     ],
@@ -163,6 +174,9 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-snowball-weapon-identity', 'How Snowball reuses a knife'],
     ],
     'Hedgehog Fog case studies': [
+      ["hedgehog-fog-custom-event-dispatch", "Modding Kit typed events"],
+      ["hedgehog-fog-modding-kit-state-scope", "Modding Kit state instances"],
+      ["hedgehog-fog-player-effect-lifetime", "Modding Kit timed player effects"],
       ['hedgehog-fog-modding-kit-entity-lifecycle', 'Modding Kit entity lifecycle'],
       ['hedgehog-fog-particle-effect-lifecycle', 'Modding Kit particle effects'],
       ['hedgehog-fog-zombie-panic-infection-events', 'Zombie Panic infection events'],
