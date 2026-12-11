@@ -59,3 +59,34 @@ reference/amxx/1.10.0.5490/plugins/include/geoip.inc/geoip_country:
   example: geoip_country.sma
 reference/amxx/1.10.0.5490/plugins/include/amxconst.inc/ADMIN_RESERVATION:
   example: ADMIN_RESERVATION.sma
+
+reference/amxx/1.10.0.5490/plugins/include/cellarray.inc/ArrayPushString:
+  example: map_list_array.sma
+reference/amxx/1.10.0.5490/plugins/include/cellarray.inc/ArraySize:
+  example: map_list_array.sma
+reference/amxx/1.10.0.5490/plugins/include/cellarray.inc/ArrayGetString:
+  example: map_list_array.sma
+reference/amxx/1.10.0.5490/plugins/include/cellarray.inc/ArrayDestroy:
+  example: map_list_array.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSetCell:
+  example: map_vote_trie.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieGetCell:
+  example: map_vote_trie.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSnapshotCreate:
+  example: map_vote_trie.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSnapshotLength:
+  example: map_vote_trie.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSnapshotGetKey:
+  example: map_vote_trie.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSnapshotDestroy:
+  example: map_vote_trie.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieDestroy:
+  example: map_vote_trie.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_open:
+  example: nvault_map_start_count.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_lookup:
+  example: nvault_map_start_count.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_set:
+  example: nvault_map_start_count.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_close:
+  example: nvault_map_start_count.sma
