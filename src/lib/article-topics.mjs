@@ -176,6 +176,7 @@ export const articleTopics = {
   'concepts/amxx-pawn-declarations-and-tags': ['Pawn', 'Getting started'],
   'concepts/amxx-pawn-and-native-performance': ['Performance', 'Pawn', 'Metamod'],
   'concepts/pawn-bit-operations-performance': ['Pawn', 'Performance', 'Compilation'],
+  'concepts/pawn-packed-and-unpacked-strings': ['Pawn', 'Resource ownership', 'Compilation'],
   'concepts/amxx-resource-ownership': ['Resource ownership', 'Lifecycle'],
   'concepts/amxx-tooling-history': ['Tooling', 'Pawn', 'AI-assisted development'],
   'concepts/amxx-tooling-survey': ['Tooling', 'Pawn'],
@@ -246,6 +247,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/pawn-packed-and-unpacked-strings',
     'concepts/amxx-map-manager-recent-map-blocklist',
     'concepts/amxx-map-manager-rtv-threshold',
     'guides/amxx-audit-trie-keys',
