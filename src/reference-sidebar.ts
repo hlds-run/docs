@@ -77,6 +77,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Settings & access': [
       ['amxx-read-cvars-after-configs', 'Read ConVars after config'],
+      ['amxx-parse-quoted-settings', 'Parse quoted settings'],
       ['amxx-read-server-environment', 'Read a server launch setting'],
       ['amxx-restrict-admin-commands', 'Restrict admin commands'],
       ['amxx-pawn-bit-flags', 'Combine Pawn bit flags'],
