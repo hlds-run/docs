@@ -45,7 +45,7 @@ flowchart LR
 
 ## Create a named marker the plugin owns
 
-Save as `entity_base_probe.sma`. From the console on a private test server, run `entity_base_probe`. It creates one non-solid, invisible marker at a fixed origin, finds it by its new name, then removes it. No model or per-frame callback is needed.
+Save as `entity_base_probe.sma`. From the console on a private test server, run `entity_base_probe`. It creates one non-solid, invisible marker at a fixed origin, finds it by its new name, then removes it. No model or per-frame callback is needed. This example assumes ReGameDLL_CS and its registered `info_target` factory. [Check the result when your plugin can encounter a missing factory](../../concepts/amxx-entity-creation-failure/), such as when it supports other mods. A Pawn return check does not catch edict exhaustion.
 
 ```pawn title="entity_base_probe.sma"
 #include <amxmodx>
@@ -67,12 +67,6 @@ public plugin_init()
 public CommandProbeEntity()
 {
     new marker = create_entity("info_target");
-    if (marker <= 0)
-    {
-        server_print("Could not create info_target");
-        return PLUGIN_HANDLED;
-    }
-
     entity_set_string(marker, EV_SZ_classname, MARKER_CLASS);
     entity_set_int(marker, EV_INT_solid, SOLID_NOT);
     entity_set_int(marker, EV_INT_movetype, MOVETYPE_NONE);
@@ -92,7 +86,7 @@ The [Engine module][engine-create] passes the registered name to the named facto
 
 ## Read the factory, virtual hooks and lifetimes in real plugins
 
-- **ServerSide SmokeNade:** for each custom puff, [the factory constant][smoke-base] is `info_null`; [creation][smoke-create] changes the name to `particle_smokegren` and configures model, movement and rendering without calling GameDLL `Spawn`. [The think path][smoke-think] filters by the plugin’s name and schedules work explicitly. The smoke effect is Pawn behavior, not a new GameDLL class. The probe above also adds a creation-failure guard; do not assume there will always be a free edict.
+- **ServerSide SmokeNade:** for each custom puff, [the factory constant][smoke-base] is `info_null`; [creation][smoke-create] changes the name to `particle_smokegren` and configures model, movement and rendering without calling GameDLL `Spawn`. [The think path][smoke-think] filters by the plugin’s name and schedules work explicitly. The smoke effect is Pawn behavior, not a new GameDLL class.
 - **ReDeathmatch:** [the spawn editor][redm-marker] creates `info_target`, renames it to `view_spawn`, and makes it a bounding-box marker. [Aim Barriers][redm-barrier] instead creates a real `trigger_push` and dispatches spawn. [Its Ham hook][redm-touch] targets that class’s touch behavior. In [ReGameDLL_CS][cs-trigger], the native spawn initializes the trigger and installs a Use handler; merely assigning the name would not reproduce that.
 - **ChatAdditions:** [DeathMute][chat-ham] is a hook-only example: it hooks spawn and death on actual `player` objects. It does not manufacture an entity or reinterpret a custom classname as a player.
 
