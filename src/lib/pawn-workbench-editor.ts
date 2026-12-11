@@ -4,6 +4,7 @@ import { lintGutter, lintKeymap } from '@codemirror/lint';
 import { highlightSelectionMatches } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { highlightActiveLine, highlightActiveLineGutter } from '@codemirror/view';
+import { amxxEditorFunctions } from './pawn-editor-functions.mjs';
 import { pawnToolColumn } from './playground-pawn-tools-settings.mjs';
 import type { PawnLintFinding } from './playground-pawn-tools.mjs';
 
@@ -21,9 +22,9 @@ const pawnDirectiveOptions = [
   label: '#' + name, type: 'keyword', detail: 'Pawn directive',
   apply: ['else', 'endif', 'endinput', 'endscript'].includes(name) ? '#' + name : '#' + name + ' ',
 }));
-const amxxWords = ['plugin_init', 'plugin_precache', 'register_plugin', 'register_concmd', 'register_clcmd', 'register_event', 'get_user_name', 'server_print', 'client_print', 'set_task_ex', 'set_task'];
+const amxxCallbacks = ['plugin_init', 'plugin_precache'];
 
-export function pawnEditorCompletion(includes?: () => { project: readonly string[]; packages: readonly string[]; sdk?: readonly string[] }) {
+export function pawnEditorCompletion(includes?: () => { project: readonly string[]; packages: readonly string[]; sdk?: readonly string[]; sdkFunctions?: readonly string[] }) {
   return (context: CompletionContext) => {
     const line = context.state.doc.lineAt(context.pos);
     const prefix = context.state.sliceDoc(line.from, context.pos);
@@ -59,7 +60,7 @@ export function pawnEditorCompletion(includes?: () => { project: readonly string
     if (!word && !context.explicit) return null;
     return { from: word?.from ?? context.pos, options: [
       ...pawnWords.map(label => ({ label, type: 'keyword' })),
-      ...amxxWords.map(label => ({ label, type: 'function', detail: 'AMX Mod X' })),
+      ...[...amxxCallbacks, ...(includes?.().sdkFunctions ?? amxxEditorFunctions)].map(label => ({ label, type: 'function', detail: 'AMX Mod X' })),
     ], validFor: /^\w*$/ };
   };
 }
