@@ -65,6 +65,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-choose-vector-angle-apis', 'Choose a vector conversion API'],
     ],
     'Server performance': [
+      ['amxx-drain-a-bounded-work-queue', 'Drain a bounded work queue'],
       ['amxx-cache-hot-hook-inputs', 'Cache hot-hook inputs'],
       ['amxx-optimize-add-to-full-pack', 'Keep AddToFullPack cheap'],
       ['amxx-flush-round-stats', 'Write round statistics'],
