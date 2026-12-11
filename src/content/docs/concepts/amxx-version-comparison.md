@@ -18,6 +18,17 @@ The maintainers explicitly explained the rename in the [2018 development announc
 
 ## API comparison at a glance
 
+The build path and the server path are separate. A green check in the first half tells you nothing about whether the server can supply a module's natives or interpret plugin metadata.
+
+~~~mermaid
+flowchart LR
+    Source[".sma source"] --> Compiler["Compiler + matching .inc files"]
+    Compiler --> Artifact[".amxx artifact"]
+    Artifact --> Loader["Server: AMXX core + modules"]
+    Loader --> Game["Engine + GameDLL behavior"]
+~~~
+
+
 Here, “yes” means the API is present in the stock headers of the **four builds above**. It does not stipulate when it first landed in development or guarantee that a given module is running on your server.
 
 | API or compiler capability | 1.8.2 | 1.8.3-dev+5201 | 1.9.0.5303 | 1.10.0.5490 |
