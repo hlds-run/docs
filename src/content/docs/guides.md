@@ -33,6 +33,13 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Release resources from AMX Mod X modules](./amxx-module-resource-cleanup/) without confusing owned handles and borrowed results.
 
+### More AMX Mod X recipes
+
+- [Audit keys in a Trie](./amxx-audit-trie-keys/): use a snapshot without treating the values as frozen.
+- [Validate a map list](./amxx-validate-map-choices/): separate map name validity from your rotation policy.
+- [Format into an overlapping buffer](./amxx-format-with-overlapping-buffers/): choose between format and formatex when input and output share memory.
+- [Inspect loaded plugin metadata](./amxx-inspect-loaded-plugin-metadata/): distinguish the plugin binary, its embedded metadata, and current status.
+
 ## Server diagnostics
 
 - [Check whether Steam can find your ReHLDS server](./rehlds-check-steam-server-visibility/) with a direct A2S query and a Steam Web API lookup.

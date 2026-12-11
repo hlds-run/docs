@@ -51,6 +51,15 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Hedgehog Fog: entity lifecycle in Modding Kit](./hedgehog-fog-modding-kit-entity-lifecycle/) and [infection events in CS Zombie Panic](./hedgehog-fog-zombie-panic-infection-events/).
 - [How the Modding Kit gives each particle effect a live emitter](./hedgehog-fog-particle-effect-lifecycle/).
 
+## Read the source with a concrete question
+
+- [Map Manager recent-map rules](./amxx-map-manager-recent-map-blocklist/): when recent maps drop out of a ballot and what happens if every candidate is blocked.
+- [Map Manager RTV thresholds](./amxx-map-manager-rtv-threshold/): how the scheduler handles vote requests, rounding, and spectators.
+- [Modding Kit typed events](./hedgehog-fog-custom-event-dispatch/): how named subscribers receive typed data and what nested dispatch preserves.
+- [Modding Kit state instances](./hedgehog-fog-modding-kit-state-scope/): where shared state rules end and the lifetime of a single manager begins.
+- [Modding Kit timed player effects](./hedgehog-fog-player-effect-lifetime/): how extension, expiry, death, and disconnect affect cleanup.
+- [AMXX menu item identity](./amxx-menu-item-identity/): why displayed keyboard positions are not persistent actions.
+
 ## Tooling and languages
 
 - [How Pawn Playground works](./amxx-how-pawn-playground-works/), from the local compiler worker to shareable workspace links.
