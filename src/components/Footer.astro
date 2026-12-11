@@ -53,7 +53,7 @@ const groups = [
       <div class="docs-footer-base">
         <a href={`${repo}/blob/main/LICENSE`}>Project license</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
-        <PawnAmbientBackground />
+        <PawnAmbientBackground quiet={Boolean(discussionId && discussionId !== 'index')} />
       </div>
     </nav>
   </div>
