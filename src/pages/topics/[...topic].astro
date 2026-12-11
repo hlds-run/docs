@@ -19,11 +19,17 @@ export async function getStaticPaths() {
 
 const { topic, topics } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>;
 const base = import.meta.env.BASE_URL;
-const title = topic?.label ?? 'Browse by topic';
-const description = topic ? isDifficulty(topic.label)
-  ? `Tutorials, guides, and concepts for the ${topic.label.toLowerCase()} level.`
-  : `Tutorials, guides, concepts, and blog posts tagged ${topic.label}.`
-  : 'Find the right material for your subject and experience level.';
+const difficultyDescriptions: Record<string, string> = {
+  Beginner: 'Start with Pawn basics, your first AMX Mod X plugin, and GoldSrc development tools.',
+  Intermediate: 'Build practical GoldSrc and AMX Mod X plugins with Pawn. Find guides on events, timers, entities, data, and debugging.',
+  Advanced: 'Study GoldSrc engine internals, native hooks, profiling, and advanced AMX Mod X plugin design.',
+};
+const title = topic
+  ? isDifficulty(topic.label) ? `${topic.label} GoldSrc and AMX Mod X articles` : `${topic.label}: guides and tutorials`
+  : 'Browse GoldSrc and AMX Mod X topics';
+const description = topic ? difficultyDescriptions[topic.label]
+  ?? `GoldSrc and AMX Mod X tutorials, guides, concepts, and blog posts about ${topic.label}.`
+  : 'Find GoldSrc and AMX Mod X tutorials by topic or experience level: beginner, intermediate, and advanced.';
 const groups = topic ? Object.entries(topicSections).map(([section, title]) => ({
   section, title,
   entries: topic.entries.filter(({ id }) => id.split('/')[0] === section)
@@ -82,7 +88,7 @@ const directoryGroups = [
       </>
     ) : (
       <>
-        <p class="directory-lede">{description}</p>
+        <p class="directory-lede">{description} <a href={`${base.replace(/\/$/, '')}/llms-tools.txt`}>Plain-text learning paths</a>.</p>
         <section class="directory-section" aria-labelledby="difficulty">
           <div class="directory-heading">
             <h2 id="difficulty">Browse by difficulty</h2>
