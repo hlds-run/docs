@@ -76,4 +76,4 @@ These details describe the pinned ReHLDS implementation and AMXX Engine native, 
 [factory]: https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/pr_cmds.cpp#L896-L918
 [allocator]: https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/pr_edict.cpp#L44-L75
 [fatal]: https://github.com/rehlds/ReHLDS/blob/196300131858d1e087267fb2fb60cb935f8f8873/rehlds/engine/sys_dll.cpp#L426-L499
-[cs-factory]: https://github.com/rehlds/ReGameDLL_CS/blob/781a68ae1c6fb652cf4fbc894970b4dde19f9/regamedll/dlls/subs.cpp#L18-L24
+[cs-factory]: https://github.com/rehlds/ReGameDLL_CS/blob/1f16a7f25c14225931f8df1abc51f68d18ded839/regamedll/dlls/subs.cpp#L18-L24
