@@ -88,6 +88,7 @@ export const articleTopics = {
   'guides/amxx-find-entity-under-crosshair': ['Entities', 'Engine hooks'],
   'guides/rehlds-edit-map-entities': ['GoldSrc', 'Entities', 'ConVars', 'Server administration'],
   'guides/amxx-replace-pdata-offsets': ['Pawn', 'Entities', 'Migration'],
+  'concepts/amxx-entity-creation-failure': ['Pawn', 'Entities', 'Diagnostics'],
   'concepts/amxx-fakemeta-entity-gamedata': ['Pawn', 'Entities', 'Engine hooks'],
   'guides/amxx-fakemeta-ham-returns': ['Pawn', 'Engine hooks', 'Diagnostics'],
   'guides/goldsrc-trace-fakemeta-ham-calls': ['GoldSrc', 'Engine hooks', 'Diagnostics'],
@@ -233,6 +234,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/amxx-entity-creation-failure',
     'guides/goldsrc-diagnose-edict-exhaustion',
     'concepts/amxx-xvars',
     'concepts/pawn-assertions',
