@@ -6,6 +6,7 @@ import { symbolKinds } from '../scripts/symbol-kinds.mjs';
 import { difficultyForArticle, topicsForArticle } from './lib/article-topics.mjs';
 import { narrativeDocSections } from './lib/docs-sections.mjs';
 import { getRouteSlug, isIndexableRoute } from './lib/seo-routes.mjs';
+import { toolCatalog, toolsDescription } from './lib/tool-catalog.mjs';
 import { getCardSection, getSocialCard, normalizeSocialCardTopics } from './lib/social-card.mjs';
 
 type HeadEntry = StarlightRouteData['head'][number];
@@ -63,7 +64,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   const titles = await (import.meta.env.DEV ? loadPageTitles() : (pageTitles ??= loadPageTitles()));
   const segments = slug.split('/');
   const reference = segments[0] === 'reference';
-  const release = reference ? titles.get(segments.slice(0, 3).join('/')) : undefined;
+  const release = reference ? titles.get(segments.slice(0, 2).join('/')) : undefined;
   const attrs = data.sidebar.attrs;
   const kindKey = String(attrs['data-symbol-kind'] ?? '');
   const kind = Object.hasOwn(symbolKinds, kindKey)
@@ -76,14 +77,18 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   const section = [release, file].filter(Boolean).join(' · ') || getCardSection(slug);
   const article = Boolean(kind) || segments.length > 1 && narrativeDocSections.some(({ slug }) => slug === segments[0]);
   const difficulty = difficultyForArticle(slug);
-  const topics = normalizeSocialCardTopics(segments[0] === 'blog' ? data.tags ?? [] : topicsForArticle(slug));
-  const description = data.description?.trim() || summarize(attrs['data-symbol-summary']) ||
+  const articleKeywords = segments[0] === 'blog' ? data.tags ?? [] : topicsForArticle(slug);
+  const topics = normalizeSocialCardTopics(articleKeywords);
+  const tool = Object.hasOwn(toolCatalog, segments[1]) && segments[0] === 'tools'
+    ? toolCatalog[segments[1] as keyof typeof toolCatalog] : undefined;
+  const description = (slug === 'tools' ? toolsDescription : tool?.[1]) || data.description?.trim() || summarize(attrs['data-symbol-summary']) ||
     (kind ? `${kind} reference for ${title} in ${location ?? file} (${release}).`
-      : release ? `Browse ${segments.length === 3 ? 'the API' : title + ' declarations'} for ${release}.`
+      : release ? segments.length === 2 ? `Browse the ${release} API reference by header, declaration, and symbol.`
+      : `Browse ${title} declarations in the ${release} API reference.`
       : siteDescription);
-  const sourceLabel = lines?.includes('–') ? location : file;
-  const headTitle = [title, sourceLabel, release === title ? undefined : release, title === siteTitle ? undefined : siteTitle]
-    .filter(Boolean).join(' | ');
+  const sourceLabel = lines?.includes('–') ? location : kind ? titles.get(segments.slice(0, -1).join('/')) ?? file : undefined;
+  const headTitle = [...new Set([title, sourceLabel, release, reference && segments.length > 1 ? 'API Reference' : undefined, siteTitle]
+    .filter(Boolean))].join(' | ');
   const { name, alt, options: { width, height } } = getSocialCard({ title, description, kind, difficulty, topics, section: article ? section : getCardSection(slug) });
   const image = new URL(`og/${name}`, home).href;
 
@@ -121,7 +126,8 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   const trail = [{ name: siteTitle, item: home.href }];
   for (let length = 1; length < segments.length; length++) {
     const parent = segments.slice(0, length).join('/');
-    const name = titles.get(parent);
+    const name = parent === 'tools' ? 'Tools' : parent === 'topics' ? 'Topics'
+      : parent === 'reference' ? 'API Reference' : titles.get(parent);
     if (name) trail.push({ name, item: new URL(`${parent}/`, home).href });
   }
   if (slug) trail.push({ name: title, item: canonical });
@@ -131,7 +137,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
   } : undefined;
   const page: WebPage = {
     '@type': slug === 'search' ? 'SearchResultsPage' : !article && slug ? 'CollectionPage' : 'WebPage', '@id': pageId, url: canonical,
-    name: title, description, inLanguage: lang, isPartOf: { '@id': websiteId },
+    name: title, description, inLanguage: lang, keywords: articleKeywords.length ? articleKeywords.join(', ') : undefined, isPartOf: { '@id': websiteId },
     breadcrumb: breadcrumbs && { '@id': breadcrumbId },
     mainEntity: article ? { '@id': articleId } : undefined,
     primaryImageOfPage: { '@id': imageId },
