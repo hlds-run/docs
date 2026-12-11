@@ -2,6 +2,16 @@
 // tags, which are merged by topic URL instead of being copied here.
 /** @type {Record<string, string[]>} */
 export const articleTopics = {
+  'concepts/amxx-map-manager-recent-map-blocklist': ["Pawn", "Configuration", "File I/O"],
+  'concepts/amxx-map-manager-rtv-threshold': ["Pawn", "Player sessions", "Configuration"],
+  'concepts/hedgehog-fog-custom-event-dispatch': ["Pawn", "Plugin architecture", "Lifecycle"],
+  'concepts/hedgehog-fog-modding-kit-state-scope': ["Pawn", "Plugin architecture", "Lifecycle"],
+  'concepts/hedgehog-fog-player-effect-lifetime': ["Pawn", "Resource ownership", "Lifecycle"],
+  'guides/amxx-audit-trie-keys': ["Pawn", "Configuration", "Resource ownership"],
+  'guides/amxx-validate-map-choices': ["Pawn", "Configuration", "Server administration"],
+  'guides/amxx-format-with-overlapping-buffers': ["Pawn", "Diagnostics"],
+  'guides/amxx-inspect-loaded-plugin-metadata': ["Pawn", "Diagnostics", "Server administration"],
+  'concepts/amxx-menu-item-identity': ["Pawn", "Menus", "Plugin architecture"],
   'tutorials/amxx-scripting-course': ['Getting started', 'Pawn', 'Documentation'],
   'tutorials/amxx-pawn-language-basics': ['Getting started', 'Pawn', 'Console commands'],
   'tutorials/amxx-first-round-log-event': ['Pawn', 'Game messages', 'Diagnostics'],
@@ -235,6 +245,13 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/amxx-map-manager-recent-map-blocklist',
+    'concepts/amxx-map-manager-rtv-threshold',
+    'guides/amxx-audit-trie-keys',
+    'guides/amxx-validate-map-choices',
+    'guides/amxx-format-with-overlapping-buffers',
+    'guides/amxx-inspect-loaded-plugin-metadata',
+    'concepts/amxx-menu-item-identity',
     'concepts/amxx-entity-creation-failure',
     'guides/goldsrc-diagnose-edict-exhaustion',
     'concepts/amxx-xvars',
@@ -321,6 +338,9 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'concepts/hedgehog-fog-custom-event-dispatch',
+    'concepts/hedgehog-fog-modding-kit-state-scope',
+    'concepts/hedgehog-fog-player-effect-lifetime',
     'concepts/amxx-hltv-autorecord',
     'concepts/amxx-nvault-key-value',
     'concepts/next21-kart-racing-physics',
