@@ -102,6 +102,7 @@ export const articleTopics = {
   'concepts/amxx-fakemeta-entity-gamedata': ['Pawn', 'Entities', 'Engine hooks'],
   'guides/amxx-fakemeta-ham-returns': ['Pawn', 'Engine hooks', 'Diagnostics'],
   'guides/goldsrc-trace-fakemeta-ham-calls': ['GoldSrc', 'Engine hooks', 'Diagnostics'],
+  'guides/amxx-drain-a-bounded-work-queue': ['Pawn', 'Asynchronous work', 'Resource ownership'],
   'guides/amxx-flush-round-stats': ['Performance', 'Asynchronous work'],
   'guides/amxx-menu-handle-lifetime': ['Menus', 'Resource ownership', 'Player sessions'],
   'guides/amxx-migrate-182-to-110': ['Pawn', 'Compilation', 'Migration'],
@@ -247,6 +248,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/amxx-drain-a-bounded-work-queue',
     'concepts/pawn-packed-and-unpacked-strings',
     'concepts/amxx-map-manager-recent-map-blocklist',
     'concepts/amxx-map-manager-rtv-threshold',
