@@ -152,6 +152,7 @@ export const articleTopics = {
   'concepts/amxx-player-preferences-load-boundary': ['Player sessions', 'Asynchronous work', 'Plugin architecture'],
   'concepts/amxx-client-identity': ['Player sessions', 'Lifecycle'],
   'concepts/amxx-how-pawn-playground-works': ['Pawn', 'Compilation', 'Tooling'],
+  'concepts/amxx-version-comparison': ['Pawn', 'Compilation', 'Tooling'],
   'concepts/amxx-compilation-pipeline': ['Pawn', 'Compilation'],
   'concepts/amxx-cvar-reading-and-binding': ['ConVars', 'Engine hooks'],
   'concepts/amxx-cvar-pointer-handles': ['ConVars', 'Pawn', 'Resource ownership'],
@@ -248,6 +249,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/amxx-version-comparison',
     'guides/amxx-drain-a-bounded-work-queue',
     'concepts/pawn-packed-and-unpacked-strings',
     'concepts/amxx-map-manager-recent-map-blocklist',
