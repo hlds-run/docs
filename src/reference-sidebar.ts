@@ -125,6 +125,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-pawn-declarations-and-tags', 'Pawn declarations & tags'],
       ['amxx-pawn-reference-vs-copy', 'Values, references and copies in Pawn'],
       ['pawn-string-returns', 'Returning a string from Pawn'],
+      ['pawn-packed-and-unpacked-strings', 'Packed and unpacked strings'],
       ['amxx-pawn-format-strings', 'Pawn format strings'],
       ['pawn-enum-steps', 'Custom Pawn enum steps'],
       ['metamod-sdk-and-module-choices', 'Metamod SDKs & modules'],
