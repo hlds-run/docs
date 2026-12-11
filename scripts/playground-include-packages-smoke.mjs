@@ -76,7 +76,7 @@ try {
     await settings.getByLabel('Compare with').selectOption(comparison);
     await settings.getByRole('button', { name: 'Close settings' }).click();
   }
-  async function checkSdkHeaders(source, present, absent) {
+  async function checkSuggestions(source, present, absent) {
     await replaceSource(source);
     await editor.press('Control+Space');
     const options = page.locator('[role=option] .cm-completionLabel');
@@ -88,12 +88,16 @@ try {
     }
     await editor.press('Escape');
   }
-  await checkSdkHeaders('#include <', ['json', 'nvault', 'reapi'], ['ns2amx']);
+  await checkSuggestions('#include <', ['json', 'nvault', 'reapi'], ['ns2amx']);
+  await checkSuggestions('set_task', ['set_task', 'set_task_ex'], []);
   await selectCompiler('amxx-1.8.2', currentCompiler);
-  await checkSdkHeaders('#tryinclude "', ['ns2amx', 'nvault', 'reapi'], ['json']);
+  await checkSuggestions('#tryinclude "', ['ns2amx', 'nvault', 'reapi'], ['json']);
+  await checkSuggestions('set_task', ['set_task'], ['set_task_ex']);
+  await checkSuggestions('plugin_', ['plugin_init', 'plugin_precache'], []);
   for (const alias of ['nova', 'go-amxx-wasi-0.2.0']) {
     await selectCompiler(alias);
-    await checkSdkHeaders('#include <', ['json', 'nvault'], ['ns2amx']);
+    await checkSuggestions('#include <', ['json', 'nvault'], ['ns2amx']);
+    await checkSuggestions('set_task', ['set_task', 'set_task_ex'], []);
   }
   await selectCompiler(currentCompiler);
 
