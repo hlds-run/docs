@@ -59,7 +59,8 @@ public plugin_init()
     {
         server_print("Packed: %d cells; unpacked: %d cells.",
             sizeof PackedTeam, sizeof UnpackedTeam);
-        server_print("First packed byte: %c; decoded label: %s.", PackedTeam{0}, label);
+        server_print("First packed byte: %c; decoded label: %s; unpacked label: %s.",
+            PackedTeam{0}, label, UnpackedTeam);
     }
 
     new tooSmall[4];
@@ -96,4 +97,4 @@ bool:UnpackAscii(const packed[], inputCells, output[], outputMax)
 
 Pass the actual source capacity in cells and the output capacity excluding the terminator. The helper requires separate, valid arrays. It refuses to pass an incomplete label to the caller if the source lacks a terminator within its capacity, the output is too small, or a byte is outside ASCII.
 
-On load, expect `Packed: 2 cells; unpacked: 5 cells.`, `First packed byte: B; decoded label: BLUE.`, and the message about the small output buffer. Note the extra cell on each side for the terminator in this example. For a normal player-facing message, skip the adapter entirely: use an unpacked literal and [size its buffer in the ordinary way](../../tutorials/amxx-bounded-text-buffer/).
+On load, expect `Packed: 2 cells; unpacked: 5 cells.`, `First packed byte: B; decoded label: BLUE; unpacked label: BLUE.`, and the message about the small output buffer. Note the extra cell on each side for the terminator in this example. For a normal player-facing message, skip the adapter entirely: use an unpacked literal and [size its buffer in the ordinary way](../../tutorials/amxx-bounded-text-buffer/).
