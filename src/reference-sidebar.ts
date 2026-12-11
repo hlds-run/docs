@@ -44,6 +44,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['amxx-player-task-ids', 'Separate player timers'],
       ['amxx-detect-button-press', 'Detect one button press'],
       ['amxx-find-entity-under-crosshair', 'Find the aimed entity'],
+      ['rehlds-edit-map-entities', 'Edit map entities with ReHLDS'],
       ['goldsrc-compare-hud-text', 'Compare HUD text in game'],
     ],
     'Engine and Game DLL': [

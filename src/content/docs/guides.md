@@ -17,6 +17,7 @@ These how-to guides solve specific problems in a plugin you are already building
 - [Read a launch setting from the HLDS environment](./amxx-read-server-environment/) with EnvironmentVariables and a safe default.
 - [Restrict an AMX Mod X console command to admins](./amxx-restrict-admin-commands/) and test effective access flags.
 - [Find the entity under a player's crosshair](./amxx-find-entity-under-crosshair/) without treating a tunnel wall or a miss as a selectable entity.
+- [Edit map entities with a ReHLDS .ent file](./rehlds-edit-map-entities/) and verify the override on the next map load.
 - [Close and free a dynamic AMX Mod X menu](./amxx-menu-handle-lifetime/) on exit, timeout, replacement, or disconnect.
 - [Check an HTTP health endpoint from an AMX Mod X plugin](./amxx-check-http-response/) and distinguish transport, HTTP, and payload failures.
 
