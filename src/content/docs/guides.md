@@ -31,6 +31,10 @@ These how-to guides solve specific problems in a plugin you are already building
 
 - [Release resources from AMX Mod X modules](./amxx-module-resource-cleanup/) without confusing owned handles and borrowed results.
 
+## Server diagnostics
+
+- [Check whether Steam can find your ReHLDS server](./rehlds-check-steam-server-visibility/) with a direct A2S query and a Steam Web API lookup.
+
 ## Engine and Game DLL calls from Pawn
 
 1. **Beginner:** [Make your first engine and Game DLL calls](../tutorials/amxx-first-engine-and-game-dll-calls/) and compare raw calls with stocks.

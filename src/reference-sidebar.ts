@@ -67,6 +67,9 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-measure-server-frame-stability', 'Measure frame stability'],
       ['goldsrc-compare-client-traffic', 'Compare client traffic'],
     ],
+    'Server diagnostics': [
+      ['rehlds-check-steam-server-visibility', 'Check Steam server visibility'],
+    ],
     HTTP: [
       ['amxx-check-http-response', 'Check an HTTP response'],
       ['amxx-easy-http-post-to-player', 'POST and handle the reply'],
