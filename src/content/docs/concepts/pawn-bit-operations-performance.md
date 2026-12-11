@@ -28,6 +28,16 @@ flowchart TD
     Hot -->|"Yes"| Compare["Check input boundaries and measure an alternative"]
 ~~~
 
+Packing whole strings is a distinct case: see [packed and unpacked strings](../pawn-packed-and-unpacked-strings/) before passing compact data to AMXX text natives.
+
+## What to keep from AlliedModders
+
+[Bugsy's 2010 bit-fields tutorial](https://forums.alliedmods.net/showthread.php?nojs=1&t=139916) is still a good explanation of tests, clears, and packing. On AMXX's 32-bit cells, a 33-element boolean array indexed by player slots 1–32 occupies 132 bytes; one cell for the same 32 flags occupies 4 bytes. That is a real 128-byte saving for **one** property, not evidence that reads or updates get faster. For a single property with no set operations, that saving alone is rarely a reason to obscure the code.
+
+The AlliedModders wiki's [Optimizing Plugins](https://wiki.alliedmods.net/Optimizing_Plugins_(AMX_Mod_X_Scripting)#Always_Save_Results) also gives an example where three tests repeat the same native call. Keep that lesson when the result cannot change between uses. It removes work rather than guessing which operator is cheaper. The pinned compiler output below is a better check on arithmetic rewrites than a blanket rule based on old instruction counts.
+
+In a [2025 AlliedModders thread about faster natives](https://forums.alliedmods.net/showthread.php?mode=linear&p=2833651), HamletEagle points out another confounder: a Pawn implementation that replaces a native removes the call boundary as well as changing the code inside it. A native-versus-inline comparison does not, by itself, measure the value of one bitwise operator.
+
 ## What stock AMXX actually emits
 
 On stock AMX Mod X 1.10.0.5490, with normal compiler optimization, the complete example below produced this assembly. The table omits loads, argument passing, and other surrounding instructions except where needed to show the operand.
@@ -53,7 +63,7 @@ For negative numbers, read the semantics of the actual VM rather than assuming C
 
 Compile the file with AMX Mod X 1.10.0.5490 and [load it on a test server](../../tutorials/amxx-first-plugin/). Run `docs_bit_ops 12` and then `docs_bit_ops -9` from the server console. Use the command to compare results, **not** to benchmark: formatting and console output are part of every call.
 
-~~~pawn title="bit_operation_probe.sma"
+~~~pawn playground title="bit_operation_probe.sma"
 #include <amxmodx>
 
 public stock const PluginName[] = "Bit operation probe";
