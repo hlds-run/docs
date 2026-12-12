@@ -90,3 +90,49 @@ reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_set:
   example: nvault_map_start_count.sma
 reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_close:
   example: nvault_map_start_count.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_get:
+  example: nvault_retention.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_pset:
+  example: nvault_retention.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_prune:
+  example: nvault_retention.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_remove:
+  example: nvault_retention.sma
+reference/amxx/1.10.0.5490/plugins/include/nvault.inc/nvault_touch:
+  example: nvault_retention.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieClear:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSetString:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSetArray:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieGetString:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieGetArray:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieDeleteKey:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieKeyExists:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieGetSize:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterCreate:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterEnded:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterNext:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterGetKey:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterGetSize:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterGetCell:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterGetString:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterGetArray:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieIterDestroy:
+  example: trie_map_profile.sma
+reference/amxx/1.10.0.5490/plugins/include/celltrie.inc/TrieSnapshotKeyBufferSize:
+  example: trie_snapshot_key_buffer.sma
