@@ -43,11 +43,16 @@ Use [`RegisterHamPlayer()`](../../reference/amxx/hamsandwich/RegisterHamPlayer/)
 [`Ham_Spawn`](../../reference/amxx/ham_const/Ham/#ham_spawn) identifies the virtual spawn method used in this CS 1.6 setup. `.Post = 1` registers a post hook, so [`is_user_alive()`](../../reference/amxx/amxmodx/is_user_alive/) observes the state the Game DLL just produced. Use a pre hook to observe the old state, not to decide whether this spawn has already made the player alive.
 
 ~~~mermaid
-flowchart LR
-    A["Game calls Spawn on a player"] --> B["Original method changes player state"]
-    B --> C["Ham post receives the player entity index"]
-    C --> D["Read alive state and log it"]
-    D --> E["Return HAM_IGNORED"]
+sequenceDiagram
+    accTitle: Ham post observes the original player spawn after it ran
+    participant Game as Game DLL
+    participant Ham as Ham Sandwich
+    participant Plugin as Pawn plugin
+    Game->>Ham: Call player Spawn
+    Ham->>Game: Run the original method
+    Game-->>Ham: Original method returns
+    Ham->>Plugin: Post hook with player index
+    Plugin-->>Ham: Read alive state, log, return HAM_IGNORED
 ~~~
 
 [`HAM_IGNORED`](../../reference/amxx/ham_const/macros-ham-return-types-L26/#ham_ignored) is the post hook's decision to leave the call alone. `Ham_Spawn` has no original return value. The `alive=1` you want to observe comes from a separate native. Replacing the return line with `return is_user_alive(id);` would feed a boolean into Ham's hook-status protocol instead of reporting the state.

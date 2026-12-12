@@ -38,13 +38,18 @@ Here, `+` joins **two string literals** into the format string `"Hello from Pawn
 ## Where the characters go
 
 ```mermaid
-flowchart TD
-    reserveResult["Caller reserves nine cells for the result"]
-    helper["getParam creates its own local array"]
-    copy["Return copies the local array into the caller's temporary"]
-    print["server_print consumes that temporary as the %s argument"]
-    cleanup["Caller reclaims the temporary after the statement"]
-    reserveResult --> helper --> copy --> print --> cleanup
+sequenceDiagram
+    accTitle: Returning an array copies it into the caller's temporary
+    participant Caller
+    participant Helper as getParam
+    participant Print as server_print
+    Caller->>Caller: Reserve nine result cells
+    Caller->>Helper: Call with result destination
+    Helper->>Helper: Create a local array
+    Helper-->>Caller: Copy local cells into the result
+    Caller->>Print: Pass the temporary as %s
+    Print-->>Caller: Return
+    Caller->>Caller: Reclaim the temporary
 ```
 
 `new const param[] = "newparam"` infers nine cells: eight characters plus the terminating zero. `const` makes the array read-only; it is not what makes returning it safe.

@@ -8,11 +8,17 @@ A player joins with spawn hints switched off. Your plugin reads their preference
 [PlayerPreferences API][project] gives the consumer a better signal: `pp_player_loaded(id)`. Register your keys when the provider initializes, read a player's values when the load completes, and keep only the state your own feature needs.
 
 ~~~mermaid
-flowchart LR
-  accTitle: PlayerPreferences load boundary
-  A["Player joins"] --> B["Provider loads settings"]
-  B --> C["Core marks session ready"]
-  C --> D["Plugin applies saved values"]
+sequenceDiagram
+    accTitle: Read saved settings only after the load callback
+    participant Core as Preferences core
+    participant Store as Storage provider
+    participant Plugin as Feature plugin
+    Core->>Store: Load settings for the joining player
+    Store-->>Core: Return stored values, if any
+    Core->>Core: Mark the player loaded
+    Core->>Plugin: pp_player_loaded
+    Plugin->>Core: Read the preference
+    Core-->>Plugin: Stored value or default
 ~~~
 
 ## A default is not a readiness signal

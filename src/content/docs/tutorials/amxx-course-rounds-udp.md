@@ -8,13 +8,18 @@ description: Own one nonblocking socket, poll for a loopback echo without waitin
 AMX Mod X 1.10.0.5490's [Sockets module](../../reference/amxx/sockets/) gives you a different level of control. Instead of asking Easy HTTP to manage transport, this version sends one short UDP datagram to **127.0.0.1** and checks one reply. There is no HTTP status or body format here. UDP is a lesson in messages, deadlines, and ownership, not a replacement for HTTP.
 
 ```mermaid
-flowchart TD
-    A["Send one local datagram"] --> B["Poll readiness with zero wait"]
-    B -->|No data yet| B
-    B -->|Readable| C["Check byte count and compare the reply"]
-    B -->|Deadline| D["Report timeout"]
-    C --> E["Cancel the task and close"]
-    D --> E
+stateDiagram-v2
+    accTitle: The UDP sample stops after a reply or its deadline
+    accDescr: Send one local datagram, then poll for readiness with zero wait. Check a readable reply or report a deadline and close the socket. Polling does not retry the send.
+    state "Waiting for reply" as Waiting
+    state "Check reply size and value" as Reply
+    state "Report timeout" as Timeout
+    [*] --> Waiting: send one datagram
+    Waiting --> Waiting: no data, poll on a later tick
+    Waiting --> Reply: readable
+    Waiting --> Timeout: deadline
+    Reply --> [*]: cancel task and close
+    Timeout --> [*]: cancel task and close
 ```
 
 ## Run an echo fixture on the same host

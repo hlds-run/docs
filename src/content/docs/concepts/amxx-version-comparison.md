@@ -18,14 +18,16 @@ The maintainers explicitly explained the rename in the [2018 development announc
 
 ## API comparison at a glance
 
-The build path and the server path are separate. A green check in the first half tells you nothing about whether the server can supply a module's natives or interpret plugin metadata.
+Use the timeline to place the labels. To pick a minimum version, check the compiler with its matching includes and also check the server loader and modules: a successful compile alone does not establish server compatibility.
 
 ~~~mermaid
-flowchart LR
-    Source[".sma source"] --> Compiler["Compiler + matching .inc files"]
-    Compiler --> Artifact[".amxx artifact"]
-    Artifact --> Loader["Server: AMXX core + modules"]
-    Loader --> Game["Engine + GameDLL behavior"]
+timeline
+    accTitle: What each AMX Mod X version label represents
+    accDescr: 1.8.2 was a compatibility release. 1.8.3 was a development name later changed to 1.9. The 1.10 build is the tested baseline for the newer metadata. The table below separates those version labels from compatibility guarantees.
+    1.8.2 : SteamCMD-era compatibility release
+    1.8.3-dev : Development snapshots, not a stable release
+    1.9 : Renamed development line
+    1.10 : Tested build reads named plugin metadata
 ~~~
 
 

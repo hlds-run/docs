@@ -32,6 +32,21 @@ flowchart TD
     Pawn -->|"used by"| AMXX
 ~~~
 
+## Selected public milestones
+
+The timeline shows when public milestones occurred; the relationship graph above shows which projects shared code or infrastructure. The spacing is not proportional to elapsed time.
+
+~~~mermaid
+timeline
+    accTitle: Selected public milestones in GoldSrc server scripting
+    accDescr: Half-Life shipped in 1998. Public records then show Admin Mod in 2000, Metamod 1.0 in 2001, AMX Mod 0.3 in 2002, and the first public AMX Mod X alpha in 2004. The table gives exact dates and evidentiary limits.
+    1998 : Half-Life ships
+    2000 : Admin Mod 0.72 and 0.73 archives
+    2001 : Metamod 1.0
+    2002 : OLO publishes AMX Mod 0.3 beta
+    2004 : AMX Mod X 0.1 alpha : AMX Mod X 1.0
+~~~
+
 | Date | What the record supports | What it does not establish |
 | --- | --- | --- |
 | 19 November 1998 | Valve's release date for Half-Life. | An Admin Mod release in 1998 or 1999. |

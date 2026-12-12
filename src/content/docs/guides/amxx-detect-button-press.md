@@ -14,12 +14,16 @@ In `FM_CmdStart`, read `UC_Buttons` with [`get_uc`](../../reference/amxx/fakemet
 **Do** remember the last state per player. For an interface that must not react to a key already held when it opens, start disarmed and wait until you observe a release. The example uses that rule from the moment the player joins.
 
 ~~~mermaid
-flowchart LR
-  accTitle: Detect a new press while ignoring a key held at startup
-  A["First sample: held"] --> B["Released: armed"]
-  B --> C["Pressed: fire once"]
-  C --> D["Still held: ignore"]
-  D --> B
+stateDiagram-v2
+    accTitle: Count one press only after a release
+    accDescr: Start disarmed. A released sample arms the detector. A pressed sample fires once and disarms it again. Further held samples do nothing.
+    state "Disarmed" as Disarmed
+    state "Armed" as Armed
+    [*] --> Disarmed: player joins
+    Disarmed --> Disarmed: button down, ignore
+    Disarmed --> Armed: button up
+    Armed --> Armed: still up, wait
+    Armed --> Disarmed: button down, fire once
 ~~~
 
 Reset the state when a player enters the server. If adapting this to a menu or editor mode, reset it **when that interface opens** as well, and sample only while it is active.

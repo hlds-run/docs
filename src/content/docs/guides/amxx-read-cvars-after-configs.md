@@ -62,15 +62,15 @@ The pinned implementation permits only one successful auto-generation per plugin
 ## Read the value at the right boundary
 
 ~~~mermaid
-flowchart TD
-    Register["plugin_init: register ConVars and config request"] --> Init["plugin_cfg: plugins initialized"]
-    Init --> Find["Auto config pass: look for the file"]
-    Find -->|Existing| Exec["Queue exec in the server command buffer"]
-    Find -->|Missing and creation succeeds| Exec
-    Find -->|Missing with no generated file| Early["OnAutoConfigsBuffered: queueing is done"]
-    Exec --> Early
-    Early --> Startup["Normal startup commands run, with map overrides later"]
-    Startup --> Late["OnConfigsExecuted: read the resulting ConVar"]
+timeline TD
+    accTitle: AMXX map startup configuration order
+    accDescr: Default registration happens before auto configs are buffered. Map overrides can run before OnConfigsExecuted. Buffering commands does not establish success.
+    plugin_init : Register ConVars and request the auto config
+    plugin_cfg : Plugin initialization has completed
+    Auto config pass : Queue an existing file or one generated successfully
+    OnAutoConfigsBuffered : Queueing is done, not necessarily execution
+    Startup commands : Later map settings can override earlier ones
+    OnConfigsExecuted : Read the resulting ConVar
 ~~~
 
 [`OnAutoConfigsBuffered`](../../reference/amxx/amxmodx/OnAutoConfigsBuffered/) means AMX Mod X has added the applicable `exec` commands to the buffer. It is **not** a safe point to assume your file already took effect. `OnConfigsExecuted` is the once-per-map startup boundary for configuration-dependent work. In the [pinned activation path](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/meta_api.cpp#L670-L687), auto configs are queued after plugin initialization; in the [normal map-config path](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CoreConfig.cpp#L255-L335), later prefix and map files can override the same setting before the forward. Other commands can still change it afterward.
