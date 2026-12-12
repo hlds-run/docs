@@ -16,12 +16,23 @@ Use the authoritative result for your mode. On ReGameDLL_CS with ReAPI, look at 
 Copy the values; do not keep references to mutable live counters. Use stable match and participant identifiers for storage. If you also need to tell a still-connected player about the result, carry their connection identity separately; do not send to a saved player slot. See [checking player session state in deferred callbacks](../amxx-player-session-state/).
 
 ~~~mermaid
-flowchart TD
-  accTitle: Round statistics flow
-  A["Live play: cheap counter updates"] --> B["Round end: copy counts and round key"]
-  B --> C["Bounded queue"]
-  C --> D["Worker: write to database"]
-  D --> E["Game thread: acknowledge or arrange retry"]
+sequenceDiagram
+    accTitle: The game keeps running while SQL writes a round snapshot
+    participant Game as Game thread
+    participant Queue as Bounded queue
+    participant SQL as SQL worker
+    Game->>Game: Update counters during play
+    Game->>Queue: Copy counts and round key on round end
+    Game->>Queue: Take one snapshot when no write is pending
+    Queue-->>Game: Return the pending snapshot
+    Game->>SQL: Queue threaded write
+    Game->>Game: Continue processing frames and rounds
+    SQL-->>Game: Completion in a game-thread callback
+    alt Success
+        Game->>Queue: Acknowledge this snapshot
+    else Failure
+        Game->>Queue: Keep pending for bounded retry
+    end
 ~~~
 
 ## 3. Bound the queue and database work

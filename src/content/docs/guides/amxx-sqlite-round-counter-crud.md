@@ -10,12 +10,24 @@ The file lesson stored one integer. Now give the same value a **row key** in a l
 Use a private CS 1.6 server, AMX Mod X 1.10.0.5490 and the **SQLite** AMX Mod X module. Check it in `amxx modules`. Stop the UDP and HTTP fixtures; this example needs neither.
 
 ```mermaid
-flowchart TD
-    A["Bind SQLX to SQLite"] --> B["Create the table if new"]
-    B -->|Callback succeeded| C["Read row 1"]
-    C -->|Callback succeeded| D["Accept round events"]
-    D --> E["Submit one snapshot at a time"]
-    E -->|Callback succeeded| F["Mark only that snapshot saved"]
+sequenceDiagram
+    accTitle: SQLite startup and writes are acknowledged separately
+    participant Game as Pawn plugin
+    participant SQL as SQLite worker
+    Game->>Game: Bind SQLX to SQLite
+    Game->>SQL: Create the table if missing
+    SQL-->>Game: Successful completion
+    Game->>SQL: Read row 1
+    SQL-->>Game: Read completes successfully
+    Game->>Game: Mark ready and accept round events
+    Game->>SQL: Save one snapshot
+    Game->>Game: Keep counting, with only one write pending
+    SQL-->>Game: Save completes
+    alt Success
+        Game->>Game: Acknowledge only that snapshot
+    else Failure
+        Game->>Game: Log failure, keep the old confirmed count
+    end
 ```
 
 If your plugin only loads one preference or record by a known key, [nVault](../../concepts/amxx-nvault-key-value/) may be simpler. Use SQLite when you need table constraints, filters, or relationships.
