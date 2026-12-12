@@ -16,6 +16,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [ReGameDLL_CS entity classes and what to reuse](./regamedll-entity-classes/) with a [complete factory index](./regamedll-entity-factory-index/).
 - [When to check the result of `create_entity`](./amxx-entity-creation-failure/).
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)
+- [The history of Admin Mod, Metamod, AMX Mod, and AMX Mod X](./goldsrc-server-scripting-history/), from the first surviving packages to the 2004 fork.
 - [Why rented servers once used an Engine Updater plugin](./goldsrc-engine-updater-history/).
 - [Choose the native or scripting layer](./metamod-sdk-and-module-choices/)
 - [How Fakemeta resolves entity fields from gamedata](./amxx-fakemeta-entity-gamedata/)
