@@ -118,6 +118,22 @@ Credit community authors and contributors by name next to their sources. Explain
 
 Give every new narrative article at least one explanatory visual. Prefer a diagram for a relationship, calculation, or sequence, and a real screenshot when readers need to recognize a UI state, diagnose an error, or compare a game result. Use several visuals only if they explain different things. Include descriptive alternative text or an accessible diagram title, and do not present a diagram as a captured game result. Do not add a compiler screenshot just to show that a sample built; report that check in the pull request instead.
 
+Choose a Mermaid diagram by the question it answers, not by the shape
+you usually draw:
+
+- Use a [timeline](https://mermaid.js.org/syntax/timeline.html) for dates or
+  ordered milestones. It shows order, not elapsed time or project ancestry.
+- Use a [sequence diagram](https://mermaid.js.org/syntax/sequenceDiagram.html)
+  for calls, responses, and asynchronous handoffs between named participants.
+- Use a [state diagram](https://mermaid.js.org/syntax/stateDiagram.html) for
+  allowed transitions, naming the event on each arrow.
+- Keep a [flowchart](https://mermaid.js.org/syntax/flowchart.html) for decision
+  trees, competing paths, or dependencies that do not imply time order.
+
+Keep labels short, supply an `accTitle` and an `accDescr` when useful, and
+explain the takeaway in prose so it survives without JavaScript. Check the
+rendered result in both themes and on a narrow screen, including the zoom view.
+
 ## Offline book
 
 GitHub Pages publishes the book when the repository Actions variable
