@@ -62,7 +62,7 @@ The pinned implementation permits only one successful auto-generation per plugin
 ## Read the value at the right boundary
 
 ~~~mermaid
-timeline
+timeline TD
     accTitle: AMXX map startup configuration order
     accDescr: Default registration happens before auto configs are buffered. Map overrides can run before OnConfigsExecuted. Buffering commands does not establish success.
     plugin_init : Register ConVars and request the auto config
