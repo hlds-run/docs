@@ -296,12 +296,28 @@ function renderContent(page, byRoute) {
   }
 
   for (const picture of selectAll('picture', content)) {
+    picture.tagName = 'span';
     picture.children = picture.children.filter(node => node.tagName !== 'source');
   }
   for (const image of selectAll('img[src]', content)) {
-    image.properties.src = inlineImage(String(image.properties.src), page);
+    const src = inlineImage(String(image.properties.src), page);
     delete image.properties.srcSet;
     delete image.properties.sizes;
+    if (src?.startsWith('data:')) {
+      image.properties.src = src;
+      continue;
+    }
+
+    // A book must build without fetching remote screenshots. Keep their
+    // descriptions, but do not embed someone else's file or nest a new link
+    // inside a linked image. Every chapter already has a link to the web page.
+    const alt = String(image.properties.alt ?? '').trim();
+    const id = image.properties.id;
+    image.tagName = 'span';
+    image.properties = id ? { id } : {};
+    image.children = [{ type: 'text', value: alt
+      ? `[External image: ${alt}. See the online page.]`
+      : '[External image. See the online page.]' }];
   }
 
   visit(content, 'element', node => {
