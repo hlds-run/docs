@@ -6,13 +6,19 @@ description: See how Hedgehog Fog’s Particles API separates reusable effects, 
 If a map beacon never appears, check which part you created. In Hedgehog Fog’s [Particles API 1.0.1][upstream], registering an effect defines how it emits. Creating a system gives that definition an origin and its own state. Neither step starts emission. The provider creates each particle’s GoldSrc entity later, and only then can your hook give that entity a sprite.
 
 ```mermaid
-flowchart LR
-  accTitle: Effect, emitter and entity lifetimes
-  accDescr: A named effect defines emission. Each system starts inactive and activates independently. When a system emits, the entity-init callback sets the particle sprite. Destroying one system does not unregister the named effect.
-  A["Named effect<br/>interval, lifetime, hooks"] --> B["System<br/>origin, starts inactive"]
-  B -->|"Activate"| C["Can emit when visible"]
-  C -->|"Particle EntityInit"| D["GoldSrc entity<br/>set its sprite here"]
-  C -->|"Destroy"| E["Provider cleans up system<br/>and its particles"]
+stateDiagram-v2
+    accTitle: One particle system's lifetime
+    accDescr: A registered effect can be used to create multiple inactive systems. Activation permits emission when visible. Deactivation stops emission. Destroy can clean up either active or inactive systems without unregistering the reusable effect.
+    state "Inactive" as Inactive
+    state "Active" as Active
+    state "Cleanup scheduled" as Cleanup
+    [*] --> Inactive: Create from a named effect
+    Inactive --> Active: Activate
+    Active --> Active: Emit when visible
+    Active --> Inactive: Deactivate
+    Active --> Cleanup: Destroy
+    Inactive --> Cleanup: Destroy
+    Cleanup --> [*]: Provider removes the system and particles
 ```
 
 Hedgehog Fog’s useful design choice is keeping one set of hooks and emission settings reusable across several live systems. Two map beacons can share a sprite and lifetime but have different positions and be removed independently. The [public declarations][include] expose those differences as a name, a `ParticleSystem:` handle and, in the entity-init callback, an actual GoldSrc entity index.

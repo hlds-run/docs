@@ -24,11 +24,19 @@ description: Follow a local AMX Mod X build from the browser editor to the downl
 3. **The worker returns diagnostics and, on success, plugin bytes.** Your browser shows the log and links diagnostics to openable workspace files. **Download .amxx** saves those bytes from the browser; it is not a request for a file stored on the site. The worker and its temporary files are discarded when the build ends.
 
 ~~~mermaid
-flowchart TD
-  accTitle: The editor sends source to a browser worker and gets back diagnostics and plugin bytes
-  A["CodeMirror: files and build settings"] --> B["Browser worker: WASM compiler + in-memory files"]
-  S["Static site: compiler assets and matching include pack"] --> B
-  B --> C["Compiler output and local .amxx download"]
+sequenceDiagram
+    accTitle: Pawn compilation stays in the browser
+    participant Editor as Editor
+    participant Worker as Browser worker
+    participant Site as Static assets
+    Editor->>Worker: Send workspace files and build settings
+    opt Compiler or include assets not yet available
+        Worker->>Site: Fetch compiler and include assets only
+        Site-->>Worker: Return WASM and includes
+    end
+    Worker->>Worker: Compile in memory
+    Worker-->>Editor: Diagnostics and successful .amxx bytes
+    Note over Editor,Worker: Download the output locally
 ~~~
 
 The browser still requests the page and static assets, including a compiler and its headers when needed. This is not a promise that the site makes no network requests or records no visits. The important distinction is that the **compile job** passes code, settings, and output between the page and its local worker; there is no compilation API receiving those contents.

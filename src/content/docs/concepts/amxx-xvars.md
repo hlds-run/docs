@@ -10,16 +10,23 @@ Think of it as an address book for a **single Pawn cell**, not a configuration s
 ## What happens at lookup
 
 ```mermaid
-flowchart TD
-    consumer["Consumer asks for the exported name"]
-    scan["AMXX scans valid plugins for the first exact public name"]
-    miss["No accessible match: return -1"]
-    bind["Match: return a slot, possibly 0"]
-    readcell["Reads and writes go to that one provider cell"]
-    consumer --> scan
-    scan --> miss
-    scan --> bind
-    bind --> readcell
+sequenceDiagram
+    accTitle: An xvar ID routes reads and writes to a provider's public cell
+    participant Consumer as Consumer plugin
+    participant Core as AMXX core
+    participant Provider as Provider cell
+    Consumer->>Core: get_xvar_id by public name
+    Core->>Core: Search valid plugins for the first exact match
+    alt No match
+        Core-->>Consumer: Return -1
+    else First match found
+        Core-->>Consumer: Return slot ID, possibly 0
+        Consumer->>Core: Read by slot ID
+        Core->>Provider: Read the cell
+        Core-->>Consumer: Return the value
+        Consumer->>Core: Write by the same ID
+        Core->>Provider: Replace the cell value
+    end
 ```
 
 With stock AMX Mod X **1.10.0.5490**, [`get_xvar_id`](../../reference/amxx/amxmodx/get_xvar_id/) scans the manager’s plugin list. It selects the first valid plugin with a matching public variable and records **the owning AMX instance and the variable’s address**. Subsequent lookups of that same instance and address reuse the slot. The ID is neither the current value nor a Pawn pointer you should dereference. The [lookup implementation](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/amxmodx.cpp#L26-L79) and [slot allocator](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/amxmodx/CMisc.cpp#L179-L202) show the relationship.
