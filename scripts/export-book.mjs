@@ -17,6 +17,7 @@ import rehypeParse from 'rehype-parse';
 import { unified } from 'unified';
 import { remove } from 'unist-util-remove';
 import { visit } from 'unist-util-visit';
+import { parse as parseYaml } from 'yaml';
 import { narrativeDocSections } from '../src/lib/docs-sections.mjs';
 
 const root = process.cwd();
@@ -127,6 +128,24 @@ function expectedReferenceRoutes() {
     // treat them as private, but the frontmatter keeps the original slug.
     parts.push(name.startsWith('symbol-') ? name.slice('symbol-'.length) : name);
     routes.add(parts.join('/') + '/');
+  }
+
+  // The generation inventory owns SDK pages, not editor-maintained reference
+  // chapters (for example Game Messages and Pawn lint rules). Read those
+  // routes independently from source so the dist coverage check stays strict.
+  const sourceRoot = 'src/content/docs/reference';
+  const generated = new Set(inventory);
+  for (const file of globSync('**/*.{md,mdx}', { cwd: sourceRoot })) {
+    if (generated.has(file)) continue;
+    const source = readFileSync(join(sourceRoot, file), 'utf8');
+    const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
+    const slug = frontmatter ? parseYaml(frontmatter)?.slug : undefined;
+    const relative = file.replace(/\.(?:md|mdx)$/, '').replace(/(?:^|\/)index$/, '');
+    const route = slug ?? (!relative ? 'reference' : `reference/${relative}`);
+    if (typeof route !== 'string' || !/^reference(?:\/[^/]+)*\/?$/.test(route)) {
+      fail('invalid editorial reference slug: ' + file);
+    }
+    routes.add(route.replace(/\/$/, '') + '/');
   }
   return routes;
 }
@@ -277,12 +296,28 @@ function renderContent(page, byRoute) {
   }
 
   for (const picture of selectAll('picture', content)) {
+    picture.tagName = 'span';
     picture.children = picture.children.filter(node => node.tagName !== 'source');
   }
   for (const image of selectAll('img[src]', content)) {
-    image.properties.src = inlineImage(String(image.properties.src), page);
+    const src = inlineImage(String(image.properties.src), page);
     delete image.properties.srcSet;
     delete image.properties.sizes;
+    if (src?.startsWith('data:')) {
+      image.properties.src = src;
+      continue;
+    }
+
+    // A book must build without fetching remote screenshots. Keep their
+    // descriptions, but do not embed someone else's file or nest a new link
+    // inside a linked image. Every chapter already has a link to the web page.
+    const alt = String(image.properties.alt ?? '').trim();
+    const id = image.properties.id;
+    image.tagName = 'span';
+    image.properties = id ? { id } : {};
+    image.children = [{ type: 'text', value: alt
+      ? `[External image: ${alt}. See the online page.]`
+      : '[External image. See the online page.]' }];
   }
 
   visit(content, 'element', node => {

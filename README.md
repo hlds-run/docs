@@ -33,6 +33,10 @@ The [HUD / DHUD Generator](https://hlds-run.github.io/docs/tools/cs16-hud-genera
 - **Starlight extensions:** Blog and RSS, reading time, view modes, and LLM Actions for Markdown exports. Search uses Pagefind plus a separate source index; diagrams use Mermaid. See [the site configuration](astro.config.mjs) for the complete list.
 - **Reference generation:** each build regenerates the API from pinned SDK inputs and editorial metadata. GitHub Actions checks that generated pages match the repository and deploys changes from `main` to GitHub Pages. SDK versions change when their pins are updated; a build does not silently fetch the newest versions. See [how SDKs are tracked](sdk/README.md).
 
+## Fork, preserve, or self-host
+
+See the [independent mirror guide](docs/SELF-HOSTING.md) to keep a copy, add articles or SDK includes, enable the PDF book, and deploy under your own account or domain.
+
 ## Run locally
 
 Use Git and **Node.js 24**, matching CI.
