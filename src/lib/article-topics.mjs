@@ -188,6 +188,7 @@ export const articleTopics = {
   'concepts/goldsrc-hud-message-cadence': ['GoldSrc', 'HUD', 'Networking', 'Performance'],
   'concepts/goldsrc-server-frame-budget': ['Performance', 'GoldSrc', 'Engine hooks'],
   'concepts/goldsrc-server-plugin-layers': ['GoldSrc', 'Metamod', 'Engine hooks'],
+  'concepts/goldsrc-server-scripting-history': ['GoldSrc', 'Metamod', 'Pawn'],
   'concepts/metamod-sdk-and-module-choices': ['Metamod', 'GoldSrc', 'Compilation'],
   'concepts/redeathmatch-spawn-fallback': ['Pawn', 'Engine hooks', 'Plugin architecture'],
   'concepts/redeathmatch-tickets-hud-layout': ['Pawn', 'HUD'],
@@ -250,6 +251,7 @@ export const articleDifficulty = {
   ],
   Intermediate: [
     'concepts/amxx-version-comparison',
+    'concepts/goldsrc-server-scripting-history',
     'guides/amxx-drain-a-bounded-work-queue',
     'concepts/pawn-packed-and-unpacked-strings',
     'concepts/amxx-map-manager-recent-map-blocklist',
