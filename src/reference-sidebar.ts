@@ -121,6 +121,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Start here': [
       ['goldsrc-server-plugin-layers', 'GoldSrc server layers'],
+      ['goldsrc-server-scripting-history', 'History of GoldSrc scripting'],
       ['goldsrc-engine-updater-history', 'Why Engine Updater existed'],
       ['amxx-glossary', 'AMX Mod X glossary'],
       ['amxx-pawn-declarations-and-tags', 'Pawn declarations & tags'],
