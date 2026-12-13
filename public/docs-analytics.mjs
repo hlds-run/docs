@@ -5,6 +5,9 @@ const GA_DENIED = {
   ad_user_data: 'denied', ad_personalization: 'denied',
 };
 const STORAGE_KEY = 'hlds-docs.analytics-consent.v1';
+const REPLAY_STORAGE_KEY = 'hlds-docs.replay-consent.v1';
+const PRIVATE_FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
+const PRIVATE_REPLAY_AREAS = '#starlight__search, starlight-search, .landing-search, astro-island, .markdown-code-editor, .cm-editor, iframe';
 // In prompt mode, new visitors must opt in. In default-on mode, prior opt-outs still apply.
 const PROMPT_ON_FIRST_VISIT = false;
 const DOCS_ORIGIN = 'https://hlds-run.github.io';
@@ -63,6 +66,17 @@ export function analyticsPath(href) {
   return url.origin + url.pathname;
 }
 
+// Replay is limited to the public reading surface, never tools or arbitrary
+// routes. A clean inner-tool URL can still contain private in-memory data.
+function replayEligible(page) {
+  return /^https:\/\/hlds-run\.github\.io\/docs\/(?:$|(?:tutorials|guides|concepts|reference|topics|blog)(?:\/|$))/.test(page);
+}
+
+function maskReplayContent(root) {
+  for (const field of root.querySelectorAll(PRIVATE_FIELDS)) field.classList.add('ym-disable-keys', 'ym-hide-content');
+  for (const area of root.querySelectorAll(PRIVATE_REPLAY_AREAS)) area.classList.add('ym-hide-content');
+}
+
 function officialYandexFrame(win, referrer) {
   if (!win.top || win.top === win) return false;
   try {
@@ -114,17 +128,25 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   const stored = () => {
     try { return win.localStorage.getItem(STORAGE_KEY); } catch { return undefined; }
   };
+  const readReplayConsent = () => {
+    try { return win.localStorage.getItem(REPLAY_STORAGE_KEY); } catch { return undefined; }
+  };
   let consent = stored();
+  let replayConsent = readReplayConsent();
+  const canOfferReplay = !mapPreview && replayEligible(page);
+  const permitsReplay = () => canOfferReplay && replayConsent === 'allow' && permitsAnalytics();
+  let replayActive = false;
+  let replayObserver;
   const permitsAnalytics = () => consent === 'allow' || (consent === null && !promptOnFirstVisit);
   let active = false;
   const lastActions = new Map();
   const startedForms = new WeakSet();
   const isSearchForm = form => form?.matches?.('.pagefind-ui__form, .landing-search');
-  const privateFields = 'input, textarea, select, [contenteditable="true"]';
+
 
   function limitNativeCollection(event) {
     const target = event.target;
-    target?.closest?.(privateFields)?.classList?.add('ym-disable-clickmap', 'ym-disable-keys');
+    target?.closest?.(PRIVATE_FIELDS)?.classList?.add('ym-disable-clickmap', 'ym-disable-keys');
     // The vendor's native link collector can include href and link text.
     // Keep only public HTTP(S) links without query strings or setup fragments.
     const link = target?.closest?.('a[href]');
@@ -168,7 +190,13 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   function enable() {
     if (active || !permitsAnalytics() || analyticsPath(location.href) !== page) return;
     active = true;
-    setupYandex(YANDEX_OPTIONS);
+    replayActive = permitsReplay() && typeof win.MutationObserver === 'function';
+    if (replayActive) {
+      maskReplayContent(doc);
+      replayObserver = new win.MutationObserver(() => maskReplayContent(doc));
+      replayObserver.observe(doc.body, { childList: true, subtree: true });
+    }
+    setupYandex({ ...YANDEX_OPTIONS, webvisor: replayActive });
     const referer = safeReferrer(doc.referrer);
     win.ym(COUNTER_ID, 'hit', page, { title: doc.title, referer });
     loadTag(YANDEX_TAG);
@@ -196,6 +224,9 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   function disable() {
     if (!active) return;
     active = false;
+    replayActive = false;
+    replayObserver?.disconnect();
+    replayObserver = undefined;
     win[`ga-disable-${GA_ID}`] = true;
     win.gtag('consent', 'update', GA_DENIED);
     win.ym(COUNTER_ID, 'destruct');
@@ -222,13 +253,23 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   panel.setAttribute('aria-label', 'Analytics preferences');
   panel.hidden = !promptOnFirstVisit || consent !== null;
   const notice = doc.createElement('p');
-  const noticeText = 'Yandex Metrica and Google Analytics measure visits and site actions; Metrica also builds click and link maps. No session replay, typed values, or HUD content is recorded by the site’s analytics.';
+  const noticeText = 'Yandex Metrica and Google Analytics measure visits and site actions; Metrica also builds click and link maps. Optional session replay and form interaction analytics on documentation pages require separate permission. Field values and browser tools are excluded from replay.';
   function updateNotice() {
     notice.textContent = permitsAnalytics() ? noticeText + ' Analytics is enabled.' : 'Allow optional analytics? ' + noticeText;
   }
   updateNotice();
   const actions = doc.createElement('div');
   actions.className = 'docs-analytics-actions';
+  const replayButton = button(permitsReplay() ? 'Disable session replay' : 'Allow session replay', () => {
+    const next = permitsReplay() ? 'deny' : 'allow';
+    try {
+      win.localStorage.setItem(REPLAY_STORAGE_KEY, next);
+      replayConsent = next;
+    } catch { return; }
+    if (next === 'deny') disable();
+    location.reload();
+  });
+  replayButton.hidden = !canOfferReplay || !permitsAnalytics();
   const settings = button('Analytics preferences', () => {
     panel.hidden = !panel.hidden;
     settings.setAttribute('aria-expanded', String(!panel.hidden));
@@ -248,6 +289,10 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   function changeConsent(next) {
     const wasActive = active;
     consent = next;
+    if (next === 'deny') {
+      replayConsent = 'deny';
+      try { win.localStorage.setItem(REPLAY_STORAGE_KEY, 'deny'); } catch { /* Remain off in this document. */ }
+    }
     try { win.localStorage.setItem(STORAGE_KEY, next); }
     catch {
       // If the choice cannot persist, keep metrics off rather than re-enable on reload.
@@ -258,6 +303,8 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
     settings.focus();
     reject.textContent = permitsAnalytics() ? 'Disable analytics' : 'Decline';
     accept.textContent = permitsAnalytics() ? 'Keep analytics enabled' : 'Allow analytics';
+    replayButton.hidden = !canOfferReplay || !permitsAnalytics();
+    replayButton.textContent = permitsReplay() ? 'Disable session replay' : 'Allow session replay';
     updateNotice();
     if (next === 'deny' && wasActive) {
       disable();
@@ -267,7 +314,7 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
     }
   }
 
-  actions.append(reject, accept);
+  actions.append(reject, accept, replayButton);
   panel.append(notice, actions);
   (doc.querySelector('.docs-footer-base') || doc.body).append(settings);
   doc.body.append(panel);
@@ -293,7 +340,7 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
   });
   doc.addEventListener('input', event => {
     if (!event.isTrusted) return;
-    const field = event.target?.closest?.(privateFields);
+    const field = event.target?.closest?.(PRIVATE_FIELDS);
     const form = field?.form ?? field?.closest?.('form');
     if (!form || startedForms.has(form)) return;
     startedForms.add(form);
@@ -311,12 +358,27 @@ export function startDocsAnalytics(win, doc, { promptOnFirstVisit = PROMPT_ON_FI
     track(isSearchForm(form) ? 'docs_search_submit' : 'docs_form_submit');
   }, { capture: true });
   win.addEventListener('storage', (event) => {
+    if (event.key === REPLAY_STORAGE_KEY) {
+      replayConsent = event.newValue;
+      replayButton.textContent = permitsReplay() ? 'Disable session replay' : 'Allow session replay';
+      if (replayActive && replayConsent !== 'allow') {
+        disable();
+        enable();
+      }
+      return;
+    }
     if (event.key !== STORAGE_KEY || event.newValue === 'allow') return;
     disable();
     consent = event.newValue;
     reject.textContent = 'Decline';
     accept.textContent = 'Allow analytics';
+    replayButton.hidden = !canOfferReplay || !permitsAnalytics();
     updateNotice();
+  });
+  win.addEventListener('hashchange', () => {
+    if (!replayActive) return;
+    const url = new URL(location.href);
+    if (url.search || /[=/?&]/.test(url.hash) || url.hash.length > 100) disable();
   });
   enable();
 
