@@ -5,8 +5,9 @@ import { analyticsPath, clickAction, startDocsAnalytics } from '../public/docs-a
 const origin = 'https://hlds-run.github.io';
 const hud = origin + '/docs/tools/cs16-hud-generator/';
 
-function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMode = false, storageBlocked = false, frameReferrer, article } = {}) {
+function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMode = false, storageBlocked = false, frameReferrer, article, replay, dnt } = {}) {
   const values = new Map(stored ? [['hlds-docs.analytics-consent.v1', stored]] : []);
+  if (replay) values.set('hlds-docs.replay-consent.v1', replay);
   const events = new Map();
   const on = (name, callback) => events.set(name, [...(events.get(name) ?? []), callback]);
   const elements = [];
@@ -22,18 +23,20 @@ function fixture(href = hud, { stored, gpc, promptOnFirstVisit = true, defaultMo
     elements.push(el);
     return el;
   };
-  const doc = { title: 'HUD Generator', referrer: frameReferrer ?? (origin + '/docs/?token=private#setup'),
+  const masked = new Set();
+  const doc = { querySelectorAll: () => [{ classList: { add: (...classes) => classes.forEach(name => masked.add(name)) } }], title: 'HUD Generator', referrer: frameReferrer ?? (origin + '/docs/?token=private#setup'),
     addEventListener(name, callback) { on('doc:' + name, callback); },
     head: make('head'), body: make('body'), createElement: make, querySelector(selector) { return selector === '.sl-markdown-content' ? article : null; } };
   const win = {
-    navigator: { globalPrivacyControl: gpc },
+    navigator: { globalPrivacyControl: gpc, doNotTrack: dnt },
+    MutationObserver: class { observe() {} disconnect() {} },
     top: frameReferrer ? {} : undefined, innerHeight: 800,
     location: { href, pathname: new URL(href).pathname, reload() { this.reloaded = true; } },
     localStorage: { getItem: key => { if(storageBlocked) throw Error('disabled'); return values.get(key) ?? null; }, setItem: (key, val) => values.set(key, val) },
     addEventListener(name, callback) { on(name, callback); },
   };
   startDocsAnalytics(win, doc, defaultMode ? undefined : { promptOnFirstVisit });
-  return { win, doc, panel: elements.find(el => el.id === 'docs-analytics-preferences'), click: text => elements.find(el => el.textContent === text).click(),
+  return { win, doc, masked, panel: elements.find(el => el.id === 'docs-analytics-preferences'), click: text => elements.find(el => el.textContent === text).click(),
     emit: (name, data) => (events.get(name) ?? []).forEach(callback => callback(data)) };
 }
 
@@ -206,4 +209,35 @@ test('reading milestones report fixed values once per reading page', () => {
     x.emit('scroll');
   }
   assert.deepEqual(x.win.ym.a.slice(2).map(args => args[2]), [25,50,75,90].map(mark => 'docs_article_scroll_' + mark));
+});
+
+test('Webvisor requires its own opt-in and masks user-entered content', () => {
+  const page = origin + '/docs/guides/example/';
+  const key = 'hlds-docs.replay-consent.v1';
+  const x = fixture(page, { stored: 'allow' });
+  assert.equal(x.win.ym.a[0][2].webvisor, false);
+  x.click('Allow session replay');
+  assert.equal(x.win.localStorage.getItem(key), 'allow');
+  assert.equal(x.win.location.reloaded, true);
+
+  const y = fixture(page, { stored: 'allow', replay: 'allow' });
+  assert.equal(y.win.ym.a[0][2].webvisor, true);
+  assert.deepEqual([...y.masked].sort(), ['ym-disable-keys', 'ym-hide-content']);
+  y.click('Disable session replay');
+  assert.equal(y.win.localStorage.getItem(key), 'deny');
+  assert.deepEqual(y.win.ym.a.at(-1), [114862825, 'destruct']);
+});
+
+test('Webvisor is never enabled in tools, diagnostic viewers, search, or private routes', () => {
+  const flags = { stored: 'allow', replay: 'allow' };
+  const page = origin + '/docs/guides/example/';
+  for (const url of [hud, origin + '/docs/tools/', origin + '/docs/tools/pawn-playground/', page + '?_ym_debug=2']) {
+    assert.equal(fixture(url, flags).win.ym.a[0][2].webvisor, false);
+  }
+  for (const url of [origin + '/docs/search/', page + '#share=private', page + '?sample=private']) {
+    assert.equal(fixture(url, flags).win.ym, undefined);
+  }
+  for (const prefs of [{ gpc: true }, { dnt: '1' }, { stored: 'deny' }]) {
+    assert.equal(fixture(page, { ...flags, ...prefs }).win.ym, undefined);
+  }
 });
