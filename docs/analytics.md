@@ -16,8 +16,11 @@ The official Yandex report frame and documented debug URLs may initialize
 the Yandex tag for detection, without the site's ordinary pageviews,
 events, or GA4 loading.
 
-Yandex click maps and public outbound-link tracking are enabled. Session
-replay is off. Typed inputs are excluded from native maps, and outbound
+Yandex click maps and public outbound-link tracking are enabled. Visitors may
+separately opt into Webvisor under **Analytics preferences** on reading pages.
+Replay is off by default, never runs in browser tools or full-site search, and
+masks fields, search overlays, editors, embedded frames, and interactive islands.
+Typed inputs are excluded from native maps, and outbound
 links with queries or setup fragments are excluded from native link tracking.
 Form events report only start, failed browser validation and submission,
 never values, field names, search queries or error messages. Reading events
@@ -31,9 +34,9 @@ outside this site's collection. Individual reports may take time to appear.
   itself. Google's history-based pageviews are separate from `send_page_view`.
   [Google's manual pageview guidance](https://developers.google.com/analytics/devguides/collection/ga4/views#disable_page_changes_based_on_browser_history_events).
 - **Yandex Metrica maps:** enable the dashboard’s combined Webvisor, scroll map
-  and form analysis setting for the maps. The site does not enable session
-  replay; where a native report depends on replay, use our fixed events
-  instead. Use `https://hlds-run.github.io/docs/` in reports. For Content
+  and form analysis setting, and enable Webvisor in its own tab. Keep
+  **Record all fields** off. Replay requires the visitor’s separate permission;
+  the fixed events also work without replay. Use `https://hlds-run.github.io/docs/` in reports. For Content
   analytics, select Open Graph; the published reading pages already use
   `og:type=article` and an article title.
 - **Yandex Metrica goals:** add a **JavaScript event** goal for each event to display it
