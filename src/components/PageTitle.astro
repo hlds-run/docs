@@ -6,6 +6,7 @@ import ViewModesPageTitle from 'starlight-view-modes/overrides/PageTitle.astro';
 import { difficultyForArticle, difficultyLevels, topicsForArticle, topicSlug, topicUrl } from '../lib/article-topics.mjs';
 
 const { entry, id } = Astro.locals.starlightRoute;
+const breadcrumbs = Astro.locals.docsBreadcrumbs ?? [];
 const topics = topicsForArticle(id);
 const difficulty = difficultyForArticle(id);
 const difficultyRank = difficulty ? difficultyLevels.indexOf(difficulty) + 1 : 0;
@@ -13,6 +14,20 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
 ---
 
 <GoldSrcPageBackdrop />
+{breadcrumbs.length > 1 && (
+  <nav class="docs-breadcrumbs" aria-label="Breadcrumbs" data-pagefind-ignore>
+    <ol role="list">
+      {breadcrumbs.map(({ name, item }, i) => (
+        <li>
+          {i > 0 && <span class="breadcrumb-separator" aria-hidden="true">›</span>}
+          {i === breadcrumbs.length - 1
+            ? <span aria-current="page">{name}</span>
+            : <a href={item}>{name}</a>}
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
 {showActions ? (
   <div class="page-title-row">
     <div class="page-title-text">
@@ -46,6 +61,27 @@ const showActions = id === entry.id && id !== '404' && entry.data.template !== '
 )}
 
 <style>
+  .docs-breadcrumbs { margin-block-end: 0.6rem; }
+  .docs-breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  .docs-breadcrumbs li {
+    display: inline-flex;
+    gap: 0.45rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .docs-breadcrumbs a { color: var(--sl-color-text-accent); text-underline-offset: 0.15em; }
+  .breadcrumb-separator { flex: none; }
+
   :global(.article-reading-time) {
     display: flex;
     align-items: center;
