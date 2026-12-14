@@ -131,9 +131,10 @@ export const onRequest = defineRouteMiddleware(async ({ locals, site, url }) => 
     if (name) trail.push({ name, item: new URL(`${parent}/`, home).href });
   }
   if (slug) trail.push({ name: title, item: canonical });
+  if (indexable && slug) locals.docsBreadcrumbs = trail;
   const breadcrumbs: BreadcrumbList | undefined = slug ? {
     '@type': 'BreadcrumbList', '@id': breadcrumbId,
-    itemListElement: trail.map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item })),
+    itemListElement: trail.map(({ name, item }, i) => ({ '@type': 'ListItem', position: i + 1, name, item, url: item })),
   } : undefined;
   const page: WebPage = {
     '@type': slug === 'search' ? 'SearchResultsPage' : !article && slug ? 'CollectionPage' : 'WebPage', '@id': pageId, url: canonical,
