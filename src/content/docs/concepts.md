@@ -29,6 +29,7 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [How AMXXPack connects source, compiler, and server](./amxxpack-build-and-runtime/).
 - [Client slots, connections, and account identity](./amxx-client-identity/)
 - [AMX Mod X forwards and lifecycle](./amxx-forward-lifecycle/)
+- [How GoldSrc decides which map files to download](./goldsrc-map-resource-lists/), including the difference between resource declarations and FastDL.
 - [Map startup and config timing](./amxx-map-config-lifecycle/)
 - [Choose cvars or a separate configuration file](./amxx-cvars-or-config-files/)
 - [Read cvars on demand or bind them](./amxx-cvar-reading-and-binding/)
