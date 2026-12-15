@@ -62,3 +62,5 @@ ReHLDS [looks up a sound before writing its sound message](https://github.com/re
 | Only returning players can hear or see the asset. | Retest with a client that does not already have the custom file. A cached copy can hide a broken download path. |
 
 Make one change at a time: start a fresh test map after editing its declaration, connect a clean client without the custom file, and compare the server console, client console and FastDL access log. That separates a missing declaration from a failed transfer or a runtime lookup.
+
+See also [what GoldSrc client file checks can tell you](../goldsrc-client-file-consistency/) for the separate question of checking files a client reports.
