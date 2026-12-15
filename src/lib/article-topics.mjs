@@ -186,6 +186,7 @@ export const articleTopics = {
   'concepts/goldsrc-call-path-into-pawn': ['GoldSrc', 'Engine hooks', 'Pawn'],
   'concepts/goldsrc-callbacks-and-deferred-work': ['Asynchronous work', 'Engine hooks'],
   'concepts/goldsrc-hud-message-cadence': ['GoldSrc', 'HUD', 'Networking', 'Performance'],
+  'concepts/goldsrc-map-resource-lists': ['GoldSrc', 'Maps', 'AMX Mod X'],
   'concepts/goldsrc-server-frame-budget': ['Performance', 'GoldSrc', 'Engine hooks'],
   'concepts/goldsrc-server-plugin-layers': ['GoldSrc', 'Metamod', 'Engine hooks'],
   'concepts/goldsrc-server-scripting-history': ['GoldSrc', 'Metamod', 'Pawn'],
@@ -250,6 +251,7 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'concepts/goldsrc-map-resource-lists',
     'concepts/amxx-version-comparison',
     'concepts/goldsrc-server-scripting-history',
     'guides/amxx-drain-a-bounded-work-queue',
