@@ -144,6 +144,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
       ['goldsrc-addtofullpack-per-viewer', 'Per-viewer entity snapshots'],
       ['amxx-render-effects-and-state', 'Rendering fields and effects'],
+      ['goldsrc-map-resource-lists', 'Map resource lists and FastDL'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
       ['amxx-pawn-and-native-performance', 'Pawn or native code?'],
       ['pawn-bit-operations-performance', 'When bit tricks are worth it'],
