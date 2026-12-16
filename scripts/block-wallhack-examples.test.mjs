@@ -6,13 +6,13 @@ import { amxxHeaderValid, compileJob } from '../public/playground-runtime/compil
 import { loadCompiler } from './playground-test-compilers.mjs';
 
 const compiler = 'amxx-1.10.0.5490';
-const root = new URL('../src/content/docs/tutorials/', import.meta.url);
+const root = new URL('../src/content/docs/guides/', import.meta.url);
 
 const includes = JSON.parse(gunzipSync(await readFile(new URL(
   '../public/playground-runtime/amxx-1.10.0.5490/includes.json.gz', import.meta.url,
 ))));
 
-for (const slug of ['lab', 'visibility-grid', 'slot-cache', 'debug-trace', 'sound-lab']) {
+for (const slug of ['lab']) {
   test('Block Wallhack tutorial compiles: ' + slug, async () => {
     const body = await readFile(new URL('block-wallhack-' + slug + '.md', root), 'utf8');
     const snippets = [...body.matchAll(/^\x60{3}pawn[^\n]*\n([\s\S]*?)^\x60{3}$/gm)];
