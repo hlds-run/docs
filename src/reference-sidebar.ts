@@ -8,13 +8,6 @@ type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
 
 const articleGroups: Record<string, Record<string, [slug: string, label: string][]>> = {
   tutorials: {
-    'Block Wallhack case study': [
-      ['block-wallhack-lab', 'Block Wallhack: test the decision before touching the engine'],
-      ['block-wallhack-visibility-grid', 'Block Wallhack: test partial visibility with a sample grid'],
-      ['block-wallhack-slot-cache', 'Block Wallhack: invalidate a cache when a player slot is reused'],
-      ['block-wallhack-debug-trace', 'Block Wallhack: use logs to locate the failing stage'],
-      ['block-wallhack-sound-lab', 'Block Wallhack: test sound delivery separately from visibility'],
-    ],
     'First AMX Mod X plugin': [
       ['amxx-scripting-course', 'AMX Mod X scripting course'],
       ['amxx-pawn-language-basics', 'Learn Pawn language basics'],
@@ -46,14 +39,6 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
   },
   guides: {
-    'Block Wallhack case study': [
-      ['block-wallhack-staging', 'Stage a Block Wallhack deployment'],
-      ['block-wallhack-config-rollout', 'Roll out visibility settings one channel at a time'],
-      ['block-wallhack-compatibility', 'Build a compatibility matrix for a GoldSrc filter'],
-      ['block-wallhack-latency-test', 'Measure the cost of a visibility filter'],
-      ['block-wallhack-incident-report', 'Triage a GoldSrc plugin incident by phase'],
-      ['block-wallhack-version-notifier', 'Design a non-blocking plugin version notifier'],
-    ],
     'Data': [
       ["amxx-audit-trie-keys", "Audit keys in a Trie"],
     ],
@@ -131,18 +116,6 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
   },
   concepts: {
-    'Block Wallhack case study': [
-      ['block-wallhack', 'Start the Block Wallhack series'],
-      ['block-wallhack-history', 'Block Wallhack: From the first post to version 8'],
-      ['block-wallhack-contributors', 'The people behind Block Wallhack'],
-      ['block-wallhack-architecture', 'Block Wallhack as a replication filter'],
-      ['block-wallhack-evolution', 'What changed across Block Wallhack versions'],
-      ['block-wallhack-versions', 'Block Wallhack version and dependency index'],
-      ['block-wallhack-components', 'Block Wallhack v8 component index'],
-      ['block-wallhack-test-matrix', 'Visibility filter regression matrix'],
-      ['block-wallhack-diagnostics', 'Visibility filter state and diagnostic fields'],
-      ['block-wallhack-evidence', 'Block Wallhack evidence and attribution index'],
-    ],
     'Lifecycles': [
       ["amxx-menu-item-identity", "AMXX menu item identity"],
     ],

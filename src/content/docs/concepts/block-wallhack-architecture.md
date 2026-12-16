@@ -29,4 +29,20 @@ An entity snapshot is only one output channel. The historical project treated so
 
 Use the frame callback to consume an already valid input snapshot and produce a narrow decision for one receiver. Update sampled state at the hook that owns it, and invalidate it on map or connection change. Keep I/O, configuration reloads, publication checks, and diagnostics out of the per-recipient path. This is general GoldSrc plugin design, not a promise about the exact ordering of every historical source revision.
 
-Back to the [Block Wallhack series](../block-wallhack/).
+## Cache inputs, not a global visibility decision
+
+A player's team or session generation can be read once when it changes. Whether a target is visible depends on both sender-side entity state and the receiving client's viewpoint. If you reuse results, key them by both recipient and entity, and invalidate them when the relevant state changes. A player slot alone is not a session identifier: after disconnect and reconnect, the new occupant must not inherit the previous result. See the [player identity guide](../amxx-client-identity/) for the general lifetime rule.
+
+Benchmark on the same map with the same clients and plugin stack. Record calls per frame and p95 frame time with the filter off and on, then repeat with caching as the only change. Count missed update cases separately: lower frame time is not a win if the filter hides things ordinary players should see.
+
+## The three pieces in v8
+
+| File named in the thread | Responsibility | Dependency evidence |
+| --- | --- | --- |
+| `trblock.amxx` | Transmission filtering: decide whether game entities belong in a receiving client's view of the world. | JusTGo identifies EngineX for TRW; utaker reports an unknown `trace_texture` native on one stack. Stock Engine is not evidence that the required provider was present. |
+| `snblock.amxx` | Sound-related filtering. This is separate from omitting a model or its state. | JusTGo identifies Orpheu for SND; the discussion contains reports of signature resolution at startup, which is a separate phase from linking the plugin. |
+| `bwversion.amxx` | Check whether a newer version is advertised. This is operational metadata, not filtering. | An optional component in the thread; the separate tutorial describes a version-checking example, not automated installation of a binary. |
+
+These are historical dependencies from the [package discussion](https://forums.alliedmods.net/showthread.php?p=2362107#post2362107), not guarantees for today’s server builds. See the [staging guide](../../guides/block-wallhack-staging/) for validation.
+
+Back to the [case study](../block-wallhack/).

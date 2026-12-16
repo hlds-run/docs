@@ -83,14 +83,3 @@ For entity **fields** rather than function calls, [replace hardcoded pdata offse
 - [Port an AMX Mod X 1.8.2 plugin to 1.10](./amxx-migrate-182-to-110/) and verify its original behavior.
 
 Look up exact declarations in the [API Reference](../reference/).
-
-## Block Wallhack case study
-
-[Overview and credits](../concepts/block-wallhack/).
-
-- [Stage a Block Wallhack deployment](./block-wallhack-staging/)
-- [Roll out visibility settings one channel at a time](./block-wallhack-config-rollout/)
-- [Build a compatibility matrix for a GoldSrc filter](./block-wallhack-compatibility/)
-- [Measure the cost of a visibility filter](./block-wallhack-latency-test/)
-- [Triage a GoldSrc plugin incident by phase](./block-wallhack-incident-report/)
-- [Design a non-blocking plugin version notifier](./block-wallhack-version-notifier/)
