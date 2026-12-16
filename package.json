@@ -11,8 +11,8 @@
     "book": "node scripts/export-book.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "prebuild": "node scripts/generate.mjs",
-    "predev": "node scripts/generate.mjs",
+    "prebuild": "node scripts/sync-playground-runtime.mjs && node scripts/generate.mjs",
+    "predev": "node scripts/sync-playground-runtime.mjs && node scripts/generate.mjs",
     "postbuild": "node scripts/check-links.mjs"
   },
   "dependencies": {

@@ -42,6 +42,7 @@ jobs:
           cache: false
       - name: Build the pinned Go AMXX browser compiler and Pawn tools
         run: |
+          node scripts/sync-playground-runtime.mjs
           bash scripts/build-playground-go-wasi.sh
           bash scripts/build-playground-pawn-tools.sh
       - name: Fingerprint static asset renderers

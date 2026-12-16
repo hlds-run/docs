@@ -39,3 +39,7 @@ src/lib/generated-playground-sdk-includes.mjs
 
 # Versioned Worker, module graph and binary (recreated by CI).
 /public/playground-runtime/pawn-tools-runtime-*/
+
+# Materialized from vendor/pawn-playground by the integration build.
+/public/playground-runtime/
+/.playground-runtime-revision

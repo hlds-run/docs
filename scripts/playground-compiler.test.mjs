@@ -155,7 +155,7 @@ test('Go WASI and stock AMXX emit identical d0 bytes for a plugin', { skip: !tes
 });
 
 test('the starter exports modern plugin metadata and fails on AMX Mod X 1.8.2', async () => {
-  const component = await readFile(new URL('../src/components/PawnPlayground.vue', import.meta.url), 'utf8');
+  const component = await readFile(new URL('../vendor/pawn-playground/src/components/PawnPlayground.vue', import.meta.url), 'utf8');
   const source = component.match(/const starter = `([^\x60]+)`;/)?.[1];
   assert.ok(source);
   const fields = {
