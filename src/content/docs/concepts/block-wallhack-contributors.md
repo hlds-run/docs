@@ -33,6 +33,6 @@ The table paraphrases the [author’s original credit list](https://forums.allie
 
 Later contributions were just as important. [Owyn](https://forums.alliedmods.net/showthread.php?p=984853#post984853) asked why unrelated features were not delivered separately; [aim4lex](https://forums.alliedmods.net/showthread.php?p=984868#post984868) reported a multi-map CSDM test; [chaves](https://forums.alliedmods.net/showthread.php?p=2361892#post2361892) and [JusTGo](https://forums.alliedmods.net/showthread.php?p=2362107#post2362107) clarified deployment; [utaker](https://forums.alliedmods.net/showthread.php?p=2368514#post2368514) documented a dependency error; [imtiaz-123](https://forums.alliedmods.net/showthread.php?p=2399923#post2399923) and [addons_zz](https://forums.alliedmods.net/showthread.php?p=2399933#post2399933) showed how to progress from a running status to a usable debug trace.
 
-This ledger covers the author's credit list and further contributions identified in the [evidence index](../../reference/block-wallhack-evidence/). It is not a claim that every person who ever posted in the thread wrote the plugin.
+This ledger covers the author's credit list and further contributions identified in the [evidence index](../block-wallhack-evidence/). It is not a claim that every person who ever posted in the thread wrote the plugin.
 
 Back to the [Block Wallhack series](../block-wallhack/).

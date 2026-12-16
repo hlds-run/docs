@@ -137,6 +137,11 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['block-wallhack-contributors', 'The people behind Block Wallhack'],
       ['block-wallhack-architecture', 'Block Wallhack as a replication filter'],
       ['block-wallhack-evolution', 'What changed across Block Wallhack versions'],
+      ['block-wallhack-versions', 'Block Wallhack version and dependency index'],
+      ['block-wallhack-components', 'Block Wallhack v8 component index'],
+      ['block-wallhack-test-matrix', 'Visibility filter regression matrix'],
+      ['block-wallhack-diagnostics', 'Visibility filter state and diagnostic fields'],
+      ['block-wallhack-evidence', 'Block Wallhack evidence and attribution index'],
     ],
     'Lifecycles': [
       ["amxx-menu-item-identity", "AMXX menu item identity"],
