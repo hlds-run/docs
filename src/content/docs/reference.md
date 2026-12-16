@@ -60,13 +60,3 @@ ReHLDS covers engine interfaces, hook chains, the engine function table, message
 ### [ReGameDLL_CS](./regamedll/)
 
 ReGameDLL_CS covers the Counter-Strike game DLL interface, game and entity hook chains, game functions, and entity wrappers.
-
-## Block Wallhack case study
-
-[Overview and credits](../concepts/block-wallhack/).
-
-- [Block Wallhack version and dependency index](./block-wallhack-versions/)
-- [Block Wallhack v8 component index](./block-wallhack-components/)
-- [Visibility filter regression matrix](./block-wallhack-test-matrix/)
-- [Visibility filter state and diagnostic fields](./block-wallhack-diagnostics/)
-- [Block Wallhack evidence and attribution index](./block-wallhack-evidence/)
