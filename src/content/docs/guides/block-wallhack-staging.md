@@ -11,6 +11,6 @@ Use a disposable CS or Condition Zero server you administer. The legacy package 
 4. Test transmission first with matching dependencies, leaving other components off. Repeat startup, map change, and ordinary play with two clients. Test the sound component in another run. Leave the notifier off; its result is not relevant.
 5. Accept only if both clients see and hear normal gameplay across a map reload. If a dependency is incompatible, logs repeat, or baseline breaks, restore the saved config and confirm baseline again.
 
-An unknown native means the plugin never got a chance to initialize. A runtime signature error is different: the plugin already linked but could not find a dependency in the running stack. A surviving `running` row is not a pass. Use the [diagnostic guide](../block-wallhack-incident-report/) to record the difference. Source: [ot_207’s release and prerequisites](https://forums.alliedmods.net/showthread.php?p=905038#post905038).
+An unknown native means the plugin never got a chance to initialize. A runtime signature error is different: the plugin already linked but could not find a dependency in the running stack. A surviving `running` row is not a pass. Record the first failing stage and matching logs before changing the setup. Test ordinary partial visibility, spectators or HLTV if used, and one sound-control case. Compare latency and frame time with the same map, player count, and plugin stack; change only one component per run. Source: [ot_207’s release and prerequisites](https://forums.alliedmods.net/showthread.php?p=905038#post905038).
 
-Back to the [Block Wallhack series](../../concepts/block-wallhack/).
+Back to the [case study](../../concepts/block-wallhack/).
