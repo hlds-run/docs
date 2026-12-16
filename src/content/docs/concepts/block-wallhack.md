@@ -1,42 +1,25 @@
 ---
-title: "Block Wallhack on Pawn: an AlliedModders case study"
+title: "Block Wallhack: what a server-side visibility filter protects"
 description: "Read twenty tutorials, guides, concepts, and references on ot_207’s GoldSrc visibility filter, with attribution to the people who reviewed, tested, and developed it."
 ---
 
-Block Wallhack was an experiment with a useful idea: decide what a player needs to receive on the server, instead of asking the client not to draw it. On August 18, 2009, ot_207 opened a public AlliedModders thread for his Counter-Strike and Condition Zero plugin. The earliest replies already argued about geometry, per-frame cost, and what an ordinary player should continue to see. Later operators brought logs, timing observations, deployment failures, and perspectives the original author could not test alone.
+In 2009, ot_207 published a Pawn experiment for Counter-Strike and Condition Zero: decide which entity updates the server should send to each player. It is an optional GoldSrc case study, not a prerequisite for learning Pawn, and not the separately authored WHBlocker. Start here for the key idea, then pick the article that fits what you need.
 
-This series is about **ot_207’s Block Wallhack**, the Pawn project; it is not documentation for the separately authored **WHBlocker**. Start with the [first exercise](../../tutorials/block-wallhack-lab/) if you want to write Pawn. For the people and decisions behind it, start with the [contribution ledger](../block-wallhack-contributors/) or the [original AlliedModders opening post](https://forums.alliedmods.net/showthread.php?p=905038#post905038).
+## Decide if the technique fits your plugin
 
-The original record links evidence of different strengths: dated posts, an edited release description, suggestions, logs, and live-server anecdotes. The historical notes below identify their authors and mark what they do not establish. Unverified original archives are not redistributed or executed. The Pawn exercises here are original, isolated teaching models, not the historical plugin or instructions for bypassing a filter.
+| Goal | Use this technique? |
+| --- | --- |
+| Limit entity state sent to one recipient | Yes. Apply the decision to that recipient's outgoing snapshot, not to the underlying entity. |
+| Detect what a client is running or justify a ban | No. The filter changes what the server sends; it gathers no evidence about the client. |
+| Keep a hidden entity's sound private | Not by itself. Audio delivery is a separate path and needs its own test. |
 
-## Tutorials: learn with a small exercise
+For a first acceptance test, connect two ordinary clients: one with a clear view of a moving entity and one behind a wall. The first client should still see it; the second is evaluated independently. Then swap the clients' positions and repeat after a map change. A disappearing entity for the first client is a regression, not evidence that the filter works better.
 
-- [Block Wallhack: test the decision before touching the engine](../../tutorials/block-wallhack-lab/)
-- [Block Wallhack: test partial visibility with a sample grid](../../tutorials/block-wallhack-visibility-grid/)
-- [Block Wallhack: invalidate a cache when a player slot is reused](../../tutorials/block-wallhack-slot-cache/)
-- [Block Wallhack: use logs to locate the failing stage](../../tutorials/block-wallhack-debug-trace/)
-- [Block Wallhack: test sound delivery separately from visibility](../../tutorials/block-wallhack-sound-lab/)
+## Read next
 
-## Guides: complete a real task
+1. [Why visibility belongs to the receiver](../block-wallhack-architecture/): understand server snapshots, audio, and the cost of filtering.
+2. [Test a small Pawn visibility rule](../../guides/block-wallhack-lab/): compile an isolated example before touching a server hook.
+3. [Check compatibility before enabling a legacy plugin](../../guides/block-wallhack-staging/): test a baseline, verify the dependencies, and roll back safely.
+4. [How Block Wallhack evolved and who contributed](../block-wallhack-history/): read the release history and credits with links to the original discussion.
 
-- [Stage a Block Wallhack deployment](../../guides/block-wallhack-staging/)
-- [Roll out visibility settings one channel at a time](../../guides/block-wallhack-config-rollout/)
-- [Build a compatibility matrix for a GoldSrc filter](../../guides/block-wallhack-compatibility/)
-- [Measure the cost of a visibility filter](../../guides/block-wallhack-latency-test/)
-- [Triage a GoldSrc plugin incident by phase](../../guides/block-wallhack-incident-report/)
-- [Design a non-blocking plugin version notifier](../../guides/block-wallhack-version-notifier/)
-
-## Concepts: understand the design
-
-- [Block Wallhack: From the first post to version 8](../block-wallhack-history/)
-- [The people behind Block Wallhack](../block-wallhack-contributors/)
-- [Block Wallhack as a replication filter](../block-wallhack-architecture/)
-- [What changed across Block Wallhack versions](../block-wallhack-evolution/)
-
-## Case study notes: versions, components, and evidence
-
-- [Block Wallhack version and dependency index](../block-wallhack-versions/)
-- [Block Wallhack v8 component index](../block-wallhack-components/)
-- [Visibility filter regression matrix](../block-wallhack-test-matrix/)
-- [Visibility filter state and diagnostic fields](../block-wallhack-diagnostics/)
-- [Block Wallhack evidence and attribution index](../block-wallhack-evidence/)
+The [original AlliedModders thread](https://forums.alliedmods.net/showthread.php?p=905038#post905038) is the source for historical claims. The example is an independent teaching model; these docs do not distribute or run the historical binaries.
