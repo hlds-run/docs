@@ -75,3 +75,12 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [GoldSrc plugin languages beyond Pawn](./goldsrc-alternative-plugin-languages/)
 
 To learn by building, see [Tutorials](../tutorials/). To apply a pattern, see [Guides](../guides/).
+
+## Block Wallhack case study
+
+[Overview and credits](./block-wallhack/).
+
+- [Block Wallhack: From the first post to version 8](./block-wallhack-history/)
+- [The people behind Block Wallhack](./block-wallhack-contributors/)
+- [Block Wallhack as a replication filter](./block-wallhack-architecture/)
+- [What changed across Block Wallhack versions](./block-wallhack-evolution/)
