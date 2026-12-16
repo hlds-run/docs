@@ -19,6 +19,6 @@ Do not turn this history into a flat list of mandatory modules. The documented r
 
 [Pamaliska](https://forums.alliedmods.net/showthread.php?p=910510#post910510) reported an early disappearance; [aim4lex](https://forums.alliedmods.net/showthread.php?p=984868#post984868) noted a late appearance later. Those are opposite timing failures and call for different assertions. [h010c](https://forums.alliedmods.net/showthread.php?p=910341#post910341) reported latency under a heavy workload, a separate performance concern. None of these reports establishes a universal frame-time budget or proves that a present-day engine reproduces the issue.
 
-Use the [regression matrix](../../reference/block-wallhack-test-matrix/) to translate those reports into repeatable observations, and the [version index](../../reference/block-wallhack-versions/) to record what is known about a particular package.
+Use the [regression matrix](../block-wallhack-test-matrix/) to translate those reports into repeatable observations, and the [version index](../block-wallhack-versions/) to record what is known about a particular package.
 
 Back to the [Block Wallhack series](../block-wallhack/).

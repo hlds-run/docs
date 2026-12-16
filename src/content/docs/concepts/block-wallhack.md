@@ -33,10 +33,10 @@ The original record links evidence of different strengths: dated posts, an edite
 - [Block Wallhack as a replication filter](../block-wallhack-architecture/)
 - [What changed across Block Wallhack versions](../block-wallhack-evolution/)
 
-## Reference: look up a fact
+## Case study notes: versions, components, and evidence
 
-- [Block Wallhack version and dependency index](../../reference/block-wallhack-versions/)
-- [Block Wallhack v8 component index](../../reference/block-wallhack-components/)
-- [Visibility filter regression matrix](../../reference/block-wallhack-test-matrix/)
-- [Visibility filter state and diagnostic fields](../../reference/block-wallhack-diagnostics/)
-- [Block Wallhack evidence and attribution index](../../reference/block-wallhack-evidence/)
+- [Block Wallhack version and dependency index](../block-wallhack-versions/)
+- [Block Wallhack v8 component index](../block-wallhack-components/)
+- [Visibility filter regression matrix](../block-wallhack-test-matrix/)
+- [Visibility filter state and diagnostic fields](../block-wallhack-diagnostics/)
+- [Block Wallhack evidence and attribution index](../block-wallhack-evidence/)
