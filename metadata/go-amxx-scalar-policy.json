@@ -1,6 +1,17 @@
 {
   "nativeGroups": [
     {
+      "fixture": "generated-byte-classification",
+      "result": "bool",
+      "symbols": ["string.inc:isdigit", "string.inc:isalpha", "string.inc:isspace", "string.inc:isalnum", "string.inc:is_char_upper", "string.inc:is_char_lower"],
+      "goNames": { "string.inc:isdigit": "IsDigit", "string.inc:isalpha": "IsAlpha", "string.inc:isspace": "IsSpace", "string.inc:isalnum": "IsAlnum" }
+    },
+    {
+      "fixture": "generated-byte-classification",
+      "symbols": ["string.inc:is_char_mb"],
+      "goNames": { "string.inc:is_char_mb": "IsCharMB" }
+    },
+    {
       "fixture": "generated-player-origin",
       "adapter": "fixed-int-array-out",
       "borrow": "call-only-out",
