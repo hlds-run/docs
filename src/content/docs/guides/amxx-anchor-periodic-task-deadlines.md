@@ -15,52 +15,15 @@ These are game-time policies. The [game clock][clock] does not advance between t
 
 ## Reproduce the difference offline
 
-Save this as `deadline_model.py` and run `python3 deadline_model.py`. The inputs are simulated frame times in milliseconds; the assertions check the observed schedule from each implementation.
+Take frames every 150 ms, except for a gap from 9,000 to 15,750 ms. Start all three policies at the same origin, with a 2,000 ms period and the first tick due at 2,000 ms. The table shows actual callback times, not deadlines.
 
-~~~python title="deadline_model.py"
-period = 2000  # milliseconds; use integers in this offline model
-frames = list(range(0, 9001, 150))
-frames += list(range(15750, 27001, 150))  # deliberately stall the clock
+| Policy | First four callbacks (ms) | First three after the gap (ms) |
+| --- | --- | --- |
+| Chain from now | 2,100 → 4,200 → 6,300 → 8,400 | 15,750 → 17,850 → 19,950 |
+| Standard repeat | 2,100 → 4,050 → 6,000 → 8,100 | 15,750 → 15,900 → 16,050 |
+| Anchor and skip | 2,100 → 4,050 → 6,000 → 8,100 | 15,750 → 16,050 → 18,000 |
 
-chained_due = repeat_due = period
-next_tick = 1
-chained, repeats, anchored = [], [], []
-skipped = 0
-
-for now in frames:
-    if now >= chained_due:
-        chained.append(now)
-        chained_due = now + period
-
-    if now >= repeat_due:
-        repeats.append(now)
-        repeat_due += period  # one due execution per simulated frame
-
-    last_due = now // period
-    if last_due >= next_tick:
-        skipped += last_due - next_tick
-        anchored.append(now)
-        next_tick = last_due + 1
-
-assert chained[:4] == [2100, 4200, 6300, 8400]
-assert repeats[4:7] == [15750, 15900, 16050]
-assert anchored[:4] == [2100, 4050, 6000, 8100]
-assert anchored[4:7] == [15750, 16050, 18000]
-assert skipped == 2
-
-print("Frame interval: 150 ms; no frames from 9000 to 15750 ms")
-print("Work period: 2000 ms; actual callback times shown in ms")
-print()
-print("Chain from now:", chained[:7])
-print("Repeat period: ", repeats[:7])
-print("Anchor + skip: ", anchored[:7])
-print("Anchored policy: skipped", skipped, "old ticks")
-print("Assertions passed.")
-~~~
-
-![A real Python run compares timestamp lists for chained, repeating and anchored timers and shows two skipped ticks.](../../../assets/advanced-anchor-task-deadlines.webp)
-
-*Captured from that Python run. The deterministic model omits the native timer's minimum-delay floor and floating-point rounding; it is not a measurement of a running GoldSrc server.*
+This is a deterministic clock example, not a server measurement. It omits the native timer's minimum-delay floor and floating-point rounding.
 
 The chained schedule starts at 2,100 ms and drifts another 100 ms per tick before the gap. After the gap, the repeating task runs on consecutive simulated frames (15,750, 15,900, and 16,050 ms). The anchored policy processes just one sample at 15,750 ms for the 14,000 ms tick, drops the old 10,000 and 12,000 ms ticks, and returns to the original grid.
 

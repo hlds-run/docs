@@ -108,35 +108,33 @@ Read the request in its callback rather than retaining the handle. The example a
 
 ## Try success and failure locally
 
-Run this fixture on the same host and network namespace as the test server. Save as `status_fixture.py` and run `python3 status_fixture.py ready`. Then run `amxx_check_service` in the game server console; restart the fixture with other modes to try failures.
+Run the test fixture on the same host and network namespace as the game server. Save it as `status-fixture.mjs`, then run `node status-fixture.mjs ready` (Node.js, no npm packages). Run `amxx_check_service` in the game server console. Stop and restart the fixture with another mode to try each failure.
 
-~~~python
-import sys
-import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+~~~javascript title="status-fixture.mjs"
+import { createServer } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
 
-mode = sys.argv[1]
-status, body, delay = {
-    "ready": (200, b'{"ready":true}', 0),
-    "not-ready": (200, b'{"ready":false}', 0),
-    "bad-json": (200, b'not JSON', 0),
-    "bad-shape": (200, b'{"ready":"yes"}', 0),
-    "unavailable": (503, b'{}', 0),
-    "slow": (200, b'{"ready":true}', 5),
-}[mode]
+const cases = new Map([
+    ["ready", [200, '{"ready":true}']],
+    ["not-ready", [200, '{"ready":false}']],
+    ["bad-json", [200, "not JSON"]],
+    ["bad-shape", [200, '{"ready":"yes"}']],
+    ["unavailable", [503, "{}"]],
+    ["slow", [200, '{"ready":true}']],
+]);
 
-class StatusHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        time.sleep(delay)
-        try:
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
-            pass  # The client may have timed out.
+const mode = process.argv[2];
+if (!cases.has(mode))
+    throw new Error(`Choose a mode: ${[...cases.keys()].join(", ")}`);
 
-ThreadingHTTPServer(("127.0.0.1", 8080), StatusHandler).serve_forever()
+const [status, body] = cases.get(mode);
+createServer(async (_request, response) => {
+    if (mode === "slow")
+        await delay(5000);
+
+    if (!response.destroyed)
+        response.writeHead(status, { "Content-Type": "application/json" }).end(body);
+}).listen(8080, "127.0.0.1");
 ~~~
 
 Expect `ready` and `not-ready` to report different service states. `bad-json` and `bad-shape` must fail explicitly on the payload. `unavailable` must report HTTP 503 rather than a transport failure. `slow` should report a request error around the timeout; a second command while it is pending should not queue another request. Stopping the fixture should also yield a transport error.

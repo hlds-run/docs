@@ -27,57 +27,24 @@ flowchart TD
 
 ## 2. Import once, without replacing an existing row
 
-Save this as `import_rounds.py`. Use Python 3 on the machine that has the copied text file. The script accepts the lesson's decimal values from 0 to 9999, refuses malformed input and a different existing total, and checks the result after reopening the database.
+For a single integer, use the SQLite CLI and check the value before copying it. Open the **copy** of `course_rounds.txt`. It must contain one decimal integer from 0 to 9999, as written by the lesson. Stop if it's missing, empty, or malformed; don't seed zero to work around an import error.
 
-~~~python title="import_rounds.py"
-import re
-import sqlite3
-import sys
-from contextlib import closing
-from pathlib import Path
+In a **new, empty** staging directory, open `sqlite3 -bail hlds_course_rounds.sq3`. Replace `42` below with the saved integer. Don't paste the whole file into the SQLite prompt.
 
-
-def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: python3 import_rounds.py SOURCE.txt STAGING.sq3")
-
-    source, target = map(Path, sys.argv[1:])
-    if source.resolve() == target.resolve():
-        raise SystemExit("Source and destination must be different files.")
-
-    value = source.read_bytes().strip()
-    if not re.fullmatch(rb"[0-9]{1,4}", value):
-        raise SystemExit("Source must contain one integer from 0 to 9999.")
-    count = int(value)
-
-    with closing(sqlite3.connect(target)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
-        db.execute(
-            "CREATE TABLE IF NOT EXISTS rounds "
-            "(id INTEGER PRIMARY KEY, total INTEGER NOT NULL)"
-        )
-        row = db.execute("SELECT total FROM rounds WHERE id = 1").fetchone()
-        if row is None:
-            db.execute("INSERT INTO rounds (id, total) VALUES (1, ?)", (count,))
-        elif row != (count,):
-            raise SystemExit(f"Destination already contains {row[0]}; not overwritten.")
-
-    with closing(sqlite3.connect(target)) as db:
-        actual = db.execute("SELECT total FROM rounds WHERE id = 1").fetchone()
-    if actual != (count,):
-        raise SystemExit("Read-back did not match the source.")
-    print(f"Verified round total: {count}")
-
-
-if __name__ == "__main__":
-    main()
+~~~sql
+BEGIN IMMEDIATE;
+CREATE TABLE rounds (id INTEGER PRIMARY KEY, total INTEGER NOT NULL);
+INSERT INTO rounds (id, total) VALUES (1, 42);
+COMMIT;
 ~~~
+
+The plain `CREATE TABLE` intentionally fails if the destination already has a `rounds` table. Don't drop or replace an existing table to get past that error. Exit the SQLite prompt with `.quit`, then open the staging file again to verify what was committed:
 
 ~~~sh
-python3 import_rounds.py course_rounds.txt hlds_course_rounds.sq3
+sqlite3 -readonly hlds_course_rounds.sq3 'SELECT id, total FROM rounds WHERE id = 1;'
 ~~~
 
-If the source contained `42`, expect `Verified round total: 42`. Running the same import again leaves the row alone. If you change the input to `43` and retry against the same staging file, the script stops and keeps `42`. A missing or invalid source is an error, not a reason to seed zero.
+If your saved value was `42`, expect `1|42`. Stop if it doesn't match. If you're migrating many counters or doing this regularly, use a small validated importer instead of transcribing each value.
 
 ## 3. Switch one plugin and verify the first new write
 

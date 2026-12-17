@@ -9,66 +9,38 @@ Put the revision check in the same statement that writes the snapshot. This guid
 
 ## Reproduce the stale write without a game server
 
-The harness below runs two DB files in a temporary directory. Each write opens a new connection and commits before returning. It deliberately sends revision 2, then revision 1, then replays revision 2. That models delayed delivery or retries without assuming that AMX Mod X's own SQLite worker reorders its queue.
+Open an in-memory database with the SQLite CLI: `sqlite3 :memory:`. Paste the schema below. No game server or permanent database file is needed.
 
-```python title="check_snapshot_writes.py"
-import sqlite3
-from contextlib import closing
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-SCHEMA = """
+```sql
 CREATE TABLE snapshots (
     profile_key INTEGER PRIMARY KEY,
     revision INTEGER NOT NULL,
     total INTEGER NOT NULL
 );
 INSERT INTO snapshots VALUES (7, 0, 0);
-"""
-
-UPDATE = "UPDATE snapshots SET revision=?, total=? WHERE profile_key=?"
-
-def run_case(db, guarded):
-    with closing(sqlite3.connect(db)) as connection, connection:
-        connection.executescript(SCHEMA)
-
-    statement = UPDATE + (" AND revision < ?" if guarded else "")
-    print("guarded" if guarded else "unguarded")
-    observed = []
-    for revision, total in [(2, 20), (1, 10), (2, 20), (3, 30)]:
-        parameters = (revision, total, 7)
-        if guarded:
-            parameters += (revision,)
-        with closing(sqlite3.connect(db)) as connection, connection:
-            rows = connection.execute(statement, parameters).rowcount
-            current = connection.execute(
-                "SELECT revision, total FROM snapshots WHERE profile_key=?", (7,)
-            ).fetchone()
-        observed.append((rows, current))
-        print(f"  send r{revision} / total {total}: rows={rows}; stored={current}")
-
-    return observed
-
-print("SQLite", sqlite3.sqlite_version)
-with TemporaryDirectory() as work:
-    unguarded = run_case(Path(work) / "unguarded.sq3", False)
-    guarded = run_case(Path(work) / "guarded.sq3", True)
-    assert unguarded[1] == (1, (1, 10))
-    assert guarded == [(1, (2, 20)), (0, (2, 20)), (0, (2, 20)), (1, (3, 30))]
-print("Checks passed")
 ```
 
-Run `python3 check_snapshot_writes.py`. Check the **stored row**, not just whether the request succeeded:
+Submit revision 2, then a late revision 1. Reset the row to repeat the same sequence with a guard. This tests what happens if a stale write reaches SQLite later, not whether AMX Mod X's own worker reorders its queue.
 
-![Actual SQLite output compares unguarded and guarded writes: late r1 lowers the unguarded row to revision 1, while the guarded row stays at revision 2; duplicate r2 updates zero rows.](../../../assets/amxx-threaded-snapshot-revisions.webp)
+```sql
+UPDATE snapshots SET revision = 2, total = 20 WHERE profile_key = 7;
+UPDATE snapshots SET revision = 1, total = 10 WHERE profile_key = 7;
+SELECT revision, total FROM snapshots WHERE profile_key = 7;
 
-*The output of this exact harness, shown in a log viewer. It verifies database behavior offline, not timing or callback delivery on an HLDS server. The same eight outcomes were independently checked against [SQLite 3.24.0 bundled in AMX Mod X 1.10.0.5490](https://github.com/alliedmodders/amxmodx/blob/edfa842d75d261bce362d40642a8c9731f75529e/third_party/sqlite/sqlite3.h).*
+UPDATE snapshots SET revision = 0, total = 0 WHERE profile_key = 7;
+
+UPDATE snapshots SET revision = 2, total = 20 WHERE profile_key = 7 AND revision < 2;
+UPDATE snapshots SET revision = 1, total = 10 WHERE profile_key = 7 AND revision < 1;
+SELECT changes(), revision, total FROM snapshots WHERE profile_key = 7;
+```
+
+Check the **stored row**, not just whether the request succeeded. The first query prints `1|10`. The second prints `0|2|20`: zero rows updated by the late write, and revision 2 is still stored. Repeating the guarded revision 2 write also updates zero rows.
 
 A separate `SELECT` in your plugin followed by a later unconditional `UPDATE` is not equivalent: another writer can change the row between those two statements. With the predicate in the update, SQLite tests the stored revision when it processes the write.
 
 ## Use the guarded statement in an AMX Mod X plugin
 
-On a **test** server, create a fresh database named `snapshots_demo.sq3` under the default `addons/amxmodx/data/sqlite3/`. Execute the harness's `SCHEMA` SQL in it, without the Python quotes. This creates a known row with profile key 7. The test plugin intentionally doesn't run migrations or insert unknown profiles as part of the save path.
+On a **test** server, create a fresh database named `snapshots_demo.sq3` under the default `addons/amxmodx/data/sqlite3/`. Run the `CREATE TABLE` and `INSERT` statements from the first SQL block in it. This creates a known row with profile key 7. The test plugin intentionally doesn't run migrations or insert unknown profiles as part of the save path.
 
 ```pawn title="snapshot_guard.sma"
 #include <amxmodx>

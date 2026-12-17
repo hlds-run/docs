@@ -14,25 +14,14 @@ flowchart LR
 
 ## Send an A2S_INFO query
 
-[A2S_INFO](https://developer.valvesoftware.com/wiki/Server_queries#A2S_INFO) is a direct UDP query for server metadata such as its name and current map. Use [python-a2s](https://github.com/Yepoleb/python-a2s#api) with Python 3.9 or newer. These commands use a POSIX shell and the two addresses from the FASTCUP test below. For your own server, replace the IP and ports with your query endpoint in both commands.
+[A2S_INFO](https://developer.valvesoftware.com/wiki/Server_queries#A2S_INFO) is a direct UDP query for server metadata such as its name and current map. From a machine outside your server's network, query the exact endpoint with the [GameDig CLI](https://github.com/gamedig/node-gamedig#usage-from-command-line) (requires Node.js and npm). Replace the IP and port with your server's public query address. The example uses CS 1.6; for another game, choose its ID from the [GameDig game list](https://github.com/gamedig/node-gamedig/blob/master/GAMES_LIST.md).
 
 ~~~sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install python-a2s
-
-python - <<'PY'
-import a2s
-
-ip = "85.234.69.217"
-for port in (28653, 28953):
-    try:
-        info = a2s.info((ip, port), timeout=5)
-        print(f"{ip}:{port} | {info.server_name} | {info.map_name}")
-    except TimeoutError:
-        print(f"{ip}:{port} | A2S_INFO timed out")
-PY
+npx gamedig@5.3.3 --type counterstrike16 --givenPortOnly --no-requestPlayers \
+  --socketTimeout 5000 --pretty 85.234.69.217:28653
 ~~~
+
+Look for `name`, `map`, and `queryPort` in the output, or an `error` field if the query fails. To repeat the comparison below, run the same command with port `28953`.
 
 A reply shows that the query endpoint is reachable from your test machine. A timeout means no reply arrived within the configured wait. Check the address, UDP firewall and port forwarding, then try from another external network if needed.
 
