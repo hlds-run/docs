@@ -41,22 +41,7 @@ For each signal and window, record sample count, window duration, p50, p95, p99,
 
 Compare 100 intervals of 10 ms with 96 intervals of 9 ms and four of 11, 15, 45, and 65 ms. Both average 100 FPS over their observed intervals. Yet the first run's p99 is 10 ms and the second's is 45 ms. With only 100 samples, the top one or two observations dominate the tail. This is an illustration, not enough data to establish a stable p99.
 
-This offline example reads a file with one numeric **millisecond** sample per line. Run it separately per metric and phase. It uses nearest rank: after sorting, p99 is the item at rank `ceil(0.99 × n)`, with ranks starting at one. Use the same definition for baseline and candidate.
-
-~~~python
-from math import ceil, isfinite
-from pathlib import Path
-from sys import argv
-
-values = sorted(float(line) for line in Path(argv[1]).read_text().splitlines() if line.strip())
-threshold = float(argv[2])
-if not values or not isfinite(threshold) or threshold < 0 or any(not isfinite(x) or x < 0 for x in values):
-    raise SystemExit("Need finite, non-negative milliseconds")
-for percent in (50, 95, 99):
-    print(f"p{percent}: {values[ceil(percent * len(values) / 100) - 1]:.3f} ms")
-over = sum(x > threshold for x in values)
-print(f"n={len(values)}, max={values[-1]:.3f} ms, >{threshold:g} ms: {over} ({over / len(values):.2%})")
-~~~
+You can calculate these offline in a spreadsheet; no code or packages are needed. Paste one numeric **millisecond** sample per row and sort ascending. For `n` samples, take the item at rank \(\lceil p 	imes n / 100 ceil\) for percentile `p`, counting from one. That is nearest rank, not an interpolated spreadsheet percentile. For p99 in the 100-sample example, read the 99th value. Divide the number of samples strictly above your threshold by the total sample count. Use the same definition for baseline and candidate.
 
 ## 4. Narrow down the cause before tuning
 
