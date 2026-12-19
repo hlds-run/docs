@@ -1,0 +1,109 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const url = process.env.MODEL_VIEWER_URL;
+assert(url, 'Specify MODEL_VIEWER_URL for the built workbench.');
+const executablePath = process.env.MODEL_VIEWER_CHROMIUM;
+const browser = await chromium.launch({
+  ...(executablePath ? { executablePath } : {}),
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1370, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Try the sample model' }).click();
+  await page.locator('.mv-filename').getByText('studio-survey-robot.mdl').waitFor();
+  assert.equal(await page.locator('.mv-error').count(), 0);
+  assert(await page.locator('canvas').first().evaluate(canvas => canvas.width > 100 && canvas.height > 100));
+  const select = page.getByLabel('Sequence', { exact: true });
+  assert(await select.locator('option').count() >= 2);
+  await select.selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Next frame' }).click();
+  assert.match(await page.locator('.mv-animation output').innerText(), /Frame 1\.00/);
+  await page.getByText('Edit model', { exact: true }).click();
+  await page.getByLabel('Section', { exact: true }).selectOption('sequences');
+  const field = page.getByLabel('Frames per second', { exact: true });
+  const original = await field.inputValue();
+  const next = original === '16' ? '17' : '16';
+  await field.fill(next);
+  await page.getByRole('button', { name: 'Apply changes' }).click();
+  await page.getByText('Changes applied to a local copy.').waitFor();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  assert.equal(await field.inputValue(), original);
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  assert.equal(await field.inputValue(), next);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download MDL', exact: true }).click();
+  assert.equal((await download).suggestedFilename(), 'studio-survey-robot.mdl');
+  if (await page.getByRole('tab', {name:/^Sprites/}).count()) {
+    await page.getByRole('tab', {name:/^Sprites/}).click();
+    await page.getByRole('button', {name:'Try the sample sprite'}).click();
+    await page.getByRole('button', {name:'Export frame PNG'}).waitFor();
+    let pending = page.waitForEvent('download');
+    await page.getByRole('button', {name:'Export frame PNG'}).click();
+    assert.match((await pending).suggestedFilename(), /\.png$/i);
+
+    await page.getByRole('tab', {name:/^WAD textures/}).click();
+    await page.getByRole('button', {name:'Try the sample WAD'}).click();
+    await page.getByRole('button', {name:'signal_tiles'}).click();
+    pending = page.waitForEvent('download');
+    await page.getByRole('button', {name:'Export mip as PNG'}).click();
+    assert.match((await pending).suggestedFilename(), /\.png$/i);
+
+    await page.getByRole('tab', {name:/^Audio/}).click();
+    await page.getByRole('button', {name:'Try a test tone'}).click();
+    pending = page.waitForEvent('download');
+    await page.getByRole('button', {name:'Download GoldSrc WAV'}).click();
+    const wav = await readFile(await (await pending).path());
+    assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
+    assert.equal(wav.readUInt16LE(22), 1);
+
+    // The global input hands off an entry opened from a PAK to the audio panel.
+    const pak = Buffer.alloc(12 + wav.length + 64);
+    pak.write('PACK'); pak.writeUInt32LE(12 + wav.length,4); pak.writeUInt32LE(64,8);
+    wav.copy(pak,12); pak.write('sound/goldsrc-preview.wav',12+wav.length);
+    pak.writeUInt32LE(12,12+wav.length+56); pak.writeUInt32LE(wav.length,12+wav.length+60);
+    await page.locator('.asset-drop input[type=file]').setInputFiles({name:'sample.pak',mimeType:'application/octet-stream',buffer:pak});
+    await page.getByRole('button',{name:/sound\/goldsrc-preview.wav/}).click();
+    await page.getByRole('button',{name:'Open selected in Studio'}).click();
+    assert.equal(await page.getByRole('tab',{name:/^Audio/}).getAttribute('aria-selected'),'true');
+    await page.getByRole('button', {name:'Download GoldSrc WAV'}).waitFor();
+
+    if (await page.getByRole('tab',{name:/^Maps/}).count()) {
+      await page.getByRole('tab',{name:/^Maps/}).click();
+      await page.getByRole('button',{name:'Try a layout sample'}).click();
+      await page.getByRole('img',{name:/Map wire outline/}).waitFor();
+      await page.getByRole('button',{name:'Zoom in'}).click();
+      await page.getByRole('button',{name:'Fit map'}).click();
+    }
+    if (process.env.MODEL_VIEWER_TEST_VIDEO) {
+      await page.locator('.asset-drop input[type=file]').setInputFiles(process.env.MODEL_VIEWER_TEST_VIDEO);
+      await page.getByRole('button',{name:'Save frame as PNG'}).waitFor();
+      await page.locator('video').filter({visible:true}).evaluate(video=>new Promise((resolve,reject)=>{
+        if (video.readyState >= 2) { resolve(); return; }
+        const timer=setTimeout(()=>reject(new Error('Video decoder did not produce a frame.')),10000);
+        video.addEventListener('loadeddata',()=>{clearTimeout(timer);resolve();},{once:true});
+      }));
+      await page.getByLabel('Marker note').fill('Review frame');
+      await page.getByRole('button',{name:'Add marker'}).click();
+      pending=page.waitForEvent('download');
+      await page.getByRole('button',{name:'Export markers JSON'}).click();
+      const markers=JSON.parse(await readFile(await (await pending).path(),'utf8'));
+      assert.equal(markers.markers[0].text,'Review frame');
+      pending=page.waitForEvent('download');
+      await page.getByRole('button',{name:'Save frame as PNG'}).click();
+      assert.match((await pending).suggestedFilename(),/\.png$/i);
+    }
+    await page.getByRole('tab', {name:/^Models/}).click();
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
+  assert(await page.locator('.mv').evaluate(root => root.scrollWidth <= root.clientWidth + 2));
+  assert.deepEqual(errors, []);
+  console.log('Asset Studio opens and edits MDL, exports SPR/WAD PNG and PCM WAV, hands a PAK entry to audio, and fits a narrow viewport.');
+} finally {
+  await browser.close();
+}
