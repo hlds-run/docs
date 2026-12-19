@@ -6,16 +6,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <StarlightPage frontmatter={{
   title: 'GoldSrc Asset Studio',
-  description: 'Open GoldSrc models, sprites, and texture archives. Play animations, inspect assets, and prepare compatible WAV audio locally in your browser.',
+  description: 'Inspect GoldSrc models and fly through BSP maps in 3D. Work with sprites, texture archives, audio, demos, and video locally in your browser.',
   template: 'splash',
 }}>
-  <p><a href={`${base}/tools/`}>Tools</a> / GoldSrc assets</p>
+  <p class="asset-studio-path"><a href={`${base}/tools/`}>Tools</a> / GoldSrc assets</p>
   <GoldSrcAssetStudio client:only="vue" />
   <noscript>Enable JavaScript to inspect models in this browser.</noscript>
-  <h2>Which models can I open?</h2>
-  <p>Use a Half-Life or Counter-Strike 1.6 Studio model (MDL version 10). Select its texture companion and numbered sequence files along with the main file. Source, Source 2, Quake and extended Xash model formats are separate formats, even when the extension is also <code>.mdl</code>.</p>
-  <h2>Other asset formats</h2>
-  <p>Use Sprites for GoldSrc SPR files, WAD for texture archives, Audio for trimming and converting files your browser can decode, Maps for BSP layout and dependency inspection, Archives for PAK files, Demos for GoldSrc v5 metadata and timeline inspection, and Video for local review and frame capture. For CS 1.6 protocol 48 recordings, the separate 3D replay reconstructs the scene from a locally selected DEM and matching game assets; it is not the original engine. See <a href="https://github.com/Elkhan-Isayev/cs-viewer">CS Viewer</a> and the <a href={`${base}/licenses/cs-viewer.txt`}>third-party notices</a>. The tool does not read other game-engine formats.</p>
-  <p>Files stay in this browser. Measurements use the model’s original Studio units, not millimetres: the file does not establish a universal conversion to physical dimensions.</p>
-  <p>For differences between a player’s map collision hull and Studio hitboxes, see <a href={`${base}/concepts/goldsrc-bsp-collision-hulls/`}>GoldSrc BSP collision hulls</a>. <a href="https://github.com/SamVanheer/HalfLifeAssetManager/releases/tag/HLAM-V3.0.0">Half-Life Asset Manager 3.0</a> by Sam Vanheer is the feature reference for the model workbench. <a href="https://github.com/ValveResourceFormat/ValveResourceFormat">Source 2 Viewer</a> is a separate tool and an inspiration for the multi-format workspace, not a supported file format.</p>
+  <div class="asset-studio-guide">
+    <h2>Which models can I open?</h2>
+    <p>Use a Half-Life or Counter-Strike 1.6 Studio model (MDL version 10). Select its texture companion and numbered sequence files along with the main file. Source, Source 2, Quake and extended Xash model formats are separate formats, even when the extension is also <code>.mdl</code>.</p>
+    <h2>How do I explore a map in 3D?</h2>
+    <p>Open a GoldSrc BSP v30 map under Maps. Switch between textured, solid, and wireframe views, or use the orthographic plan. If the map uses external textures, add its matching WAD files. Use Full screen for a larger canvas and keep the rendering controls within reach. The 3D view is for inspection; it does not change or recompile the map.</p>
+    <h2>Other asset formats</h2>
+    <p>Use Sprites for GoldSrc SPR files, WAD for texture archives, Audio for trimming and converting files your browser can decode, Maps for 3D fly-throughs, BSP layouts, and dependency inspection, Archives for PAK files, Demos for GoldSrc v5 metadata and timeline inspection, and Video for local review and frame capture. For CS 1.6 protocol 48 recordings, the separate 3D replay reconstructs the scene from a locally selected DEM and matching game assets; it is not the original engine. See <a href="https://github.com/Elkhan-Isayev/cs-viewer">CS Viewer</a> and the <a href={`${base}/licenses/cs-viewer.txt`}>third-party notices</a>. The tool does not read other game-engine formats.</p>
+    <p>Files stay in this browser. Measurements use the model’s original Studio units, not millimetres: the file does not establish a universal conversion to physical dimensions.</p>
+    <p>For differences between a player’s map collision hull and Studio hitboxes, see <a href={`${base}/concepts/goldsrc-bsp-collision-hulls/`}>GoldSrc BSP collision hulls</a>. <a href="https://github.com/SamVanheer/HalfLifeAssetManager/releases/tag/HLAM-V3.0.0">Half-Life Asset Manager 3.0</a> by Sam Vanheer is the feature reference for the model workbench. <a href="https://github.com/ValveResourceFormat/ValveResourceFormat">Source 2 Viewer</a> is a separate tool and an inspiration for the multi-format workspace, not a supported file format.</p>
+  </div>
 </StarlightPage>
+
+<style>
+  :global(.main-pane:has(.asset-studio-path)) { --sl-content-width: 90rem; }
+  .asset-studio-guide { max-inline-size: 55rem; }
+</style>

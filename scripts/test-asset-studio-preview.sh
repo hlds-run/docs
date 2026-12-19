@@ -31,3 +31,4 @@ fi
 export MODEL_VIEWER_URL="$url"
 if [[ "${MODEL_VIEWER_CHROMIUM:-}" == 1 ]]; then unset MODEL_VIEWER_CHROMIUM; fi
 node scripts/model-viewer-smoke.mjs
+BSP_TEST_SHARED_PICKER=1 node scripts/bsp-viewport-smoke.mjs

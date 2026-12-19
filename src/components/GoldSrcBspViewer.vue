@@ -1,11 +1,13 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
+import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
 import { BSP_MAX_BYTES, isBspPlayerSpawn, createStudioBspDemo, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
 
-const props=defineProps({wadCatalog:{type:Array,default:()=>[]}});
+const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
 const emit=defineEmits(['view-texture']);
 const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
+const mapBytes=shallowRef(null),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
 const working=ref(false),error=ref(''),plane=ref('XY'),zoom=ref(1),pan=ref([0,0]),showSpawns=ref(true);
 const entityFilter=ref(''),entityPage=ref(0),materialFilter=ref('all'),materialPage=ref(0),selection=ref(-1);
 const pageSize=30, axisLabels={XY:'Top · X/Y',XZ:'Front · X/Z',YZ:'Side · Y/Z'};
@@ -29,26 +31,51 @@ const suppliedExternal=computed(()=>map.value?.materials.filter(m=>m.kind==='ext
 const missingSpawnOrigins=computed(()=>map.value?.entities.filter(e=>isBspPlayerSpawn(e.classname)&&!e.origin).length??0);
 let mounted=false,observer,themeObserver,frame=0,generation=0,pointer=null,pathCache=null;
 function resetView() { zoom.value=1;pan.value=[0,0]; }
-function accept(parsed,name) {
-  pathCache=null;map.value=parsed;filename.value=name;entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';resetView();void nextTick(redraw);
+function accept(parsed,name,bytes) {
+  pathCache=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';resetView();void nextTick(redraw);
+}
+function addWads(files) {
+  if (!files.length) return;
+  const maxBytes=64*1024*1024;
+  const chosen=new Map(wads.value.map(wad=>[wad.name.toLowerCase(),wad]));
+  wadError.value='';
+  for (const wad of files) {
+    if (!wad.size || wad.size>maxBytes) {
+      wadError.value='Choose non-empty WAD archives up to 64 MiB apiece.';
+      continue;
+    }
+    chosen.set(wad.name.toLowerCase(),wad);
+  }
+  const next=[...chosen.values()];
+  if (next.length>8 || next.reduce((sum,wad)=>sum+wad.size,0)>2*maxBytes) {
+    wadError.value='Clear the selection first. The map can use up to 8 WADs or 128 MiB at a time.';
+    return;
+  }
+  wads.value=next;
 }
 async function openFiles(files) {
-  const file=Array.from(files??[]).find(x=>/\.bsp$/i.test(x.name));
+  const incoming=Array.from(files??[]);
+  addWads(incoming.filter(x=>/\.wad$/i.test(x.name)));
+  const file=incoming.find(x=>/\.bsp$/i.test(x.name));
   if(!file)return;
   const token=++generation;error.value='';working.value=true;
   try {
     if(file.size>BSP_MAX_BYTES)throw new Error('BSP: the map exceeds 128 MiB.');
-    const bytes=await file.arrayBuffer();if(token!==generation)return;
-    const parsed=parseStudioBsp(bytes);if(token===generation)accept(parsed,file.name);
+    const bytes=new Uint8Array(await file.arrayBuffer());if(token!==generation)return;
+    const parsed=parseStudioBsp(bytes);if(token===generation)accept(parsed,file.name,bytes);
   } catch(e) {if(token===generation)error.value=e?.message??String(e);}
   finally {if(token===generation)working.value=false;}
 }
 defineExpose({openFiles});
 function sample() {
   generation++;working.value=false;error.value='';
-  try {accept(parseStudioBsp(createStudioBspDemo()),'Survey courtyard · generated layout sample');} catch(e) {error.value=e?.message??String(e);}
+  try {
+    const bytes=createStudioBspDemo({embeddedTrim:true});
+    accept(parseStudioBsp(bytes),'Survey courtyard · generated layout sample',bytes);
+  } catch(e) {error.value=e?.message??String(e);}
 }
 function pick(event) {void openFiles(event.target.files);event.target.value='';}
+function clearWads(){wads.value=[];wadError.value='';}
 function worldPath(m,axes) {
   if(pathCache?.map===m&&pathCache.plane===plane.value)return pathCache.path;
   const path=new Path2D(),v=m.vertices,e=m.worldEdges,[a,b]=axes;
@@ -113,14 +140,24 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
 <template>
   <section class="bsp-panel" aria-label="GoldSrc BSP map inspector">
     <div class="actions"><button type="button" class="primary" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
+      <button type="button" @click="wadInput.click()">Open WAD textures</button>
       <button type="button" @click="sample">Try a layout sample</button>
       <input type="file" accept=".bsp" hidden ref="fileInput" @change="pick" />
+      <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
     </div>
-    <p>Inspect a local GoldSrc BSP v30 map. The orthographic view shows worldspawn face edges, not textured 3D surfaces, visibility or collision hulls.</p>
+    <p>Fly through a local GoldSrc BSP v30 map or inspect its orthographic outline. Add the map’s WAD files for textures it does not embed.</p>
+    <div v-if="wads.length" class="actions sub"><span>Selected WADs: {{ wads.map(wad=>wad.name).join(', ') }}</span><button type="button" @click="clearWads">Clear map WADs</button></div>
+    <p v-if="wadError" role="alert">{{ wadError }}</p>
     <p v-if="working" role="status">Reading map…</p><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
       <h3>{{ filename }}</h3><p v-if="worldMessage" class="sub">{{ worldMessage }}</p>
       <p class="stats">{{ map.worldFaceCount.toLocaleString() }} world faces · {{ (map.worldEdges.length/2).toLocaleString() }} world edges · {{ map.entities.length.toLocaleString() }} entities · {{ map.spawnEntities.length }} located player starts</p>
+      <div class="actions bsp-view-picker" role="group" aria-label="Map view">
+        <button type="button" :aria-pressed="view==='3d'" @click="view='3d'">3D fly-through</button>
+        <button type="button" :aria-pressed="view==='outline'" @click="view='outline'">Orthographic outline</button>
+      </div>
+      <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" />
+      <template v-if="view==='outline'">
       <div class="actions" aria-label="Map controls">
         <label>Projection <select v-model="plane"><option v-for="(label,id) in axisLabels" :key="id" :value="id">{{ label }}</option></select></label>
         <button type="button" aria-label="Zoom out" @click="scaleBy(.8)">−</button><button type="button" aria-label="Zoom in" @click="scaleBy(1.25)">+</button><button type="button" @click="resetView">Fit map</button>
@@ -129,9 +166,11 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
       <canvas ref="canvas" tabindex="0" role="img" aria-label="Map wire outline in the selected orthographic plane. Player starts are amber dots."
         @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
       <p class="sub">Drag to pan. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity below to mark its origin.</p>
+      </template>
+      <p v-else class="sub">The 3D view shows static BSP surfaces and baked lighting, not in-game collision, visibility, effects, or gameplay.</p>
       <details>
         <summary>Geometry and entity classes</summary>
-        <p>{{ map.worldEdges.length ? "World geometry bounds" : "Fallback view bounds" }}: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. Moving brush submodels are not drawn.</p>
+        <p>{{ map.worldEdges.length ? "World geometry bounds" : "Fallback view bounds" }}: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. The orthographic outline omits separate brush models.</p>
         <p v-if="missingSpawnOrigins">{{ missingSpawnOrigins }} player starts have no explicit valid origin and are not plotted.</p>
         <ul class="classes"><li v-for="e in map.classCounts.slice(0,120)" :key="e.classname">{{ e.classname }}: {{ e.count }}</li></ul>
         <p v-if="map.classCounts.length>120">Showing the 120 most frequent classes. Search below for any entity.</p>
@@ -143,7 +182,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
         <ul class="rows"><li v-for="e in shownEntities" :key="e.index"><button type="button" :aria-pressed="selection===e.index" @click="selection=e.index">#{{ e.index }} {{ e.classname }} <small v-if="e.origin">({{ e.origin.join(', ') }})</small></button></li></ul>
         <div class="actions"><button type="button" :disabled="entityPage===0" @click="entityPage--">Previous entities</button><button type="button" :disabled="(entityPage+1)*pageSize>=entities.length" @click="entityPage++">Next entities</button></div>
         <div v-if="selected" class="props"><h4>#{{ selected.index }} {{ selected.classname }}</h4>
-          <button v-if="selected.origin" type="button" @click="centerSelection">Center on origin</button>
+          <button v-if="selected.origin" type="button" @click="view='outline';void nextTick(centerSelection)">Center on origin</button>
           <dl><template v-for="([k,v],i) in selected.fields" :key="i"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
         </div>
       </details>
@@ -151,7 +190,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
       <details><summary>Texture dependencies ({{ map.materials.length }})</summary>
         <p>Worldspawn WADs: {{ map.wadFiles.join(', ') || 'none listed' }}. {{ externalCount }} texture headers refer to external pixel data. The BSP does not say which particular WAD supplies a texture.</p>
         <p v-if="wadCatalog.length">{{ suppliedExternal }} of {{ externalCount }} external names match open WAD textures. A name match is not proof of the game’s search order.</p>
-        <p v-else>Open WADs in the Studio to look up external texture names.</p>
+        <p v-else>Open archives in the WAD browser to look up external texture names.</p>
         <label>Show <select v-model="materialFilter" @change="materialPage=0"><option value="all">All texture entries</option><option value="external">External references</option><option value="embedded">Embedded textures</option><option value="missing">Missing slots</option></select></label>
         <ul class="rows"><li v-for="m in shownMaterials" :key="m.index">#{{ m.index }} {{ m.name||'(unnamed slot)' }} · {{ m.kind }} <small v-if="m.width">{{ m.width }} × {{ m.height }}</small>
           <button v-if="m.kind==='external' && textureMatches.has(m.name.toLowerCase())" type="button" @click="emit('view-texture',textureMatches.get(m.name.toLowerCase()))">Preview in {{ textureMatches.get(m.name.toLowerCase()).archive }}</button></li></ul>
@@ -166,6 +205,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
 .bsp-panel p{margin:.5rem 0}.bsp-panel h3,.bsp-panel h4{margin:.75rem 0 .2rem;overflow-wrap:anywhere}.sub,.stats,.bsp-panel small{color:var(--sl-color-gray-2);font-size:.84rem}.actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
 .bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}
+.bsp-view-picker{margin:.65rem 0}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
 </style>
 
