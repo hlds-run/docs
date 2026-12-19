@@ -115,14 +115,20 @@ try {
       await map.locator('[data-map-ready="true"]').waitFor();
       await enter(page,map,native);
       const movement=map.getByRole('group',{name:'Map movement'});
-      const mapInfo=map.getByRole('button',{name:'Map controls and textures'});
-      const mapSize=await layout(map,width,height,[...await movement.getByRole('button').all(),mapInfo,map.getByRole('button',{name:'Exit full screen'})]);
+      const mapInfo=map.getByRole('button',{name:'Map viewport settings'});
+      const mapSize=await layout(map,width,height,[...((await movement.isVisible())?await movement.getByRole('button').all():[]),mapInfo,map.getByRole('button',{name:'Exit full screen'})]);
       const coordinates=map.getByLabel('Camera position in GoldSrc units');
       const before=await coordinates.innerText();
-      await movement.getByRole('button',{name:'Move up'}).click();
-      assert.notEqual(await coordinates.innerText(),before);
+      if(await movement.isVisible()) await movement.getByRole('button',{name:'Move up'}).tap();
+      else {
+        await map.getByLabel('Interactive GoldSrc map').focus();
+        await page.keyboard.down('KeyE');
+        try { await page.waitForFunction(old=>document.querySelector('.bsp-coordinates')?.textContent.trim()!==old.trim(),before); }
+        finally { await page.keyboard.up('KeyE'); }
+      }
+      assert.notEqual((await coordinates.innerText()).trim(),before.trim());
       await mapInfo.click();
-      await map.getByRole('region',{name:'Map controls and textures'}).getByText(/Checkerboard marks unavailable/).waitFor();
+      await map.getByRole('region',{name:'Map viewport settings'}).getByText(/224 triangles.*7 embedded/).waitFor();
       await mapInfo.click();
       if(shots)await page.screenshot({path:join(shots,'map-'+width+'x'+height+'.png')});
       await leave(map);

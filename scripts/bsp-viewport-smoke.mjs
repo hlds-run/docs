@@ -58,8 +58,64 @@ try {
   const canvas = mapPanel.getByLabel('Interactive GoldSrc map');
   await mapPanel.getByRole('button', { name:'Try a layout sample' }).click();
   await surface.waitFor();
+  await mapPanel.getByRole('heading', { name:'Workshop Yard · example map' }).waitFor();
+  await mapPanel.locator('.bsp-textures').filter({ hasText:/224 triangles.*7 embedded/ }).waitFor();
+  await mapPanel.getByRole('button', { name:'Walk',exact:true }).click();
+  assert.equal(await surface.getAttribute('data-map-navigation'),'walk');
+  await page.waitForFunction(()=>/X -288/.test(document.querySelector('.bsp-coordinates')?.textContent ?? ''));
+  assert.equal(await mapPanel.getByRole('group',{name:'Map movement'}).isVisible(),false);
+  await canvas.focus();
+  await page.keyboard.down('KeyW');
+  try {
+    await page.waitForFunction(()=>Number(document.querySelector('.bsp-coordinates')?.textContent?.match(/X (-?\d+)/)?.[1])>=55);
+    await page.waitForTimeout(125);
+    assert(Number((await coords(page)).match(/X (-?\d+)/)?.[1])<60,'Standing hull must stop at the Workshop lintel');
+    await page.keyboard.down('KeyC');
+    await page.waitForFunction(()=>Number(document.querySelector('.bsp-coordinates')?.textContent?.match(/X (-?\d+)/)?.[1])>145);
+  } finally { await page.keyboard.up('KeyC'); await page.keyboard.up('KeyW'); }
+  await mapPanel.getByRole('button',{name:'Fly',exact:true}).click();
+  await mapPanel.getByRole('button',{name:'Fit 3D map',exact:true}).click();
+  const mapSettings=mapPanel.getByRole('button',{name:'Map viewport settings',exact:true});
+  await mapSettings.click();
+  const appearance=mapPanel.getByRole('region',{name:'Map viewport settings',exact:true});
+  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1.35');
+  assert.equal(await appearance.getByRole('slider',{name:'Brightness',exact:true}).inputValue(),'1');
+  const speed=appearance.getByRole('slider',{name:'Fly speed',exact:true});
+  assert.equal(await speed.inputValue(),'250');
+  await speed.press('Home');
+  assert.equal(await speed.inputValue(),'40');
+  await appearance.getByRole('button',{name:'Reset fly speed'}).click();
+  assert.equal(await speed.inputValue(),'250');
+  const normal=(await takeShot(canvas)).png;
+  await appearance.getByRole('slider',{name:'Gamma',exact:true}).press('Home');
+  assert(!(await takeShot(canvas)).png.equals(normal),'Display gamma must change the actual textured map pixels.');
+  await appearance.getByRole('button',{name:'Reset appearance'}).click();
+  const lighting=appearance.getByRole('combobox',{name:'Lighting',exact:true});
+  await lighting.selectOption('lightmap');
+  const lightOnly=(await takeShot(canvas)).png;
+  assert(!lightOnly.equals(normal),'Lightmap view must remove the diffuse textures.');
+  await lighting.selectOption('unlit');
+  assert(!(await takeShot(canvas)).png.equals(lightOnly),'Unlit texture and lightmap views must render differently.');
+  await appearance.getByRole('button',{name:'Reset appearance'}).click();
+  assert.equal(await lighting.inputValue(),'baked');
+  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1.35');
+  await appearance.getByRole('checkbox',{name:'Show spawn directions'}).uncheck();
+  assert(!(await takeShot(canvas)).png.equals(normal),'Spawn directions must change the visible map overlay.');
+  await mapSettings.click();
+  await mapPanel.getByText(/^Entities \(/).click();
+  const firstSpawn=mapPanel.getByRole('button',{name:/#1 info_player_start/});
+  await firstSpawn.click();
+  await mapPanel.getByText('info_player_start · Point',{exact:true}).waitFor();
+  await mapPanel.getByRole('button',{name:'Show in 3D'}).click();
+  await canvas.focus();
+  assert(await mapPanel.getByRole('button',{name:'Frame entity'}).isEnabled());
+  await mapPanel.locator('input[accept=".bsp"]').setInputFiles(sample);
+  await mapPanel.getByRole('heading',{name:sample.name,exact:true}).waitFor();
   await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*0 from WAD.*1 missing/s }).waitFor();
   await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
+  const wadWarning=mapPanel.getByRole('region',{name:'Missing map dependencies'});
+  await wadWarning.getByText('tiles.wad',{exact:true}).waitFor();
+  await wadWarning.getByRole('button',{name:'Add missing WADs'}).waitFor();
   const missing = await takeShot(canvas);
   assert(missing.checker > 100 && missing.green > 100, 'The viewport must actually draw fallback and embedded pixels.');
 
@@ -95,12 +151,16 @@ try {
   await page.getByRole('button', { name:'Player spawn' }).click();
   assert.match(await coords(page), /X -176 · Y 0 · Z 52.+Spawn 1\/3/s);
   const spawn = await coords(page);
-  await page.getByRole('button', { name:'Move up' }).click();
-  assert.notEqual(await coords(page), spawn, 'Tap targets must let the camera move without keyboard.');
+  await canvas.focus();
+  await page.keyboard.down('KeyE');
+  try {
+    await page.waitForFunction(before => document.querySelector('.bsp-coordinates')?.innerText.trim() !== before.trim(), spawn);
+  } finally { await page.keyboard.up('KeyE'); }
 
   await page.getByRole('button', { name:'Fit 3D map' }).click();
   await mapPanel.locator('input[accept=".wad"]').setInputFiles(mapWad());
   await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*1 from WAD/s }).waitFor();
+  await wadWarning.waitFor({state:'hidden'});
   const resolved = await takeShot(canvas);
   assert(resolved.checker === 0 && resolved.green > 100 && !resolved.png.equals(missing.png));
   await mapPanel.getByRole('button', { name:'Clear map WADs' }).click();
@@ -108,7 +168,7 @@ try {
   await mapPanel.getByRole('tab', { name:'Orthographic outline' }).click();
   await mapPanel.getByRole('img', { name:/Map wire outline/ }).waitFor();
   assert.equal(await canvas.count(), 0, 'Switching to the outline unmounts the WebGL canvas.');
-  await mapPanel.getByRole('tab', { name:'3D fly-through' }).click();
+  await mapPanel.getByRole('tab', { name:'3D viewport' }).click();
   await surface.waitFor();
 
   const pane = mapPanel.getByRole('region',{name:'Map 3D viewport'});
@@ -154,6 +214,21 @@ try {
       await mapPanel.locator('input[accept=".wad"]').setInputFiles(mapWad(missingName,'bsp-test-supplied.wad'));
       await mapPanel.getByText(/ · [1-9]\d* from WAD/).waitFor();
     }
+  }
+  if (process.env.STOCK_DUST2_BSP && process.env.STOCK_DUST2_WADS) {
+    await mapPanel.getByRole('button',{name:'Clear map WADs'}).click();
+    await mapPanel.locator('input[accept=".bsp"]').setInputFiles(process.env.STOCK_DUST2_BSP);
+    await mapPanel.getByRole('heading',{name:'de_dust2.bsp',exact:true}).waitFor();
+    await wadWarning.getByText('halflife.wad',{exact:true}).waitFor();
+    await mapPanel.locator('input[accept=".wad"]').setInputFiles(process.env.STOCK_DUST2_WADS.split(':'));
+    await mapPanel.getByText(/ · [1-9]\d* from WAD$/).waitFor();
+    await wadWarning.waitFor({state:'hidden'});
+    await pane.getByRole('button',{name:'Player spawn'}).click();
+    const crew=(await takeShot(canvas)).png;
+    await mapSettings.click();
+    await appearance.getByRole('checkbox',{name:'Smooth textures'}).uncheck();
+    assert(!(await takeShot(canvas)).png.equals(crew),'Nearest texture filtering changes stock Dust2 pixels.');
+    await mapSettings.click();
   }
   assert.deepEqual(errors, [], 'No uncaught errors in the map flow.');
   assert.deepEqual(fileRequests, [], 'Local BSP and WAD files are never sent or fetched as HTTP URLs.');
