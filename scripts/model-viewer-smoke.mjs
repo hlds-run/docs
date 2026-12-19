@@ -171,6 +171,7 @@ try {
       if(await page.getByRole('tab',{name:'3D replay (CS 1.6)'}).count()) {
         await page.getByRole('tab',{name:'3D replay (CS 1.6)'}).click();
         await page.getByText('studio-smoke.dem',{exact:true}).filter({visible:true}).waitFor();
+        await page.getByRole('checkbox',{name:/Download matching stock game files/}).uncheck();
         assert(await page.getByRole('button',{name:'Open 3D replay'}).isDisabled());
         await page.getByRole('tab',{name:'Inspect records'}).click();
       }

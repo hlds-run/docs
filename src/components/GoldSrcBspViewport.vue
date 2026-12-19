@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import GoldSrcViewportShell from './GoldSrcViewportShell.vue'
+import GoldSrcMapTouchControls from './GoldSrcMapTouchControls.vue'
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue'
 import GoldSrcViewportPopover from './GoldSrcViewportPopover.vue'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
-import type { BspMove, BspNavigation, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
+import type { BspMove, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
+import { safeMapPngName } from '../lib/goldsrc-assets/map-preview-export.ts'
 import type { BspPointMarker } from '../lib/goldsrc-assets/bsp-point-markers.ts'
 
 type InspectorEntity = { classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly BspPointMarker[]; markerSprites?: readonly File[] }>()
+const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly BspPointMarker[]; markerSprites?: readonly File[] }>()
 const emit = defineEmits<{ textures: [stats: BspViewportStats | null] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
@@ -39,6 +41,42 @@ const detailsOpen = ref(false)
 const skyOverlay = ref(true)
 const spawnArrows = ref(true)
 const pointIcons = ref(true)
+const ambientOcclusion = ref(false)
+const ambientWorking = ref(false)
+const captureMarkers = ref(false)
+const exportNotice = ref('')
+async function switchAmbient(enabled: boolean): Promise<void> {
+  const view = viewport
+  if (!view || ambientWorking.value) return
+  ambientWorking.value = true
+  const loaded = await view.setAmbientOcclusion(enabled)
+  if (viewport === view) {
+    ambientOcclusion.value = loaded
+    exportNotice.value = enabled && !loaded ? 'Ambient occlusion is unavailable in this browser.' : ''
+  }
+  ambientWorking.value = false
+}
+async function saveMapPng(): Promise<void> {
+  const view = viewport
+  if (!view || !stats.value) return
+  const filename = safeMapPngName(props.filename)
+  exportNotice.value = ''
+  try {
+    const blob = await view.captureMapPng({includeMarkers:captureMarkers.value})
+    const link=document.createElement('a')
+    const url=URL.createObjectURL(blob)
+    link.href=url
+    link.download=filename
+    link.click()
+    window.setTimeout(()=>URL.revokeObjectURL(url),1500)
+    exportNotice.value = 'Saved ' + filename
+  } catch (reason) { exportNotice.value = reason instanceof Error ? reason.message : String(reason) }
+}
+
+const toggleTouchCrouch = ref(true)
+function setTouchAxis(x: number,y: number): void { viewport?.setTouchAxis(x,y) }
+function setTouchAction(name: 'jump' | 'crouch',pressed: boolean): void { viewport?.setTouchAction(name,pressed) }
+function resetTouch(): void { viewport?.resetTouch() }
 function syncMarkers(): void {
   if (!stats.value || !viewport) return
   void viewport.setPointMarkers(pointIcons.value ? props.pointMarkers ?? [] : [], pointIcons.value ? props.markerSprites ?? [] : [])
@@ -61,10 +99,11 @@ function resetAppearance(): void {
   textureSmoothing.value = defaultLighting.smooth
   lighting.value = 'baked'
   lightingProfile.value = 'reference'
+  void switchAmbient(false)
 }
 
 const instructions = computed(() => navigation.value === 'walk'
-  ? 'Drag to look. Focus the view: WASD to move, Shift to run, Space to jump, C to crouch. Only static world geometry collides.'
+  ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch. Static world, water and ladder preview.'
   : 'Drag to look. Focus the view: WASD to fly, Q/E to change height, Shift for speed. Fly ignores collision.')
 function changeDisplay(next: typeof display.value): void {
   display.value = next
@@ -88,6 +127,7 @@ const contextGesture = createViewerContextGesture((event: MouseEvent | KeyboardE
 const contextGroups = computed(() => [
   { id: 'camera', label: 'Camera', items: [
     { id: 'home', label: navigation.value === 'fly' ? 'Fit 3D map' : 'Restart walk', icon: 'fit' },
+    { id: 'capture', label: 'Save map PNG', icon: 'capture' },
     { id: 'spawn', label: 'Player spawn', icon: 'spawn', disabled: !stats.value?.spawnCount },
     { id: 'fly', label: 'Fly', role: 'menuitemradio' as const, checked: navigation.value === 'fly' },
     { id: 'walk', label: 'Walk', role: 'menuitemradio' as const, checked: navigation.value === 'walk', disabled: !stats.value?.walkAvailable },
@@ -99,6 +139,7 @@ const contextGroups = computed(() => [
     { id: 'sky', label: 'Show sky surfaces', role: 'menuitemcheckbox' as const, checked: skyOverlay.value },
     { id: 'starts', label: 'Show spawn directions', role: 'menuitemcheckbox' as const, checked: spawnArrows.value },
     { id: 'point-icons', label: 'Show entity icons', role: 'menuitemcheckbox' as const, checked: pointIcons.value },
+    { id: 'ao', label: 'Ambient occlusion', role: 'menuitemcheckbox' as const, checked: ambientOcclusion.value, disabled: mode.value==='wireframe' || ambientWorking.value },
   ] },
 ])
 function selectContext(id: string): void {
@@ -110,6 +151,8 @@ function selectContext(id: string): void {
   else if (id === 'sky') skyOverlay.value = !skyOverlay.value
   else if (id === 'starts') spawnArrows.value = !spawnArrows.value
   else if (id === 'point-icons') pointIcons.value = !pointIcons.value
+  else if (id === 'capture') void saveMapPng()
+  else if (id === 'ao') void switchAmbient(!ambientOcclusion.value)
 }
 const modes = [['textured', 'Textured'], ['solid', 'Solid'], ['wireframe', 'Wireframe']] as const
 const pad: readonly (readonly [BspMove, string, string])[] = [
@@ -158,7 +201,7 @@ async function load(): Promise<void> {
         throw new Error('3D needs WebGL 2. Use the orthographic outline in this browser.')
       }
     }
-    const result = await viewport.load(props.bytes, props.filename, props.wads, controller.signal)
+    const result = await viewport.load(props.bytes, props.filename, props.wads, controller.signal, props.stockWad)
     if (disposed || controller.signal.aborted) return
     stats.value = result
     emit('textures', result)
@@ -246,7 +289,7 @@ function keyUp(event: KeyboardEvent): void {
 }
 function startLook(event: PointerEvent): void {
   contextGesture.down(event)
-  if (event.button !== 0 || !event.isPrimary) return
+  if (event.button !== 0 || pointer || (!event.isPrimary && event.pointerType !== 'touch')) return
   const target = event.currentTarget as HTMLCanvasElement
   target.focus({ preventScroll: true })
   pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }
@@ -288,7 +331,7 @@ watch(flySpeed,value=>{
   try { window.localStorage.setItem(speedStorage,String(value)) } catch { /* optional preference */ }
 })
 watch(() => [props.selectedEntity, props.focusRequest],syncSelection,{ flush: 'post' })
-watch(() => [props.bytes, props.wads], () => { void load() }, { flush: 'post' })
+watch(() => [props.bytes, props.wads, props.stockWad], () => { void load() }, { flush: 'post' })
 onBeforeUnmount(() => {
   disposed = true
   open?.abort()
@@ -316,6 +359,7 @@ onBeforeUnmount(() => {
         <button type="button" class="bsp-view-button" :aria-pressed="navigation === 'walk'" :disabled="!stats?.walkAvailable"
           :title="stats && !stats.walkAvailable ? 'Walk needs standing and crouching hulls and a safe spawn.' : 'Walk from a player spawn'" @click="chooseNavigation('walk')">Walk</button>
       </div>
+      <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :disabled="!stats || contextLost" @click="saveMapPng" />
       <GoldSrcStudioIconButton icon="fit" :label="navigation === 'fly' ? 'Fit 3D map' : 'Restart walk'" :disabled="!stats" @click="home" />
       <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount" @click="spawn" />
     </template>
@@ -325,6 +369,8 @@ onBeforeUnmount(() => {
         @lostpointercapture="endLook" @pointerleave="contextGesture.cancel" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
+      <GoldSrcMapTouchControls v-if="navigation==='walk'" :disabled="!stats || waiting || contextLost"
+        :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
       <span :id="instructionId" class="sr-only">{{ instructions }} Right-click or press Shift+F10 for viewport settings.</span>
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
@@ -342,7 +388,7 @@ onBeforeUnmount(() => {
     <template #footer>
       <div class="bsp-view-footer" :class="{ 'bsp-docked':display!=='inline' }">
         <div class="bsp-movement-dock">
-          <div class="bsp-controls" role="group" aria-label="Map movement">
+          <div v-if="navigation==='fly'" class="bsp-controls" role="group" aria-label="Map movement">
             <button v-for="[id, arrow, label] in pad" :key="id" type="button" class="bsp-view-button"
               :aria-label="buttonName(id, label)" :disabled="!stats || contextLost" @pointerdown="touchStart($event, id)"
               @pointerup="touchStop" @pointercancel="touchStop" @lostpointercapture="touchStop"
@@ -369,6 +415,9 @@ onBeforeUnmount(() => {
                 <label class="bsp-tuning"><span>Gamma</span><input v-model.number="gamma" type="range" min="0.60" max="2.20" step="0.05" /><output>{{ gamma.toFixed(2) }}</output></label>
                 <label class="bsp-tuning"><span>Brightness</span><input v-model.number="brightness" type="range" min="0.55" max="1.75" step="0.05" /><output>{{ brightness.toFixed(2) }}×</output></label>
                 <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
+                <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="mode==='wireframe' || ambientWorking || !stats"
+                  @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
+                <label class="bsp-layer"><input v-model="captureMarkers" type="checkbox" /> Include overlays in PNG</label>
                 <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
                 <p>Classic follows a compatible static renderer. It does not duplicate every game client’s gamma settings. No changes are written to the BSP or WAD files.</p>
               </fieldset>
@@ -377,6 +426,7 @@ onBeforeUnmount(() => {
               <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
               <fieldset class="bsp-appearance">
                 <legend>Navigation</legend>
+                <label class="bsp-layer"><input v-model="toggleTouchCrouch" type="checkbox" /> Tap to toggle crouch on touch screens</label>
                 <label class="bsp-tuning bsp-speed"><span>Fly speed</span><input v-model.number="flySpeed" type="range" min="40" max="1200" step="10" /><output>{{ flySpeed }} u/s</output></label>
                 <button type="button" class="bsp-view-button" @click="flySpeed=defaultFlySpeed">Reset fly speed</button>
                 <p>{{ instructions }}</p>
@@ -386,6 +436,7 @@ onBeforeUnmount(() => {
             </GoldSrcViewportPopover>
           </div>
         </div>
+        <p v-if="exportNotice" class="bsp-capture-notice" role="status">{{ exportNotice }}</p>
         <template v-if="display==='inline'">
           <p>{{ instructions }}</p>
           <p v-if="textureSummary" class="bsp-textures">{{ textureSummary }}</p>
@@ -413,7 +464,7 @@ onBeforeUnmount(() => {
 .bsp-view-button:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:2px}
 .bsp-controls{display:none;align-items:center;gap:.22rem}
 .bsp-controls .bsp-view-button{min-width:0;min-height:2.4rem;touch-action:none;user-select:none;font-size:.73rem;padding-inline:.32rem}
-@media (any-pointer:coarse){.bsp-controls{display:flex;flex-wrap:wrap}}
+@media (any-pointer:coarse){.bsp-controls{display:flex;flex-wrap:wrap}.bsp-3d-surface[data-map-navigation="walk"] .bsp-coordinates{inset:.55rem .65rem auto auto}}
 .bsp-compact-mode{display:none;font-size:.73rem}
 .bsp-compact-mode select{background:var(--sl-color-bg);color:var(--sl-color-text);border:1px solid var(--sl-color-gray-5);border-radius:.35rem;font:inherit;padding:.27rem;min-height:2.35rem}
 @media (max-width:42rem){

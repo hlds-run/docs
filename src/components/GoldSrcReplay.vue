@@ -4,6 +4,7 @@ import { collectDrop, type GameFile } from '../vendor/cs-viewer/local-assets/dro
 import { MAX_ASSET_FILES, MAX_DEMO_BYTES } from '../vendor/cs-viewer/local-assets/source.ts'
 import type { CameraMode, CsViewer, ReplaySummary } from '../vendor/cs-viewer/embed/index.ts'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
+import { createReplayStockSource, type ReplayAssetMode } from '../lib/goldsrc-assets/replay-stock-source.ts'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 
 const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
@@ -23,12 +24,18 @@ const picking = ref(false)
 const status = ref('')
 const error = ref('')
 const count = computed(() => folder.value.length + loose.value.length)
-const canOpen = computed(() => props.active && !!demo.value && count.value > 0 && !opening.value && !picking.value)
+const allowStock = ref(true)
+const assetMode = ref<ReplayAssetMode>('local')
+const canOpen = computed(() => props.active && !!demo.value && (count.value > 0 || allowStock.value) && !opening.value && !picking.value)
+const assetModeText = computed(() => ({
+  local: 'Local replay ready', stock: 'Stock map from HLDS.run · Replay ready', mixed: 'Local map with HLDS.run stock assets · Replay ready',
+}[assetMode.value]))
 
 const assetType = /\.(?:bsp|wad|mdl|tga|bmp|wav|mp3|ogg)$/i
 const demoType = /\.dem$/i
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 let viewer: CsViewer | null = null
+let replayAssetRequests: AbortController | null = null
 let version = 0
 let selectionVersion = 0
 let disposed = false
@@ -94,6 +101,9 @@ function validDemo(file: File): boolean {
 }
 
 function closeViewport(): void {
+  replayAssetRequests?.abort()
+  replayAssetRequests = null
+  assetMode.value = 'local'
   replayMenu.value?.close()
   replayMenuEvents?.abort()
   replayMenuEvents = null
@@ -251,12 +261,18 @@ async function openReplay(): Promise<void> {
   stageVisible.value = true
   status.value = 'Preparing the 3D viewer…'
   const request = version
+  const controller = new AbortController()
+  replayAssetRequests = controller
   try {
     // The DEM parser, inlined worker and Three.js renderer load only on demand.
     const { createCsViewer, LocalAssetSource } = await import('../vendor/cs-viewer/embed/index.ts')
     if (disposed || request !== version) return
-    const assets = new LocalAssetSource([...folder.value, ...loose.value])
-    if (!assets.fileCount) throw Error('No supported game assets found. Select the matching BSP or game directory.')
+    const local = new LocalAssetSource([...folder.value, ...loose.value])
+    if (!local.fileCount && !allowStock.value) throw Error('Select the original BSP or allow stock downloads.')
+    const assets = allowStock.value
+      ? createReplayStockSource(local, await import('../lib/goldsrc-assets/studio-stock-assets.ts'),
+        controller.signal, mode => { if (!disposed && request === version) assetMode.value = mode })
+      : local
     await nextTick()
     if (disposed || request !== version || !stage.value) return
     const current = createCsViewer(stage.value, {
@@ -286,6 +302,7 @@ async function openReplay(): Promise<void> {
 
 // Keep this component mounted with v-show when switching Asset Studio panels.
 // Pausing protects audio and keeps the selected File handles/transport in this tab.
+watch(allowStock, selectionsChanged)
 watch(() => props.active, active => {
   if (!active) replayMenu.value?.close()
   viewer?.setActive(active)
@@ -306,9 +323,9 @@ onBeforeUnmount(() => {
     <header class="replay-heading">
       <div>
         <h2 :id="headingId">GoldSrc 3D demo replay</h2>
-        <p>Reconstruct a supported Counter-Strike 1.6 recording using files you select on this device.</p>
+        <p>Reconstruct a supported Counter-Strike 1.6 recording with an optional stock game-file fallback.</p>
       </div>
-      <span class="replay-chip">Local · no upload</span>
+      <span class="replay-chip">No file upload</span>
     </header>
 
     <div class="replay-actions">
@@ -322,9 +339,10 @@ onBeforeUnmount(() => {
     </div>
 
     <p class="replay-caption">
-      Or drop the DEM and game folder here. Select the original BSP for the map in your recording.
-      Without optional models, WADs, sky or sounds, the preview may be incomplete.
+      Or drop the DEM and game folder here. Add the original BSP for custom maps, including custom versions of stock maps.
+      Local game files take priority. Stock files load only if you open a replay with the option enabled.
     </p>
+    <label class="replay-stock-option"><input v-model="allowStock" type="checkbox" /> Download matching stock game files from HLDS.run when needed</label>
     <p class="replay-selection" data-replay-selection>
       <strong>{{ demo?.name || 'No DEM selected' }}</strong> · {{ count.toLocaleString('en') }} game files selected
     </p>
@@ -335,14 +353,14 @@ onBeforeUnmount(() => {
     <p v-if="picking || status" role="status">{{ picking ? 'Reading selected file paths…' : status }}</p>
     <p v-if="error" class="replay-error" role="alert">{{ error }}</p>
     <p v-if="ready" class="replay-ready" role="status" data-replay-ready>
-      {{ ready.mapName }} · {{ ready.players.length }} players · {{ replayDuration(ready.duration) }} · Local replay ready
+      {{ ready.mapName }} · {{ ready.players.length }} players · {{ replayDuration(ready.duration) }} · {{ assetModeText }}
     </p>
     <div ref="stage" v-show="stageVisible" class="replay-stage" data-replay-stage role="region" aria-label="3D replay viewport" />
     <GoldSrcViewerContextMenu ref="replayMenu" label="3D demo replay settings" :groups="replayGroups" @select="chooseReplayContext" />
     <p class="replay-caption">
       Requires WebGL2. This spectator preview is not the game engine; exact mod, protocol and sound fidelity can differ.
       Based on <a href="https://github.com/Elkhan-Isayev/cs-viewer/tree/0119107125ab7f6d09956101716db894d9f586fd">Elkhan Isayev’s cs-viewer</a>
-      (<a :href="base + '/licenses/cs-viewer.txt'">MIT notices</a>). No game files are included.
+      (<a :href="base + '/licenses/cs-viewer.txt'">MIT notices</a>). The DEM and selected files stay on this device.
     </p>
   </section>
 </template>

@@ -41,7 +41,7 @@
       const req = event.request;
       const url = new URL(req.url);
       if (req.method !== 'GET' || !scoped(url) || req.cache === 'reload' || req.cache === 'no-store'
-        || req.headers.has('range') || url.pathname.startsWith(base.pathname + 'offline-assets/')) return;
+        || req.headers.has('range') || url.pathname.startsWith(base.pathname + 'offline-assets/') || url.pathname.startsWith(base.pathname + 'stock-assets/')) return;
       const key = keyOf(req);
       // Pages and mutable worker scripts use network first while online.
       // Saved snapshots take priority over incidental cached visits offline.

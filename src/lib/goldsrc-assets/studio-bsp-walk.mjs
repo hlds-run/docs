@@ -1,14 +1,13 @@
 // Static GoldSrc BSP v30 world collision. Format/size references:
 // Valve HLSDK utils/common/bspfile.h + pm_shared/pm_shared.c; ReHLDS 3.15.0.896
 // public/rehlds/bspfile.h + engine/model.cpp (human and duck hull assignments).
-// Movement intentionally approximates a playtest, not the GoldSrc client.
+// The dry-world movement below follows the stock ReGameDLL ground/air path; see provenance and limits below.
 const SOLID = -2
 const MAX_CLIPNODES = 32768
 const MAX_PLANES = 32768
 const MAX_DEPTH = 256
 const TRACE_BUDGET = 8192
 const SKIN = 0.03125
-const STEP = 18
 const STAND_EYE = 28
 const DUCK_EYE = 12
 const CENTER_SHIFT = 18
@@ -127,77 +126,337 @@ export function parseBspWalkCollision(bytes) {
   return {trace,spawnPoint,isSolid:(p,crouched=false)=>!validPoint(p)||contents(p,crouched)===SOLID}
 }
 
-export function createBspWalker(collision, spawn) {
-  let position=spawn.slice(), vertical=0,crouched=false,grounded=true
-  let jumpHeld=false
-  function move(delta) {
-    let remaining=delta, landed=false
-    const planes=[]
-    for(let i=0;i<4;i++) {
-      if(Math.hypot(...remaining)<1e-5) break
-      const hit=collision.trace(position,add(position,remaining),crouched)
-      position=hit.point
-      if(hit.stuck || !hit.normal) break
-      const n=hit.normal
-      if(n[2]>=0.7 && vertical<=0) { landed=true; vertical=0 }
-      if(n[2]<=-0.7 && vertical>0) vertical=0
-      planes.push(n)
-      remaining=remaining.map(v=>v*(1-hit.fraction))
-      for(const plane of planes) {
-        const into=dot(remaining,plane)
-        if(into<0) remaining=add(remaining,plane,-into)
-      }
-      // In an inside corner don't oscillate between previously blocked planes.
-      if(planes.some(plane=>dot(remaining,plane)<-1e-5)) break
+// Behavior reference (not a copy): ReGameDLL_CS, MIT, 781a68ae1c6fb652cf4fbc894970b4fb4dde19f9,
+// regamedll/pm_shared/pm_shared.cpp and pm_shared.h, dlls/game.cpp. Engine movevars
+// from ReHLDS 3.15.0.896 sv_user.cpp/sv_phys.cpp/sv_main.cpp. Valve HLSDK
+// cross-check only; Counter-Strike stamina and usual max speeds differ.
+// Scope: static BSP, player friction 1, dry ground/air plus stock swim and
+// ladder velocity with optional probes. World-hull currents use a single
+// basevelocity contribution per command; native engine basevelocity carry and
+// repetition, dynamic entities, scripts, and engine/client cmd stream omitted.
+export const BSP_WALK_DEFAULTS = Object.freeze({
+  gravity:800, friction:4, edgeFriction:2, stopSpeed:100, accelerate:10,
+  airAccelerate:10, airWishLimit:30, stepSize:18, maxVelocity:2000,
+  maxSpeed:250, walkFraction:0.52, jumpHeight:45, duckFraction:0.333,
+  duckMs:400, bunnyMax:1.2, bunnyCrop:0.8, jumpStaminaMs:1315.789429,
+  tickMs:8, fixedUnduck:false, climbSpeed:200, ladderJumpSpeed:270
+})
+const scale = (v,k) => v.map(x=>x*k)
+const xyDistanceSq = (a,b) => (a[0]-b[0])**2+(a[1]-b[1])**2
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const landed = trace => (trace.normal?.[2]??0)>=0.7 && !trace.stuck
+
+function clipped(v,n) {
+  return add(v,n,-dot(v,n)).map(x=>Math.abs(x)<0.1?0:x)
+}
+
+export function createBspWalker(collision, spawn, options={}) {
+  const settings={...BSP_WALK_DEFAULTS,...options}
+  let origin=spawn.slice(), velocity=[0,0,0], grounded=true, crouched=false, eyeOffset=STAND_EYE
+  let jumpHeld=false, duckHeld=false, duckStarted=false, duckElapsed=0, stamina=0
+  let remainingMs=0, pendingJump=false, medium='dry'
+  let waterJumpMs=0, waterJumpPush=[0,0,0]
+  const sampleWater=()=>collision.sampleWater?.(origin,crouched,eyeOffset)??{level:0,type:'water'}
+
+  function categorize() {
+    if(velocity[2]>180) { grounded=false; return }
+    const below=collision.trace(origin,deltaZ(origin,-2),crouched)
+    grounded=landed(below)
+    if(grounded) {
+      waterJumpMs=0
+      if(sampleWater().level<2) origin=below.point
     }
-    return landed
   }
 
-  function advance(input,dt,jump) {
-    const {forward=0,strafe=0,yaw=0,run=false,crouch=false}=input
-    if(crouch!==crouched) {
-      const next=deltaZ(position,crouch?-CENTER_SHIFT:CENTER_SHIFT)
-      if(!collision.isSolid(next,crouch)) { position=next; crouched=crouch }
-    }
-    if(jump && grounded && !crouched) { vertical=270; grounded=false }
-    const before=position
-    const speed=crouched?93:run?250:155, step=speed*dt/Math.max(1,Math.hypot(forward,strafe))
-    const delta=[step*(Math.cos(yaw)*forward+Math.sin(yaw)*strafe),step*(Math.sin(yaw)*forward-Math.cos(yaw)*strafe),0]
-    if(delta[0] || delta[1]) {
-      move(delta)
-      const flat=position, flatDist=dot(sub(flat,before),delta), want=dot(delta,delta)
-      if(grounded && flatDist < want-0.0001) {
-        const rise=collision.trace(before,deltaZ(before,STEP),crouched)
-        if(!rise.stuck && rise.fraction>0.01) {
-          position=rise.point
-          move(delta)
-          const floor=collision.trace(position,deltaZ(position,-STEP-2),crouched)
-          if(floor.normal?.[2]>=0.7 && floor.point[2]>=before[2]-2 && dot(sub(floor.point,before),delta)>flatDist)
-            position=floor.point
-          else position=flat
-        }
+  function duck(held,msecs) {
+    const changed=held&&!duckHeld
+    duckHeld=held
+    if(duckStarted) duckElapsed+=msecs
+    if(!held) {
+      if(!duckStarted&&!crouched) return 1
+      // mp_unduck_method=0 keeps the historical partial ground-duck release
+      // behavior (small lift). The fixed mode just clears partial duck state.
+      const fixedPartial=settings.fixedUnduck&&!crouched
+      const next=grounded&&!fixedPartial?deltaZ(origin,CENTER_SHIFT):origin
+      if(fixedPartial||(!collision.isSolid(next,crouched)&&!collision.isSolid(next,false))) {
+        origin=next
+        eyeOffset=STAND_EYE
+        crouched=false
+        duckStarted=false
+        categorize()
       }
+      return settings.duckFraction
     }
-    // A small snap follows descending stair treads; use hull sweep, not render triangles.
+    if(changed&&!crouched) { duckStarted=true; duckElapsed=0 }
+    if(!duckStarted) return settings.duckFraction
+    if(!grounded||duckElapsed>=settings.duckMs) {
+      crouched=true
+      duckStarted=false
+      eyeOffset=DUCK_EYE
+      if(grounded) {
+        origin=deltaZ(origin,-CENTER_SHIFT)
+        // Model the short upward search PM_FixPlayerCrouchStuck does after a
+        // change to the small hull, restricted to static geometry.
+        if(collision.isSolid(origin,true)) {
+          const start=origin
+          for(let offset=1;offset<=36;offset++) {
+            const candidate=deltaZ(start,offset)
+            if(!collision.isSolid(candidate,true)) { origin=candidate; break }
+          }
+        }
+        categorize()
+      }
+    } else {
+      const t=duckElapsed/settings.duckMs
+      const blend=t*t*(3-2*t)
+      eyeOffset=STAND_EYE+(DUCK_EYE-CENTER_SHIFT-STAND_EYE)*blend
+    }
+    return settings.duckFraction
+  }
+
+  function friction(dt) {
+    const speed=Math.hypot(...velocity)
+    if(speed<0.1) return
+    const frontFoot=deltaZ(add(origin,velocity,16/speed),crouched?-18:-36)
+    const edge=!collision.isSolid(frontFoot,crouched)
+      && collision.trace(frontFoot,deltaZ(frontFoot,-34),crouched).fraction===1
+    const drop=Math.max(speed,settings.stopSpeed)*settings.friction*(edge?settings.edgeFriction:1)*dt
+    velocity=scale(velocity,Math.max(0,1-drop/speed))
+  }
+
+  function accelerate(input,duckFactor,isAir,dt) {
+    const f=Number.isFinite(input.forward)?input.forward:0
+    const s=Number.isFinite(input.strafe)?input.strafe:0
+    const yaw=Number.isFinite(input.yaw)?input.yaw:0
+    const magnitude=Math.hypot(f,s)
+    if(!magnitude) return
+    const c=Math.cos(yaw), n=Math.sin(yaw)
+    const wishDirection=[(c*f+n*s)/magnitude,(n*f-c*s)/magnitude,0]
+    // The viewer substitutes a configurable UI speed profile for usercmd axes.
+    // 250 is one neutral CS loadout preset, not every weapon's maxspeed.
+    const wish=Math.min(1,magnitude)*settings.maxSpeed*(input.run?1:settings.walkFraction)*duckFactor
+    const limit=isAir?Math.min(settings.airWishLimit,wish):wish
+    const gain=Math.min(limit-dot(velocity,wishDirection),
+      (isAir?settings.airAccelerate:settings.accelerate)*wish*dt)
+    if(gain>0) velocity=add(velocity,wishDirection,gain)
+  }
+
+  function slide(dt) {
+    const before=velocity
+    let base=velocity, time=dt, planes=[], travel=0
+    for(let i=0;i<4;i++) {
+      if(!velocity.some(Boolean)) break
+      const hit=collision.trace(origin,add(origin,velocity,time),crouched)
+      if(hit.stuck) { velocity=[0,0,0]; return }
+      travel+=hit.fraction
+      if(hit.fraction>0) {
+        origin=hit.point
+        base=velocity
+        planes=[]
+      }
+      if(!hit.normal||hit.fraction===1) break
+      time*=1-hit.fraction
+      planes.push(hit.normal)
+      if(planes.length===1&&!grounded) {
+        // With player friction 1, overbounce is 1 on wall and floor.
+        base=velocity=clipped(base,planes[0])
+        continue
+      }
+      let candidate=null, last=base
+      for(const plane of planes) {
+        last=clipped(base,plane)
+        if(planes.every(other=>other===plane||dot(last,other)>=0)) { candidate=last; break }
+      }
+      if(!candidate&&planes.length===2) {
+        const crease=cross(planes[0],planes[1])
+        candidate=scale(crease,dot(crease,last))
+      }
+      if(!candidate||dot(candidate,before)<=0) { velocity=[0,0,0]; break }
+      velocity=candidate
+    }
+    if(travel===0) velocity=[0,0,0]
+  }
+
+  function walk(dt) {
+    if(Math.hypot(velocity[0],velocity[1])<1) { velocity=[0,0,0]; return }
+    const straight=collision.trace(origin,add(origin,velocity,dt),crouched)
+    if(straight.fraction===1) { origin=straight.point; return }
+    const start=origin, startVelocity=velocity
+    slide(dt)
+    const flat=origin, flatVelocity=velocity
+    const up=collision.trace(start,deltaZ(start,settings.stepSize),crouched)
+    origin=up.stuck?start:up.point
+    velocity=startVelocity
+    slide(dt)
+    const down=collision.trace(origin,deltaZ(origin,-settings.stepSize),crouched)
+    if(landed(down)&&xyDistanceSq(down.point,start)>=xyDistanceSq(flat,start)) {
+      origin=down.point
+      velocity[2]=flatVelocity[2]
+    } else {
+      origin=flat
+      velocity=flatVelocity
+    }
+  }
+
+  function viewAxes(input) {
+    const yaw=Number.isFinite(input.yaw)?input.yaw:0
+    const pitch=Number.isFinite(input.pitch)?input.pitch:0
+    return {
+      forward:[Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch)],
+      right:[Math.sin(yaw),-Math.cos(yaw),0],
+    }
+  }
+
+  function swim(input,duckFactor,dt,water,base) {
+    if(input.jump&&!waterJumpMs) {
+      grounded=false
+      velocity[2]=water.type==='slime'?80:water.type==='lava'?50:100
+    }
+    const {forward,right}=viewAxes(input)
+    const f=input.forward||0, s=input.strafe||0, up=input.up||0
+    const commandSpeed=settings.maxSpeed*(input.run?1:settings.walkFraction)*duckFactor
+    let wish=add(scale(forward,f*commandSpeed),right,s*commandSpeed)
+    wish[2]+=(!f&&!s&&!up)?-60:up*commandSpeed
+    const length=Math.hypot(...wish)
+    const target=Math.min(settings.maxSpeed,length)*0.8
+    // PM_WaterMove applies fluid friction to world velocity, then the
+    // caller pulls the base drift out to retain player-relative velocity.
+    velocity=scale(add(velocity,base),Math.max(0,1-settings.friction*dt))
+    const speed=Math.hypot(...velocity)
+    const gain=Math.min(target-speed,settings.accelerate*dt*target)
+    if(length&&gain>0) velocity=add(velocity,wish,gain/length)
+    const destination=add(origin,velocity,dt)
+    const traced=collision.trace(deltaZ(destination,settings.stepSize+1),destination,crouched)
+    if(traced.stuck) slide(dt)
+    else origin=traced.point
+    velocity=sub(velocity,base)
+    categorize()
+  }
+
+  function ladderMove(input,ladder,dt) {
+    const n=ladder.normal
+    if(!validPoint(n)||Math.abs(Math.hypot(...n)-1)>0.02) return false
+    if(input.jump) {
+      velocity=scale(n,settings.ladderJumpSpeed)
+      return false
+    }
+    const {forward,right}=viewAxes(input)
+    const speed=Math.min(settings.maxSpeed,settings.climbSpeed)*(crouched?settings.duckFraction:1)
+    const wanted=add(scale(forward,Math.sign(input.forward||0)*speed),right,Math.sign(input.strafe||0)*speed)
+    const normalSpeed=dot(wanted,n)
+    const lateral=add(wanted,n,-normalSpeed)
+    const perpendicular=cross([0,0,1],n)
+    const norm=Math.hypot(...perpendicular)
+    const up=norm>0?cross(n,scale(perpendicular,1/norm)):[0,0,0]
+    velocity=add(lateral,up,-normalSpeed)
+    const onFloor=collision.pointContents?.(deltaZ(origin,crouched?-19:-37))===SOLID
+    if(onFloor&&normalSpeed>0) velocity=add(velocity,n,settings.climbSpeed)
+    slide(dt)
+    return true
+  }
+
+  function tryWaterExit(input) {
+    if(!collision.tracePoint||waterJumpMs||velocity[2]<-180) return
+    const yaw=Number.isFinite(input.yaw)?input.yaw:0
+    const front=[Math.cos(yaw),Math.sin(yaw),0]
+    if(dot(velocity,front)<0) return
+    const chest=deltaZ(origin,8)
+    const wall=collision.tracePoint(chest,add(chest,front,24))
+    if(wall.stuck||wall.fraction>=1||!wall.normal||Math.abs(wall.normal[2])>=0.1) return
+    const head=deltaZ(origin,crouched?18:36)
+    const exit=collision.tracePoint(head,add(head,front,24))
+    if(exit.stuck||exit.normal||exit.fraction!==1) return
+    waterJumpMs=2000
+    waterJumpPush=scale(wall.normal,-50)
+    velocity[2]=225
+    jumpHeld=true
+  }
+
+  function simulate(input,msecs) {
+    const dt=msecs/1000
+    stamina=Math.max(0,stamina-msecs)
+    categorize()
+    const ladder=collision.ladderAt?.(origin,crouched)
+    const duckFactor=duck(!!input.crouch,msecs)
+    if(ladder&&ladderMove(input,ladder,dt)) {
+      medium='ladder'
+      if(!input.jump) jumpHeld=false
+      return
+    }
+    const water=sampleWater()
+    if(waterJumpMs>0) {
+      medium=water.level?'water':'dry'
+      waterJumpMs=Math.max(0,waterJumpMs-msecs)
+      if(!water.level) waterJumpMs=0
+      velocity[0]=waterJumpPush[0]
+      velocity[1]=waterJumpPush[1]
+      // PM_WaterJump runs a player-hull slide and returns before ordinary
+      // gravity, friction or acceleration. Collision still limits the lift.
+      slide(dt)
+      return
+    }
+    const base=validPoint(water.current)?water.current:[0,0,0]
+    if(water.level>=2) {
+      medium='water'
+      if(water.level===2) tryWaterExit(input)
+      swim(input,duckFactor,dt,water,base)
+      if(!input.jump) jumpHeld=false
+      return
+    }
+    medium='dry'
+    const decay=settings.gravity*dt/2
+    velocity[2]-=decay-base[2]*dt
+    const staminaRatio=1-stamina*0.00019
+    if(input.jump&&!jumpHeld&&grounded&&!ladder) {
+      grounded=false
+      const speed=Math.hypot(...velocity)
+      const cap=settings.maxSpeed*settings.bunnyMax
+      if(cap>0&&speed>cap) velocity=scale(velocity,cap*settings.bunnyCrop/speed)
+      // PM_Jump itself subtracts a half-gravity step before PM_AirMove.
+      velocity[2]=Math.sqrt(2*800*settings.jumpHeight)*staminaRatio-decay
+      stamina=settings.jumpStaminaMs
+    }
+    jumpHeld=!!input.jump
     if(grounded) {
-      const floor=collision.trace(position,deltaZ(position,-STEP),crouched)
-      if(floor.normal?.[2]>=0.7) { position=floor.point; return }
+      velocity[2]=0
+      friction(dt)
+      velocity=scale(velocity,staminaRatio)
     }
-    vertical=Math.max(-950,vertical-800*dt)
-    grounded=move([0,0,vertical*dt])
+    velocity=velocity.map(v=>Math.max(-settings.maxVelocity,Math.min(settings.maxVelocity,v)))
+    accelerate(input,duckFactor,!grounded,dt)
+    const horizontalBase=[base[0],base[1],0]
+    velocity=add(velocity,horizontalBase)
+    if(grounded) walk(dt)
+    else slide(dt)
+    categorize()
+    velocity=sub(velocity,horizontalBase)
+    velocity[2]=grounded?0:Math.max(-settings.maxVelocity,Math.min(settings.maxVelocity,velocity[2]-decay))
   }
 
   return {
+    /** Renderer adapter: fixed nominal 125 Hz, independent of RAF refresh. */
     tick(input,seconds) {
-      if(!Number.isFinite(seconds)||seconds<=0)return
-      const duration=Math.min(0.06,seconds), substeps=Math.ceil(duration*120)
-      const jump=!!input.jump && !jumpHeld
-      jumpHeld=!!input.jump
-      for(let i=0;i<substeps;i++) advance(input,duration/substeps,jump && i===0)
+      if(!Number.isFinite(seconds)||seconds<=0) return
+      const commandMs=Number.isFinite(settings.tickMs)&&settings.tickMs>=1?settings.tickMs:8
+      if(input.jump&&!jumpHeld) pendingJump=true
+      remainingMs+=Math.min(0.06,seconds)*1000
+      while(remainingMs+1e-8>=commandMs) {
+        simulate({...input,jump:!!input.jump||pendingJump},commandMs)
+        pendingJump=false
+        remainingMs-=commandMs
+      }
     },
+    /** Deterministic cmd.msec-sized trace entry for verification. */
+    step(input,msec) {
+      if(Number.isInteger(msec)&&msec>=1&&msec<=60) simulate(input,msec)
+    },
+    get medium() { return medium },
+    get waterJumping() { return waterJumpMs>0 },
     get grounded() { return grounded },
     get crouched() { return crouched },
-    get origin() { return position.slice() },
-    get eye() { return deltaZ(position,crouched?DUCK_EYE:STAND_EYE) }
+    get active() { return waterJumpMs>0||medium==='water'||(medium==='dry'&&!grounded)||duckStarted||Math.hypot(...velocity)>=0.1 },
+    get origin() { return origin.slice() },
+    get velocity() { return velocity.slice() },
+    get eye() { return deltaZ(origin,eyeOffset) }
   }
 }
