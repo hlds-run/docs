@@ -119,7 +119,7 @@ jobs:
             .github/workflows/validate.yml package.json package-lock.json src/pages/tools/goldsrc-asset-studio.astro \
             ':(glob)src/components/GoldSrc*.vue' src/components/StudioEditPanel.vue src/components/MapPublicationPanel.vue \
             src/lib/model-viewer src/lib/goldsrc-assets src/vendor/cs-viewer \
-            scripts/model-viewer-smoke.mjs scripts/bsp-viewport-smoke.mjs scripts/test-asset-studio-preview.sh; then
+            scripts/model-viewer-smoke.mjs scripts/studio-fullscreen-smoke.mjs scripts/bsp-viewport-smoke.mjs scripts/test-asset-studio-preview.sh; then
             bash scripts/test-asset-studio-preview.sh
           fi
       - name: Check that generation matches the committed reference

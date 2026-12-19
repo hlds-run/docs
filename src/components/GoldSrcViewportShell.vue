@@ -2,9 +2,11 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({ label: { type: String, required: true }, active: { type: Boolean, default: true } });
+const emit = defineEmits(['display-change']);
 const shell = ref(null);
 const toggle = ref(null);
 const mode = ref('inline');
+const useTopLayer = ref(false);
 let previousOverflow;
 let keepFocus = false;
 
@@ -34,6 +36,8 @@ async function toggleFullscreen() {
     return;
   }
   if (mode.value === 'expanded') {
+    if (useTopLayer.value) panel.hidePopover?.();
+    useTopLayer.value = false;
     mode.value = 'inline';
     releasePage();
     restoreFocus();
@@ -50,8 +54,14 @@ async function toggleFullscreen() {
   if (shell.value !== panel || !panel.isConnected) return;
   previousOverflow = document.documentElement.style.overflow;
   document.documentElement.style.overflow = 'hidden';
+  useTopLayer.value = typeof panel.showPopover === 'function';
   mode.value = 'expanded';
   await nextTick();
+  if (useTopLayer.value) {
+    // Stay above the docs header even when native fullscreen is denied.
+    try { panel.showPopover(); }
+    catch { useTopLayer.value = false; await nextTick(); }
+  }
   toggle.value?.focus({ preventScroll: true });
 }
 function expandedKeys(event) {
@@ -70,6 +80,7 @@ function expandedKeys(event) {
     }
   }
 }
+watch(mode, next => emit('display-change',next));
 watch(() => props.active, active => {
   if (!active && mode.value !== 'inline') {
     keepFocus = false;
@@ -91,7 +102,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="shell" class="studio-viewport" :aria-label="label"
     :role="mode === 'expanded' ? 'dialog' : 'region'" :aria-modal="mode === 'expanded' ? true : undefined"
-    :data-viewport-display="mode">
+    :data-viewport-display="mode" :data-viewport-layer="useTopLayer ? 'top' : 'css'" :popover="useTopLayer ? 'manual' : null">
     <div class="studio-viewport__bar">
       <strong class="studio-viewport__title">{{ label }}</strong>
       <div class="studio-viewport__tools"><slot name="toolbar" /></div>
@@ -118,14 +129,16 @@ onBeforeUnmount(() => {
 .studio-viewport__expand:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:2px; }
 .studio-viewport__expand svg { width:.95rem; height:.95rem; flex:none; }
 .studio-viewport__stage { min-width:0; }
+.studio-viewport__footer { position:relative; flex-shrink:0; }
 .studio-viewport__footer:empty { display:none; }
 .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) {
   width:100%; height:100%; min-width:0; max-width:none; max-height:none; margin:0; border:0; border-radius:0;
   display:flex; flex-direction:column; background:var(--sl-color-bg-nav); color:var(--sl-color-text); box-sizing:border-box;
 }
 .studio-viewport[data-viewport-display="expanded"] { position:fixed; z-index:200; inset:0; height:100dvh; }
-.studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__bar { flex:0 0 auto; }
-.studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__footer { flex:0 0 auto; max-height:21dvh; overflow:auto; }
+:global(html:has(.studio-viewport[data-viewport-display="expanded"][data-viewport-layer="css"]) .header) { visibility:hidden; }
+.studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__bar { flex:0 0 auto; padding-block-start:max(.32rem,env(safe-area-inset-top,0px)); }
+.studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__footer { flex:0 0 auto; overflow:visible; padding-block-end:env(safe-area-inset-bottom,0px); }
 .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage { flex:1 1 0; min-height:0; position:relative; }
 .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage :slotted([data-viewport-surface]) { position:absolute; inset:0; height:100%; width:100%; border:0; border-radius:0; margin:0; }
 .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage :deep([data-viewport-surface] canvas) { height:100%; width:100%; max-height:none; margin:0; }
@@ -135,5 +148,9 @@ onBeforeUnmount(() => {
   .studio-viewport__tools { flex:1 1 0; gap:.3rem; }
   .studio-viewport__expand { padding:.35rem; min-width:2.55rem; min-height:2.55rem; justify-content:center; flex:none; }
   .studio-viewport__expand svg { width:1.04rem; height:1.04rem; }
+}
+@media (max-height: 28rem) and (orientation: landscape) {
+  .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__title,
+  .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__expand span { display:none; }
 }
 </style>

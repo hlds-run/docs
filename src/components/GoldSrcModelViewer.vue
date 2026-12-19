@@ -8,6 +8,8 @@ import StudioEditPanel from './StudioEditPanel.vue';
 import GoldSrcViewportShell from './GoldSrcViewportShell.vue';
 import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
 import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
+import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
+import GoldSrcViewportPopover from './GoldSrcViewportPopover.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import { createStudioDemo } from '../lib/model-viewer/studio-demo.mjs';
 import { createModelViewport } from '../lib/model-viewer/render-viewport.mjs';
@@ -50,6 +52,7 @@ const playEventSounds = ref(false);
 const soundNotice = ref('');
 const millimetresPerUnit = ref('');
 const measure = ref(false);
+const optionsOpen = ref(false);
 const snapVertex = ref(false);
 const measurePoints = shallowRef([]);
 const measureResult = computed(() => measurePoints.value.length === 2 ? Math.hypot(...measurePoints.value[0].map((v,i) => v - measurePoints.value[1][i])) : null);
@@ -481,9 +484,15 @@ function exportSourceBundle(withSequence=false) {
 async function screenshot() {
   try {
     const blob = await renderer?.capture();
-    if (blob) saveUrl(blob, filename.value.replace(/\.mdl$/i, '') + '-preview.png');
+    if (blob) saveUrl(blob, (activeDoc.value?.name ?? 'model').replace(/\.mdl$/i, '') + '-preview.png');
   } catch (reason) { error.value = reason?.message ?? String(reason); }
 }
+function toggleMeasurement() {
+  measure.value = !measure.value;
+  clearMeasure();
+  optionsOpen.value = false;
+}
+function closeViewportOptions() { optionsOpen.value = false; }
 function clearMeasure() {
   measurePoints.value = [];
   renderer?.setMeasurement([]);
@@ -610,7 +619,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
       :role="documents.length > 1 ? 'tabpanel' : undefined"
       :aria-labelledby="documents.length > 1 ? 'studio-model-tab-' + active : undefined">
       <div class="mv-main">
-        <GoldSrcViewportShell label="Model 3D viewport" :active="props.active">
+        <GoldSrcViewportShell label="Model 3D viewport" :active="props.active" @display-change="closeViewportOptions">
           <template #toolbar>
             <div class="mv-canvas-toolbar" data-model-canvas-toolbar>
               <div class="mv-toolbar mv-modes" role="group" aria-label="Surface modes">
@@ -631,65 +640,90 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
             </div>
           </template>
           <div data-viewport-surface class="mv-stage" :class="{ 'mv-dropping': dragging }" :data-surface-mode="model ? effectiveMode : 'empty'">
-            <canvas ref="canvas" aria-label="Interactive GoldSrc model preview" aria-describedby="mv-canvas-hint" />
+            <canvas ref="canvas" aria-label="Interactive GoldSrc model preview" aria-describedby="mv-canvas-hint" @keydown.space.prevent="togglePlay()" />
+            <p id="mv-canvas-hint" class="sr-only">Drag to rotate, Shift-drag to pan, scroll or pinch to zoom. Focus the canvas and press Space to play or pause.</p>
+            <div v-if="model && measure" class="mv-measure-hud" aria-label="Measurement tools">
+              <output v-if="measureResult != null" class="mv-measure-result">
+                {{ measureResult.toFixed(4) }} units<span v-if="Number(millimetresPerUnit) > 0"> · {{ (measureResult * Number(millimetresPerUnit)).toFixed(3) }} mm</span>
+              </output>
+              <span v-else>{{ measurePoints.length ? 'Pick the second point' : 'Pick two points' }}</span>
+              <GoldSrcStudioIconButton v-if="measurePoints.length" icon="restart" label="Clear points" @click="clearMeasure" />
+              <GoldSrcStudioIconButton icon="close" label="Exit measurement" @click="toggleMeasurement" />
+            </div>
             <div v-if="!model || dragging" class="mv-empty"><strong>{{ dragging ? 'Drop MDL files here' : 'No model open' }}</strong><span>Open a GoldSrc Studio MDL v10 and its companions.</span></div>
             <span v-else class="mv-stage-mode">{{ modeLabel }}<template v-if="settings.showWireOverlay && ['solid', 'textured'].includes(effectiveMode)"> + wire</template></span>
           </div>
           <template #footer>
-            <div class="mv-toolbar mv-cameras" role="group" aria-label="Camera presets">
-              <label class="mv-compact-camera">View
-                <select aria-label="Camera preset" value="" :disabled="!model || effectiveMode === 'uv'"
-                  @change="applyPreset($event.target.value); $event.target.value = ''">
-                  <option value="" disabled>Angle</option>
-                  <option v-for="[preset, label] in cameraPresets" :key="preset" :value="preset">{{ label }}</option>
-                </select>
-              </label>
-              <button type="button" :disabled="!model || effectiveMode === 'uv'" title="Reset the camera and fit the model" @click="applyPreset('fit')">Fit model</button>
-              <button type="button" :disabled="!model" @click="screenshot">Save preview</button>
-              <button type="button" :disabled="!model || !hasGeometry || effectiveMode === 'uv'" :aria-pressed="measure" @click="measure=!measure; clearMeasure()">Measure</button>
+            <div v-if="model" class="mv-player-dock">
+              <div class="mv-animation" role="group" aria-label="Animation timeline">
+                <label class="mv-sequence"><span class="sr-only">Sequence</span>
+                  <select aria-label="Sequence" :value="sequence" :disabled="!model.sequences.length"
+                    @change="selectSequence(Number($event.target.value))">
+                    <option :value="-1">Bind pose</option>
+                    <option v-for="(s,index) in model.sequences" :key="index" :value="index">{{ index }} · {{ s.name || 'Unnamed' }}{{ s.available ? '' : ' (companion missing)' }}</option>
+                  </select>
+                </label>
+                <div class="mv-transport" role="group" aria-label="Playback controls">
+                  <GoldSrcStudioIconButton icon="previous" label="Previous frame" :disabled="!endFrame" @click="step(-1)" />
+                  <GoldSrcStudioIconButton :icon="playing?'pause':'play'" :label="playing?'Pause':'Play'" :disabled="!canPlay" accent @click="togglePlay" />
+                  <GoldSrcStudioIconButton icon="next" label="Next frame" :disabled="!endFrame" @click="step(1)" />
+                </div>
+                <input v-model.number="frame" class="mv-scrubber" aria-label="Animation frame" type="range"
+                  min="0" :max="endFrame" step="0.01" :disabled="!endFrame" @input="playing=false" />
+                <output class="mv-frame-readout" aria-live="off"><template v-if="current?.available"><span class="sr-only">Frame </span>{{ frameText }} / {{ endFrame }}</template><span v-else>{{ current ? 'Missing' : 'Bind pose' }}</span></output>
+                <div class="mv-dock-menu">
+                  <GoldSrcViewportPopover v-model:open="optionsOpen" label="Viewer options">
+                    <div class="mv-option-rows">
+                      <label class="mv-compact-camera">Camera preset
+                        <select aria-label="Camera preset" value="" :disabled="effectiveMode==='uv'" @change="applyPreset($event.target.value); $event.target.value=''">
+                          <option value="" disabled>Angle</option>
+                          <option v-for="[preset,label] in cameraPresets" :key="preset" :value="preset">{{ label }}</option>
+                        </select>
+                      </label>
+                      <div class="mv-toolbar">
+                        <GoldSrcStudioIconButton icon="fit" label="Fit model" :disabled="effectiveMode==='uv'" @click="applyPreset('fit')" />
+                        <GoldSrcStudioIconButton icon="capture" label="Save preview" @click="screenshot" />
+                        <GoldSrcStudioIconButton icon="ruler" label="Measure" :disabled="!hasGeometry || effectiveMode==='uv'" :aria-pressed="measure" @click="toggleMeasurement" />
+                        <label><input v-model="snapVertex" type="checkbox" /> Snap to vertex</label>
+                      </div>
+                      <div class="mv-toolbar">
+                        <label>Speed <select v-model.number="speed"><option v-for="rate in [0.25, 0.5, 1, 1.5, 2]" :key="rate" :value="rate">{{ rate }}×</option></select></label>
+                        <label><input v-model="loop" type="checkbox" /> Loop</label>
+                        <small v-if="current?.available">{{ current.fps }} fps<template v-if="canPlay"> · {{ localTime }} s</template></small>
+                      </div>
+                      <details><summary>Appearance and overlays</summary>
+                        <label v-if="model.skinFamilies.length">Skin family
+                          <select v-model.number="settings.skin"><option v-for="(_,i) in model.skinFamilies" :key="i" :value="i">Skin {{ i }}</option></select>
+                        </label>
+                        <label v-for="(part,i) in model.bodyParts" :key="i">{{ part.name || 'Body part ' + i }}
+                          <select v-model.number="settings.bodygroups[i]"><option v-for="(variant,j) in part.models" :key="j" :value="j">{{ variant.name || 'Variant ' + j }}</option></select>
+                        </label>
+                        <label v-if="effectiveMode==='uv' && model.textures.length">Texture
+                          <select v-model.number="settings.texture"><option v-for="(tex,i) in model.textures" :key="i" :value="i">{{ tex.name }}</option></select>
+                        </label>
+                        <div class="mv-checks"><label v-for="(label,name) in labels" :key="name"><input v-model="settings[name]" type="checkbox" /> {{ label }}</label></div>
+                      </details>
+                      <p v-if="current && !current.available" class="mv-clip-missing">Showing bind pose until the selected sequence’s companion is added.</p>
+                      <div v-if="current?.available && current.blends>1" class="mv-checks">
+                        <label>Blend X <input v-model.number="blends[0]" type="range" min="0" max="1" step="0.01" /></label>
+                        <label v-if="current.blends>2">Blend Y <input v-model.number="blends[1]" type="range" min="0" max="1" step="0.01" /></label>
+                      </div>
+                      <div v-if="measurePoints.length" class="mv-measure-points">
+                        <p v-for="(point,i) in measurePoints" :key="i">{{ i+1 }}: <code>{{ fullPrecision(point) }}</code></p>
+                      </div>
+                      <details v-if="current?.events?.length"><summary>Sequence events ({{ current.events.length }})</summary>
+                        <label>Open local sound files <input type="file" multiple accept="audio/*,.wav" @change="loadEventSounds" /></label>
+                        <label><input v-model="playEventSounds" type="checkbox" /> Preview supported sound events</label>
+                        <p v-if="soundNotice" role="status">{{ soundNotice }}</p>
+                        <table><thead><tr><th>Frame</th><th>Event</th><th>Options</th></tr></thead><tbody>
+                          <tr v-for="(event,i) in current.events" :key="i"><td>{{ event.frame }}</td><td>{{ event.event ?? event.id }}</td><td>{{ event.options }}</td></tr>
+                        </tbody></table>
+                      </details>
+                    </div>
+                  </GoldSrcViewportPopover>
+                </div>
+              </div>
             </div>
-            <p id="mv-canvas-hint" class="mv-canvas-hint">
-              {{ effectiveMode === 'uv' ? 'Choose a material in Appearance. Toggle UV edges in Display.' : 'Drag to rotate · Shift-drag to pan · scroll or pinch to zoom' }}
-            </p>
-            <div v-if="model && measure" class="mv-panel mv-measure">
-              <p>Click two points on the model. The first point pauses animation.</p>
-              <div class="mv-toolbar">
-                <label><input v-model="snapVertex" type="checkbox" /> Snap to a triangle vertex</label>
-                <button type="button" @click="clearMeasure">Clear</button>
-              </div>
-              <p v-for="(point,i) in measurePoints" :key="i">{{ i+1 }}: <code>{{ fullPrecision(point) }}</code></p>
-              <output v-if="measureResult != null">{{ measureResult.toFixed(4) }} Studio units<span v-if="Number(millimetresPerUnit) > 0"> · {{ (measureResult * Number(millimetresPerUnit)).toFixed(3) }} mm</span></output>
-            </div>
-            <fieldset v-if="model" class="mv-panel mv-animation" aria-label="Animation timeline">
-              <label>Sequence
-                <select aria-label="Sequence" :value="sequence" :disabled="!model.sequences.length" @change="selectSequence(Number($event.target.value))">
-                  <option :value="-1">Bind pose</option>
-                  <option v-for="(s, index) in model.sequences" :key="index" :value="index">{{ index }} · {{ s.name || 'Unnamed' }}{{ s.available ? '' : ' (companion missing)' }}</option>
-                </select>
-              </label>
-              <p v-if="current && !current.available" class="mv-clip-missing">Showing bind pose until the selected sequence’s companion is added.</p>
-              <div class="mv-toolbar">
-                <button type="button" :disabled="!canPlay" @click="togglePlay">{{ playing ? 'Pause' : 'Play' }}</button>
-                <button type="button" :disabled="!endFrame" @click="step(-1)">Previous frame</button>
-                <button type="button" :disabled="!endFrame" @click="step(1)">Next frame</button>
-                <label>Speed <select v-model.number="speed"><option v-for="rate in [0.25, 0.5, 1, 1.5, 2]" :key="rate" :value="rate">{{ rate }}×</option></select></label>
-                <label><input v-model="loop" type="checkbox" /> Loop</label>
-              </div>
-              <input v-model.number="frame" aria-label="Animation frame" type="range" min="0" :max="endFrame" step="0.01" :disabled="!endFrame" @input="playing = false" />
-              <output v-if="current?.available">Frame {{ frameText }} / {{ endFrame }}<template v-if="canPlay"> · {{ localTime }} s</template> · {{ current.fps }} fps</output>
-              <div v-if="current?.available && current.blends > 1" class="mv-checks">
-                <label>Blend X <input v-model.number="blends[0]" type="range" min="0" max="1" step="0.01" /></label>
-                <label v-if="current.blends > 2">Blend Y <input v-model.number="blends[1]" type="range" min="0" max="1" step="0.01" /></label>
-              </div>
-              <details v-if="current?.events?.length"><summary>Sequence events ({{ current.events.length }})</summary>
-                <label>Open local sound files <input type="file" multiple accept="audio/*,.wav" @change="loadEventSounds" /></label>
-                <label><span><input v-model="playEventSounds" type="checkbox" /> Preview supported sound events</span></label>
-                <p v-if="soundNotice" role="status">{{ soundNotice }}</p>
-                <table><thead><tr><th>Frame</th><th>Event</th><th>Options</th></tr></thead><tbody>
-                  <tr v-for="(event, i) in current.events" :key="i"><td>{{ event.frame }}</td><td>{{ event.event ?? event.id }}</td><td>{{ event.options }}</td></tr>
-                </tbody></table>
-              </details>
-            </fieldset>
           </template>
         </GoldSrcViewportShell>
         <div v-if="missingCompanions.length" class="mv-panel mv-recovery" aria-label="Missing model companions">
@@ -790,13 +824,11 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv-empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:.25rem; padding:1rem; pointer-events:none; color:#dce7f1; }
 .mv-empty span { font-size:.85rem; }
 .mv-canvas-toolbar { display:grid; gap:.46rem; margin-block:0 .45rem; }
-.mv-cameras button { padding-inline:.48rem; }
 .mv-segments { display:flex; flex-wrap:wrap; gap:.18rem; padding:.2rem; border:1px solid var(--mv-border); border-radius:.5rem; background:var(--mv-panel); }
 .mv-segments button { border-color:transparent; min-height:2rem; padding-inline:.53rem; }
 .mv-segments button[aria-pressed=true]:not(:disabled) { background:var(--sl-color-accent-low); border-color:var(--sl-color-accent); color:var(--sl-color-accent-high); }
 .mv-wire-switch { font-size:.8rem; color:var(--sl-color-gray-2); white-space:nowrap; }
 .mv-stage-mode { position:absolute; inset:.5rem auto auto .5rem; max-width:calc(100% - 1rem); pointer-events:none; padding:.2rem .43rem; border:1px solid #546173; border-radius:.32rem; background:#141c2c; color:#e4edf7; font:600 .72rem/1.3 var(--sl-font-mono); }
-.mv-canvas-hint { margin:.37rem 0 .58rem; font-size:.76rem; color:var(--sl-color-gray-2); }
 .mv .mv-recovery { border-color:var(--sl-color-accent); }
 .mv-recovery ul,.mv-preview-warnings { padding-inline-start:1.2rem; margin:.4rem 0; }
 .mv-recovery ul { margin-block:.45rem .6rem; }
@@ -817,20 +849,44 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv-filename { font: .85rem var(--sl-font-mono); }
 
 
-.mv .studio-viewport__footer :is(.mv-cameras,.mv-animation,.mv-measure) { margin:.45rem .55rem; }
-.mv .studio-viewport__footer .mv-animation { padding:.42rem .58rem; }
-.mv .studio-viewport__footer .mv-canvas-hint { margin-inline:.55rem; }
-.mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-canvas-hint { display:none; }
+/* The timeline is a fixed-height dock. Only an opened options panel scrolls. */
+.mv-player-dock { position:relative; container-type:inline-size; border-block-start:1px solid var(--mv-border); padding:.42rem .5rem; }
+.mv-animation { display:grid; grid-template-columns:minmax(5.5rem,11rem) auto minmax(2.2rem,1fr) max-content auto;
+  grid-template-areas:"sequence transport scrub readout options"; align-items:center; gap:.3rem .46rem; min-width:0; }
+.mv-sequence { grid-area:sequence; min-width:0; }
+.mv-sequence select { display:block; width:100%; min-width:0; height:2.22rem; text-overflow:ellipsis; padding:.2rem .38rem; }
+.mv-transport { grid-area:transport; display:flex; align-items:center; gap:.2rem; }
+.mv-scrubber { grid-area:scrub; min-width:0; margin:0; block-size:2rem; }
+.mv-frame-readout { grid-area:readout; white-space:nowrap; text-align:end; }
+.mv-dock-menu { grid-area:options; justify-self:end; }
+.mv-option-rows { display:grid; gap:.5rem; }
+.mv-option-rows :is(label,p,summary,table) { font-size:.8rem; }
+.mv-option-rows p { margin:0; }
+.mv-option-rows details>label { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; margin:.3rem 0; }
+.mv-option-rows details select { min-width:0; max-width:100%; }
+.mv-option-rows input[type=file] { max-width:100%; }
+.mv-option-rows table { width:100%; border-collapse:collapse; text-align:start; }
+.mv-option-rows th,.mv-option-rows td { border-block-end:1px solid var(--mv-border); padding:.22rem; }
+.mv-measure-points p { overflow-wrap:anywhere; }
+.mv-measure-hud { position:absolute; inset:auto .5rem .5rem auto; display:flex; align-items:center; gap:.35rem; padding:.22rem .32rem .22rem .52rem;
+  max-width:calc(100% - 1rem); border:1px solid #546173; border-radius:.4rem; background:#141c2c; color:#e4edf7; font-size:.78rem; }
+.mv-measure-result { font-variant-numeric:tabular-nums; }
 .mv-compact-camera { display:inline-flex; align-items:center; gap:.3rem; font-size:.8rem; }
 .mv-compact-render { display:none; font-size:.75rem; }
 .mv-quiet { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-@media (min-width: 60rem) {
-  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation { display:grid; grid-template-columns:minmax(8rem,1fr) minmax(0,2fr) minmax(5rem,auto); column-gap:.65rem; align-items:center; }
-  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > label { grid-column:1; grid-row:1 / 3; margin:0; }
-  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > .mv-toolbar { grid-column:2 / -1; }
-  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > :is(details,.mv-checks) { grid-column:1 / -1; }
+@container (max-width: 39rem) {
+  .mv-animation { grid-template-columns:auto minmax(2rem,1fr) max-content auto; grid-template-areas:"sequence sequence sequence options" "transport scrub readout readout"; }
+}
+@media (min-width:31rem) and (max-height:28rem) and (orientation:landscape) {
+  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation {
+    grid-template-columns:minmax(5rem,9rem) auto minmax(2rem,1fr) max-content auto;
+    grid-template-areas:"sequence transport scrub readout options";
+  }
 }
 
+@media (pointer:coarse) {
+  .mv-sequence select { height:2.65rem; }
+}
 .mv-filebar { margin-block-end:.5rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.35rem .7rem; }
 .mv-file-name { display:flex; align-items:center; gap:.42rem; min-width:0; max-width:100%; }
 .mv-file-name svg { inline-size:1.04rem; color:var(--sl-color-text-accent); }

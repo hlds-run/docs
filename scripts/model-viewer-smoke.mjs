@@ -84,7 +84,7 @@ try {
   assert(await select.locator('option').count() >= 2);
   await select.selectOption({ value: '1' });
   await page.getByRole('button', { name: 'Next frame' }).click();
-  assert.match(await page.locator('.mv-animation output').innerText(), /Frame 1\.00/);
+  assert.match(await page.locator('.mv-animation output').textContent(), /Frame 1\.00/);
   await page.getByText('Edit model', { exact: true }).click();
   await page.getByLabel('Section', { exact: true }).selectOption('sequences');
   const field = page.getByLabel('Frames per second', { exact: true });

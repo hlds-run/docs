@@ -16,12 +16,22 @@ const lines = {
   fullscreen:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   minimize:'M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5',
   close:'m6 6 12 12M18 6 6 18',
+  play:'M8 5.2v13.6L19 12 8 5.2Z',
+  pause:'M8 5h2.5v14H8zM14 5h2.5v14H14z',
+  stop:'M6 6h12v12H6z',
+  previous:'M5 5v14m13-13L8 12l10 6V6Z',
+  next:'M19 5v14M6 6l10 6-10 6V6Z',
+  restart:'M5.5 9.5A7.4 7.4 0 1 1 5 15M4.5 4v6H10',
+  fit:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M9 9h6v6H9z',
+  spawn:'M12 21s6-5.3 6-11a6 6 0 1 0-12 0c0 5.7 6 11 6 11zM12 8a2 2 0 1 0 .01 0',
+  ruler:'m3 16 13-13 5 5L8 21l-5-5Zm10-9 2 2m-5 1 2 2m-5 1 2 2',
+  capture:'M4 6h4l2-2h4l2 2h4v14H4zM12 9a4 4 0 1 0 .01 0',
   sliders:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',
 };
 </script>
 
 <template>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-    <path :d="lines[name]" />
+    <path :d="lines[name]" :fill="['play','pause','stop'].includes(name) ? 'currentColor' : 'none'" />
   </svg>
 </template>

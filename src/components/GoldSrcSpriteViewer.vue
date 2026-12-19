@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {
   createSpriteTimeline, createStudioSpriteDemo, parseStudioSprite,
@@ -277,8 +278,8 @@ defineExpose({ openFiles });
 
         <div v-if="asset" class="sprite-panel sprite-controls" aria-label="Sprite playback">
           <div class="sprite-toolbar">
-            <button type="button" :disabled="timeline.entries.length < 2" @click="togglePlayback">{{ playing ? 'Pause' : 'Play' }}</button>
-            <button type="button" @click="seek(0)">Restart</button>
+            <GoldSrcStudioIconButton :icon="playing?'pause':'play'" :label="playing?'Pause':'Play'" :disabled="timeline.entries.length<2" accent @click="togglePlayback" />
+            <GoldSrcStudioIconButton icon="restart" label="Restart" @click="seek(0)" />
             <label><input v-model="looping" type="checkbox" /> Loop</label>
             <button type="button" @click="exportFrame">Export frame PNG</button>
           </div>
