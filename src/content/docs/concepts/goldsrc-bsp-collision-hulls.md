@@ -17,7 +17,7 @@ For an axis-aligned wall, picture the solid boundary moved outward by the hullâ€
 
 Take a flat floor and an opening with 48 units of vertical clearance. Assume plenty of width and no other obstacles. In this ReHLDS example the standing hull is 72 units high and the crouching hull is 36. If the feet are at floor height, the centers are therefore at +36 and +18.
 
-![Side view of a 48-unit opening: a point at height 24 clears it, the standing hull reaches 72 and intersects the ceiling, and the crouching hull reaches 36 and fits](../../../assets/goldsrc-bsp-doorway-hulls.svg)
+![Side view of a 48-unit opening: a point at height 24 clears it, a standing player and their 72-unit collision box meet the ceiling, and a crouching player inside a 36-unit collision box fits](../../../assets/goldsrc-bsp-doorway-hulls.svg)
 
 | Query | Test height | Expected result in this layout |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Take a flat floor and an opening with 48 units of vertical clearance. Assume ple
 | Standing hull through the opening | Center at +36 | Blocked by the ceiling. |
 | Crouching hull through the opening | Center at +18 | Clear. The box fits at that floor height. |
 
-These are predictions for the illustrated geometry, not captured game results. To reproduce them, build a wide, straight test doorway with a flat floor, then test while standing and crouching from the same approach. For the plugin side, use the [TraceHull clearance probe](../../guides/amxx-check-hull-clearance/) to compare candidate positions without moving a player.
+The player models are schematic side views. The outlined boxes are the collision hulls, not the visible model or its hitboxes. These are predictions for the illustrated geometry, not captured game results. To reproduce them, build a wide, straight test doorway with a flat floor, then test while standing and crouching from the same approach. For the plugin side, use the [TraceHull clearance probe](../../guides/amxx-check-hull-clearance/) to compare candidate positions without moving a player.
 
 **Wrong:** Use the crosshair ray as the final placement check, or compare standing and crouching hulls at the same center Z. The first has no volume; the second changes the height of the feet.
 
