@@ -110,6 +110,14 @@ jobs:
         env:
           PLAYGROUND_CHROMIUM: ${{ steps.pawn-browser.outputs.path }}
         run: bash scripts/test-playground-ui-preview.sh
+      - name: Exercise Asset Studio against the built site
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          MODEL_VIEWER_CHROMIUM: ${{ steps.pawn-browser.outputs.path }}
+        run: |
+          if ! git diff --quiet "$PR_BASE" HEAD -- .github/workflows/validate.yml package.json package-lock.json src/pages/tools/goldsrc-asset-studio.astro src/components/GoldSrcAssetStudio.vue src/components/GoldSrcModelViewer.vue src/components/StudioEditPanel.vue src/components/GoldSrcSpriteViewer.vue src/components/GoldSrcWadViewer.vue src/components/GoldSrcAudioEditor.vue src/components/GoldSrcBspViewer.vue src/components/GoldSrcDemoViewer.vue src/components/GoldSrcPakViewer.vue src/components/GoldSrcVideoViewer.vue src/lib/model-viewer src/lib/goldsrc-assets scripts/model-viewer-smoke.mjs scripts/test-asset-studio-preview.sh; then
+            bash scripts/test-asset-studio-preview.sh
+          fi
       - name: Check that generation matches the committed reference
         run: git diff --exit-code -- scripts/generated-pages.json src/content/docs/reference
 

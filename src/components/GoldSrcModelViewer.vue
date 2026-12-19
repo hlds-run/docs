@@ -1,0 +1,505 @@
+<script setup>
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { parseStudioModel, sampleStudioPose, studioTextureRgba } from '../lib/model-viewer/studio-model.mjs';
+import StudioEditPanel from './StudioEditPanel.vue';
+import { createStudioDemo } from '../lib/model-viewer/studio-demo.mjs';
+import { createModelViewport } from '../lib/model-viewer/render-viewport.mjs';
+
+const canvas = ref(null);
+const picker = ref(null);
+const folderPicker = ref(null);
+const documents = shallowRef([]);
+const active = ref(0);
+const model = computed(() => documents.value[active.value]?.model ?? null);
+const activeDoc = computed(() => documents.value[active.value]);
+const textureName = computed(() => {
+  const curr = activeDoc.value;
+  if (!curr) return undefined;
+  const target = curr.name.replace(/\.mdl$/i, 't.mdl').toLowerCase();
+  return [...curr.buffers.keys()].find(name => name.toLowerCase() === target);
+});
+const filename = computed(() => documents.value[active.value]?.name ?? '');
+const status = ref('Open a Studio model or select its folder.');
+const error = ref('');
+const busy = ref(false);
+const dragging = ref(false);
+const playing = ref(false);
+const sequence = ref(-1);
+const frame = ref(0);
+const speed = ref(1);
+const loop = ref(true);
+const blends = reactive([0, 0]);
+const controllers = ref([]);
+const mouth = ref(0);
+const eventSounds = shallowRef(new Map());
+const playEventSounds = ref(false);
+const soundNotice = ref('');
+const millimetresPerUnit = ref('');
+const measure = ref(false);
+const snapVertex = ref(false);
+const measurePoints = shallowRef([]);
+const measureResult = computed(() => measurePoints.value.length === 2 ? Math.hypot(...measurePoints.value[0].map((v,i) => v - measurePoints.value[1][i])) : null);
+const current = computed(() => model.value?.sequences?.[sequence.value]);
+const endFrame = computed(() => Math.max(0, (current.value?.frames ?? 1) - 1));
+const settings = reactive({
+  mode: 'textured', skin: 0, bodygroups: [], texture: 0, camera: 'orbit',
+  showGrid: true, showAxes: true, showBones: false, showHitboxes: false,
+  showAttachments: false, showBounds: false, showHull: false, showNormals: false, orthographic: false,
+  topColor: null, bottomColor: null,
+});
+const frameText = computed(() => Number(frame.value).toFixed(2));
+const fullPrecision = (vec) => vec ? Array.from(vec, (v) => Number(v).toPrecision(9)).join(', ') : '—';
+const boundsSize = (small, big) => {
+  if (!small || !big) return '—';
+  const size = Array.from(big, (value, axis) => value - small[axis]);
+  const scale = Number(millimetresPerUnit.value);
+  const local = size.map(v => v.toFixed(3)).join(' × ') + ' units';
+  return Number.isFinite(scale) && scale > 0
+    ? local + ' / ' + size.map(v => (v * scale).toFixed(3)).join(' × ') + ' mm'
+    : local;
+};
+const localTime = computed(() => current.value?.fps ? (frame.value / current.value.fps).toFixed(3) : '0.000');
+const modelStats = computed(() => model.value ? [
+  ['Bones', model.value.bones.length], ['Sequences', model.value.sequences.length],
+  ['Body parts', model.value.bodyParts.length], ['Textures', model.value.textures.length],
+  ['Skin families', model.value.skinFamilies.length], ['Hitboxes', model.value.hitboxes.length],
+  ['Attachments', model.value.attachments.length],
+] : []);
+const labels = {
+  showGrid: 'Grid', showAxes: 'Axes', showBones: 'Bones', showHitboxes: 'Hitboxes',
+  showAttachments: 'Attachments', showBounds: 'Clipping bounds', showHull: 'Movement hull', showNormals: 'Normals',
+  orthographic: 'Orthographic (orbit)',
+};
+let renderer, raf, previous;
+const playingAudio = new Set();
+const soundEvents = new Set([1004, 1008, 5004]);
+let loadId = 0;
+const maxFile = 64 * 1024 * 1024;
+const maxTotal = 128 * 1024 * 1024;
+const maxRetained = 192 * 1024 * 1024;
+
+function getMagic(bytes) {
+  return String.fromCharCode(...bytes.subarray(0, 4));
+}
+
+function packInfo(items) {
+  const buffers = new Map(items.map(item => [item.name, item.bytes]));
+  const keys = new Set(items.map(item => item.name.toLowerCase()));
+  const pick = items.filter(item => {
+    if (getMagic(item.bytes) !== 'IDST') return false;
+    const match = /^(.*?)(?:t|[0-9]{2})\.mdl$/i.exec(item.name);
+    return !match || !keys.has(match[1].toLowerCase() + '.mdl');
+  });
+  return { buffers, pick };
+}
+
+function addDocuments(items) {
+  const { buffers, pick } = packInfo(items);
+  if (buffers.size !== items.length) throw Error('There are duplicate file names in this selection. Open the model folders separately.');
+  const known = new Set(documents.value.flatMap(doc => [...doc.buffers.values()]));
+  const total = [...known, ...buffers.values()].reduce((sum,data)=>sum+data.length,0);
+  if (total > maxRetained) throw Error('The model tabs exceed 192 MiB of source files. Close a model before opening another.');
+  if (!pick.length) throw Error('No main Studio model was found. Select a GoldSrc IDST .mdl with its companion files.');
+  const failed = [];
+  const parsed = [];
+  for (const { name, bytes } of pick.slice(0, Math.max(1, 24 - documents.value.length))) {
+    try {
+      parsed.push(markRaw({ name, bytes, buffers, undo: [], redo: [], model: parseStudioModel(bytes, { name, companions: buffers }) }));
+    } catch (reason) { failed.push(name + ': ' + (reason?.message ?? reason)); }
+  }
+  if (!parsed.length) throw Error(failed.join(' · '));
+  const retained = documents.value.slice(0, 24 - parsed.length);
+  documents.value = [...retained, ...parsed];
+  active.value = retained.length;
+  status.value = 'Opened ' + parsed.length + (parsed.length === 1 ? ' model.' : ' models.');
+  error.value = failed.join(' · ');
+}
+
+async function openFiles(files) {
+  const request = ++loadId;
+  busy.value = true;
+  error.value = '';
+  try {
+    const accepted = Array.from(files ?? []).filter(file => /\.mdl$/i.test(file.name));
+    if (!accepted.length) throw Error('Select one or more .mdl files.');
+    if (accepted.length > 128 || accepted.some(file => file.size > maxFile)
+       || accepted.reduce((sum, file) => sum + file.size, 0) > maxTotal)
+      throw Error('Select a smaller set: up to 128 files, 64 MiB per file, 128 MiB at a time.');
+    const data = await Promise.all(accepted.map(async file => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
+    if (request === loadId) addDocuments(data);
+  } catch (reason) {
+    if (request === loadId) error.value = reason?.message ?? String(reason);
+  } finally { if (request === loadId) busy.value = false; }
+}
+
+function openDemo() {
+  error.value = '';
+  try { addDocuments([{ name: 'studio-survey-robot.mdl', bytes: createStudioDemo() }]); }
+  catch (reason) { error.value = reason?.message ?? String(reason); }
+}
+function replaceDocument(snapshot, undo, redo) {
+  const currentDoc = activeDoc.value;
+  const { bytes, buffers } = snapshot;
+  const updated = parseStudioModel(bytes, {name: currentDoc.name, companions: buffers});
+  const list = [...documents.value];
+  list[active.value] = markRaw({...currentDoc,bytes,buffers,model:updated,undo,redo});
+  documents.value = list;
+}
+const takeSnapshot = (entry) => ({bytes:entry.bytes,buffers:entry.buffers});
+function changeBytes(bytes, companion) {
+  const doc = activeDoc.value;
+  if (!doc) return;
+  const buffers = new Map(doc.buffers);
+  const old = takeSnapshot(doc);
+  try {
+    if (companion && !textureName.value) throw Error('Texture companion is unavailable.');
+    buffers.set(companion ? textureName.value : doc.name, bytes);
+    const capacity = Math.min(7, Math.floor(maxFile / Math.max(1,bytes.length)) - 1);
+    const undo = capacity > 0 ? doc.undo.slice(-capacity) : [];
+    replaceDocument({bytes:companion ? doc.bytes : bytes,buffers}, [...undo,old], []);
+    status.value = 'Changes applied to a local copy.';
+  } catch (reason) { error.value = reason?.message ?? String(reason); }
+}
+function undoOrRedo(redo) {
+  const doc = activeDoc.value;
+  const source = redo ? doc?.redo : doc?.undo;
+  if (!source?.length) return;
+  try {
+    const currentSnapshot = takeSnapshot(doc);
+    replaceDocument(source.at(-1), redo ? [...doc.undo,currentSnapshot] : source.slice(0,-1),
+      redo ? source.slice(0,-1) : [...doc.redo,currentSnapshot]);
+  } catch (reason) { error.value = reason?.message ?? String(reason); }
+}
+function downloadWorkingFile(bytes,name,type = 'application/octet-stream') {
+  const doc = activeDoc.value;
+  if (!doc) return;
+  saveUrl(new Blob([bytes || doc.bytes],{type}), name || (bytes ? textureName.value : doc.name) || 'model.mdl');
+}
+function handleInput(event) {
+  void openFiles(event.target.files);
+  event.target.value = '';
+}
+defineExpose({ openFiles });
+function handleDrop(event) {
+  dragging.value = false;
+  void openFiles(event.dataTransfer?.files);
+}
+function removeActive() {
+  const next = documents.value.filter((unused, index) => index !== active.value);
+  active.value = Math.max(0, Math.min(active.value, next.length - 1));
+  documents.value = next;
+  if (!next.length) status.value = 'Open a Studio model or select its folder.';
+}
+function drawPose() {
+  if (!model.value || !renderer) return;
+  try {
+    const pose = sampleStudioPose(model.value, {
+      sequence: sequence.value < 0 ? undefined : sequence.value,
+      frame: frame.value, blend: [...blends], controllers: [...controllers.value], mouth: mouth.value,
+    });
+    renderer.setPose(pose);
+  } catch (reason) {
+    playing.value = false;
+    error.value = reason?.message ?? String(reason);
+  }
+}
+function selectSequence(index) {
+  sequence.value = index;
+  frame.value = 0;
+  loop.value = Boolean((current.value?.flags ?? 0) & 1);
+  playing.value = false;
+}
+function step(amount) {
+  playing.value = false;
+  frame.value = Math.min(endFrame.value, Math.max(0, Math.round(frame.value) + amount));
+}
+function loadEventSounds(event) {
+  const files = Array.from(event.target.files ?? []);
+  event.target.value = '';
+  if (files.length > 128 || files.reduce((total,file)=> total+file.size,0) > 64*1024*1024) {
+    soundNotice.value = 'Select up to 128 sound files and 64 MiB total.';
+    return;
+  }
+  const sounds = new Map();
+  for (const file of files) {
+    sounds.set(file.name.toLowerCase(),file);
+    if (file.webkitRelativePath) {
+      const parts = file.webkitRelativePath.toLowerCase().split('/');
+      const soundRoot = parts.indexOf('sound');
+      if (soundRoot >= 0) sounds.set(parts.slice(soundRoot+1).join('/'),file);
+    }
+  }
+  eventSounds.value = sounds;
+  soundNotice.value = 'Selected ' + files.length + ' local audio files.';
+}
+function stopEventSound(entry) {
+  if (!playingAudio.delete(entry)) return;
+  entry.audio.pause();
+  URL.revokeObjectURL(entry.url);
+}
+function dispatchSoundEvents(from,to,includeStart=false) {
+  if (!playEventSounds.value || !eventSounds.value.size) return;
+  for (const evt of current.value?.events ?? []) {
+    if (!soundEvents.has(evt.event) || (includeStart ? evt.frame < from : evt.frame <= from) || evt.frame > to) continue;
+    const path = evt.options?.trim().toLowerCase().replaceAll(String.fromCharCode(92),'/').replace(/^sound\//,'');
+    if (!path) continue;
+    const file = eventSounds.value.get(path) ?? eventSounds.value.get(path.split('/').at(-1));
+    if (!file) { soundNotice.value = 'Not selected: ' + path; continue; }
+    if (playingAudio.size >= 8) stopEventSound(playingAudio.values().next().value);
+    const url = URL.createObjectURL(file);
+    const audio = new Audio(url);
+    const entry = {url,audio};
+    playingAudio.add(entry);
+    for(const ev of ['ended','error']) audio.addEventListener(ev,() => stopEventSound(entry),{once:true});
+    audio.play().catch(() => { soundNotice.value = 'This browser could not play ' + file.name; stopEventSound(entry); });
+  }
+}
+function animate(now) {
+  const elapsed = previous == null ? 0 : Math.min(0.1, (now - previous) / 1000);
+  previous = now;
+  if (playing.value && current.value && endFrame.value > 0) {
+    const before = frame.value;
+    const next = before + elapsed * current.value.fps * Number(speed.value);
+    if (next >= endFrame.value) {
+      dispatchSoundEvents(before, endFrame.value);
+      frame.value = loop.value ? next % endFrame.value : endFrame.value;
+      if (loop.value) dispatchSoundEvents(0, frame.value, true);
+      if (!loop.value) playing.value = false;
+    } else { frame.value = next; dispatchSoundEvents(before, next); }
+  }
+  raf = requestAnimationFrame(animate);
+}
+function togglePlay() {
+  if (!current.value || endFrame.value === 0) return;
+  if (!playing.value && frame.value >= endFrame.value) frame.value = 0;
+  playing.value = !playing.value;
+  if (playing.value && frame.value === 0) dispatchSoundEvents(0,0,true);
+  if (!playing.value) for (const entry of playingAudio) stopEventSound(entry);
+}
+function saveUrl(blob, name) {
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url; a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportTexture() {
+  const texture = model.value?.textures[settings.texture];
+  if (!texture) return;
+  const image = document.createElement('canvas');
+  image.width = texture.width; image.height = texture.height;
+  const context = image.getContext('2d');
+  if (!context) { error.value = 'Could not open a 2D context for export.'; return; }
+  const pixels = studioTextureRgba(texture, { topColor: Number.isFinite(settings.topColor) ? settings.topColor : undefined, bottomColor: Number.isFinite(settings.bottomColor) ? settings.bottomColor : undefined });
+  context.putImageData(new ImageData(new Uint8ClampedArray(pixels), texture.width, texture.height), 0, 0);
+  image.toBlob(blob => { if (blob) saveUrl(blob, texture.name.replace(/\.[^.]*$/, '') + '.png'); }, 'image/png');
+}
+async function screenshot() {
+  try {
+    const blob = await renderer?.capture();
+    if (blob) saveUrl(blob, filename.value.replace(/\.mdl$/i, '') + '-preview.png');
+  } catch (reason) { error.value = reason?.message ?? String(reason); }
+}
+function clearMeasure() {
+  measurePoints.value = [];
+  renderer?.setMeasurement([]);
+}
+function pickPoint(hit, event) {
+  if (!measure.value) return;
+  if (snapVertex.value) hit = renderer?.pickAt(event.clientX,event.clientY,{snap:'vertex'});
+  if (!hit) return;
+  playing.value = false;
+  measurePoints.value = measurePoints.value.length === 1 ? [...measurePoints.value,hit.point] : [hit.point];
+  renderer?.setMeasurement(measurePoints.value);
+}
+function updateSettings() {
+  renderer?.setSettings({ ...settings, projection: settings.orthographic ? 'orthographic' : 'perspective', bodygroups: [...settings.bodygroups], topColor: Number.isFinite(settings.topColor) ? settings.topColor : null, bottomColor: Number.isFinite(settings.bottomColor) ? settings.bottomColor : null });
+}
+watch(model, (value) => {
+  clearMeasure();
+  settings.bodygroups = value?.bodyParts.map(() => 0) ?? [];
+  settings.skin = 0;
+  settings.texture = 0;
+  controllers.value = [];
+  for (const control of value?.boneControllers ?? []) {
+    if (control.index >= 0 && control.index < 4) controllers.value[control.index] = Math.min(1, Math.max(0, (control.rest ?? 0) / 255));
+  }
+  mouth.value = 0;
+  selectSequence(value?.sequences.length ? 0 : -1);
+  try { renderer?.setScene(value); renderer?.resetCamera(); }
+  catch (reason) { error.value = reason?.message ?? String(reason); }
+  drawPose();
+});
+watch(settings, updateSettings, { deep: true });
+watch([sequence, frame, blends, controllers, mouth], drawPose, { deep: true });
+onMounted(async () => {
+  await nextTick();
+  try {
+    renderer = markRaw(createModelViewport(canvas.value, { textureToRgba: studioTextureRgba, onPick: pickPoint, onError: problem => { error.value = problem?.message ?? String(problem); } }));
+    updateSettings();
+  } catch (reason) {
+    error.value = reason?.message ?? 'WebGL is not available in this browser.';
+  }
+  raf = requestAnimationFrame(animate);
+});
+onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (const entry of playingAudio) stopEventSound(entry); });
+</script>
+
+<template>
+  <section class="mv not-content" aria-labelledby="mv-heading" @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="handleDrop">
+    <h2 id="mv-heading" class="sr-only">Studio model workbench</h2>
+    <div class="mv-toolbar">
+      <button type="button" class="mv-primary" :disabled="busy" @click="picker.click()">Open MDL files</button>
+      <button type="button" :disabled="busy" @click="folderPicker.click()">Open model folder</button>
+      <button type="button" :disabled="busy" @click="openDemo">Try the sample model</button>
+      <input ref="picker" hidden type="file" accept=".mdl" multiple @change="handleInput" />
+      <input ref="folderPicker" hidden type="file" webkitdirectory multiple @change="handleInput" />
+      <span class="mv-local">Local files · no upload</span>
+      <button v-if="model" type="button" @click="removeActive">Close current</button>
+    </div>
+    <p class="mv-status" role="status">{{ busy ? 'Reading model files…' : status }}</p>
+    <p v-if="error" class="mv-error" role="alert">{{ error }}</p>
+    <nav v-if="documents.length > 1" class="mv-tabs" aria-label="Open models">
+      <button v-for="(doc, i) in documents" :key="i" type="button" :aria-pressed="active === i" @click="active = i">{{ doc.name }}</button>
+    </nav>
+    <div class="mv-layout">
+      <div class="mv-main">
+        <div class="mv-stage" :class="{ 'mv-dropping': dragging }">
+          <canvas ref="canvas" aria-label="Interactive GoldSrc model preview" />
+          <div v-if="!model || dragging" class="mv-empty"><strong>{{ dragging ? 'Drop MDL files here' : 'No model open' }}</strong><span>Open a GoldSrc Studio MDL v10 and its companions.</span></div>
+        </div>
+        <div class="mv-toolbar mv-cameras" aria-label="Camera presets">
+          <button v-for="preset in ['iso', 'front', 'left', 'top', 'back', 'right', 'bottom']" :key="preset" type="button" :disabled="!model" @click="renderer?.setCameraPreset(preset)">{{ preset }}</button>
+          <button type="button" :disabled="!model" @click="renderer?.resetCamera()">Reset</button>
+          <button type="button" :disabled="!model" @click="screenshot">Save preview</button>
+          <button type="button" :disabled="!model || settings.mode==='uv'" :aria-pressed="measure" @click="measure=!measure; clearMeasure()">Measure</button>
+        </div>
+        <div v-if="model && measure" class="mv-panel mv-measure">
+          <p>Click two points on the model. The first point pauses animation.</p>
+          <div class="mv-toolbar">
+            <label><input v-model="snapVertex" type="checkbox" /> Snap to a triangle vertex</label>
+            <button type="button" @click="clearMeasure">Clear</button>
+          </div>
+          <p v-for="(point,i) in measurePoints" :key="i">{{ i+1 }}: <code>{{ fullPrecision(point) }}</code></p>
+          <output v-if="measureResult != null">{{ measureResult.toFixed(4) }} Studio units<span v-if="Number(millimetresPerUnit) > 0"> · {{ (measureResult * Number(millimetresPerUnit)).toFixed(3) }} mm</span></output>
+        </div>
+        <fieldset v-if="model" class="mv-panel mv-animation" aria-label="Animation timeline">
+          <label>Sequence
+            <select aria-label="Sequence" :value="sequence" :disabled="!model.sequences.length" @change="selectSequence(Number($event.target.value))">
+              <option v-if="!model.sequences.length" :value="-1">Bind pose</option>
+              <option v-for="(s, index) in model.sequences" :key="index" :value="index">{{ index }} · {{ s.name || 'Unnamed' }}</option>
+            </select>
+          </label>
+          <div class="mv-toolbar">
+            <button type="button" :disabled="!endFrame" @click="togglePlay">{{ playing ? 'Pause' : 'Play' }}</button>
+            <button type="button" :disabled="!endFrame" @click="step(-1)">Previous frame</button>
+            <button type="button" :disabled="!endFrame" @click="step(1)">Next frame</button>
+            <label>Speed <select v-model.number="speed"><option v-for="rate in [0.25, 0.5, 1, 1.5, 2]" :key="rate" :value="rate">{{ rate }}×</option></select></label>
+            <label><input v-model="loop" type="checkbox" /> Loop</label>
+          </div>
+          <input v-model.number="frame" aria-label="Animation frame" type="range" min="0" :max="endFrame" step="0.01" :disabled="!endFrame" @input="playing = false" />
+          <output>Frame {{ frameText }} / {{ endFrame }} · {{ localTime }} s · {{ current?.fps ?? 0 }} fps</output>
+          <div v-if="current?.blends > 1" class="mv-checks">
+            <label>Blend X <input v-model.number="blends[0]" type="range" min="0" max="1" step="0.01" /></label>
+            <label v-if="current.blends > 2">Blend Y <input v-model.number="blends[1]" type="range" min="0" max="1" step="0.01" /></label>
+          </div>
+          <details v-if="current?.events?.length"><summary>Sequence events ({{ current.events.length }})</summary>
+            <label>Open local sound files <input type="file" multiple accept="audio/*,.wav" @change="loadEventSounds" /></label>
+            <label><span><input v-model="playEventSounds" type="checkbox" /> Preview supported sound events</span></label>
+            <p v-if="soundNotice" role="status">{{ soundNotice }}</p>
+            <table><thead><tr><th>Frame</th><th>Event</th><th>Options</th></tr></thead><tbody>
+              <tr v-for="(event, i) in current.events" :key="i"><td>{{ event.frame }}</td><td>{{ event.event ?? event.id }}</td><td>{{ event.options }}</td></tr>
+            </tbody></table>
+          </details>
+        </fieldset>
+      </div>
+      <aside class="mv-sidebar" aria-label="Model properties">
+        <details class="mv-panel" open>
+          <summary>Display</summary>
+          <label>Mode <select v-model="settings.mode"><option value="textured">Textured</option><option value="smooth">Smooth</option><option value="flat">Flat</option><option value="wireframe">Wireframe</option><option value="uv">Texture / UV</option></select></label>
+          <label>Camera <select v-model="settings.camera"><option value="orbit">Orbit</option><option value="free">Free look</option><option value="firstPerson">First person</option></select></label>
+          <div class="mv-checks"><label v-for="(label, name) in labels" :key="name"><input v-model="settings[name]" type="checkbox" /> {{ label }}</label></div>
+        </details>
+        <template v-if="model">
+          <details class="mv-panel" open>
+            <summary>Appearance</summary>
+            <label v-if="model.skinFamilies.length">Skin family <select v-model.number="settings.skin"><option v-for="(_, i) in model.skinFamilies" :key="i" :value="i">Skin {{ i }}</option></select></label>
+            <label v-for="(part, i) in model.bodyParts" :key="i">{{ part.name || 'Body part ' + i }}
+              <select v-model.number="settings.bodygroups[i]"><option v-for="(variant, j) in part.models" :key="j" :value="j">{{ variant.name || 'Variant ' + j }}</option></select>
+            </label>
+            <label v-if="model.textures.length">Texture <select v-model.number="settings.texture"><option v-for="(tex, i) in model.textures" :key="i" :value="i">{{ tex.name }} ({{ tex.width }} × {{ tex.height }})</option></select></label>
+            <button v-if="model.textures.length" type="button" @click="exportTexture">Export texture PNG</button>
+            <details><summary>Player colour remap</summary>
+              <label>Top <input v-model.number="settings.topColor" type="number" min="0" max="255" placeholder="Default" /></label>
+              <label>Bottom <input v-model.number="settings.bottomColor" type="number" min="0" max="255" placeholder="Default" /></label>
+            </details>
+          </details>
+          <details class="mv-panel" v-if="model.boneControllers.length"><summary>Bone controllers</summary>
+            <label v-for="(control, i) in model.boneControllers" :key="i">Controller {{ control.index ?? i }}
+              <input v-model.number="controllers[control.index ?? i]" type="range" min="0" max="1" step="0.01" />
+            </label>
+            <label>Mouth <input v-model.number="mouth" type="range" min="0" max="1" step="0.01" /></label>
+          </details>
+          <details class="mv-panel"><summary>Edit model</summary>
+            <StudioEditPanel :bytes="activeDoc?.bytes" :texture-bytes="textureName ? activeDoc?.buffers.get(textureName) : undefined"
+              :sequence-index="sequence" :texture-index="settings.texture" :revisions="activeDoc?.undo.length" :redo-count="activeDoc?.redo.length"
+              @change="changeBytes" @undo="undoOrRedo(false)" @redo="undoOrRedo(true)" @download="downloadWorkingFile" />
+          </details>
+          <details class="mv-panel" open><summary>Model information</summary>
+            <p class="mv-filename">{{ filename }}</p>
+            <dl class="mv-stats"><template v-for="[key, value] in modelStats" :key="key"><dt>{{ key }}</dt><dd>{{ value }}</dd></template></dl>
+            <ul v-if="model.warnings?.length"><li v-for="(warning, i) in model.warnings" :key="i">{{ warning }}</li></ul>
+          </details>
+          <details class="mv-panel"><summary>Bones and attachments</summary>
+            <p v-for="(bone, i) in model.bones" :key="'b' + i">{{ i }} · {{ bone.name }} <small>parent {{ bone.parent }}</small></p>
+            <p v-for="(a, i) in model.attachments" :key="'a' + i">{{ a.name || 'Attachment ' + i }} · bone {{ a.bone }}<br /><code>{{ fullPrecision(a.origin ?? a.position) }}</code></p>
+          </details>
+          <details class="mv-panel"><summary>Hitboxes</summary>
+            <p>Bounds are relative to the owning bone, in Studio units.</p>
+            <label>Millimetres per unit (optional) <input v-model.number="millimetresPerUnit" type="number" step="any" min="0" placeholder="Set your project’s scale" /></label>
+            <p v-for="(box, i) in model.hitboxes" :key="i">#{{ i }} · bone {{ box.bone }} · group {{ box.group }}<br /><code>{{ fullPrecision(box.min ?? box.bbmin) }} → {{ fullPrecision(box.max ?? box.bbmax) }}</code><br /><small>{{ boundsSize(box.min ?? box.bbmin, box.max ?? box.bbmax) }}</small></p>
+          </details>
+        </template>
+      </aside>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.mv { --mv-border: var(--sl-color-gray-5); --mv-panel: var(--sl-color-bg-nav); color: var(--sl-color-text); }
+.mv * { box-sizing: border-box; }
+.mv-toolbar, .mv-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+.mv-tabs { margin-block:.6rem; }
+.mv button,.mv select,.mv input[type=number] { font:inherit; font-size:.84rem; color:inherit; background:var(--mv-panel); border:1px solid var(--mv-border); border-radius:.4rem; padding:.32rem .62rem; }
+.mv button { cursor:pointer; }
+.mv button:is(:hover,[aria-pressed=true]):not(:disabled) { border-color:var(--sl-color-text-accent); }
+.mv button:disabled { opacity:.5; cursor:default; }
+.mv button.mv-primary { background:var(--sl-color-accent-low); border-color:var(--sl-color-accent); color:var(--sl-color-accent-high); font-weight:650; }
+.mv-local,.mv-status,.mv small { color:var(--sl-color-gray-2); font-size:.8rem; }
+.mv-status,.mv-error { margin:.45rem 0; }
+.mv-error { padding:.5rem .65rem; border:1px solid var(--sl-color-red-high,#f08794); border-radius:.4rem; }
+.mv-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(13rem,18rem); gap:.7rem; }
+.mv-main,.mv-sidebar { min-width:0; }
+.mv-stage { position:relative; border:1px solid var(--mv-border); border-radius:.55rem; overflow:hidden; background:#151c27; }
+.mv-stage canvas { display:block; width:100%; height:clamp(16rem,54vh,37rem); touch-action:none; }
+.mv-stage.mv-dropping { outline:2px solid var(--sl-color-accent); }
+.mv-empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:.25rem; padding:1rem; pointer-events:none; color:#dce7f1; }
+.mv-empty span { font-size:.85rem; }
+.mv-cameras { margin:.45rem 0; }
+.mv-cameras button { text-transform:capitalize; }
+.mv-panel { margin:0 0 .6rem; border:1px solid var(--mv-border); padding:.58rem .7rem; border-radius:.5rem; background:var(--mv-panel); overflow-wrap:anywhere; }
+.mv-panel summary { cursor:pointer; font-weight:650; }
+.mv-panel label { font-size:.85rem; }
+.mv-panel > label { display:grid; gap:.2rem; margin:.42rem 0; }
+.mv-panel select { min-width:0; }
+.mv-panel p,.mv-panel li { margin:.4rem 0; font-size:.82rem; }
+.mv-panel table { font-size:.8rem; border-collapse:collapse; text-align:left; width:100%; }
+.mv-panel th,.mv-panel td { padding:.2rem .25rem; border-bottom:1px solid var(--mv-border); }
+.mv-checks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.36rem; margin-top:.4rem; }
+.mv input[type=range] { width:100%; accent-color:var(--sl-color-text-accent); }
+.mv-animation output { display:block; color:var(--sl-color-gray-2); font-size:.82rem; font-variant-numeric:tabular-nums; }
+.mv-stats { display:grid; grid-template-columns:1fr auto; margin:.25rem 0 0; font-size:.85rem; gap:.15rem; }
+.mv-stats dd { margin:0; font-variant-numeric:tabular-nums; }
+.mv-filename { font: .85rem var(--sl-font-mono); }
+@media (max-width: 760px) { .mv-layout { grid-template-columns:1fr; } .mv-stage canvas { height:clamp(16rem,52vh,26rem); } }
+</style>
