@@ -1,3 +1,4 @@
+import { projectHitboxHandles } from './studio-hitbox-drag.mjs';
 import { resolveStudioFirstPerson, STUDIO_CAMERA_SOURCES } from './studio-camera.mjs';
 import {
   add, applyBone, clamp, dot, hitAabb, hitTriangle, length, makeCamera, mul,
@@ -326,6 +327,7 @@ export function createModelViewport(canvas, options = {}) {
   let raf = 0, destroyed = false, lost = false, failed = false;
   let mark = null;
   let camera = null;
+  let hadHitboxHandles = false;
   const previousTouchAction = canvas.style.touchAction;
   const previousTabIndex = canvas.getAttribute('tabindex');
   const pointers = new Map();
@@ -913,6 +915,14 @@ export function createModelViewport(canvas, options = {}) {
       drawModel(clean);
       if (!clean) drawOverlays();
     }
+    if (!clean && options.onHitboxHandles) {
+      const current = settings.mode !== 'uv' && highlightedHitbox
+        ? highlightedHitbox.draft ?? scene?.hitboxes?.[highlightedHitbox.index] : null;
+      const handles = validBounds(current)
+        ? projectHitboxHandles(current, pose, camera, canvas.clientWidth, canvas.clientHeight, highlightedHitbox.index) : [];
+      if (handles.length || hadHitboxHandles) options.onHitboxHandles(handles);
+      hadHitboxHandles = Boolean(handles.length);
+    }
     if (!clean && notify) {
       notify = false;
       options.onChange?.(getStats());
@@ -1318,6 +1328,8 @@ export function createModelViewport(canvas, options = {}) {
   }
 
   function onContextLost(event) {
+    options.onHitboxHandles?.([]);
+    hadHitboxHandles = false;
     event.preventDefault();
     lost = true;
     if (raf) view.cancelAnimationFrame(raf);

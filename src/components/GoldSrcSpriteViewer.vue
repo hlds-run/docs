@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {
@@ -249,9 +250,29 @@ function exportFrame() {
   } catch (reason) { error.value = reason?.message ?? String(reason); }
 }
 
+const viewerMenu = ref(null);
+function openViewerMenu(event) {
+  if (event.type === 'keydown' && !((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')) return;
+  viewerMenu.value?.openEvent(event);
+}
+const menuGroups = computed(() => [
+  { id: 'background', label: 'Background', items: [
+    ['checker', 'Checkerboard'], ['dark', 'Dark'], ['light', 'Light'],
+  ].map(([id, label]) => ({ id, label, role: 'menuitemradio', checked: background.value === id })) },
+  { id: 'display', label: 'Display', items: [
+    { id: 'origin', label: 'Show origin', role: 'menuitemcheckbox', checked: showOrigin.value },
+    { id: 'png', label: 'Export frame PNG', disabled: !image.value },
+  ] },
+]);
+function selectViewerOption(id) {
+  if (['checker', 'dark', 'light'].includes(id)) background.value = id;
+  else if (id === 'origin') showOrigin.value = !showOrigin.value;
+  else if (id === 'png') exportFrame();
+}
+
 watch([asset, image, preview, background, showOrigin], draw, { flush: 'post' });
 watch(() => props.active, value => {
-  if (!value) pause();
+  if (!value) { viewerMenu.value?.close(); pause(); }
   else draw();
 }, { flush: 'post' });
 onBeforeUnmount(() => { pause(); loadId++; });
@@ -272,7 +293,9 @@ defineExpose({ openFiles });
     <div class="sprite-layout">
       <div>
         <div class="sprite-stage">
-          <canvas v-show="asset" ref="preview" aria-label="Origin-aligned sprite preview" />
+          <canvas v-show="asset" ref="preview" tabindex="0" aria-haspopup="menu" aria-label="Origin-aligned sprite preview"
+            @contextmenu="openViewerMenu" @keydown="openViewerMenu" />
+          <GoldSrcViewerContextMenu ref="viewerMenu" label="Sprite view settings" :groups="menuGroups" @select="selectViewerOption" />
           <div v-if="!asset" class="sprite-empty"><strong>No sprite open</strong><span>Open a .spr file or try the local sample.</span></div>
         </div>
 

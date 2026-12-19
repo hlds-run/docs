@@ -5,6 +5,7 @@ import { exportStudioReferenceSmd, exportStudioSequenceSmd, studioSmdStarterQc, 
 import { encodeIndexedBmp } from '../lib/model-viewer/studio-edit.mjs';
 import { createStudioSourceZip } from '../lib/goldsrc-assets/studio-source-zip.mjs';
 import StudioEditPanel from './StudioEditPanel.vue';
+import StudioHitboxHandles from './StudioHitboxHandles.vue';
 import GoldSrcViewportShell from './GoldSrcViewportShell.vue';
 import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
 import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
@@ -131,6 +132,10 @@ const previewBackground = ref('default');
 const previewColor = ref('#1a2a3e');
 const exportProgress = ref(null);
 const selectedHitbox = ref(null);
+const editPanel = ref(null);
+const editDetails = ref(null);
+const editorOpen = ref(false);
+const hitboxHandles = shallowRef([]);
 const draftHitbox = shallowRef(null);
 let exportController;
 const rgbaBackground = computed(() => modelPreviewBackground(previewBackground.value,previewColor.value) ?? [.038,.059,.093,1]);
@@ -139,6 +144,7 @@ const highlightedHitbox = computed(() => {
   return box ? 'Hitbox · ' + (model.value?.bones[box.bone]?.name || 'Bone ' + box.bone) + ' · Group ' + box.group : '';
 });
 function updateHitboxSelection(index) {
+  hitboxHandles.value=[];
   selectedHitbox.value=index;
   draftHitbox.value=null;
   renderer?.setHitboxPreview(index);
@@ -146,6 +152,10 @@ function updateHitboxSelection(index) {
 function updateHitboxDraft(draft) {
   draftHitbox.value=draft;
   renderer?.setHitboxPreview(selectedHitbox.value,draft);
+}
+function syncEditDetails() { editorOpen.value = Boolean(editDetails.value?.open); }
+function setViewportHitboxBound(index, side, axis, value) {
+  editPanel.value?.setHitboxBound(index, side, axis, value);
 }
 function cancelAnimationExport() { exportController?.abort(); }
 
@@ -624,11 +634,16 @@ function drawPose() {
     error.value = reason?.message ?? String(reason);
   }
 }
-function selectSequence(index) {
+function selectSequence(index, { newModel = false } = {}) {
+  if (!newModel && index === sequence.value) return;
+  for (const entry of playingAudio) stopEventSound(entry);
   sequence.value = index;
   frame.value = 0;
-  loop.value = Boolean((current.value?.flags ?? 0) & 1);
-  playing.value = false;
+  previous = null;
+  if (newModel) playing.value = false;
+  // A bind pose or missing companion has no frames. Keep the user's playback
+  // intent through it so the next playable sequence resumes without another click.
+  else if (playing.value && canPlay.value) dispatchSoundEvents(0,0,true);
 }
 function step(amount) {
   playing.value = false;
@@ -833,7 +848,6 @@ watch(activeDoc, (doc, old) => {
     settings.bodygroups = value.bodyParts.map((part, i) => Math.min(settings.bodygroups[i] ?? 0, Math.max(0, part.models.length - 1)));
     settings.skin = Math.min(settings.skin, Math.max(0, value.skinFamilies.length - 1));
     settings.texture = Math.min(settings.texture, Math.max(0, value.textures.length - 1));
-    if (old.model.sequences?.[sequence.value]?.available !== current.value?.available) playing.value = false;
     frame.value = Math.min(frame.value, endFrame.value);
   } else {
     settings.bodygroups = value?.bodyParts.map(() => 0) ?? [];
@@ -844,7 +858,7 @@ watch(activeDoc, (doc, old) => {
       if (control.index >= 0 && control.index < 4) controllers.value[control.index] = Math.min(1, Math.max(0, (control.rest ?? 0) / 255));
     }
     mouth.value = 0;
-    selectSequence(value?.sequences.findIndex(clip => clip.available) ?? -1);
+    selectSequence(value?.sequences.findIndex(clip => clip.available) ?? -1, { newModel:true });
   }
   try {
     renderer?.setScene(value, null, { preserveCamera: preserve, filename: filename.value });
@@ -872,6 +886,7 @@ onMounted(async () => {
       textureToRgba: studioTextureRgba, onPick: pickPoint,
       onContextMenu: ({x,y}) => contextMenu.value?.openAt(x,y,canvas.value),
       onChange: stats => { viewportStats.value = stats; },
+      onHitboxHandles: handles => { hitboxHandles.value = handles; },
       onError: problem => { error.value = problem?.message ?? String(problem); },
     }));
     if (model.value) renderer.setScene(model.value, null, { filename: filename.value });
@@ -995,6 +1010,8 @@ onBeforeUnmount(() => {
               <progress max="1" :value="exportProgress" aria-label="GIF export progress" />
               <button type="button" @click="cancelAnimationExport">Cancel GIF export</button>
             </div>
+            <StudioHitboxHandles v-if="editorOpen && draftHitbox && highlightedHitbox && effectiveMode!=='uv' && exportProgress===null"
+              :handles="hitboxHandles" :selected="selectedHitbox" @start="playing=false" @bound-change="setViewportHitboxBound" />
             <div v-if="highlightedHitbox && effectiveMode!=='uv'" class="mv-hitbox-name" role="status">{{ highlightedHitbox }}</div>
             <div v-if="model && measure" class="mv-measure-hud" aria-label="Measurement tools">
               <output v-if="measureResult != null" class="mv-measure-result">
@@ -1027,7 +1044,7 @@ onBeforeUnmount(() => {
                 </label>
                 <div class="mv-transport" role="group" aria-label="Playback controls">
                   <GoldSrcStudioIconButton icon="previous" label="Previous frame" :disabled="!endFrame" @click="step(-1)" />
-                  <GoldSrcStudioIconButton :icon="playing?'pause':'play'" :label="playing?'Pause':'Play'" :disabled="!canPlay" accent @click="togglePlay" />
+                  <GoldSrcStudioIconButton :icon="playing && canPlay?'pause':'play'" :label="playing && canPlay?'Pause':'Play'" :disabled="!canPlay" accent @click="togglePlay" />
                   <GoldSrcStudioIconButton icon="next" label="Next frame" :disabled="!endFrame" @click="step(1)" />
                 </div>
                 <input v-model.number="frame" class="mv-scrubber" aria-label="Animation frame" type="range"
@@ -1183,8 +1200,8 @@ onBeforeUnmount(() => {
               <button type="button" :disabled="!hasGeometry || missingTexture || !current?.available" @click="exportSourceBundle(true)">Download reference and sequence ZIP</button>
             </div>
           </details>
-          <details class="mv-panel"><summary>Edit model</summary>
-            <StudioEditPanel :bones="model.bones" @hitbox-selection="updateHitboxSelection" @hitbox-preview="updateHitboxDraft" :bytes="activeDoc?.bytes" :texture-bytes="textureName ? activeDoc?.buffers.get(textureName) : undefined"
+          <details ref="editDetails" class="mv-panel" @toggle="syncEditDetails"><summary>Edit model</summary>
+            <StudioEditPanel ref="editPanel" :bones="model.bones" @hitbox-selection="updateHitboxSelection" @hitbox-preview="updateHitboxDraft" :bytes="activeDoc?.bytes" :texture-bytes="textureName ? activeDoc?.buffers.get(textureName) : undefined"
               :sequence-index="sequence" :texture-index="settings.texture" :revisions="activeDoc?.undo.length" :redo-count="activeDoc?.redo.length"
               @change="changeBytes" @undo="undoOrRedo(false)" @redo="undoOrRedo(true)" @download="downloadWorkingFile" />
           </details>
