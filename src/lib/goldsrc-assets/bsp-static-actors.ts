@@ -4,7 +4,7 @@ import { applyBone } from '../model-viewer/render-math.mjs'
 import { normalizeAssetPath } from '../../vendor/cs-viewer/local-assets/source.ts'
 
 export const BSP_ACTOR_MODELS = new Set(['models/scientist.mdl','models/hostage.mdl','models/chick.mdl'])
-const companions = new Map([['models/scientist.mdl','models/scientistt.mdl']])
+const modelPath=(path:string)=>normalizeAssetPath(path)===path && /^models\/(?:[a-z0-9_. -]+\/)*[a-z0-9_. -]+\.mdl$/.test(path)
 const classes = new Set(['hostage_entity','monster_scientist','cycler_sprite','cycler'])
 const maxActors = 64
 const maxVertices = 250_000
@@ -39,14 +39,14 @@ const integer = (value:string|undefined, fallback=0) => {
   const numeric = Number(value)
   return /^[+-]?\d+$/.test(value ?? '') && Number.isSafeInteger(numeric) && Math.abs(numeric)<=0x7fffffff ? numeric : fallback
 }
-export function collectBspStaticActors(entities:readonly Entity[]): BspStaticActor[] {
+export function collectBspStaticActors(entities:readonly Entity[],hasLocal:(path:string)=>boolean=()=>false): BspStaticActor[] {
   const result:BspStaticActor[]=[]
   for(const entity of entities) {
     const classname=entity.classname.toLowerCase(), origin=entity.origin
     if(!classes.has(classname)||!origin||origin.length!==3||!origin.every(Number.isFinite))continue
     const raw=property(entity,'model') || (classname==='hostage_entity'||classname==='monster_scientist' ? 'models/scientist.mdl' : '')
     const model=normalizeAssetPath(raw)
-    if(!model || !BSP_ACTOR_MODELS.has(model))continue
+    if(!model || !modelPath(model) || (!BSP_ACTOR_MODELS.has(model)&&!hasLocal(model)))continue
     const rawAngles=property(entity,'angles')?.trim().split(/\s+/).map(Number)
     const rawYaw=property(entity,'angle')
     const yaw=rawYaw!==undefined && rawYaw.trim()!=='' && Number.isFinite(Number(rawYaw)) ? Number(rawYaw) : 0
@@ -223,7 +223,7 @@ export function createBspStaticActorLayer(onChange:(actorIds:readonly number[])=
     let vertices=0
     for(const row of rows.slice(0,maxActors)) {
       if(signal.aborted)return
-      if(!BSP_ACTOR_MODELS.has(row.model))continue
+      if(!modelPath(row.model))continue
       let model=modelCache.get(row.model)
       if(model===undefined) {
         try {
@@ -231,12 +231,12 @@ export function createBspStaticActorLayer(onChange:(actorIds:readonly number[])=
           if(signal.aborted)return
           if(bytes) {
             const companionsByName=new Map<string,Uint8Array>()
-            const companion=companions.get(row.model)
+            const companion=row.model.slice(0,-4)+'t.mdl'
             // Do not fetch a companion if the same model contains an inline texture table.
             if(companion && bytes.byteLength>=184 && new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getInt32(180,true)===0) {
               const data=await read(companion,signal)
               if(signal.aborted)return
-              if(data)companionsByName.set(companion.slice(7),data)
+              if(data)companionsByName.set(companion.split('/').at(-1)!,data)
             }
             model=parseStudioModel(bytes,{name:row.model,companions:companionsByName})
           }

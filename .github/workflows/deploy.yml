@@ -44,6 +44,8 @@ jobs:
         run: |
           bash scripts/build-playground-go-wasi.sh
           bash scripts/build-playground-pawn-tools.sh
+      - name: Build browser-local map archive decoder
+        run: bash scripts/build-map-archive.sh
       - name: Fingerprint static asset renderers
         id: asset-cache
         env:
