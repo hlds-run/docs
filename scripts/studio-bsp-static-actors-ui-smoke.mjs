@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createStudioBspDemo} from '../src/lib/goldsrc-assets/studio-bsp.mjs';
+import {createStudioDemo} from '../src/lib/model-viewer/studio-demo.mjs';
+
+const url=process.env.MODEL_VIEWER_URL;
+assert(url,'Set MODEL_VIEWER_URL to the running Asset Studio URL.');
+const initial=Buffer.from(createStudioBspDemo({embeddedTrim:true}));
+const at=initial.readInt32LE(4), size=initial.readInt32LE(8);
+const source=initial.toString('utf8',at,at+size).replace(/\0+$/,'');
+const actors=[
+  {classname:'hostage_entity',model:'models/hostage.mdl',origin:'-32 0 32',angle:'270'},
+  {classname:'cycler_sprite',model:'models/chick.mdl',origin:'32 0 16',angle:'0'},
+];
+const text=source+'\n'+actors.map(entry=>'{\n'+Object.entries(entry).map(([k,v])=>'"'+k+'" "'+v+'"').join('\n')+'\n}').join('\n')+'\n\0';
+const lump=Buffer.from(text);
+initial.writeInt32LE(initial.length,4);
+initial.writeInt32LE(lump.length,8);
+const map=Buffer.concat([initial,lump]);
+const mdl=Buffer.from(createStudioDemo());
+const paths=actors.map(row=>row.model);
+const files=Object.fromEntries(paths.map(key=>[key,{bytes:mdl.length}]));
+const seen=[];
+const browser=await chromium.launch({executablePath:process.env.MODEL_VIEWER_CHROMIUM || undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const page=await browser.newPage({viewport:{width:1370,height:840}});
+try {
+ await page.route('**/stock-assets/v1/**',async route=>{
+  const key=new URL(route.request().url()).pathname.split('/stock-assets/v1/')[1];
+  seen.push(key);
+  if(key==='manifest.json')return route.fulfill({json:{version:1,maps:{},files}});
+  assert.ok(paths.includes(key),'unexpected stock request '+key);
+  return route.fulfill({body:mdl});
+ });
+ await page.goto(url);
+ await page.getByRole('tab',{name:/^Maps/}).click();
+ assert.ok(seen.every(key=>key==='manifest.json'),'opening Maps does not download actors');
+ await page.locator('input[accept=".bsp"]').first().setInputFiles({name:'actors-smoke.bsp',mimeType:'application/octet-stream',buffer:map});
+ const status=page.locator('[data-map-static-actors]');
+ await status.filter({hasText:'2 static entity models rendered'}).waitFor();
+ assert.deepEqual(seen.filter(key=>key.endsWith('.mdl')).sort(),[...paths].sort());
+ await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
+ await page.getByRole('checkbox',{name:'Static entity models',exact:true}).uncheck();
+ await status.waitFor({state:'detached'});
+ await page.getByRole('searchbox',{name:'Class filter'}).fill('hostage_entity');
+ await page.getByRole('button',{name:/hostage_entity/}).first().waitFor();
+ console.log('PASS declared authored actor previews load on demand and can be disabled without losing entities.');
+} finally { await browser.close(); }

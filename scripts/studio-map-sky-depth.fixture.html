@@ -1,0 +1,54 @@
+<script type="module">
+import * as THREE from 'three'
+import { buildMapScene } from '../src/vendor/cs-viewer/bsp/scene.ts'
+
+const scene = new THREE.Scene()
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20)
+camera.position.z = 4
+const renderer = new THREE.WebGLRenderer({ stencil: true, antialias: false })
+renderer.setSize(64, 64)
+renderer.setClearColor(0x000000)
+
+const built = buildMapScene({
+  // GoldSrc XY plane at y=0 maps to Three XY at z=0. The sky thus sits in
+  // front of the opaque red wall, but only its unobstructed pixels may draw.
+  vertices: Float32Array.of(-1,0,-1, 1,0,-1, 1,0,1, -1,0,1),
+  edges: Uint16Array.of(0,1, 1,2, 2,3, 3,0),
+  surfEdges: Int32Array.of(0,1,2,3),
+  faces: [{ firstEdge: 0, edgeCount: 4, texInfo: 0, visibleNormal: [0,-1,0] }],
+  models: [{ origin: [0,0,0], firstFace: 0, faceCount: 1 }],
+  texInfo: [{ textureIndex: 0 }],
+  textures: [{ name: 'sky' }],
+  lighting: new Uint8Array(),
+  entities: [],
+}, { skyOverlay: true })
+scene.add(built.root)
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(1,2), new THREE.MeshBasicMaterial({ color:0xff0000 }))
+wall.position.set(-0.5,0,-1)
+scene.add(wall)
+
+const native = new THREE.Mesh(new THREE.PlaneGeometry(2,2), new THREE.MeshBasicMaterial({
+  color: 0x00ff00, depthTest: false, depthWrite: false,
+  stencilWrite: true, stencilWriteMask: 0, stencilFunc: THREE.EqualStencilFunc, stencilRef: 1
+}))
+native.renderOrder = 20
+scene.add(native)
+
+const gl = renderer.getContext()
+function sample(x) {
+  const rgba = new Uint8Array(4)
+  gl.readPixels(x, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
+  return [...rgba]
+}
+window.result = {}
+for (const mode of ['native', 'fallback', 'outside']) {
+  native.visible = mode === 'native'
+  built.setSkyMask(native.visible ? 1 : null, mode === 'fallback')
+  renderer.render(scene, camera)
+  window.result[mode] = [sample(16), sample(48)]
+}
+built.dispose()
+for (const mesh of [wall,native]) { mesh.material.dispose(); mesh.geometry.dispose() }
+renderer.dispose()
+</script>

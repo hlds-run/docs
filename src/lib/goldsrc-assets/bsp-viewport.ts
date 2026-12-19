@@ -9,6 +9,7 @@ import { bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studi
 import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
 import { createBspPointMarkerLayer, type BspPointMarker } from './bsp-point-markers.ts'
+import { createBspStaticActorLayer, type BspActorAssetReader, type BspStaticActor } from './bsp-static-actors.ts'
 import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
 import type { Skybox } from '../../vendor/cs-viewer/render/skybox.ts'
 import { MAP_SKY_MASK, loadMapStockSky, mapSkyName } from './map-stock-sky.ts'
@@ -31,7 +32,7 @@ export interface BspViewportStats {
 }
 
 type QuakePoint = [number, number, number]
-export type BspEntityRef = { classname: string; origin: readonly number[] | null; fields: readonly (readonly string[])[] }
+export type BspEntityRef = { index?: number; classname: string; origin: readonly number[] | null; fields: readonly (readonly string[])[] }
 export type BspEntityLocation =
   | { kind: 'point'; center: QuakePoint }
   | { kind: 'brush'; center: QuakePoint; min: QuakePoint; max: QuakePoint }
@@ -110,6 +111,7 @@ interface PreparedMap {
   spawns: Spawn[]
   collision: ReturnType<typeof parseBspWalkCollision> | null
   pointContents: ReturnType<typeof createBspMovementEnvironment>['pointContents'] | null
+  tracePoint: ReturnType<typeof createBspMovementEnvironment>['tracePoint'] | null
 }
 
 /** Reuse the same local-only BSP/WAD decode and lightmapped geometry as 3D replay. */
@@ -215,7 +217,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
       if (texture.stock) stats.stock++
     }
   }
-  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision, pointContents: environment?.pointContents ?? null }
+  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision, pointContents: environment?.pointContents ?? null, tracePoint: environment?.tracePoint ?? null }
 }
 
 export function createBspViewport(canvas: HTMLCanvasElement, callbacks: ViewportOptions) {
@@ -223,6 +225,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   renderer.setClearColor(0x121c27, 1)
   const scene = new THREE.Scene()
   const pointMarkers = createBspPointMarkerLayer(schedule)
+  let onStaticActorsChanged: ((ids: readonly number[]) => void) | undefined
+  const staticActors = createBspStaticActorLayer(ids=>{ onStaticActorsChanged?.(ids); schedule() })
+  scene.add(staticActors.group)
   scene.add(pointMarkers.group)
   const entityScene = new THREE.Scene()
   const entityGroup = new THREE.Group()
@@ -318,6 +323,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       }
       if (!loaded) { callbacks.skyChanged?.({sky:name,state:'unavailable'}); return }
       sky = loaded
+      sky.mesh.userData.mapBackground = true
       scene.add(sky.mesh)
       activeMap.built.setSkyMask(MAP_SKY_MASK)
       callbacks.skyChanged?.({sky:name,state:'loaded'})
@@ -503,6 +509,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
 
   function setMode(next: BspViewMode): void {
     mode = next
+    staticActors.setMode(next)
     for (const [mesh, material] of prepared?.surfaceMaterials ?? []) {
       mesh.material = next === 'solid' ? solid : next === 'wireframe' ? wireframe : material
     }
@@ -661,11 +668,13 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     if (!entityLocation || navigation !== 'fly' || lost) return false
     releaseKeys()
     resize()
-    const center = quakeToVector(...entityLocation.center)
+    const actorBounds = entityRef?.index === undefined ? null : staticActors.boundsFor(entityRef.index)
+    const actorSphere = actorBounds?.getBoundingSphere(new THREE.Sphere())
+    const center = actorSphere?.center ?? quakeToVector(...entityLocation.center)
     const selection = entityLocation
-    const radius = selection.kind==='brush'
+    const radius = actorSphere?.radius ?? (selection.kind==='brush'
       ? Math.hypot(...selection.max.map((v,k)=>v-selection.min[k]))/2
-      : 16
+      : 16)
     const halfY = THREE.MathUtils.degToRad(camera.fov) / 2
     const halfX = Math.atan(Math.tan(halfY)*camera.aspect)
     const distance = Math.max(radius,8) * 1.22 / Math.sin(Math.min(halfX,halfY))
@@ -791,6 +800,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       camera.far = Math.max(2048, sphere.radius * 48)
       camera.updateProjectionMatrix()
       if (previousBytes !== bytes) {
+        staticActors.clear()
         void pointMarkers.setRows([])
         releaseKeys()
         walker = null
@@ -816,6 +826,14 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     resetTouch,
     selectEntity,
     setSpawnArrows,
+    setStaticActors(rows: readonly BspStaticActor[], read: BspActorAssetReader | undefined,
+      onChange: (ids: readonly number[]) => void) {
+      onStaticActorsChanged = onChange
+      return staticActors.setRows(rows, read,{
+        tracePoint:prepared?.tracePoint ?? undefined,
+        sampleLight:prepared?.built.sampleLight,
+      })
+    },
     setPointMarkers(rows: readonly BspPointMarker[], localSprites: readonly File[] = []) {
       return pointMarkers.setRows(rows, localSprites)
     },
@@ -866,6 +884,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       entityLocation = null
       setEntityGeometry(null)
       clearSpawnArrows()
+      onStaticActorsChanged = undefined
+      staticActors.dispose()
       pointMarkers.dispose()
       spawnVisible.dispose()
       spawnOccluded.dispose()

@@ -10,9 +10,10 @@ import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMo
 
 import { safeMapPngName } from '../lib/goldsrc-assets/map-preview-export.ts'
 import type { BspPointMarker } from '../lib/goldsrc-assets/bsp-point-markers.ts'
+import type { BspActorAssetReader, BspStaticActor } from '../lib/goldsrc-assets/bsp-static-actors.ts'
 
-type InspectorEntity = { classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly BspPointMarker[]; markerSprites?: readonly File[] }>()
+type InspectorEntity = { index?: number; classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
+const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly File[]; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader }>()
 const emit = defineEmits<{ textures: [stats: BspViewportStats | null] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
@@ -43,6 +44,19 @@ const stockSky = ref(true)
 const skyStatus = shallowRef<MapSkyStatus>(null)
 const spawnArrows = ref(true)
 const pointIcons = ref(true)
+const staticActorsEnabled=ref(true)
+const shownStaticActors=shallowRef<readonly number[]>([])
+let actorInput: {rows: readonly BspStaticActor[]; read: BspActorAssetReader | undefined; bytes:Uint8Array} | null = null
+function syncStaticActors(): void {
+  if (!stats.value || !viewport) return
+  const rows = staticActorsEnabled.value ? props.staticActors ?? [] : []
+  if (actorInput?.rows === rows && actorInput?.read === props.readActorAsset && actorInput?.bytes === props.bytes) return
+  actorInput={rows,read:props.readActorAsset,bytes:props.bytes}
+  void viewport.setStaticActors(rows,props.readActorAsset,ids=>{
+    shownStaticActors.value=ids
+    syncMarkers()
+  })
+}
 const ambientOcclusion = ref(false)
 const ambientWorking = ref(false)
 const captureMarkers = ref(false)
@@ -81,7 +95,9 @@ function setTouchAction(name: 'jump' | 'crouch',pressed: boolean): void { viewpo
 function resetTouch(): void { viewport?.resetTouch() }
 function syncMarkers(): void {
   if (!stats.value || !viewport) return
-  void viewport.setPointMarkers(pointIcons.value ? props.pointMarkers ?? [] : [], pointIcons.value ? props.markerSprites ?? [] : [])
+  const modelIds=new Set(shownStaticActors.value)
+  const rows=pointIcons.value ? (props.pointMarkers ?? []).filter(row=>row.entityIndex===undefined || !modelIds.has(row.entityIndex)) : []
+  void viewport.setPointMarkers(rows, pointIcons.value ? props.markerSprites ?? [] : [])
 }
 const defaultFlySpeed = 250
 const speedStorage = 'hlds.studio.map-fly-speed.v1'
@@ -214,6 +230,7 @@ async function load(): Promise<void> {
     viewport.setSpawnArrows(spawnArrows.value)
     viewport.setFlySpeed(flySpeed.value)
     applyAppearance()
+    syncStaticActors()
     syncMarkers()
     if (!result.walkAvailable && navigation.value === 'walk') chooseNavigation('fly')
     syncSelection()
@@ -330,6 +347,7 @@ watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
 watch(stockSky,enabled=>viewport?.setStockSky(enabled))
 watch(spawnArrows,visible=>viewport?.setSpawnArrows(visible))
 watch([pointIcons,()=>props.pointMarkers,()=>props.markerSprites],syncMarkers)
+watch([staticActorsEnabled,()=>props.staticActors,()=>props.readActorAsset],syncStaticActors)
 watch([gamma,brightness,textureSmoothing,lighting,lightingProfile],applyAppearance)
 watch(flySpeed,value=>{
   viewport?.setFlySpeed(value)
@@ -385,6 +403,8 @@ onBeforeUnmount(() => {
         <span>{{ selectedEntity.classname }} · {{ located.kind === 'brush' ? 'Brush' : 'Point' }}</span>
         <button type="button" class="bsp-view-button" :disabled="navigation === 'walk'" @click="viewport?.focusEntity()">Frame entity</button>
       </div>
+      <output v-if="shownStaticActors.length" class="sr-only" aria-label="Rendered static entities" data-map-static-actors
+        :data-actor-indices="shownStaticActors.join(',')">{{ shownStaticActors.length }} static entity models rendered</output>
       <output v-if="stats"  class="bsp-coordinates" aria-label="Camera position in GoldSrc units" aria-live="off">
         X {{ coords[0] }} · Y {{ coords[1] }} · Z {{ coords[2] }}
         <template v-if="selectedSpawn >= 0"> · Spawn {{ selectedSpawn + 1 }}/{{ stats.spawnCount }}</template>
@@ -434,6 +454,8 @@ onBeforeUnmount(() => {
               </p>
               <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
               <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>
+              <label v-if="staticActors?.length" class="bsp-layer"><input v-model="staticActorsEnabled" type="checkbox" /> Static entity models</label>
+              <p v-if="staticActors?.length" class="bsp-textures">{{ shownStaticActors.length }} of {{ staticActors.length }} static entity previews. No NPC simulation.</p>
               <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
               <fieldset class="bsp-appearance">
                 <legend>Navigation</legend>

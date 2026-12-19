@@ -8,6 +8,9 @@ import { quakeToThree } from '../render/coords.ts'
 const LUMEL_SIZE = 16
 const LIGHTMAP_OVERBRIGHT = 2
 const UNLIT_SAMPLE = new Uint8Array([128, 128, 128])
+// Preserve bounded object count on deliberately extreme custom maps; stock
+// windows fit comfortably. Once exhausted, remaining faces sort per brush.
+const MAX_INDIVIDUALLY_SORTED_BRUSH_FACES = 2048
 
 /**
  * Tool textures the compiler leaves in the BSP but the engine never draws.
@@ -59,6 +62,7 @@ const WORLD_FRAGMENT_SHADER = /* glsl */ `
   uniform int lightingView;
   uniform bool masked;
   uniform bool liquid;
+  uniform bool brushUnlit;
   uniform float liquidTime;
   uniform float opacity;
   uniform vec2 textureSize;
@@ -76,7 +80,7 @@ const WORLD_FRAGMENT_SHADER = /* glsl */ `
     vec4 albedo = texture2D(diffuseMap, uv);
     if (masked && albedo.a < 0.5) discard;
     vec3 light = texture2D(lightmap, vLightmapUv).rgb * overbright;
-    vec3 displayed = lightingView == 2 ? light : (lightingView == 1 || liquid ? albedo.rgb : albedo.rgb * light);
+    vec3 displayed = lightingView == 2 ? light : (lightingView == 1 || liquid || brushUnlit ? albedo.rgb : albedo.rgb * light);
     vec3 shaded = clamp(displayed * brightness, 0.0, 1.0);
     gl_FragColor = vec4(pow(shaded, vec3(1.0 / displayGamma)), opacity);
   }
@@ -144,6 +148,7 @@ interface FaceGeometry {
   textureIndex: number
   liquid: boolean
   opacity: number
+  brushBlend: 'alpha' | 'additive' | null
   positions: number[]
   uvs: number[]
   lightmapUvs: number[]
@@ -178,6 +183,10 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   const modelOffsets = new Map<number, [number, number, number]>()
   const invisibleBrushModels = new Set<number>()
   const waterBrushAlpha = new Map<number, number>()
+  // Valve HLSDK common/const.h declares mode 2 (texture alpha) and mode 5
+  // (additive). Mode 4 is cutout, not uniform transparency. In the static
+  // preview we apply the authored amount, not runtime game-DLL/renderfx updates.
+  const blendBrushes = new Map<number, { blend: 'alpha' | 'additive'; amount: number }>()
   for (const entity of bsp.entities) {
     const model = entity.model
     if (!model || !model.startsWith('*')) continue
@@ -189,8 +198,14 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     const renderMode = Number(entity.rendermode ?? 0)
     const renderAmount = Number(entity.renderamt ?? 0)
     const renderFx = Number(entity.renderfx ?? 0)
-    if (entity.classname?.toLowerCase() === 'func_water' && renderMode === 2 && Number.isFinite(renderAmount))
-      waterBrushAlpha.set(index, THREE.MathUtils.clamp(renderAmount / 255, 0, 1))
+    if (Number.isFinite(renderAmount)) {
+      const amount = THREE.MathUtils.clamp(renderAmount / 255, 0, 1)
+      if (entity.classname?.toLowerCase() === 'func_water' && renderMode === 2) {
+        waterBrushAlpha.set(index, amount)
+      } else if (amount > 0 && (renderMode === 2 || renderMode === 5)) {
+        blendBrushes.set(index, { blend: renderMode === 2 ? 'alpha' : 'additive', amount })
+      }
+    }
     if (Number.isInteger(renderMode) && renderMode >= 1 && renderMode <= 5 && renderAmount <= 0 && renderFx === 0)
       invisibleBrushModels.add(index)
     const origin = entity.origin?.split(/\s+/).map(Number)
@@ -200,6 +215,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   }
 
   let skippedLightmaps = 0
+  let individuallySortedFaces = 0
 
   for (let modelIndex = 0; modelIndex < bsp.models.length; modelIndex++) {
     if (invisibleBrushModels.has(modelIndex)) continue
@@ -218,7 +234,10 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       if (INVISIBLE_TEXTURES.has(name)) continue
       const sky = isSky(name)
       const liquid = name.startsWith('!') || name.startsWith('*') || waterBrushAlpha.has(modelIndex)
-      const opacity = liquid ? waterBrushAlpha.get(modelIndex) ?? 1 : 1
+      const brush = liquid ? undefined : blendBrushes.get(modelIndex)
+      const brushBlend = brush?.blend ?? null
+      const opacity = liquid ? waterBrushAlpha.get(modelIndex) ?? 1 : brush?.amount ?? 1
+      const translucent = brushBlend !== null || opacity < 1
       if (sky ? !options.skyOverlay : (!texture.pixels || texture.width === 0)) continue
 
       // Gather the face's winding by walking its surfedges.
@@ -278,12 +297,16 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
         else skippedLightmaps++
       }
 
-      // Keep translucent BSP submodels separate for depth sorting; ordinary
-      // solid faces can still batch globally by diffuse texture.
-      const key = liquid ? modelIndex + ':' + texInfo.textureIndex : String(texInfo.textureIndex)
+      // Signed brush faces get an individual center for back-to-front sorting.
+      // Keep liquid batching by brush as before, and solid batches by texture.
+      const independentlySorted = brushBlend !== null && individuallySortedFaces < MAX_INDIVIDUALLY_SORTED_BRUSH_FACES
+      if (independentlySorted) individuallySortedFaces++
+      const key = independentlySorted ? 'face:' + modelIndex + ':' + f :
+        translucent || liquid ? 'brush:' + modelIndex + ':' + texInfo.textureIndex + ':' + String(brushBlend) + ':' + Number(liquid)
+          : 'solid:' + texInfo.textureIndex
       let group = geometryByTexture.get(key)
       if (!group) {
-        group = { textureIndex: texInfo.textureIndex, liquid, opacity, positions: [], uvs: [], lightmapUvs: [], indices: [] }
+        group = { textureIndex: texInfo.textureIndex, liquid, opacity, brushBlend, positions: [], uvs: [], lightmapUvs: [], indices: [] }
         geometryByTexture.set(key, group)
       }
 
@@ -306,7 +329,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
 
       // BSP faces are convex, so a triangle fan is always valid.
       for (let i = 1; i < points.length - 1; i++) {
-        const flip = liquid && opacity < 1 && bspFaceNeedsWindingFlip(points[0],points[i],points[i+1],face.visibleNormal)
+        const flip = translucent && bspFaceNeedsWindingFlip(points[0],points[i],points[i+1],face.visibleNormal)
         group.indices.push(baseIndex, baseIndex + (flip ? i + 1 : i), baseIndex + (flip ? i : i + 1))
       }
     }
@@ -319,7 +342,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   const bounds = new THREE.Box3()
   const surfaceMeshes: THREE.Mesh[] = []
 
-  for (const { textureIndex, liquid, opacity, ...group } of geometryByTexture.values()) {
+  for (const { textureIndex, liquid, opacity, brushBlend, ...group } of geometryByTexture.values()) {
     if (group.indices.length === 0) continue
     const texture = bsp.textures[textureIndex]
 
@@ -351,6 +374,12 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     geometry.computeBoundingSphere()
     geometry.computeBoundingBox()
     if (geometry.boundingBox) bounds.union(geometry.boundingBox)
+    const translucent = brushBlend !== null || opacity < 1
+    // Three sorts by mesh origin, not geometry center. A real face/brush
+    // centroid is needed because BSP vertices arrive in world coordinates.
+    const center = translucent && geometry.boundingBox
+      ? geometry.boundingBox.getCenter(new THREE.Vector3()) : null
+    if (center) geometry.translate(-center.x, -center.y, -center.z)
 
     const material = new THREE.ShaderMaterial({
       uniforms: {
@@ -362,6 +391,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
         lightingView: { value: 0 },
         masked: { value: texture.name.startsWith('{') },
         liquid: { value: liquid },
+        brushUnlit: { value: brushBlend !== null },
         liquidTime: { value: 0 },
         opacity: { value: opacity },
         textureSize: { value: new THREE.Vector2(texture.width, texture.height) }
@@ -375,18 +405,20 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       // a hole in the map. Drawing both sides costs some overdraw on a mesh of
       // barely 13k triangles and guarantees the map matches the game.
       // Translucent brush faces are explicitly aligned to the signed plane.
-      side: liquid && opacity < 1 ? THREE.FrontSide : THREE.DoubleSide,
-      transparent: opacity < 1,
-      depthWrite: opacity === 1
+      side: translucent ? THREE.FrontSide : THREE.DoubleSide,
+      transparent: translucent,
+      blending: brushBlend === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending,
+      depthWrite: !translucent
     })
     materials.push(material)
 
     const mesh = new THREE.Mesh(geometry, material)
     mesh.name = texture.name
+    if (center) mesh.position.copy(center)
     mesh.frustumCulled = true
     root.add(mesh)
     if (liquid) liquidMeshes.push({ mesh, material })
-    else surfaceMeshes.push(mesh)
+    else if (!translucent) surfaceMeshes.push(mesh)
   }
 
   let skyMask: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | undefined
@@ -408,13 +440,24 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     // Keep diagnostic geometry out of the solid mesh stats and point-light raycasts.
     const overlay = new THREE.Group()
     overlay.add(diagnosticSky)
-    // Share geometry; only the diagnostic material is transparent/color-writing.
-    skyMask = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+    // Share geometry; the diagnostic overlay still shows the physical sky surfaces.
+    const maskMaterial = new THREE.MeshBasicMaterial({
       color: 0x304b60, colorWrite: false, depthWrite: false, side: THREE.FrontSide, toneMapped: false,
       stencilWrite: true, stencilWriteMask: 1, stencilRef: 1,
       stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
-    }))
+    })
+    // Sky polygons define where the backdrop can be seen, not depth blockers.
+    // Test against the cleared far depth without moving the clipped geometry:
+    // nearby sky polygons must not cut out farther opaque walls and cliffs.
+    maskMaterial.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        '#include <dithering_fragment>\n gl_FragDepth = 1.0;'
+      )
+    }
+    skyMask = new THREE.Mesh(geometry, maskMaterial)
     skyMask.name = 'BSP native sky stencil'
+    skyMask.userData.mapBackground = true
     skyMask.renderOrder = 10
     skyMask.visible = false
     overlay.add(skyMask)
