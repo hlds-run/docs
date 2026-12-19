@@ -1,6 +1,9 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { createStudioDemo } from '../src/lib/model-viewer/studio-demo.mjs';
 import { createDemoStudioWad } from '../src/lib/goldsrc-assets/studio-wad.mjs';
 
 const url = process.env.MODEL_VIEWER_URL;
@@ -194,6 +197,55 @@ try {
     assert.equal(typeof audit,'object');
     await page.getByRole('tab',{name:/^Models/}).click();
   }
+  // Exercise an actual directory selection: identical basenames in sibling
+  // folders, a main whose name ends in digits, and no cross-folder material lookup.
+  const folder = await mkdtemp(join(tmpdir(), 'goldsrc-model-folder-'));
+  const rootName = basename(folder);
+  try {
+    const source = Buffer.from(createStudioDemo());
+    const main = Buffer.from(source);
+    for (const field of [180, 192, 196]) main.writeInt32LE(0, field);
+    const texture = label => {
+      const file = Buffer.from(source);
+      for (const field of [140, 148, 156, 164, 172, 204, 212, 236]) file.writeInt32LE(0, field);
+      const at = file.readInt32LE(184);
+      file.fill(0, at, at + 64);
+      file.write(label, at, 'ascii');
+      return file;
+    };
+    const animation = Buffer.alloc(76);
+    animation.write('IDSQ');
+    animation.writeInt32LE(10, 4);
+    animation.writeInt32LE(animation.length, 72);
+    for (const dir of ['first', 'second', 'no-textures']) await mkdir(join(folder, dir));
+    await Promise.all([
+      writeFile(join(folder, 'first', 'crate.mdl'), main),
+      writeFile(join(folder, 'first', 'crateT.mdl'), texture('first-folder.bmp')),
+      writeFile(join(folder, 'first', 'crate01.mdl'), source),
+      writeFile(join(folder, 'first', 'crate02.mdl'), animation),
+      writeFile(join(folder, 'second', 'crate.mdl'), main),
+      writeFile(join(folder, 'second', 'crateT.mdl'), texture('second-folder.bmp')),
+      writeFile(join(folder, 'no-textures', 'crate.mdl'), main),
+    ]);
+    const models = page.getByRole('tabpanel', {name:/^Models/});
+    const tabs = models.getByRole('navigation', {name:'Open models'});
+    await models.locator('input[webkitdirectory]').setInputFiles(folder);
+    const open = async path => {
+      await tabs.getByRole('button', {name:rootName + '/' + path,exact:true}).click();
+      assert.equal(await models.locator('.mv-filename').innerText(),rootName + '/' + path);
+    };
+    const hasTexture = label => models.locator('select option').filter({ hasText:label }).count();
+    await open('first/crate.mdl');
+    assert.equal(await hasTexture('first-folder.bmp'),1);
+    await open('second/crate.mdl');
+    assert.equal(await hasTexture('second-folder.bmp'),1);
+    await open('no-textures/crate.mdl');
+    assert(await models.getByText('Companion files needed').isVisible());
+    assert(await models.getByRole('button',{name:'Textured',exact:true}).isDisabled());
+    await open('first/crate01.mdl');
+    assert(await models.getByRole('button',{name:'Textured',exact:true}).isEnabled());
+    assert.equal(await tabs.getByRole('button',{name:/crateT|crate02/}).count(),0);
+  } finally { await rm(folder,{recursive:true,force:true}); }
   await page.setViewportSize({ width: 390, height: 800 });
   assert(await page.locator('.mv').evaluate(root => root.scrollWidth <= root.clientWidth + 2));
   assert.deepEqual(errors, []);
