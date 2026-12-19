@@ -97,6 +97,12 @@ try {
       await page.locator('.asset-drop input[type=file]').setInputFiles({name:'studio-smoke.dem',mimeType:'application/octet-stream',buffer:demo});
       await page.getByText('fixture_cross_tool',{exact:true}).waitFor();
       assert.equal(await page.getByRole('tab',{name:/^Demos/}).getAttribute('aria-selected'),'true');
+      if(await page.getByRole('button',{name:'3D replay (CS 1.6)'}).count()) {
+        await page.getByRole('button',{name:'3D replay (CS 1.6)'}).click();
+        await page.getByText('studio-smoke.dem',{exact:true}).filter({visible:true}).waitFor();
+        assert(await page.getByRole('button',{name:'Open 3D replay'}).isDisabled());
+        await page.getByRole('button',{name:'Inspect records'}).click();
+      }
     }
     if (process.env.MODEL_VIEWER_TEST_VIDEO) {
       await page.locator('.asset-drop input[type=file]').setInputFiles(process.env.MODEL_VIEWER_TEST_VIDEO);
@@ -117,6 +123,40 @@ try {
       assert.match((await pending).suggestedFilename(),/\.png$/i);
     }
     await page.getByRole('tab', {name:/^Models/}).click();
+  }
+  if (await page.getByText('Export model sources',{exact:true}).count()) {
+    await page.getByText('Export model sources',{exact:true}).click();
+    let pending = page.waitForEvent('download');
+    await page.getByRole('button',{name:'Download reference and sequence ZIP'}).click();
+    const zip = await readFile(await (await pending).path());
+    assert.equal(zip.readUInt32LE(0),0x04034b50);
+    assert(zip.includes(Buffer.from('.smd')) && zip.includes(Buffer.from('.bmp')) && zip.includes(Buffer.from('.qc')));
+    await page.getByRole('tab',{name:/^WAD textures/}).click();
+    await page.getByRole('button',{name:'Create WAD'}).click();
+    await page.getByRole('button',{name:'Add sample texture'}).click();
+    pending = page.waitForEvent('download');
+    await page.getByRole('button',{name:'Export texture pack (.wad)'}).click();
+    const wad = await readFile(await (await pending).path());
+    assert.equal(wad.toString('ascii',0,4),'WAD3');
+    await page.getByRole('tab',{name:/^Sprites/}).click();
+    await page.getByRole('button',{name:'Create SPR'}).click();
+    // Build valid PNG bytes from canvas to avoid checking a fixture into the repo.
+    const realPng = await page.evaluate(() => {
+      const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#ff6432';ctx.fillRect(2,2,12,12);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.getByRole('tabpanel',{name:/^Sprites/}).locator('input[accept=".png,image/png"]').setInputFiles({name:'smoke-sprite.png',mimeType:'image/png',buffer:Buffer.from(realPng,'base64')});
+    await page.getByRole('button',{name:'Build SPR'}).click();
+    await page.getByRole('button',{name:'Open result in Viewer'}).click();
+    await page.getByRole('button',{name:'Export frame PNG'}).waitFor();
+    await page.getByRole('tab',{name:/^Maps/}).click();
+    await page.getByText('Publication check and .res draft',{exact:true}).click();
+    pending=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Download JSON audit'}).click();
+    const audit=JSON.parse(await readFile(await (await pending).path(),'utf8'));
+    assert.equal(typeof audit,'object');
+    await page.getByRole('tab',{name:/^Models/}).click();
   }
   await page.setViewportSize({ width: 390, height: 800 });
   assert(await page.locator('.mv').evaluate(root => root.scrollWidth <= root.clientWidth + 2));

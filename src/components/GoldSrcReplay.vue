@@ -1,0 +1,355 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
+import { collectDrop, type GameFile } from '../vendor/cs-viewer/local-assets/drop.ts'
+import { MAX_ASSET_FILES, MAX_DEMO_BYTES } from '../vendor/cs-viewer/local-assets/source.ts'
+import type { CsViewer, ReplaySummary } from '../vendor/cs-viewer/embed/index.ts'
+
+const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
+const headingId = useId()
+const stage = ref<HTMLElement | null>(null)
+const demoPicker = ref<HTMLInputElement | null>(null)
+const directoryPicker = ref<HTMLInputElement | null>(null)
+const assetPicker = ref<HTMLInputElement | null>(null)
+
+const demo = shallowRef<File | null>(null)
+const folder = shallowRef<GameFile[]>([])
+const loose = shallowRef<GameFile[]>([])
+const ready = shallowRef<ReplaySummary | null>(null)
+const stageVisible = ref(false)
+const opening = ref(false)
+const picking = ref(false)
+const status = ref('')
+const error = ref('')
+const count = computed(() => folder.value.length + loose.value.length)
+const canOpen = computed(() => props.active && !!demo.value && count.value > 0 && !opening.value && !picking.value)
+
+const assetType = /\.(?:bsp|wad|mdl|tga|bmp|wav|mp3|ogg)$/i
+const demoType = /\.dem$/i
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+let viewer: CsViewer | null = null
+let version = 0
+let selectionVersion = 0
+let disposed = false
+
+function reasonText(reason: unknown): string {
+  return reason instanceof Error ? reason.message : String(reason)
+}
+
+function asFiles(files: FileList | ArrayLike<File> | readonly File[] | null): GameFile[] {
+  return Array.from(files ?? [], file => ({ file, path: file.webkitRelativePath || file.name }))
+}
+
+function isDemo(file: File): boolean {
+  return demoType.test(file.name)
+}
+
+function validDemo(file: File): boolean {
+  return isDemo(file) && file.size > 0 && file.size <= MAX_DEMO_BYTES
+}
+
+function closeViewport(): void {
+  version++
+  const current = viewer
+  viewer = null
+  current?.destroy()
+  stageVisible.value = false
+  opening.value = false
+  ready.value = null
+}
+
+function selectionsChanged(): void {
+  closeViewport()
+  error.value = ''
+  status.value = ''
+}
+
+function beginSelection(): number {
+  picking.value = false
+  return ++selectionVersion
+}
+
+/** Pass the same File selected in the inspector. Preserve all viewport assets. */
+function setDemo(file: File): boolean {
+  beginSelection()
+  if (!file || !validDemo(file)) {
+    error.value = 'Choose a non-empty GoldSrc DEM up to 128 MiB.'
+    return false
+  }
+  if (demo.value !== file) {
+    demo.value = file
+    selectionsChanged()
+  }
+  return true
+}
+
+function appendLoose(files: GameFile[]): GameFile[] {
+  // Replacing an exact selected path is deliberate; close directory variants
+  // with the same game path but a different root remain separate selections.
+  const next = new Map(loose.value.map(entry => [entry.path || entry.file.name, entry]))
+  for (const entry of files) next.set(entry.path || entry.file.name, entry)
+  return [...next.values()]
+}
+
+function acceptSelection(files: GameFile[]): boolean {
+  const selectedDemo = files.find(item => isDemo(item.file))?.file
+  const assets = files.filter(({ file }) => assetType.test(file.name))
+  if (!selectedDemo && !assets.length) {
+    error.value = 'Choose a GoldSrc DEM, its BSP, or a supported folder of game assets.'
+    return false
+  }
+  if (selectedDemo && !validDemo(selectedDemo)) {
+    error.value = 'Choose a non-empty GoldSrc DEM up to 128 MiB.'
+    return false
+  }
+  const combined = assets.length ? appendLoose(assets) : loose.value
+  if (folder.value.length + combined.length > MAX_ASSET_FILES) {
+    error.value = 'Select at most 32,000 game files.'
+    return false
+  }
+  if (assets.length || (selectedDemo && selectedDemo !== demo.value)) {
+    if (selectedDemo) demo.value = selectedDemo
+    loose.value = combined
+    selectionsChanged()
+  }
+  return true
+}
+
+/** The surrounding Asset Studio can route its own multi-file drop here. */
+function openFiles(files: FileList | ArrayLike<File> | readonly File[] | null): boolean {
+  beginSelection()
+  if (files && files.length > MAX_ASSET_FILES) {
+    error.value = 'Select at most 32,000 game files.'
+    return false
+  }
+  return acceptSelection(asFiles(files))
+}
+
+defineExpose({ openFiles, setDemo })
+
+function onDemoPick(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const selection = input.files?.[0]
+  input.value = ''
+  if (selection) setDemo(selection)
+}
+
+function onFolderPick(event: Event): void {
+  const input = event.target as HTMLInputElement
+  beginSelection()
+  if ((input.files?.length ?? 0) > MAX_ASSET_FILES) {
+    input.value = ''
+    error.value = 'Select at most 32,000 game files.'
+    return
+  }
+  const files = asFiles(input.files).filter(item => assetType.test(item.file.name))
+  input.value = ''
+  if (!files.length) {
+    error.value = 'No supported assets found. Select a folder containing maps/, models/, sound/, or WAD files.'
+    return
+  }
+  if (files.length + loose.value.length > MAX_ASSET_FILES) {
+    error.value = 'Select at most 32,000 game files.'
+    return
+  }
+  folder.value = files
+  selectionsChanged()
+}
+
+function onAssetsPick(event: Event): void {
+  const input = event.target as HTMLInputElement
+  if (input.files?.length) openFiles(input.files)
+  input.value = ''
+}
+
+async function onDrop(event: DragEvent): Promise<void> {
+  const transfer = event.dataTransfer
+  if (!transfer) return
+  const pending = beginSelection()
+  picking.value = true
+  error.value = ''
+  try {
+    const files = await collectDrop(transfer)
+    if (disposed || pending !== selectionVersion) return
+    acceptSelection(files)
+  } catch (reason) {
+    if (!disposed && pending === selectionVersion) error.value = reasonText(reason)
+  } finally { if (pending === selectionVersion) picking.value = false }
+}
+
+function clear(): void {
+  beginSelection()
+  demo.value = null
+  folder.value = []
+  loose.value = []
+  selectionsChanged()
+}
+
+function replayDuration(seconds: number): string {
+  if (!Number.isFinite(seconds)) return 'unknown duration'
+  const total = Math.max(0, Math.floor(seconds))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor(total / 60) % 60
+  const remain = total % 60
+  return hours ? hours + ' h ' + minutes + ' min ' + remain + ' s' : minutes + ' min ' + remain + ' s'
+}
+
+async function openReplay(): Promise<void> {
+  const recording = demo.value
+  if (!recording || !canOpen.value) return
+  closeViewport()
+  error.value = ''
+  opening.value = true
+  stageVisible.value = true
+  status.value = 'Preparing the 3D viewer…'
+  const request = version
+  try {
+    // The DEM parser, inlined worker and Three.js renderer load only on demand.
+    const { createCsViewer, LocalAssetSource } = await import('../vendor/cs-viewer/embed/index.ts')
+    if (disposed || request !== version) return
+    const assets = new LocalAssetSource([...folder.value, ...loose.value])
+    if (!assets.fileCount) throw Error('No supported game assets found. Select the matching BSP or game directory.')
+    await nextTick()
+    if (disposed || request !== version || !stage.value) return
+    const current = createCsViewer(stage.value, {
+      assetSource: assets,
+      autoplay: false,
+      keyboard: false,
+      volume: 0,
+    })
+    viewer = current
+    current.on('progress', message => {
+      if (!disposed && request === version) status.value = message.stage
+    })
+    const result = await current.load(recording)
+    if (disposed || request !== version) return
+    ready.value = result
+    status.value = ''
+  } catch (reason) {
+    if (!disposed && request === version) {
+      closeViewport()
+      error.value = reasonText(reason)
+      status.value = ''
+    }
+  } finally { if (request === version) opening.value = false }
+}
+
+// Keep this component mounted with v-show when switching Asset Studio panels.
+// Pausing protects audio and keeps the selected File handles/transport in this tab.
+watch(() => props.active, active => { if (!active) viewer?.pause() })
+
+onBeforeUnmount(() => {
+  disposed = true
+  beginSelection()
+  closeViewport()
+  demo.value = null
+  folder.value = []
+  loose.value = []
+})
+</script>
+
+<template>
+  <section class="replay-panel not-content" :aria-labelledby="headingId" @dragover.prevent.stop @drop.prevent.stop="onDrop">
+    <header class="replay-heading">
+      <div>
+        <h2 :id="headingId">GoldSrc 3D demo replay</h2>
+        <p>Reconstruct a supported Counter-Strike 1.6 recording using files you select on this device.</p>
+      </div>
+      <span class="replay-chip">Local · no upload</span>
+    </header>
+
+    <div class="replay-actions">
+      <button type="button" @click="demoPicker?.click()">Choose DEM</button>
+      <button type="button" @click="directoryPicker?.click()">Choose game directory</button>
+      <button type="button" @click="assetPicker?.click()">Add BSP / WAD / assets</button>
+      <input ref="demoPicker" hidden type="file" accept=".dem" @change="onDemoPick" />
+      <input ref="directoryPicker" hidden type="file" webkitdirectory multiple @change="onFolderPick" />
+      <input ref="assetPicker" hidden type="file" multiple
+        accept=".bsp,.wad,.mdl,.tga,.bmp,.wav,.mp3,.ogg" @change="onAssetsPick" />
+    </div>
+
+    <p class="replay-caption">
+      Or drop the DEM and game folder here. Select the original BSP for the map in your recording.
+      Without optional models, WADs, sky or sounds, the preview may be incomplete.
+    </p>
+    <p class="replay-selection" data-replay-selection>
+      <strong>{{ demo?.name || 'No DEM selected' }}</strong> · {{ count.toLocaleString('en') }} game files selected
+    </p>
+    <div class="replay-actions">
+      <button type="button" class="replay-primary" :disabled="!canOpen" @click="openReplay">Open 3D replay</button>
+      <button type="button" :disabled="!demo && !count" @click="clear">Clear replay session</button>
+    </div>
+    <p v-if="picking || status" role="status">{{ picking ? 'Reading selected file paths…' : status }}</p>
+    <p v-if="error" class="replay-error" role="alert">{{ error }}</p>
+    <p v-if="ready" class="replay-ready" role="status" data-replay-ready>
+      {{ ready.mapName }} · {{ ready.players.length }} players · {{ replayDuration(ready.duration) }} · Local replay ready
+    </p>
+    <div ref="stage" v-show="stageVisible" class="replay-stage" data-replay-stage role="region" aria-label="3D replay viewport" />
+    <p class="replay-caption">
+      Requires WebGL2. This spectator preview is not the game engine; exact mod, protocol and sound fidelity can differ.
+      Based on <a href="https://github.com/Elkhan-Isayev/cs-viewer/tree/0119107125ab7f6d09956101716db894d9f586fd">Elkhan Isayev’s cs-viewer</a>
+      (<a :href="base + '/licenses/cs-viewer.txt'">MIT notices</a>). No game files are included.
+    </p>
+  </section>
+</template>
+
+<style scoped>
+.replay-panel {
+  display: grid;
+  min-width: 0;
+  gap: .65rem;
+  padding: clamp(.85rem, 2vw, 1.2rem);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .65rem;
+  background: var(--sl-color-bg-nav);
+  color: var(--sl-color-text);
+}
+.replay-panel, .replay-panel * { box-sizing: border-box; }
+.replay-panel h2, .replay-panel p { margin: 0; }
+.replay-panel h2 { font-size: 1.17rem; }
+.replay-heading, .replay-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; }
+.replay-heading { justify-content: space-between; }
+.replay-chip {
+  padding: .23rem .55rem;
+  border-radius: 999px;
+  color: var(--sl-color-accent-high);
+  background: var(--sl-color-accent-low);
+  font-size: .76rem;
+}
+.replay-heading p, .replay-caption { color: var(--sl-color-gray-2); font-size: .86rem; }
+.replay-selection, .replay-ready { font-size: .9rem; }
+.replay-selection strong, .replay-error { overflow-wrap: anywhere; }
+.replay-error {
+  border-inline-start: .2rem solid var(--sl-color-red-high, #f08895);
+  padding-inline-start: .55rem;
+}
+.replay-actions button {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .39rem;
+  background: var(--sl-color-bg);
+  padding: .35rem .62rem;
+  color: inherit;
+  font: inherit;
+  font-size: .86rem;
+  cursor: pointer;
+}
+.replay-actions button:disabled { opacity: .53; cursor: default; }
+.replay-actions button:hover:not(:disabled) { border-color: var(--sl-color-text-accent); }
+.replay-actions .replay-primary {
+  background: var(--sl-color-accent-low);
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-accent-high);
+  font-weight: 650;
+}
+.replay-stage {
+  min-width: 0;
+  height: clamp(24rem, 62vh, 52rem);
+  position: relative;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .5rem;
+  overflow: hidden;
+  background: #101721;
+}
+@media (max-width: 42rem) {
+  .replay-stage { height: clamp(22rem, 65vh, 40rem); }
+}
+</style>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import MapPublicationPanel from './MapPublicationPanel.vue';
 import { BSP_MAX_BYTES, isBspPlayerSpawn, createStudioBspDemo, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
 
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]}});
@@ -146,6 +147,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
           <dl><template v-for="([k,v],i) in selected.fields" :key="i"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
         </div>
       </details>
+      <MapPublicationPanel :map="map" :filename="filename" :wad-catalog="wadCatalog" />
       <details><summary>Texture dependencies ({{ map.materials.length }})</summary>
         <p>Worldspawn WADs: {{ map.wadFiles.join(', ') || 'none listed' }}. {{ externalCount }} texture headers refer to external pixel data. The BSP does not say which particular WAD supplies a texture.</p>
         <p v-if="wadCatalog.length">{{ suppliedExternal }} of {{ externalCount }} external names match open WAD textures. A name match is not proof of the game’s search order.</p>

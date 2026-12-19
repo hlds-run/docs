@@ -1,6 +1,9 @@
 <script setup>
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { parseStudioModel, sampleStudioPose, studioTextureRgba } from '../lib/model-viewer/studio-model.mjs';
+import { exportStudioReferenceSmd, exportStudioSequenceSmd, studioSmdStarterQc, studioSmdMaterials } from '../lib/model-viewer/studio-smd.mjs';
+import { encodeIndexedBmp } from '../lib/model-viewer/studio-edit.mjs';
+import { createStudioSourceZip } from '../lib/goldsrc-assets/studio-source-zip.mjs';
 import StudioEditPanel from './StudioEditPanel.vue';
 import { createStudioDemo } from '../lib/model-viewer/studio-demo.mjs';
 import { createModelViewport } from '../lib/model-viewer/render-viewport.mjs';
@@ -294,6 +297,26 @@ function exportTexture() {
   context.putImageData(new ImageData(new Uint8ClampedArray(pixels), texture.width, texture.height), 0, 0);
   image.toBlob(blob => { if (blob) saveUrl(blob, texture.name.replace(/\.[^.]*$/, '') + '.png'); }, 'image/png');
 }
+function exportSourceBundle(withSequence=false) {
+  if (!model.value) return;
+  try {
+    const activeModel = model.value;
+    const geometry = {skin:settings.skin,bodygroups:[...settings.bodygroups]};
+    const pose = {blend:[...blends],controllers:[...controllers.value],mouth:mouth.value};
+    const qc = studioSmdStarterQc(activeModel,{name:filename.value,sequenceIndices:withSequence && sequence.value>=0 ? [sequence.value] : []});
+    const files = [
+      {name:qc.referenceFile,source:exportStudioReferenceSmd(activeModel,geometry)},
+      {name:qc.modelFile.replace(/\.mdl$/i,'.qc'),source:qc.qc},
+    ];
+    for (const material of studioSmdMaterials(activeModel,geometry)) {
+      const t=activeModel.textures[material.textureIndex];
+      if (!t) throw Error('Open the texture companion before exporting sources.');
+      files.push({name:material.name,source:encodeIndexedBmp({width:t.width,height:t.height,pixels:t.pixels,palette:t.palette})});
+    }
+    for (const clip of qc.sequences) files.push({name:clip.file,source:exportStudioSequenceSmd(activeModel,clip.index,pose)});
+    saveUrl(new Blob([createStudioSourceZip(files)],{type:'application/zip'}),qc.modelFile.replace(/\.mdl$/i,'-sources.zip'));
+  } catch (reason) { error.value=reason?.message ?? String(reason); }
+}
 async function screenshot() {
   try {
     const blob = await renderer?.capture();
@@ -439,6 +462,13 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
               <input v-model.number="controllers[control.index ?? i]" type="range" min="0" max="1" step="0.01" />
             </label>
             <label>Mouth <input v-model.number="mouth" type="range" min="0" max="1" step="0.01" /></label>
+          </details>
+          <details class="mv-panel"><summary>Export model sources</summary>
+            <p>Downloads the selected body/skin as an SMD, indexed BMP textures, and a starter QC. If selected, the current sequence is baked using the current blend and controllers. This does not reconstruct the original QC or compile a model.</p>
+            <div class="mv-toolbar">
+              <button type="button" @click="exportSourceBundle(false)">Download reference ZIP</button>
+              <button type="button" :disabled="sequence<0" @click="exportSourceBundle(true)">Download reference and sequence ZIP</button>
+            </div>
           </details>
           <details class="mv-panel"><summary>Edit model</summary>
             <StudioEditPanel :bytes="activeDoc?.bytes" :texture-bytes="textureName ? activeDoc?.buffers.get(textureName) : undefined"
