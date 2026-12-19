@@ -20,13 +20,13 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(url);
   const formats=page.getByRole('tablist',{name:'Asset formats'});
-  assert.equal(await formats.getAttribute('aria-orientation'),'vertical');
+  assert.equal(await formats.getAttribute('aria-orientation'),'horizontal');
   assert.equal(await formats.getByRole('tab').count(),8);
   assert(await page.getByText('Open a GoldSrc model',{exact:true}).isVisible());
   assert.equal(await page.getByRole('region',{name:'Model 3D viewport'}).count(),0);
-  await formats.getByRole('tab',{name:/^Models/}).press('ArrowDown');
+  await formats.getByRole('tab',{name:/^Models/}).press('ArrowRight');
   assert.equal(await formats.getByRole('tab',{name:/^Maps/}).getAttribute('aria-selected'),'true');
-  await formats.getByRole('tab',{name:/^Maps/}).press('ArrowUp');
+  await formats.getByRole('tab',{name:/^Maps/}).press('ArrowLeft');
   assert.equal(await formats.getByRole('tab',{name:/^Models/}).getAttribute('aria-selected'),'true');
   await page.getByRole('button', { name: 'Try the sample model' }).click();
   await page.locator('.mv-filename').getByText('studio-survey-robot.mdl').waitFor();

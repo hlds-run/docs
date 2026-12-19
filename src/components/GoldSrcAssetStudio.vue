@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue';
 import GoldSrcModelViewer from './GoldSrcModelViewer.vue';
 import GoldSrcSpriteAuthor from './GoldSrcSpriteAuthor.vue';
 import GoldSrcWadAuthor from './GoldSrcWadAuthor.vue';
@@ -13,6 +13,8 @@ import GoldSrcDemoViewer from './GoldSrcDemoViewer.vue';
 import GoldSrcReplay from './GoldSrcReplay.vue';
 import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
+import WorkbenchTab from './workbench/WorkbenchTab.vue';
+import './workbench/workbench.css';
 
 const categories = [
   ['models','Models','.mdl','Preview a model, compare skins and scrub its animations.'],
@@ -24,14 +26,20 @@ const categories = [
   ['archives','Archives','.pak','Browse an archive and open individual files in the right tool.'],
   ['video','Video','local files','Review a video, save a frame or export timestamped notes.'],
 ];
-const active = ref('models'), compact = ref(false), tabs = ref(null), dropping = ref(false);
+const active = ref('models'), tabs = ref(null), dropping = ref(false);
+const drawer = ref(false), drawerButton = ref(null), drawerSearch = ref(null), drawerQuery = ref('');
+const localAssets = shallowRef([]);
+const drawerRows = computed(() => {
+  const filter = drawerQuery.value.trim().toLowerCase();
+  return localAssets.value.filter(entry => !filter || entry.path.toLowerCase().includes(filter));
+});
+const categoriesById = new Map(categories.map(item => [item[0],item]));
 const current = computed(() => categories.find(([key]) => key === active.value) ?? categories[0]);
 const modes = {
   sprites:[['view','View SPR'],['create','Create SPR']],
   textures:[['view','Browse WAD'],['create','Create WAD']],
   demos:[['inspect','Inspect records'],['replay','3D replay (CS 1.6)']],
 };
-let compactQuery;
 const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref(null), archives = ref(null), video = ref(null), maps = ref(null), demos = ref(null);
 const refs = { models, sprites, textures, audio, archives, video, maps, demos };
 const fileInput = ref(null), status = ref(''), wadCatalog = ref([]);
@@ -40,7 +48,7 @@ const spriteAuthor = ref(null), wadAuthor = ref(null), showSpriteAuthor = ref(fa
 function revealActiveTab(focus = false) {
   const button = tabs.value?.querySelector('[aria-selected="true"]');
   if (focus) button?.focus({ preventScroll:true });
-  if (!button || !compact.value) return;
+  if (!button || !tabs.value) return;
   const rail = tabs.value.getBoundingClientRect(), selected = button.getBoundingClientRect();
   if (selected.left < rail.left) tabs.value.scrollLeft -= rail.left - selected.left;
   else if (selected.right > rail.right) tabs.value.scrollLeft += selected.right - rail.right;
@@ -56,12 +64,8 @@ function updateFromHash() {
   else if (!name) active.value = 'models';
   void nextTick(revealActiveTab);
 }
-function updateOrientation() {
-  compact.value = compactQuery.matches;
-  void nextTick(revealActiveTab);
-}
 function navigateTabs(event,index) {
-  const keys = compact.value ? ['ArrowLeft','ArrowRight'] : ['ArrowUp','ArrowDown'];
+  const keys = ['ArrowLeft','ArrowRight'];
   let next = event.key === 'Home' ? 0 : event.key === 'End' ? categories.length-1
     : event.key === keys[0] ? (index - 1 + categories.length) % categories.length
     : event.key === keys[1] ? (index + 1) % categories.length : -1;
@@ -83,18 +87,67 @@ function drop(event) {
   event.preventDefault();
   void routeFiles(event.dataTransfer.files);
 }
+function classify(file) {
+  const ext = file.name.split('.').at(-1).toLowerCase();
+  if (ext === 'mdl') return 'models';
+  if (ext === 'spr') return 'sprites';
+  if (ext === 'dem') return 'demos';
+  if (ext === 'bsp') return 'maps';
+  if (ext === 'pak') return 'archives';
+  if (['wad','pal','lmp'].includes(ext)) return 'textures';
+  if (file.type?.startsWith('audio/') || ['wav','wave','mp3','m4a','aac','ogg','oga','flac','opus','aiff','aif','caf'].includes(ext)) return 'audio';
+  if (file.type?.startsWith('video/') || ['mp4','m4v','mov','webm','mkv','avi','ogv'].includes(ext)) return 'video';
+  return null;
+}
+const drawerLimit = 4096;
+function remember(files) {
+  const incoming = [];
+  for (const file of files ?? []) {
+    const category = classify(file);
+    if (!category || !file.size) continue;
+    const path = file.webkitRelativePath || file.name;
+    incoming.push({ id:JSON.stringify([path,file.size,file.lastModified]), path, category, file });
+    if (incoming.length >= drawerLimit) break;
+  }
+  if (!incoming.length) return;
+  const deduplicated = new Map();
+  for (const entry of [...incoming, ...localAssets.value]) {
+    if (!deduplicated.has(entry.id)) deduplicated.set(entry.id,entry);
+    if (deduplicated.size === drawerLimit) break;
+  }
+  localAssets.value = [...deduplicated.values()];
+}
+function trackFileInput(event) {
+  const target = event.target;
+  if (target instanceof HTMLInputElement && target.type === 'file') remember(target.files);
+}
+function setDrawer(open, focus = false) {
+  drawer.value = open;
+  if (!focus) return;
+  void nextTick(() => (open ? drawerSearch.value : drawerButton.value)?.focus({ preventScroll:true }));
+}
+function shellKeys(event) {
+  if (event.defaultPrevented) return;
+  if (event.key === 'Escape' && drawer.value) {
+    event.preventDefault();
+    setDrawer(false,true);
+    return;
+  }
+  if (!(event.code === 'Space' && event.ctrlKey && !event.altKey && !event.metaKey) ||
+      event.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+  event.preventDefault();
+  setDrawer(!drawer.value,true);
+}
+function openDrawerAsset(entry) {
+  setDrawer(false,true);
+  void routeFiles([entry.file]);
+}
 async function routeFiles(files) {
   const groups = { models:[], sprites:[], textures:[], audio:[], archives:[], video:[], maps:[], demos:[] }, unrecognized = [];
-  for (const file of Array.from(files ?? [])) {
-    const ext = file.name.split('.').at(-1).toLowerCase();
-    if (ext === 'mdl') groups.models.push(file);
-    else if (ext === 'spr') groups.sprites.push(file);
-    else if (ext === 'dem') groups.demos.push(file);
-    else if (ext === 'bsp') groups.maps.push(file);
-    else if (ext === 'pak') groups.archives.push(file);
-    else if (['wad','pal','lmp'].includes(ext)) groups.textures.push(file);
-    else if (file.type.startsWith('audio/') || ['wav','wave','mp3','m4a','aac','ogg','oga','flac','opus','aiff','aif','caf'].includes(ext)) groups.audio.push(file);
-    else if (file.type.startsWith('video/') || ['mp4','m4v','mov','webm','mkv','avi','ogv'].includes(ext)) groups.video.push(file);
+  remember(files);
+  for (const file of files ?? []) {
+    const category = classify(file);
+    if (category) groups[category].push(file);
     else unrecognized.push(file.name);
   }
   const found = Object.keys(groups).filter(key => groups[key].length);
@@ -135,22 +188,21 @@ function onPick(event) {
   void routeFiles(event.target.files);
   event.target.value = '';
 }
+function revealActiveTabOnResize() { revealActiveTab(); }
 onMounted(() => {
-  compactQuery = window.matchMedia('(max-width: 62rem)');
-  updateOrientation();
   updateFromHash();
-  compactQuery.addEventListener('change', updateOrientation);
   window.addEventListener('hashchange', updateFromHash);
+  window.addEventListener('resize', revealActiveTabOnResize);
 });
 onBeforeUnmount(() => {
-  compactQuery?.removeEventListener('change', updateOrientation);
+  window.removeEventListener('resize', revealActiveTabOnResize);
   window.removeEventListener('hashchange', updateFromHash);
 });
 </script>
 
 <template>
-  <div class="asset-shell not-content" :class="{ 'is-dropping':dropping }"
-    @dragover="dragOver" @dragleave="dragLeave" @drop="drop">
+  <div class="asset-shell wb-kit not-content" :class="{ 'is-dropping':dropping }"
+    @dragover="dragOver" @dragleave="dragLeave" @drop="drop" @change.capture="trackFileInput" @keydown="shellKeys">
     <div class="asset-command asset-drop">
       <div class="asset-brand">
         <span class="asset-brand-mark"><GoldSrcStudioIcon name="models" /></span>
@@ -162,23 +214,15 @@ onBeforeUnmount(() => {
         <input ref="fileInput" type="file" accept=".mdl,.spr,.wad,.bsp,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*" hidden multiple @change="onPick" />
       </div>
     </div>
+    <div ref="tabs" role="tablist" aria-label="Asset formats" aria-orientation="horizontal" class="asset-tabs wb-tab-bar">
+      <WorkbenchTab v-for="([key,label,ext],i) in categories" :id="'asset-tab-' + key" :key="key" :title="label + ' · ' + ext"
+        :selected="active===key" :controls="'asset-panel-' + key" @click="select(key)" @keydown="navigateTabs($event,i)">
+        <GoldSrcStudioIcon :name="key" /><span>{{ label }}</span>
+      </WorkbenchTab>
+    </div>
     <div class="asset-workbench">
-      <div class="asset-navigation">
-        <p>Workspace</p>
-        <div ref="tabs" role="tablist" aria-label="Asset formats" :aria-orientation="compact?'horizontal':'vertical'" class="asset-tabs">
-          <button v-for="([key,label,ext],i) in categories" :id="'asset-tab-' + key" :key="key" role="tab" type="button"
-            :tabindex="active===key ? 0 : -1" :aria-selected="active===key" :aria-controls="'asset-panel-' + key"
-            @click="select(key)" @keydown="navigateTabs($event,i)">
-            <GoldSrcStudioIcon :name="key" /><span>{{ label }}<small>{{ ext }}</small></span>
-          </button>
-        </div>
-        <div class="asset-nav-help"><GoldSrcStudioIcon name="info" /><span>Drop files anywhere in the studio.</span></div>
-      </div>
       <div class="asset-body">
-        <header class="asset-tool">
-          <span class="asset-tool-icon"><GoldSrcStudioIcon :name="current[0]" /></span>
-          <div><h2>{{ current[1] }}</h2><p>{{ current[3] }}</p></div>
-        </header>
+        <h2 class="sr-only">{{ current[1] }}</h2>
         <p v-if="status" role="status" class="asset-status">{{ status }}</p>
         <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :active="active==='models'" /></div>
         <div v-show="active==='sprites'" id="asset-panel-sprites" role="tabpanel" aria-labelledby="asset-tab-sprites">
@@ -202,6 +246,29 @@ onBeforeUnmount(() => {
         <div v-show="active==='video'" id="asset-panel-video" role="tabpanel" aria-labelledby="asset-tab-video"><GoldSrcVideoViewer ref="video" :active="active==='video'" /></div>
       </div>
     </div>
+    <footer class="asset-status-bar">
+      <section v-show="drawer" id="asset-content-drawer" class="asset-content-drawer" aria-label="Local Content Browser">
+        <div class="asset-drawer-heading">
+          <label><span>Find or reopen a local asset</span><input ref="drawerSearch" v-model="drawerQuery" type="search" placeholder="Search local assets" /></label>
+          <button type="button" class="asset-drawer-icon" aria-label="Close Content Drawer" @click="setDrawer(false,true)"><GoldSrcStudioIcon name="close" /></button>
+        </div>
+        <p v-if="!localAssets.length" class="asset-drawer-empty">Open or drop assets to add them to this session. Nothing is uploaded.</p>
+        <p v-else-if="!drawerRows.length" class="asset-drawer-empty">No local assets match this search.</p>
+        <ul v-else class="asset-drawer-items">
+          <li v-for="entry in drawerRows.slice(0,120)" :key="entry.id">
+            <button type="button" :title="entry.path" @click="openDrawerAsset(entry)">
+              <GoldSrcStudioIcon :name="entry.category" /><span>{{ entry.path }}</span>
+              <small>{{ categoriesById.get(entry.category)?.[1] }}</small>
+            </button>
+          </li>
+        </ul>
+        <p v-if="drawerRows.length>120" class="asset-drawer-empty">Showing 120 of {{ drawerRows.length }} results. Narrow the search to find other imports.</p>
+      </section>
+      <button ref="drawerButton" type="button" class="asset-drawer-toggle" aria-controls="asset-content-drawer" :aria-expanded="drawer" title="Content Drawer (Ctrl+Space)" @click="setDrawer(!drawer,true)">
+        <GoldSrcStudioIcon name="folder" /><span>Content Drawer</span><kbd aria-hidden="true">Ctrl Space</kbd>
+      </button>
+      <span class="asset-status-hint">{{ localAssets.length }} local asset{{ localAssets.length===1 ? '' : 's' }}</span>
+    </footer>
   </div>
 </template>
 
@@ -226,46 +293,38 @@ onBeforeUnmount(() => {
 .asset-open { display:inline-flex; align-items:center; gap:.38rem; min-height:2.55rem; border-radius:.45rem; border:1px solid var(--sl-color-accent); color:var(--sl-color-accent-high); background:var(--sl-color-accent-low); padding:.32rem .62rem; font:650 .83rem/1.2 var(--sl-font); white-space:nowrap; cursor:pointer; }
 .asset-open svg { inline-size:1rem; }
 .asset-open:hover { border-color:var(--sl-color-text-accent); }
-.asset-workbench { display:grid; grid-template-columns:10.35rem minmax(0,1fr); min-width:0; }
-.asset-navigation { background:var(--studio-rail); border-inline-end:1px solid var(--studio-line); border-radius:0 0 0 .9rem; min-width:0; padding:.75rem .44rem; }
-.asset-navigation>p { margin:.2rem .38rem .55rem; padding-inline-start:.26rem; font:650 .63rem/1.2 var(--sl-font); color:var(--studio-muted); letter-spacing:.13em; text-transform:uppercase; }
-.asset-tabs { display:flex; flex-direction:column; gap:.18rem; }
-.asset-tabs button {
-  position:relative; flex:none; display:flex; align-items:center; gap:.5rem; min-height:2.85rem; min-width:0; width:100%;
-  border:0; border-radius:.4rem; color:var(--studio-muted); background:transparent; padding:.35rem .45rem;
-  font:570 .84rem/1.1 var(--sl-font); text-align:start; cursor:pointer;
-}
-.asset-tabs button>svg { inline-size:1.05rem; }
-.asset-tabs small { display:block; color:var(--studio-muted); font:.66rem/1.2 var(--sl-font-mono); margin-block-start:.2rem; }
-.asset-tabs button:hover { color:var(--sl-color-text); background:var(--studio-main); }
-.asset-tabs button[aria-selected=true] { color:var(--sl-color-text); background:var(--sl-color-accent-low); font-weight:680; }
-.asset-tabs button[aria-selected=true] svg { color:var(--sl-color-text-accent); }
-.asset-tabs button[aria-selected=true]::before { content:""; position:absolute; inset:.43rem auto .43rem 0; border-inline-start:2px solid var(--sl-color-text-accent); border-radius:2px; }
-.asset-nav-help { display:flex; gap:.35rem; padding:.72rem .48rem .3rem; margin:.65rem .13rem 0; border-block-start:1px solid var(--studio-line); color:var(--studio-muted); font-size:.7rem; line-height:1.35; }
-.asset-nav-help svg { inline-size:.87rem; margin-block-start:.08rem; }
-.asset-body { min-width:0; padding:.95rem; }
-.asset-tool { display:flex; align-items:center; gap:.68rem; margin-block:0 .9rem; }
-.asset-tool-icon { inline-size:2.55rem; block-size:2.55rem; flex:none; }
-.asset-tool-icon svg { inline-size:1.4rem; }
-.asset-tool h2 { font-size:1.13rem; line-height:1.14; letter-spacing:-.015em; margin:0; }
-.asset-tool p { margin:.19rem 0 0; font-size:.78rem; color:var(--studio-muted); }
-.asset-status { margin:0 0 .65rem; padding:.45rem .6rem; color:var(--studio-muted); font-size:.78rem; border-inline-start:2px solid var(--sl-color-text-accent); background:var(--studio-rail); overflow-wrap:anywhere; }
-.asset-open:focus-visible,.asset-tabs button:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:-2px; }
-@media (max-width: 62rem) {
-  .asset-workbench { display:block; }
-  .asset-navigation { border-inline-end:0; border-block-end:1px solid var(--studio-line); border-radius:0; padding:0 .42rem; }
-  .asset-navigation>p,.asset-nav-help { display:none; }
-  .asset-tabs { flex-direction:row; overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:thin; gap:.15rem; }
-  .asset-tabs button { width:auto; min-width:max-content; min-height:2.85rem; padding:.45rem .57rem; border-radius:0; }
-  .asset-tabs small { display:none; }
-  .asset-tabs button[aria-selected=true]::before { inset:auto .27rem 0; border-inline:0; border-block-end:2px solid var(--sl-color-text-accent); }
-}
-@media (max-width: 42rem) {
-  .asset-body { padding:.65rem; }
-  .asset-tool { margin-block-end:.65rem; }
-  .asset-tool-icon { inline-size:2.05rem; block-size:2.05rem; }
-  .asset-tool-icon svg { inline-size:1.15rem; }
-  .asset-command { padding-inline:.55rem; }
-  .asset-local span { display:none; }
+
+.asset-tabs { overflow-x:auto; min-width:0; align-items:stretch; scrollbar-width:thin; overscroll-behavior-inline:contain; }
+.asset-tabs :deep(.wb-tab) { display:inline-flex; flex:none; align-items:center; gap:.4rem; min-block-size:2.35rem; padding:.32rem .67rem; white-space:nowrap; }
+.asset-tabs :deep(.wb-tab svg) { width:.95rem; height:.95rem; }
+.asset-tabs :deep(.wb-tab[aria-selected="true"] svg) { color:var(--sl-color-text-accent); }
+.asset-workbench { min-width:0; min-height:clamp(22rem,63vh,42rem); }
+.asset-body { min-width:0; padding:.55rem .65rem .65rem; }
+.asset-status { margin:0 0 .45rem; padding:.4rem .58rem; color:var(--studio-muted); font-size:.78rem; border-inline-start:2px solid var(--sl-color-text-accent); background:var(--studio-rail); overflow-wrap:anywhere; }
+.asset-status-bar { position:sticky; inset-block-end:0; z-index:12; display:flex; justify-content:space-between; align-items:center; gap:.55rem; min-height:2.3rem; padding:.2rem .48rem; background:var(--studio-rail); border-block-start:1px solid var(--studio-line); border-radius:0 0 .85rem .85rem; }
+.asset-drawer-toggle,.asset-drawer-icon { display:inline-flex; gap:.4rem; align-items:center; background:var(--studio-main); border:1px solid var(--studio-line); border-radius:.35rem; color:inherit; font:600 .76rem/1.2 var(--sl-font); padding:.3rem .48rem; min-height:1.9rem; cursor:pointer; }
+.asset-drawer-toggle[aria-expanded=true] { border-color:var(--sl-color-text-accent); color:var(--sl-color-text-accent); }
+.asset-drawer-toggle svg,.asset-drawer-icon svg { width:.93rem; height:.93rem; }
+.asset-status-hint,.asset-drawer-toggle kbd { color:var(--studio-muted); font-size:.67rem; }
+.asset-drawer-toggle kbd { border:1px solid var(--studio-line); border-radius:.24rem; padding:.15rem .24rem; font-family:var(--sl-font-mono); }
+.asset-content-drawer { position:absolute; inset:auto .36rem calc(100% + .26rem); min-width:0; max-height:min(53vh,25rem); overflow:auto; overscroll-behavior:contain; box-shadow:0 .45rem 1.5rem #0005; padding:.6rem; background:var(--studio-rail); border:1px solid var(--studio-line); border-radius:.52rem; }
+.asset-drawer-heading { display:flex; gap:.6rem; align-items:flex-end; justify-content:space-between; margin-block-end:.65rem; }
+.asset-drawer-heading label { display:grid; gap:.3rem; font-size:.78rem; width:min(30rem,100%); min-width:0; }
+.asset-drawer-heading input { margin:0; padding:.36rem .46rem; min-width:0; font:inherit; color:inherit; border:1px solid var(--studio-line); border-radius:.36rem; background:var(--studio-main); }
+.asset-drawer-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(13rem,100%),1fr)); gap:.37rem; list-style:none; margin:0; padding:0; }
+.asset-drawer-items li { min-width:0; }
+.asset-drawer-items button { display:grid; grid-template-columns:1.15rem minmax(0,1fr); align-items:center; gap:.12rem .45rem; width:100%; min-width:0; padding:.44rem .49rem; color:inherit; background:var(--studio-main); border:1px solid var(--studio-line); border-radius:.35rem; font:500 .78rem/1.3 var(--sl-font); text-align:start; cursor:pointer; }
+.asset-drawer-items button:hover { border-color:var(--sl-color-text-accent); }
+.asset-drawer-items svg { grid-row:1 / 3; color:var(--sl-color-text-accent); width:1rem; height:1rem; }
+.asset-drawer-items span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.asset-drawer-items small,.asset-drawer-empty { color:var(--studio-muted); font-size:.72rem; }
+.asset-drawer-empty { margin:.35rem 0; }
+.asset-open:focus-visible,.asset-drawer-toggle:focus-visible,.asset-drawer-icon:focus-visible,.asset-drawer-items button:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:-2px; }
+@media (max-width:42rem) {
+  .asset-command { padding-inline:.48rem; }
+  .asset-body { padding:.34rem .35rem .45rem; }
+  .asset-tabs :deep(.wb-tab) { min-block-size:2.65rem; padding:.36rem .55rem; }
+  .asset-local span,.asset-drawer-toggle kbd { display:none; }
+  .asset-drawer-toggle,.asset-drawer-icon { min-height:2.55rem; }
 }
 </style>
