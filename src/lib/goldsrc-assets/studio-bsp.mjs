@@ -157,9 +157,9 @@ export function makeBspProjection(bounds,plane,width,height,zoom=1,pan=[0,0]) {
 }
 
 
-// Original orthographic inspection example, not a game-ready compiled map.
+// Original inspection example, not a game-ready compiled map.
 // A low central gallery connects two stepped galleries with a raised platform.
-export function createStudioBspDemo() {
+export function createStudioBspDemo({embeddedTrim=false}={}) {
   const buffers=Array.from({length:15},()=>new Uint8Array(0));
   const encode=new TextEncoder(),dv=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
   const props=[
@@ -195,8 +195,23 @@ export function createStudioBspDemo() {
   for(const [x,y] of [[-208,-80],[-208,62],[-114,-80],[-114,62],[204,94],[204,-106]])solid([x,y,0],[x+14,y+14,60]);
   function table(l,count,stride,fn){const b=new Uint8Array(count*stride),v=dv(b);for(let k=0;k<count;k++)fn(v,k*stride,k);buffers[l]=b;}
   table(1,normals.length,20,(v,p,k)=>{normals[k].forEach((x,j)=>v.setFloat32(p+4*j,x,true));v.setInt32(p+16,k%6>>1,true);});
-  const tex=new Uint8Array(92);const td=dv(tex);td.setInt32(0,2,true);
+  const mipLengths=[64**2,32**2,16**2,8**2],paletteBytes=768;
+  const tex=new Uint8Array(92+(embeddedTrim?mipLengths.reduce((sum,n)=>sum+n,0)+2+paletteBytes:0));const td=dv(tex);td.setInt32(0,2,true);
   ['TILE_GRAY','TRIM_GREEN'].forEach((n,j)=>{const a=12+j*40;td.setInt32(4+4*j,a,true);tex.set(encode.encode(n),a);td.setUint32(a+16,64,true);td.setUint32(a+20,64,true);});buffers[2]=tex;
+  if(embeddedTrim){
+    const start=52;
+    let cursor=92;
+    for(let mip=0;mip<4;mip++){
+      td.setUint32(start+24+4*mip,cursor-start,true);
+      const size=64>>mip;
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        const u=x<<mip,v=y<<mip;
+        tex[cursor++]=u%16<2||v%16<2?0:((u>>4)^(v>>4))&1?1:2;
+      }
+    }
+    td.setUint16(cursor,256,true);
+    tex.set([25,61,55,61,132,107,104,181,144],cursor+2);
+  }
   table(3,points.length,12,(v,p,k)=>points[k].forEach((x,j)=>v.setFloat32(p+4*j,x,true)));
   table(6,2,40,(v,p,k)=>{v.setFloat32(p,1,true);v.setFloat32(p+20,1,true);v.setInt32(p+32,k,true);});
   table(7,faces.length,20,(v,p,k)=>{const f=faces[k];v.setUint16(p,f.p,true);v.setInt32(p+4,f.first,true);v.setInt16(p+8,4,true);v.setInt16(p+10,f.material,true);v.setInt32(p+12,-1,true);v.setInt32(p+16,-1,true);});

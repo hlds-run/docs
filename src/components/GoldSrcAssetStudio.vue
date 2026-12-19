@@ -61,7 +61,9 @@ async function routeFiles(files) {
   }
   const found = Object.keys(groups).filter(key => groups[key].length);
   if (!found.length) { status.value = 'Choose a GoldSrc model, sprite, WAD archive, or audio file.'; return; }
-  select(found.includes(active.value) ? active.value : found[0]);
+  const addMapTextures = active.value === 'maps' && groups.textures.some(file => /\.wad$/i.test(file.name));
+  const mapBundle = groups.maps.length && found.every(key => key === 'maps' || key === 'textures');
+  select(addMapTextures || mapBundle ? 'maps' : found.includes(active.value) ? active.value : found[0]);
   await nextTick();
   status.value = '';
   if (groups.demos.length) {
@@ -70,8 +72,12 @@ async function routeFiles(files) {
   }
   if (groups.textures.length) showWadAuthor.value = false;
   if (groups.sprites.length) showSpriteAuthor.value = false;
-  await Promise.all(found.map(async key => {
-    try { await refs[key].value?.openFiles(groups[key]); }
+  const mapWads = groups.textures.filter(file => /\.wad$/i.test(file.name));
+  const targets = new Set(found);
+  if (mapWads.length) targets.add('maps');
+  await Promise.all([...targets].map(async key => {
+    const files = key === 'maps' ? [...groups.maps, ...mapWads] : groups[key];
+    try { await refs[key].value?.openFiles(files); }
     catch (error) { status.value = error?.message ?? String(error); }
   }));
   if (unrecognized.length) status.value = 'Skipped unsupported files: ' + unrecognized.slice(0, 8).join(', ');
@@ -108,7 +114,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateFromHash));
         :tabindex="active===key ? 0 : -1" :aria-selected="active===key" :aria-controls="'asset-panel-' + key"
         @click="select(key)" @keydown="navigateTabs($event,i)">{{ label }} <small>{{ ext }}</small></button>
     </div>
-    <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" /></div>
+    <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :active="active==='models'" /></div>
     <div v-show="active==='sprites'" id="asset-panel-sprites" role="tabpanel" aria-labelledby="asset-tab-sprites"><div class="asset-author-actions">
         <button type="button" :aria-pressed="!showSpriteAuthor" @click="showSpriteAuthor=false">View SPR</button>
         <button type="button" :aria-pressed="showSpriteAuthor" @click="showSpriteAuthor=true">Create SPR</button>
@@ -124,7 +130,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateFromHash));
       <GoldSrcWadAuthor v-show="showWadAuthor" ref="wadAuthor" />
     </div>
     <div v-show="active==='audio'" id="asset-panel-audio" role="tabpanel" aria-labelledby="asset-tab-audio"><GoldSrcAudioEditor ref="audio" /></div>
-    <div v-show="active==='maps'" id="asset-panel-maps" role="tabpanel" aria-labelledby="asset-tab-maps"><GoldSrcBspViewer ref="maps" :wad-catalog="wadCatalog" @view-texture="viewTexture" /></div>
+    <div v-show="active==='maps'" id="asset-panel-maps" role="tabpanel" aria-labelledby="asset-tab-maps"><GoldSrcBspViewer ref="maps" :active="active==='maps'" :wad-catalog="wadCatalog" @view-texture="viewTexture" /></div>
     <div v-show="active==='archives'" id="asset-panel-archives" role="tabpanel" aria-labelledby="asset-tab-archives"><GoldSrcPakViewer ref="archives" @open-assets="routeFiles" /></div>
     <div v-show="active==='demos'" id="asset-panel-demos" role="tabpanel" aria-labelledby="asset-tab-demos"><div class="asset-author-actions">
         <button type="button" :aria-pressed="!showReplay" @click="showReplay=false">Inspect records</button>
