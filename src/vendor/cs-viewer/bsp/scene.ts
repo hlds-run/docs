@@ -69,6 +69,32 @@ const WORLD_FRAGMENT_SHADER = /* glsl */ `
   }
 `
 
+export type MapLightingProfile = 'reference' | 'studio'
+
+// Static world-lighting reference derived from the defaults in Xash3D FWGS
+// 34ed1e23016aded606f7b9f3f0da0554f8861e47: gamma 2.5, texture gamma 2.0,
+// light gamma 2.5, brightness 0, normal lightstyle "m", and non-VBO overbright.
+// This is an independently implemented display profile, not native Valve parity.
+const REFERENCE_OVERBRIGHT = 4 / 3
+const referencePaletteLut = Uint8Array.from({ length: 256 }, (_, n) =>
+  Math.floor(Math.pow(n / 255, 2 / 2.5) * 255))
+const referenceLightLut = Uint8Array.from({ length: 256 }, (_, n) => {
+  const normalized = Math.min(1023, Math.floor(n * 33 / 8)) / 1023
+  const corrected = Math.pow(Math.fround(Math.pow(normalized, 2.5)), 1 / 2.5)
+  return Math.floor(corrected * 1023) >> 2
+})
+
+function remapRgb(data: Uint8Array, lut: Uint8Array): Uint8Array {
+  const result = new Uint8Array(data.length)
+  for (let i = 0; i < data.length; i += 4) {
+    result[i] = lut[data[i]]
+    result[i + 1] = lut[data[i + 1]]
+    result[i + 2] = lut[data[i + 2]]
+    result[i + 3] = data[i + 3]
+  }
+  return result
+}
+
 export type MapLightingView = 'baked' | 'unlit' | 'lightmap'
 
 export interface BuiltMap {
@@ -81,6 +107,8 @@ export interface BuiltMap {
   setDisplayGamma(value: number): void
   /** Inspect raw materials or baked lighting separately, without mutating the BSP. */
   setLightingView(view: MapLightingView): void
+  /** Choose a static engine-compatible transfer or the brighter Studio transfer. */
+  setLightingProfile(profile: MapLightingProfile): void
   /** Switches diffuse filtering only; the baked lightmap stays bilinear. */
   setTextureSmoothing(smooth: boolean): void
   /** Toggle diagnostic overlay on BSP faces with a sky texture. Opaque roofs are untouched. */
@@ -101,7 +129,7 @@ interface FaceGeometry {
   indices: number[]
 }
 
-export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean } = {}): BuiltMap {
+export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightingProfile?: MapLightingProfile } = {}): BuiltMap {
   const atlas = new LightmapAtlas(2048)
   const atlasTexture = new THREE.DataTexture(atlas.pixels, atlas.size, atlas.size, THREE.RGBAFormat)
   atlasTexture.minFilter = THREE.LinearFilter
@@ -115,7 +143,9 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean } = {}):
   const unlitU = (unlit.x + 0.5) / atlas.size
   const unlitV = (unlit.y + 0.5) / atlas.size
 
-  const diffuseTextures = new Map<number, THREE.Texture>()
+  const diffuseTextures = new Map<number, THREE.DataTexture>()
+  const diffuseSources = new Map<THREE.DataTexture, Uint8Array>()
+  let lightingProfile: MapLightingProfile = 'studio'
   let textureSmoothing = true
   const materials: THREE.ShaderMaterial[] = []
   const geometryByTexture = new Map<number, FaceGeometry>()
@@ -273,6 +303,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean } = {}):
       diffuse.colorSpace = THREE.NoColorSpace
       diffuse.needsUpdate = true
       diffuseTextures.set(textureIndex, diffuse)
+      diffuseSources.set(diffuse, texture.pixels!)
     }
 
     const geometry = new THREE.BufferGeometry()
@@ -395,10 +426,40 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean } = {}):
     return out
   }
 
+  function setLightingProfile(profile: MapLightingProfile): void {
+    if (profile === lightingProfile) return
+    lightingProfile = profile
+    const reference = profile === 'reference'
+    // Apply transfer before filtering, as the runtime does when uploading
+    // palette and lightmap texels. Keep source buffers intact for switching.
+    const lightPixels = reference ? remapRgb(atlas.pixels, referenceLightLut) : atlas.pixels
+    if (reference) {
+      // The reserved block (including its border) stays optically neutral.
+      const neutral = Math.round(255 / REFERENCE_OVERBRIGHT)
+      for (let y = unlit.y - 1; y <= unlit.y + 1; y++) {
+        for (let x = unlit.x - 1; x <= unlit.x + 1; x++) {
+          const pixel = (y * atlas.size + x) * 4
+          lightPixels.fill(neutral, pixel, pixel + 3)
+        }
+      }
+    }
+    atlasTexture.image.data = lightPixels
+    atlasTexture.needsUpdate = true
+    for (const [texture, source] of diffuseSources) {
+      texture.image.data = reference ? remapRgb(source, referencePaletteLut) : source
+      texture.needsUpdate = true
+    }
+    for (const material of materials)
+      material.uniforms.overbright.value = reference ? REFERENCE_OVERBRIGHT : LIGHTMAP_OVERBRIGHT
+  }
+
+  if (options.lightingProfile === 'reference') setLightingProfile('reference')
+
   return {
     root,
     bounds,
     sampleLight,
+    setLightingProfile,
     setSkyOverlay(visible: boolean) { if (diagnosticSky) diagnosticSky.visible = visible },
     setBrightness(value: number) {
       for (const material of materials) material.uniforms.brightness.value = value

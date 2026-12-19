@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { parseBsp, type Bsp } from '../../vendor/cs-viewer/bsp/parser.ts'
-import { buildMapScene, type BuiltMap, type MapLightingView } from '../../vendor/cs-viewer/bsp/scene.ts'
+import { buildMapScene, type BuiltMap, type MapLightingProfile, type MapLightingView } from '../../vendor/cs-viewer/bsp/scene.ts'
 import { fillExternalMapTextures } from '../../vendor/cs-viewer/local-assets/map-textures.ts'
 import { LocalAssetSource, type AssetSource } from '../../vendor/cs-viewer/local-assets/source.ts'
 import { anglesToForward, PLAYER_VIEW_HEIGHT, quakeToVector, threeToQuake } from '../../vendor/cs-viewer/render/coords.ts'
@@ -142,7 +142,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     }
   }
 
-  const built = buildMapScene(bsp, { skyOverlay: true })
+  const built = buildMapScene(bsp, { skyOverlay: true, lightingProfile: 'reference' })
   const meshes = built.root.children.filter(object => object instanceof THREE.Mesh)
   if (built.bounds.isEmpty() || meshes.length === 0) {
     built.dispose()
@@ -606,7 +606,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     selectEntity,
     setSpawnArrows,
     focusEntity,
-    setAppearance(gamma: number, brightness: number, smooth: boolean, lighting: MapLightingView) {
+    setAppearance(gamma: number, brightness: number, smooth: boolean, lighting: MapLightingView, profile: MapLightingProfile) {
+      prepared?.built.setLightingProfile(profile)
       prepared?.built.setDisplayGamma(gamma)
       prepared?.built.setBrightness(brightness)
       prepared?.built.setTextureSmoothing(smooth)

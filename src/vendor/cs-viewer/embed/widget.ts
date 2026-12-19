@@ -325,6 +325,19 @@ export class CsViewer {
     return this.summary().players
   }
 
+  /** Viewport-only input hooks for the host workbench. */
+  get viewportCanvas(): HTMLCanvasElement {
+    return this.ui.canvas
+  }
+
+  get cameraMode(): CameraMode {
+    return this.viewer.rig.mode
+  }
+
+  get playbackSpeed(): number {
+    return this.rate
+  }
+
   get currentTime(): number {
     return this.time
   }

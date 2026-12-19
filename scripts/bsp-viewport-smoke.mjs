@@ -78,7 +78,7 @@ try {
   const mapSettings=mapPanel.getByRole('button',{name:'Map viewport settings',exact:true});
   await mapSettings.click();
   const appearance=mapPanel.getByRole('region',{name:'Map viewport settings',exact:true});
-  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1.35');
+  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1');
   assert.equal(await appearance.getByRole('slider',{name:'Brightness',exact:true}).inputValue(),'1');
   const speed=appearance.getByRole('slider',{name:'Fly speed',exact:true});
   assert.equal(await speed.inputValue(),'250');
@@ -87,6 +87,11 @@ try {
   await appearance.getByRole('button',{name:'Reset fly speed'}).click();
   assert.equal(await speed.inputValue(),'250');
   const normal=(await takeShot(canvas)).png;
+  const profile=appearance.getByRole('combobox',{name:'Profile',exact:true});
+  assert.equal(await profile.inputValue(),'reference');
+  await profile.selectOption('studio');
+  assert(!(await takeShot(canvas)).png.equals(normal),'Lighting profiles change displayed texture and light bytes.');
+  await profile.selectOption('reference');
   await appearance.getByRole('slider',{name:'Gamma',exact:true}).press('Home');
   assert(!(await takeShot(canvas)).png.equals(normal),'Display gamma must change the actual textured map pixels.');
   await appearance.getByRole('button',{name:'Reset appearance'}).click();
@@ -98,7 +103,7 @@ try {
   assert(!(await takeShot(canvas)).png.equals(lightOnly),'Unlit texture and lightmap views must render differently.');
   await appearance.getByRole('button',{name:'Reset appearance'}).click();
   assert.equal(await lighting.inputValue(),'baked');
-  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1.35');
+  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1');
   await appearance.getByRole('checkbox',{name:'Show spawn directions'}).uncheck();
   assert(!(await takeShot(canvas)).png.equals(normal),'Spawn directions must change the visible map overlay.');
   await mapSettings.click();

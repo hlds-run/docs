@@ -1,5 +1,6 @@
 <script setup>
 import {computed,ref,shallowRef} from 'vue';
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import {readStudioPak,modelCompanionsInPak} from '../lib/goldsrc-assets/studio-pak.mjs';
 const emit = defineEmits(['open-assets']);
 const input = ref(null), archive = shallowRef(null), filename = ref(''), query = ref(''), selected = ref(-1), error = ref(''), working = ref(false), page = ref(0);
@@ -8,6 +9,17 @@ const filtered = computed(() => (archive.value?.entries ?? []).flatMap((entry,in
 const list = computed(() => filtered.value.slice(page.value*pageSize,(page.value+1)*pageSize));
 const active = computed(() => archive.value?.entries[selected.value]);
 const previewable = computed(() => /\.(mdl|spr|wad|wav|mp3|ogg|flac|m4a|bsp|dem|webm|mp4)$/i.test(active.value?.name ?? ''));
+const entryMenu=ref(null);
+const entryActions=computed(()=>[{id:'entry',label:'Archive entry',items:[
+  {id:'open',label:'Open in Studio',disabled:!previewable.value},
+  {id:'download',label:'Download file',disabled:!archive.value},
+]}]);
+function showEntryMenu(event,index){
+  if (event.type==='keydown' && !(event.key==='ContextMenu' || (event.shiftKey && event.key==='F10'))) return;
+  selected.value=index;
+  void entryMenu.value?.openEvent(event);
+}
+function chooseEntryAction(id){if(id==='open')void openInStudio();else if(id==='download')download();}
 let generation = 0;
 async function openFiles(files) {
   const file = Array.from(files ?? []).find(item=>/\.pak$/i.test(item.name));
@@ -50,9 +62,10 @@ function download() {
       <p role="status">{{ filename }} · {{ filtered.length }} of {{ archive.entries.length }} entries</p>
       <ol class="pak-list">
         <li v-for="entry in list" :key="entry.index">
-          <button type="button" :aria-pressed="selected===entry.index" @click="selected=entry.index">{{ entry.path }} <small>{{ entry.length.toLocaleString() }} bytes</small></button>
+          <button type="button" aria-haspopup="menu" :aria-pressed="selected===entry.index" @click="selected=entry.index" @contextmenu="showEntryMenu($event,entry.index)" @keydown="showEntryMenu($event,entry.index)">{{ entry.path }} <small>{{ entry.length.toLocaleString() }} bytes</small></button>
         </li>
       </ol>
+      <GoldSrcViewerContextMenu ref="entryMenu" label="Archive entry actions" :groups="entryActions" @select="chooseEntryAction" />
       <div class="pak-actions">
         <button type="button" :disabled="page===0" @click="page--">Previous page</button>
         <button type="button" :disabled="(page+1)*pageSize>=filtered.length" @click="page++">Next page</button>

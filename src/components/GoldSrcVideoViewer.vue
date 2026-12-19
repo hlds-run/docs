@@ -1,6 +1,7 @@
 <script setup>
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 const props = defineProps({ active: { type:Boolean,default:true } });
 const input = ref(null), player = ref(null), url = ref(''), label = ref(''), error = ref('');
 const duration = ref(0), time = ref(0), frameRate = ref(30), speed = ref(1), marks = ref([]), markText = ref('');
@@ -64,8 +65,30 @@ function saveFrame() {
   context.drawImage(video,0,0);
   canvas.toBlob(blob=>{ if (blob) download(blob,label.value.replace(/\.[^.]*$/,'')+'-'+Math.round(video.currentTime*1000)+'ms.png'); },'image/png');
 }
+const viewerMenu = ref(null);
+function openViewerMenu(event) {
+  if (event.type === 'keydown' && !((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')) return;
+  viewerMenu.value?.openEvent(event);
+}
+const playbackRates = [0.25, 0.5, 1, 1.5, 2];
+const muted = ref(false);
+const menuGroups = computed(() => [
+  { id: 'speed', label: 'Playback speed', items: playbackRates.map(rate => ({
+    id: 'speed-' + rate, label: rate + '×', role: 'menuitemradio', checked: speed.value === rate,
+  })) },
+  { id: 'preview', label: 'Video preview', items: [
+    { id: 'mute', label: 'Mute audio', role: 'menuitemcheckbox', checked: muted.value },
+    { id: 'png', label: 'Save frame as PNG', disabled: !width.value },
+  ] },
+]);
+function selectViewerOption(id) {
+  if (id.startsWith('speed-')) speed.value = Number(id.slice(6));
+  else if (id === 'mute' && player.value) player.value.muted = !player.value.muted;
+  else if (id === 'png') saveFrame();
+}
+watch(url, () => { muted.value = false; viewerMenu.value?.close(); });
 watch(speed,value=>{ if(player.value) player.value.playbackRate=Number(value); });
-watch(()=>props.active,value=>{if(!value) player.value?.pause();});
+watch(()=>props.active,value=>{if(!value) { viewerMenu.value?.close(); player.value?.pause(); }});
 onBeforeUnmount(()=>{if(url.value) URL.revokeObjectURL(url.value);});
 </script>
 
@@ -77,11 +100,13 @@ onBeforeUnmount(()=>{if(url.value) URL.revokeObjectURL(url.value);});
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="url">
       <video :key="url" ref="player" :src="url" controls playsinline preload="metadata" @loadedmetadata="updateMetadata"
-        @timeupdate="time=player.currentTime" @seeked="time=player.currentTime" @error="error='This browser could not decode the video or its codecs.'" aria-label="Video preview"></video>
+        @timeupdate="time=player.currentTime" @seeked="time=player.currentTime" @error="error='This browser could not decode the video or its codecs.'" aria-label="Video preview" aria-haspopup="menu" tabindex="0"
+        @contextmenu="openViewerMenu" @keydown="openViewerMenu" @volumechange="muted = player.muted"></video>
+      <GoldSrcViewerContextMenu ref="viewerMenu" label="Video view settings" :groups="menuGroups" @select="selectViewerOption" />
       <p>{{ label }} · {{ width }} × {{ height }} · {{ format(time) }} / {{ format(duration) }}</p>
       <label>Seek <input type="range" min="0" :max="duration" step="0.001" :value="time" :disabled="!duration" @input="seek(Number($event.target.value))" /></label>
       <div class="video-actions">
-        <label>Speed <select v-model.number="speed"><option v-for="rate in [0.25,0.5,1,1.5,2]" :key="rate" :value="rate">{{ rate }}×</option></select></label>
+        <label>Speed <select v-model.number="speed"><option v-for="rate in playbackRates" :key="rate" :value="rate">{{ rate }}×</option></select></label>
         <label>Step rate <select v-model.number="frameRate"><option v-for="rate in [24,25,30,50,60]" :key="rate" :value="rate">{{ rate }} fps</option></select></label>
         <GoldSrcStudioIconButton icon="previous" label="Step back" :disabled="!duration" @click="step(-1)" />
         <GoldSrcStudioIconButton icon="next" label="Step forward" :disabled="!duration" @click="step(1)" />

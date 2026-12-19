@@ -93,6 +93,14 @@ try {
   await bounds.fill(String(oldBound+32));
   assert(!(await frame()).equals(oldHitbox),'Editing Min/Max changes the actual highlighted box before Apply.');
   await bounds.fill(String(oldBound));
+  const handle=view.getByRole('button',{name:'Resize Maximum X',exact:true});
+  await handle.scrollIntoViewIfNeeded();
+  await drag(page,handle,34,12);
+  await page.waitForFunction(value=>Number(document.querySelector('[aria-label="Maximum X"]')?.value)!==value,oldBound);
+  const dragged=Number(await bounds.inputValue());
+  await handle.press('ArrowUp');
+  assert(Math.abs(Number(await bounds.inputValue())-dragged-0.1)<0.001,'Keyboard resize uses bone-local model units.');
+  await bounds.fill(String(oldBound));
   await inspector.getByText('Edit model',{exact:true}).click();
 
   const opts=view.getByRole('button',{name:'Viewer options'});

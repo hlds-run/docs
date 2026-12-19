@@ -4,6 +4,8 @@ import MapPublicationPanel from './MapPublicationPanel.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
+import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs';
 import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
@@ -38,6 +40,23 @@ const textureMatches=computed(()=>{
 const suppliedExternal=computed(()=>map.value?.materials.filter(m=>m.kind==='external' && textureMatches.value.has(m.name.toLowerCase())).length??0);
 const missingSpawnOrigins=computed(()=>map.value?.entities.filter(e=>isBspPlayerSpawn(e.classname)&&!e.origin).length??0);
 let mounted=false,observer,themeObserver,frame=0,generation=0,pointer=null,pathCache=null;
+const outlineMenu=ref(null);
+const outlineGesture=createViewerContextGesture(e=>outlineMenu.value?.openEvent(e),()=>props.active && !!map.value && view.value==='outline');
+const outlineGroups=computed(()=>[
+  {id:'view',label:'View',items:[
+    {id:'fit',label:'Fit map',icon:'fit'}, {id:'zoomIn',label:'Zoom in'}, {id:'zoomOut',label:'Zoom out'},
+    {id:'spawns',label:'Player starts',role:'menuitemcheckbox',checked:showSpawns.value},
+  ]},
+  {id:'projection',label:'Projection',items:Object.entries(axisLabels).map(([id,label])=>({id,label,role:'menuitemradio',checked:plane.value===id}))},
+]);
+function chooseOutlineContext(id) {
+  if(id==='fit')resetView();
+  else if(id==='zoomIn')scaleBy(1.25);
+  else if(id==='zoomOut')scaleBy(.8);
+  else if(id==='spawns')showSpawns.value=!showSpawns.value;
+  else if(Object.hasOwn(axisLabels,id))plane.value=id;
+}
+watch([view,()=>props.active,map],()=>outlineMenu.value?.close());
 function resetView() { zoom.value=1;pan.value=[0,0]; }
 function accept(parsed,name,bytes) {
   pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';resetView();void nextTick(redraw);
@@ -146,10 +165,11 @@ function scaleBy(mult,anchor) {
   pan.value=[x-el.clientWidth/2+(pan.value[0]-x+el.clientWidth/2)*ratio,y-el.clientHeight/2+(pan.value[1]-y+el.clientHeight/2)*ratio];
 }
 function wheel(e){if(document.activeElement!==canvas.value&&!e.ctrlKey)return;e.preventDefault();const p=e.currentTarget.getBoundingClientRect();scaleBy(e.deltaY<0?1.18:1/1.18,[e.clientX-p.left,e.clientY-p.top]);}
-function down(e){if(e.button!==0)return;e.currentTarget.focus({preventScroll:true});pointer=[e.pointerId,e.clientX,e.clientY];e.currentTarget.setPointerCapture(e.pointerId);}
-function move(e){if(!pointer||pointer[0]!==e.pointerId)return;pan.value=[pan.value[0]+e.clientX-pointer[1],pan.value[1]+e.clientY-pointer[2]];pointer=[e.pointerId,e.clientX,e.clientY];}
-function up(e){if(pointer?.[0]===e.pointerId)pointer=null;}
+function down(e){outlineGesture.down(e);if(e.button!==0)return;e.currentTarget.focus({preventScroll:true});pointer=[e.pointerId,e.clientX,e.clientY];e.currentTarget.setPointerCapture(e.pointerId);}
+function move(e){outlineGesture.move(e);if(!pointer||pointer[0]!==e.pointerId)return;pan.value=[pan.value[0]+e.clientX-pointer[1],pan.value[1]+e.clientY-pointer[2]];pointer=[e.pointerId,e.clientX,e.clientY];}
+function up(e){if(e.type==='pointerup')outlineGesture.up(e);else outlineGesture.cancel(e);if(pointer?.[0]===e.pointerId)pointer=null;}
 function key(e){
+  outlineGesture.key(e);
   const delta={ArrowLeft:[28,0],ArrowRight:[-28,0],ArrowUp:[0,28],ArrowDown:[0,-28]}[e.key];
   if(delta)pan.value=[pan.value[0]+delta[0],pan.value[1]+delta[1]];
   else if(e.key==='+'||e.key==='=')scaleBy(1.25);else if(e.key==='-')scaleBy(.8);else if(e.key==='Home')resetView();else return;
@@ -210,9 +230,10 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
         <button type="button" aria-label="Zoom out" @click="scaleBy(.8)">Zoom out</button><button type="button" aria-label="Zoom in" @click="scaleBy(1.25)">Zoom in</button><button type="button" @click="resetView">Fit map</button>
         <label><input type="checkbox" v-model="showSpawns" /> Player starts</label>
       </div>
-      <canvas v-if="view==='outline'" ref="canvas" tabindex="0" role="img" aria-label="Map wire outline in the selected orthographic plane. Player starts have amber direction arrows."
-        @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
-      <p class="sub">Drag to pan. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity below to mark its origin.</p>
+      <canvas v-if="view==='outline'" ref="canvas" tabindex="0" role="img" aria-haspopup="menu" aria-label="Map wire outline in the selected orthographic plane. Player starts have amber direction arrows."
+        @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @pointerleave="outlineGesture.cancel" @contextmenu="outlineGesture.native" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
+      <GoldSrcViewerContextMenu ref="outlineMenu" label="Map outline settings" :groups="outlineGroups" @select="chooseOutlineContext" />
+      <p class="sub">Drag to pan. Right-click or press Shift+F10 for view settings. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity below to mark its origin.</p>
       </div>
       <details>
         <summary>Geometry and entity classes</summary>
