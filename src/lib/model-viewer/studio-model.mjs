@@ -324,7 +324,7 @@ export function sampleStudioPose(model,{sequence=0,frame=0,blend=[0,0],blendInde
   }
   return matrices;
 }
-function ranges(name) {
+export function studioTextureTeamRanges(name) {
   const base=formatName(name).replace(/\.bmp$/i,'');
   if(base.startsWith('dm_base')) return [160,191,223];
   const match=/^remap.\D(\d{3})\D(\d{3})(?:\D(\d{3}))?$/.exec(base);
@@ -334,7 +334,7 @@ function ranges(name) {
 }
 /** Top-to-bottom RGBA8 from original indices. No vertical flip or filtering. */
 export function studioTextureRgba(texture,{topColor,bottomColor}={}) {
-  const {pixels,palette,width,height}=texture,rgb=palette.slice(),map=ranges(texture.name);
+  const {pixels,palette,width,height}=texture,rgb=palette.slice(),map=studioTextureTeamRanges(texture.name);
   if(map) for(let i=map[0];i<=map[2];i++) {
     const hue=i<=map[1]?topColor:bottomColor;
     if(!Number.isFinite(hue)) continue;

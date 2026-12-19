@@ -902,6 +902,32 @@ function pickPoint(hit, event) {
   measurePoints.value = measurePoints.value.length === 1 ? [...measurePoints.value,hit.point] : [hit.point];
   renderer?.setMeasurement(measurePoints.value);
 }
+let textureDraft = null;
+let overriddenTexture = null;
+function refreshTextureDraft() {
+  if (!renderer) return;
+  if (overriddenTexture !== null && overriddenTexture !== textureDraft?.index) {
+    renderer.setTextureOverride(overriddenTexture,null);
+    overriddenTexture = null;
+  }
+  const source=model.value?.textures[textureDraft?.index];
+  if (!textureDraft || !source) return;
+  const image=textureDraft.image;
+  const rgba=studioTextureRgba({...source,...image},{
+    topColor:Number.isFinite(settings.topColor)?settings.topColor:null,
+    bottomColor:Number.isFinite(settings.bottomColor)?settings.bottomColor:null,
+  });
+  if (renderer.setTextureOverride(textureDraft.index,rgba,{width:image.width,height:image.height})) overriddenTexture=textureDraft.index;
+}
+function updateTextureDraft(draft){textureDraft=draft;refreshTextureDraft();}
+watch(()=>[settings.topColor,settings.bottomColor],refreshTextureDraft);
+async function openTextureEditor() {
+  inspectorView.value='details';
+  await nextTick();
+  if (editDetails.value) editDetails.value.open=true;
+  editorOpen.value=true;
+  editPanel.value?.openTexture(settings.texture);
+}
 function updateSettings() {
   renderer?.setSettings({
     ...settings, mode: effectiveMode.value, background:rgbaBackground.value,
@@ -952,6 +978,7 @@ watch(activeDoc, (doc, old) => {
     selectSequence(value?.sequences.findIndex(clip => clip.available) ?? -1, { newModel:true });
   }
   try {
+    textureDraft=null;overriddenTexture=null;
     renderer?.setScene(value, null, { preserveCamera: preserve, filename: filename.value });
     if (!preserve) renderer?.resetCamera();
     updateSettings();
@@ -1313,8 +1340,9 @@ onBeforeUnmount(() => {
               <button type="button" :disabled="!hasGeometry || missingTexture || !current?.available" @click="exportSourceBundle(true)">Download reference and sequence ZIP</button>
             </div>
           </details>
+          <button v-if="model.textures.length" type="button" class="mv-edit-texture" @click="openTextureEditor">Edit texture</button>
           <details ref="editDetails" class="mv-panel" @toggle="syncEditDetails"><summary>Edit model</summary>
-            <StudioEditPanel ref="editPanel" :bones="model.bones" @hitbox-selection="updateHitboxSelection" @hitbox-preview="updateHitboxDraft" :bytes="activeDoc?.bytes" :texture-bytes="textureName ? activeDoc?.buffers.get(textureName) : undefined"
+            <StudioEditPanel ref="editPanel" :bones="model.bones" :preview-active="editorOpen && inspectorView==='details' && props.active" @texture-preview="updateTextureDraft" @hitbox-selection="updateHitboxSelection" @hitbox-preview="updateHitboxDraft" :bytes="activeDoc?.bytes" :texture-bytes="textureName ? activeDoc?.buffers.get(textureName) : undefined"
               :sequence-index="sequence" :texture-index="settings.texture" :revisions="activeDoc?.undo.length" :redo-count="activeDoc?.redo.length"
               @change="changeBytes" @undo="undoOrRedo(false)" @redo="undoOrRedo(true)" @download="downloadWorkingFile" />
           </details>
@@ -1534,4 +1562,5 @@ onBeforeUnmount(() => {
   .mv-model-tab-select svg { flex:none; width:.9rem; height:.9rem; }
   .mv-model-tab button.mv-model-tab-close { display:grid; place-items:center; flex:none; width:var(--wb-icon-control-width); padding:0; }
   .mv-model-tab-close svg { width:.95rem; height:.95rem; }
+.mv-edit-texture { margin:.25rem .4rem; }
 </style>

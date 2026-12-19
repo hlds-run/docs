@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 dest="${1:-dist}"
-cache="${2:-.astro/stock-assets-v1}"
+cache="${2:-.astro/stock-assets-v1-wads}"
 packer="scripts/pack-stock-goldsrc-assets.mjs"
 release='https://github.com/hlds-run/goldsrc-builds/releases/download/public'
 
@@ -14,7 +14,7 @@ if [[ ! -d "$dest" || -e "$dest/stock-assets/v1" ]]; then
   exit 1
 fi
 
-if ! node "$packer" --verify "$cache"; then
+if ! node "$packer" --verify "$cache" --require-wads; then
   incoming="$(mktemp -d)"
   trap 'rm -rf -- "$incoming"' EXIT
   for component in cstrike valve; do
@@ -44,7 +44,7 @@ if ! node "$packer" --verify "$cache"; then
   mv -- "$incoming/browser-pack" "$cache"
 fi
 
-node "$packer" --verify "$cache"
+node "$packer" --verify "$cache" --require-wads
 site_bytes="$(du -sb -- "$dest" | cut -f1)"
 asset_bytes="$(du -sb -- "$cache" | cut -f1)"
 if (( site_bytes + asset_bytes >= 1000000000 )); then

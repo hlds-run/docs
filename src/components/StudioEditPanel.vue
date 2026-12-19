@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
-import { inspectStudioEditFields, applyStudioEdits, readStudioTextureImage, decodeIndexedBmp, encodeIndexedBmp } from '../lib/model-viewer/studio-edit.mjs';
+import { inspectStudioEditFields, applyStudioEdits } from '../lib/model-viewer/studio-edit.mjs';
+import StudioTextureEditor from './StudioTextureEditor.vue';
 
 import { HITBOX_AXES, hitboxBoneLabel, hitboxRecordLabel, readHitboxDraft } from '../lib/model-viewer/studio-hitbox-draft.mjs';
 
-const props = defineProps({ bytes: Uint8Array, bones: Array, textureBytes: Uint8Array, sequenceIndex: Number, textureIndex: Number, revisions: Number, redoCount: Number });
-const emit = defineEmits(['change','undo','redo','download','hitbox-selection','hitbox-preview']);
+const props = defineProps({ bytes: Uint8Array, bones: Array, textureBytes: Uint8Array, sequenceIndex: Number, textureIndex: Number, revisions: Number, redoCount: Number, previewActive: {type:Boolean,default:true} });
+const emit = defineEmits(['change','undo','redo','download','hitbox-selection','hitbox-preview','texture-preview']);
 const selected = ref('sequences');
 const index = ref(0);
 const warning = ref('');
@@ -85,7 +86,12 @@ function setHitboxBound(hitbox, side, axis, value) {
   // Match the exact representation written to the model on Apply.
   hitboxDraft[side][axis] = Math.fround(value);
 }
-defineExpose({ setHitboxBound });
+function openTexture(recordIndex) {
+  selected.value = 'textures';
+  index.value = Math.max(0,Number(recordIndex)||0);
+  reset();
+}
+defineExpose({ setHitboxBound, openTexture });
 function apply() {
   const changes = {};
   try {
@@ -115,23 +121,12 @@ function apply() {
     warning.value = '';
   } catch (reason) { warning.value = reason?.message ?? String(reason); }
 }
-async function importBmp(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
-  if (!file) return;
+function applyTextureDraft(image) {
+  if (selected.value !== 'textures' || !record.value) return;
   try {
-    if (file.size > 32 * 1024 * 1024) throw Error('The BMP exceeds 32 MiB.');
-    const image = decodeIndexedBmp(new Uint8Array(await file.arrayBuffer()));
-    const from = props.textureBytes || props.bytes;
-    emit('change', applyStudioEdits(from, { textures:[{index:index.value,image}] }), Boolean(props.textureBytes));
+    const source = props.textureBytes || props.bytes;
+    emit('change', applyStudioEdits(source,{textures:[{index:index.value,image}]}),Boolean(props.textureBytes));
     warning.value = '';
-  } catch (reason) { warning.value = reason?.message ?? String(reason); }
-}
-function exportBmp() {
-  try {
-    const image = readStudioTextureImage(props.textureBytes || props.bytes,index.value);
-    const bytes = encodeIndexedBmp(image);
-    emit('download', bytes, (record.value?.name || 'texture').replace(/\.[^.]*$/, '') + '.bmp', 'image/bmp');
   } catch (reason) { warning.value = reason?.message ?? String(reason); }
 }
 </script>
@@ -199,10 +194,9 @@ function exportBmp() {
         <button type="submit">Apply event changes</button>
       </form>
     </details>
-    <div v-if="selected==='textures' && record" class="edit-controls">
-      <label>Replace with 8-bit BMP <input type="file" accept=".bmp,image/bmp" @change="importBmp" /></label>
-      <button type="button" @click="exportBmp">Export indexed BMP</button>
-    </div>
+    <StudioTextureEditor v-if="selected==='textures' && record" :bytes="textureBytes || bytes" :texture="record" :index="index"
+      :preview-active="previewActive" @preview="emit('texture-preview',$event)" @apply="applyTextureDraft"
+      @download="(...args) => emit('download',...args)" />
     <p v-if="warning" role="alert">{{ warning }}</p>
   </div>
 </template>

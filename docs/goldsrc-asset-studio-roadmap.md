@@ -1,6 +1,6 @@
 # GoldSrc creator-tool map
 
-[GoldSrc Asset Studio](../src/pages/tools/goldsrc-asset-studio.astro) is one workspace with format-specific panels. Opening or exporting a file should not require uploading it. Keep game assets user-supplied, use authored demos for browser smoke tests, and state actual limits in each panel.
+[GoldSrc Asset Studio](../src/pages/tools/goldsrc-asset-studio.astro) is one workspace with format-specific panels. Opening or exporting a file should not require uploading it. Keep user files local, fetch only allowlisted stock data when needed, use authored demos for browser smoke tests, and state actual limits in each panel.
 
 ## What to build and what to use as the reference
 
@@ -36,11 +36,17 @@ See [Native CS 1.6 render comparisons](goldsrc-native-capture.md) for controlled
 
 ## Stock runtime data
 
-The public site packages data-only stock assets for Counter-Strike 1.6 from verified [HLDS.run GoldSrc downloads](https://github.com/hlds-run/goldsrc-builds/releases/tag/public). The catalog is opened only when needed. A selected stock map downloads its BSP and, if local WADs are not sufficient, a compact map-specific WAD. A user's custom BSP cannot match a stock map merely by filename; a selected file must match the stock fingerprint. Replay loads known missing models, sky textures and sound files only on demand. No native game executables or scripts are packaged, and no user-selected bytes are uploaded. An offline or failed catalog does not prevent local imports.
+The separately versioned public HLDS.run asset catalog serves data-only stock assets for Counter-Strike 1.6 from verified [HLDS.run GoldSrc downloads](https://github.com/hlds-run/goldsrc-builds/releases/tag/public). The catalog is opened only when needed. A selected stock map downloads its BSP and, if local WADs are not sufficient, a compact map-specific WAD. A user's custom BSP cannot match a stock map merely by filename: the compact map-specific subset requires an exact stock fingerprint. Other BSPs can use standard WADs explicitly named by worldspawn. The catalog does not load all WADs at startup; local WADs are tried first, then only required declared stock archives. Custom WADs remain a manual import. Replay loads known missing models, sky textures and sound files only on demand. No native game executables or scripts are packaged, and no user-selected bytes are uploaded. Maps load the six original sky faces only when the BSP declares a matching stock sky and the 3D view contains sky surfaces. An offline or failed catalog does not prevent local imports.
+
+## Environment and model texture authoring
+
+- Skybox editor accepts six faces or a 2:1 panorama. Rotate and mirror faces separately, then export six named 24-bit TGAs for the game’s sky folder. Validate orientation in the target game.
+- Overview editor creates a spectator BMP and TXT pair from 4:3 artwork or a draft top-down BSP outline. The outline only uses world edges; overlapping floors and props still require manual review. This does not edit the in-game radar skin.
+- The MDL texture editor imports same-size images or edits the existing indexed palette. Masked transparency and team-colour ramps are handled separately. Apply saves a local MDL or texture companion copy; previewing does not modify the source.
 
 ## Publication gates
 
 1. Parser fixtures include malformed inputs and at least one independently validated asset per format.
 2. Browser smoke runs via the published-tool route, not a component-only example. Report supported panes and missing behavior explicitly.
-3. No bundled game assets, remote asset upload, or silent third-party forwarding. Downloads should be inspectable and reproducible.
+3. No remote asset upload or silent third-party forwarding. Allowlisted stock data is versioned, reproducible, and loaded separately on demand.
 4. Production deployments follow normal validation; a desktop feature is not equivalent to a browser substitute until the replacement workflow is tested.

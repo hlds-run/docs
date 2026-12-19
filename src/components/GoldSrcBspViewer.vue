@@ -17,7 +17,7 @@ import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrc
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
 const emit=defineEmits(['view-texture']);
 const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
-const mapBytes=shallowRef(null),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
+const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
 const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref(''),stockStatus=ref('idle');
 const stockChoices=computed(()=>Object.keys(stockManifest.value?.maps??{}).sort());
 const mapExamples = [
@@ -50,14 +50,27 @@ function ensureStockManifest() {
 }
 watch(() => props.active, active => { if (active && stockStatus.value === 'idle') void ensureStockManifest(); }, { immediate:true });
 const readMapStockWad = computed(() => {
-  const wad = stockEntry.value?.wad, manifest = stockManifest.value;
-  if (!wad || !manifest) return undefined;
-  // Do not fetch until the viewport resolver has exhausted all selected local WADs.
-  let loaded = null;
-  return async signal => {
+  const bytes = mapBytes.value, name = filename.value;
+  if (!bytes) return undefined;
+  let matchTask = null, subset = null;
+  return async (path, signal) => {
     if (signal.aborted) throw new DOMException('The map changed.', 'AbortError');
-    if (!loaded) loaded = await readStockAsset(manifest, wad, signal);
-    return loaded;
+    const manifest = await ensureStockManifest();
+    if (!manifest || signal.aborted) return null;
+    if (path.startsWith('maps/')) {
+      // Identify by bytes, then request the small ready-made map subset. A
+      // custom map with the same name may only use its declared stock WADs.
+      matchTask ??= identifyStockMap(manifest,bytes,name);
+      const entry = await matchTask;
+      if (signal.aborted || mapBytes.value !== bytes) return null;
+      if (!entry?.wad) return null;
+      currentStock.value=entry.bsp.slice('maps/'.length,-'.bsp'.length);
+      subset ??= await readStockAsset(manifest,entry.wad,signal);
+      return subset;
+    }
+    const key = path.startsWith('wads/') ? path.slice(5) : '';
+    const archive = manifest.wads[key];
+    return archive ? readStockAsset(manifest,archive.path,signal,archive.sha256) : null;
   };
 });
 async function openStockMap() {
@@ -224,7 +237,7 @@ const selectedDefinition = computed(() => selected.value ? definitionFor(selecte
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
 const textureStats=shallowRef(null);
 const unopenedWads=computed(()=>map.value?.wadFiles.filter(name=>!wads.value.some(wad=>wad.name.toLowerCase()===name.toLowerCase()))??[]);
-const showWadNotice=computed(()=>externalCount.value>0 && (textureStats.value ? textureStats.value.missing.length>0 : !stockEntry.value?.wad && unopenedWads.value.length>0));
+const showWadNotice=computed(()=>externalCount.value>0 && (textureStats.value ? textureStats.value.missing.length>0 : view.value!=='3d' && !stockEntry.value?.wad && unopenedWads.value.length>0));
 const externalCount=computed(()=>map.value?.materials.filter(m=>m.kind==='external').length??0);
 const textureMatches=computed(()=>{
   const found=new Map(), requested=new Set(map.value?.wadFiles.map(name=>name.toLowerCase())??[]);
@@ -256,9 +269,9 @@ function chooseOutlineContext(id) {
 }
 watch([view,()=>props.active,map],()=>outlineMenu.value?.close());
 function resetView() { zoom.value=1;pan.value=[0,0]; }
-function accept(parsed,name,bytes,stockStem='') {
+function accept(parsed,name,bytes,stockStem='',exportName=name) {
   currentStock.value=stockStem;
-  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();void nextTick(redraw);
+  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();void nextTick(redraw);
 }
 function addWads(files) {
   if (!files.length) return;
@@ -290,26 +303,17 @@ async function openFiles(files) {
     const bytes=new Uint8Array(await file.arrayBuffer());if(request.signal.aborted)return;
     const parsed=parseStudioBsp(bytes);
     accept(parsed,file.name,bytes);
-    // Display local geometry immediately; a content match may subsequently enable the subset.
-    if (stockStatus.value !== 'unavailable') {
-      void (async () => {
-        try {
-          const manifest = await ensureStockManifest();
-          if (!manifest || request.signal.aborted) return;
-          const match = await identifyStockMap(manifest,bytes,file.name,request.signal);
-          if (!request.signal.aborted && match) currentStock.value=match.bsp.slice('maps/'.length,-'.bsp'.length);
-        } catch { /* Local viewport remains available without stock match. */ }
-      })();
-    }
+
   } catch(e) {if(!request.signal.aborted)error.value=e?.message??String(e);}
   finally {if(!request.signal.aborted)working.value=false;}
 }
-defineExpose({openFiles});
+function getOverviewSource(){return map.value ? {map:map.value,name:mapExportName.value} : null;}
+defineExpose({openFiles,getOverviewSource});
 function sample() {
   beginMapLoad();working.value=false;
   try {
     const bytes=createStudioWorkshopMap();
-    accept(parseStudioBsp(bytes),'Workshop Yard · example map',bytes);
+    accept(parseStudioBsp(bytes),'Workshop Yard · example map',bytes,'','workshop_yard.bsp');
   } catch(e) {error.value=e?.message??String(e);}
 }
 function waterSample() {
@@ -450,17 +454,18 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <template v-else-if="textureStats?.stockWadStatus==='unavailable'"> The stock texture subset could not supply the remaining textures. Open the map’s WAD files manually.</template>
       <template v-else-if="stockEntry?.wad && !textureStats"> The stock texture subset is used only if the 3D viewport still needs textures after checking local WADs.</template>
     </p>
+    <p v-else-if="textureStats?.stock" class="sub">Standard WADs supplied {{ textureStats.stock }} texture{{ textureStats.stock === 1 ? '' : 's' }}.</p>
     <div v-if="wads.length" class="actions sub"><span>Selected WADs: {{ wads.map(wad=>wad.name).join(', ') }}</span><button type="button" @click="clearWads">Clear map WADs</button></div>
     <p v-if="wadError" role="alert">{{ wadError }}</p>
     <section v-if="map && showWadNotice" class="bsp-wad-notice" aria-label="Missing map dependencies">
       <strong>Some map textures are unavailable</strong>
       <p v-if="unopenedWads.length">Listed in the BSP and not opened:
-        <span class="bsp-wad-names"><code v-for="name in unopenedWads" :key="name">{{ name }}</code></span>
+        <span class="bsp-wad-names"><template v-for="(name,index) in unopenedWads" :key="name"><span v-if="index">, </span><code>{{ name }}</code></template></span>
       </p>
       <p v-if="textureStats?.missing.length">{{ textureStats.missing.length }} texture{{ textureStats.missing.length === 1 ? '' : 's' }} not found.
         <template v-if="!unopenedWads.length">The BSP does not identify which archive contains each texture.</template>
       </p>
-      <p v-if="!currentStock" class="sub">Stock textures are not applied to unverified custom maps, even if they have a stock filename.</p>
+      <p v-if="!currentStock" class="sub">Standard WADs listed by the map are checked automatically. Custom WADs still need to be added.</p>
       <p>Look next to the game’s <code>maps</code> folder, in the mod directory (for example <code>cstrike/</code> or <code>valve/</code>), or in the map’s original download.</p>
       <button type="button" @click="wadInput.click()">Add missing WADs</button>
     </section>
@@ -593,7 +598,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
 .bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}
 .bsp-wad-notice{margin:.5rem 0 .75rem;padding:.65rem .75rem;border:1px solid #d88a36;border-inline-start:4px solid #d88a36;border-radius:.42rem;background:color-mix(in srgb,#cf7821 12%,var(--sl-color-bg));font-size:.84rem;overflow-wrap:anywhere}
-.bsp-stock-control{margin-block:.45rem .6rem}.bsp-wad-names{display:inline-flex;flex-wrap:wrap;gap:.22rem .38rem}.bsp-wad-notice button{min-height:2.4rem}
+.bsp-stock-control{margin-block:.45rem .6rem}.bsp-wad-names code{white-space:nowrap}.bsp-wad-notice button{min-height:2.4rem}
 .bsp-filebar{margin-block-end:.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}.bsp-filebar h3{margin:0;font:650 .83rem/1.3 var(--sl-font-mono)}.bsp-panel button.bsp-subtle{background:transparent;border-color:transparent;color:var(--sl-color-text-accent)}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
 
