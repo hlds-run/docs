@@ -41,6 +41,10 @@ See [Native CS 1.6 render comparisons](goldsrc-native-capture.md) for controlled
 
 The separately versioned public HLDS.run asset catalog serves data-only stock assets for Counter-Strike 1.6 from verified [HLDS.run GoldSrc downloads](https://github.com/hlds-run/goldsrc-builds/releases/tag/public). The catalog is opened only when needed. A selected stock map downloads its BSP and, if local WADs are not sufficient, a compact map-specific WAD. A user's custom BSP cannot match a stock map merely by filename: the compact map-specific subset requires an exact stock fingerprint. Other BSPs can use standard WADs explicitly named by worldspawn. The catalog does not load all WADs at startup; local WADs are tried first, then only required declared stock archives. Custom WADs remain a manual import. Replay loads known missing models, sky textures and sound files only on demand. No native game executables or scripts are packaged, and no user-selected bytes are uploaded. Maps load the six original sky faces only when the BSP declares a matching stock sky and the 3D view contains sky surfaces. An offline or failed catalog does not prevent local imports.
 
+## Map packages
+
+Asset Studio opens ZIP, RAR, 7z, TAR and gzip- or bzip2-compressed TAR in a dedicated local worker. Only supported game files are retained. The importer keeps each mod folder separate, requires a selection when more than one BSP is present, and prefers the chosen map’s archive resources over stock. The archive is never sent anywhere. Password-protected archives, split volumes, nested archives and some uncommon compression methods are not supported. Packaged audio is available for inspection rather than simulated as in-map sound. For local archive-import development, run `bash scripts/build-map-archive.sh` with Go 1.26.11 before starting Astro. The generated decoder is loaded only when opening an archive; CI rebuilds it for the published site.
+
 ## Environment and model texture authoring
 
 - Skybox editor accepts six faces or a 2:1 panorama. Rotate and mirror faces separately, then export six named 24-bit TGAs for the game’s sky folder. Validate orientation in the target game.

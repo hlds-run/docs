@@ -39,3 +39,6 @@ src/lib/generated-playground-sdk-includes.mjs
 
 # Versioned Worker, module graph and binary (recreated by CI).
 /public/playground-runtime/pawn-tools-runtime-*/
+
+# Local Go map-archive decoder runtime, rebuilt for development/deployment.
+/public/map-archive-runtime/
