@@ -197,6 +197,7 @@ defineExpose({ openFiles });
           <div><dt>Indexed records</dt><dd>{{ countText(count) }}</dd></div>
           <div><dt>Byte offset</dt><dd>{{ countText(section.offset) }}</dd></div>
           <div><dt>Data size</dt><dd>{{ bytes(section.byteLength) }}</dd></div>
+          <div v-if="section.declaredByteLength != null && section.declaredByteLength !== section.byteLength"><dt>Declared data size</dt><dd>{{ bytes(section.declaredByteLength) }}</dd></div>
           <div><dt>Flags</dt><dd>{{ hex(section.flags) }}</dd></div>
           <div><dt>CD track</dt><dd>{{ countText(section.cdTrack) }}</dd></div>
         </dl>

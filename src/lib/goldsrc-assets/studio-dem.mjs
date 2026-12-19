@@ -93,9 +93,9 @@ async function readDirectory(reader, offset, signal) {
   for (let i = 0; i < entryCount; i++) {
     const at = i * DIRECTORY_ENTRY;
     const start = u32(view, at + 84), byteLength = u32(view, at + 88);
-    if (((start < HEADER || !inRange(start, byteLength, offset)) && byteLength !== 0)
+    if ((byteLength !== 0 && (start < HEADER || start >= offset))
       || (byteLength === 0 && start > reader.size)) {
-      throw error('section ' + (i + 1) + ' extends outside the recording data.');
+      throw error('section ' + (i + 1) + ' starts outside the recording data.');
     }
     const duration = finite(f32(view, at + 76));
     sections.push({
@@ -103,13 +103,20 @@ async function readDirectory(reader, offset, signal) {
       flags: u32(view, at + 68), cdTrack: i32(view, at + 72),
       duration: duration != null && duration >= 0 ? duration : null,
       recordedFrames: u32(view, at + 80), offset: start, byteLength,
-      recovered: false,
+      declaredByteLength: byteLength, recovered: false, directoryIssues: [],
     });
   }
   const nonempty = sections.filter((section) => section.byteLength > 0).sort((a, b) => a.offset - b.offset);
-  for (let i = 1; i < nonempty.length; i++) {
-    if (nonempty[i - 1].offset + nonempty[i - 1].byteLength > nonempty[i].offset) {
-      throw error('section data overlaps.');
+  for (let i = 0; i < nonempty.length; i++) {
+    const section = nonempty[i];
+    const boundary = nonempty[i + 1]?.offset ?? offset;
+    if (boundary <= section.offset) throw error('multiple nonempty sections start at the same offset.');
+    const available = boundary - section.offset;
+    // Some generated, edited or interrupted demos leave a stale declared length.
+    // Never scan the next section or the directory to satisfy it.
+    if (section.byteLength > available) {
+      section.byteLength = available;
+      section.directoryIssues.push('The declared size exceeds this section’s data window; inspection stops at the next section or directory.');
     }
   }
   return sections;
@@ -257,7 +264,7 @@ export async function inspectStudioDemo(input, { name, signal, onProgress, maxRe
       sections.push({
         type: null, description: 'Recovered section ' + (id + 1), flags: null, cdTrack: null,
         duration: null, recordedFrames: null, offset: start,
-        byteLength: result.nextOffset - start, recovered: true,
+        byteLength: result.nextOffset - start, declaredByteLength: null, recovered: true,
         timeline: result.timeline, issues: result.issues,
       });
       if (!result.terminated || result.nextOffset <= start) break;
@@ -277,7 +284,8 @@ export async function inspectStudioDemo(input, { name, signal, onProgress, maxRe
       if (result.terminated && result.nextOffset < end) {
         result.issues.push((end - result.nextOffset) + ' bytes follow the section-end record.');
       }
-      sections.push({ ...section, timeline: result.timeline, issues: result.issues });
+      const { directoryIssues, ...entry } = section;
+      sections.push({ ...entry, timeline: result.timeline, issues: [...directoryIssues, ...result.issues] });
     }
   }
   aborted(signal);

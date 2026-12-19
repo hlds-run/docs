@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createDemoStudioWad } from '../src/lib/goldsrc-assets/studio-wad.mjs';
 
 const url = process.env.MODEL_VIEWER_URL;
 assert(url, 'Specify MODEL_VIEWER_URL for the built workbench.');
@@ -79,6 +80,15 @@ try {
       await page.getByRole('img',{name:/Map wire outline/}).waitFor();
       await page.getByRole('button',{name:'Zoom in'}).click();
       await page.getByRole('button',{name:'Fit map'}).click();
+      const wad=Buffer.from(createDemoStudioWad());
+      const directory=wad.readInt32LE(8), mip=wad.readInt32LE(directory);
+      for (const at of [mip,directory+16]) { wad.fill(0,at,at+16); wad.write('TILE_GRAY',at); }
+      await page.locator('.asset-drop input[type=file]').setInputFiles({name:'fixture-cross-tool.wad',mimeType:'application/octet-stream',buffer:wad});
+      await page.getByRole('button',{name:'TILE_GRAY'}).waitFor();
+      await page.getByRole('tab',{name:/^Maps/}).click();
+      await page.getByText(/^Texture dependencies/).click();
+      await page.getByRole('button',{name:'Preview in fixture-cross-tool.wad'}).click();
+      assert.equal(await page.getByRole('tab',{name:/^WAD textures/}).getAttribute('aria-selected'),'true');
     }
     if (await page.getByRole('tab',{name:/^Demos/}).count()) {
       const demo=Buffer.alloc(553);

@@ -112,11 +112,11 @@ test('rejects Source or malformed v5 structures without touching out-of-file dat
   word(badCount).setUint32(word(badCount).getUint32(540, true), 1e5, true);
   await assert.rejects(inspectStudioDemo(badCount), /invalid or truncated section directory/);
   const outside = bytes.slice();
-  word(outside).setUint32(word(outside).getUint32(540, true) + 4 + 88, 12345, true);
-  await assert.rejects(inspectStudioDemo(outside), /outside the recording data/);
+  word(outside).setUint32(word(outside).getUint32(540, true) + 4 + 84, 12345, true);
+  await assert.rejects(inspectStudioDemo(outside), /starts outside the recording data/);
   const overlap = recording([[frame(5, 0, 0)], [frame(5, 0, 0)]]);
   word(overlap).setUint32(word(overlap).getUint32(540, true) + 4 + ENTRY + 84, HEADER, true);
-  await assert.rejects(inspectStudioDemo(overlap), /section data overlaps/);
+  await assert.rejects(inspectStudioDemo(overlap), /multiple nonempty sections/);
 });
 
 test('stops locally on unknown, truncated and oversized variable records', async () => {
@@ -163,5 +163,17 @@ test('the record budget preserves section metadata and large binary payloads are
   const stop = new AbortController();
   stop.abort();
   await assert.rejects(inspectStudioDemo(blob, { signal: stop.signal }), { name: 'AbortError' });
+});
+
+test('warns on a stale declared section length and never scans the next section or directory', async () => {
+  const data = recording([[frame(5, 0, 0)], [frame(2, 0, 0),frame(5, 0, 1)]]);
+  const view = word(data), directory = view.getUint32(540, true);
+  view.setUint32(directory + 4 + 88, 25268, true);
+  view.setUint32(directory + 4 + ENTRY + 88, 25268, true);
+  const demo = await inspectStudioDemo(data);
+  assert.deepEqual(demo.sections.map(entry => entry.timeline.count), [1,2]);
+  assert.deepEqual(demo.sections.map(entry => entry.byteLength), [9,18]);
+  assert.equal(demo.sections[1].declaredByteLength, 25268);
+  assert.match(demo.sections[1].issues[0], /declared size exceeds/);
 });
 
