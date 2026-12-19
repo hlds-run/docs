@@ -28,7 +28,7 @@ const textureName = computed(() => {
   }
   return undefined;
 });
-const filename = computed(() => documents.value[active.value]?.name ?? '');
+const filename = computed(() => activeDoc.value?.path ?? activeDoc.value?.name ?? '');
 const status = ref('Open a Studio model or select its folder.');
 const error = ref('');
 const busy = ref(false);
@@ -160,40 +160,62 @@ function companionCandidates(doc) {
   return candidates;
 }
 
+function folderKey(path) {
+  return path.slice(0, path.lastIndexOf('/') + 1);
+}
+function parseDocument(bytes, name, buffers) {
+  // The parser already counts the main file and expects a single basename namespace.
+  const companions = new Map([...buffers].filter(([key]) => fileKey(key) !== fileKey(name)));
+  return parseStudioModel(bytes, { name, companions });
+}
 function packInfo(items) {
-  const buffers = new Map(items.map(item => [item.name, item.bytes]));
-  const keys = new Set(items.map(item => fileKey(item.name)));
-  const anyMain = items.some(item => getMagic(item.bytes) === 'IDST' && !textureOnlyBytes(item.bytes));
-  const pick = items.filter(item => {
-    if (getMagic(item.bytes) !== 'IDST') return false;
-    if (anyMain && textureOnlyBytes(item.bytes)) return false;
-    const match = /^(.*?)(?:t|[0-9]{2})\.mdl$/i.exec(baseFileName(item.name));
-    return !match || !keys.has(match[1].toLowerCase() + '.mdl');
-  });
-  return { buffers, pick };
+  const folders = new Map(), paths = new Set();
+  for (const item of items) {
+    const path = item.path ?? item.name;
+    const folder = folderKey(path);
+    const key = folder + fileKey(item.name);
+    if (paths.has(key)) throw Error('There are duplicate model paths in this selection: ' + path + '.');
+    paths.add(key);
+    if (!folders.has(folder)) folders.set(folder, { mains: [], textures: [], animations: [] });
+    const pack = folders.get(folder);
+    const magic = getMagic(item.bytes);
+    if (magic === 'IDSQ') pack.animations.push(item);
+    else if (magic === 'IDST') (textureOnlyBytes(item.bytes) ? pack.textures : pack.mains).push(item);
+  }
+  return [...folders.values()].flatMap(({ mains, textures, animations }) =>
+    (mains.length ? mains : textures).map(item => ({
+      ...item,
+      buffers: new Map([
+        ...[...textures, ...animations].map(file => [file.name, file.bytes]),
+        [item.name, item.bytes],
+      ]),
+    })),
+  );
 }
 
 function addDocuments(items) {
-  const { buffers, pick } = packInfo(items);
-  if (new Set(items.map(item => fileKey(item.name))).size !== items.length) {
-    throw Error('There are duplicate file names in this selection. Open the model folders separately.');
-  }
+  const pick = packInfo(items);
   const known = new Set(documents.value.flatMap(doc => [...doc.buffers.values()]));
-  const total = [...known, ...buffers.values()].reduce((sum,data)=>sum+data.length,0);
+  for (const item of items) known.add(item.bytes);
+  const total = [...known].reduce((sum,data)=>sum+data.length,0);
   if (total > maxRetained) throw Error('The model tabs exceed 192 MiB of source files. Close a model before opening another.');
   if (!pick.length) throw Error('No main Studio model was found. Select a GoldSrc IDST .mdl with its companion files.');
   const failed = [];
   const parsed = [];
-  for (const { name, bytes } of pick.slice(0, Math.max(1, 24 - documents.value.length))) {
+  const limit = Math.max(1, 24 - documents.value.length);
+  for (const { name, path = name, bytes, buffers } of pick) {
+    if (parsed.length >= limit) break;
     try {
-      parsed.push(markRaw({ id: ++nextDocumentId, name, bytes, buffers, undo: [], redo: [], model: parseStudioModel(bytes, { name, companions: buffers }) }));
-    } catch (reason) { failed.push(name + ': ' + (reason?.message ?? reason)); }
+      parsed.push(markRaw({ id: ++nextDocumentId, name, path, bytes, buffers, undo: [], redo: [], model: parseDocument(bytes, name, buffers) }));
+    } catch (reason) { failed.push(path + ': ' + (reason?.message ?? reason)); }
   }
   if (!parsed.length) throw Error(failed.join(' · '));
   const retained = documents.value.slice(0, 24 - parsed.length);
   documents.value = [...retained, ...parsed];
   active.value = retained.length;
   status.value = 'Opened ' + parsed.length + (parsed.length === 1 ? ' model.' : ' models.');
+  const skipped = pick.length - parsed.length - failed.length;
+  if (skipped > 0) status.value += ' ' + skipped + ' more not opened because the model tabs are full.';
   error.value = failed.join(' · ');
 }
 
@@ -203,7 +225,7 @@ async function readModelFiles(files) {
   if (accepted.length > 128 || accepted.some(file => file.size > maxFile)
      || accepted.reduce((sum, file) => sum + file.size, 0) > maxTotal)
     throw Error('Select a smaller set: up to 128 files, 64 MiB per file, 128 MiB at a time.');
-  return await Promise.all(accepted.map(async file => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
+  return await Promise.all(accepted.map(async file => ({ name: file.name, path: file.webkitRelativePath || file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
 }
 function companionMatches(item, candidate) {
   return Boolean(candidate && getMagic(item.bytes) === candidate.format
@@ -234,7 +256,7 @@ function attachCompanionFiles(doc, data, candidates) {
   if ([...retained].reduce((sum, bytes) => sum + bytes.length, 0) > maxRetained) {
     throw Error('The model tabs exceed 192 MiB of source files. Close a model before adding more.');
   }
-  const upgraded = parseStudioModel(doc.bytes, { name: doc.name, companions: buffers });
+  const upgraded = parseDocument(doc.bytes, doc.name, buffers);
   if ((slots.has('textures') && !upgraded.textures.length) || upgraded.sequences.some(clip => !clip.available && slots.has('animation-' + clip.group))) {
     throw Error('Could not link the selected companion to ' + doc.name + '. Check its file name and Studio version.');
   }
@@ -258,7 +280,8 @@ async function openFiles(files, companionsOnly = false) {
     if (companionsOnly) {
       if (!doc || !candidates.size) throw Error('Open a model that needs a companion first.');
       attachCompanionFiles(doc, data, candidates);
-    } else if (doc && candidates.size && data.every(item => companionMatches(item, candidates.get(fileKey(item.name))))) {
+    } else if (doc && candidates.size && data.every(item => (!folderKey(item.path) || folderKey(item.path) === folderKey(doc.path))
+      && companionMatches(item, candidates.get(fileKey(item.name))))) {
       // The global Asset Studio picker and drops can also supply just sidecars.
       attachCompanionFiles(doc, data, candidates);
     } else {
@@ -276,7 +299,7 @@ function openDemo() {
 function replaceDocument(snapshot, undo, redo) {
   const currentDoc = activeDoc.value;
   const { bytes, buffers } = snapshot;
-  const updated = parseStudioModel(bytes, {name: currentDoc.name, companions: buffers});
+  const updated = parseDocument(bytes, currentDoc.name, buffers);
   const list = [...documents.value];
   list[active.value] = markRaw({...currentDoc,bytes,buffers,model:updated,undo,redo});
   documents.value = list;
@@ -560,7 +583,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
     <p class="mv-status" role="status">{{ busy ? 'Reading model files…' : status }}</p>
     <p v-if="error" class="mv-error" role="alert">{{ error }}</p>
     <nav v-if="documents.length > 1" class="mv-tabs" aria-label="Open models">
-      <button v-for="(doc, i) in documents" :key="i" type="button" :aria-pressed="active === i" @click="active = i">{{ doc.name }}</button>
+      <button v-for="(doc, i) in documents" :key="i" type="button" :aria-pressed="active === i" @click="active = i">{{ doc.path }}</button>
     </nav>
     <div class="mv-layout">
       <div class="mv-main">
@@ -725,6 +748,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv * { box-sizing: border-box; }
 .mv-toolbar, .mv-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
 .mv-tabs { margin-block:.6rem; }
+.mv-tabs button { max-width:100%; overflow-wrap:anywhere; }
 .mv button,.mv select,.mv input[type=number] { font:inherit; font-size:.84rem; color:inherit; background:var(--mv-panel); border:1px solid var(--mv-border); border-radius:.4rem; padding:.32rem .62rem; }
 .mv button { cursor:pointer; }
 .mv button:is(:hover,[aria-pressed=true]):not(:disabled) { border-color:var(--sl-color-text-accent); }
