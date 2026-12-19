@@ -4,7 +4,8 @@ import {
   createDemoStudioWad, parseStudioWad, parseWadPalette, readWadImage, wadImageRgba, WAD_LIMITS,
 } from '../lib/goldsrc-assets/studio-wad.mjs';
 
-const emit = defineEmits(['catalog']);
+const emit = defineEmits(['catalog','copy']);
+const props = defineProps({allowCopy:Boolean});
 const wadInput = ref(null);
 const paletteInput = ref(null);
 const canvas = ref(null);
@@ -135,7 +136,7 @@ function revealTexture(id,index) {
   return true;
 }
 watch(archives,list=>emit('catalog',list.map(item=>({ id:item.id,name:item.name,
-  entries:item.archive.entries.filter(e=>e.previewable && (e.kind==='miptex' || e.kind==='decal')).map(e=>({name:e.name,index:e.index})) }))));
+  entries:item.archive.entries.filter(e=>e.previewable && (e.kind==='miptex' || e.kind==='decal')).map(e=>({name:e.name,index:e.index,kind:e.kind})) }))));
 defineExpose({ openFiles, revealTexture });
 
 function selectFiles(event) {
@@ -287,6 +288,7 @@ function downloadPreview() {
             </div>
             <div class="wad-toolbar wad-download">
               <button type="button" :disabled="!previewMetadata" @click="downloadPreview">Export mip as PNG</button>
+              <button v-if="props.allowCopy" type="button" :disabled="!image || !['miptex','decal'].includes(entry?.kind)" @click="emit('copy',{archive:activeArchive.archive,index:entry.index,palette:palette})">Copy to new pack</button>
               <span v-if="previewMetadata" class="wad-soft">{{ previewMetadata.width }} × {{ previewMetadata.height }} px · zoom only affects this preview</span>
             </div>
           </template>

@@ -86,6 +86,7 @@ function jumpTime(time) {
   if (index >= 0) changeRecord(index);
 }
 
+const emit = defineEmits(['opened']);
 async function openFiles(files) {
   const incoming = Array.from(files ?? []);
   const file = incoming.find((item) => /\.dem$/i.test(item.name));
@@ -109,6 +110,7 @@ async function openFiles(files) {
     });
     if (request.signal.aborted) return false;
     demo.value = next;
+    emit('opened', file);
     const playback = next.sections.findIndex((item) => item.type === 1 && item.timeline.count > 0);
     changeSection(playback < 0 ? Math.max(0, next.sections.findIndex((item) => item.timeline.count > 0)) : playback);
     return true;
