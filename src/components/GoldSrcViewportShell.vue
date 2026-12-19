@@ -115,6 +115,7 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <div class="studio-viewport__stage"><slot /></div>
+    <slot name="divider" />
     <div v-if="$slots.footer" class="studio-viewport__footer"><slot name="footer" /></div>
   </div>
 </template>

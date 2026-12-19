@@ -117,9 +117,10 @@ jobs:
         run: |
           if ! git diff --quiet "$PR_BASE" HEAD -- \
             .github/workflows/validate.yml package.json package-lock.json src/pages/tools/goldsrc-asset-studio.astro \
-            ':(glob)src/components/GoldSrc*.vue' src/components/StudioEditPanel.vue src/components/MapPublicationPanel.vue \
+            ':(glob)src/components/GoldSrc*.vue' src/components/StudioEditPanel.vue src/components/MapPublicationPanel.vue src/components/workbench/WorkbenchSplitter.vue \
             src/lib/model-viewer src/lib/goldsrc-assets src/vendor/cs-viewer \
-            scripts/model-viewer-smoke.mjs scripts/studio-fullscreen-smoke.mjs scripts/studio-audio-smoke.mjs scripts/bsp-viewport-smoke.mjs scripts/test-asset-studio-preview.sh; then
+            scripts/model-viewer-smoke.mjs scripts/studio-fullscreen-smoke.mjs scripts/studio-audio-smoke.mjs scripts/studio-model-workbench-smoke.mjs \
+            ':(glob)scripts/studio-*.test.mjs' scripts/test-studio-bsp-walk.mjs scripts/bsp-viewport-smoke.mjs scripts/test-asset-studio-preview.sh; then
             bash scripts/test-asset-studio-preview.sh
           fi
       - name: Check that generation matches the committed reference

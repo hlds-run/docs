@@ -1,12 +1,15 @@
 import * as THREE from 'three'
 import { parseBsp, type Bsp } from '../../vendor/cs-viewer/bsp/parser.ts'
-import { buildMapScene, type BuiltMap } from '../../vendor/cs-viewer/bsp/scene.ts'
+import { buildMapScene, type BuiltMap, type MapLightingView } from '../../vendor/cs-viewer/bsp/scene.ts'
 import { fillExternalMapTextures } from '../../vendor/cs-viewer/local-assets/map-textures.ts'
 import { LocalAssetSource, type AssetSource } from '../../vendor/cs-viewer/local-assets/source.ts'
 import { anglesToForward, PLAYER_VIEW_HEIGHT, quakeToVector, threeToQuake } from '../../vendor/cs-viewer/render/coords.ts'
 import { isBspPlayerSpawn } from './studio-bsp.mjs'
+import { bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studio-bsp-entity.mjs'
+import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
+export type BspNavigation = 'fly' | 'walk'
 export type BspMove = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down'
 export interface BspViewportStats {
   meshes: number
@@ -15,9 +18,16 @@ export interface BspViewportStats {
   external: number
   missing: string[]
   spawnCount: number
+  walkAvailable: boolean
 }
 
-type Spawn = { position: THREE.Vector3; direction: THREE.Vector3 }
+type QuakePoint = [number, number, number]
+export type BspEntityRef = { classname: string; origin: readonly number[] | null; fields: readonly (readonly string[])[] }
+export type BspEntityLocation =
+  | { kind: 'point'; center: QuakePoint }
+  | { kind: 'brush'; center: QuakePoint; min: QuakePoint; max: QuakePoint }
+type EntityShape = BspEntityLocation | (BspEntityLocation & { outline?: Float32Array | null })
+type Spawn = { origin: QuakePoint; angles: ReturnType<typeof readBspSpawnAngles>; position: THREE.Vector3; direction: THREE.Vector3; floor?: QuakePoint }
 type ViewportOptions = {
   position(coords: [number, number, number]): void
   contextChanged(lost: boolean): void
@@ -47,21 +57,13 @@ function readSpawns(bsp: Bsp): Spawn[] {
     if (!isBspPlayerSpawn(entity.classname ?? '')) continue
     const origin = entity.origin?.trim().split(/\s+/).map(Number) ?? []
     if (origin.length !== 3 || !origin.every(n => Number.isFinite(n) && Math.abs(n) <= 1e8)) continue
-    const angles = entity.angles?.trim().split(/\s+/).map(Number)
-    let pitch = 0
-    let yaw = 0
-    if (angles?.length === 3 && angles.every(Number.isFinite)) {
-      ;[pitch, yaw] = angles
-    } else {
-      const angle = Number(entity.angle)
-      if (angle === -1) pitch = -89
-      else if (angle === -2) pitch = 89
-      else if (Number.isFinite(angle)) yaw = angle
-    }
+    const angles = readBspSpawnAngles(entity.angles,entity.angle)
     const [x, y, z] = origin
     spawns.push({
+      origin: [x, y, z],
+      angles,
       position: quakeToVector(x, y, z + PLAYER_VIEW_HEIGHT),
-      direction: anglesToForward(THREE.MathUtils.clamp(pitch, -89, 89), yaw % 360)
+      direction: anglesToForward(THREE.MathUtils.clamp(angles.pitch, -89, 89), angles.yaw)
     })
   }
   return spawns
@@ -90,8 +92,12 @@ function checkRenderBudget(bsp: Bsp): void {
 
 interface PreparedMap {
   built: BuiltMap
+  surfaceMaterials: Map<THREE.Mesh, THREE.Material | THREE.Material[]>
+  bsp: Bsp
+  bytes: Uint8Array
   stats: BspViewportStats
   spawns: Spawn[]
+  collision: ReturnType<typeof parseBspWalkCollision> | null
 }
 
 /** Reuse the same local-only BSP/WAD decode and lightmapped geometry as 3D replay. */
@@ -136,15 +142,27 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     }
   }
 
-  const built = buildMapScene(bsp)
+  const built = buildMapScene(bsp, { skyOverlay: true })
   const meshes = built.root.children.filter(object => object instanceof THREE.Mesh)
   if (built.bounds.isEmpty() || meshes.length === 0) {
     built.dispose()
     throw new Error('No visible 3D faces were found in this map. The orthographic outline may still be useful.')
   }
   const spawns = readSpawns(bsp)
+  let collision: PreparedMap['collision'] = null
+  try {
+    collision = parseBspWalkCollision(bytes)
+    for (const spawn of spawns.slice(0, 256)) {
+      const floor = collision.spawnPoint(spawn.origin)
+      if (floor) spawn.floor = floor as QuakePoint
+    }
+  } catch {
+    // Collision is optional; unsupported hulls must not block Fly or the layout.
+    collision = null
+  }
   const stats: BspViewportStats = {
-    meshes: meshes.length, triangles: 0, embedded: 0, external: 0, missing: [], spawnCount: spawns.length
+    meshes: meshes.length, triangles: 0, embedded: 0, external: 0, missing: [], spawnCount: spawns.length,
+    walkAvailable: !!collision && spawns.some(spawn => !!spawn.floor)
   }
   const counted = new Set<string>()
   for (const mesh of meshes) {
@@ -156,13 +174,29 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     if (texture.kind === 'missing') stats.missing.push(texture.label)
     else stats[texture.kind]++
   }
-  return { built, stats, spawns }
+  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision }
 }
 
 export function createBspViewport(canvas: HTMLCanvasElement, callbacks: ViewportOptions) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.setClearColor(0x121c27, 1)
   const scene = new THREE.Scene()
+  const entityScene = new THREE.Scene()
+  const entityGroup = new THREE.Group()
+  const spawnGroup = new THREE.Group()
+  entityScene.add(entityGroup, spawnGroup)
+  const spawnVisible = new THREE.LineBasicMaterial({ color:0x70dfd7, depthWrite:false })
+  const spawnOccluded = new THREE.LineBasicMaterial({
+    color:0x70dfd7, opacity:0.19, transparent:true, depthTest:false, depthWrite:false
+  })
+  let spawnArrows = false
+  const entityVisible = new THREE.LineBasicMaterial({ color:0xffe083, depthWrite:false })
+  const entityOccluded = new THREE.LineBasicMaterial({
+    color:0xffaa57, opacity:0.36, transparent:true, depthTest:false, depthWrite:false
+  })
+  let entityGeometry: THREE.BufferGeometry | null = null
+  let entityLocation: BspEntityLocation | null = null
+  let entityRef: BspEntityRef | null = null
   const camera = new THREE.PerspectiveCamera(63, 1, 0.25, 16_000)
   camera.rotation.order = 'YXZ'
   scene.add(new THREE.HemisphereLight(0xdbf2ff, 0x9b8270, 2))
@@ -180,12 +214,16 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let prepared: PreparedMap | null = null
   let previousBytes: Uint8Array | null = null
   let mode: BspViewMode = 'textured'
+  let skyOverlay = true
   let spawnIndex = -1
+  let navigation: BspNavigation = 'fly'
+  let walker: ReturnType<typeof createBspWalker> | null = null
   let raf = 0
   let lastFrame = 0
   let lastSize = ''
   let lastPosition = ''
   let boost = false
+  let flySpeed = 250
   let lost = false
   let disposed = false
 
@@ -229,8 +267,27 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     camera.position.addScaledVector(velocity.normalize(), distance)
   }
 
-  function speed(): number {
-    return THREE.MathUtils.clamp(sphere.radius * 1.3, 140, 1100)
+  function tickWalk(dt: number): void {
+    if (!walker || !prepared) return
+    camera.getWorldDirection(direction)
+    const [x, y] = threeToQuake(direction.x, direction.y, direction.z)
+    walker.tick({
+      yaw: Math.atan2(y, x),
+      forward: Number(moves.has('forward')) - Number(moves.has('back')),
+      strafe: Number(moves.has('right')) - Number(moves.has('left')),
+      jump: moves.has('up'),
+      crouch: moves.has('down'),
+      run: boost,
+    }, dt)
+    const eye = walker.eye as QuakePoint
+    const renderPosition = quakeToVector(...eye)
+    if (renderPosition.y < prepared.built.bounds.min.y - 512) {
+      // Unsealed scenes may have an open edge; don't leave the user falling forever.
+      spawnIndex = -1
+      jumpToSpawn()
+      return
+    }
+    camera.position.copy(renderPosition)
   }
 
   function draw(now: number): void {
@@ -240,14 +297,28 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       return
     }
     resize()
-    if (moves.size) {
+    if (walker || moves.size) {
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.06) : 1 / 60
-      travel(moves, dt * speed() * (boost ? 3 : 1))
+      if (walker) tickWalk(dt)
+      else travel(moves, dt * flySpeed * (boost ? 3 : 1))
       lastFrame = now
     } else lastFrame = 0
     positionChanged()
     renderer.render(scene, camera)
-    if (moves.size) schedule()
+    if (entityGeometry || spawnGroup.children.length) {
+      if (entityGeometry && entityLocation?.kind === 'point') {
+        // Keep point marks identifiable when inspecting from different scales.
+        entityGroup.quaternion.copy(camera.quaternion)
+        const distance = Math.max(12, entityGroup.position.distanceTo(camera.position))
+        const size = THREE.MathUtils.clamp(distance / Math.max(80, canvas.clientHeight) * 17, 0.6, 72)
+        entityGroup.scale.setScalar(size)
+      }
+      renderer.autoClear = false
+      renderer.render(entityScene, camera)
+      renderer.autoClear = true
+    }
+    if (moves.size || (walker && !walker.grounded)) schedule()
+    else lastFrame = 0
   }
 
   function releaseKeys(): void {
@@ -258,12 +329,19 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
 
   function setMode(next: BspViewMode): void {
     mode = next
-    scene.overrideMaterial = next === 'solid' ? solid : next === 'wireframe' ? wireframe : null
+    for (const [mesh, material] of prepared?.surfaceMaterials ?? []) {
+      mesh.material = next === 'solid' ? solid : next === 'wireframe' ? wireframe : material
+    }
     schedule()
   }
 
   function home(): void {
     if (!prepared) return
+    if (navigation === 'walk') {
+      spawnIndex = -1
+      jumpToSpawn()
+      return
+    }
     resize()
     releaseKeys()
     const halfY = THREE.MathUtils.degToRad(camera.fov) / 2
@@ -280,14 +358,165 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const spawns = prepared?.spawns
     if (!spawns?.length) return -1
     releaseKeys()
-    spawnIndex = (spawnIndex + 1) % spawns.length
+    for (let i = 0; i < spawns.length; i++) {
+      spawnIndex = (spawnIndex + 1) % spawns.length
+      if (navigation === 'fly' || spawns[spawnIndex].floor) break
+    }
     const spawn = spawns[spawnIndex]
-    camera.position.copy(spawn.position)
-    lookAt.copy(spawn.position).add(spawn.direction)
+    if (navigation === 'walk') {
+      if (!prepared?.collision || !spawn.floor) return -1
+      walker = createBspWalker(prepared.collision, spawn.floor)
+      camera.position.copy(quakeToVector(...walker.eye as QuakePoint))
+    } else camera.position.copy(spawn.position)
+    lookAt.copy(camera.position).add(spawn.direction)
     camera.lookAt(lookAt)
     positionChanged()
     schedule()
     return spawnIndex
+  }
+
+  function setEntityGeometry(geometry: THREE.BufferGeometry | null): void {
+    entityGroup.clear()
+    entityGeometry?.dispose()
+    entityGeometry = geometry
+    if (!geometry) return
+    const ghost = new THREE.LineSegments(geometry, entityOccluded)
+    const bright = new THREE.LineSegments(geometry, entityVisible)
+    ghost.renderOrder = 0
+    bright.renderOrder = 1
+    entityGroup.add(ghost, bright)
+  }
+
+  function selectEntity(value: BspEntityRef | null): BspEntityLocation | null {
+    entityRef = value
+    const location = prepared && value
+      ? locateBspEntity(prepared.bsp, prepared.bytes, value) as EntityShape | null
+      : null
+    if (!location) {
+      entityLocation = null
+      setEntityGeometry(null)
+      rebuildSpawnArrows()
+      schedule()
+      return null
+    }
+
+    entityGroup.position.copy(quakeToVector(...location.center))
+    entityGroup.scale.setScalar(1)
+    entityGroup.quaternion.identity()
+    if (location.kind === 'point') {
+      // Square with cardinal ticks, distinct from the map's own wireframe.
+      const segments = [
+        -0.75,-0.75,0, 0.75,-0.75,0, 0.75,-0.75,0, 0.75,0.75,0,
+        0.75,0.75,0, -0.75,0.75,0, -0.75,0.75,0, -0.75,-0.75,0,
+        -1.2,0,0, -0.75,0,0, 0.75,0,0, 1.2,0,0,
+        0,-1.2,0, 0,-0.75,0, 0,0.75,0, 0,1.2,0
+      ]
+      setEntityGeometry(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(segments,3)))
+      entityLocation = {kind: 'point', center: location.center}
+    } else {
+      const outline = 'outline' in location ? location.outline : null
+      if (outline) {
+        const points = new Float32Array(outline.length)
+        const [x,y,z] = location.center
+        for (let i=0;i<points.length;i+=3) {
+          points[i]=outline[i]-x
+          points[i+1]=outline[i+2]-z
+          points[i+2]=y-outline[i+1]
+        }
+        setEntityGeometry(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(points,3)))
+      } else {
+        const size = location.max.map((v,k)=>Math.max(0.25,v-location.min[k]))
+        const box = new THREE.BoxGeometry(size[0],size[2],size[1])
+        setEntityGeometry(new THREE.EdgesGeometry(box))
+        box.dispose()
+      }
+      entityLocation = {kind: 'brush', center: location.center, min:location.min, max:location.max}
+    }
+    rebuildSpawnArrows()
+    schedule()
+    return entityLocation
+  }
+
+  function clearSpawnArrows(): void {
+    const geometries = new Set<THREE.BufferGeometry>(spawnGroup.children.map((object: THREE.Object3D) => (object as THREE.LineSegments).geometry))
+    spawnGroup.clear()
+    for (const geometry of geometries) geometry.dispose()
+  }
+
+  function rebuildSpawnArrows(): void {
+    clearSpawnArrows()
+    if (!spawnArrows || !prepared) return
+    const ordinary: number[] = [], selected: number[] = []
+    const selectedPoint = entityRef && isBspPlayerSpawn(entityRef.classname) && entityLocation?.kind==='point'
+      ? entityLocation.center : null
+    function addArrow(out: number[], origin: QuakePoint, angles: ReturnType<typeof readBspSpawnAngles>, length: number): void {
+      const points = bspSpawnArrowLines(origin,angles,length)
+      for (let i=0;i<points.length;i+=3) out.push(points[i],points[i+2],-points[i+1])
+    }
+    for (const spawn of prepared.spawns.slice(0,512)) {
+      if (selectedPoint?.every((v,k)=>v===spawn.origin[k])) continue
+      addArrow(ordinary,spawn.origin,spawn.angles,42)
+    }
+    if (selectedPoint && entityRef) {
+      function property(name: string) {
+        return [...(entityRef?.fields??[])].reverse().find(([key])=>key.toLowerCase()===name)?.[1]
+      }
+      addArrow(selected,selectedPoint,readBspSpawnAngles(property('angles'),property('angle')),54)
+    }
+    function batch(points: number[], visible: THREE.LineBasicMaterial, occluded: THREE.LineBasicMaterial) {
+      if (!points.length) return
+      const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3))
+      const ghost=new THREE.LineSegments(geometry,occluded)
+      const bright=new THREE.LineSegments(geometry,visible)
+      ghost.renderOrder=-2
+      bright.renderOrder=-1
+      spawnGroup.add(ghost,bright)
+    }
+    batch(ordinary,spawnVisible,spawnOccluded)
+    batch(selected,entityVisible,entityOccluded)
+  }
+
+  function setSpawnArrows(enabled: boolean): void {
+    if (spawnArrows===enabled) return
+    spawnArrows=enabled
+    rebuildSpawnArrows()
+    schedule()
+  }
+
+  function focusEntity(): boolean {
+    if (!entityLocation || navigation !== 'fly' || lost) return false
+    releaseKeys()
+    resize()
+    const center = quakeToVector(...entityLocation.center)
+    const selection = entityLocation
+    const radius = selection.kind==='brush'
+      ? Math.hypot(...selection.max.map((v,k)=>v-selection.min[k]))/2
+      : 16
+    const halfY = THREE.MathUtils.degToRad(camera.fov) / 2
+    const halfX = Math.atan(Math.tan(halfY)*camera.aspect)
+    const distance = Math.max(radius,8) * 1.22 / Math.sin(Math.min(halfX,halfY))
+    const outward = camera.position.clone().sub(center)
+    if (outward.lengthSq()<1e-4) outward.copy(HOME_DIRECTION)
+    camera.position.copy(center).addScaledVector(outward.normalize(),distance)
+    camera.lookAt(center)
+    spawnIndex = -1
+    positionChanged()
+    schedule()
+    return true
+  }
+
+  function setNavigation(value: BspNavigation): boolean {
+    if (value === navigation) return true
+    if (value === 'walk' && !prepared?.stats.walkAvailable) return false
+    releaseKeys()
+    navigation = value
+    walker = null
+    if (value === 'walk') {
+      spawnIndex = -1
+      jumpToSpawn()
+    }
+    schedule()
+    return true
   }
 
   function setMove(command: BspMove, pressed: boolean): void {
@@ -306,7 +535,15 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
 
   function step(command: BspMove, amount = 1): void {
     if (!prepared || lost) return
-    travel(new Set([command]), speed() * 0.2 * amount)
+    if (walker) {
+      // Preserve button-based navigation on devices without WASD; the keyboard
+      // path supports a continuous crouch by holding the Down command.
+      const current = new Set(moves)
+      moves.add(command)
+      tickWalk(0.06)
+      moves.clear()
+      for (const move of current) moves.add(move)
+    } else travel(new Set([command]), flySpeed * 0.12 * amount)
     positionChanged()
     schedule()
   }
@@ -348,18 +585,44 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         prepared.built.dispose()
       }
       prepared = next
+      next.built.setSkyOverlay(skyOverlay)
+      selectEntity(previousBytes === bytes ? entityRef : null)
       scene.add(next.built.root)
       next.built.bounds.getBoundingSphere(sphere)
       camera.far = Math.max(2048, sphere.radius * 48)
       camera.updateProjectionMatrix()
-      if (previousBytes !== bytes) home()
+      if (previousBytes !== bytes) {
+        releaseKeys()
+        walker = null
+        if (!next.stats.walkAvailable) navigation = 'fly'
+        home()
+      }
       previousBytes = bytes
       setMode(mode)
       return next.stats
     },
     setMode,
+    setNavigation,
+    selectEntity,
+    setSpawnArrows,
+    focusEntity,
+    setAppearance(gamma: number, brightness: number, smooth: boolean, lighting: MapLightingView) {
+      prepared?.built.setDisplayGamma(gamma)
+      prepared?.built.setBrightness(brightness)
+      prepared?.built.setTextureSmoothing(smooth)
+      prepared?.built.setLightingView(lighting)
+      schedule()
+    },
+    setSkyOverlay(visible: boolean) {
+      skyOverlay = visible
+      prepared?.built.setSkyOverlay(visible)
+      schedule()
+    },
     setMove,
     setBoost(value: boolean) { boost = value },
+    setFlySpeed(unitsPerSecond: number) {
+      if (Number.isFinite(unitsPerSecond)) flySpeed = THREE.MathUtils.clamp(unitsPerSecond,40,1200)
+    },
     look,
     step,
     home,
@@ -379,6 +642,14 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       }
       prepared = null
       previousBytes = null
+      entityRef = null
+      entityLocation = null
+      setEntityGeometry(null)
+      clearSpawnArrows()
+      spawnVisible.dispose()
+      spawnOccluded.dispose()
+      entityVisible.dispose()
+      entityOccluded.dispose()
       solid.dispose()
       wireframe.dispose()
       renderer.dispose()
