@@ -30,7 +30,12 @@ try {
   await page.getByRole('button', { name: 'Try the sample model' }).click();
   await page.locator('.mv-filename').getByText('studio-survey-robot.mdl').waitFor();
   assert.equal(await page.locator('.mv-error').count(), 0);
-  assert(await page.locator('canvas').first().evaluate(canvas => canvas.width > 100 && canvas.height > 100));
+  // Opening the first model reveals a previously hidden canvas. Wait for
+  // ResizeObserver to allocate its drawing surface before asserting pixels.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#asset-panel-models .mv-stage canvas');
+    return canvas && canvas.width>100 && canvas.height>100 && canvas.clientWidth>100 && canvas.clientHeight>100;
+  });
   const viewport = page.getByRole('region', { name:'Model 3D viewport' });
   const canvas = viewport.locator('canvas');
   const inlineHeight = (await canvas.boundingBox()).height;
@@ -84,7 +89,7 @@ try {
   assert(await select.locator('option').count() >= 2);
   await select.selectOption({ value: '1' });
   await page.getByRole('button', { name: 'Next frame' }).click();
-  assert.match(await page.locator('.mv-animation output').innerText(), /Frame 1\.00/);
+  assert.match(await page.locator('.mv-animation output').textContent(), /Frame 1\.00/);
   await page.getByText('Edit model', { exact: true }).click();
   await page.getByLabel('Section', { exact: true }).selectOption('sequences');
   const field = page.getByLabel('Frames per second', { exact: true });
