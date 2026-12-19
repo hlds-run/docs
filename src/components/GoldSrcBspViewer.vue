@@ -12,14 +12,81 @@ import { createStudioWaterDemoMap } from '../lib/goldsrc-assets/studio-bsp-water
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
-import { collectBspStaticActors } from '../lib/goldsrc-assets/bsp-static-actors.ts';
+import { BSP_ACTOR_MODELS, collectBspStaticActors } from '../lib/goldsrc-assets/bsp-static-actors.ts';
+import { safePointSpritePath } from '../lib/goldsrc-assets/bsp-point-markers.ts';
+import { indexMapArchive, isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts';
 import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrcFgdMarkerSprite, parseGoldSrcFgd, REGAMEDLL_FGD_URL } from '../lib/goldsrc-assets/studio-fgd.mjs';
 
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
-const emit=defineEmits(['view-texture']);
+const emit=defineEmits(['view-texture','open-package-asset']);
 const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
 const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
 const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref(''),stockStatus=ref('idle');
+const archiveInput=ref(null),packageIndex=shallowRef(null),activePackage=shallowRef(null),packageResources=shallowRef(null),packageMap=ref('');
+const packageChoice=ref(''),packageStatus=ref(''),packageSound=ref(''),packageSprite=ref(''),packageReading=ref(false);
+const renderWads=computed(()=>{
+  const merged=new Map(wads.value.map(wad=>[wad.name.toLowerCase(),wad]));
+  for(const wad of packageResources.value?.wads??[])if(!merged.has(wad.name.toLowerCase()))merged.set(wad.name.toLowerCase(),wad);
+  return [...merged.values()];
+});
+const renderMarkerSprites=computed(()=>{
+  const explicit=new Set(markerSprites.value.map(file=>file.name.toLowerCase()));
+  return [...markerSprites.value,...(packageResources.value?.sprites??[]).filter(entry=>!explicit.has(entry.file.name.toLowerCase()))
+    .map(entry=>({file:entry.file,path:entry.path}))];
+});
+function clearPackage() {
+  packageIndex.value=null;activePackage.value=null;packageResources.value=null;packageMap.value='';packageChoice.value='';
+  packageStatus.value='';packageSound.value='';packageSprite.value='';
+}
+function openPackageAsset(kind) {
+  const selector=kind==='sounds'?packageSound.value:packageSprite.value;
+  const entry=packageResources.value?.[kind]?.find(item=>item.path===selector);
+  if(entry)emit('open-package-asset',entry.file);
+}
+async function openPackagedBsp(state,entry,request){
+  if(entry.file.size>BSP_MAX_BYTES)throw Error('BSP: the map exceeds 128 MiB.');
+  const bytes=new Uint8Array(await entry.file.arrayBuffer());
+  if(request.signal.aborted)return;
+  const parsed=parseStudioBsp(bytes);
+  const resources=state.catalog.resources(entry,parsed.wadFiles);
+  packageIndex.value=state;activePackage.value=state;packageResources.value=resources;packageMap.value=entry.path;packageChoice.value=entry.path;
+  packageSound.value='';packageSprite.value='';
+  packageStatus.value=state.skipped ? state.skipped+' unsupported archive entries skipped.' : '';
+  accept(parsed,entry.file.name,bytes);
+}
+async function openPackage(file) {
+  const request=beginMapLoad();
+  packageReading.value=true;
+  try{
+    const {readMapArchive}=await import('../lib/goldsrc-assets/read-map-archive.ts');
+    if(request.signal.aborted)return;
+    const archive=await readMapArchive(file,{signal:request.signal});
+    if(request.signal.aborted)return;
+    const catalog=indexMapArchive(archive.entries);
+    if(!catalog.maps.length)throw Error('No supported GoldSrc BSP found in this map package.');
+    const state={name:file.name,catalog,skipped:archive.skipped};
+    if(catalog.maps.length===1)await openPackagedBsp(state,catalog.maps[0],request);
+    else {
+      packageIndex.value=state;packageChoice.value='';packageStatus.value='Choose a map from this package. The current view stays open until selection.';
+    }
+  }catch(reason){if(!request.signal.aborted)error.value=reason?.message??String(reason);}
+  finally{if(!request.signal.aborted){working.value=false;packageReading.value=false;}}
+}
+function cancelPackageRead() {
+  if(!packageReading.value)return;
+  mapRequest?.abort();
+  packageReading.value=false;
+  working.value=false;
+}
+async function choosePackagedBsp(){
+  const state=packageIndex.value,entry=state?.catalog.maps.find(item=>item.path===packageChoice.value);
+  if(!entry)return;
+  const request=beginMapLoad();
+  try{await openPackagedBsp(state,entry,request);}
+  catch(reason){if(!request.signal.aborted)error.value=reason?.message??String(reason);}
+  finally{if(!request.signal.aborted)working.value=false;}
+}
+
 const stockChoices=computed(()=>Object.keys(stockManifest.value?.maps??{}).sort());
 const mapExamples = [
   { id:'de_train',label:'Train',info:'Ladders, stairs and upper catwalks' },
@@ -51,11 +118,13 @@ function ensureStockManifest() {
 }
 watch(() => props.active, active => { if (active && stockStatus.value === 'idle') void ensureStockManifest(); }, { immediate:true });
 const readMapStockWad = computed(() => {
-  const bytes = mapBytes.value, name = filename.value;
+  const bytes = mapBytes.value, name = filename.value, local = packageResources.value;
   if (!bytes) return undefined;
   let matchTask = null, subset = null;
   return async (path, signal) => {
     if (signal.aborted) throw new DOMException('The map changed.', 'AbortError');
+    const archiveName=path.split('/').at(-1);
+    if (archiveName && local?.wadClaimed(archiveName)) return null;
     const manifest = await ensureStockManifest();
     if (!manifest || signal.aborted) return null;
     if (path.startsWith('maps/')) {
@@ -87,7 +156,8 @@ async function openStockMap() {
     const match = await identifyStockMap(manifest, bytes, stem + '.bsp', request.signal);
     if (request.signal.aborted) return;
     if (match?.bsp !== entry.bsp) throw Error('The stock BSP does not match the catalog.');
-    accept(parseStudioBsp(bytes), stem + '.bsp', bytes, stem);
+    const parsed=parseStudioBsp(bytes); clearPackage();
+    accept(parsed, stem + '.bsp', bytes, stem);
   } catch (reason) { if (!request.signal.aborted) error.value = reason?.message ?? String(reason); }
   finally { if (!request.signal.aborted) working.value = false; }
 }
@@ -95,6 +165,7 @@ function beginMapLoad() {
   mapRequest?.abort();
   mapRequest = new AbortController();
   error.value = '';
+  packageReading.value = false;
   working.value = true;
   return mapRequest;
 }
@@ -159,10 +230,16 @@ function importMarkerSprites(event) {
     ? 'Skipped ' + omitted + ' files outside the marker catalog limits.'
     : found.length ? '' : 'No .spr files found in that selection.';
 }
-const staticActors = computed(() => collectBspStaticActors(map.value?.entities ?? []));
+const staticActors = computed(() => collectBspStaticActors(map.value?.entities ?? [],path=>packageResources.value?.has(path)??false));
 const readActorAsset = computed(() => {
-  const manifest=stockManifest.value;
-  return manifest ? (path,signal)=>readStockAsset(manifest,path,signal) : undefined;
+  const manifest=stockManifest.value,local=packageResources.value;
+  if(!manifest && !local)return undefined;
+  return (path,signal)=>{
+    // If the package claims the path—even ambiguously—do not replace it with a stock file.
+    if(local?.has(path))return local.read(path,signal);
+    const stockPath=BSP_ACTOR_MODELS.has(path) || (path==='models/scientistt.mdl' && !local?.has('models/scientist.mdl'));
+    return stockPath && manifest ? readStockAsset(manifest,path,signal) : Promise.resolve(null);
+  };
 });
 const fgdMapMarkers = computed(() => {
   const catalog = map.value;
@@ -172,7 +249,8 @@ const fgdMapMarkers = computed(() => {
     if (!entity.origin || entity.fields.some(([key,val]) => key.toLowerCase() === 'model' && /^\*[1-9]\d*$/.test(val))) continue;
     const definition = definitionFor(entity.classname);
     if (definition?.kind === 'solid') continue;
-    const sprite = goldSrcFgdMarkerSprite(entity, definition);
+    const model=entity.fields.find(([key])=>key.toLowerCase()==='model')?.[1];
+    const sprite=(model && /^env_(?:sprite|glow)$/i.test(entity.classname) && safePointSpritePath(model)) || goldSrcFgdMarkerSprite(entity, definition);
     rows.push({ entityIndex: entity.index, origin: entity.origin, classname: entity.classname, ...(sprite ? { sprite } : {}) });
     if (rows.length >= 4096) break;
   }
@@ -242,7 +320,7 @@ const selected=computed(()=>map.value?.entities[selection.value]??null);
 const selectedDefinition = computed(() => selected.value ? definitionFor(selected.value.classname) : null);
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
 const textureStats=shallowRef(null);
-const unopenedWads=computed(()=>map.value?.wadFiles.filter(name=>!wads.value.some(wad=>wad.name.toLowerCase()===name.toLowerCase()))??[]);
+const unopenedWads=computed(()=>map.value?.wadFiles.filter(name=>!renderWads.value.some(wad=>wad.name.toLowerCase()===name.toLowerCase()))??[]);
 const showWadNotice=computed(()=>externalCount.value>0 && (textureStats.value ? textureStats.value.missing.length>0 : view.value!=='3d' && !stockEntry.value?.wad && unopenedWads.value.length>0));
 const externalCount=computed(()=>map.value?.materials.filter(m=>m.kind==='external').length??0);
 const textureMatches=computed(()=>{
@@ -300,6 +378,15 @@ function addWads(files) {
 }
 async function openFiles(files) {
   const incoming=Array.from(files??[]);
+  const packages=incoming.filter(file=>isMapArchive(file.name));
+  if(packages.length){
+    if(packages.length!==1 || incoming.some(file=>/\.bsp$/i.test(file.name))){
+      error.value='Open one map archive at a time.';
+      return;
+    }
+    await openPackage(packages[0]);
+    return;
+  }
   addWads(incoming.filter(x=>/\.wad$/i.test(x.name)));
   const file=incoming.find(x=>/\.bsp$/i.test(x.name));
   if(!file)return;
@@ -308,6 +395,7 @@ async function openFiles(files) {
     if(file.size>BSP_MAX_BYTES)throw new Error('BSP: the map exceeds 128 MiB.');
     const bytes=new Uint8Array(await file.arrayBuffer());if(request.signal.aborted)return;
     const parsed=parseStudioBsp(bytes);
+    clearPackage();
     accept(parsed,file.name,bytes);
 
   } catch(e) {if(!request.signal.aborted)error.value=e?.message??String(e);}
@@ -319,14 +407,16 @@ function sample() {
   beginMapLoad();working.value=false;
   try {
     const bytes=createStudioWorkshopMap();
-    accept(parseStudioBsp(bytes),'Workshop Yard · example map',bytes,'','workshop_yard.bsp');
+    const parsed=parseStudioBsp(bytes);clearPackage();
+    accept(parsed,'Workshop Yard · example map',bytes,'','workshop_yard.bsp');
   } catch(e) {error.value=e?.message??String(e);}
 }
 function waterSample() {
   beginMapLoad();working.value=false;
   try{
     const bytes=createStudioWaterDemoMap();
-    accept(parseStudioBsp(bytes),'water-lab.bsp',bytes);
+    const parsed=parseStudioBsp(bytes);clearPackage();
+    accept(parsed,'water-lab.bsp',bytes);
   }catch(reason){error.value=reason?.message??String(reason);}
 }
 function pick(event) {void openFiles(event.target.files);event.target.value='';}
@@ -416,10 +506,12 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
   <section class="bsp-panel" aria-label="GoldSrc BSP map inspector">
     <input type="file" accept=".bsp" hidden ref="fileInput" @change="pick" />
     <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
+    <input type="file" :accept="MAP_ARCHIVE_ACCEPT" hidden ref="archiveInput" @change="pick" />
     <GoldSrcStudioEmpty v-if="!map" icon="maps" format="GOLDSRC BSP / VERSION 30" title="Explore a GoldSrc map">
       Select a BSP or try the sample. You can add matching WAD files before or after opening the map.
       <template #actions>
         <button type="button" class="primary" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
+        <button type="button" @click="archiveInput.click()" :disabled="working">Open map archive</button>
         <button type="button" @click="wadInput.click()">Open WAD textures</button>
         <button type="button" class="bsp-subtle" @click="sample">Try a layout sample</button>
       </template>
@@ -428,9 +520,35 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <h3>{{ filename }}</h3>
       <div class="actions">
         <button type="button" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
+        <button type="button" @click="archiveInput.click()" :disabled="working">Open map archive</button>
         <button type="button" @click="wadInput.click()">Open WAD textures</button>
       </div>
     </div>
+    <section v-if="packageIndex" class="bsp-map-package" aria-label="Map archive contents">
+      <strong>{{ packageIndex.name }}</strong>
+      <p class="sub">Archive files are opened locally. Nothing is uploaded.</p>
+      <div v-if="packageIndex.catalog.maps.length>1" class="actions">
+        <label>Map in archive <select aria-label="Map in archive" v-model="packageChoice"><option value="" disabled>Choose a BSP</option>
+          <option v-for="entry in packageIndex.catalog.maps" :key="entry.path" :value="entry.path">{{ entry.path }}</option>
+        </select></label>
+        <button type="button" :disabled="!packageChoice||working" @click="choosePackagedBsp">Open map from archive</button>
+      </div>
+      <p v-if="packageStatus" class="sub" role="status">{{ packageStatus }}</p>
+      <details v-if="packageIndex === activePackage && packageMap && packageResources">
+        <summary>Local map resources</summary>
+        <p class="sub">{{ packageMap }} · {{ packageResources.wads.length }} matched WADs · {{ packageResources.models }} models · {{ packageResources.sprites.length }} sprites · {{ packageResources.sounds.length }} sounds · {{ packageResources.sky }} sky images</p>
+        <div v-if="packageResources.sounds.length" class="actions">
+          <label>Archive sound <select aria-label="Archive sound" v-model="packageSound"><option value="" disabled>Choose sound</option>
+            <option v-for="entry in packageResources.sounds" :key="entry.path" :value="entry.path">{{ entry.path }}</option>
+          </select></label><button type="button" :disabled="!packageSound" @click="openPackageAsset('sounds')">Open in Audio</button>
+        </div>
+        <div v-if="packageResources.sprites.length" class="actions">
+          <label>Archive sprite <select aria-label="Archive sprite" v-model="packageSprite"><option value="" disabled>Choose sprite</option>
+            <option v-for="entry in packageResources.sprites" :key="entry.path" :value="entry.path">{{ entry.path }}</option>
+          </select></label><button type="button" :disabled="!packageSprite" @click="openPackageAsset('sprites')">Open in Sprites</button>
+        </div>
+      </details>
+    </section>
     <div v-if="active" class="bsp-stock-control actions" aria-label="Stock Counter-Strike maps">
       <label v-if="stockChoices.length">Stock CS 1.6 map
         <select v-model="stockSelection" aria-label="Stock CS 1.6 map">
@@ -475,7 +593,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <p>Look next to the game’s <code>maps</code> folder, in the mod directory (for example <code>cstrike/</code> or <code>valve/</code>), or in the map’s original download.</p>
       <button type="button" @click="wadInput.click()">Add missing WADs</button>
     </section>
-    <p v-if="working" role="status">Reading map…</p><p v-if="error" role="alert">{{ error }}</p>
+    <div v-if="packageReading" class="actions"><span role="status">Reading archive…</span><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><p v-else-if="working" role="status">Reading map…</p><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
       <details class="bsp-fgd-control">
         <summary>Entity definitions (FGD)</summary>
@@ -504,7 +622,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :point-markers="fgdMapMarkers" :marker-sprites="markerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">
@@ -604,7 +722,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
 .bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}
 .bsp-wad-notice{margin:.5rem 0 .75rem;padding:.65rem .75rem;border:1px solid #d88a36;border-inline-start:4px solid #d88a36;border-radius:.42rem;background:color-mix(in srgb,#cf7821 12%,var(--sl-color-bg));font-size:.84rem;overflow-wrap:anywhere}
-.bsp-stock-control{margin-block:.45rem .6rem}.bsp-wad-names code{white-space:nowrap}.bsp-wad-notice button{min-height:2.4rem}
+.bsp-map-package{margin-block:.45rem;padding:.45rem .6rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;overflow-wrap:anywhere}.bsp-stock-control{margin-block:.45rem .6rem}.bsp-wad-names code{white-space:nowrap}.bsp-wad-notice button{min-height:2.4rem}
 .bsp-filebar{margin-block-end:.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}.bsp-filebar h3{margin:0;font:650 .83rem/1.3 var(--sl-font-mono)}.bsp-panel button.bsp-subtle{background:transparent;border-color:transparent;color:var(--sl-color-text-accent)}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
 

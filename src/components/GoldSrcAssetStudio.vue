@@ -19,6 +19,8 @@ const GoldSrcSkyboxEditor = defineAsyncComponent(() => import('./GoldSrcSkyboxEd
 const GoldSrcOverviewEditor = defineAsyncComponent(() => import('./GoldSrcOverviewEditor.vue'));
 
 
+import { isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts';
+
 const categories = [
   ['models','Models','.mdl','Preview a model, compare skins and scrub its animations.'],
   ['maps','Maps','.bsp · .wad','Fly through a map in 3D or inspect its orthographic plan.'],
@@ -104,7 +106,7 @@ function classify(file) {
   if (ext === 'mdl') return 'models';
   if (ext === 'spr') return 'sprites';
   if (ext === 'dem') return 'demos';
-  if (ext === 'bsp') return 'maps';
+  if (ext === 'bsp' || isMapArchive(file.name)) return 'maps';
   if (ext === 'pak') return 'archives';
   if (['wad','pal','lmp'].includes(ext)) return 'textures';
   if (file.type?.startsWith('audio/') || ['wav','wave','mp3','m4a','aac','ogg','oga','flac','opus','aiff','aif','caf'].includes(ext)) return 'audio';
@@ -224,7 +226,7 @@ onBeforeUnmount(() => {
       <div class="asset-command-actions">
         <span class="asset-local" title="Files stay on this device"><GoldSrcStudioIcon name="local" /> <span>Local only</span></span>
         <button type="button" class="asset-open" @click="fileInput.click()"><GoldSrcStudioIcon name="folder" /> Open assets</button>
-        <input ref="fileInput" type="file" accept=".mdl,.spr,.wad,.bsp,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*" hidden multiple @change="onPick" />
+        <input ref="fileInput" type="file" :accept="'.mdl,.spr,.wad,.bsp,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*,'+MAP_ARCHIVE_ACCEPT" hidden multiple @change="onPick" />
       </div>
     </div>
     <div ref="tabs" role="tablist" aria-label="Asset formats" aria-orientation="horizontal" class="asset-tabs wb-tab-bar">
@@ -252,7 +254,7 @@ onBeforeUnmount(() => {
         <div v-show="active==='maps'" id="asset-panel-maps" role="tabpanel" aria-labelledby="asset-tab-maps">
           <GoldSrcStudioTabs :items="modes.maps" :model-value="mapTool" label="Map workspace" prefix="studio-map-tool" @update:model-value="selectMapTool" />
           <div v-show="mapTool==='inspect'" id="studio-map-tool-panel-inspect" role="tabpanel" aria-labelledby="studio-map-tool-tab-inspect">
-            <GoldSrcBspViewer ref="maps" :active="active==='maps' && mapTool==='inspect'" :wad-catalog="wadCatalog" @view-texture="viewTexture" />
+            <GoldSrcBspViewer ref="maps" :active="active==='maps' && mapTool==='inspect'" :wad-catalog="wadCatalog" @view-texture="viewTexture" @open-package-asset="file => routeFiles([file])" />
           </div>
           <div v-show="mapTool==='skybox'" id="studio-map-tool-panel-skybox" role="tabpanel" aria-labelledby="studio-map-tool-tab-skybox">
             <GoldSrcSkyboxEditor v-if="mapToolsSeen.skybox" />

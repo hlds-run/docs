@@ -9,11 +9,12 @@ import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context
 import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
 import { safeMapPngName } from '../lib/goldsrc-assets/map-preview-export.ts'
-import type { BspPointMarker } from '../lib/goldsrc-assets/bsp-point-markers.ts'
+import type { BspPointMarker, BspPointSpriteSelection } from '../lib/goldsrc-assets/bsp-point-markers.ts'
+import type { BspLocalSky } from '../lib/goldsrc-assets/map-stock-sky.ts'
 import type { BspActorAssetReader, BspStaticActor } from '../lib/goldsrc-assets/bsp-static-actors.ts'
 
 type InspectorEntity = { index?: number; classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly File[]; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader }>()
+const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader }>()
 const emit = defineEmits<{ textures: [stats: BspViewportStats | null] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
@@ -221,7 +222,7 @@ async function load(): Promise<void> {
       }
     }
     viewport.setStockSky(stockSky.value)
-    const result = await viewport.load(props.bytes, props.filename, props.wads, controller.signal, props.stockWad)
+    const result = await viewport.load(props.bytes, props.filename, props.wads, controller.signal, props.stockWad, props.localSky)
     if (disposed || controller.signal.aborted) return
     stats.value = result
     emit('textures', result)
@@ -354,7 +355,7 @@ watch(flySpeed,value=>{
   try { window.localStorage.setItem(speedStorage,String(value)) } catch { /* optional preference */ }
 })
 watch(() => [props.selectedEntity, props.focusRequest],syncSelection,{ flush: 'post' })
-watch(() => [props.bytes, props.wads, props.stockWad], () => { void load() }, { flush: 'post' })
+watch(() => [props.bytes, props.wads, props.stockWad, props.localSky], () => { void load() }, { flush: 'post' })
 onBeforeUnmount(() => {
   disposed = true
   open?.abort()
@@ -448,9 +449,9 @@ onBeforeUnmount(() => {
               </fieldset>
               <label class="bsp-layer"><input v-model="stockSky" type="checkbox" /> Load stock skybox</label>
               <p v-if="skyStatus" data-map-sky-status :data-state="skyStatus.state" role="status">
-                <template v-if="skyStatus.state==='loading'">Loading stock sky: {{ skyStatus.sky }}</template>
-                <template v-else-if="skyStatus.state==='loaded'">Stock sky: {{ skyStatus.sky }}</template>
-                <template v-else>Stock sky unavailable: {{ skyStatus.sky }}</template>
+                <template v-if="skyStatus.state==='loading'">Loading {{ skyStatus.source==='local' ? 'archive' : 'stock' }} sky: {{ skyStatus.sky }}</template>
+                <template v-else-if="skyStatus.state==='loaded'">{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky: {{ skyStatus.sky }}</template>
+                <template v-else>{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky unavailable: {{ skyStatus.sky }}</template>
               </p>
               <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
               <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>

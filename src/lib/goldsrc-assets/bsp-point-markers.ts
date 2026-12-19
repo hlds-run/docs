@@ -32,7 +32,8 @@ export function safePointSpritePath(value: string): string | null {
   return path
 }
 
-export function createLocalPointSpriteResolver(files: readonly File[]): (hint: string) => File | null {
+export type BspPointSpriteSelection = File | { file: File; path: string }
+export function createLocalPointSpriteResolver(files: readonly BspPointSpriteSelection[]): (hint: string) => File | null {
   const byRelative = new Map<string, Set<File>>()
   const byName = new Map<string, Set<File>>()
   function index(map: Map<string, Set<File>>, key: string, file: File): void {
@@ -40,11 +41,12 @@ export function createLocalPointSpriteResolver(files: readonly File[]): (hint: s
     if (!list) map.set(key, list = new Set())
     list.add(file)
   }
-  for (const file of files.slice(0, MAX_FILE_INDEX)) {
+  for (const selection of files.slice(0, MAX_FILE_INDEX)) {
+    const file = 'file' in selection ? selection.file : selection
     if (file.size < 42 || file.size > MAX_FILE_BYTES) continue
     const name = safePointSpritePath(file.name)
     if (!name || name.includes('/')) continue
-    const raw = file.webkitRelativePath
+    const raw = 'file' in selection ? selection.path : file.webkitRelativePath
     const path = raw ? safePointSpritePath(raw) : null
     if (!path) {
       index(byName, name, file)
@@ -135,7 +137,7 @@ export function createBspPointMarkerLayer(onChange: () => void) {
     }
   }
 
-  async function setRows(rows: readonly BspPointMarker[], localSprites: readonly File[] = []): Promise<void> {
+  async function setRows(rows: readonly BspPointMarker[], localSprites: readonly BspPointSpriteSelection[] = []): Promise<void> {
     if (disposed) return
     clear()
     const token = generation

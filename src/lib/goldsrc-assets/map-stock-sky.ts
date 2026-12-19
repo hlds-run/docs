@@ -9,18 +9,24 @@ export function mapSkyName(entities: readonly { classname?: string; skyname?: st
   return name && /^[a-z0-9_][a-z0-9_.-]{0,62}$/.test(name) ? name : null
 }
 
-export async function loadMapStockSky(name: string, signal: AbortSignal) {
+const sides = ['ft','bk','up','dn','rt','lf'] as const
+const skyPaths = (name:string) => sides.map(side=>'gfx/env/'+name+side+'.tga')
+export type BspLocalSky = { has(path:string):boolean; read(path:string,signal:AbortSignal):Promise<Uint8Array|null> }
+export const mapSkyHasLocal = (name:string, local?:BspLocalSky) => Boolean(local && skyPaths(name).some(path=>local.has(path)))
+
+export async function loadMapStockSky(name: string, signal: AbortSignal, local?:BspLocalSky, stockEnabled=true) {
   // Requests must use exact, known catalogue paths; no paths/URLs from BSP text.
   if (!/^[a-z0-9_][a-z0-9_.-]{0,62}$/.test(name)) return null
   signal.throwIfAborted()
-  const manifest = await loadStockManifest(signal)
-  if (!manifest) return null
-  const sides = ['ft','bk','up','dn','rt','lf'] as const
-  const paths = sides.map(side => 'gfx/env/' + name + side + '.tga')
-  if (paths.some(path => !Object.hasOwn(manifest.files,path))) return null
+  const paths = skyPaths(name)
+  const useLocal = mapSkyHasLocal(name,local)
+  if(useLocal && paths.some(path=>!local!.has(path)))return null
+  if(!useLocal && !stockEnabled)return null
+  const manifest = useLocal ? null : await loadStockManifest(signal)
+  if(!useLocal && (!manifest || paths.some(path=>!Object.hasOwn(manifest.files,path))))return null
   const faces: SkyFaces = {}
   await Promise.all(paths.map(async (path,i) => {
-    const bytes = await readStockAsset(manifest,path,signal)
+    const bytes = useLocal ? await local!.read(path,signal) : await readStockAsset(manifest!,path,signal)
     if (!bytes || bytes.byteLength < 18 || bytes[1] !== 0 || ![2,10].includes(bytes[2]) || ![24,32].includes(bytes[16])) return
     const header = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
     const w=header.getUint16(12,true),h=header.getUint16(14,true)

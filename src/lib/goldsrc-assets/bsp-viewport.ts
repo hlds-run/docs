@@ -8,11 +8,11 @@ import { isBspPlayerSpawn } from './studio-bsp.mjs'
 import { bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studio-bsp-entity.mjs'
 import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
-import { createBspPointMarkerLayer, type BspPointMarker } from './bsp-point-markers.ts'
+import { createBspPointMarkerLayer, type BspPointMarker, type BspPointSpriteSelection } from './bsp-point-markers.ts'
 import { createBspStaticActorLayer, type BspActorAssetReader, type BspStaticActor } from './bsp-static-actors.ts'
 import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
 import type { Skybox } from '../../vendor/cs-viewer/render/skybox.ts'
-import { MAP_SKY_MASK, loadMapStockSky, mapSkyName } from './map-stock-sky.ts'
+import { MAP_SKY_MASK, loadMapStockSky, mapSkyHasLocal, mapSkyName, type BspLocalSky } from './map-stock-sky.ts'
 import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
@@ -38,7 +38,7 @@ export type BspEntityLocation =
   | { kind: 'brush'; center: QuakePoint; min: QuakePoint; max: QuakePoint }
 type EntityShape = BspEntityLocation | (BspEntityLocation & { outline?: Float32Array | null })
 type Spawn = { origin: QuakePoint; angles: ReturnType<typeof readBspSpawnAngles>; position: THREE.Vector3; direction: THREE.Vector3; floor?: QuakePoint }
-export type MapSkyStatus = { sky: string; state: 'loading' | 'loaded' | 'unavailable' } | null
+export type MapSkyStatus = { sky: string; source?: 'local' | 'stock'; state: 'loading' | 'loaded' | 'unavailable' } | null
 type ViewportOptions = {
   skyChanged?(status: MapSkyStatus): void
   position(coords: [number, number, number]): void
@@ -264,6 +264,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let mode: BspViewMode = 'textured'
   let skyOverlay = false
   let stockSkyEnabled = true
+  let localSky: BspLocalSky | undefined
   let activeMapSignal: AbortSignal | undefined
   let skyRequest: AbortController | null = null
   let sky: Skybox | null = null
@@ -302,34 +303,36 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     clearSky()
     const activeMap = prepared
     const parentSignal = activeMapSignal
-    if (!stockSkyEnabled || disposed || !activeMap?.built.hasSkySurfaces || !parentSignal || parentSignal.aborted ||
+    if (disposed || !activeMap?.built.hasSkySurfaces || !parentSignal || parentSignal.aborted ||
         !renderer.getContext().getContextAttributes()?.stencil) {
       schedule()
       return
     }
     const name = mapSkyName(activeMap.bsp.entities)
     if (!name) { schedule(); return }
+    const source = mapSkyHasLocal(name,localSky) ? 'local' : 'stock'
+    if (source==='stock' && !stockSkyEnabled) { schedule(); return }
     const request = new AbortController()
     skyRequest = request
     const signal = request.signal
     const cancelMap = () => request.abort()
     parentSignal.addEventListener('abort',cancelMap,{once:true})
-    callbacks.skyChanged?.({sky:name,state:'loading'})
+    callbacks.skyChanged?.({sky:name,source,state:'loading'})
     try {
-      const loaded = await loadMapStockSky(name,signal)
+      const loaded = await loadMapStockSky(name,signal,localSky,stockSkyEnabled)
       if (disposed || signal.aborted || skyRequest !== request || prepared !== activeMap) {
         loaded?.dispose()
         return
       }
-      if (!loaded) { callbacks.skyChanged?.({sky:name,state:'unavailable'}); return }
+      if (!loaded) { callbacks.skyChanged?.({sky:name,source,state:'unavailable'}); return }
       sky = loaded
       sky.mesh.userData.mapBackground = true
       scene.add(sky.mesh)
       activeMap.built.setSkyMask(MAP_SKY_MASK)
-      callbacks.skyChanged?.({sky:name,state:'loaded'})
+      callbacks.skyChanged?.({sky:name,source,state:'loaded'})
       schedule()
     } catch {
-      if (!disposed && !signal.aborted && skyRequest === request) callbacks.skyChanged?.({sky:name,state:'unavailable'})
+      if (!disposed && !signal.aborted && skyRequest === request) callbacks.skyChanged?.({sky:name,source,state:'unavailable'})
     } finally { parentSignal.removeEventListener('abort',cancelMap) }
   }
 
@@ -780,7 +783,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   document.addEventListener('visibilitychange', visibilityChanged)
 
   return {
-    async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource): Promise<BspViewportStats> {
+    async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource, selectedSky?:BspLocalSky): Promise<BspViewportStats> {
       clearSky()
       const next = await prepareMap(bytes, filename, wads, signal, stockWad)
       if (disposed || signal.aborted) {
@@ -792,6 +795,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         prepared.built.dispose()
       }
       prepared = next
+      localSky = selectedSky
       activeMapSignal = signal
       next.built.setSkyOverlay(skyOverlay)
       selectEntity(previousBytes === bytes ? entityRef : null)
@@ -834,7 +838,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         sampleLight:prepared?.built.sampleLight,
       })
     },
-    setPointMarkers(rows: readonly BspPointMarker[], localSprites: readonly File[] = []) {
+    setPointMarkers(rows: readonly BspPointMarker[], localSprites: readonly BspPointSpriteSelection[] = []) {
       return pointMarkers.setRows(rows, localSprites)
     },
     focusEntity,
