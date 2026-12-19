@@ -2,6 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
+import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
+import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
 import { BSP_MAX_BYTES, isBspPlayerSpawn, createStudioBspDemo, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
 
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
@@ -139,37 +141,47 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
 
 <template>
   <section class="bsp-panel" aria-label="GoldSrc BSP map inspector">
-    <div class="actions"><button type="button" class="primary" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
-      <button type="button" @click="wadInput.click()">Open WAD textures</button>
-      <button type="button" @click="sample">Try a layout sample</button>
-      <input type="file" accept=".bsp" hidden ref="fileInput" @change="pick" />
-      <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
+    <input type="file" accept=".bsp" hidden ref="fileInput" @change="pick" />
+    <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
+    <GoldSrcStudioEmpty v-if="!map" icon="maps" format="GOLDSRC BSP / VERSION 30" title="Explore a GoldSrc map">
+      Select a BSP or try the sample. You can add matching WAD files before or after opening the map.
+      <template #actions>
+        <button type="button" class="primary" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
+        <button type="button" @click="wadInput.click()">Open WAD textures</button>
+        <button type="button" class="bsp-subtle" @click="sample">Try a layout sample</button>
+      </template>
+    </GoldSrcStudioEmpty>
+    <div v-else class="bsp-filebar">
+      <h3>{{ filename }}</h3>
+      <div class="actions">
+        <button type="button" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
+        <button type="button" @click="wadInput.click()">Open WAD textures</button>
+      </div>
     </div>
-    <p>Fly through a local GoldSrc BSP v30 map or inspect its orthographic outline. Add the map’s WAD files for textures it does not embed.</p>
     <div v-if="wads.length" class="actions sub"><span>Selected WADs: {{ wads.map(wad=>wad.name).join(', ') }}</span><button type="button" @click="clearWads">Clear map WADs</button></div>
     <p v-if="wadError" role="alert">{{ wadError }}</p>
     <p v-if="working" role="status">Reading map…</p><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
-      <h3>{{ filename }}</h3><p v-if="worldMessage" class="sub">{{ worldMessage }}</p>
-      <p class="stats">{{ map.worldFaceCount.toLocaleString() }} world faces · {{ (map.worldEdges.length/2).toLocaleString() }} world edges · {{ map.entities.length.toLocaleString() }} entities · {{ map.spawnEntities.length }} located player starts</p>
-      <div class="actions bsp-view-picker" role="group" aria-label="Map view">
-        <button type="button" :aria-pressed="view==='3d'" @click="view='3d'">3D fly-through</button>
-        <button type="button" :aria-pressed="view==='outline'" @click="view='outline'">Orthographic outline</button>
+      <GoldSrcStudioTabs v-model="view" :items="[['3d','3D fly-through'],['outline','Orthographic outline']]"
+        label="Map view" prefix="studio-map" />
+      <div v-show="view==='3d'" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" />
+        <p class="sub">Static BSP surfaces and baked lighting. The camera can pass through geometry.</p>
       </div>
-      <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" />
-      <template v-if="view==='outline'">
+      <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">
       <div class="actions" aria-label="Map controls">
         <label>Projection <select v-model="plane"><option v-for="(label,id) in axisLabels" :key="id" :value="id">{{ label }}</option></select></label>
         <button type="button" aria-label="Zoom out" @click="scaleBy(.8)">−</button><button type="button" aria-label="Zoom in" @click="scaleBy(1.25)">+</button><button type="button" @click="resetView">Fit map</button>
         <label><input type="checkbox" v-model="showSpawns" /> Player starts</label>
       </div>
-      <canvas ref="canvas" tabindex="0" role="img" aria-label="Map wire outline in the selected orthographic plane. Player starts are amber dots."
+      <canvas v-if="view==='outline'" ref="canvas" tabindex="0" role="img" aria-label="Map wire outline in the selected orthographic plane. Player starts are amber dots."
         @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
       <p class="sub">Drag to pan. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity below to mark its origin.</p>
-      </template>
-      <p v-else class="sub">The 3D view shows static BSP surfaces and baked lighting, not in-game collision, visibility, effects, or gameplay.</p>
+      </div>
       <details>
         <summary>Geometry and entity classes</summary>
+        <p v-if="worldMessage" class="sub">{{ worldMessage }}</p>
+        <p class="stats">{{ map.worldFaceCount.toLocaleString() }} world faces · {{ (map.worldEdges.length/2).toLocaleString() }} world edges · {{ map.entities.length.toLocaleString() }} entities · {{ map.spawnEntities.length }} located player starts</p>
         <p>{{ map.worldEdges.length ? "World geometry bounds" : "Fallback view bounds" }}: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. The orthographic outline omits separate brush models.</p>
         <p v-if="missingSpawnOrigins">{{ missingSpawnOrigins }} player starts have no explicit valid origin and are not plotted.</p>
         <ul class="classes"><li v-for="e in map.classCounts.slice(0,120)" :key="e.classname">{{ e.classname }}: {{ e.count }}</li></ul>
@@ -200,12 +212,12 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
   </section>
 </template>
 <style scoped>
-.bsp-panel{--map-bg:#101c26;--map-lines:#7cc6d1;--map-grid:#233644;--map-spawn:#ffc477;border:1px solid var(--sl-color-gray-5);border-radius:.6rem;padding:.85rem;min-width:0}
+.bsp-panel{--map-bg:#101c26;--map-lines:#7cc6d1;--map-grid:#233644;--map-spawn:#ffc477;min-width:0}
 :global([data-theme=light]) .bsp-panel{--map-bg:#f5f9fa;--map-lines:#347781;--map-grid:#dbe5e8;--map-spawn:#ab5100}
 .bsp-panel p{margin:.5rem 0}.bsp-panel h3,.bsp-panel h4{margin:.75rem 0 .2rem;overflow-wrap:anywhere}.sub,.stats,.bsp-panel small{color:var(--sl-color-gray-2);font-size:.84rem}.actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
 .bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}
-.bsp-view-picker{margin:.65rem 0}
+.bsp-filebar{margin-block-end:.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}.bsp-filebar h3{margin:0;font:650 .83rem/1.3 var(--sl-font-mono)}.bsp-panel button.bsp-subtle{background:transparent;border-color:transparent;color:var(--sl-color-text-accent)}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
 </style>
 

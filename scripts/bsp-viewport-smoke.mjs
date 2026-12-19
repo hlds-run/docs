@@ -104,10 +104,10 @@ try {
   assert(resolved.checker === 0 && resolved.green > 100 && !resolved.png.equals(missing.png));
   await mapPanel.getByRole('button', { name:'Clear map WADs' }).click();
   await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
-  await mapPanel.getByRole('button', { name:'Orthographic outline' }).click();
+  await mapPanel.getByRole('tab', { name:'Orthographic outline' }).click();
   await mapPanel.getByRole('img', { name:/Map wire outline/ }).waitFor();
   assert.equal(await canvas.count(), 0, 'Switching to the outline unmounts the WebGL canvas.');
-  await mapPanel.getByRole('button', { name:'3D fly-through' }).click();
+  await mapPanel.getByRole('tab', { name:'3D fly-through' }).click();
   await surface.waitFor();
 
   const pane = mapPanel.getByRole('region',{name:'Map 3D viewport'});
@@ -156,6 +156,9 @@ try {
   await phone.getByRole('tab', { name:/^Maps/ }).tap();
   await phone.getByRole('button', { name:'Try a layout sample' }).tap();
   await phone.locator('[data-map-ready=true]').waitFor();
+  await phone.getByRole('combobox',{name:'Map render mode',exact:true}).selectOption('wireframe');
+  assert.equal(await phone.locator('[data-map-ready=true]').getAttribute('data-map-mode'),'wireframe');
+  assert(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
   const previous = await coords(phone);
   await phone.getByRole('button', { name:'Move forward' }).tap();
   assert.notEqual(await coords(phone), previous);
