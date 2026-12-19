@@ -30,7 +30,12 @@ try {
   await page.getByRole('button', { name: 'Try the sample model' }).click();
   await page.locator('.mv-filename').getByText('studio-survey-robot.mdl').waitFor();
   assert.equal(await page.locator('.mv-error').count(), 0);
-  assert(await page.locator('canvas').first().evaluate(canvas => canvas.width > 100 && canvas.height > 100));
+  // Opening the first model reveals a previously hidden canvas. Wait for
+  // ResizeObserver to allocate its drawing surface before asserting pixels.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#asset-panel-models .mv-stage canvas');
+    return canvas && canvas.width>100 && canvas.height>100 && canvas.clientWidth>100 && canvas.clientHeight>100;
+  });
   const viewport = page.getByRole('region', { name:'Model 3D viewport' });
   const canvas = viewport.locator('canvas');
   const inlineHeight = (await canvas.boundingBox()).height;
