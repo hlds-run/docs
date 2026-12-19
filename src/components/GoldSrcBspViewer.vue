@@ -1,14 +1,16 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
+import WorkbenchSplitter from './workbench/WorkbenchSplitter.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs';
 import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
+import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrcFgdMarkerSprite, parseGoldSrcFgd, REGAMEDLL_FGD_URL } from '../lib/goldsrc-assets/studio-fgd.mjs';
 
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
 const emit=defineEmits(['view-texture']);
@@ -16,13 +18,140 @@ const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('')
 const mapBytes=shallowRef(null),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
 const working=ref(false),error=ref(''),plane=ref('XY'),zoom=ref(1),pan=ref([0,0]),showSpawns=ref(true);
 const viewportAnchor=ref(null),entityFocus=ref(0);
+const workspace = ref(null), workspaceWidth = ref(0), dockHeight = ref(0);
+const inspector = ref(null), detailsHeading = ref(null);
+const inspectorSize = ref(300), outlinerSize = ref(230);
+const mobilePane = ref('outliner'), inspectorId = 'studio-map-inspector-' + useId();
+const sideBySide = computed(() => workspaceWidth.value >= 815);
+const inspectorMax = computed(() => Math.min(440, Math.floor(workspaceWidth.value * .44)));
+const inspectorWidth = computed(() => Math.max(244, Math.min(inspectorSize.value, inspectorMax.value)));
+const outlinerMax = computed(() => Math.max(150, dockHeight.value - 148));
+const outlinerHeight = computed(() => Math.min(outlinerSize.value, outlinerMax.value));
+let workspaceObserver, workspaceFrame = 0;
+function inspectEntity(index) {
+  selection.value = index;
+  if (!sideBySide.value) {
+    mobilePane.value = 'details';
+    void nextTick(() => detailsHeading.value?.focus({ preventScroll: true }));
+  }
+}
+watch(workspace, (element) => {
+  workspaceObserver?.disconnect();
+  if (workspaceFrame) cancelAnimationFrame(workspaceFrame);
+  workspaceFrame = 0;
+  if (!element || typeof ResizeObserver === 'undefined') return;
+  const sync = () => {
+    if (workspaceFrame) return;
+    workspaceFrame = requestAnimationFrame(() => {
+      workspaceFrame = 0;
+      if (workspace.value !== element) return;
+      workspaceWidth.value = element.clientWidth;
+      dockHeight.value = inspector.value?.clientHeight ?? 0;
+    });
+  };
+  workspaceObserver = new ResizeObserver(sync);
+  workspaceObserver.observe(element);
+  if (inspector.value) workspaceObserver.observe(inspector.value);
+  sync();
+}, { flush: 'post' });
+
 const entityFilter=ref(''),entityPage=ref(0),materialFilter=ref('all'),materialPage=ref(0),selection=ref(-1);
 const pageSize=30, axisLabels={XY:'Top · X/Y',XZ:'Front · X/Z',YZ:'Side · Y/Z'};
-const entities=computed(()=>map.value?.entities.filter(e=>e.classname.toLowerCase().includes(entityFilter.value.trim().toLowerCase()))??[]);
+const fgdPicker = ref(null), upstreamFgd = shallowRef(null), localFgd = shallowRef(null);
+const fgdLoading = ref(false), upstreamFgdUnavailable = ref(false), fgdError = ref('');
+const markerPicker = ref(null), markerFolderPicker = ref(null), markerSprites = shallowRef([]);
+const markerFilesNotice = ref('');
+function importMarkerSprites(event) {
+  const inputs = event.target.files;
+  const found = [];
+  let omitted = 0;
+  if (inputs) for (const file of inputs) {
+    if (!/\.spr$/i.test(file.name)) continue;
+    if (file.size < 1 || file.size > 16 * 1024 * 1024 || found.length >= 2048) { omitted++; continue; }
+    found.push(file);
+  }
+  event.target.value = '';
+  if (found.length) markerSprites.value = found;
+  markerFilesNotice.value = omitted
+    ? 'Skipped ' + omitted + ' files outside the marker catalog limits.'
+    : found.length ? '' : 'No .spr files found in that selection.';
+}
+const fgdMapMarkers = computed(() => {
+  const catalog = map.value;
+  if (!catalog) return [];
+  const rows = [];
+  for (const entity of catalog.entities) {
+    if (!entity.origin || entity.fields.some(([key,val]) => key.toLowerCase() === 'model' && /^\*[1-9]\d*$/.test(val))) continue;
+    const definition = definitionFor(entity.classname);
+    if (definition?.kind === 'solid') continue;
+    const sprite = goldSrcFgdMarkerSprite(entity, definition);
+    rows.push({ origin: entity.origin, classname: entity.classname, ...(sprite ? { sprite } : {}) });
+    if (rows.length >= 4096) break;
+  }
+  return rows;
+});
+let fgdRequest, localFgdGeneration = 0;
+const fgd = computed(() => localFgd.value?.catalog ?? upstreamFgd.value);
+const definitionFor = classname => {
+  const definition = fgd.value?.classes.get(String(classname).toLowerCase());
+  return definition?.kind === 'base' ? null : definition;
+};
+const entities = computed(() => {
+  const query = entityFilter.value.trim().toLowerCase();
+  return map.value?.entities.filter(e => !query || e.classname.toLowerCase().includes(query)
+    || definitionFor(e.classname)?.description.toLowerCase().includes(query)) ?? [];
+});
+watch(fgd, () => { entityPage.value = 0; });
+watch(map, async value => {
+  if (!value || fgdRequest || upstreamFgd.value || upstreamFgdUnavailable.value) return;
+  const controller = new AbortController();
+  fgdRequest = controller;
+  fgdLoading.value = true;
+  try {
+    const catalog = await fetchPinnedReGameDllFgd(controller.signal);
+    if (!controller.signal.aborted && catalog.classes.size) upstreamFgd.value = catalog;
+    else if (!controller.signal.aborted) upstreamFgdUnavailable.value = true;
+  } catch {
+    if (!controller.signal.aborted) upstreamFgdUnavailable.value = true;
+  } finally { if (!controller.signal.aborted) fgdLoading.value = false; }
+});
+async function openLocalFgd(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  const generation = ++localFgdGeneration;
+  fgdError.value = '';
+  try {
+    if (!/\.fgd$/i.test(file.name) || file.size > GOLD_SRC_FGD_LIMITS.chars) throw Error('Choose an .fgd file up to 512 KiB.');
+    const text = decodeGoldSrcFgd(new Uint8Array(await file.arrayBuffer()));
+    const catalog = parseGoldSrcFgd(text);
+    if (![...catalog.classes.values()].some(item => item.kind !== 'base')) throw Error('No concrete entity definitions were found.');
+    if (generation === localFgdGeneration) localFgd.value = { filename: file.name, catalog };
+  } catch (reason) { if (generation === localFgdGeneration) fgdError.value = reason?.message ?? String(reason); }
+}
+function useDefaultFgd() {
+  localFgdGeneration++;
+  localFgd.value = null;
+  fgdError.value = '';
+}
+function fieldType(key) { return selectedDefinition.value?.keys.get(key.toLowerCase()); }
+function valueLabel(key, value) {
+  const field = fieldType(key);
+  if (!field) return '';
+  if (field.type === 'choices') return field.options.find(item => item.value === value)?.label ?? '';
+  if (field.type !== 'flags' || !/^\d{1,10}$/.test(value)) return '';
+  const mask = BigInt(value);
+  return field.options.filter(item => {
+    if (!/^\d{1,10}$/.test(item.value)) return false;
+    const flag = BigInt(item.value);
+    return flag > 0n && (mask & flag) === flag;
+  }).map(item => item.label).join(', ');
+}
 const materials=computed(()=>map.value?.materials.filter(m=>materialFilter.value==='all'||m.kind===materialFilter.value)??[]);
 const shownEntities=computed(()=>entities.value.slice(entityPage.value*pageSize,(entityPage.value+1)*pageSize));
 const shownMaterials=computed(()=>materials.value.slice(materialPage.value*pageSize,(materialPage.value+1)*pageSize));
 const selected=computed(()=>map.value?.entities[selection.value]??null);
+const selectedDefinition = computed(() => selected.value ? definitionFor(selected.value.classname) : null);
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
 const textureStats=shallowRef(null);
 const unopenedWads=computed(()=>map.value?.wadFiles.filter(name=>!wads.value.some(wad=>wad.name.toLowerCase()===name.toLowerCase()))??[]);
@@ -59,7 +188,7 @@ function chooseOutlineContext(id) {
 watch([view,()=>props.active,map],()=>outlineMenu.value?.close());
 function resetView() { zoom.value=1;pan.value=[0,0]; }
 function accept(parsed,name,bytes) {
-  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';resetView();void nextTick(redraw);
+  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();void nextTick(redraw);
 }
 function addWads(files) {
   if (!files.length) return;
@@ -181,7 +310,7 @@ async function showEntity3D(){view.value='3d';entityFocus.value++;await nextTick
 watch(canvas,el=>{observer?.disconnect();if(el&&typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(redraw);observer.observe(el);}redraw();},{flush:'post'});
 watch([plane,zoom,pan,showSpawns,selection],redraw);watch(plane,resetView);
 onMounted(()=>{mounted=true;themeObserver=new MutationObserver(redraw);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});redraw();});
-onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(frame);observer?.disconnect();themeObserver?.disconnect();pathCache=null;});
+onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(frame);observer?.disconnect();themeObserver?.disconnect();workspaceObserver?.disconnect();if(workspaceFrame)cancelAnimationFrame(workspaceFrame);fgdRequest?.abort();localFgdGeneration++;pathCache=null;});
 </script>
 
 <template>
@@ -218,10 +347,34 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
     </section>
     <p v-if="working" role="status">Reading map…</p><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
+      <details class="bsp-fgd-control">
+        <summary>Entity definitions (FGD)</summary>
+        <p v-if="localFgd" class="sub">Using local file <strong>{{ localFgd.filename }}</strong>.</p>
+        <p v-else-if="fgdLoading" class="sub" role="status">Loading ReGameDLL entity definitions…</p>
+        <p v-else-if="upstreamFgd" class="sub">Using <a :href="REGAMEDLL_FGD_URL" target="_blank" rel="noopener noreferrer">ReGameDLL definitions</a>.</p>
+        <p v-else-if="upstreamFgdUnavailable" class="sub">Upstream definitions aren’t available. Raw map fields still work; open a local FGD to add labels.</p>
+        <p class="sub">The default FGD is fetched from GitHub. Map and game files stay local. FGD includes are ignored.</p>
+        <input ref="fgdPicker" type="file" accept=".fgd" hidden @change="openLocalFgd" />
+        <div class="actions">
+          <button type="button" @click="fgdPicker?.click()">Open local FGD</button>
+          <button v-if="localFgd" type="button" @click="useDefaultFgd">Use default definitions</button>
+          <input ref="markerPicker" type="file" accept=".spr" multiple hidden @change="importMarkerSprites" />
+          <input ref="markerFolderPicker" type="file" webkitdirectory multiple hidden @change="importMarkerSprites" />
+          <button type="button" @click="markerPicker?.click()">Open marker sprites</button>
+          <button type="button" @click="markerFolderPicker?.click()">Open sprite folder</button>
+          <button v-if="markerSprites.length" type="button" @click="markerSprites=[];markerFilesNotice=''">Clear marker sprites</button>
+        </div>
+        <p v-if="markerSprites.length || markerFilesNotice" class="sub">{{ markerSprites.length }} local sprite files available. {{ markerFilesNotice }}</p>
+        <p v-if="fgdError" role="alert">{{ fgdError }}</p>
+        <ul v-if="fgd?.warnings.length" class="sub"><li v-for="warning in fgd.warnings" :key="warning">{{ warning }}</li></ul>
+      </details>
+      <div ref="workspace" class="bsp-workspace" :class="{ 'bsp-workspace--docked': sideBySide }"
+        :style="{ '--map-inspector-width': inspectorWidth + 'px', '--map-outliner-height': outlinerHeight + 'px' }">
+        <div class="bsp-main-view">
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" :point-markers="fgdMapMarkers" :marker-sprites="markerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">
@@ -233,7 +386,64 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
       <canvas v-if="view==='outline'" ref="canvas" tabindex="0" role="img" aria-haspopup="menu" aria-label="Map wire outline in the selected orthographic plane. Player starts have amber direction arrows."
         @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @pointerleave="outlineGesture.cancel" @contextmenu="outlineGesture.native" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
       <GoldSrcViewerContextMenu ref="outlineMenu" label="Map outline settings" :groups="outlineGroups" @select="chooseOutlineContext" />
-      <p class="sub">Drag to pan. Right-click or press Shift+F10 for view settings. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity below to mark its origin.</p>
+      <p class="sub">Drag to pan. Right-click or press Shift+F10 for view settings. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity in the Outliner to mark its origin.</p>
+      </div>
+        </div>
+        <WorkbenchSplitter v-if="sideBySide" :model-value="inspectorWidth" :min="244" :max="inspectorMax"
+          :default-size="300" orientation="vertical" anchor="end" label="Resize map inspector" :controls="inspectorId"
+          @update:model-value="inspectorSize=$event" />
+        <aside :id="inspectorId" ref="inspector" class="bsp-inspector" aria-label="Map inspector">
+          <GoldSrcStudioTabs v-if="!sideBySide" v-model="mobilePane" :items="[['outliner','Outliner'],['details','Details']]"
+            label="Map inspector panes" :prefix="inspectorId" />
+          <section v-show="sideBySide || mobilePane === 'outliner'" :id="inspectorId + '-panel-outliner'" class="bsp-inspector-pane bsp-outliner"
+            :role="sideBySide ? 'region' : 'tabpanel'" :aria-labelledby="sideBySide ? inspectorId + '-outliner-heading' : inspectorId + '-tab-outliner'">
+            <header class="bsp-dock-heading">
+              <h4 :id="inspectorId + '-outliner-heading'">Outliner</h4>
+              <span class="sub">Entities ({{ map.entities.length }})</span>
+            </header>
+            <label class="bsp-outliner-search">Class filter <input type="search" v-model="entityFilter" @input="entityPage=0" /></label>
+            <div class="bsp-dock-scroll">
+              <p v-if="!shownEntities.length" class="sub">No entities match the class filter.</p>
+              <ul class="bsp-entity-list">
+                <li v-for="e in shownEntities" :key="e.index"><button type="button" :aria-pressed="selection===e.index" @click="inspectEntity(e.index)">
+                  <span>#{{ e.index }} {{ e.classname }}</span> <small v-if="e.origin">({{ e.origin.join(', ') }})</small>
+                  <small v-if="definitionFor(e.classname)?.description" class="bsp-friendly">{{ definitionFor(e.classname).description }}</small>
+                </button></li>
+              </ul>
+            </div>
+            <footer class="bsp-outliner-footer">
+              <span class="sub">{{ entities.length }} matches · page {{ entityPage+1 }} of {{ Math.max(1,Math.ceil(entities.length/pageSize)) }}</span>
+              <div class="actions">
+                <button type="button" :disabled="entityPage===0" @click="entityPage--">Previous entities</button>
+                <button type="button" :disabled="(entityPage+1)*pageSize>=entities.length" @click="entityPage++">Next entities</button>
+              </div>
+            </footer>
+          </section>
+          <WorkbenchSplitter v-if="sideBySide" :model-value="outlinerHeight" :min="150" :max="outlinerMax"
+            :default-size="230" orientation="horizontal" label="Resize map outliner" :controls="inspectorId + '-panel-outliner'"
+            @update:model-value="outlinerSize=$event" />
+          <section v-show="sideBySide || mobilePane === 'details'" :id="inspectorId + '-panel-details'" class="bsp-inspector-pane bsp-properties"
+            :role="sideBySide ? 'region' : 'tabpanel'" :aria-labelledby="sideBySide ? inspectorId + '-details-heading' : inspectorId + '-tab-details'">
+            <header class="bsp-dock-heading"><h4 :id="inspectorId + '-details-heading'" ref="detailsHeading" tabindex="-1">Details</h4></header>
+            <div class="bsp-dock-scroll">
+              <div v-if="selected" class="props">
+                <h5>#{{ selected.index }} {{ selected.classname }}</h5>
+                <p v-if="selectedDefinition?.description" class="sub">{{ selectedDefinition.description }}</p>
+                <div class="actions">
+                  <button v-if="canLocate(selected)" type="button" @click="showEntity3D">Show in 3D</button>
+                  <button v-if="selected.origin" type="button" @click="view='outline';void nextTick(centerSelection)">Center in outline</button>
+                </div>
+                <dl><template v-for="([k,v],i) in selected.fields" :key="i">
+                  <dt :title="fieldType(k)?.description || undefined">
+                    {{ k }}<small v-if="fieldType(k)?.displayName && fieldType(k).displayName !== k" class="bsp-friendly">{{ fieldType(k).displayName }}</small>
+                  </dt>
+                  <dd>{{ v }}<small v-if="valueLabel(k,v)" class="bsp-friendly">{{ valueLabel(k,v) }}</small></dd>
+                </template></dl>
+              </div>
+              <p v-else class="sub">Select an entity in the Outliner to inspect its BSP properties.</p>
+            </div>
+          </section>
+        </aside>
       </div>
       <details>
         <summary>Geometry and entity classes</summary>
@@ -242,21 +452,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
         <p>{{ map.worldEdges.length ? "World geometry bounds" : "Fallback view bounds" }}: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. The orthographic outline omits separate brush models.</p>
         <p v-if="missingSpawnOrigins">{{ missingSpawnOrigins }} player starts have no explicit valid origin and are not plotted.</p>
         <ul class="classes"><li v-for="e in map.classCounts.slice(0,120)" :key="e.classname">{{ e.classname }}: {{ e.count }}</li></ul>
-        <p v-if="map.classCounts.length>120">Showing the 120 most frequent classes. Search below for any entity.</p>
-      </details>
-      <details>
-        <summary>Entities ({{ map.entities.length }})</summary>
-        <label>Class filter <input type="search" v-model="entityFilter" @input="entityPage=0" /></label>
-        <p>{{ entities.length }} matches · page {{ entityPage+1 }} of {{ Math.max(1,Math.ceil(entities.length/pageSize)) }}</p>
-        <ul class="rows"><li v-for="e in shownEntities" :key="e.index"><button type="button" :aria-pressed="selection===e.index" @click="selection=e.index">#{{ e.index }} {{ e.classname }} <small v-if="e.origin">({{ e.origin.join(', ') }})</small></button></li></ul>
-        <div class="actions"><button type="button" :disabled="entityPage===0" @click="entityPage--">Previous entities</button><button type="button" :disabled="(entityPage+1)*pageSize>=entities.length" @click="entityPage++">Next entities</button></div>
-        <div v-if="selected" class="props"><h4>#{{ selected.index }} {{ selected.classname }}</h4>
-          <div class="actions">
-            <button v-if="canLocate(selected)" type="button" @click="showEntity3D">Show in 3D</button>
-            <button v-if="selected.origin" type="button" @click="view='outline';void nextTick(centerSelection)">Center in outline</button>
-          </div>
-          <dl><template v-for="([k,v],i) in selected.fields" :key="i"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
-        </div>
+        <p v-if="map.classCounts.length>120">Showing the 120 most frequent classes. Search the Outliner for any entity.</p>
       </details>
       <MapPublicationPanel :map="map" :filename="filename" :wad-catalog="wadCatalog" />
       <details><summary>Texture dependencies ({{ map.materials.length }})</summary>
@@ -281,5 +477,40 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
 .bsp-wad-names{display:inline-flex;flex-wrap:wrap;gap:.22rem .38rem}.bsp-wad-notice button{min-height:2.4rem}
 .bsp-filebar{margin-block-end:.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}.bsp-filebar h3{margin:0;font:650 .83rem/1.3 var(--sl-font-mono)}.bsp-panel button.bsp-subtle{background:transparent;border-color:transparent;color:var(--sl-color-text-accent)}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
+
+.bsp-workspace { display:grid; min-width:0; gap:.65rem; }
+.bsp-workspace--docked { grid-template-columns:minmax(0,1fr) .75rem var(--map-inspector-width); gap:0; align-items:start; }
+.bsp-main-view,.bsp-inspector { min-width:0; }
+.bsp-inspector { display:flex; flex-direction:column; min-height:0; }
+.bsp-workspace--docked .bsp-inspector { height:clamp(28rem,63vh,42rem); }
+.bsp-inspector-pane { min-width:0; min-height:0; display:flex; flex-direction:column; gap:.35rem; padding:.48rem .55rem;
+  background:var(--sl-color-bg-sidebar); border:1px solid var(--sl-color-gray-5); border-radius:.4rem; overflow:hidden; }
+.bsp-workspace--docked .bsp-outliner { flex:0 0 var(--map-outliner-height); }
+.bsp-workspace--docked .bsp-properties { flex:1 1 0; }
+.bsp-dock-heading { display:flex; justify-content:space-between; align-items:baseline; gap:.3rem; padding-block-end:.35rem;
+  border-block-end:1px solid var(--sl-color-gray-5); }
+.bsp-dock-heading h4 { margin:0; font-size:.86rem; }
+.bsp-outliner-search { flex-wrap:wrap; flex:none; font-size:.76rem; }
+.bsp-outliner-search input { width:min(100%,13rem); flex:1 1 7rem; }
+.bsp-dock-scroll { min-height:0; max-height:18rem; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; }
+.bsp-workspace--docked .bsp-dock-scroll { flex:1 1 auto; max-height:none; }
+.bsp-entity-list { display:grid; gap:.12rem; margin:0; padding:0; list-style:none; }
+.bsp-panel .bsp-entity-list button { display:flex; width:100%; align-items:baseline; flex-wrap:wrap; gap:.16rem .35rem; padding:.25rem .4rem; min-height:2rem;
+  border:1px solid transparent; background:transparent; color:inherit; font-size:.77rem; text-align:start; overflow-wrap:anywhere; }
+.bsp-panel .bsp-entity-list button:is(:hover,[aria-pressed=true]) { background:var(--sl-color-bg-nav); border-color:var(--sl-color-gray-5); }
+.bsp-panel .bsp-entity-list button[aria-pressed=true] { border-inline-start-color:var(--sl-color-text-accent); color:var(--sl-color-text-accent); }
+.bsp-entity-list small { font-size:.69rem; }
+.bsp-outliner-footer { flex:none; display:grid; gap:.22rem; padding-block-start:.25rem; border-block-start:1px solid var(--sl-color-gray-5); }
+.bsp-outliner-footer .actions { justify-content:space-between; }
+.bsp-outliner-footer button,.bsp-properties .actions button { font-size:.73rem; padding:.25rem .35rem; }
+.bsp-properties .props h5 { margin:.25rem 0 .45rem; font-size:.82rem; }
+.bsp-properties .props dl { max-height:none; overflow:visible; font: .74rem/1.3 var(--sl-font-mono); grid-template-columns:minmax(5rem,1fr) minmax(0,1.55fr); }
+@media (pointer:coarse) {
+  .bsp-panel .bsp-entity-list button,.bsp-outliner-footer button { min-height:2.55rem; }
+}
+
+.bsp-fgd-control { margin-block:.45rem; }
+.bsp-friendly { display:block; min-width:0; color:var(--sl-color-gray-2); overflow-wrap:anywhere; }
+.bsp-entity-list .bsp-friendly { flex:0 0 100%; }
 </style>
 
