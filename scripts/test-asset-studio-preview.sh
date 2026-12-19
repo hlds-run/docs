@@ -33,6 +33,11 @@ if [[ "${MODEL_VIEWER_CHROMIUM:-}" == 1 ]]; then unset MODEL_VIEWER_CHROMIUM; fi
 node scripts/model-viewer-smoke.mjs
 node scripts/studio-fullscreen-smoke.mjs
 node scripts/studio-audio-smoke.mjs
+node scripts/studio-model-workbench-smoke.mjs
 real_bsp="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Test Maps/regamedll_test_map_v8.bsp"
 if [[ -f "$real_bsp" ]]; then export HLDS_STUDIO_BSP_FIXTURE="${HLDS_STUDIO_BSP_FIXTURE:-$real_bsp}"; fi
 BSP_TEST_SHARED_PICKER=1 node scripts/bsp-viewport-smoke.mjs
+
+GOLDSRC_REAL_BSP="${HLDS_STUDIO_BSP_FIXTURE:-}" GOLDSRC_WORKSHOP_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-workshop.mjs" \
+  node --test scripts/studio-camera.test.mjs scripts/studio-attachment.test.mjs scripts/studio-preview-export.test.mjs \
+    scripts/studio-hitbox-draft.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/test-studio-bsp-walk.mjs

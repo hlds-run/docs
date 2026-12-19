@@ -1,3 +1,4 @@
+import { resolveStudioFirstPerson, STUDIO_CAMERA_SOURCES } from './studio-camera.mjs';
 import {
   add, applyBone, clamp, dot, hitAabb, hitTriangle, length, makeCamera, mul,
   niceStep, normalize, pixelRay, sub, validBounds, vec3,
@@ -33,6 +34,7 @@ const DEFAULTS = Object.freeze({
   solidShading: 'smooth',
   showWireOverlay: false,
   camera: 'orbit',
+  firstPersonSource: 'auto',
   projection: 'perspective',
   skin: 0,
   bodygroups: Object.freeze([]),
@@ -310,7 +312,10 @@ export function createModelViewport(canvas, options = {}) {
     preserveDrawingBuffer: false, stencil: false,
   });
   if (!gl) throw new Error('WebGL is unavailable. Try enabling hardware acceleration or another browser.');
+  let prop = null;
+  let highlightedHitbox = null;
   let scene = null, pose = null, settings = { ...DEFAULTS };
+  let sceneFilename = '';
   let programs, buffers, blankTexture, uintIndices, gpuTextureSize, maxViewport;
   let batches = [], shownBounds = null, meshCount = 0, vertexCount = 0;
   let textures = new Map(), overrides = new Map(), textureBytes = 0;
@@ -391,6 +396,7 @@ export function createModelViewport(canvas, options = {}) {
   }
 
   function material(index) {
+    if(index >= (scene?.textures?.length ?? 0)) return prop?.model.textures?.[index-(scene?.textures?.length ?? 0)] ?? null;
     const source = scene?.textures?.[index];
     if (!source) return null;
     const updated = overrides.get(index);
@@ -455,7 +461,9 @@ export function createModelViewport(canvas, options = {}) {
   function rebuildBatches() {
     clearBatches();
     warnings.delete('The viewport vertex budget was reached.');
-    for (const info of visibleMeshes(scene, settings.bodygroups)) {
+    const base = visibleMeshes(scene, settings.bodygroups);
+    const attachment = visibleMeshes(prop?.model, []).map(info => ({ ...info, prop: true }));
+    for (const info of [...base, ...attachment]) {
       const { mesh } = info;
       const count = mesh.positions.length / 3;
       if (vertexCount + count > MAX_VISIBLE_VERTICES) {
@@ -483,12 +491,15 @@ export function createModelViewport(canvas, options = {}) {
     if (batchDirty) rebuildBatches();
     if (!poseDirty) return;
     shownBounds = null;
+    const propPose = prop?.mount.update(scene, pose, prop.anchor);
+    if (prop) prop.frame = propPose.frame;
     for (const batch of batches) {
       const { mesh } = batch;
-      poseArray(batch.positions, mesh.positions, mesh.vertexBones, pose, false);
-      poseArray(batch.normals, mesh.normals, mesh.normalBones, pose, true);
+      const matrices = batch.prop ? propPose.matrices : pose;
+      poseArray(batch.positions, mesh.positions, mesh.vertexBones, matrices, false);
+      poseArray(batch.normals, mesh.normals, mesh.normalBones, matrices, true);
       batch.bounds = boundsFromPositions(batch.positions);
-      shownBounds = joinBounds(shownBounds, batch.bounds);
+      if (!batch.prop) shownBounds = joinBounds(shownBounds, batch.bounds);
       gl.bindBuffer(gl.ARRAY_BUFFER, batch.vertexBuffer);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.positions);
       gl.bindBuffer(gl.ARRAY_BUFFER, batch.normalBuffer);
@@ -591,17 +602,23 @@ export function createModelViewport(canvas, options = {}) {
   }
 
   function currentCamera() {
-    const cameraSettings = {
-      aim, eyeOverride: freeEye, yaw, pitch, distance,
-      aspect: canvas.width / canvas.height, radius, projection: settings.projection,
-      fov: FOV, orthoHalfHeight,
-    };
-    if (settings.camera === 'orbit' || !scene) cameraSettings.eyeOverride = null;
-    if (settings.camera === 'firstPerson' && scene) {
-      const origin = scene.eyePosition ?? scene.eye ?? [0, 0, 0];
-      cameraSettings.eyeOverride = freeEye ?? asVec3(origin);
+    const firstPerson = settings.camera === 'firstPerson' && !!scene;
+    if (firstPerson && freeEye === null) {
+      if (autoFrame) { preparePose(); frame(); }
+      const initial = resolveStudioFirstPerson({
+        modelEye: scene.eyePosition ?? scene.eye, filename: sceneFilename,
+        source: settings.firstPersonSource, bounds: shownBounds ?? scene.bounds, aim, radius, yaw, pitch, distance,
+      });
+      freeEye = initial.eye;
+      yaw = initial.yaw;
+      pitch = initial.pitch;
     }
-    return makeCamera(cameraSettings);
+    return makeCamera({
+      aim, eyeOverride: settings.camera === 'orbit' || !scene ? null : freeEye, yaw, pitch, distance,
+      aspect: canvas.width / canvas.height, radius,
+      projection: firstPerson ? 'perspective' : settings.projection,
+      fov: FOV, orthoHalfHeight,
+    });
   }
 
   function meshUniforms({ clip, texture = null, color = [1, 1, 1, 1], light = false,
@@ -644,12 +661,12 @@ export function createModelViewport(canvas, options = {}) {
     gl.drawArrays(gl.TRIANGLES, 0, batch.count);
   }
 
-  function drawModel() {
+  function drawModel(clean = false) {
     if (settings.mode === 'wireframe') {
       for (const batch of batches) wireBatch(batch);
       return;
     }
-    const overlay = settings.showWireOverlay;
+    const overlay = !clean && settings.showWireOverlay;
     if (overlay) {
       // Offset the filled surface, not the lines. The depth test still hides
       // edges behind opaque surfaces, without coincident-depth flicker.
@@ -659,7 +676,9 @@ export function createModelViewport(canvas, options = {}) {
     try {
       const blended = [];
       for (const batch of batches) {
-        const index = textureIndex(scene, batch.mesh, settings.skin);
+        const index = batch.prop
+          ? (scene?.textures?.length ?? 0) + textureIndex(prop.model, batch.mesh, 0)
+          : textureIndex(scene, batch.mesh, settings.skin);
         const info = material(index);
         if (settings.mode === 'textured' && ((info?.flags ?? 0) & (STUDIO_ADDITIVE | STUDIO_ALPHA))) {
           const center = batch.bounds ? mul(add(batch.bounds.min, batch.bounds.max), 0.5) : aim;
@@ -676,7 +695,11 @@ export function createModelViewport(canvas, options = {}) {
           for (const { batch, index, info } of blended) {
             const texture = textureImage(index);
             if (texture) {
-              gl.blendFunc(gl.SRC_ALPHA, (info.flags & STUDIO_ADDITIVE) ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+              if (clean) {
+                gl.blendFuncSeparate(gl.SRC_ALPHA,
+                  (info.flags & STUDIO_ADDITIVE) ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA,
+                  gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+              } else gl.blendFunc(gl.SRC_ALPHA, (info.flags & STUDIO_ADDITIVE) ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
               drawTriangles(batch, index, info, texture);
             } else {
               // An unavailable material cannot supply its transparency or
@@ -792,6 +815,14 @@ export function createModelViewport(canvas, options = {}) {
       }
       drawLines(lines, [1, 0.56, 0.41, 1]);
     }
+    if (highlightedHitbox) {
+      const current = highlightedHitbox.draft ?? scene?.hitboxes?.[highlightedHitbox.index];
+      if (validBounds(current)) {
+        const lines=[];
+        outlineBox(lines,current.min,current.max,pose,current.bone);
+        drawLines(lines,[1,.91,.2,1]);
+      }
+    }
     if (settings.showAttachments) {
       const lines = [];
       for (const a of scene?.attachments ?? []) {
@@ -803,6 +834,13 @@ export function createModelViewport(canvas, options = {}) {
         }
       }
       drawLines(lines, [0.80, 0.59, 1, 1]);
+    }
+    if (settings.showAttachments && prop?.frame) {
+      const m = prop.frame, p = [m[12],m[13],m[14]];
+      for (const [i,color] of [[1,0.28,0.28,1],[0.36,0.94,0.48,1],[0.38,0.67,1,1]].entries()) {
+        const v = [m[i*4],m[i*4+1],m[i*4+2]];
+        drawLines([...p,...add(p,mul(v,radius*0.16))],color);
+      }
     }
     if (settings.showNormals) {
       const lines = [];
@@ -825,7 +863,7 @@ export function createModelViewport(canvas, options = {}) {
     gl.enable(gl.DEPTH_TEST);
   }
 
-  function drawUv() {
+  function drawUv(clean = false) {
     const texture = textureImage(settings.texture);
     if (!texture) return;
     const { width, height } = texture;
@@ -834,11 +872,11 @@ export function createModelViewport(canvas, options = {}) {
     gl.disable(gl.DEPTH_TEST);
     drawQuad(IDENTITY, [-x, y, 0, -x, -y, 0, x, y, 0, x, y, 0, -x, -y, 0, x, -y, 0],
       [1, 1, 1, 1], texture, [0, 0, 0, height, width, 0, width, 0, 0, height, width, height], true);
-    if (settings.showUv) {
+    if (!clean && settings.showUv) {
       const lines = [];
       // Clip repeated coordinates to the texture preview, not to the canvas.
       for (const batch of batches) {
-        if (textureIndex(scene, batch.mesh, settings.skin) !== settings.texture) continue;
+        if (batch.prop || textureIndex(scene, batch.mesh, settings.skin) !== settings.texture) continue;
         const uv = batch.mesh.uvs;
         for (let i = 0; i < uv.length && lines.length < 1_800_000; i += 6) {
           const a = [(uv[i] / width * 2 - 1) * x, (1 - uv[i + 1] / height * 2) * y, 0];
@@ -856,26 +894,26 @@ export function createModelViewport(canvas, options = {}) {
     gl.enable(gl.DEPTH_TEST);
   }
 
-  function draw() {
+  function draw({ clean = false, background = settings.background } = {}) {
     if (lost || destroyed || failed) return false;
     resize();
     preparePose();
     if (autoFrame) frame();
     camera = currentCamera();
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(...settings.background);
+    gl.clearColor(...background);
     gl.clearDepth(1);
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     if (settings.mode === 'uv') {
-      drawUv();
+      drawUv(clean);
     } else {
-      drawGrid();
-      drawModel();
-      drawOverlays();
+      if (!clean) drawGrid();
+      drawModel(clean);
+      if (!clean) drawOverlays();
     }
-    if (notify) {
+    if (!clean && notify) {
       notify = false;
       options.onChange?.(getStats());
     }
@@ -912,8 +950,11 @@ export function createModelViewport(canvas, options = {}) {
     };
   }
 
-  function setScene(model, initialPose = null, { preserveCamera = false } = {}) {
+  function setScene(model, initialPose = null, { preserveCamera = false, filename = '' } = {}) {
+    prop = null;
+    if (scene !== model) highlightedHitbox = null;
     scene = model ?? null;
+    sceneFilename = filename;
     pose = validPose(initialPose);
     clearBatches();
     invalidateTextures();
@@ -931,6 +972,18 @@ export function createModelViewport(canvas, options = {}) {
     invalidate(true);
   }
 
+  function setProp(next = null) {
+    if (next && (!scene || !pose || !next.model || typeof next.mount?.update !== 'function')) {
+      throw new TypeError('Load and pose the host model before mounting a prop.');
+    }
+    if (next) next.mount.update(scene, pose, next.anchor);
+    prop = next ? { ...next } : null;
+    clearTextureCache();
+    batchDirty = true;
+    poseDirty = true;
+    invalidate(true);
+  }
+
   function validPose(matrices) {
     if (matrices == null) return null;
     if (!(matrices instanceof Float32Array) || matrices.length % 16
@@ -943,6 +996,7 @@ export function createModelViewport(canvas, options = {}) {
   function setPose(matrices) {
     // The parser may update a reusable typed array in-place.
     pose = validPose(matrices);
+    if (!pose && prop) setProp();
     poseDirty = true;
     invalidate();
   }
@@ -952,6 +1006,7 @@ export function createModelViewport(canvas, options = {}) {
     if (MODEL_MODES.has(patch.mode)) next.mode = patch.mode;
     if (patch.solidShading === 'smooth' || patch.solidShading === 'flat') next.solidShading = patch.solidShading;
     if (CAMERA_MODES.has(patch.camera)) next.camera = patch.camera;
+    if (STUDIO_CAMERA_SOURCES.includes(patch.firstPersonSource)) next.firstPersonSource = patch.firstPersonSource;
     if (patch.projection === 'perspective' || patch.projection === 'orthographic') next.projection = patch.projection;
     if (patch.filter === 'linear' || patch.filter === 'nearest') next.filter = patch.filter;
     if (patch.background != null) next.background = sanitizeBackground(patch.background);
@@ -976,6 +1031,7 @@ export function createModelViewport(canvas, options = {}) {
       freeEye = next.camera === 'free' ? Array.from(currentCamera().eye) : null;
       keepFit = next.camera === 'orbit';
     }
+    if (next.camera === 'firstPerson' && next.firstPersonSource !== settings.firstPersonSource) freeEye = null;
     if (next.projection !== settings.projection && settings.camera === 'orbit' && keepFit) autoFrame = true;
     settings = next;
     if (invalidateTex) invalidateTextures();
@@ -1032,6 +1088,16 @@ export function createModelViewport(canvas, options = {}) {
     invalidate(true);
   }
 
+  function setHitboxPreview(index, draft = null) {
+    if (!Number.isInteger(index) || !scene?.hitboxes?.[index]) highlightedHitbox=null;
+    else {
+      const valid = draft?.index === index && validBounds(draft)
+        && Number.isInteger(draft.bone) && draft.bone>=0 && draft.bone<(scene?.bones?.length ?? 0);
+      highlightedHitbox={index,draft:valid?{ bone:draft.bone,min:asVec3(draft.min),max:asVec3(draft.max) }:null};
+    }
+    invalidate(true);
+  }
+
   function setMeasurement(points) {
     mark = Array.isArray(points) ? points.slice(0, 2).filter(vec3).map((point) => asVec3(point)) : null;
     invalidate(true);
@@ -1065,7 +1131,7 @@ export function createModelViewport(canvas, options = {}) {
     const depthScale = dot(ray.direction, pickCamera.forward);
     let best = null;
     for (const batch of batches) {
-      if (!hitAabb(ray, batch.bounds, best?.distance)) continue;
+      if (batch.prop || !hitAabb(ray, batch.bounds, best?.distance)) continue;
       const index = textureIndex(scene, batch.mesh, settings.skin);
       for (let i = 0; i < batch.positions.length; i += 9) {
         const hit = hitTriangle(ray, batch.positions, i);
@@ -1118,8 +1184,55 @@ export function createModelViewport(canvas, options = {}) {
     });
   }
 
+  // Snapshot synchronously, before the next browser composite discards WebGL's
+  // drawing buffer. The visible canvas never displays the clean pass.
+  function cleanSnapshot({ background = settings.background, pose: framePose, maxSide = 4096 } = {}) {
+    if (!scene || lost || destroyed || failed) throw new Error('The model viewport is not available.');
+    const savedPose = pose;
+    const surface = canvas.ownerDocument.createElement('canvas');
+    const context = surface.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Canvas image export is unavailable.');
+    try {
+      // Establish framing from the visible pose before the optional pose swap.
+      resize();
+      preparePose();
+      if (autoFrame) frame();
+      if (framePose !== undefined) {
+        pose = validPose(framePose);
+        poseDirty = true;
+      }
+      if (!draw({ clean: true, background: sanitizeBackground(background) })) {
+        throw new Error('Could not render a clean model preview.');
+      }
+      const limit = Number.isFinite(maxSide) ? Math.min(4096, Math.max(1, Math.floor(maxSide))) : 4096;
+      const scale = Math.min(1, limit / Math.max(canvas.width, canvas.height));
+      surface.width = Math.max(1, Math.round(canvas.width * scale));
+      surface.height = Math.max(1, Math.round(canvas.height * scale));
+      context.drawImage(canvas, 0, 0, surface.width, surface.height);
+      return { surface, context };
+    } finally {
+      if (framePose !== undefined) {
+        pose = savedPose;
+        poseDirty = true;
+      }
+      render();
+    }
+  }
+
+  async function captureClean(options = {}) {
+    const { surface } = cleanSnapshot(options);
+    return new Promise((resolve, reject) => {
+      surface.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Could not encode the preview PNG.')), 'image/png');
+    });
+  }
+
+  function captureCleanFrame(options = {}) {
+    const { surface, context } = cleanSnapshot(options);
+    return context.getImageData(0, 0, surface.width, surface.height);
+  }
+
   function onPointerDown(event) {
-    if (event.button > 2 || settings.mode === 'uv') return;
+    if (event.button < 0 || event.button > 2 || (settings.mode === 'uv' && !(scene && options.onContextMenu && event.button === 2))) return;
     canvas.focus({ preventScroll: true });
     try { canvas.setPointerCapture(event.pointerId); } catch { /* synthetic/unavailable capture */ }
     if (pointers.size) for (const pointer of pointers.values()) pointer.moved = true;
@@ -1133,8 +1246,13 @@ export function createModelViewport(canvas, options = {}) {
     const previous = pointers.get(event.pointerId);
     if (!previous) return;
     const x = event.clientX, y = event.clientY;
-    const dx = x - previous.x, dy = y - previous.y;
+    let dx = x - previous.x, dy = y - previous.y;
+    const wasMoved = previous.moved;
     if (Math.hypot(x - previous.startX, y - previous.startY) > 4) previous.moved = true;
+    if (previous.button === 2) {
+      if (!previous.moved) return;
+      if (!wasMoved) { dx = x - previous.startX; dy = y - previous.startY; }
+    }
     if (settings.mode !== 'uv') {
       if (pointers.size > 1) {
         const second = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
@@ -1156,10 +1274,11 @@ export function createModelViewport(canvas, options = {}) {
 
   function onPointerUp(event) {
     const previous = pointers.get(event.pointerId);
-    if (event.type === 'pointerup' && previous?.button === 0 && !previous.moved && options.onPick) {
-      options.onPick(pickAt(event.clientX, event.clientY), event);
-    }
     pointers.delete(event.pointerId);
+    if (event.type !== 'pointerup' || !previous || previous.moved
+      || Math.hypot(event.clientX - previous.startX, event.clientY - previous.startY) > 4) return;
+    if (previous.button === 0) options.onPick?.(pickAt(event.clientX, event.clientY), event);
+    if (previous.button === 2 && scene) options.onContextMenu?.({ x: event.clientX, y: event.clientY });
   }
 
   function onWheel(event) {
@@ -1170,8 +1289,17 @@ export function createModelViewport(canvas, options = {}) {
   }
 
   function onKeydown(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey || settings.mode === 'uv') return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key.toLowerCase();
+    if (scene && options.onContextMenu && (key === 'contextmenu' || (key === 'f10' && event.shiftKey))) {
+      event.preventDefault();
+      if (!event.repeat) {
+        const rect = canvas.getBoundingClientRect();
+        options.onContextMenu({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      }
+      return;
+    }
+    if (settings.mode === 'uv') return;
     const speed = event.shiftKey ? 30 : 14;
     if (key === 'arrowup') orbitBy(0, speed);
     else if (key === 'arrowdown') orbitBy(0, -speed);
@@ -1222,7 +1350,7 @@ export function createModelViewport(canvas, options = {}) {
     lostpointercapture: onPointerUp,
     wheel: onWheel,
     keydown: onKeydown,
-    contextmenu: (event) => { if (scene && settings.mode !== 'uv') event.preventDefault(); },
+    contextmenu: (event) => { if (scene && (options.onContextMenu || settings.mode !== 'uv')) event.preventDefault(); },
     webglcontextlost: onContextLost,
     webglcontextrestored: onContextRestored,
   };
@@ -1255,11 +1383,12 @@ export function createModelViewport(canvas, options = {}) {
     textures.clear();
     scene = null;
     pose = null;
+    prop = null;
   }
 
   return {
-    setScene, setPose, setSettings, setCameraPreset, resetCamera, setMeasurement,
-    setTextureOverride, zoomBy, pickAt, render, capture, getStats, dispose,
+    setScene, setPose, setProp, setSettings, setCameraPreset, resetCamera, setMeasurement, setHitboxPreview,
+    setTextureOverride, zoomBy, pickAt, render, capture, captureClean, captureCleanFrame, getStats, dispose,
   };
 }
 

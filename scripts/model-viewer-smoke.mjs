@@ -1,6 +1,7 @@
+import { createStudioBspDemo } from '../src/lib/goldsrc-assets/studio-bsp.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createStudioDemo } from '../src/lib/model-viewer/studio-demo.mjs';
@@ -30,8 +31,6 @@ try {
   await page.getByRole('button', { name: 'Try the sample model' }).click();
   await page.locator('.mv-filename').getByText('studio-survey-robot.mdl').waitFor();
   assert.equal(await page.locator('.mv-error').count(), 0);
-  // Opening the first model reveals a previously hidden canvas. Wait for
-  // ResizeObserver to allocate its drawing surface before asserting pixels.
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#asset-panel-models .mv-stage canvas');
     return canvas && canvas.width>100 && canvas.height>100 && canvas.clientWidth>100 && canvas.clientHeight>100;
@@ -142,7 +141,11 @@ try {
 
     if (await page.getByRole('tab',{name:/^Maps/}).count()) {
       await page.getByRole('tab',{name:/^Maps/}).click();
-      await page.getByRole('button',{name:'Try a layout sample'}).click();
+      await page.locator('#asset-panel-maps input[accept=".bsp"]').setInputFiles({
+        name:'map-layout-dependencies.bsp',mimeType:'application/octet-stream',
+        buffer:Buffer.from(createStudioBspDemo({embeddedTrim:true}))
+      });
+      await page.getByRole('heading',{name:'map-layout-dependencies.bsp',exact:true}).waitFor();
       await page.getByRole('tab',{name:'Orthographic outline'}).click();
       await page.getByRole('img',{name:/Map wire outline/}).waitFor();
       await page.getByRole('button',{name:'Zoom in'}).click();
@@ -243,30 +246,69 @@ try {
       file.write(label, at, 'ascii');
       return file;
     };
-    const animation = Buffer.alloc(76);
+    const sequenceOffset = source.readInt32LE(168);
+    const external = Buffer.concat([main, Buffer.alloc(2 * 104)]);
+    const groupsOffset = main.length;
+    external.writeInt32LE(external.length, 72);
+    external.writeInt32LE(2, 172);
+    external.writeInt32LE(groupsOffset, 176);
+    external.write('models/crate-motion.mdl', groupsOffset + 104 + 32, 'ascii');
+    external.writeInt32LE(source.readInt32LE(sequenceOffset + 124) + 76, sequenceOffset + 124);
+    external.writeInt32LE(1, sequenceOffset + 156);
+    const animation = Buffer.concat([Buffer.alloc(76), source]);
     animation.write('IDSQ');
     animation.writeInt32LE(10, 4);
     animation.writeInt32LE(animation.length, 72);
-    for (const dir of ['first', 'second', 'no-textures']) await mkdir(join(folder, dir));
+    for (const dir of ['first', 'second', 'no-textures', 'unrelated']) await mkdir(join(folder, dir));
     await Promise.all([
-      writeFile(join(folder, 'first', 'crate.mdl'), main),
+      writeFile(join(folder, 'first', 'crate.mdl'), external),
       writeFile(join(folder, 'first', 'crateT.mdl'), texture('first-folder.bmp')),
       writeFile(join(folder, 'first', 'crate01.mdl'), source),
-      writeFile(join(folder, 'first', 'crate02.mdl'), animation),
+      writeFile(join(folder, 'first', 'crate-motion.mdl'), animation),
       writeFile(join(folder, 'second', 'crate.mdl'), main),
       writeFile(join(folder, 'second', 'crateT.mdl'), texture('second-folder.bmp')),
       writeFile(join(folder, 'no-textures', 'crate.mdl'), main),
+      ...Array.from({ length: 130 }, (_, i) => writeFile(join(folder, 'unrelated', 'unused' + i + '.mdl'), source)),
     ]);
+    const oversized = join(folder, 'unrelated', 'oversized.mdl');
+    await writeFile(oversized, '');
+    await truncate(oversized, 129 * 1024 * 1024);
+    await page.evaluate(() => {
+      const read = File.prototype.arrayBuffer;
+      window.modelWorkspaceReads = [];
+      File.prototype.arrayBuffer = function () {
+        window.modelWorkspaceReads.push(this.webkitRelativePath || this.name);
+        return read.call(this);
+      };
+      window.restoreModelWorkspaceReads = () => { File.prototype.arrayBuffer = read; };
+    });
+    const readPaths = () => page.evaluate(() => window.modelWorkspaceReads);
     const models = page.getByRole('tabpanel', {name:/^Models/});
     const tabs = models.getByRole('tablist', {name:'Open models'});
+    const before = await tabs.getByRole('tab').count();
     await models.locator('input[webkitdirectory]').setInputFiles(folder);
+    await models.getByText('138 MDL files').waitFor();
+    assert.equal(await tabs.getByRole('tab').count(), before);
+    assert.deepEqual(await readPaths(), []);
+    const search = models.getByRole('searchbox', { name:'Find a model' });
+    await search.fill('unrelated oversized');
+    await models.getByRole('button', {name:rootName + '/unrelated/oversized.mdl',exact:true}).click();
+    await models.getByRole('alert').getByText(/64 MiB per file and 128 MiB combined/).waitFor();
+    assert.deepEqual(await readPaths(), []);
     const open = async path => {
-      await tabs.getByRole('tab', {name:rootName + '/' + path,exact:true}).click();
-      assert.equal(await models.locator('.mv-filename').innerText(),rootName + '/' + path);
+      const name = rootName + '/' + path;
+      await search.fill(path);
+      await models.getByRole('button', {name,exact:true}).click();
+      await tabs.getByRole('tab', {name,exact:true,selected:true}).waitFor();
+      assert.equal(await models.locator('.mv-filename').innerText(),name);
     };
     const hasTexture = label => models.locator('select option').filter({ hasText:label }).count();
     await open('first/crate.mdl');
     assert.equal(await hasTexture('first-folder.bmp'),1);
+    assert.equal(await models.getByLabel('Sequence').locator('option[value="0"]').textContent(), '0 · scan');
+    assert.deepEqual(await readPaths(), [
+      rootName + '/first/crate.mdl', rootName + '/first/crateT.mdl', rootName + '/first/crate-motion.mdl',
+    ]);
     await open('second/crate.mdl');
     assert.equal(await hasTexture('second-folder.bmp'),1);
     await open('no-textures/crate.mdl');
@@ -274,7 +316,29 @@ try {
     assert(await models.getByRole('button',{name:'Textured',exact:true}).isDisabled());
     await open('first/crate01.mdl');
     assert(await models.getByRole('button',{name:'Textured',exact:true}).isEnabled());
-    assert.equal(await tabs.getByRole('tab',{name:/crateT|crate02/}).count(),0);
+    assert.equal(await tabs.getByRole('tab',{name:/crateT|crate-motion/}).count(),0);
+    const name = path => rootName + '/' + path;
+    await tabs.getByRole('button',{name:'Close ' + name('second/crate.mdl'),exact:true}).click();
+    assert.equal(await models.locator('.mv-filename').innerText(),name('first/crate01.mdl'));
+    assert.equal(await tabs.getByRole('tab',{name:name('second/crate.mdl'),exact:true}).count(),0);
+    const first = tabs.getByRole('tab',{name:name('first/crate.mdl'),exact:true});
+    await first.click();
+    await first.press('Delete');
+    assert.equal(await models.locator('.mv-filename').innerText(),name('no-textures/crate.mdl'));
+    await tabs.getByRole('tab',{name:name('first/crate01.mdl'),exact:true}).click();
+    await tabs.getByRole('button',{name:'Close ' + name('first/crate01.mdl'),exact:true}).click();
+    assert.equal(await models.locator('.mv-filename').innerText(),name('no-textures/crate.mdl'));
+    await open('second/crate.mdl');
+    await search.fill('unrelated unused');
+    const pageStatus = models.getByText('1–20 of 130', { exact:true });
+    await pageStatus.waitFor();
+    await models.getByRole('button', {name:'Next',exact:true}).click();
+    await models.getByText('21–40 of 130', { exact:true }).waitFor();
+    // No implicit 24-tab eviction: opening a new file never closes an old one.
+    for (let i = 0; i < 25; i++) await open('unrelated/unused' + i + '.mdl');
+    assert(await tabs.getByRole('tab',{name:name('no-textures/crate.mdl'),exact:true}).isVisible());
+    assert(await tabs.getByRole('tab').count() >= 27);
+    await page.evaluate(() => window.restoreModelWorkspaceReads());
   } finally { await rm(folder,{recursive:true,force:true}); }
   await page.setViewportSize({ width: 390, height: 800 });
   assert(await page.locator('.mv').evaluate(root => root.scrollWidth <= root.clientWidth + 2));
