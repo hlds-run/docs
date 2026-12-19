@@ -6,7 +6,7 @@ import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue'
 import GoldSrcViewportPopover from './GoldSrcViewportPopover.vue'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
-import type { BspMove, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
+import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
 import { safeMapPngName } from '../lib/goldsrc-assets/map-preview-export.ts'
 import type { BspPointMarker } from '../lib/goldsrc-assets/bsp-point-markers.ts'
@@ -38,7 +38,9 @@ const contextLost = ref(false)
 const error = ref('')
 const display = ref<'inline'|'native'|'expanded'>('inline')
 const detailsOpen = ref(false)
-const skyOverlay = ref(true)
+const skyOverlay = ref(false)
+const stockSky = ref(true)
+const skyStatus = shallowRef<MapSkyStatus>(null)
 const spawnArrows = ref(true)
 const pointIcons = ref(true)
 const ambientOcclusion = ref(false)
@@ -196,11 +198,13 @@ async function load(): Promise<void> {
         viewport = createBspViewport(target, {
           position: value => { coords.value = value },
           contextChanged: lost => { contextLost.value = lost },
+          skyChanged: value => { skyStatus.value = value },
         })
       } catch {
         throw new Error('3D needs WebGL 2. Use the orthographic outline in this browser.')
       }
     }
+    viewport.setStockSky(stockSky.value)
     const result = await viewport.load(props.bytes, props.filename, props.wads, controller.signal, props.stockWad)
     if (disposed || controller.signal.aborted) return
     stats.value = result
@@ -323,6 +327,7 @@ onMounted(() => {
   void load()
 })
 watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
+watch(stockSky,enabled=>viewport?.setStockSky(enabled))
 watch(spawnArrows,visible=>viewport?.setSpawnArrows(visible))
 watch([pointIcons,()=>props.pointMarkers,()=>props.markerSprites],syncMarkers)
 watch([gamma,brightness,textureSmoothing,lighting,lightingProfile],applyAppearance)
@@ -421,6 +426,12 @@ onBeforeUnmount(() => {
                 <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
                 <p>Classic follows a compatible static renderer. It does not duplicate every game client’s gamma settings. No changes are written to the BSP or WAD files.</p>
               </fieldset>
+              <label class="bsp-layer"><input v-model="stockSky" type="checkbox" /> Load stock skybox</label>
+              <p v-if="skyStatus" data-map-sky-status :data-state="skyStatus.state" role="status">
+                <template v-if="skyStatus.state==='loading'">Loading stock sky: {{ skyStatus.sky }}</template>
+                <template v-else-if="skyStatus.state==='loaded'">Stock sky: {{ skyStatus.sky }}</template>
+                <template v-else>Stock sky unavailable: {{ skyStatus.sky }}</template>
+              </p>
               <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
               <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>
               <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>

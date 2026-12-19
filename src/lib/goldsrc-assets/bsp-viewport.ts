@@ -10,6 +10,8 @@ import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
 import { createBspPointMarkerLayer, type BspPointMarker } from './bsp-point-markers.ts'
 import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
+import type { Skybox } from '../../vendor/cs-viewer/render/skybox.ts'
+import { MAP_SKY_MASK, loadMapStockSky, mapSkyName } from './map-stock-sky.ts'
 import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
@@ -35,7 +37,9 @@ export type BspEntityLocation =
   | { kind: 'brush'; center: QuakePoint; min: QuakePoint; max: QuakePoint }
 type EntityShape = BspEntityLocation | (BspEntityLocation & { outline?: Float32Array | null })
 type Spawn = { origin: QuakePoint; angles: ReturnType<typeof readBspSpawnAngles>; position: THREE.Vector3; direction: THREE.Vector3; floor?: QuakePoint }
+export type MapSkyStatus = { sky: string; state: 'loading' | 'loaded' | 'unavailable' } | null
 type ViewportOptions = {
+  skyChanged?(status: MapSkyStatus): void
   position(coords: [number, number, number]): void
   contextChanged(lost: boolean): void
 }
@@ -212,7 +216,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
 }
 
 export function createBspViewport(canvas: HTMLCanvasElement, callbacks: ViewportOptions) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: true })
   renderer.setClearColor(0x121c27, 1)
   const scene = new THREE.Scene()
   const pointMarkers = createBspPointMarkerLayer(schedule)
@@ -250,7 +254,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let prepared: PreparedMap | null = null
   let previousBytes: Uint8Array | null = null
   let mode: BspViewMode = 'textured'
-  let skyOverlay = true
+  let skyOverlay = false
+  let stockSkyEnabled = true
+  let activeMapSignal: AbortSignal | undefined
+  let skyRequest: AbortController | null = null
+  let sky: Skybox | null = null
   let spawnIndex = -1
   let navigation: BspNavigation = 'fly'
   let walker: ReturnType<typeof createBspWalker> | null = null
@@ -269,6 +277,52 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let disposed = false
   let ambient: MapAmbientOcclusion | null = null
   let ambientGeneration = 0
+
+  function clearSky() {
+    skyRequest?.abort()
+    skyRequest = null
+    if (sky) {
+      scene.remove(sky.mesh)
+      sky.dispose()
+      sky = null
+    }
+    prepared?.built.setSkyMask(null)
+    callbacks.skyChanged?.(null)
+  }
+
+  async function updateSky() {
+    clearSky()
+    const activeMap = prepared
+    const parentSignal = activeMapSignal
+    if (!stockSkyEnabled || disposed || !activeMap?.built.hasSkySurfaces || !parentSignal || parentSignal.aborted ||
+        !renderer.getContext().getContextAttributes()?.stencil) {
+      schedule()
+      return
+    }
+    const name = mapSkyName(activeMap.bsp.entities)
+    if (!name) { schedule(); return }
+    const request = new AbortController()
+    skyRequest = request
+    const signal = request.signal
+    const cancelMap = () => request.abort()
+    parentSignal.addEventListener('abort',cancelMap,{once:true})
+    callbacks.skyChanged?.({sky:name,state:'loading'})
+    try {
+      const loaded = await loadMapStockSky(name,signal)
+      if (disposed || signal.aborted || skyRequest !== request || prepared !== activeMap) {
+        loaded?.dispose()
+        return
+      }
+      if (!loaded) { callbacks.skyChanged?.({sky:name,state:'unavailable'}); return }
+      sky = loaded
+      scene.add(sky.mesh)
+      activeMap.built.setSkyMask(MAP_SKY_MASK)
+      callbacks.skyChanged?.({sky:name,state:'loaded'})
+      schedule()
+    } catch {
+      if (!disposed && !signal.aborted && skyRequest === request) callbacks.skyChanged?.({sky:name,state:'unavailable'})
+    } finally { parentSignal.removeEventListener('abort',cancelMap) }
+  }
 
   function resize(): void {
     const width = canvas.clientWidth
@@ -363,6 +417,12 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     if (!includeMarkers) pointMarkers.group.visible = false
     try {
       if (includeMarkers) pointMarkers.update(camera, canvas.clientHeight)
+      if (sky) {
+        sky.mesh.position.copy(camera.position)
+        sky.mesh.scale.setScalar(camera.far / 16_000)
+        sky.mesh.visible = mode === 'textured'
+      }
+      prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, mode === 'textured' && !sky)
       renderer.render(scene, camera)
       if (ambient && mode !== 'wireframe') {
         try {
@@ -698,6 +758,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
 
   return {
     async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource): Promise<BspViewportStats> {
+      clearSky()
       const next = await prepareMap(bytes, filename, wads, signal, stockWad)
       if (disposed || signal.aborted) {
         next.built.dispose()
@@ -708,6 +769,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         prepared.built.dispose()
       }
       prepared = next
+      activeMapSignal = signal
       next.built.setSkyOverlay(skyOverlay)
       selectEntity(previousBytes === bytes ? entityRef : null)
       scene.add(next.built.root)
@@ -723,9 +785,15 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       }
       previousBytes = bytes
       setMode(mode)
+      void updateSky()
       return next.stats
     },
     setMode,
+    setStockSky(enabled: boolean) {
+      if (stockSkyEnabled === enabled) return
+      stockSkyEnabled = enabled
+      void updateSky()
+    },
     setNavigation,
     setAmbientOcclusion,
     captureMapPng,
@@ -763,6 +831,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     releaseKeys,
     dispose(): void {
       disposed = true
+      clearSky()
+      activeMapSignal = undefined
       ambientGeneration++
       ambient?.dispose()
       ambient = null
