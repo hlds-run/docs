@@ -109,6 +109,7 @@ interface PreparedMap {
   stats: BspViewportStats
   spawns: Spawn[]
   collision: ReturnType<typeof parseBspWalkCollision> | null
+  pointContents: ReturnType<typeof createBspMovementEnvironment>['pointContents'] | null
 }
 
 /** Reuse the same local-only BSP/WAD decode and lightmapped geometry as 3D replay. */
@@ -183,10 +184,12 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   }
   const spawns = readSpawns(bsp)
   let collision: PreparedMap['collision'] = null
+  let environment: ReturnType<typeof createBspMovementEnvironment> | null = null
+  try { environment = createBspMovementEnvironment(bytes) }
+  catch { /* The unexpanded point hull is optional, even in Fly. */ }
   try {
     collision = parseBspWalkCollision(bytes)
-    try { Object.assign(collision,createBspMovementEnvironment(bytes)) }
-    catch { /* Optional water/ladder data must not prevent a dry walkthrough. */ }
+    if (environment) Object.assign(collision,environment)
     for (const spawn of spawns.slice(0, 256)) {
       const floor = collision.spawnPoint(spawn.origin)
       if (floor) spawn.floor = floor as QuakePoint
@@ -212,7 +215,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
       if (texture.stock) stats.stock++
     }
   }
-  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision }
+  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision, pointContents: environment?.pointContents ?? null }
 }
 
 export function createBspViewport(canvas: HTMLCanvasElement, callbacks: ViewportOptions) {
@@ -408,7 +411,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     renderMapFrame(true)
     const walkingInput = touchX || touchY || touchJumpQueued ||
       moves.has('forward') || moves.has('back') || moves.has('left') || moves.has('right')
-    if (walker ? walker.active || walkingInput : moves.size) schedule()
+    if ((walker ? walker.active || walkingInput : moves.size) ||
+        (mode === 'textured' && prepared.built.hasLiquids)) schedule()
     else lastFrame = 0
   }
 
@@ -417,16 +421,26 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     if (!includeMarkers) pointMarkers.group.visible = false
     try {
       if (includeMarkers) pointMarkers.update(camera, canvas.clientHeight)
+      const contents = prepared?.pointContents?.(threeToQuake(camera.position.x,camera.position.y,camera.position.z))
+      // Sky is a window for the playable world, not a solid lid for the
+      // editor's far overview. The point hull (not a player-sized hull)
+      // updates this decision as Fly crosses a wall or the sky shell.
+      const canSeeSky = mode === 'textured' && (contents == null
+        ? Boolean(prepared?.built.bounds.containsPoint(camera.position))
+        : contents === -1 || (contents <= -3 && contents >= -5) || (contents <= -9 && contents >= -15))
       if (sky) {
         sky.mesh.position.copy(camera.position)
         sky.mesh.scale.setScalar(camera.far / 16_000)
-        sky.mesh.visible = mode === 'textured'
+        sky.mesh.visible = canSeeSky
       }
-      prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, mode === 'textured' && !sky)
+      prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, canSeeSky && !sky)
+      prepared?.built.setLiquidTime(performance.now() / 1000)
       renderer.render(scene, camera)
       if (ambient && mode !== 'wireframe') {
         try {
-          ambient.apply()
+          prepared?.built.setLiquidsVisible(false)
+          try { ambient.apply() }
+          finally { prepared?.built.setLiquidsVisible(true) }
         } catch {
           ambient.dispose()
           ambient = null
