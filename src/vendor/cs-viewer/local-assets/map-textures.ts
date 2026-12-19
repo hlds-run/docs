@@ -14,7 +14,7 @@ export function worldspawnWadNames(value = ''): string[] {
   return names
 }
 
-export async function fillExternalMapTextures(bsp: Bsp, map: string, source: AssetSource): Promise<string[]> {
+export async function fillExternalMapTextures(bsp: Bsp, map: string, source: AssetSource, requireDimensions = false): Promise<string[]> {
   const pending = new Map<string, number[]>()
   for (const [i, texture] of bsp.textures.entries()) {
     if (texture.name && !texture.pixels && texture.width > 0 && texture.height > 0) {
@@ -48,10 +48,14 @@ export async function fillExternalMapTextures(bsp: Bsp, map: string, source: Ass
       try {
         const texture = wad.get(name)
         if (!texture?.pixels) continue
-        if (texels + texture.width * texture.height > 33_554_432) continue
+        const compatible = requireDimensions
+          ? indices.filter(index => bsp.textures[index].width === texture.width && bsp.textures[index].height === texture.height)
+          : indices
+        if (!compatible.length || texels + texture.width * texture.height > 33_554_432) continue
         texels += texture.width * texture.height
-        for (const index of indices) bsp.textures[index] = texture
-        pending.delete(name)
+        for (const index of compatible) bsp.textures[index] = texture
+        if (compatible.length === indices.length) pending.delete(name)
+        else pending.set(name, indices.filter(index => !compatible.includes(index)))
       } catch { /* a bad lump does not discard other textures from this archive */ }
     }
     if (!pending.size) break

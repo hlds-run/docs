@@ -113,6 +113,8 @@ export interface BuiltMap {
   setTextureSmoothing(smooth: boolean): void
   /** Toggle diagnostic overlay on BSP faces with a sky texture. Opaque roofs are untouched. */
   setSkyOverlay(visible: boolean): void
+  readonly hasSkySurfaces: boolean
+  setSkyMask(stencilRef: number | null, fallback?: boolean): void
   /**
    * Shading multiplier for a model standing at `point`, from the baked light
    * of the floor beneath it. Returns null when nothing is below — outside the
@@ -344,6 +346,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     surfaceMeshes.push(mesh)
   }
 
+  let skyMask: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | undefined
   let diagnosticSky: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | undefined
   if (skyPositions.length) {
     const geometry = new THREE.BufferGeometry()
@@ -362,6 +365,16 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     // Keep diagnostic geometry out of the solid mesh stats and point-light raycasts.
     const overlay = new THREE.Group()
     overlay.add(diagnosticSky)
+    // Share geometry; only the diagnostic material is transparent/color-writing.
+    skyMask = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      color: 0x304b60, colorWrite: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      stencilWrite: true, stencilWriteMask: 1, stencilRef: 1,
+      stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+    }))
+    skyMask.name = 'BSP native sky stencil'
+    skyMask.renderOrder = 10
+    skyMask.visible = false
+    overlay.add(skyMask)
     root.add(overlay)
   }
 
@@ -461,6 +474,17 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     sampleLight,
     setLightingProfile,
     setSkyOverlay(visible: boolean) { if (diagnosticSky) diagnosticSky.visible = visible },
+    hasSkySurfaces: Boolean(skyMask),
+    setSkyMask(stencilRef: number | null, fallback = false) {
+      if (!skyMask) return
+      skyMask.visible = stencilRef !== null || fallback
+      skyMask.material.colorWrite = fallback
+      skyMask.material.stencilWrite = stencilRef !== null
+      if (stencilRef !== null) {
+        skyMask.material.stencilRef = stencilRef
+        skyMask.material.stencilWriteMask = stencilRef
+      }
+    },
     setBrightness(value: number) {
       for (const material of materials) material.uniforms.brightness.value = value
     },
@@ -485,11 +509,12 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     },
     dispose() {
       root.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose()
+        if (object instanceof THREE.Mesh && object !== skyMask) object.geometry.dispose()
       })
       for (const material of materials) material.dispose()
       for (const texture of diffuseTextures.values()) texture.dispose()
       diagnosticSky?.material.dispose()
+      skyMask?.material.dispose()
       atlasTexture.dispose()
     }
   }

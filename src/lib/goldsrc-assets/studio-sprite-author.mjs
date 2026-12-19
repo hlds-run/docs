@@ -256,6 +256,26 @@ function collectPalette(frames, mode, threshold, matte) {
   };
 }
 
+/** Shared indexed color conversion for one decoded surface, without writing an SPR. */
+export function quantizeStudioRgba(rgba, { masked = false, alphaThreshold = 128, matte = [0,0,0] } = {}) {
+  if (!(rgba instanceof Uint8Array || rgba instanceof Uint8ClampedArray) || rgba.length < 4 || rgba.length % 4
+    || rgba.length / 4 > SPRITE_LIMITS.imagePixels) throw authorError('invalid RGBA surface');
+  if (!Number.isInteger(alphaThreshold) || alphaThreshold < 1 || alphaThreshold > 255
+      || !Array.isArray(matte) || matte.length !== 3 || matte.some(n => !Number.isInteger(n) || n < 0 || n > 255))
+    throw authorError('invalid alpha settings');
+  const mode = masked ? 3 : 0;
+  const indexed = collectPalette([{rgba}], mode, alphaThreshold, matte);
+  const palette = new Uint8Array(768);
+  for (let i = 0; i < indexed.colors.length; i++) palette.set(indexed.colors[i], i * 3);
+  if (masked) palette.set([0,0,255], 255 * 3);
+  const pixels = new Uint8Array(rgba.length / 4);
+  for (let i = 0; i < pixels.length; i++) {
+    const color = pixelColor(rgba,i * 4,mode,alphaThreshold,matte);
+    pixels[i] = color < 0 ? 255 : indexed.indexOf(color);
+  }
+  return { pixels, palette, quantized: indexed.quantized };
+}
+
 function intensity(data, offset, source) {
   const a = data[offset + 3];
   if (source === 'alpha') return a;
