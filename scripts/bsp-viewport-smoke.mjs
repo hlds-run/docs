@@ -118,6 +118,11 @@ try {
   await mapPanel.getByRole('heading',{name:sample.name,exact:true}).waitFor();
   await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*0 from WAD.*1 missing/s }).waitFor();
   await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
+  // Entity icons intentionally keep their colors in Solid and Wireframe.
+  // Hide only that independently tested overlay before classifying material pixels.
+  await mapSettings.click();
+  await appearance.getByRole('checkbox',{name:'Show entity icons',exact:true}).uncheck();
+  await mapSettings.click();
   const wadWarning=mapPanel.getByRole('region',{name:'Missing map dependencies'});
   await wadWarning.getByText('tiles.wad',{exact:true}).waitFor();
   await wadWarning.getByRole('button',{name:'Add missing WADs'}).waitFor();
@@ -127,7 +132,7 @@ try {
   await page.getByRole('button', { name:'Solid', exact:true }).click();
   assert.equal(await surface.getAttribute('data-map-mode'), 'solid');
   const solid = await takeShot(canvas);
-  assert(solid.gray > 100 && solid.checker === 0, 'Solid must replace texture color visibly.');
+  assert(solid.gray > 100 && solid.checker === 0, `Solid must replace texture color visibly (gray=${solid.gray}, checker=${solid.checker}).`);
   await page.getByRole('button', { name:'Wireframe', exact:true }).click();
   assert.equal(await surface.getAttribute('data-map-mode'), 'wireframe');
   const wire = await takeShot(canvas);
