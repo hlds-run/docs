@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
 import { createStudioBspDemo } from '../src/lib/goldsrc-assets/studio-bsp.mjs';
 import { encodeSkyTga } from '../src/lib/goldsrc-assets/studio-skybox.mjs';
 
 const url=process.env.MODEL_VIEWER_URL;
 assert(url,'Set MODEL_VIEWER_URL to the running Asset Studio URL.');
 const browser=await chromium.launch({executablePath:process.env.MODEL_VIEWER_CHROMIUM || undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const page=await browser.newPage({viewport:{width:1370,height:840}});
+const page=await browser.newPage({viewport:{width:1370,height:840},acceptDownloads:true});
 const files={}, requests=[];
 const makeSkyMap=()=>{
   const bsp=Buffer.from(createStudioBspDemo({embeddedTrim:true}));
@@ -39,10 +40,13 @@ try {
   await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
   await page.locator('[data-map-sky-status][data-state="loaded"]').filter({hasText:'test_sky'}).waitFor();
   assert.deepEqual(requests.filter(path=>path.endsWith('.tga')).sort(),expected);
-  const canvas=page.getByRole('region',{name:'Map 3D viewport'}).locator('canvas').first();
-  const outside=await canvas.screenshot({animations:'disabled'});
+  async function frame() {
+    const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save map PNG',exact:true}).click()]);
+    return readFile(await download.path());
+  }
+  const outside=await frame();
   await page.getByLabel('Load stock skybox',{exact:true}).uncheck();
   await page.locator('[data-map-sky-status]').waitFor({state:'detached'});
-  assert.deepEqual(await canvas.screenshot({animations:'disabled'}),outside,'stock sky must not cover the default exterior view');
+  assert.ok((await frame()).equals(outside),'stock sky must not cover the default exterior view');
   console.log('PASS six original sky faces load after BSP starts; stock sky does not cover the exterior view.');
 } finally { await browser.close(); }
