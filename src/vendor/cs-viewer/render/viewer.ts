@@ -57,6 +57,7 @@ export class Viewer {
 
   private lastFrameAt = performance.now()
   private running = false
+  private frameRequest: number | null = null
   private disposed = false
   private readonly options: ViewerOptions
 
@@ -315,13 +316,15 @@ export class Viewer {
     const loop = () => {
       if (!this.running) return
       this.render(getTime())
-      requestAnimationFrame(loop)
+      this.frameRequest = requestAnimationFrame(loop)
     }
-    requestAnimationFrame(loop)
+    this.frameRequest = requestAnimationFrame(loop)
   }
 
   stop(): void {
     this.running = false
+    if (this.frameRequest !== null) cancelAnimationFrame(this.frameRequest)
+    this.frameRequest = null
   }
 
   dispose(): void {

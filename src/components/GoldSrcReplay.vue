@@ -217,6 +217,7 @@ async function openReplay(): Promise<void> {
       volume: 0,
     })
     viewer = current
+    current.setActive(props.active)
     current.on('progress', message => {
       if (!disposed && request === version) status.value = message.stage
     })
@@ -235,7 +236,7 @@ async function openReplay(): Promise<void> {
 
 // Keep this component mounted with v-show when switching Asset Studio panels.
 // Pausing protects audio and keeps the selected File handles/transport in this tab.
-watch(() => props.active, active => { if (!active) viewer?.pause() })
+watch(() => props.active, active => viewer?.setActive(active))
 
 onBeforeUnmount(() => {
   disposed = true

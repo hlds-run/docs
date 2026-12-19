@@ -133,6 +133,8 @@ export class CsViewer {
   private lastTick = performance.now()
   private lastSidebarSync = -1
   private destroyed = false
+  private active = true
+  private replayReady = false
   private cancelDecode: (() => void) | null = null
   private readonly held = new Set<string>()
   private lastFreeTick = performance.now()
@@ -183,6 +185,9 @@ export class CsViewer {
 
   /** Loads a demo, replacing whatever is playing. Resolves once it is ready. */
   async load(source: DemoSource): Promise<ReplaySummary> {
+    this.replayReady = false
+    this.pause()
+    this.viewer.stop()
     if (this.options.assetSource && typeof source === 'string') throw Error('This viewer expects a demo selected on your device.')
     const bytes = await this.fetchDemo(source)
     this.requireActive()
@@ -229,9 +234,10 @@ export class CsViewer {
     this.time = Math.min(Math.max(this.options.startTime, 0), this.replay.duration)
     this.lastTick = performance.now()
     this.syncTransport(true)
-    this.viewer.start(() => this.tick())
+    this.replayReady = true
+    if (this.active) this.viewer.start(() => this.tick())
 
-    if (this.options.autoplay) this.play()
+    if (this.active && this.options.autoplay) this.play()
     else this.pause()
 
     const summary = this.summary()
@@ -239,8 +245,22 @@ export class CsViewer {
     return summary
   }
 
+  /** Hide or restore a mounted panel without discarding its replay or assets. */
+  setActive(active: boolean): void {
+    if (this.destroyed || this.active === active) return
+    this.active = active
+    if (!active) {
+      this.pause()
+      this.viewer.stop()
+    } else if (this.replayReady) {
+      this.lastTick = performance.now()
+      this.viewer.resize()
+      this.viewer.start(() => this.tick())
+    }
+  }
+
   play(): void {
-    if (!this.replay || this.playing) return
+    if (!this.replayReady || !this.active || !this.replay || this.playing) return
     this.playing = true
     this.lastTick = performance.now()
     this.ui.play.textContent = '❚❚'
