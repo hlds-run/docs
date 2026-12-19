@@ -84,3 +84,16 @@ test('stock archive declarations are bounded and fetch only their canonical vers
   await client.read(verified,path,undefined,sha);
   assert.deepEqual(observed,['/docs/stock-assets/v1/'+path+'?v='+sha]);
 });
+test('the separate production stock branch is narrowly allowlisted and loads anonymously with CORS',async()=>{
+  const repo='https://raw.githubusercontent.com/hlds-run/goldsrc-builds/web-assets-v1/stock-assets/v1/';
+  const seen=[];
+  const client=createStockAssetClient(repo,async(url,options)=>{
+    seen.push({url,options});return new Response(JSON.stringify(metadata));
+  });
+  await client.load();
+  assert.equal(seen[0].url,repo+'manifest.json');
+  assert.equal(seen[0].options.mode,'cors');
+  assert.equal(seen[0].options.credentials,'omit');
+  assert.equal(seen[0].options.referrerPolicy,'no-referrer');
+  assert.throws(()=>createStockAssetClient(repo.replace('web-assets-v1','main')),/Invalid/);
+});

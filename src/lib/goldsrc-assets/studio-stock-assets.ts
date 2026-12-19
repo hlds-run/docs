@@ -21,6 +21,7 @@ const MAX_MANIFEST_BYTES = 2 * MiB
 const MAX_STOCK_FILES = 32_000
 const MAX_STOCK_MAPS = 512
 const CAPTURE_SHA256 = /^[\da-f]{64}$/
+const STOCK_CATALOG_ROOT = 'https://raw.githubusercontent.com/hlds-run/goldsrc-builds/web-assets-v1/stock-assets/v1/'
 
 function aborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw signal.reason ?? new DOMException('The asset request was canceled.', 'AbortError')
@@ -85,7 +86,7 @@ export function parseStockManifest(raw: unknown): StockManifest {
   return Object.freeze({ version: 1, maps: Object.freeze(maps), wads: Object.freeze(wads), files: Object.freeze(files) })
 }
 
-async function download(fetcher: typeof fetch, url: string, maximum: number, cache: RequestCache, signal?: AbortSignal, expected?: number): Promise<Uint8Array | null> {
+async function download(fetcher: typeof fetch, url: string, maximum: number, cache: RequestCache, signal?: AbortSignal, expected?: number, mode: RequestMode = 'same-origin'): Promise<Uint8Array | null> {
   aborted(signal)
   const controller = new AbortController()
   const cancel = () => controller.abort(signal?.reason)
@@ -93,7 +94,7 @@ async function download(fetcher: typeof fetch, url: string, maximum: number, cac
   const timer = setTimeout(()=>controller.abort(new DOMException('Downloading this stock asset timed out.','TimeoutError')),25_000)
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   try {
-    const response = await fetcher(url,{ signal:controller.signal, mode:'same-origin', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', cache })
+    const response = await fetcher(url,{ signal:controller.signal, mode, credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', cache })
     if (response.status === 404) { await response.body?.cancel(); return null }
     if (!response.ok || !response.body) throw Error('The stock asset is not available.')
     reader = response.body.getReader()
@@ -127,13 +128,15 @@ async function download(fetcher: typeof fetch, url: string, maximum: number, cac
 }
 
 export function createStockAssetClient(root: string, fetcher: typeof fetch = globalThis.fetch) {
-  if (!/^\/(?:[A-Za-z0-9_-]+\/)*stock-assets\/v[1-9]\d*\/$/.test(root)) throw Error('Invalid stock asset root.')
+  const remote = root === STOCK_CATALOG_ROOT
+  if (!remote && !/^\/(?:[A-Za-z0-9_-]+\/)*stock-assets\/v[1-9]\d*\/$/.test(root)) throw Error('Invalid stock asset root.')
+  const mode = remote ? 'cors' : 'same-origin'
   let catalog: StockManifest | null = null
   return {
     async load(signal?: AbortSignal): Promise<StockManifest | null> {
       aborted(signal)
       if (catalog) return catalog
-      const data = await download(fetcher,root + 'manifest.json',MAX_MANIFEST_BYTES,'default',signal)
+      const data = await download(fetcher,root + 'manifest.json',MAX_MANIFEST_BYTES,'default',signal,undefined,mode)
       if (!data) return null
       const parsed = parseStockManifest(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)))
       aborted(signal)
@@ -147,13 +150,15 @@ export function createStockAssetClient(root: string, fetcher: typeof fetch = glo
       if (!Number.isSafeInteger(expected) || expected < 1 || expected > FILE_CAPS[key.slice(key.lastIndexOf('.') + 1)])
         throw Error('The stock asset has an invalid size.')
       const encoded = key.split('/').map(encodeURIComponent).join('/')
-      return download(fetcher,root + encoded + (revision && CAPTURE_SHA256.test(revision) ? '?v=' + revision : ''),expected,'force-cache',signal,expected)
+      return download(fetcher,root + encoded + (revision && CAPTURE_SHA256.test(revision) ? '?v=' + revision : ''),expected,'force-cache',signal,expected,mode)
     },
   }
 }
 
-const basePath = ((import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/+$/, '')
-const browserStock = createStockAssetClient(basePath + '/stock-assets/v1/')
+const env = (import.meta as ImportMeta & { env?: { BASE_URL?: string; PUBLIC_GOLDSRC_STOCK_EXTERNAL?: string } }).env
+const basePath = (env?.BASE_URL ?? '/').replace(/\/+$/, '')
+const browserStock = createStockAssetClient(env?.PUBLIC_GOLDSRC_STOCK_EXTERNAL === 'true'
+  ? STOCK_CATALOG_ROOT : basePath + '/stock-assets/v1/')
 export const loadStockManifest = browserStock.load
 export const readStockAsset = browserStock.read
 

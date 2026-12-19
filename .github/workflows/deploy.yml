@@ -65,11 +65,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Generate API, build Astro, export PDF, and check links
         env:
+          PUBLIC_GOLDSRC_STOCK_EXTERNAL: "true"
           GITHUB_TOKEN: ${{ github.token }}
         if: vars.PUBLISH_DOCS_BOOK == 'true'
         run: npm run build:book
       - name: Build site
         env:
+          PUBLIC_GOLDSRC_STOCK_EXTERNAL: "true"
           GITHUB_TOKEN: ${{ github.token }}
         if: vars.PUBLISH_DOCS_BOOK != 'true'
         run: npm run build
@@ -82,13 +84,6 @@ jobs:
             .astro/social-cards
             node_modules/.astro/assets
           key: docs-render-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset-cache.outputs.revision }}-${{ github.sha }}
-      - name: Restore approved stock runtime assets
-        uses: actions/cache@v5
-        with:
-          path: .astro/stock-assets-v1-wads
-          key: stock-goldsrc-v1-wads-${{ runner.os }}-${{ hashFiles('scripts/pack-stock-goldsrc-assets.mjs', 'src/lib/goldsrc-assets/studio-bsp.mjs') }}
-      - name: Stage browser GoldSrc stock data
-        run: bash scripts/stage-stock-goldsrc-assets.sh dist .astro/stock-assets-v1-wads
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
