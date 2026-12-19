@@ -6,17 +6,23 @@ import { LocalAssetSource, type AssetSource } from '../../vendor/cs-viewer/local
 import { anglesToForward, PLAYER_VIEW_HEIGHT, quakeToVector, threeToQuake } from '../../vendor/cs-viewer/render/coords.ts'
 import { isBspPlayerSpawn } from './studio-bsp.mjs'
 import { bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studio-bsp-entity.mjs'
+import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
+import { captureRenderedMapPng } from './map-preview-export.ts'
 import { createBspPointMarkerLayer, type BspPointMarker } from './bsp-point-markers.ts'
 import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
+import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
 export type BspNavigation = 'fly' | 'walk'
 export type BspMove = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down'
+export type BspStockWadSource = (signal: AbortSignal) => Promise<Uint8Array | null>
 export interface BspViewportStats {
   meshes: number
   triangles: number
   embedded: number
   external: number
+  stock: number
+  stockWadStatus: 'not-needed' | 'loaded' | 'unavailable'
   missing: string[]
   spawnCount: number
   walkAvailable: boolean
@@ -102,7 +108,7 @@ interface PreparedMap {
 }
 
 /** Reuse the same local-only BSP/WAD decode and lightmapped geometry as 3D replay. */
-async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[], signal: AbortSignal): Promise<PreparedMap> {
+async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource): Promise<PreparedMap> {
   isCancelled(signal)
   if (bytes.byteLength > MAX_MAP_BYTES) throw new Error('BSP: the map exceeds 128 MiB.')
   const bsp = parseBsp(bytes)
@@ -118,16 +124,36 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
       return data
     }
   }
-  await fillExternalMapTextures(bsp, name.replace(/\.bsp$/i, ''), source)
+  const mapStem = name.replace(/\.bsp$/i, '')
+  const remaining = await fillExternalMapTextures(bsp, mapStem, source)
+  isCancelled(signal)
+  const beforeStock = bsp.textures.map(texture => !!texture.pixels)
+  let stockWadStatus: BspViewportStats['stockWadStatus'] = 'not-needed'
+  if (remaining.length && stockWad) {
+    try {
+      const wadBytes = await stockWad(signal)
+      isCancelled(signal)
+      if (!wadBytes) stockWadStatus = 'unavailable'
+      else {
+        const afterStock = await fillExternalMapTextures(bsp, mapStem, {
+          read: async path => path === 'maps/' + mapStem + '.wad' ? wadBytes : null,
+        })
+        stockWadStatus = afterStock.length < remaining.length ? 'loaded' : 'unavailable'
+      }
+    } catch {
+      isCancelled(signal)
+      stockWadStatus = 'unavailable'
+    }
+  }
   isCancelled(signal)
 
   // An absent WAD is not absent geometry. Keep each texture's original name
   // so the shared renderer still omits invisible tool materials and sky faces.
-  const names = new Map<string, { kind: 'embedded' | 'external' | 'missing'; label: string }>()
+  const names = new Map<string, { kind: 'embedded' | 'external' | 'missing'; label: string; stock?: boolean }>()
   for (const [index, texture] of bsp.textures.entries()) {
     const label = texture.name || 'Texture slot #' + index
     const kind = embedded[index] ? 'embedded' : texture.pixels ? 'external' : 'missing'
-    names.set(label.toLowerCase(), { kind, label })
+    names.set(label.toLowerCase(), { kind, label, stock: !beforeStock[index] && kind === 'external' })
     if (!texture.pixels) bsp.textures[index] = {
       name: label, width: CHECKER_EDGE, height: CHECKER_EDGE, pixels: checkerboard
     }
@@ -153,6 +179,8 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   let collision: PreparedMap['collision'] = null
   try {
     collision = parseBspWalkCollision(bytes)
+    try { Object.assign(collision,createBspMovementEnvironment(bytes)) }
+    catch { /* Optional water/ladder data must not prevent a dry walkthrough. */ }
     for (const spawn of spawns.slice(0, 256)) {
       const floor = collision.spawnPoint(spawn.origin)
       if (floor) spawn.floor = floor as QuakePoint
@@ -162,7 +190,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     collision = null
   }
   const stats: BspViewportStats = {
-    meshes: meshes.length, triangles: 0, embedded: 0, external: 0, missing: [], spawnCount: spawns.length,
+    meshes: meshes.length, triangles: 0, embedded: 0, external: 0, stock: 0, stockWadStatus, missing: [], spawnCount: spawns.length,
     walkAvailable: !!collision && spawns.some(spawn => !!spawn.floor)
   }
   const counted = new Set<string>()
@@ -173,7 +201,10 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     if (!texture || counted.has(name)) continue
     counted.add(name)
     if (texture.kind === 'missing') stats.missing.push(texture.label)
-    else stats[texture.kind]++
+    else {
+      stats[texture.kind]++
+      if (texture.stock) stats.stock++
+    }
   }
   return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision }
 }
@@ -226,9 +257,16 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let lastSize = ''
   let lastPosition = ''
   let boost = false
+  let touchX = 0
+  let touchY = 0
+  let touchJump = false
+  let touchJumpQueued = false
+  let touchCrouch = false
   let flySpeed = 250
   let lost = false
   let disposed = false
+  let ambient: MapAmbientOcclusion | null = null
+  let ambientGeneration = 0
 
   function resize(): void {
     const width = canvas.clientWidth
@@ -273,15 +311,19 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   function tickWalk(dt: number): void {
     if (!walker || !prepared) return
     camera.getWorldDirection(direction)
-    const [x, y] = threeToQuake(direction.x, direction.y, direction.z)
+    const [x, y, z] = threeToQuake(direction.x, direction.y, direction.z)
+    const forward = THREE.MathUtils.clamp(Number(moves.has('forward')) - Number(moves.has('back')) + touchY,-1,1)
+    const strafe = THREE.MathUtils.clamp(Number(moves.has('right')) - Number(moves.has('left')) + touchX,-1,1)
     walker.tick({
       yaw: Math.atan2(y, x),
-      forward: Number(moves.has('forward')) - Number(moves.has('back')),
-      strafe: Number(moves.has('right')) - Number(moves.has('left')),
-      jump: moves.has('up'),
-      crouch: moves.has('down'),
-      run: boost,
+      pitch: Math.atan2(-z, Math.hypot(x,y)),
+      forward,
+      strafe,
+      jump: moves.has('up') || touchJump || touchJumpQueued,
+      crouch: moves.has('down') || touchCrouch,
+      run: !boost,
     }, dt)
+    touchJumpQueued = false
     const eye = walker.eye as QuakePoint
     const renderPosition = quakeToVector(...eye)
     if (renderPosition.y < prepared.built.bounds.min.y - 512) {
@@ -307,8 +349,32 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       lastFrame = now
     } else lastFrame = 0
     positionChanged()
-    pointMarkers.update(camera, canvas.clientHeight)
-    renderer.render(scene, camera)
+    renderMapFrame(true)
+    const walkingInput = touchX || touchY || touchJumpQueued ||
+      moves.has('forward') || moves.has('back') || moves.has('left') || moves.has('right')
+    if (walker ? walker.active || walkingInput : moves.size) schedule()
+    else lastFrame = 0
+  }
+
+  function renderMapFrame(includeMarkers: boolean): void {
+    const markerVisibility = pointMarkers.group.visible
+    if (!includeMarkers) pointMarkers.group.visible = false
+    try {
+      if (includeMarkers) pointMarkers.update(camera, canvas.clientHeight)
+      renderer.render(scene, camera)
+      if (ambient && mode !== 'wireframe') {
+        try {
+          ambient.apply()
+        } catch {
+          ambient.dispose()
+          ambient = null
+          renderer.render(scene, camera)
+        }
+      }
+    } finally {
+      pointMarkers.group.visible = markerVisibility
+    }
+    if (!includeMarkers) return
     if (entityGeometry || spawnGroup.children.length) {
       if (entityGeometry && entityLocation?.kind === 'point') {
         // Keep point marks identifiable when inspecting from different scales.
@@ -321,8 +387,36 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       renderer.render(entityScene, camera)
       renderer.autoClear = true
     }
-    if (moves.size || (walker && !walker.grounded)) schedule()
-    else lastFrame = 0
+  }
+
+  async function setAmbientOcclusion(enabled: boolean): Promise<boolean> {
+    const generation = ++ambientGeneration
+    if (!enabled) {
+      ambient?.dispose()
+      ambient = null
+      schedule()
+      return false
+    }
+    if (ambient) return true
+    try {
+      const { createMapAmbientOcclusion } = await import('./map-ambient-occlusion.ts')
+      if (disposed || generation !== ambientGeneration) return false
+      ambient = createMapAmbientOcclusion(renderer, scene, camera)
+      schedule()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  function captureMapPng({ includeMarkers = false } = {}): Promise<Blob> {
+    if (!prepared || lost || disposed || !canvas.clientWidth || !canvas.clientHeight)
+      return Promise.reject(new Error('Open a visible 3D map to save a PNG.'))
+    resize()
+    return captureRenderedMapPng(canvas, () => {
+      try { renderMapFrame(includeMarkers) }
+      finally { schedule() }
+    })
   }
 
   function releaseKeys(): void {
@@ -509,11 +603,34 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     return true
   }
 
+  function setTouchAxis(x: number, y: number): void {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return
+    const scale=Math.max(1,Math.hypot(x,y))
+    touchX=x/scale
+    touchY=y/scale
+    schedule()
+  }
+
+  function setTouchAction(name: 'jump' | 'crouch', pressed: boolean): void {
+    if (name==='jump') {
+      if (pressed && !touchJump) touchJumpQueued=true
+      touchJump=pressed
+    } else touchCrouch=pressed
+    schedule()
+  }
+
+  function resetTouch(): void {
+    touchX=touchY=0
+    touchJump=touchJumpQueued=touchCrouch=false
+    schedule()
+  }
+
   function setNavigation(value: BspNavigation): boolean {
     if (value === navigation) return true
     if (value === 'walk' && !prepared?.stats.walkAvailable) return false
     releaseKeys()
     navigation = value
+    resetTouch()
     walker = null
     if (value === 'walk') {
       spawnIndex = -1
@@ -578,8 +695,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   document.addEventListener('visibilitychange', visibilityChanged)
 
   return {
-    async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal): Promise<BspViewportStats> {
-      const next = await prepareMap(bytes, filename, wads, signal)
+    async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource): Promise<BspViewportStats> {
+      const next = await prepareMap(bytes, filename, wads, signal, stockWad)
       if (disposed || signal.aborted) {
         next.built.dispose()
         throw new DOMException('The map view changed.', 'AbortError')
@@ -608,6 +725,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     },
     setMode,
     setNavigation,
+    setAmbientOcclusion,
+    captureMapPng,
+    setTouchAxis,
+    setTouchAction,
+    resetTouch,
     selectEntity,
     setSpawnArrows,
     setPointMarkers(rows: readonly BspPointMarker[], localSprites: readonly File[] = []) {
@@ -639,6 +761,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     releaseKeys,
     dispose(): void {
       disposed = true
+      ambientGeneration++
+      ambient?.dispose()
+      ambient = null
       if (raf) cancelAnimationFrame(raf)
       raf = 0
       observer.disconnect()
