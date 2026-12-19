@@ -57,7 +57,7 @@ try {
   const canvas = mapPanel.getByLabel('Interactive GoldSrc map');
   await mapPanel.getByRole('button', { name:'Try a layout sample' }).click();
   await surface.waitFor();
-  await mapPanel.getByText('204 triangles · 1 embedded · 0 from WAD · 1 missing').waitFor();
+  await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*0 from WAD.*1 missing/s }).waitFor();
   await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
   const missing = await takeShot(canvas);
   assert(missing.checker > 100 && missing.green > 100, 'The viewport must actually draw fallback and embedded pixels.');
@@ -72,19 +72,16 @@ try {
   assert(wire.cyan > 100 && wire.checker === 0 && !wire.png.equals(solid.png), 'Wireframe must visibly draw separate edges.');
   await page.getByRole('button', { name:'Textured', exact:true }).click();
 
-  const pane = mapPanel.getByRole('region',{name:'Map 3D viewport'});
-  const normalCanvas = await canvas.boundingBox();
-  await pane.getByRole('button',{name:'Full screen',exact:true}).click();
-  await page.waitForFunction(() => document.fullscreenElement?.dataset.viewportDisplay === 'native');
-  assert((await canvas.boundingBox()).height > normalCanvas.height + 35, 'Full screen must make the map canvas taller.');
-  assert(await pane.getByRole('button',{name:'Player spawn'}).isVisible());
-  await pane.getByRole('button',{name:'Exit full screen'}).click();
-  await page.waitForFunction(() => !document.fullscreenElement);
   const home = await coords(page);
+  await canvas.scrollIntoViewIfNeeded();
   await canvas.focus();
+  assert(await canvas.evaluate(element => element === document.activeElement), 'Keyboard flight must start with the canvas focused.');
   await page.keyboard.down('KeyW');
-  await page.waitForFunction(before => document.querySelector('.bsp-coordinates')?.innerText.trim() !== before.trim(), home);
-  await page.keyboard.up('KeyW');
+  try {
+    await page.waitForFunction(before => document.querySelector('.bsp-coordinates')?.innerText.trim() !== before.trim(), home);
+  } finally {
+    await page.keyboard.up('KeyW');
+  }
   await page.getByRole('button', { name:'Fit 3D map' }).click();
   assert.equal(await coords(page), home);
   const rect = await canvas.boundingBox();
@@ -102,7 +99,7 @@ try {
 
   await page.getByRole('button', { name:'Fit 3D map' }).click();
   await mapPanel.locator('input[accept=".wad"]').setInputFiles(mapWad());
-  await mapPanel.getByText('204 triangles · 1 embedded · 1 from WAD').waitFor();
+  await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*1 from WAD/s }).waitFor();
   const resolved = await takeShot(canvas);
   assert(resolved.checker === 0 && resolved.green > 100 && !resolved.png.equals(missing.png));
   await mapPanel.getByRole('button', { name:'Clear map WADs' }).click();
@@ -113,12 +110,22 @@ try {
   await mapPanel.getByRole('button', { name:'3D fly-through' }).click();
   await surface.waitFor();
 
+  const pane = mapPanel.getByRole('region',{name:'Map 3D viewport'});
+  const normalCanvas = await canvas.boundingBox();
+  await pane.getByRole('button',{name:'Full screen',exact:true}).click();
+  await page.waitForFunction(() => document.fullscreenElement?.dataset.viewportDisplay === 'native');
+  assert((await canvas.boundingBox()).height > normalCanvas.height + 35, 'Full screen must make the map canvas taller.');
+  assert(await pane.getByRole('button',{name:'Player spawn'}).isVisible());
+  await pane.getByRole('button',{name:'Exit full screen'}).click();
+  await page.waitForFunction(() => document.fullscreenElement === null
+    && document.querySelector('#asset-panel-maps .studio-viewport')?.dataset.viewportDisplay === 'inline');
+
   // Root input route: selecting a map and WAD together must enable the same
   // texture resolution without using a URL or separately loading the WAD.
   if (process.env.BSP_TEST_SHARED_PICKER === '1') {
     await page.locator('.asset-drop input[type=file]').setInputFiles([sample, mapWad()]);
     await mapPanel.getByRole('heading', { name:sample.name }).waitFor();
-    await mapPanel.getByText('204 triangles · 1 embedded · 1 from WAD').waitFor();
+    await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*1 from WAD/s }).waitFor();
   }
 
   if (process.env.HLDS_STUDIO_BSP_FIXTURE) {
