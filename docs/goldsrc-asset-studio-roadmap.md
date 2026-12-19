@@ -31,8 +31,10 @@ See [Native CS 1.6 render comparisons](goldsrc-native-capture.md) for controlled
 - Viewport settings separate material filtering from baked lighting. The default Classic profile uses a static-light reference based on the [compatible Xash GL renderer](https://github.com/FWGS/xash3d-fwgs/tree/34ed1e23016aded606f7b9f3f0da0554f8861e47), with no extra display gamma or brightness offset. Studio is a brighter alternative. This is not a pixel match for a native Counter-Strike client.
 - On stock de_train, combine `valve/halflife.wad` and `cstrike/cs_bdog.wad` to resolve the rendered texture references.
 - Save map PNG captures actual viewport pixels without UI. Optional screen-space ambient occlusion darkens contact areas only for inspection and is off by default; it does not change compiled lightmaps or emulate ray tracing.
-- Native sky appears through the inward face of BSP sky surfaces, not as a lid over the outside overview. The optional tinted overlay only marks the original sky faces. It does not create roofs or change collision.
+- Native sky appears through the inward face of BSP sky surfaces, not as a lid over the outside overview. The sky pass stays behind opaque walls at covered edges. The optional tinted overlay only marks the original sky faces. It does not create roofs or change collision.
 - Liquid textures warp even while the viewer camera is stationary. Translucent func_water brushes keep their authored opacity instead of blocking the floor like opaque stone. This does not simulate dynamic water levels, engine-specific underwater fog, or brush movement.
+- Textured and additive brush effects retain their authored opacity in 3D, including windows. Alpha-tested gates and other cutouts use a separate material path.
+- Maps can show supported stock point-entity models at their authored positions. Hostage previews drop to nearby walkable floors and take local baked lighting, without changing BSP coordinates or simulating NPC behavior. The entity list and marker fallback remain available.
 - With stock de_dust2, open `cstrike/cs_dust.wad` and `valve/halflife.wad` locally. The lamp textures `+0~FIFTIES_LGT2` and `+A~FIFTIES_LGT2` are in `halflife.wad`. WADs provide texture pixels; changing them does not rebake the BSP's lighting.
 
 ## Stock runtime data
