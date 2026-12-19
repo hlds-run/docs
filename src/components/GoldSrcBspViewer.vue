@@ -8,14 +8,83 @@ import WorkbenchSplitter from './workbench/WorkbenchSplitter.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs';
 import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
+import { createStudioWaterDemoMap } from '../lib/goldsrc-assets/studio-bsp-water-demo.mjs';
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
+import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
 import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrcFgdMarkerSprite, parseGoldSrcFgd, REGAMEDLL_FGD_URL } from '../lib/goldsrc-assets/studio-fgd.mjs';
 
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
 const emit=defineEmits(['view-texture']);
 const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
 const mapBytes=shallowRef(null),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
+const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref(''),stockStatus=ref('idle');
+const stockChoices=computed(()=>Object.keys(stockManifest.value?.maps??{}).sort());
+const mapExamples = [
+  { id:'de_train',label:'Train',info:'Ladders, stairs and upper catwalks' },
+  { id:'cs_militia',label:'Militia',info:'Ladders and shallow water' },
+  { id:'de_dust2',label:'Dust II',info:'Outdoor light and covered passages' },
+];
+function openMapExample(id){
+  stockSelection.value=id;
+  void openStockMap();
+}
+const stockEntry=computed(()=>currentStock.value?stockManifest.value?.maps[currentStock.value]??null:null);
+let stockManifestRequest=null, stockManifestController=null, mapRequest=null;
+function ensureStockManifest() {
+  if (stockManifest.value) return Promise.resolve(stockManifest.value);
+  if (stockManifestRequest) return stockManifestRequest;
+  const controller = new AbortController();
+  stockManifestController = controller;
+  stockStatus.value = 'loading';
+  stockManifestRequest = loadStockManifest(controller.signal).then(manifest => {
+    if (controller.signal.aborted) return null;
+    stockManifest.value = manifest;
+    stockStatus.value = manifest ? 'ready' : 'unavailable';
+    return manifest;
+  }).catch(() => {
+    if (!controller.signal.aborted) stockStatus.value = 'unavailable';
+    return null;
+  }).finally(() => { if (stockManifestController === controller) stockManifestRequest = null; });
+  return stockManifestRequest;
+}
+watch(() => props.active, active => { if (active && stockStatus.value === 'idle') void ensureStockManifest(); }, { immediate:true });
+const readMapStockWad = computed(() => {
+  const wad = stockEntry.value?.wad, manifest = stockManifest.value;
+  if (!wad || !manifest) return undefined;
+  // Do not fetch until the viewport resolver has exhausted all selected local WADs.
+  let loaded = null;
+  return async signal => {
+    if (signal.aborted) throw new DOMException('The map changed.', 'AbortError');
+    if (!loaded) loaded = await readStockAsset(manifest, wad, signal);
+    return loaded;
+  };
+});
+async function openStockMap() {
+  const manifest = stockManifest.value;
+  const stem = stockSelection.value;
+  const entry = stem ? manifest?.maps[stem] : null;
+  if (!entry || !props.active) return;
+  const request = beginMapLoad();
+  try {
+    const bytes = await readStockAsset(manifest, entry.bsp, request.signal);
+    if (request.signal.aborted) return;
+    if (!bytes) throw Error('The selected stock BSP is unavailable.');
+    const match = await identifyStockMap(manifest, bytes, stem + '.bsp', request.signal);
+    if (request.signal.aborted) return;
+    if (match?.bsp !== entry.bsp) throw Error('The stock BSP does not match the catalog.');
+    accept(parseStudioBsp(bytes), stem + '.bsp', bytes, stem);
+  } catch (reason) { if (!request.signal.aborted) error.value = reason?.message ?? String(reason); }
+  finally { if (!request.signal.aborted) working.value = false; }
+}
+function beginMapLoad() {
+  mapRequest?.abort();
+  mapRequest = new AbortController();
+  error.value = '';
+  working.value = true;
+  return mapRequest;
+}
+
 const working=ref(false),error=ref(''),plane=ref('XY'),zoom=ref(1),pan=ref([0,0]),showSpawns=ref(true);
 const viewportAnchor=ref(null),entityFocus=ref(0);
 const workspace = ref(null), workspaceWidth = ref(0), dockHeight = ref(0);
@@ -155,7 +224,7 @@ const selectedDefinition = computed(() => selected.value ? definitionFor(selecte
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
 const textureStats=shallowRef(null);
 const unopenedWads=computed(()=>map.value?.wadFiles.filter(name=>!wads.value.some(wad=>wad.name.toLowerCase()===name.toLowerCase()))??[]);
-const showWadNotice=computed(()=>externalCount.value>0 && (textureStats.value ? textureStats.value.missing.length>0 : unopenedWads.value.length>0));
+const showWadNotice=computed(()=>externalCount.value>0 && (textureStats.value ? textureStats.value.missing.length>0 : !stockEntry.value?.wad && unopenedWads.value.length>0));
 const externalCount=computed(()=>map.value?.materials.filter(m=>m.kind==='external').length??0);
 const textureMatches=computed(()=>{
   const found=new Map(), requested=new Set(map.value?.wadFiles.map(name=>name.toLowerCase())??[]);
@@ -168,7 +237,7 @@ const textureMatches=computed(()=>{
 });
 const suppliedExternal=computed(()=>map.value?.materials.filter(m=>m.kind==='external' && textureMatches.value.has(m.name.toLowerCase())).length??0);
 const missingSpawnOrigins=computed(()=>map.value?.entities.filter(e=>isBspPlayerSpawn(e.classname)&&!e.origin).length??0);
-let mounted=false,observer,themeObserver,frame=0,generation=0,pointer=null,pathCache=null;
+let mounted=false,observer,themeObserver,frame=0,pointer=null,pathCache=null;
 const outlineMenu=ref(null);
 const outlineGesture=createViewerContextGesture(e=>outlineMenu.value?.openEvent(e),()=>props.active && !!map.value && view.value==='outline');
 const outlineGroups=computed(()=>[
@@ -187,7 +256,8 @@ function chooseOutlineContext(id) {
 }
 watch([view,()=>props.active,map],()=>outlineMenu.value?.close());
 function resetView() { zoom.value=1;pan.value=[0,0]; }
-function accept(parsed,name,bytes) {
+function accept(parsed,name,bytes,stockStem='') {
+  currentStock.value=stockStem;
   pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();void nextTick(redraw);
 }
 function addWads(files) {
@@ -214,21 +284,40 @@ async function openFiles(files) {
   addWads(incoming.filter(x=>/\.wad$/i.test(x.name)));
   const file=incoming.find(x=>/\.bsp$/i.test(x.name));
   if(!file)return;
-  const token=++generation;error.value='';working.value=true;
+  const request=beginMapLoad();
   try {
     if(file.size>BSP_MAX_BYTES)throw new Error('BSP: the map exceeds 128 MiB.');
-    const bytes=new Uint8Array(await file.arrayBuffer());if(token!==generation)return;
-    const parsed=parseStudioBsp(bytes);if(token===generation)accept(parsed,file.name,bytes);
-  } catch(e) {if(token===generation)error.value=e?.message??String(e);}
-  finally {if(token===generation)working.value=false;}
+    const bytes=new Uint8Array(await file.arrayBuffer());if(request.signal.aborted)return;
+    const parsed=parseStudioBsp(bytes);
+    accept(parsed,file.name,bytes);
+    // Display local geometry immediately; a content match may subsequently enable the subset.
+    if (stockStatus.value !== 'unavailable') {
+      void (async () => {
+        try {
+          const manifest = await ensureStockManifest();
+          if (!manifest || request.signal.aborted) return;
+          const match = await identifyStockMap(manifest,bytes,file.name,request.signal);
+          if (!request.signal.aborted && match) currentStock.value=match.bsp.slice('maps/'.length,-'.bsp'.length);
+        } catch { /* Local viewport remains available without stock match. */ }
+      })();
+    }
+  } catch(e) {if(!request.signal.aborted)error.value=e?.message??String(e);}
+  finally {if(!request.signal.aborted)working.value=false;}
 }
 defineExpose({openFiles});
 function sample() {
-  generation++;working.value=false;error.value='';
+  beginMapLoad();working.value=false;
   try {
     const bytes=createStudioWorkshopMap();
     accept(parseStudioBsp(bytes),'Workshop Yard · example map',bytes);
   } catch(e) {error.value=e?.message??String(e);}
+}
+function waterSample() {
+  beginMapLoad();working.value=false;
+  try{
+    const bytes=createStudioWaterDemoMap();
+    accept(parseStudioBsp(bytes),'water-lab.bsp',bytes);
+  }catch(reason){error.value=reason?.message??String(reason);}
 }
 function pick(event) {void openFiles(event.target.files);event.target.value='';}
 function clearWads(){wads.value=[];wadError.value='';}
@@ -310,7 +399,7 @@ async function showEntity3D(){view.value='3d';entityFocus.value++;await nextTick
 watch(canvas,el=>{observer?.disconnect();if(el&&typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(redraw);observer.observe(el);}redraw();},{flush:'post'});
 watch([plane,zoom,pan,showSpawns,selection],redraw);watch(plane,resetView);
 onMounted(()=>{mounted=true;themeObserver=new MutationObserver(redraw);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});redraw();});
-onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(frame);observer?.disconnect();themeObserver?.disconnect();workspaceObserver?.disconnect();if(workspaceFrame)cancelAnimationFrame(workspaceFrame);fgdRequest?.abort();localFgdGeneration++;pathCache=null;});
+onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer?.disconnect();themeObserver?.disconnect();workspaceObserver?.disconnect();if(workspaceFrame)cancelAnimationFrame(workspaceFrame);fgdRequest?.abort();stockManifestController?.abort();mapRequest?.abort();localFgdGeneration++;pathCache=null;});
 </script>
 
 <template>
@@ -332,6 +421,35 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
         <button type="button" @click="wadInput.click()">Open WAD textures</button>
       </div>
     </div>
+    <div v-if="active" class="bsp-stock-control actions" aria-label="Stock Counter-Strike maps">
+      <label v-if="stockChoices.length">Stock CS 1.6 map
+        <select v-model="stockSelection" aria-label="Stock CS 1.6 map">
+          <option value="" disabled>Choose a stock map</option>
+          <option v-for="name in stockChoices" :key="name" :value="name">{{ name }}</option>
+        </select>
+      </label>
+      <button v-if="stockChoices.length" type="button" :disabled="!stockSelection || working" @click="openStockMap">Open stock map</button>
+      <span v-else-if="stockStatus==='loading'" class="sub" role="status">Loading the stock map list…</span>
+      <template v-else-if="stockStatus==='unavailable'">
+        <span class="sub">Stock files are unavailable. Local maps still work.</span>
+        <button type="button" @click="ensureStockManifest">Retry stock map list</button>
+      </template>
+    </div>
+    <details v-if="active" class="bsp-map-examples">
+      <summary>Map examples</summary>
+      <div class="bsp-examples-list">
+        <button type="button" :disabled="working" @click="sample"><strong>Workshop Yard</strong><small>Built in · ramp and low passage</small></button>
+        <button type="button" :disabled="working" @click="waterSample"><strong>Water Lab</strong><small>Built in · deep water, steps and a downhill ramp</small></button>
+        <button v-for="example in mapExamples.filter(item=>stockChoices.includes(item.id))" :key="example.id" type="button"
+          :disabled="working" @click="openMapExample(example.id)"><strong>{{ example.label }}</strong><small>{{ example.info }}</small></button>
+      </div>
+    </details>
+    <p v-if="currentStock" class="sub">
+      <strong>Stock CS 1.6:</strong> {{ currentStock }}.
+      <template v-if="textureStats?.stock"> {{ textureStats.stock }} texture{{ textureStats.stock === 1 ? '' : 's' }} supplied by the stock subset. Local WADs take precedence.</template>
+      <template v-else-if="textureStats?.stockWadStatus==='unavailable'"> The stock texture subset could not supply the remaining textures. Open the map’s WAD files manually.</template>
+      <template v-else-if="stockEntry?.wad && !textureStats"> The stock texture subset is used only if the 3D viewport still needs textures after checking local WADs.</template>
+    </p>
     <div v-if="wads.length" class="actions sub"><span>Selected WADs: {{ wads.map(wad=>wad.name).join(', ') }}</span><button type="button" @click="clearWads">Clear map WADs</button></div>
     <p v-if="wadError" role="alert">{{ wadError }}</p>
     <section v-if="map && showWadNotice" class="bsp-wad-notice" aria-label="Missing map dependencies">
@@ -342,6 +460,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
       <p v-if="textureStats?.missing.length">{{ textureStats.missing.length }} texture{{ textureStats.missing.length === 1 ? '' : 's' }} not found.
         <template v-if="!unopenedWads.length">The BSP does not identify which archive contains each texture.</template>
       </p>
+      <p v-if="!currentStock" class="sub">Stock textures are not applied to unverified custom maps, even if they have a stock filename.</p>
       <p>Look next to the game’s <code>maps</code> folder, in the mod directory (for example <code>cstrike/</code> or <code>valve/</code>), or in the map’s original download.</p>
       <button type="button" @click="wadInput.click()">Add missing WADs</button>
     </section>
@@ -374,7 +493,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" :point-markers="fgdMapMarkers" :marker-sprites="markerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" :stock-wad="readMapStockWad" :point-markers="fgdMapMarkers" :marker-sprites="markerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">
@@ -474,7 +593,7 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
 .bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
 .bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}
 .bsp-wad-notice{margin:.5rem 0 .75rem;padding:.65rem .75rem;border:1px solid #d88a36;border-inline-start:4px solid #d88a36;border-radius:.42rem;background:color-mix(in srgb,#cf7821 12%,var(--sl-color-bg));font-size:.84rem;overflow-wrap:anywhere}
-.bsp-wad-names{display:inline-flex;flex-wrap:wrap;gap:.22rem .38rem}.bsp-wad-notice button{min-height:2.4rem}
+.bsp-stock-control{margin-block:.45rem .6rem}.bsp-wad-names{display:inline-flex;flex-wrap:wrap;gap:.22rem .38rem}.bsp-wad-notice button{min-height:2.4rem}
 .bsp-filebar{margin-block-end:.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}.bsp-filebar h3{margin:0;font:650 .83rem/1.3 var(--sl-font-mono)}.bsp-panel button.bsp-subtle{background:transparent;border-color:transparent;color:var(--sl-color-text-accent)}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
 
@@ -512,5 +631,8 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
 .bsp-fgd-control { margin-block:.45rem; }
 .bsp-friendly { display:block; min-width:0; color:var(--sl-color-gray-2); overflow-wrap:anywhere; }
 .bsp-entity-list .bsp-friendly { flex:0 0 100%; }
+.bsp-map-examples{margin-block:.35rem .58rem}
+.bsp-examples-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.35rem;margin-top:.4rem}
+.bsp-examples-list button{display:grid;justify-items:start;gap:.22rem;padding:.38rem .5rem;text-align:start}
 </style>
 

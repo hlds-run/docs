@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createBspWalker,parseBspWalkCollision} from '../src/lib/goldsrc-assets/studio-bsp-walk.mjs'
+import {BSP_WALK_DEFAULTS,createBspWalker,parseBspWalkCollision} from '../src/lib/goldsrc-assets/studio-bsp-walk.mjs'
 
 const floor=[[-256,-256,-16],[256,256,0]], wall=[[64,-32,0],[80,32,104]]
 const lowCeiling=[[32,-64,48],[128,64,96]], stairs=[[32,-128,0],[80,128,12]]
@@ -66,19 +66,19 @@ test('character can jump, slide diagonally and land',()=>{
 test('duck hull enters opening; standing is blocked until clear',()=>{
   const col=parseBspWalkCollision(bsp([floor,lowCeiling]))
   const walker=createBspWalker(col,col.spawnPoint([0,0,36]))
-  duration(walker,{forward:1},0.35)
+  duration(walker,{forward:1,run:true},0.35)
   assert.ok(walker.origin[0]<=16)
-  duration(walker,{forward:1,crouch:true},0.6)
+  duration(walker,{forward:1,crouch:true,run:true},1.20)
   assert.ok(walker.origin[0]>60 && walker.crouched)
   walker.tick({},1/120)
   assert.ok(walker.crouched)
-  duration(walker,{forward:1},0.95)
+  duration(walker,{forward:1,run:true},1.4)
   assert.ok(walker.origin[0]>144 && !walker.crouched)
 })
 test('walk steps up a short obstacle without jumping',()=>{
   const col=parseBspWalkCollision(bsp([floor,stairs]))
   const walker=createBspWalker(col,col.spawnPoint([0,0,36]))
-  duration(walker,{forward:1},0.35)
+  duration(walker,{forward:1,run:true},0.35)
   assert.ok(walker.origin[0]>50 && walker.origin[2]>47 && walker.grounded)
 })
 test('rejects invalid hull references, cycles and nonfinite planes',()=>{
@@ -134,8 +134,136 @@ test('workshop: standing stops at the low doorway, crouching passes',{skip:!proc
   const walker=createBspWalker(col,col.spawnPoint([-288,0,37]))
   duration(walker,{forward:1,run:true},1.6)
   assert.ok(walker.origin[0]>54 && walker.origin[0]<56)
-  duration(walker,{forward:1,crouch:true},1.35)
+  duration(walker,{forward:1,crouch:true,run:true},2.1)
   assert.ok(walker.crouched && walker.origin[0]>180)
   walker.tick({},1/120)
   assert.equal(walker.crouched,false)
+})
+
+const approx=(actual,expected,tolerance=1e-6)=>assert.ok(Math.abs(actual-expected)<tolerance,`${actual} != ${expected}`)
+test('PM_Accelerate and ground friction traces at cmd.msec=10',()=>{
+  const col=parseBspWalkCollision(bsp([floor]))
+  const w=createBspWalker(col,col.spawnPoint([0,0,36]))
+  w.step({forward:1,run:true},10)
+  approx(w.velocity[0],25)
+  approx(w.origin[0],0.25)
+  w.step({forward:1,run:true},10)
+  approx(w.velocity[0],46)
+  approx(w.origin[0],0.71)
+  w.step({},10)
+  approx(w.velocity[0],42)
+  approx(w.origin[0],1.13)
+  assert.ok(w.active)
+  for(let i=0;i<20;i++) w.step({},10)
+  assert.equal(w.active,false)
+})
+test('PM_AirAccelerate projection cap, strafe and half-gravity jump integration',()=>{
+  const col=parseBspWalkCollision(bsp([floor]))
+  const w=createBspWalker(col,col.spawnPoint([0,0,36]))
+  const origin=w.origin[2]
+  const impulse=Math.sqrt(2*800*45)
+  w.step({jump:true,forward:1,run:true},10)
+  approx(w.velocity[0],25)
+  approx(w.velocity[2],impulse-8)
+  approx(w.origin[2],origin+(impulse-4)*0.01)
+  w.step({jump:true,forward:1,run:true},10)
+  approx(w.velocity[0],30)
+  w.step({jump:true,strafe:1,run:true},10)
+  approx(w.velocity[1],-25)
+  w.step({jump:true,strafe:1,run:true},10)
+  approx(w.velocity[1],-30)
+  let apex=w.origin[2]
+  for(let i=0;i<140;i++) {w.step({jump:true},10);apex=Math.max(apex,w.origin[2])}
+  approx(apex-origin,45,0.03)
+  assert.ok(w.grounded && w.velocity[2]===0)
+})
+test('stock crouch interpolates for 400 ms on ground, but changes hull promptly in air',()=>{
+  const col=parseBspWalkCollision(bsp([floor]))
+  const w=createBspWalker(col,col.spawnPoint([0,0,36]))
+  const origin=w.origin[2]
+  for(let i=0;i<=20;i++) w.step({crouch:true},10)
+  assert.equal(w.crouched,false)
+  approx(w.eye[2]-origin,11)
+  for(let i=21;i<=40;i++) w.step({crouch:true},10)
+  assert.equal(w.crouched,true)
+  approx(w.origin[2]-origin,-18)
+  w.step({},10)
+  approx(w.origin[2],origin)
+  w.step({jump:true},10)
+  const preDuck=w.origin[2]
+  w.step({crouch:true},10)
+  assert.ok(w.crouched && w.origin[2]>preDuck)
+})
+test('surf remains airborne on a steep face and inherits the plane-tangent velocity',()=>{
+  const normal=[0.8,0,0.6], depth=p=>p[0]*normal[0]+p[2]*normal[2]
+  const isSolid=p=>depth(p)<0
+  const collision={isSolid,trace(start,end){
+    if(isSolid(start)) return {point:start.slice(),fraction:0,normal:null,stuck:true}
+    if(!isSolid(end)) return {point:end.slice(),fraction:1,normal:null,stuck:false}
+    const fraction=Math.max(0,(depth(start)-0.03125)/(depth(start)-depth(end)))
+    return {point:start.map((v,k)=>v+(end[k]-v)*fraction),fraction,normal,stuck:false}
+  }}
+  const w=createBspWalker(collision,[0,0,80])
+  for(let i=0;i<65;i++) w.step({},10)
+  assert.equal(w.grounded,false)
+  assert.ok(w.velocity[0]>100 && w.origin[0]>20)
+  assert.ok(depth(w.origin)>=0)
+})
+test('RAF adapter uses the same fixed command steps regardless of frame intervals',()=>{
+  const col=parseBspWalkCollision(bsp([floor]))
+  const start=col.spawnPoint([0,0,36])
+  const a=createBspWalker(col,start), b=createBspWalker(col,start)
+  const input={forward:1,run:true}
+  for(let i=0;i<30;i++)a.tick(input,1/60)
+  for(let i=0;i<60;i++)b.tick(input,1/120)
+  approx(a.origin[0],b.origin[0])
+  assert.equal(BSP_WALK_DEFAULTS.tickMs,8)
+})
+test('static water uses stock sink, pitch-oriented swim and type-specific swim impulse',()=>{
+  const col={isSolid:()=>false, trace:(_start,point)=>({point,fraction:1,normal:null,stuck:false}),
+    sampleWater:()=>({level:3,type:'water'})}
+  const sink=createBspWalker(col,[0,0,50])
+  sink.step({},10)
+  approx(sink.velocity[2],-4.8)
+  const swim=createBspWalker(col,[0,0,50])
+  swim.step({forward:1,run:true,pitch:-Math.PI/2},10)
+  approx(swim.velocity[2],20)
+  approx(swim.origin[2],50.2)
+  assert.equal(swim.medium,'water')
+  for(const [type,impulse] of [['water',100],['slime',80],['lava',50]]) {
+    const swimmer=createBspWalker({...col,sampleWater:()=>({level:2,type})},[0,0,50])
+    swimmer.step({jump:true},10)
+    // Stock branch sets z before applying water friction and idle wish.
+    approx(swimmer.velocity[2],impulse*0.96)
+  }
+})
+test('ladder turns toward-face velocity upward, strafes sideways, and jumps outward',()=>{
+  const col={isSolid:()=>false, trace:(_start,point)=>({point,fraction:1,normal:null,stuck:false}),
+    ladderAt:p=>p[0]>=-1?{normal:[-1,0,0]}:null}
+  const w=createBspWalker(col,[0,0,80])
+  w.step({forward:1},10)
+  assert.equal(w.medium,'ladder')
+  approx(w.velocity[2],200)
+  approx(w.origin[2],82)
+  w.step({strafe:1},10)
+  approx(w.velocity[1],-200)
+  w.step({jump:true},10)
+  approx(w.velocity[0],-270)
+  assert.ok(w.origin[0]<-1 && w.medium==='dry')
+})
+test('real ReGameDLL static ladder rises at 200 u/s with the geometry adapter',{
+  skip:!process.env.GOLDSRC_REAL_BSP||!process.env.GOLDSRC_MOVEMENT_ENV_MODULE
+},async()=>{
+  const {createBspMovementEnvironment}=await import(process.env.GOLDSRC_MOVEMENT_ENV_MODULE)
+  const bytes=readFileSync(process.env.GOLDSRC_REAL_BSP)
+  const environment=createBspMovementEnvironment(bytes)
+  assert.ok(environment.ladderCount>=2)
+  const collision={...parseBspWalkCollision(bytes),...environment}
+  const start=[-272,235.5,96], contact=environment.ladderAt(start)
+  assert.equal(contact?.modelIndex,27)
+  const w=createBspWalker(collision,start)
+  const yaw=Math.atan2(-contact.normal[1],-contact.normal[0])
+  for(let i=0;i<20;i++)w.step({forward:1,yaw,run:true},10)
+  assert.equal(w.medium,'ladder')
+  approx(w.origin[2],136)
 })
