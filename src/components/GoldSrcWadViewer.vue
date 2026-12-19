@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { computed, ref, shallowRef, watch } from 'vue';
 import {
   createDemoStudioWad, parseStudioWad, parseWadPalette, readWadImage, wadImageRgba, WAD_LIMITS,
@@ -53,6 +54,31 @@ const inspection = computed(() => {
 });
 const image = computed(() => inspection.value.image);
 const pixelWidth = computed(() => image.value?.mipLevels[level.value]?.width ?? 0);
+
+const viewerMenu = ref(null);
+function openViewerMenu(event) {
+  if (event.type === 'keydown' && !((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')) return;
+  viewerMenu.value?.openEvent(event);
+}
+const zoomLevels = [1, 2, 3, 4, 8];
+const menuGroups = computed(() => [
+  { id: 'mips', label: 'Mip level', items: (image.value?.mipLevels ?? []).map(mip => ({
+    id: 'mip-' + mip.level, label: mip.level + ' · ' + mip.width + ' × ' + mip.height,
+    role: 'menuitemradio', checked: level.value === mip.level,
+  })) },
+  { id: 'zoom', label: 'Zoom', items: zoomLevels.map(scale => ({
+    id: 'zoom-' + scale, label: scale + '×', role: 'menuitemradio', checked: zoom.value === scale,
+  })) },
+  { id: 'export', label: 'Export', items: [
+    { id: 'png', label: 'Export mip as PNG', disabled: !previewMetadata.value },
+  ] },
+]);
+function selectViewerOption(id) {
+  if (id.startsWith('mip-')) level.value = Number(id.slice(4));
+  else if (id.startsWith('zoom-')) zoom.value = Number(id.slice(5));
+  else if (id === 'png') downloadPreview();
+}
+watch([entry, activeArchive], () => viewerMenu.value?.close());
 
 watch([filter, imagesOnly, activeId], () => { page.value = 0; });
 watch(pageCount, count => { page.value = Math.min(page.value, count - 1); });
@@ -268,7 +294,7 @@ function downloadPreview() {
               </label>
               <label>Zoom
                 <select aria-label="Zoom" v-model.number="zoom">
-                  <option v-for="scale in [1, 2, 3, 4, 8]" :key="scale" :value="scale">{{ scale }}×</option>
+                  <option v-for="scale in zoomLevels" :key="scale" :value="scale">{{ scale }}×</option>
                 </select>
               </label>
               <label>Transparency
@@ -282,10 +308,12 @@ function downloadPreview() {
               <label v-if="!image.palette && !palette"><input v-model="previewIndices" type="checkbox" /> Preview indices as grayscale</label>
             </div>
             <p v-if="renderError" class="wad-soft" role="status">{{ renderError }}</p>
-            <div v-show="previewMetadata" class="wad-preview" tabindex="0" aria-label="Scrollable texture preview">
+            <div v-show="previewMetadata" class="wad-preview" tabindex="0" aria-haspopup="menu" aria-label="Scrollable texture preview"
+              @contextmenu="openViewerMenu" @keydown="openViewerMenu">
               <canvas ref="canvas" :style="{ width: pixelWidth * zoom + 'px' }" role="img"
                 :aria-label="entry.label + ' mip level ' + level" />
             </div>
+            <GoldSrcViewerContextMenu ref="viewerMenu" label="Texture view settings" :groups="menuGroups" @select="selectViewerOption" />
             <div class="wad-toolbar wad-download">
               <button type="button" :disabled="!previewMetadata" @click="downloadPreview">Export mip as PNG</button>
               <button v-if="props.allowCopy" type="button" :disabled="!image || !['miptex','decal'].includes(entry?.kind)" @click="emit('copy',{archive:activeArchive.archive,index:entry.index,palette:palette})">Copy to new pack</button>

@@ -2,7 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { collectDrop, type GameFile } from '../vendor/cs-viewer/local-assets/drop.ts'
 import { MAX_ASSET_FILES, MAX_DEMO_BYTES } from '../vendor/cs-viewer/local-assets/source.ts'
-import type { CsViewer, ReplaySummary } from '../vendor/cs-viewer/embed/index.ts'
+import type { CameraMode, CsViewer, ReplaySummary } from '../vendor/cs-viewer/embed/index.ts'
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
+import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 
 const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
 const headingId = useId()
@@ -30,6 +32,50 @@ let viewer: CsViewer | null = null
 let version = 0
 let selectionVersion = 0
 let disposed = false
+const replayMenu = ref<InstanceType<typeof GoldSrcViewerContextMenu> | null>(null)
+let replayMenuEvents: AbortController | null = null
+const cameraModes = [['third-person', 'Third person'], ['eye', 'Player eyes'], ['free', 'Free camera']] as const
+const playbackRates = [0.25, 0.5, 1, 2, 4, 8]
+const replayMenuState = shallowRef({ playing: false, mode: 'third-person' as CameraMode, rate: 1 })
+const replayGroups = computed(() => [
+  { id: 'transport', label: 'Playback', items: [
+    { id: 'toggle', label: replayMenuState.value.playing ? 'Pause' : 'Play', icon: replayMenuState.value.playing ? 'pause' : 'play' },
+    { id: 'restart', label: 'Seek to beginning', icon: 'restart' },
+  ] },
+  { id: 'camera', label: 'Camera', items: cameraModes.map(([id, label]) => ({
+    id, label, role: 'menuitemradio' as const, checked: replayMenuState.value.mode === id,
+  })) },
+  { id: 'speed', label: 'Playback speed', items: playbackRates.map(rate => ({
+    id: 'speed:' + rate, label: rate + '×', role: 'menuitemradio' as const, checked: replayMenuState.value.rate === rate,
+  })) },
+])
+function useReplayMenu(current: CsViewer): void {
+  replayMenuEvents?.abort()
+  const controller = new AbortController()
+  replayMenuEvents = controller
+  const canvas = current.viewportCanvas
+  canvas.tabIndex = 0
+  canvas.setAttribute('aria-haspopup', 'menu')
+  canvas.setAttribute('aria-label', 'Interactive 3D demo. Right-click or press Shift+F10 for replay settings.')
+  const gesture = createViewerContextGesture((event: MouseEvent | KeyboardEvent) => {
+    replayMenuState.value = { playing: current.isPlaying, mode: current.cameraMode, rate: current.playbackSpeed }
+    void replayMenu.value?.openEvent(event)
+  }, () => !!ready.value && props.active && current === viewer)
+  const handlers = { pointerdown: gesture.down, pointermove: gesture.move, pointerup: gesture.up,
+    pointercancel: gesture.cancel, pointerleave: gesture.cancel, contextmenu: gesture.native, keydown: gesture.key }
+  for (const [type, handler] of Object.entries(handlers)) canvas.addEventListener(type, handler, { signal: controller.signal })
+}
+function chooseReplayContext(id: string): void {
+  if (!ready.value || !viewer) return
+  if (id === 'toggle') viewer.toggle()
+  else if (id === 'restart') viewer.seek(0)
+  else if (id === 'third-person' || id === 'eye' || id === 'free') viewer.setMode(id)
+  else if (id.startsWith('speed:')) {
+    const rate = Number(id.slice(6))
+    if (playbackRates.includes(rate)) viewer.setSpeed(rate)
+  }
+}
+
 
 function reasonText(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason)
@@ -48,6 +94,9 @@ function validDemo(file: File): boolean {
 }
 
 function closeViewport(): void {
+  replayMenu.value?.close()
+  replayMenuEvents?.abort()
+  replayMenuEvents = null
   version++
   const current = viewer
   viewer = null
@@ -224,6 +273,7 @@ async function openReplay(): Promise<void> {
     const result = await current.load(recording)
     if (disposed || request !== version) return
     ready.value = result
+    useReplayMenu(current)
     status.value = ''
   } catch (reason) {
     if (!disposed && request === version) {
@@ -236,7 +286,10 @@ async function openReplay(): Promise<void> {
 
 // Keep this component mounted with v-show when switching Asset Studio panels.
 // Pausing protects audio and keeps the selected File handles/transport in this tab.
-watch(() => props.active, active => viewer?.setActive(active))
+watch(() => props.active, active => {
+  if (!active) replayMenu.value?.close()
+  viewer?.setActive(active)
+})
 
 onBeforeUnmount(() => {
   disposed = true
@@ -285,6 +338,7 @@ onBeforeUnmount(() => {
       {{ ready.mapName }} · {{ ready.players.length }} players · {{ replayDuration(ready.duration) }} · Local replay ready
     </p>
     <div ref="stage" v-show="stageVisible" class="replay-stage" data-replay-stage role="region" aria-label="3D replay viewport" />
+    <GoldSrcViewerContextMenu ref="replayMenu" label="3D demo replay settings" :groups="replayGroups" @select="chooseReplayContext" />
     <p class="replay-caption">
       Requires WebGL2. This spectator preview is not the game engine; exact mod, protocol and sound fidelity can differ.
       Based on <a href="https://github.com/Elkhan-Isayev/cs-viewer/tree/0119107125ab7f6d09956101716db894d9f586fd">Elkhan Isayev’s cs-viewer</a>

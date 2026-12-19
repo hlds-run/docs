@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } f
 import GoldSrcViewportShell from './GoldSrcViewportShell.vue'
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue'
 import GoldSrcViewportPopover from './GoldSrcViewportPopover.vue'
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
+import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 import type { BspMove, BspNavigation, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
 type InspectorEntity = { classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
@@ -37,19 +39,21 @@ const spawnArrows = ref(true)
 const defaultFlySpeed = 250
 const speedStorage = 'hlds.studio.map-fly-speed.v1'
 const flySpeed = ref(defaultFlySpeed)
-const defaultLighting = Object.freeze({ gamma: 1.35, brightness: 1, smooth: true })
+const defaultLighting = Object.freeze({ gamma: 1, brightness: 1, smooth: true })
+const lightingProfile = ref<'reference' | 'studio'>('reference')
 const gamma = ref(defaultLighting.gamma)
 const brightness = ref(defaultLighting.brightness)
 const textureSmoothing = ref(defaultLighting.smooth)
 const lighting = ref<'baked' | 'unlit' | 'lightmap'>('baked')
 function applyAppearance(): void {
-  viewport?.setAppearance(gamma.value, brightness.value, textureSmoothing.value, lighting.value)
+  viewport?.setAppearance(gamma.value, brightness.value, textureSmoothing.value, lighting.value, lightingProfile.value)
 }
 function resetAppearance(): void {
   gamma.value = defaultLighting.gamma
   brightness.value = defaultLighting.brightness
   textureSmoothing.value = defaultLighting.smooth
   lighting.value = 'baked'
+  lightingProfile.value = 'reference'
 }
 
 const instructions = computed(() => navigation.value === 'walk'
@@ -58,6 +62,7 @@ const instructions = computed(() => navigation.value === 'walk'
 function changeDisplay(next: typeof display.value): void {
   display.value = next
   detailsOpen.value = false
+  contextMenu.value?.close()
 }
 const textureSummary = computed(() => {
   const data = stats.value
@@ -70,6 +75,33 @@ const textureWarning = computed(() => {
   return 'Checkerboard marks unavailable textures: ' + missing.slice(0,8).join(', ') + (missing.length>8 ? ' and ' + (missing.length-8) + ' more' : '') + '. Open the matching WAD files to display them.'
 })
 const instructionId = useId()
+const contextMenu = ref<InstanceType<typeof GoldSrcViewerContextMenu> | null>(null)
+const contextEnabled = () => !!stats.value && !contextLost.value && !error.value && !waiting.value
+const contextGesture = createViewerContextGesture((event: MouseEvent | KeyboardEvent) => contextMenu.value?.openEvent(event), contextEnabled)
+const contextGroups = computed(() => [
+  { id: 'camera', label: 'Camera', items: [
+    { id: 'home', label: navigation.value === 'fly' ? 'Fit 3D map' : 'Restart walk', icon: 'fit' },
+    { id: 'spawn', label: 'Player spawn', icon: 'spawn', disabled: !stats.value?.spawnCount },
+    { id: 'fly', label: 'Fly', role: 'menuitemradio' as const, checked: navigation.value === 'fly' },
+    { id: 'walk', label: 'Walk', role: 'menuitemradio' as const, checked: navigation.value === 'walk', disabled: !stats.value?.walkAvailable },
+  ] },
+  { id: 'render', label: 'Render mode', items: modes.map(([id, label]) => ({
+    id, label, role: 'menuitemradio' as const, checked: mode.value === id,
+  })) },
+  { id: 'layers', label: 'Layers', items: [
+    { id: 'sky', label: 'Show sky surfaces', role: 'menuitemcheckbox' as const, checked: skyOverlay.value },
+    { id: 'starts', label: 'Show spawn directions', role: 'menuitemcheckbox' as const, checked: spawnArrows.value },
+  ] },
+])
+function selectContext(id: string): void {
+  if (!contextEnabled()) return
+  if (id === 'home') home()
+  else if (id === 'spawn') spawn()
+  else if (id === 'fly' || id === 'walk') chooseNavigation(id)
+  else if (id === 'textured' || id === 'solid' || id === 'wireframe') choose(id)
+  else if (id === 'sky') skyOverlay.value = !skyOverlay.value
+  else if (id === 'starts') spawnArrows.value = !spawnArrows.value
+}
 const modes = [['textured', 'Textured'], ['solid', 'Solid'], ['wireframe', 'Wireframe']] as const
 const pad: readonly (readonly [BspMove, string, string])[] = [
   ['left', 'Left', 'Move left'], ['forward', 'Forward', 'Move forward'],
@@ -177,6 +209,7 @@ function resetKeys(): void {
   viewport?.releaseKeys()
 }
 function keyDown(event: KeyboardEvent): void {
+  contextGesture.key(event)
   if (event.ctrlKey || event.altKey || event.metaKey) return
   if (event.code === 'Home') {
     event.preventDefault()
@@ -202,6 +235,7 @@ function keyUp(event: KeyboardEvent): void {
   if (move && ![...pressed].some(code => keymap.get(code) === move)) viewport?.setMove(move, false)
 }
 function startLook(event: PointerEvent): void {
+  contextGesture.down(event)
   if (event.button !== 0 || !event.isPrimary) return
   const target = event.currentTarget as HTMLCanvasElement
   target.focus({ preventScroll: true })
@@ -209,12 +243,15 @@ function startLook(event: PointerEvent): void {
   target.setPointerCapture?.(event.pointerId)
 }
 function changeLook(event: PointerEvent): void {
+  contextGesture.move(event)
   if (pointer?.id !== event.pointerId) return
   viewport?.look(event.clientX - pointer.x, event.clientY - pointer.y)
   pointer.x = event.clientX
   pointer.y = event.clientY
 }
 function endLook(event: PointerEvent): void {
+  if (event.type === 'pointerup') contextGesture.up(event)
+  else contextGesture.cancel(event)
   if (event.pointerId === pointer?.id) pointer = null
 }
 function dolly(event: WheelEvent): void {
@@ -234,7 +271,7 @@ onMounted(() => {
 })
 watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
 watch(spawnArrows,visible=>viewport?.setSpawnArrows(visible))
-watch([gamma,brightness,textureSmoothing,lighting],applyAppearance)
+watch([gamma,brightness,textureSmoothing,lighting,lightingProfile],applyAppearance)
 watch(flySpeed,value=>{
   viewport?.setFlySpeed(value)
   try { window.localStorage.setItem(speedStorage,String(value)) } catch { /* optional preference */ }
@@ -272,12 +309,13 @@ onBeforeUnmount(() => {
       <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount" @click="spawn" />
     </template>
     <div class="bsp-3d-surface" data-viewport-surface :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null">
-      <canvas ref="canvas" tabindex="0" aria-label="Interactive GoldSrc map" :aria-describedby="instructionId"
+      <canvas ref="canvas" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="instructionId"
         @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
-        @lostpointercapture="endLook" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
+        @lostpointercapture="endLook" @pointerleave="contextGesture.cancel" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
-      <span :id="instructionId" class="sr-only">{{ instructions }}</span>
+      <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
+      <span :id="instructionId" class="sr-only">{{ instructions }} Right-click or press Shift+F10 for viewport settings.</span>
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
@@ -304,6 +342,12 @@ onBeforeUnmount(() => {
             <GoldSrcViewportPopover v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
               <fieldset class="bsp-appearance">
                 <legend>World appearance</legend>
+                <label class="bsp-lighting">Profile
+                  <select v-model="lightingProfile">
+                    <option value="reference">Classic (reference)</option>
+                    <option value="studio">Studio (brighter)</option>
+                  </select>
+                </label>
                 <label class="bsp-lighting">Lighting
                   <select v-model="lighting">
                     <option value="baked">Baked light + textures</option>
@@ -315,7 +359,7 @@ onBeforeUnmount(() => {
                 <label class="bsp-tuning"><span>Brightness</span><input v-model.number="brightness" type="range" min="0.55" max="1.75" step="0.05" /><output>{{ brightness.toFixed(2) }}×</output></label>
                 <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
                 <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
-                <p>These controls only affect this textured preview. The BSP and WAD files are not changed.</p>
+                <p>Classic follows a compatible static renderer. It does not duplicate every game client’s gamma settings. No changes are written to the BSP or WAD files.</p>
               </fieldset>
               <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
               <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>

@@ -20,7 +20,8 @@
 ## Map inspection limits
 
 - Walk uses the BSP standing and crouched world hulls. It does not simulate dynamic doors, ladders, water, triggers, or the game DLL.
-- Viewport settings separate material filtering from baked lighting. The default preview is calibrated for readability on a stock de_dust2, not presented as an exact match for every Counter-Strike client's gamma settings.
+- Viewport settings separate material filtering from baked lighting. The default Classic profile uses a static-light reference based on the [compatible Xash GL renderer](https://github.com/FWGS/xash3d-fwgs/tree/34ed1e23016aded606f7b9f3f0da0554f8861e47), with no extra display gamma or brightness offset. Studio is a brighter alternative. This is not a pixel match for a native Counter-Strike client.
+- On stock de_train, combine `valve/halflife.wad` and `cstrike/cs_bdog.wad` to resolve the rendered texture references.
 - The tinted sky overlay marks only BSP faces referencing a sky texture. It does not create roofs or change collision.
 - With stock de_dust2, open `cstrike/cs_dust.wad` and `valve/halflife.wad` locally. The lamp textures `+0~FIFTIES_LGT2` and `+A~FIFTIES_LGT2` are in `halflife.wad`. WADs provide texture pixels; changing them does not rebake the BSP's lighting.
 

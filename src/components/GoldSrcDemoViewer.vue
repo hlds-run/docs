@@ -1,5 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
+import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs';
 import {
   DEM_LIMITS, DEM_TYPES, findStudioDemoRecord, inspectStudioDemo, readStudioDemoRecord, studioDemoRecord,
 } from '../lib/goldsrc-assets/studio-dem.mjs';
@@ -68,6 +70,31 @@ const density = computed(() => {
     height: n ? Math.round(14 + 86 * Math.sqrt(n / peak)) + '%' : '6%',
   }));
 });
+const timelineMenu = ref(null);
+const clickedTime = ref(null);
+const timelineGesture = createViewerContextGesture((event) => {
+  const box = event.currentTarget.getBoundingClientRect();
+  const fraction = Math.max(0, Math.min(1, (event.clientX - box.left) / Math.max(1, box.width)));
+  clickedTime.value = event.type === 'pointerup' ? timeline.value.minTime + fraction * (timeline.value.maxTime - timeline.value.minTime) : null;
+  void timelineMenu.value?.openEvent(event);
+}, () => density.value.length > 0);
+const timelineGroups = computed(() => [{
+  id: 'navigate', label: 'Navigate recording', items: [
+    ...(clickedTime.value === null ? [] : [{ id: 'jump', label: 'Jump to ' + secondText(clickedTime.value) }]),
+    { id: 'first', label: 'First record', icon: 'restart', disabled: selectedRecord.value === 0 },
+    { id: 'previous', label: 'Previous record', icon: 'previous', disabled: selectedRecord.value === 0 },
+    { id: 'next', label: 'Next record', icon: 'next', disabled: selectedRecord.value >= count.value - 1 },
+    { id: 'last', label: 'Last record', disabled: selectedRecord.value >= count.value - 1 },
+  ],
+}]);
+function chooseTimelineContext(id) {
+  if (id === 'jump' && clickedTime.value !== null) jumpTime(clickedTime.value);
+  else if (id === 'first') changeRecord(0);
+  else if (id === 'previous') changeRecord(selectedRecord.value - 1);
+  else if (id === 'next') changeRecord(selectedRecord.value + 1);
+  else if (id === 'last') changeRecord(count.value - 1);
+}
+watch([demo, selectedSection], () => timelineMenu.value?.close());
 const progressLabel = computed(() => progress.value
   ? 'Reading local recording · ' + countText(progress.value.indexedRecords) + ' records indexed…'
   : 'Reading local recording…');
@@ -216,9 +243,13 @@ defineExpose({ openFiles });
             <div><input :id="id + '-time'" v-model="seekTime" type="number" step="any" inputmode="decimal" /><button type="submit">Go</button></div>
           </form>
         </div>
-        <div v-if="density.length" class="dem-density" role="img" aria-label="Density of indexed records over time">
+        <div v-if="density.length" class="dem-density" role="img" tabindex="0" aria-haspopup="menu"
+          aria-label="Density of indexed records over time. Right-click or press Shift+F10 for timeline actions."
+          @pointerdown="timelineGesture.down" @pointermove="timelineGesture.move" @pointerup="timelineGesture.up"
+          @pointercancel="timelineGesture.cancel" @pointerleave="timelineGesture.cancel" @contextmenu="timelineGesture.native" @keydown="timelineGesture.key">
           <span v-for="(bin, i) in density" :key="i" :style="{ height: bin.height }" :class="{ 'dem-bin-active': Math.abs(bin.at - record.time) <= (timeline.maxTime - timeline.minTime) / density.length / 2 }"></span>
         </div>
+        <GoldSrcViewerContextMenu ref="timelineMenu" label="Demo timeline actions" :groups="timelineGroups" @select="chooseTimelineContext" />
         <div class="dem-transport">
           <button type="button" aria-label="Previous record" :disabled="selectedRecord <= 0" @click="changeRecord(selectedRecord - 1)">‹</button>
           <input type="range" aria-label="Select record by position" :aria-valuetext="countText(selectedRecord + 1) + ' of ' + countText(count) + ', ' + secondText(record.time)"
@@ -333,6 +364,7 @@ defineExpose({ openFiles });
 .dem-density { height: 2.45rem; display: flex; align-items: end; gap: 2px; }
 .dem-density span { flex: 1 1 0; border-radius: 2px 2px 0 0; background: var(--sl-color-gray-4, #506284); }
 .dem-density span.dem-bin-active { background: var(--dem-accent); }
+.dem-density:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:3px; }
 .dem-transport { display: flex; align-items: center; gap: .48rem; }
 .dem-transport input { flex: 1; min-width: 0; accent-color: var(--dem-accent); }
 .dem-transport output, .dem code, .dem-record-list td:first-child {

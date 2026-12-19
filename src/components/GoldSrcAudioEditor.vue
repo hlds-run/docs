@@ -1,5 +1,6 @@
 <script setup>
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import {
   createStudioAudioDemo, encodeGoldSrcWav, GOLD_SRC_AUDIO_DEPTHS, GOLD_SRC_AUDIO_RATES,
@@ -311,6 +312,24 @@ function timelineKey(edge, event) {
   else editBoundary(edge, next);
 }
 
+const waveformMenu = ref(null);
+const waveformActions = computed(() => [
+  { id:'transport',label:'Preview',items:[
+    { id:'toggle',label:playing.value?'Pause preview':'Play export preview',icon:playing.value?'pause':'play',disabled:!canConvert.value },
+    { id:'stop',label:'Stop and return to trim start',icon:'stop' },
+  ] },
+  { id:'selection',label:'Selection',items:[
+    { id:'reset',label:'Reset trim',icon:'restart' },
+    { id:'loop',label:'Export loop cue',role:'menuitemcheckbox',checked:loop.value },
+  ] },
+]);
+function selectWaveformAction(id) {
+  if (id==='toggle') togglePlayback();
+  else if (id==='stop') stopForUser();
+  else if (id==='reset') { stop(); resetSelection(); }
+  else if (id==='loop') loop.value=!loop.value;
+}
+
 function togglePlayback() {
   if (playing.value) {
     updatePlayhead();
@@ -534,11 +553,11 @@ onBeforeUnmount(() => {
         <div v-if="track" class="audio-ruler" aria-hidden="true">
           <span v-for="(tick, i) of ticks" :key="i" :style="{ left: percent(tick) }">{{ clock(tick).slice(0, -2) }}</span>
         </div>
-        <div ref="waveform" class="audio-wave">
+        <div ref="waveform" class="audio-wave" tabindex="-1" @contextmenu="track && waveformMenu?.openEvent($event)">
           <canvas ref="canvas" aria-hidden="true" />
           <template v-if="track">
-            <div class="audio-seek" role="slider" tabindex="0" aria-label="Playback position" :aria-valuemin="0" :aria-valuemax="duration" :aria-valuenow="playhead" :aria-valuetext="time(playhead) + ' seconds'"
-              @pointerdown="beginDrag('seek', $event)" @keydown="timelineKey('seek', $event)" />
+            <div class="audio-seek" role="slider" tabindex="0" aria-haspopup="menu" aria-label="Playback position" :aria-valuemin="0" :aria-valuemax="duration" :aria-valuenow="playhead" :aria-valuetext="time(playhead) + ' seconds'"
+              @pointerdown="beginDrag('seek', $event)" @keydown="waveformMenu?.openEvent($event); if (!$event.defaultPrevented) timelineKey('seek', $event)" />
             <div class="audio-selection" :style="{ left: percent(trimStart), right: percent(duration - trimEnd) }" />
             <div v-if="loop" class="audio-cue" :style="{ left: percent(Number(trimStart) + Number(loopStart)) }" aria-hidden="true" />
             <div class="audio-playhead" :style="{ left: percent(playhead) }" aria-hidden="true" />
@@ -554,6 +573,7 @@ onBeforeUnmount(() => {
           <p v-else>Drop audio here to start editing</p>
         </div>
       </div>
+      <GoldSrcViewerContextMenu v-if="track" ref="waveformMenu" label="Audio waveform settings" :groups="waveformActions" @select="selectWaveformAction" />
       <div v-if="track" class="audio-trim-tools">
         <label>Start <input :value="time(trimStart)" type="number" aria-label="Trim start (seconds)" min="0" :max="trimEnd - minimumSpan" step="any" @change="numericEdit('start', $event)" /> s</label>
         <label>End <input :value="time(trimEnd)" type="number" aria-label="Trim end (seconds)" :min="trimStart + minimumSpan" :max="duration" step="any" @change="numericEdit('end', $event)" /> s</label>

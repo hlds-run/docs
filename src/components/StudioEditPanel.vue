@@ -79,6 +79,13 @@ function changeScope() {
   warning.value = '';
   reset();
 }
+function setHitboxBound(hitbox, side, axis, value) {
+  if (hitbox !== hitboxSelection.value || !hitboxState.value.preview
+    || !['min','max'].includes(side) || !HITBOX_AXES[axis] || !Number.isFinite(value)) return;
+  // Match the exact representation written to the model on Apply.
+  hitboxDraft[side][axis] = Math.fround(value);
+}
+defineExpose({ setHitboxBound });
 function apply() {
   const changes = {};
   try {
