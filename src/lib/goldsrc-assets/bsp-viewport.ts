@@ -6,6 +6,7 @@ import { LocalAssetSource, type AssetSource } from '../../vendor/cs-viewer/local
 import { anglesToForward, PLAYER_VIEW_HEIGHT, quakeToVector, threeToQuake } from '../../vendor/cs-viewer/render/coords.ts'
 import { isBspPlayerSpawn } from './studio-bsp.mjs'
 import { bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studio-bsp-entity.mjs'
+import { createBspPointMarkerLayer, type BspPointMarker } from './bsp-point-markers.ts'
 import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
@@ -181,6 +182,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.setClearColor(0x121c27, 1)
   const scene = new THREE.Scene()
+  const pointMarkers = createBspPointMarkerLayer(schedule)
+  scene.add(pointMarkers.group)
   const entityScene = new THREE.Scene()
   const entityGroup = new THREE.Group()
   const spawnGroup = new THREE.Group()
@@ -304,6 +307,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       lastFrame = now
     } else lastFrame = 0
     positionChanged()
+    pointMarkers.update(camera, canvas.clientHeight)
     renderer.render(scene, camera)
     if (entityGeometry || spawnGroup.children.length) {
       if (entityGeometry && entityLocation?.kind === 'point') {
@@ -592,6 +596,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       camera.far = Math.max(2048, sphere.radius * 48)
       camera.updateProjectionMatrix()
       if (previousBytes !== bytes) {
+        void pointMarkers.setRows([])
         releaseKeys()
         walker = null
         if (!next.stats.walkAvailable) navigation = 'fly'
@@ -605,6 +610,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     setNavigation,
     selectEntity,
     setSpawnArrows,
+    setPointMarkers(rows: readonly BspPointMarker[], localSprites: readonly File[] = []) {
+      return pointMarkers.setRows(rows, localSprites)
+    },
     focusEntity,
     setAppearance(gamma: number, brightness: number, smooth: boolean, lighting: MapLightingView, profile: MapLightingProfile) {
       prepared?.built.setLightingProfile(profile)
@@ -647,6 +655,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       entityLocation = null
       setEntityGeometry(null)
       clearSpawnArrows()
+      pointMarkers.dispose()
       spawnVisible.dispose()
       spawnOccluded.dispose()
       entityVisible.dispose()

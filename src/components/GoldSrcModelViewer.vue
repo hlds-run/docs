@@ -159,6 +159,64 @@ function setViewportHitboxBound(index, side, axis, value) {
 }
 function cancelAnimationExport() { exportController?.abort(); }
 
+const inspectorTabs = [{id:'details', label:'Details'}, {id:'skeleton', label:'Skeleton'}, {id:'preview', label:'Preview'}];
+const inspectorView = ref('details');
+const inspectorTabRefs = Object.create(null);
+const skeletonQuery = ref('');
+const sequenceQuery = ref('');
+const inspectorRowsLimit = 160;
+function switchInspector(id, focus = false) {
+  inspectorView.value = id;
+  if (focus) inspectorTabRefs[id]?.focus();
+}
+function inspectorKey(event, index) {
+  const count = inspectorTabs.length;
+  const target = { ArrowRight:(index + 1) % count, ArrowLeft:(index - 1 + count) % count,
+    Home:0, End:count - 1 }[event.key];
+  if (target == null) return;
+  event.preventDefault();
+  switchInspector(inspectorTabs[target].id, true);
+}
+const rigRows = computed(() => {
+  const bones = model.value?.bones ?? [];
+  const children = bones.map(() => []);
+  const roots = [];
+  for (let i=0; i<bones.length; i++) {
+    const parent = bones[i].parent;
+    if (Number.isInteger(parent) && parent >= 0 && parent < bones.length && parent !== i) children[parent].push(i);
+    else roots.push(i);
+  }
+  const seen = new Set(), ordered = [];
+  function walk(seed) {
+    const pending = [[seed,0]];
+    while (pending.length) {
+      const [index,depth] = pending.pop();
+      if (seen.has(index)) continue;
+      seen.add(index);
+      const bone = bones[index];
+      ordered.push({index, depth, name:bone.name || 'Unnamed bone', parent:bone.parent});
+      const next = children[index];
+      for (let i=next.length-1;i>=0;i--) pending.push([next[i],depth+1]);
+    }
+  }
+  for (const root of roots) walk(root);
+  for (let i=0;i<bones.length;i++) if (!seen.has(i)) walk(i);
+  return ordered;
+});
+const matchingBones = computed(() => {
+  const query = skeletonQuery.value.trim().toLowerCase();
+  return query ? rigRows.value.filter(b => b.name.toLowerCase().includes(query) || String(b.index) === query) : rigRows.value;
+});
+const matchingSequences = computed(() => {
+  const query = sequenceQuery.value.trim().toLowerCase();
+  return (model.value?.sequences ?? []).map((clip,index) => ({clip,index})).filter(({clip,index}) =>
+    !query || (clip.name || '').toLowerCase().includes(query) || String(index) === query);
+});
+watch(() => activeDoc.value?.id, () => {
+  skeletonQuery.value='';
+  sequenceQuery.value='';
+});
+
 const layoutBox = ref(null);
 const layoutWidth = ref(0);
 const screenWidth = ref(0);
@@ -183,6 +241,7 @@ const transportMax = computed(() => Math.max(transportMin.value, Math.min(174, M
 const transportHeight = computed(() => Math.max(transportMin.value,Math.min(transportSize.value || transportMin.value,transportMax.value)));
 const viewportSizes = computed(() => ({
   '--mv-inline-height': inlineStageHeight.value + 'px',
+  '--mv-dock-max-height': (inlineStageHeight.value + 110) + 'px',
   '--mv-transport-height': fullViewport.value ? transportHeight.value + 'px' : '0px',
   '--studio-control-size': fullViewport.value && !compactLandscape.value ? (transportHeight.value > transportMin.value + 20 ? '3.2rem' : '2.75rem') : '2.65rem',
 }));
@@ -1010,7 +1069,7 @@ onBeforeUnmount(() => {
               <progress max="1" :value="exportProgress" aria-label="GIF export progress" />
               <button type="button" @click="cancelAnimationExport">Cancel GIF export</button>
             </div>
-            <StudioHitboxHandles v-if="editorOpen && draftHitbox && highlightedHitbox && effectiveMode!=='uv' && exportProgress===null"
+            <StudioHitboxHandles v-if="editorOpen && inspectorView==='details' && draftHitbox && highlightedHitbox && effectiveMode!=='uv' && exportProgress===null"
               :handles="hitboxHandles" :selected="selectedHitbox" @start="playing=false" @bound-change="setViewportHitboxBound" />
             <div v-if="highlightedHitbox && effectiveMode!=='uv'" class="mv-hitbox-name" role="status">{{ highlightedHitbox }}</div>
             <div v-if="model && measure" class="mv-measure-hud" aria-label="Measurement tools">
@@ -1139,6 +1198,15 @@ onBeforeUnmount(() => {
         :default-size="284" orientation="vertical" anchor="end" label="Resize model properties" controls="studio-model-properties"
         @update:model-value="inspectorSize=$event" />
       <aside id="studio-model-properties" class="mv-sidebar" aria-label="Model properties" :inert="exportProgress!==null">
+        <div class="mv-inspector-tabs" role="tablist" aria-label="Model inspector">
+          <WorkbenchTab v-for="(tab,i) in inspectorTabs" :id="'mv-inspector-tab-' + tab.id" :key="tab.id"
+            :ref="component => { inspectorTabRefs[tab.id]=component?.$el }"
+            :selected="inspectorView===tab.id" :controls="'mv-inspector-' + tab.id"
+            @click="switchInspector(tab.id)" @keydown="inspectorKey($event,i)">{{ tab.label }}</WorkbenchTab>
+        </div>
+        <div class="mv-inspector-content">
+          <section v-show="inspectorView==='details'" id="mv-inspector-details" role="tabpanel" aria-labelledby="mv-inspector-tab-details">
+            <h3 class="mv-inspector-title">Model details</h3>
         <details class="mv-panel" open>
           <summary>Display settings</summary>
           <label v-if="effectiveMode === 'solid'">Solid lighting <select v-model="settings.solidShading"><option value="smooth">Smooth</option><option value="flat">Flat</option></select></label>
@@ -1210,8 +1278,24 @@ onBeforeUnmount(() => {
             <dl class="mv-stats"><template v-for="[key, value] in modelStats" :key="key"><dt>{{ key }}</dt><dd>{{ value }}</dd></template></dl>
             <ul v-if="model.warnings?.length"><li v-for="(warning, i) in model.warnings" :key="i">{{ warning }}</li></ul>
           </details>
+          </template>
+          </section>
+          <section v-if="model" v-show="inspectorView==='skeleton'" id="mv-inspector-skeleton" role="tabpanel" aria-labelledby="mv-inspector-tab-skeleton">
+            <h3 class="mv-inspector-title">Skeleton tree <small>{{ model.bones.length }} bones</small></h3>
+            <label class="sr-only" for="mv-bone-search">Filter bones</label>
+            <input id="mv-bone-search" v-model="skeletonQuery" class="mv-inspector-search" type="search" placeholder="Filter bones by name or number" />
+            <label class="mv-inspector-toggle" v-if="effectiveMode!=='uv'"><input v-model="settings.showBones" type="checkbox" /> Show skeleton in viewport</label>
+            <ul v-if="matchingBones.length" class="mv-rig-list" aria-label="Skeleton bones">
+              <li v-for="bone in matchingBones.slice(0,inspectorRowsLimit)" :key="bone.index"
+                :style="{ '--mv-bone-depth': Math.min(7,bone.depth) }" :title="bone.name">
+                <span class="mv-rig-id">{{ bone.index }}</span>
+                <span class="mv-rig-name">{{ bone.name }}</span>
+                <span v-if="bone.parent>=0" class="mv-rig-parent">parent {{ bone.parent }}</span>
+              </li>
+            </ul>
+            <p v-else class="mv-inspector-note">{{ skeletonQuery.trim() ? 'No matching bones.' : 'This model has no bones.' }}</p>
+            <p v-if="matchingBones.length>inspectorRowsLimit" class="mv-inspector-note">Showing {{ inspectorRowsLimit }} of {{ matchingBones.length }}. Filter to find a bone.</p>
           <details class="mv-panel"><summary>Bones and attachments</summary>
-            <p v-for="(bone, i) in model.bones" :key="'b' + i">{{ i }} · {{ bone.name }} <small>parent {{ bone.parent }}</small></p>
             <p v-for="(a, i) in model.attachments" :key="'a' + i">{{ a.name || 'Attachment ' + i }} · bone {{ a.bone }}<br /><code>{{ fullPrecision(a.origin ?? a.position) }}</code></p>
           </details>
           <details class="mv-panel"><summary>Hitboxes</summary>
@@ -1219,7 +1303,24 @@ onBeforeUnmount(() => {
             <label>Millimetres per unit (optional) <input v-model.number="millimetresPerUnit" type="number" step="any" min="0" placeholder="Set your project’s scale" /></label>
             <p v-for="(box, i) in model.hitboxes" :key="i">#{{ i }} · bone {{ box.bone }} · group {{ box.group }}<br /><code>{{ fullPrecision(box.min ?? box.bbmin) }} → {{ fullPrecision(box.max ?? box.bbmax) }}</code><br /><small>{{ boundsSize(box.min ?? box.bbmin, box.max ?? box.bbmax) }}</small></p>
           </details>
-        </template>
+          </section>
+          <section v-if="model" v-show="inspectorView==='preview'" id="mv-inspector-preview" role="tabpanel" aria-labelledby="mv-inspector-tab-preview">
+            <h3 class="mv-inspector-title">Animation browser <small>{{ model.sequences.length }} clips</small></h3>
+            <p class="mv-inspector-note">Choose a clip to load it into the viewport timeline.</p>
+            <label class="sr-only" for="mv-clip-search">Filter animations</label>
+            <input id="mv-clip-search" v-model="sequenceQuery" class="mv-inspector-search" type="search" placeholder="Filter animations by name or number" />
+            <div class="mv-clip-list" aria-label="Animation clips">
+              <button type="button" :aria-pressed="sequence===-1" @click="selectSequence(-1)">Bind pose</button>
+              <button v-for="{clip,index} in matchingSequences.slice(0,inspectorRowsLimit)" :key="index" type="button"
+                :aria-pressed="sequence===index" @click="selectSequence(index)">
+                <span>{{ index }} · {{ clip.name || 'Unnamed' }}</span>
+                <small>{{ clip.available ? clip.frames + ' frames · ' + clip.fps + ' fps' : 'Companion missing' }}</small>
+              </button>
+            </div>
+            <p v-if="!matchingSequences.length" class="mv-inspector-note">{{ sequenceQuery.trim() ? 'No matching clips.' : 'This model has no animation clips.' }}</p>
+            <p v-if="matchingSequences.length>inspectorRowsLimit" class="mv-inspector-note">Showing {{ inspectorRowsLimit }} of {{ matchingSequences.length }}. Filter to find a clip.</p>
+          </section>
+        </div>
       </aside>
     </div>
   </section>
@@ -1243,6 +1344,27 @@ onBeforeUnmount(() => {
 .mv-layout-wide > :deep(.wb-splitter) { min-height:100%; align-self:stretch; --wb-splitter-mark-top:min(40%,24vh); }
 .mv-layout-wide .mv-sidebar { overflow-wrap:anywhere; }
 .mv-main,.mv-sidebar { min-width:0; }
+.mv-sidebar { display:flex; flex-direction:column; border:1px solid var(--mv-border); border-radius:.5rem; background:var(--mv-panel); }
+.mv-layout-wide .mv-sidebar { max-block-size:var(--mv-dock-max-height,44rem); }
+.mv-inspector-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.08rem; padding:.2rem .24rem 0; border-block-end:1px solid var(--mv-border); }
+.mv .mv-inspector-tabs button { padding:.34rem .15rem; min-block-size:2.55rem; background:transparent; color:var(--sl-color-gray-2); border:0; border-block-end:2px solid transparent; border-radius:.3rem .3rem 0 0; }
+.mv .mv-inspector-tabs button[aria-selected="true"] { border-color:var(--sl-color-text-accent); background:var(--sl-color-bg); color:var(--sl-color-text); font-weight:650; }
+.mv-inspector-tabs button:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:-3px; }
+.mv-inspector-content { min-block-size:0; padding:.55rem; }
+.mv-layout-wide .mv-inspector-content { overflow:auto; scrollbar-gutter:stable; }
+.mv .mv-inspector-title { display:flex; justify-content:space-between; align-items:baseline; gap:.3rem; margin:0 0 .45rem; color:var(--sl-color-text); font-size:.88rem; font-weight:700; }
+.mv-inspector-title small,.mv-inspector-note,.mv-rig-parent,.mv-clip-list small { color:var(--sl-color-gray-2); font-size:.74rem; }
+.mv-inspector-note { margin:.35rem 0; }
+.mv-inspector-search { width:100%; min-width:0; padding:.38rem .48rem; background:var(--sl-color-bg); color:inherit; border:1px solid var(--mv-border); border-radius:.32rem; font:inherit; font-size:.8rem; }
+.mv-inspector-toggle { display:block; font-size:.8rem; margin:.42rem 0; }
+.mv-rig-list,.mv-clip-list { margin:.45rem 0; padding:0; list-style:none; display:grid; gap:.14rem; }
+.mv-rig-list li { display:grid; grid-template-columns:2ch minmax(0,1fr) max-content; gap:.35rem; margin:0; align-items:baseline; padding:.17rem .24rem .17rem calc(.24rem + min(.34rem * var(--mv-bone-depth),9%)); font-size:.76rem; background:var(--sl-color-bg); border-radius:.23rem; }
+.mv-rig-id { color:var(--sl-color-gray-2); text-align:end; font-variant-numeric:tabular-nums; }
+.mv-rig-name { overflow-wrap:anywhere; }
+.mv .mv-clip-list button { display:grid; gap:.1rem; text-align:start; min-width:0; min-height:2.25rem; padding:.3rem .44rem; }
+.mv .mv-clip-list button[aria-pressed="true"] { border-color:var(--sl-color-text-accent); background:var(--sl-color-bg); }
+.mv-inspector-content .mv-panel { margin:0 0 .38rem; background:var(--sl-color-bg); }
+
 .mv-stage { position:relative; border:1px solid var(--mv-border); border-radius:.55rem; overflow:hidden; background:#151c27; }
 .mv-stage canvas { display:block; width:100%; touch-action:none; }
 .mv-stage[data-preview-background="transparent"] { background:repeating-conic-gradient(#31404d 0 25%,#202c36 0 50%) 0 0/24px 24px; }

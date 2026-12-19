@@ -37,8 +37,12 @@ node scripts/studio-model-workbench-smoke.mjs
 node scripts/studio-viewer-context-smoke.mjs
 real_bsp="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Test Maps/regamedll_test_map_v8.bsp"
 if [[ -f "$real_bsp" ]]; then export HLDS_STUDIO_BSP_FIXTURE="${HLDS_STUDIO_BSP_FIXTURE:-$real_bsp}"; fi
+real_fgd="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Toolkit/GameDefinitionFile/regamedll-cs.fgd"
+if [[ -f "$real_fgd" ]]; then export REGAMEDLL_FGD_LOCAL="${REGAMEDLL_FGD_LOCAL:-$real_fgd}"; fi
 BSP_TEST_SHARED_PICKER=1 node scripts/bsp-viewport-smoke.mjs
+node scripts/studio-workspace-dock-smoke.mjs
 
 GOLDSRC_REAL_BSP="${HLDS_STUDIO_BSP_FIXTURE:-}" GOLDSRC_WORKSHOP_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-workshop.mjs" \
   node --test scripts/studio-camera.test.mjs scripts/studio-attachment.test.mjs scripts/studio-preview-export.test.mjs \
-    scripts/studio-hitbox-draft.test.mjs scripts/studio-hitbox-drag.test.mjs scripts/studio-bsp-lighting-profile.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/studio-viewer-context-gesture.test.mjs scripts/test-studio-bsp-walk.mjs
+    scripts/studio-hitbox-draft.test.mjs scripts/studio-hitbox-drag.test.mjs scripts/studio-bsp-lighting-profile.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/studio-viewer-context-gesture.test.mjs scripts/test-studio-bsp-walk.mjs \
+    scripts/studio-fgd.test.mjs scripts/studio-bsp-point-markers.test.mjs scripts/compare-goldsrc-captures.test.mjs

@@ -7,8 +7,10 @@ import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 import type { BspMove, BspNavigation, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
+import type { BspPointMarker } from '../lib/goldsrc-assets/bsp-point-markers.ts'
+
 type InspectorEntity = { classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; selectedEntity?: InspectorEntity | null; focusRequest?: number }>()
+const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly BspPointMarker[]; markerSprites?: readonly File[] }>()
 const emit = defineEmits<{ textures: [stats: BspViewportStats | null] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
@@ -36,6 +38,11 @@ const display = ref<'inline'|'native'|'expanded'>('inline')
 const detailsOpen = ref(false)
 const skyOverlay = ref(true)
 const spawnArrows = ref(true)
+const pointIcons = ref(true)
+function syncMarkers(): void {
+  if (!stats.value || !viewport) return
+  void viewport.setPointMarkers(pointIcons.value ? props.pointMarkers ?? [] : [], pointIcons.value ? props.markerSprites ?? [] : [])
+}
 const defaultFlySpeed = 250
 const speedStorage = 'hlds.studio.map-fly-speed.v1'
 const flySpeed = ref(defaultFlySpeed)
@@ -91,6 +98,7 @@ const contextGroups = computed(() => [
   { id: 'layers', label: 'Layers', items: [
     { id: 'sky', label: 'Show sky surfaces', role: 'menuitemcheckbox' as const, checked: skyOverlay.value },
     { id: 'starts', label: 'Show spawn directions', role: 'menuitemcheckbox' as const, checked: spawnArrows.value },
+    { id: 'point-icons', label: 'Show entity icons', role: 'menuitemcheckbox' as const, checked: pointIcons.value },
   ] },
 ])
 function selectContext(id: string): void {
@@ -101,6 +109,7 @@ function selectContext(id: string): void {
   else if (id === 'textured' || id === 'solid' || id === 'wireframe') choose(id)
   else if (id === 'sky') skyOverlay.value = !skyOverlay.value
   else if (id === 'starts') spawnArrows.value = !spawnArrows.value
+  else if (id === 'point-icons') pointIcons.value = !pointIcons.value
 }
 const modes = [['textured', 'Textured'], ['solid', 'Solid'], ['wireframe', 'Wireframe']] as const
 const pad: readonly (readonly [BspMove, string, string])[] = [
@@ -158,6 +167,7 @@ async function load(): Promise<void> {
     viewport.setSpawnArrows(spawnArrows.value)
     viewport.setFlySpeed(flySpeed.value)
     applyAppearance()
+    syncMarkers()
     if (!result.walkAvailable && navigation.value === 'walk') chooseNavigation('fly')
     syncSelection()
   } catch (reason) {
@@ -271,6 +281,7 @@ onMounted(() => {
 })
 watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
 watch(spawnArrows,visible=>viewport?.setSpawnArrows(visible))
+watch([pointIcons,()=>props.pointMarkers,()=>props.markerSprites],syncMarkers)
 watch([gamma,brightness,textureSmoothing,lighting,lightingProfile],applyAppearance)
 watch(flySpeed,value=>{
   viewport?.setFlySpeed(value)
@@ -363,6 +374,7 @@ onBeforeUnmount(() => {
               </fieldset>
               <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
               <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>
+              <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
               <fieldset class="bsp-appearance">
                 <legend>Navigation</legend>
                 <label class="bsp-tuning bsp-speed"><span>Fly speed</span><input v-model.number="flySpeed" type="range" min="40" max="1200" step="10" /><output>{{ flySpeed }} u/s</output></label>
