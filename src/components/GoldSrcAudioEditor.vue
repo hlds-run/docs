@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import {
   createStudioAudioDemo, encodeGoldSrcWav, GOLD_SRC_AUDIO_DEPTHS, GOLD_SRC_AUDIO_RATES,
@@ -7,6 +8,9 @@ import {
 
 const fileInput = ref(null);
 const canvas = ref(null);
+const waveform = ref(null);
+const playhead = ref(0);
+const dragging = ref(null);
 const track = shallowRef(null);
 const peakPairs = shallowRef(null);
 const busy = ref('');
@@ -25,6 +29,13 @@ const loop = ref(false);
 const loopStart = ref(0);
 
 const duration = computed(() => track.value?.duration ?? 0);
+const minimumSpan = computed(() => Math.min(duration.value, 1 / Math.min(track.value?.audio.sampleRate ?? sampleRate.value, sampleRate.value)));
+const percent = (seconds) => (duration.value ? Math.min(100, Math.max(0, seconds / duration.value * 100)) : 0) + '%';
+const ticks = computed(() => Array.from({ length: 5 }, (_, i) => duration.value * i / 4));
+const clock = (seconds) => {
+  const ms = Math.round(seconds * 1000);
+  return Math.floor(ms / 60000) + ':' + (Math.floor(ms / 1000) % 60).toString().padStart(2, '0') + '.' + (ms % 1000).toString().padStart(3, '0');
+};
 const selectedSeconds = computed(() => Math.max(0, Number(trimEnd.value) - Number(trimStart.value)));
 const time = (n) => (Number(n) || 0).toFixed(3);
 const size = (n) => n > 1024 * 1024 ? (n / (1024*1024)).toFixed(2) + ' MiB' : (n / 1024).toFixed(1) + ' KiB';
@@ -140,12 +151,13 @@ async function installTrack({ audio, name, generation }) {
   peakPairs.value = peaks;
   trimStart.value = 0;
   trimEnd.value = seconds;
+  playhead.value = 0;
   fadeIn.value = 0;
   fadeOut.value = 0;
   loopStart.value = 0;
   loop.value = false;
   cache = null;
-  status.value = 'Loaded locally. Change the selection or preview the WAV.';
+  status.value = '';
   drawWaveform();
   return true;
 }
@@ -215,20 +227,96 @@ function stop() {
   playing.value = false;
   if (animationId) cancelAnimationFrame(animationId);
   animationId = 0;
-  drawWaveform();
 }
 
 function stopForUser() {
   stop();
+  playhead.value = trimStart.value;
   status.value = 'Preview stopped.';
 }
 
 function resetSelection() {
   trimStart.value = 0;
   trimEnd.value = duration.value;
-  fadeIn.value = 0;
-  fadeOut.value = 0;
-  loopStart.value = 0;
+  playhead.value = 0;
+}
+
+function editBoundary(edge, seconds) {
+  if (!Number.isFinite(seconds)) return;
+  stop();
+  if (edge === 'start') {
+    trimStart.value = Math.max(0, Math.min(trimEnd.value - minimumSpan.value, seconds));
+  } else {
+    trimEnd.value = Math.min(duration.value, Math.max(trimStart.value + minimumSpan.value, seconds));
+  }
+  playhead.value = Math.max(trimStart.value, Math.min(trimEnd.value, playhead.value));
+  const span = selectedSeconds.value;
+  fadeIn.value = Math.min(Number(fadeIn.value) || 0, span);
+  fadeOut.value = Math.min(Number(fadeOut.value) || 0, span);
+  loopStart.value = Math.min(Number(loopStart.value) || 0, Math.max(0, span - minimumSpan.value));
+}
+
+function numericEdit(edge, event) {
+  editBoundary(edge, event.target.valueAsNumber);
+  event.target.value = time(edge === 'start' ? trimStart.value : trimEnd.value);
+}
+
+function scrub(seconds) {
+  stop();
+  playhead.value = Math.max(0, Math.min(duration.value, seconds));
+}
+
+function position(event) {
+  const box = waveform.value.getBoundingClientRect();
+  return (event.clientX - box.left) / Math.max(1, box.width) * duration.value;
+}
+
+function beginDrag(edge, event) {
+  if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0) || dragging.value) return;
+  if (edge === 'seek' && event.target instanceof Element && event.target.closest('[data-trim-handle]')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.currentTarget.focus({ preventScroll: true });
+  event.currentTarget.setPointerCapture(event.pointerId);
+  const boundary = edge === 'start' ? trimStart.value : trimEnd.value;
+  dragging.value = { edge, id: event.pointerId, offset: edge === 'seek' ? 0 : boundary - position(event) };
+  if (edge === 'seek') scrub(position(event));
+}
+
+function drag(event) {
+  const gesture = dragging.value;
+  if (!gesture || event.pointerId !== gesture.id) return;
+  const seconds = position(event) + gesture.offset;
+  if (gesture.edge === 'seek') scrub(seconds);
+  else editBoundary(gesture.edge, seconds);
+}
+
+function endDrag(event) {
+  if (event.pointerId === dragging.value?.id) dragging.value = null;
+}
+
+function timelineKey(edge, event) {
+  const value = edge === 'start' ? trimStart.value : edge === 'end' ? trimEnd.value : playhead.value;
+  const step = event.shiftKey ? 0.1 : 0.01;
+  const direction = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+  let next;
+  if (direction) next = value + step * direction;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = duration.value;
+  else if (event.key === 'PageUp') next = value + 1;
+  else if (event.key === 'PageDown') next = value - 1;
+  else return;
+  event.preventDefault();
+  if (edge === 'seek') scrub(next);
+  else editBoundary(edge, next);
+}
+
+function togglePlayback() {
+  if (playing.value) {
+    updatePlayhead();
+    stop();
+    status.value = 'Preview paused.';
+  } else void preview();
 }
 
 async function buildOutput() {
@@ -275,15 +363,18 @@ async function preview() {
       node.loopEnd = buffer.duration;
     }
     node.connect(context.destination);
+    const requestedOffset = playhead.value - trimStart.value;
+    const offset = requestedOffset >= 0 && requestedOffset < buffer.duration ? requestedOffset : 0;
     activePreview = {
-      node, startedAt: context.currentTime, duration: buffer.duration,
+      node, offset, startedAt: context.currentTime, duration: buffer.duration,
       trimStart: Number(trimStart.value), cueSeconds,
     };
     node.onended = () => { if (activePreview?.node === node) {
       stop();
+      playhead.value = trimEnd.value;
       status.value = 'Preview finished.' + clipping(output);
     } };
-    node.start();
+    node.start(0, offset);
     playing.value = true;
     animatePlayhead();
     status.value = 'Playing the quantized export preview.' + clipping(output);
@@ -327,8 +418,18 @@ async function download() {
   } finally { if (job === jobGeneration) busy.value = ''; }
 }
 
+function updatePlayhead() {
+  const preview = activePreview;
+  if (!preview || !audioContext) return;
+  const elapsed = preview.offset + Math.max(0, audioContext.currentTime - preview.startedAt);
+  const elapsedInClip = preview.cueSeconds != null && elapsed >= preview.duration
+    ? preview.cueSeconds + (elapsed - preview.duration) % (preview.duration - preview.cueSeconds)
+    : Math.min(elapsed, preview.duration);
+  playhead.value = Math.min(trimEnd.value, preview.trimStart + elapsedInClip);
+}
+
 function animatePlayhead() {
-  drawWaveform();
+  updatePlayhead();
   if (activePreview) animationId = requestAnimationFrame(animatePlayhead);
 }
 
@@ -373,29 +474,12 @@ function drawWaveform() {
     c.fillStyle = x >= left && x <= right ? '#71ded0' : '#56717e';
     c.fillRect(x, center - high * amplitude, Math.ceil(scale), Math.max(scale, (high - low) * amplitude));
   }
-  c.fillStyle = '#a0fff0';
-  if (right > left) {
-    for (const marker of [left, right]) c.fillRect(Math.min(width - scale, marker), 0, scale, height);
-    if (loop.value && Number(loopStart.value) < selectedSeconds.value) {
-      c.fillStyle = '#f9bc73';
-      c.fillRect(coord(Number(trimStart.value) + Number(loopStart.value)), 0, scale * 1.5, height);
-    }
-  }
-  const preview = activePreview;
-  if (preview && audioContext) {
-    const elapsed = Math.max(0, audioContext.currentTime - preview.startedAt);
-    let elapsedInClip = Math.min(elapsed, preview.duration);
-    if (preview.cueSeconds != null && elapsed >= preview.duration) {
-      elapsedInClip = preview.cueSeconds + (elapsed - preview.duration) % (preview.duration - preview.cueSeconds);
-    }
-    c.fillStyle = '#fff';
-    c.fillRect(coord(preview.trimStart + elapsedInClip), 0, scale * 1.5, height);
-  }
 }
 
 watch(selection, () => {
   cache = null;
   stop();
+  drawWaveform();
 }, { flush: 'post' });
 
 onMounted(() => {
@@ -431,75 +515,97 @@ onBeforeUnmount(() => {
       <input ref="fileInput" hidden type="file" accept="audio/*,.wav,.wave,.mp3,.ogg,.oga,.opus,.flac,.m4a,.aac,.aif,.aiff,.webm,.mp4" @change="selectAudio" />
       <button type="button" :disabled="Boolean(busy)" @click="trySample">Try a test tone</button>
     </div>
+    <div class="audio-workspace" :class="{ 'audio-empty': !track }">
+      <template v-if="track">
+        <div class="audio-file">
+          <strong>{{ track.name }}</strong>
+          <span>{{ time(duration) }} s · {{ track.audio.channels.length }} decoded channel{{ track.audio.channels.length === 1 ? '' : 's' }}</span>
+        </div>
+        <div class="audio-transport">
+          <div class="audio-actions">
+            <GoldSrcStudioIconButton :icon="playing ? 'pause' : 'play'" :label="playing ? 'Pause preview' : 'Play export preview'" :disabled="!canConvert" accent @click="togglePlayback" />
+            <GoldSrcStudioIconButton icon="stop" label="Stop preview and return to trim start" :disabled="!track" @click="stopForUser" />
+            <span class="audio-timecode" aria-label="Playback position">{{ clock(playhead) }}</span>
+          </div>
+          <span class="audio-clip-length">{{ time(selectedSeconds) }} s selected</span>
+        </div>
+      </template>
+      <div class="audio-timeline" @pointermove="drag" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag">
+        <div v-if="track" class="audio-ruler" aria-hidden="true">
+          <span v-for="(tick, i) of ticks" :key="i" :style="{ left: percent(tick) }">{{ clock(tick).slice(0, -2) }}</span>
+        </div>
+        <div ref="waveform" class="audio-wave">
+          <canvas ref="canvas" aria-hidden="true" />
+          <template v-if="track">
+            <div class="audio-seek" role="slider" tabindex="0" aria-label="Playback position" :aria-valuemin="0" :aria-valuemax="duration" :aria-valuenow="playhead" :aria-valuetext="time(playhead) + ' seconds'"
+              @pointerdown="beginDrag('seek', $event)" @keydown="timelineKey('seek', $event)" />
+            <div class="audio-selection" :style="{ left: percent(trimStart), right: percent(duration - trimEnd) }" />
+            <div v-if="loop" class="audio-cue" :style="{ left: percent(Number(trimStart) + Number(loopStart)) }" aria-hidden="true" />
+            <div class="audio-playhead" :style="{ left: percent(playhead) }" aria-hidden="true" />
+            <div v-for="edge in ['start', 'end']" :key="edge" class="audio-handle" :class="['audio-handle-' + edge, { 'audio-handle-active': dragging?.edge === edge }]"
+              data-trim-handle role="slider" tabindex="0" :aria-label="'Trim ' + edge" :aria-valuemin="edge === 'start' ? 0 : trimStart + minimumSpan"
+              :aria-valuemax="edge === 'start' ? Math.max(0, trimEnd - minimumSpan) : duration" :aria-valuenow="edge === 'start' ? trimStart : trimEnd"
+              :aria-valuetext="time(edge === 'start' ? trimStart : trimEnd) + ' seconds'"
+              :style="{ left: percent(edge === 'start' ? trimStart : trimEnd) }"
+              @pointerdown="beginDrag(edge, $event)" @keydown="timelineKey(edge, $event)">
+              <span aria-hidden="true" />
+            </div>
+          </template>
+          <p v-else>Drop audio here to start editing</p>
+        </div>
+      </div>
+      <div v-if="track" class="audio-trim-tools">
+        <label>Start <input :value="time(trimStart)" type="number" aria-label="Trim start (seconds)" min="0" :max="trimEnd - minimumSpan" step="any" @change="numericEdit('start', $event)" /> s</label>
+        <label>End <input :value="time(trimEnd)" type="number" aria-label="Trim end (seconds)" :min="trimStart + minimumSpan" :max="duration" step="any" @change="numericEdit('end', $event)" /> s</label>
+        <button type="button" @click="resetSelection">Reset trim</button>
+      </div>
+    </div>
+    <p v-if="track" class="audio-note">Drag the trim grips to keep a section. Click the waveform to move the playhead. Focus a grip and use the arrow keys for fine adjustment.</p>
+
+    <div v-if="track" class="audio-export-bar">
+      <button class="audio-primary" type="button" :disabled="!canConvert" @click="download">Download GoldSrc WAV</button>
+      <span>{{ sampleRate.toLocaleString('en') }} Hz · {{ bitDepth }}-bit mono<span v-if="loop"> · Loop cue</span></span>
+    </div>
     <p v-if="busy || status" class="audio-status" role="status">{{ busy || status }}</p>
     <p v-if="error" class="audio-error" role="alert">{{ error }}</p>
 
-    <div v-if="track" class="audio-file">
-      <strong>{{ track.name }}</strong>
-      <span>{{ time(duration) }} s · {{ track.audio.channels.length }} decoded channel{{ track.audio.channels.length === 1 ? '' : 's' }}</span>
-    </div>
-    <div class="audio-wave" :class="{ 'audio-empty': !track }">
-      <canvas ref="canvas" role="img" aria-label="Source waveform, selected trim range and optional loop marker" />
-      <p v-if="!track">Drop a supported audio file here to see its waveform.</p>
-    </div>
-    <div v-if="track" class="audio-scale">
-      <span>0.000 s</span>
-      <span v-if="selectedSeconds > 0">{{ time(selectedSeconds) }} s selected</span>
-      <span>{{ time(duration) }} s</span>
-    </div>
-
-    <div v-if="track" class="audio-settings">
-      <fieldset>
-        <legend>Trim</legend>
-        <label>Start (seconds)
-          <input v-model.number="trimStart" type="number" min="0" :max="duration" step="any" />
-        </label>
-        <input v-model.number="trimStart" aria-label="Adjust trim start" type="range" min="0" :max="duration" step="0.001" />
-        <label>End (seconds)
-          <input v-model.number="trimEnd" type="number" min="0" :max="duration" step="any" />
-        </label>
-        <input v-model.number="trimEnd" aria-label="Adjust trim end" type="range" min="0" :max="duration" step="0.001" />
-        <button type="button" @click="resetSelection">Reset selection</button>
-      </fieldset>
-      <fieldset>
-        <legend>Level and fades</legend>
-        <label>Gain (dB)
-          <input v-model.number="gainDb" type="number" min="-60" max="24" step="any" />
-        </label>
-        <label class="audio-check"><input v-model="normalize" type="checkbox" /> Normalize peak to −1 dBFS before gain</label>
-        <label>Fade in (seconds)
-          <input v-model.number="fadeIn" type="number" min="0" :max="selectedSeconds" step="any" />
-        </label>
-        <label>Fade out (seconds)
-          <input v-model.number="fadeOut" type="number" min="0" :max="selectedSeconds" step="any" />
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>WAV export</legend>
-        <label>Sample rate
-          <select aria-label="Sample rate" v-model.number="sampleRate">
-            <option v-for="rate in GOLD_SRC_AUDIO_RATES" :key="rate" :value="rate">{{ rate.toLocaleString('en') }} Hz</option>
-          </select>
-        </label>
-        <label>Bit depth
-          <select aria-label="Bit depth" v-model.number="bitDepth">
-            <option v-for="depth in GOLD_SRC_AUDIO_DEPTHS" :key="depth" :value="depth">{{ depth }}-bit PCM</option>
-          </select>
-        </label>
-        <label class="audio-check"><input v-model="loop" type="checkbox" /> Add a loop cue to the WAV</label>
-        <label v-if="loop">Loop start (seconds into selection)
-          <input v-model.number="loopStart" type="number" min="0" :max="selectedSeconds" step="any" />
-        </label>
-        <p v-if="loop">First play the clip, then repeat from the cue to its end. Check looping in your target game.</p>
-        <p v-else>All source channels are averaged to mono.</p>
-      </fieldset>
-    </div>
-
-    <div v-if="track" class="audio-actions">
-      <button v-if="!playing" type="button" :disabled="!canConvert" @click="preview">Play export preview</button>
-      <button v-else type="button" @click="stopForUser">Stop preview</button>
-      <button class="audio-primary" type="button" :disabled="!canConvert" @click="download">Download GoldSrc WAV</button>
-    </div>
+    <details v-if="track" class="audio-options">
+      <summary>Audio &amp; export settings</summary>
+      <div class="audio-settings">
+        <fieldset>
+          <legend>Level and fades</legend>
+          <label>Gain (dB)
+            <input v-model.number="gainDb" type="number" min="-60" max="24" step="any" />
+          </label>
+          <label class="audio-check"><input v-model="normalize" type="checkbox" /> Normalize peak to −1 dBFS before gain</label>
+          <label>Fade in (seconds)
+            <input v-model.number="fadeIn" type="number" min="0" :max="selectedSeconds" step="any" />
+          </label>
+          <label>Fade out (seconds)
+            <input v-model.number="fadeOut" type="number" min="0" :max="selectedSeconds" step="any" />
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>WAV export</legend>
+          <label>Sample rate
+            <select aria-label="Sample rate" v-model.number="sampleRate">
+              <option v-for="rate in GOLD_SRC_AUDIO_RATES" :key="rate" :value="rate">{{ rate.toLocaleString('en') }} Hz</option>
+            </select>
+          </label>
+          <label>Bit depth
+            <select aria-label="Bit depth" v-model.number="bitDepth">
+              <option v-for="depth in GOLD_SRC_AUDIO_DEPTHS" :key="depth" :value="depth">{{ depth }}-bit PCM</option>
+            </select>
+          </label>
+          <label class="audio-check"><input v-model="loop" type="checkbox" /> Add a loop cue to the WAV</label>
+          <label v-if="loop">Loop start (seconds into selection)
+            <input v-model.number="loopStart" type="number" min="0" :max="selectedSeconds" step="any" />
+          </label>
+          <p v-if="loop">First play the clip, then repeat from the cue to its end. Check looping in your target game.</p>
+          <p v-else>All source channels are averaged to mono.</p>
+        </fieldset>
+      </div>
+    </details>
     <p class="audio-note">Start with 22,050 Hz, 16-bit mono PCM. Import depends on browser codecs: try PCM WAV if MP3, FLAC, Ogg or M4A is not recognized. Files up to 64 MiB and 10 minutes.</p>
   </section>
 </template>
@@ -514,17 +620,17 @@ onBeforeUnmount(() => {
   background: var(--sl-color-bg-nav);
   color: var(--sl-color-text);
 }
-.audio-header, .audio-actions, .audio-file, .audio-scale {
+.audio-header, .audio-actions, .audio-file {
   display: flex;
   gap: .5rem .75rem;
   flex-wrap: wrap;
   align-items: center;
 }
-.audio-header, .audio-file, .audio-scale { justify-content: space-between; }
+.audio-header, .audio-file { justify-content: space-between; }
 .audio-header h2, .audio-header p, .audio-wave p, .audio-settings p, .audio-note, .audio-status, .audio-error { margin: 0; }
 .audio-header h2 { font-size: 1.2rem; }
-.audio-header p, .audio-status, .audio-file span, .audio-settings p, .audio-scale, .audio-note { font-size: .82rem; }
-.audio-header p, .audio-file span, .audio-settings p, .audio-scale, .audio-note { color: var(--sl-color-gray-2); }
+.audio-header p, .audio-status, .audio-file span, .audio-settings p, .audio-note { font-size: .82rem; }
+.audio-header p, .audio-file span, .audio-settings p, .audio-note { color: var(--sl-color-gray-2); }
 .audio-local {
   padding: .24rem .55rem;
   border-radius: 999px;
@@ -537,25 +643,52 @@ onBeforeUnmount(() => {
   padding-inline-start: .55rem;
   overflow-wrap: anywhere;
 }
-.audio-wave {
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: .5rem;
-  background: #111923;
+.audio-workspace { min-width: 0; overflow: hidden; border: 1px solid var(--sl-color-gray-5); border-radius: .55rem; background: var(--sl-color-bg); }
+.audio-workspace .audio-file { padding: .6rem .8rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+.audio-transport, .audio-trim-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .66rem; padding: .55rem .75rem; }
+.audio-transport { justify-content: space-between; }
+.audio-timecode, .audio-ruler, .audio-trim-tools input { font-family: var(--sl-font-mono, monospace); font-variant-numeric: tabular-nums; }
+.audio-timecode { font-size: .95rem; }
+.audio-clip-length { color: var(--sl-color-gray-2); font-size: .78rem; }
+.audio-trim-tools { border-top: 1px solid var(--sl-color-gray-5); }
+.audio-trim-tools label { display: inline-flex; gap: .35rem; align-items: center; font-size: .8rem; }
+.audio-trim-tools input { width: 5.3rem; }
+.audio-timeline { padding: 0 1.45rem; background: #111923; color: #d7e4eb; }
+.audio-ruler { height: 1.7rem; position: relative; font-size: .65rem; }
+.audio-ruler span { position: absolute; transform: translateX(-50%); top: .15rem; line-height: 1.3; }
+.audio-ruler span::after { content: ''; position: absolute; width: 1px; height: .42rem; top: .91rem; left: 50%; background: #56717e; }
+.audio-wave { position: relative; min-width: 0; background: #111923; }
+.audio-wave canvas { display: block; width: 100%; height: clamp(8.5rem, 24vw, 14rem); }
+.audio-seek { position: absolute; inset: 0; cursor: crosshair; }
+.audio-seek:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.audio-selection, .audio-cue, .audio-playhead { position: absolute; inset-block: 0; pointer-events: none; }
+.audio-selection { border-block: 2px solid #71ded0; }
+.audio-cue { border-left: 2px dashed #ffbf78; }
+.audio-playhead { border-left: 2px solid #fff; }
+.audio-playhead::before { content: ''; position: absolute; border: .28rem solid transparent; border-top-color: #fff; left: calc(-.28rem - 1px); }
+.audio-handle { box-sizing: border-box; position: absolute; inset-block: 0; width: 1.35rem; cursor: ew-resize; touch-action: none; }
+.audio-handle-start { transform: translateX(-100%); border-right: 2px solid #71ded0; }
+.audio-handle-end { border-left: 2px solid #71ded0; }
+.audio-handle span { position: absolute; inset-block-start: 50%; transform: translateY(-50%); width: 100%; height: 2.8rem; background: #71ded0; border-radius: .22rem 0 0 .22rem; }
+.audio-handle-end span { border-radius: 0 .22rem .22rem 0; }
+.audio-handle span::after { content: ''; position: absolute; inset-block: .9rem; width: .32rem; left: calc(50% - .16rem); border-inline: 1px solid #234845; }
+.audio-handle:is(:hover, :focus-visible, .audio-handle-active) span { background: #c0fff7; }
+.audio-handle:focus-visible { z-index: 1; outline: 2px solid #fff; outline-offset: -2px; }
+.audio-timeline:has(.audio-handle-active) { user-select: none; }
+.audio-empty p { position: absolute; inset: 0; display: grid; place-items: center; padding: .5rem; color: #d7e4eb; text-align: center; pointer-events: none; }
+@media (pointer:coarse) {
+  .audio-handle { width: 1.65rem; }
+  .audio-timeline { padding-inline: 1.7rem; }
 }
-.audio-wave canvas { display: block; width: 100%; height: clamp(6.5rem, 18vw, 10rem); }
-.audio-empty p {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: .5rem;
-  color: #d7e4eb;
-  text-align: center;
+@media (max-width: 365px) {
+  .audio-ruler span:nth-child(2n) { visibility: hidden; }
 }
 .audio-file strong { overflow-wrap: anywhere; }
+.audio-export-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; }
+.audio-export-bar span { color: var(--sl-color-gray-2); font-size: .78rem; }
+.audio-options { min-width: 0; border-top: 1px solid var(--sl-color-gray-5); }
+.audio-options summary { padding: .55rem 0 .45rem; color: var(--sl-color-text-accent); font-size: .84rem; font-weight: 650; cursor: pointer; }
+.audio-options summary:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
 .audio-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: .55rem; }
 .audio-settings fieldset {
   display: grid;
@@ -570,8 +703,7 @@ onBeforeUnmount(() => {
 .audio-studio legend { padding-inline: .25rem; font-weight: 650; }
 .audio-settings label { display: grid; gap: .18rem; font-size: .84rem; }
 .audio-settings label.audio-check { display: flex; align-items: baseline; gap: .35rem; }
-.audio-settings input[type="range"] { width: 100%; accent-color: var(--sl-color-text-accent); margin: 0; }
-.audio-studio button, .audio-studio select, .audio-studio input[type="number"] {
+.audio-studio button:not(.studio-icon-button), .audio-studio select, .audio-studio input[type="number"] {
   min-width: 0;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: .34rem;
