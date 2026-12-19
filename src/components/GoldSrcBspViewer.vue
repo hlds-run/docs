@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { BSP_MAX_BYTES, bspPlaneAxes, createStudioBspDemo, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
+import { BSP_MAX_BYTES, isBspPlayerSpawn, createStudioBspDemo, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
 
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]}});
 const emit=defineEmits(['view-texture']);
@@ -25,7 +25,7 @@ const textureMatches=computed(()=>{
   return found;
 });
 const suppliedExternal=computed(()=>map.value?.materials.filter(m=>m.kind==='external' && textureMatches.value.has(m.name.toLowerCase())).length??0);
-const missingSpawnOrigins=computed(()=>map.value?.entities.filter(e=>e.classname.match(/^info_(?:player_|tf_teamspawn)/i)&&!e.origin).length??0);
+const missingSpawnOrigins=computed(()=>map.value?.entities.filter(e=>isBspPlayerSpawn(e.classname)&&!e.origin).length??0);
 let mounted=false,observer,themeObserver,frame=0,generation=0,pointer=null,pathCache=null;
 function resetView() { zoom.value=1;pan.value=[0,0]; }
 function accept(parsed,name) {
@@ -130,8 +130,8 @@ onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(fr
       <p class="sub">Drag to pan. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity below to mark its origin.</p>
       <details>
         <summary>Geometry and entity classes</summary>
-        <p>World bounds: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. Moving brush submodels are not drawn.</p>
-        <p v-if="missingSpawnOrigins">{{ missingSpawnOrigins }} player-related entities have no explicit valid origin and are not plotted.</p>
+        <p>{{ map.worldEdges.length ? "World geometry bounds" : "Fallback view bounds" }}: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. Moving brush submodels are not drawn.</p>
+        <p v-if="missingSpawnOrigins">{{ missingSpawnOrigins }} player starts have no explicit valid origin and are not plotted.</p>
         <ul class="classes"><li v-for="e in map.classCounts.slice(0,120)" :key="e.classname">{{ e.classname }}: {{ e.count }}</li></ul>
         <p v-if="map.classCounts.length>120">Showing the 120 most frequent classes. Search below for any entity.</p>
       </details>

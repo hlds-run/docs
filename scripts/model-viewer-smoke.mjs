@@ -80,6 +80,14 @@ try {
       await page.getByRole('button',{name:'Zoom in'}).click();
       await page.getByRole('button',{name:'Fit map'}).click();
     }
+    if (await page.getByRole('tab',{name:/^Demos/}).count()) {
+      const demo=Buffer.alloc(553);
+      demo.write('HLDEMO'); demo.writeUInt32LE(5,8); demo.writeUInt32LE(48,12);
+      demo.write('fixture_cross_tool',16); demo.write('cstrike',276); demo.writeUInt8(5,544);
+      await page.locator('.asset-drop input[type=file]').setInputFiles({name:'studio-smoke.dem',mimeType:'application/octet-stream',buffer:demo});
+      await page.getByText('fixture_cross_tool',{exact:true}).waitFor();
+      assert.equal(await page.getByRole('tab',{name:/^Demos/}).getAttribute('aria-selected'),'true');
+    }
     if (process.env.MODEL_VIEWER_TEST_VIDEO) {
       await page.locator('.asset-drop input[type=file]').setInputFiles(process.env.MODEL_VIEWER_TEST_VIDEO);
       await page.getByRole('button',{name:'Save frame as PNG'}).waitFor();

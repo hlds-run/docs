@@ -98,9 +98,9 @@ function loadMaterials(v,b,lump) {
 }
 function boundsOf(vertices,indices,extra) {
   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-  const visit=(x,y,z)=>{for(const [i,n] of [x,y,z].entries()){if(n<min[i])min[i]=n;if(n>max[i])max[i]=n;}};
-  for(let i=0;i<indices.length;i++) {const p=indices[i]*3;visit(vertices[p],vertices[p+1],vertices[p+2]);}
-  if(!indices.length)for(const e of extra)if(e.origin)visit(...e.origin);
+  const visit=(values,p)=>{for(let k=0;k<3;k++){const n=values[p+k];if(n<min[k])min[k]=n;if(n>max[k])max[k]=n;}};
+  for(let i=0;i<indices.length;i++)visit(vertices,indices[i]*3);
+  if(!indices.length)for(const e of extra)if(e.origin)visit(e.origin,0);
   return Number.isFinite(min[0])?{min,max}:{min:[-64,-64,-64],max:[64,64,64]};
 }
 export function parseStudioBsp(data) {

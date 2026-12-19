@@ -7,6 +7,7 @@ import GoldSrcAudioEditor from './GoldSrcAudioEditor.vue';
 import GoldSrcPakViewer from './GoldSrcPakViewer.vue';
 import GoldSrcVideoViewer from './GoldSrcVideoViewer.vue';
 import GoldSrcBspViewer from './GoldSrcBspViewer.vue';
+import GoldSrcDemoViewer from './GoldSrcDemoViewer.vue';
 
 const categories = [
   ['models','Models','.mdl'],
@@ -15,11 +16,12 @@ const categories = [
   ['audio','Audio','PCM WAV export'],
   ['maps','Maps','.bsp'],
   ['archives','Archives','.pak'],
+  ['demos','Demos','.dem'],
   ['video','Video','review'],
 ];
 const active = ref('models');
-const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref(null), archives = ref(null), video = ref(null), maps = ref(null);
-const refs = { models, sprites, textures, audio, archives, video, maps };
+const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref(null), archives = ref(null), video = ref(null), maps = ref(null), demos = ref(null);
+const refs = { models, sprites, textures, audio, archives, video, maps, demos };
 const fileInput = ref(null), status = ref(''), wadCatalog = ref([]);
 function select(name, focus = false) {
   active.value = name;
@@ -39,11 +41,12 @@ function navigateTabs(event,index) {
   select(categories[next][0],true);
 }
 async function routeFiles(files) {
-  const groups = { models:[], sprites:[], textures:[], audio:[], archives:[], video:[], maps:[] }, unrecognized = [];
+  const groups = { models:[], sprites:[], textures:[], audio:[], archives:[], video:[], maps:[], demos:[] }, unrecognized = [];
   for (const file of Array.from(files ?? [])) {
     const ext = file.name.split('.').at(-1).toLowerCase();
     if (ext === 'mdl') groups.models.push(file);
     else if (ext === 'spr') groups.sprites.push(file);
+    else if (ext === 'dem') groups.demos.push(file);
     else if (ext === 'bsp') groups.maps.push(file);
     else if (ext === 'pak') groups.archives.push(file);
     else if (['wad','pal','lmp'].includes(ext)) groups.textures.push(file);
@@ -76,7 +79,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateFromHash));
   <div class="asset-shell not-content">
     <div class="asset-drop" @dragover.prevent @drop.prevent="routeFiles($event.dataTransfer?.files)">
       <button type="button" class="asset-open" @click="fileInput.click()">Open assets</button>
-      <input ref="fileInput" type="file" accept=".mdl,.spr,.wad,.bsp,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*" hidden multiple @change="onPick" />
+      <input ref="fileInput" type="file" accept=".mdl,.spr,.wad,.bsp,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*" hidden multiple @change="onPick" />
       <span>Or drop files here · assets stay on this device</span>
     </div>
     <p v-if="status" role="status" class="asset-status">{{ status }}</p>
@@ -91,6 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', updateFromHash));
     <div v-show="active==='audio'" id="asset-panel-audio" role="tabpanel" aria-labelledby="asset-tab-audio"><GoldSrcAudioEditor ref="audio" /></div>
     <div v-show="active==='maps'" id="asset-panel-maps" role="tabpanel" aria-labelledby="asset-tab-maps"><GoldSrcBspViewer ref="maps" :wad-catalog="wadCatalog" @view-texture="viewTexture" /></div>
     <div v-show="active==='archives'" id="asset-panel-archives" role="tabpanel" aria-labelledby="asset-tab-archives"><GoldSrcPakViewer ref="archives" @open-assets="routeFiles" /></div>
+    <div v-show="active==='demos'" id="asset-panel-demos" role="tabpanel" aria-labelledby="asset-tab-demos"><GoldSrcDemoViewer ref="demos" /></div>
     <div v-show="active==='video'" id="asset-panel-video" role="tabpanel" aria-labelledby="asset-tab-video"><GoldSrcVideoViewer ref="video" :active="active==='video'" /></div>
   </div>
 </template>
