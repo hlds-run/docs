@@ -12,6 +12,7 @@ import { createStudioWaterDemoMap } from '../lib/goldsrc-assets/studio-bsp-water
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
+import { collectBspStaticActors } from '../lib/goldsrc-assets/bsp-static-actors.ts';
 import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrcFgdMarkerSprite, parseGoldSrcFgd, REGAMEDLL_FGD_URL } from '../lib/goldsrc-assets/studio-fgd.mjs';
 
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
@@ -158,6 +159,11 @@ function importMarkerSprites(event) {
     ? 'Skipped ' + omitted + ' files outside the marker catalog limits.'
     : found.length ? '' : 'No .spr files found in that selection.';
 }
+const staticActors = computed(() => collectBspStaticActors(map.value?.entities ?? []));
+const readActorAsset = computed(() => {
+  const manifest=stockManifest.value;
+  return manifest ? (path,signal)=>readStockAsset(manifest,path,signal) : undefined;
+});
 const fgdMapMarkers = computed(() => {
   const catalog = map.value;
   if (!catalog) return [];
@@ -167,7 +173,7 @@ const fgdMapMarkers = computed(() => {
     const definition = definitionFor(entity.classname);
     if (definition?.kind === 'solid') continue;
     const sprite = goldSrcFgdMarkerSprite(entity, definition);
-    rows.push({ origin: entity.origin, classname: entity.classname, ...(sprite ? { sprite } : {}) });
+    rows.push({ entityIndex: entity.index, origin: entity.origin, classname: entity.classname, ...(sprite ? { sprite } : {}) });
     if (rows.length >= 4096) break;
   }
   return rows;
@@ -498,7 +504,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" :stock-wad="readMapStockWad" :point-markers="fgdMapMarkers" :marker-sprites="markerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="wads" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :point-markers="fgdMapMarkers" :marker-sprites="markerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">

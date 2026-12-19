@@ -67,9 +67,9 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
       const previousAlpha = renderer.getClearAlpha()
       try {
         scene.traverseVisible(object => {
-          // Don't add opaque contact shadows from transparent sky, alpha-test
+          // Don't add opaque contact shadows from sky, alpha-test
           // fences or debugging sprites when the normals pass overrides materials.
-          if ((object instanceof THREE.Sprite) ||
+          if (object.userData.mapBackground || object instanceof THREE.Sprite ||
               (object instanceof THREE.Mesh && !Array.isArray(object.material) &&
                 (object.material.transparent || (object.material as THREE.ShaderMaterial).uniforms?.masked?.value))) {
             hidden.push(object)
