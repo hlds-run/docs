@@ -5,6 +5,7 @@ const LUMP_ENTITIES = 0
 const LUMP_TEXTURES = 2
 const LUMP_VERTICES = 3
 const LUMP_TEXINFO = 6
+const LUMP_PLANES = 1
 const LUMP_FACES = 7
 const LUMP_LIGHTING = 8
 const LUMP_EDGES = 12
@@ -13,6 +14,10 @@ const LUMP_MODELS = 14
 const LUMP_COUNT = 15
 
 export interface BspFace {
+  plane?: number
+  side?: number
+  /** Signed BSP plane normal, facing the side from which this surface is drawn. */
+  visibleNormal?: readonly [number, number, number]
   firstEdge: number
   edgeCount: number
   texInfo: number
@@ -86,10 +91,22 @@ export function parseBsp(bytes: Uint8Array): Bsp {
   const surfEdges = new Int32Array(surfEdgeBytes.length / 4)
   new Uint8Array(surfEdges.buffer).set(surfEdgeBytes)
 
+  const planeBytes = lump(LUMP_PLANES)
+  const planes = new DataView(planeBytes.buffer, planeBytes.byteOffset, planeBytes.byteLength)
   const faces: BspFace[] = []
   const faceReader = new ByteReader(lump(LUMP_FACES))
   while (faceReader.remaining >= 20) {
-    faceReader.skip(4) // plane index and side; the winding already encodes both
+    const plane = faceReader.u16()
+    const planeOffset = plane * 20
+    const side = faceReader.u16()
+    let visibleNormal: BspFace['visibleNormal']
+    if (planeOffset + 20 <= planes.byteLength && side <= 1) {
+      const sign = side ? -1 : 1
+      const x = planes.getFloat32(planeOffset,true), y = planes.getFloat32(planeOffset+4,true),
+        z = planes.getFloat32(planeOffset+8,true)
+      const length = Math.hypot(x,y,z)
+      if (length > 0.9 && length < 1.1) visibleNormal = [x*sign,y*sign,z*sign]
+    }
     const firstEdge = faceReader.i32()
     const edgeCount = faceReader.u16()
     const texInfo = faceReader.u16()
@@ -99,7 +116,7 @@ export function parseBsp(bytes: Uint8Array): Bsp {
       faceReader.u8(),
       faceReader.u8()
     ]
-    faces.push({ firstEdge, edgeCount, texInfo, styles, lightmapOffset: faceReader.i32() })
+    faces.push({ plane, side, firstEdge, edgeCount, texInfo, styles, visibleNormal, lightmapOffset: faceReader.i32() })
   }
 
   const texInfo: BspTexInfo[] = []
@@ -186,4 +203,17 @@ export function parseEntities(bytes: Uint8Array): BspEntity[] {
     if (Object.keys(entity).length) entities.push(entity)
   }
   return entities
+}
+
+
+/** Whether a triangle must swap its last two vertices to align with the signed
+ * BSP face plane. Without it, use the conventional clockwise BSP winding. */
+export function bspFaceNeedsWindingFlip(
+  a: readonly number[], b: readonly number[], c: readonly number[],
+  normal: BspFace['visibleNormal'],
+): boolean {
+  if (!normal) return true
+  const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2]
+  const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2]
+  return (uy*vz-uz*vy)*normal[0]+(uz*vx-ux*vz)*normal[1]+(ux*vy-uy*vx)*normal[2] < 0
 }

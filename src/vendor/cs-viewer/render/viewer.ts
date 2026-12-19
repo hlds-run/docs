@@ -299,6 +299,7 @@ export class Viewer {
     this.rig.update(followTarget)
     // Keep the backdrop centred on the camera so it never moves relative to it.
     if (this.sky) this.sky.mesh.position.copy(this.rig.camera.position)
+    this.map?.setLiquidTime(time)
     this.renderer.render(this.scene, this.rig.camera)
 
     // After the render, so the camera's world matrix is the one just drawn
