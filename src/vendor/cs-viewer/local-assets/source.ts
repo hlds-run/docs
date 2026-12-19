@@ -2,6 +2,7 @@
 export interface AssetSource {
   read(path: string): Promise<Uint8Array | null>
   wadPaths?(): readonly string[]
+  preferIndexedWads?: boolean
 }
 
 export const MAX_ASSET_FILES = 32_000
@@ -113,6 +114,10 @@ export class LocalAssetSource implements AssetSource {
   }
 
   get fileCount(): number { return this.entries.size }
+  hasSelection(path: string): boolean {
+    const key = requestPath(path)
+    return key !== null && this.entries.has(key)
+  }
   get unresolved(): readonly string[] { return [...this.missing] }
   wadPaths(): readonly string[] {
     return [...this.entries].filter(([key, file]) => key.startsWith('wads/') && file)

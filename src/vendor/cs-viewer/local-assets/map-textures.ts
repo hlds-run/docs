@@ -29,11 +29,13 @@ export async function fillExternalMapTextures(bsp: Bsp, map: string, source: Ass
   // Preserve the upstream extraction convention for URL-backed embedders; the
   // raw game-directory variant looks in WADs supplied in this local session.
   const listed = worldspawnWadNames(bsp.entities.find(entity => entity.classname === 'worldspawn')?.wad)
-  const paths = new Set([
-    'maps/' + map + '.wad',
-    ...listed.map(name => 'wads/' + name),
-    ...(source.wadPaths?.() ?? [])
-  ])
+  const listedPaths = listed.map(name => 'wads/' + name)
+  const supplied = source.wadPaths?.() ?? []
+  const upstreamPaths = ['maps/' + map + '.wad', ...listedPaths]
+  const suppliedSet = new Set(supplied)
+  const paths = new Set(source.preferIndexedWads
+    ? [...listedPaths.filter(path => suppliedSet.has(path)), ...supplied.slice(0, 64), ...upstreamPaths]
+    : [...upstreamPaths, ...supplied])
   let texels = bsp.textures.reduce((sum, item) => sum + (item.pixels ? item.width * item.height : 0), 0)
   for (const path of [...paths].slice(0, 65)) {
     let wad: Wad

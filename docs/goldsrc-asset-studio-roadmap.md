@@ -27,11 +27,16 @@ See [Native CS 1.6 render comparisons](goldsrc-native-capture.md) for controlled
 
 ## Map inspection limits
 
-- Walk uses the BSP standing and crouched world hulls. It does not simulate dynamic doors, ladders, water, triggers, or the game DLL.
+- Walk uses stock ReGameDLL ground, air, jump and duck branches with BSP hulls. Static liquids, currents, clear ledge exits, ladder brushes and steep-slope sliding are covered; moving entities, full engine base-velocity carry, game-DLL triggers and exact weapon or server cvars are not simulated. Touch controls separate the analog movement pad from camera gestures.
 - Viewport settings separate material filtering from baked lighting. The default Classic profile uses a static-light reference based on the [compatible Xash GL renderer](https://github.com/FWGS/xash3d-fwgs/tree/34ed1e23016aded606f7b9f3f0da0554f8861e47), with no extra display gamma or brightness offset. Studio is a brighter alternative. This is not a pixel match for a native Counter-Strike client.
 - On stock de_train, combine `valve/halflife.wad` and `cstrike/cs_bdog.wad` to resolve the rendered texture references.
+- Save map PNG captures actual viewport pixels without UI. Optional screen-space ambient occlusion darkens contact areas only for inspection and is off by default; it does not change compiled lightmaps or emulate ray tracing.
 - The tinted sky overlay marks only BSP faces referencing a sky texture. It does not create roofs or change collision.
 - With stock de_dust2, open `cstrike/cs_dust.wad` and `valve/halflife.wad` locally. The lamp textures `+0~FIFTIES_LGT2` and `+A~FIFTIES_LGT2` are in `halflife.wad`. WADs provide texture pixels; changing them does not rebake the BSP's lighting.
+
+## Stock runtime data
+
+The public site packages data-only stock assets for Counter-Strike 1.6 from verified [HLDS.run GoldSrc downloads](https://github.com/hlds-run/goldsrc-builds/releases/tag/public). The catalog is opened only when needed. A selected stock map downloads its BSP and, if local WADs are not sufficient, a compact map-specific WAD. A user's custom BSP cannot match a stock map merely by filename; a selected file must match the stock fingerprint. Replay loads known missing models, sky textures and sound files only on demand. No native game executables or scripts are packaged, and no user-selected bytes are uploaded. An offline or failed catalog does not prevent local imports.
 
 ## Publication gates
 

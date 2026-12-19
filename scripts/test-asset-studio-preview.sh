@@ -41,8 +41,13 @@ real_fgd="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Toolkit/GameDe
 if [[ -f "$real_fgd" ]]; then export REGAMEDLL_FGD_LOCAL="${REGAMEDLL_FGD_LOCAL:-$real_fgd}"; fi
 BSP_TEST_SHARED_PICKER=1 node scripts/bsp-viewport-smoke.mjs
 node scripts/studio-workspace-dock-smoke.mjs
+node scripts/studio-stock-maps-smoke.mjs
+node scripts/studio-map-touch-and-capture-smoke.mjs
 
 GOLDSRC_REAL_BSP="${HLDS_STUDIO_BSP_FIXTURE:-}" GOLDSRC_WORKSHOP_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-workshop.mjs" \
+  GOLDSRC_MOVEMENT_ENV_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-movement-env.mjs" \
   node --test scripts/studio-camera.test.mjs scripts/studio-attachment.test.mjs scripts/studio-preview-export.test.mjs \
     scripts/studio-hitbox-draft.test.mjs scripts/studio-hitbox-drag.test.mjs scripts/studio-bsp-lighting-profile.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/studio-viewer-context-gesture.test.mjs scripts/test-studio-bsp-walk.mjs \
-    scripts/studio-fgd.test.mjs scripts/studio-bsp-point-markers.test.mjs scripts/compare-goldsrc-captures.test.mjs
+    scripts/studio-fgd.test.mjs scripts/studio-bsp-point-markers.test.mjs scripts/compare-goldsrc-captures.test.mjs \
+    scripts/studio-stock-assets.test.mjs scripts/studio-replay-stock.test.mjs scripts/pack-stock-goldsrc-assets.test.mjs \
+    scripts/studio-bsp-movement-env.test.mjs scripts/studio-map-preview-export.test.mjs scripts/test-studio-bsp-water-demo.mjs scripts/test-studio-bsp-water-kick.mjs

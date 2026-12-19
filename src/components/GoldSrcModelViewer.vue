@@ -18,6 +18,7 @@ import GoldSrcModelContextMenu from './GoldSrcModelContextMenu.vue';
 import { createStudioPropMount } from '../lib/model-viewer/studio-attachment.mjs';
 import { exportModelAnimationGif, modelPreviewBackground } from '../lib/model-viewer/preview-export.mjs';
 import { createStudioDemo } from '../lib/model-viewer/studio-demo.mjs';
+import { loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
 import { createModelViewport } from '../lib/model-viewer/render-viewport.mjs';
 
 const props = defineProps({ active: { type: Boolean, default: true } });
@@ -598,6 +599,37 @@ async function openFiles(files, companionsOnly = false) {
     if (request === loadId) error.value = reason?.message ?? String(reason);
   } finally { if (request === loadId) busy.value = false; }
 }
+const modelExamples = [
+  { id:'marine', label:'Half-Life marine', hint:'34 textures · 2 skins · 82 sequences · 3 attachments',
+    paths:['models/hgrunt.mdl','models/hgruntt.mdl','models/hgrunt01.mdl','models/hgrunt02.mdl','models/hgrunt03.mdl'] },
+  { id:'gign', label:'Counter-Strike GIGN', hint:'111 sequences · interchangeable bodygroup · 2 hand attachments',
+    paths:['models/player/gign/gign.mdl'] },
+  { id:'nihilanth', label:'Nihilanth', hint:'12 textures · 21 sequences · 4 attachments',
+    paths:['models/nihilanth.mdl'] },
+];
+const exampleBusy=ref(false);
+let exampleRequest=null;
+async function openModelExample(example) {
+  if (exampleBusy.value || busy.value) return;
+  const controller=new AbortController();
+  exampleRequest=controller;
+  exampleBusy.value=true;
+  error.value='';
+  try {
+    const manifest=await loadStockManifest(controller.signal);
+    if (!manifest || example.paths.some(path=>!Object.hasOwn(manifest.files,path))) {
+      throw Error('This stock example is unavailable. The built-in survey robot still works offline.');
+    }
+    const result=[];
+    for (const path of example.paths) {
+      const bytes=await readStockAsset(manifest,path,controller.signal);
+      if (!bytes) throw Error('A companion of this stock model is missing from the catalog.');
+      result.push(new File([bytes],path.split('/').at(-1),{type:'application/octet-stream'}));
+    }
+    if (!controller.signal.aborted) await openFiles(result);
+  } catch (reason) { if (!controller.signal.aborted) error.value=reason?.message??String(reason); }
+  finally { if (exampleRequest===controller) { exampleRequest=null;exampleBusy.value=false; } }
+}
 function openDemo() {
   error.value = '';
   try { addDocuments([{ name: 'studio-survey-robot.mdl', bytes: createStudioDemo() }]); }
@@ -850,7 +882,7 @@ function toggleMeasurement() {
   clearMeasure();
   optionsOpen.value = false;
 }
-watch(() => props.active, (isActive) => { if (!isActive) contextMenu.value?.close(); });
+watch(() => props.active, (isActive) => { if (!isActive) { contextMenu.value?.close(); exampleRequest?.abort(); } });
 function onViewportDisplay(next) {
   displayMode.value = next;
   optionsOpen.value = false;
@@ -964,6 +996,7 @@ onBeforeUnmount(() => {
   sizeObserver?.disconnect();
   if(sizeFrame)cancelAnimationFrame(sizeFrame);
   window.removeEventListener('resize',updateWorkspaceBounds);
+  exampleRequest?.abort();
   renderer?.dispose();
   for (const entry of playingAudio) stopEventSound(entry);
 });
@@ -998,6 +1031,18 @@ onBeforeUnmount(() => {
         </div>
       </details>
     </div>
+    <details class="mv-examples">
+      <summary>Model examples</summary>
+      <div class="mv-example-grid" aria-label="Model examples">
+        <button type="button" :disabled="busy || exampleBusy" @click="openDemo">
+          <strong>Survey robot</strong><small>Built in · 2 skins · 3 sequences · 1 attachment</small>
+        </button>
+        <button v-for="example in modelExamples" :key="example.id" type="button" :disabled="busy || exampleBusy" @click="openModelExample(example)">
+          <strong>{{ example.label }}</strong><small>{{ example.hint }}</small>
+        </button>
+      </div>
+      <p v-if="exampleBusy" role="status">Loading this model and its companion files…</p>
+    </details>
     <p v-if="busy || model" class="mv-status" :class="{ 'mv-quiet':!busy && /^Opened \d+ models?\.$/.test(status) }" role="status">{{ busy ? 'Reading model files…' : status }}</p>
     <p v-if="error" class="mv-error" role="alert">{{ error }}</p>
     <details v-if="folderIndex" open class="mv-folder">
@@ -1448,6 +1493,11 @@ onBeforeUnmount(() => {
 @media (max-width: 48rem) {
   .mv-filebar .mv-toolbar button { min-height:2.5rem; }
 }
+.mv-examples { margin-block:.3rem .5rem; border:1px solid var(--sl-color-gray-5); border-radius:.4rem; padding:.3rem .55rem; }
+.mv-examples summary { cursor:pointer; font:620 .77rem/1.5 var(--sl-font); }
+.mv-example-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap:.37rem; margin:.45rem 0 .1rem; }
+.mv-example-grid button { display:grid; justify-items:start; gap:.2rem; padding:.4rem .5rem; text-align:start; min-width:0; }
+.mv-example-grid small { overflow-wrap:anywhere; color:var(--sl-color-gray-2); }
 @media (max-width: 42rem) {
   .mv-layout .mv-segments,.mv .mv-file-actions { display:none; }
   .mv-filebar { flex-wrap:nowrap; }
