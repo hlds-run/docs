@@ -1,0 +1,169 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { BSP_MAX_BYTES, isBspPlayerSpawn, createStudioBspDemo, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
+
+const props=defineProps({wadCatalog:{type:Array,default:()=>[]}});
+const emit=defineEmits(['view-texture']);
+const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
+const working=ref(false),error=ref(''),plane=ref('XY'),zoom=ref(1),pan=ref([0,0]),showSpawns=ref(true);
+const entityFilter=ref(''),entityPage=ref(0),materialFilter=ref('all'),materialPage=ref(0),selection=ref(-1);
+const pageSize=30, axisLabels={XY:'Top · X/Y',XZ:'Front · X/Z',YZ:'Side · Y/Z'};
+const entities=computed(()=>map.value?.entities.filter(e=>e.classname.toLowerCase().includes(entityFilter.value.trim().toLowerCase()))??[]);
+const materials=computed(()=>map.value?.materials.filter(m=>materialFilter.value==='all'||m.kind===materialFilter.value)??[]);
+const shownEntities=computed(()=>entities.value.slice(entityPage.value*pageSize,(entityPage.value+1)*pageSize));
+const shownMaterials=computed(()=>materials.value.slice(materialPage.value*pageSize,(materialPage.value+1)*pageSize));
+const selected=computed(()=>map.value?.entities[selection.value]??null);
+const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
+const externalCount=computed(()=>map.value?.materials.filter(m=>m.kind==='external').length??0);
+const textureMatches=computed(()=>{
+  const found=new Map(), requested=new Set(map.value?.wadFiles.map(name=>name.toLowerCase())??[]);
+  const ordered=[...props.wadCatalog].sort((a,b)=>Number(requested.has(b.name.toLowerCase()))-Number(requested.has(a.name.toLowerCase())));
+  for(const a of ordered) for(const entry of a.entries) {
+    const name=entry.name.toLowerCase();
+    if (!found.has(name)) found.set(name,{id:a.id,archive:a.name,index:entry.index});
+  }
+  return found;
+});
+const suppliedExternal=computed(()=>map.value?.materials.filter(m=>m.kind==='external' && textureMatches.value.has(m.name.toLowerCase())).length??0);
+const missingSpawnOrigins=computed(()=>map.value?.entities.filter(e=>isBspPlayerSpawn(e.classname)&&!e.origin).length??0);
+let mounted=false,observer,themeObserver,frame=0,generation=0,pointer=null,pathCache=null;
+function resetView() { zoom.value=1;pan.value=[0,0]; }
+function accept(parsed,name) {
+  pathCache=null;map.value=parsed;filename.value=name;entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';resetView();void nextTick(redraw);
+}
+async function openFiles(files) {
+  const file=Array.from(files??[]).find(x=>/\.bsp$/i.test(x.name));
+  if(!file)return;
+  const token=++generation;error.value='';working.value=true;
+  try {
+    if(file.size>BSP_MAX_BYTES)throw new Error('BSP: the map exceeds 128 MiB.');
+    const bytes=await file.arrayBuffer();if(token!==generation)return;
+    const parsed=parseStudioBsp(bytes);if(token===generation)accept(parsed,file.name);
+  } catch(e) {if(token===generation)error.value=e?.message??String(e);}
+  finally {if(token===generation)working.value=false;}
+}
+defineExpose({openFiles});
+function sample() {
+  generation++;working.value=false;error.value='';
+  try {accept(parseStudioBsp(createStudioBspDemo()),'Survey courtyard · generated layout sample');} catch(e) {error.value=e?.message??String(e);}
+}
+function pick(event) {void openFiles(event.target.files);event.target.value='';}
+function worldPath(m,axes) {
+  if(pathCache?.map===m&&pathCache.plane===plane.value)return pathCache.path;
+  const path=new Path2D(),v=m.vertices,e=m.worldEdges,[a,b]=axes;
+  for(let i=0;i<e.length;i+=2){const p=e[i]*3,q=e[i+1]*3;if(v[p+a]===v[q+a]&&v[p+b]===v[q+b])continue;path.moveTo(v[p+a],v[p+b]);path.lineTo(v[q+a],v[q+b]);}
+  pathCache={map:m,plane:plane.value,path};return path;
+}
+function draw() {
+  frame=0;const el=canvas.value,m=map.value;if(!el||!m)return;
+  const width=el.clientWidth,height=el.clientHeight;if(!width||!height)return;
+  const r=Math.min(window.devicePixelRatio||1,2),w=Math.round(width*r),h=Math.round(height*r);
+  if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+  const ctx=el.getContext('2d');if(!ctx)return;
+  const {axes,scale,x,y,point}=makeBspProjection(m.bounds,plane.value,width,height,zoom.value,pan.value);
+  const css=getComputedStyle(el),line=css.getPropertyValue('--map-lines').trim(),grid=css.getPropertyValue('--map-grid').trim(),ink=css.color;
+  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,width,height);
+  const gridUnits=2**Math.round(Math.log2(55/scale)),gridPx=gridUnits*scale;
+  ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();
+  const mod=(a,b)=>((a%b)+b)%b;
+  for(let xx=mod(x,gridPx);xx<width;xx+=gridPx){ctx.moveTo(xx,0);ctx.lineTo(xx,height);}
+  for(let yy=mod(y,gridPx);yy<height;yy+=gridPx){ctx.moveTo(0,yy);ctx.lineTo(width,yy);}
+  ctx.stroke();
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,-scale);ctx.strokeStyle=line;ctx.lineWidth=1.05/scale;ctx.stroke(worldPath(m,axes));ctx.restore();
+  if(showSpawns.value){
+    for(const e of m.spawnEntities) {
+      const [xs,ys]=point(e.origin);if(xs < -8 || xs > width+8 || ys < -8 || ys > height+8)continue;
+      ctx.fillStyle=css.getPropertyValue('--map-spawn').trim();ctx.strokeStyle=css.getPropertyValue('--map-bg').trim();ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(xs,ys,4.2,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+  }
+  if(selected.value?.origin){
+    const [xs,ys]=point(selected.value.origin);ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(xs,ys,7,0,Math.PI*2);
+    ctx.moveTo(xs-10,ys);ctx.lineTo(xs+10,ys);ctx.moveTo(xs,ys-10);ctx.lineTo(xs,ys+10);ctx.stroke();
+  }
+  ctx.fillStyle=ink;ctx.font='12px system-ui';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText('+'+'XYZ'[axes[1]]+' ↑     +'+'XYZ'[axes[0]]+' →',9,9);
+  ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(10,height-13);ctx.lineTo(10+gridPx,height-13);ctx.stroke();
+  ctx.textBaseline='bottom';ctx.fillText(gridUnits+' units',10,height-17);
+}
+function redraw(){if(mounted&&!frame)frame=requestAnimationFrame(draw);}
+function scaleBy(mult,anchor) {
+  const before=zoom.value;const after=Math.max(.15,Math.min(32,before*mult));zoom.value=after;
+  const ratio=after/before,el=canvas.value;if(!el)return;
+  const [x,y]=anchor??[el.clientWidth/2,el.clientHeight/2];
+  pan.value=[x-el.clientWidth/2+(pan.value[0]-x+el.clientWidth/2)*ratio,y-el.clientHeight/2+(pan.value[1]-y+el.clientHeight/2)*ratio];
+}
+function wheel(e){if(document.activeElement!==canvas.value&&!e.ctrlKey)return;e.preventDefault();const p=e.currentTarget.getBoundingClientRect();scaleBy(e.deltaY<0?1.18:1/1.18,[e.clientX-p.left,e.clientY-p.top]);}
+function down(e){if(e.button!==0)return;e.currentTarget.focus({preventScroll:true});pointer=[e.pointerId,e.clientX,e.clientY];e.currentTarget.setPointerCapture(e.pointerId);}
+function move(e){if(!pointer||pointer[0]!==e.pointerId)return;pan.value=[pan.value[0]+e.clientX-pointer[1],pan.value[1]+e.clientY-pointer[2]];pointer=[e.pointerId,e.clientX,e.clientY];}
+function up(e){if(pointer?.[0]===e.pointerId)pointer=null;}
+function key(e){
+  const delta={ArrowLeft:[28,0],ArrowRight:[-28,0],ArrowUp:[0,28],ArrowDown:[0,-28]}[e.key];
+  if(delta)pan.value=[pan.value[0]+delta[0],pan.value[1]+delta[1]];
+  else if(e.key==='+'||e.key==='=')scaleBy(1.25);else if(e.key==='-')scaleBy(.8);else if(e.key==='Home')resetView();else return;
+  e.preventDefault();
+}
+function centerSelection(){const e=selected.value,el=canvas.value;if(!e?.origin||!el)return;const pr=makeBspProjection(map.value.bounds,plane.value,el.clientWidth,el.clientHeight,zoom.value,pan.value),p=pr.point(e.origin);pan.value=[pan.value[0]+el.clientWidth/2-p[0],pan.value[1]+el.clientHeight/2-p[1]];}
+watch(canvas,el=>{observer?.disconnect();if(el&&typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(redraw);observer.observe(el);}redraw();},{flush:'post'});
+watch([plane,zoom,pan,showSpawns,selection],redraw);watch(plane,resetView);
+onMounted(()=>{mounted=true;themeObserver=new MutationObserver(redraw);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});redraw();});
+onBeforeUnmount(()=>{mounted=false;generation++;if(frame)cancelAnimationFrame(frame);observer?.disconnect();themeObserver?.disconnect();pathCache=null;});
+</script>
+
+<template>
+  <section class="bsp-panel" aria-label="GoldSrc BSP map inspector">
+    <div class="actions"><button type="button" class="primary" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
+      <button type="button" @click="sample">Try a layout sample</button>
+      <input type="file" accept=".bsp" hidden ref="fileInput" @change="pick" />
+    </div>
+    <p>Inspect a local GoldSrc BSP v30 map. The orthographic view shows worldspawn face edges, not textured 3D surfaces, visibility or collision hulls.</p>
+    <p v-if="working" role="status">Reading map…</p><p v-if="error" role="alert">{{ error }}</p>
+    <template v-if="map">
+      <h3>{{ filename }}</h3><p v-if="worldMessage" class="sub">{{ worldMessage }}</p>
+      <p class="stats">{{ map.worldFaceCount.toLocaleString() }} world faces · {{ (map.worldEdges.length/2).toLocaleString() }} world edges · {{ map.entities.length.toLocaleString() }} entities · {{ map.spawnEntities.length }} located player starts</p>
+      <div class="actions" aria-label="Map controls">
+        <label>Projection <select v-model="plane"><option v-for="(label,id) in axisLabels" :key="id" :value="id">{{ label }}</option></select></label>
+        <button type="button" aria-label="Zoom out" @click="scaleBy(.8)">−</button><button type="button" aria-label="Zoom in" @click="scaleBy(1.25)">+</button><button type="button" @click="resetView">Fit map</button>
+        <label><input type="checkbox" v-model="showSpawns" /> Player starts</label>
+      </div>
+      <canvas ref="canvas" tabindex="0" role="img" aria-label="Map wire outline in the selected orthographic plane. Player starts are amber dots."
+        @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
+      <p class="sub">Drag to pan. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity below to mark its origin.</p>
+      <details>
+        <summary>Geometry and entity classes</summary>
+        <p>{{ map.worldEdges.length ? "World geometry bounds" : "Fallback view bounds" }}: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. Moving brush submodels are not drawn.</p>
+        <p v-if="missingSpawnOrigins">{{ missingSpawnOrigins }} player starts have no explicit valid origin and are not plotted.</p>
+        <ul class="classes"><li v-for="e in map.classCounts.slice(0,120)" :key="e.classname">{{ e.classname }}: {{ e.count }}</li></ul>
+        <p v-if="map.classCounts.length>120">Showing the 120 most frequent classes. Search below for any entity.</p>
+      </details>
+      <details>
+        <summary>Entities ({{ map.entities.length }})</summary>
+        <label>Class filter <input type="search" v-model="entityFilter" @input="entityPage=0" /></label>
+        <p>{{ entities.length }} matches · page {{ entityPage+1 }} of {{ Math.max(1,Math.ceil(entities.length/pageSize)) }}</p>
+        <ul class="rows"><li v-for="e in shownEntities" :key="e.index"><button type="button" :aria-pressed="selection===e.index" @click="selection=e.index">#{{ e.index }} {{ e.classname }} <small v-if="e.origin">({{ e.origin.join(', ') }})</small></button></li></ul>
+        <div class="actions"><button type="button" :disabled="entityPage===0" @click="entityPage--">Previous entities</button><button type="button" :disabled="(entityPage+1)*pageSize>=entities.length" @click="entityPage++">Next entities</button></div>
+        <div v-if="selected" class="props"><h4>#{{ selected.index }} {{ selected.classname }}</h4>
+          <button v-if="selected.origin" type="button" @click="centerSelection">Center on origin</button>
+          <dl><template v-for="([k,v],i) in selected.fields" :key="i"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
+        </div>
+      </details>
+      <details><summary>Texture dependencies ({{ map.materials.length }})</summary>
+        <p>Worldspawn WADs: {{ map.wadFiles.join(', ') || 'none listed' }}. {{ externalCount }} texture headers refer to external pixel data. The BSP does not say which particular WAD supplies a texture.</p>
+        <p v-if="wadCatalog.length">{{ suppliedExternal }} of {{ externalCount }} external names match open WAD textures. A name match is not proof of the game’s search order.</p>
+        <p v-else>Open WADs in the Studio to look up external texture names.</p>
+        <label>Show <select v-model="materialFilter" @change="materialPage=0"><option value="all">All texture entries</option><option value="external">External references</option><option value="embedded">Embedded textures</option><option value="missing">Missing slots</option></select></label>
+        <ul class="rows"><li v-for="m in shownMaterials" :key="m.index">#{{ m.index }} {{ m.name||'(unnamed slot)' }} · {{ m.kind }} <small v-if="m.width">{{ m.width }} × {{ m.height }}</small>
+          <button v-if="m.kind==='external' && textureMatches.has(m.name.toLowerCase())" type="button" @click="emit('view-texture',textureMatches.get(m.name.toLowerCase()))">Preview in {{ textureMatches.get(m.name.toLowerCase()).archive }}</button></li></ul>
+        <div class="actions"><button type="button" :disabled="materialPage===0" @click="materialPage--">Previous textures</button><button type="button" :disabled="(materialPage+1)*pageSize>=materials.length" @click="materialPage++">Next textures</button></div>
+      </details>
+    </template>
+  </section>
+</template>
+<style scoped>
+.bsp-panel{--map-bg:#101c26;--map-lines:#7cc6d1;--map-grid:#233644;--map-spawn:#ffc477;border:1px solid var(--sl-color-gray-5);border-radius:.6rem;padding:.85rem;min-width:0}
+:global([data-theme=light]) .bsp-panel{--map-bg:#f5f9fa;--map-lines:#347781;--map-grid:#dbe5e8;--map-spawn:#ab5100}
+.bsp-panel p{margin:.5rem 0}.bsp-panel h3,.bsp-panel h4{margin:.75rem 0 .2rem;overflow-wrap:anywhere}.sub,.stats,.bsp-panel small{color:var(--sl-color-gray-2);font-size:.84rem}.actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
+.bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}
+.bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
+</style>
+

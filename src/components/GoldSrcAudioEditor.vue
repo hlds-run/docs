@@ -1,0 +1,588 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {
+  createStudioAudioDemo, encodeGoldSrcWav, GOLD_SRC_AUDIO_DEPTHS, GOLD_SRC_AUDIO_RATES,
+  MAX_AUDIO_INPUT_BYTES, MAX_AUDIO_SECONDS, previewPcm, renderGoldSrcAudio, waveformPeaks,
+} from '../lib/goldsrc-assets/studio-audio.mjs';
+
+const fileInput = ref(null);
+const canvas = ref(null);
+const track = shallowRef(null);
+const peakPairs = shallowRef(null);
+const busy = ref('');
+const status = ref('');
+const error = ref('');
+const playing = ref(false);
+const sampleRate = ref(22050);
+const bitDepth = ref(16);
+const trimStart = ref(0);
+const trimEnd = ref(0);
+const gainDb = ref(0);
+const normalize = ref(false);
+const fadeIn = ref(0);
+const fadeOut = ref(0);
+const loop = ref(false);
+const loopStart = ref(0);
+
+const duration = computed(() => track.value?.duration ?? 0);
+const selectedSeconds = computed(() => Math.max(0, Number(trimEnd.value) - Number(trimStart.value)));
+const time = (n) => (Number(n) || 0).toFixed(3);
+const size = (n) => n > 1024 * 1024 ? (n / (1024*1024)).toFixed(2) + ' MiB' : (n / 1024).toFixed(1) + ' KiB';
+const audioType = /\.(?:wav|wave|mp3|ogg|oga|opus|flac|m4a|m4b|mp4|aac|aif|aiff|aifc|webm|caf)$/i;
+const isAudioFile = (file) => file && (file.type?.startsWith('audio/') || audioType.test(file.name ?? ''));
+const canConvert = computed(() => Boolean(track.value) && !busy.value && selectedSeconds.value > 0);
+const selection = computed(() => ({
+  trimStart: trimStart.value, trimEnd: trimEnd.value, gainDb: gainDb.value, normalize: normalize.value,
+  fadeIn: fadeIn.value, fadeOut: fadeOut.value, sampleRate: sampleRate.value, bitDepth: bitDepth.value,
+  loopStart: loop.value ? loopStart.value : null,
+}));
+
+let worker = null;
+let workerSource = -1;
+let workerFailed = false;
+let rpcId = 0;
+const pending = new Map();
+let readGeneration = 0;
+let jobGeneration = 0;
+let cache = null;
+let audioContext = null;
+let activePreview = null;
+let previewGeneration = 0;
+let animationId = 0;
+let resizeObserver;
+let unmounted = false;
+
+function loseWorker() {
+  worker?.terminate();
+  worker = null;
+  workerFailed = true;
+  workerSource = -1;
+  for (const request of pending.values()) request.reject(Error('The audio worker is unavailable.'));
+  pending.clear();
+}
+
+function getWorker() {
+  if (workerFailed || typeof Worker === 'undefined') return null;
+  if (worker) return worker;
+  try {
+    worker = new Worker(new URL('../lib/goldsrc-assets/studio-audio.worker.mjs', import.meta.url), { type: 'module' });
+    worker.addEventListener('message', ({ data }) => {
+      const request = pending.get(data.id);
+      if (!request) return;
+      pending.delete(data.id);
+      if (data.error) request.reject(Error(data.error));
+      else request.resolve(data.result);
+    });
+    worker.addEventListener('error', (event) => {
+      event.preventDefault();
+      loseWorker();
+    });
+    worker.addEventListener('messageerror', loseWorker);
+    return worker;
+  } catch {
+    loseWorker();
+    return null;
+  }
+}
+
+function rpc(op, fields) {
+  const instance = getWorker();
+  if (!instance) return Promise.reject(Error('The audio worker is unavailable.'));
+  return new Promise((resolve, reject) => {
+    const id = ++rpcId;
+    pending.set(id, { resolve, reject });
+    try { instance.postMessage({ id, op, ...fields }); }
+    catch (reason) { pending.delete(id); reject(reason); }
+  });
+}
+
+async function registerAudio(audio, generation) {
+  if (getWorker()) {
+    try {
+      const peaks = await rpc('source', { audio });
+      workerSource = generation;
+      return peaks;
+    } catch (reason) {
+      if (!workerFailed) throw reason;
+    }
+  }
+  return waveformPeaks(audio);
+}
+
+function wakePlaybackContext() {
+  const Constructor = window.AudioContext ?? window.webkitAudioContext;
+  if (!Constructor) throw Error('This browser does not support Web Audio.');
+  if (!audioContext || audioContext.state === 'closed') audioContext = new Constructor();
+  return audioContext;
+}
+
+async function decodeAudio(bytes) {
+  const Offline = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
+  // Native decoding uses a fixed working rate to control memory. WAV at 11.025 kHz is then
+  // downsampled using the converter's explicit antialias filter.
+  const decoder = Offline ? new Offline(1, 1, 22050) : wakePlaybackContext();
+  try {
+    return await new Promise((resolve, reject) => {
+      const result = decoder.decodeAudioData(bytes, resolve, reject);
+      if (result?.then) result.then(resolve, reject);
+    });
+  } catch {
+    throw Error('This browser could not decode the file. Try a PCM WAV or a different browser.');
+  }
+}
+
+async function installTrack({ audio, name, generation }) {
+  const peaks = await registerAudio(audio, generation);
+  if (generation !== readGeneration || unmounted) return false;
+  const seconds = audio.channels[0].length / audio.sampleRate;
+  stop();
+  track.value = { audio, duration: seconds, name, generation };
+  peakPairs.value = peaks;
+  trimStart.value = 0;
+  trimEnd.value = seconds;
+  fadeIn.value = 0;
+  fadeOut.value = 0;
+  loopStart.value = 0;
+  loop.value = false;
+  cache = null;
+  status.value = 'Loaded locally. Change the selection or preview the WAV.';
+  drawWaveform();
+  return true;
+}
+
+/** Parent Asset Studio routes a shared drag-and-drop or file selection here. */
+async function openFiles(files) {
+  const all = Array.from(files ?? []);
+  const file = all.find(isAudioFile);
+  if (!file) {
+    error.value = 'Choose an audio file, such as WAV, MP3, FLAC, M4A or Ogg.';
+    return false;
+  }
+  const generation = ++readGeneration;
+  const job = ++jobGeneration;
+  stop();
+  busy.value = 'Decoding audio…';
+  status.value = '';
+  error.value = '';
+  try {
+    if (!file.size) throw Error('This file is empty.');
+    if (file.size > MAX_AUDIO_INPUT_BYTES) throw Error('Choose a file up to 64 MiB.');
+    const decoded = await decodeAudio(await file.arrayBuffer());
+    if (generation !== readGeneration || unmounted) return false;
+    if (decoded.duration > MAX_AUDIO_SECONDS) throw Error('Choose audio no longer than 10 minutes.');
+    if (decoded.numberOfChannels > 8) throw Error('Choose audio with at most eight channels.');
+    const audio = {
+      sampleRate: decoded.sampleRate,
+      channels: Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i)),
+    };
+    return await installTrack({ audio, name: file.name, generation });
+  } catch (reason) {
+    if (generation === readGeneration && !unmounted) error.value = reason?.message ?? String(reason);
+    return false;
+  } finally {
+    if (job === jobGeneration) busy.value = '';
+  }
+}
+defineExpose({ openFiles });
+
+function selectAudio(event) {
+  void openFiles(event.target.files);
+  event.target.value = '';
+}
+
+async function trySample() {
+  const generation = ++readGeneration;
+  const job = ++jobGeneration;
+  stop();
+  busy.value = 'Preparing example…';
+  error.value = '';
+  try {
+    await installTrack({ audio: createStudioAudioDemo(), name: 'studio-audio-demo.wav', generation });
+  } catch (reason) {
+    if (!unmounted) error.value = reason?.message ?? String(reason);
+  } finally { if (job === jobGeneration) busy.value = ''; }
+}
+
+function stop() {
+  previewGeneration++;
+  const preview = activePreview;
+  activePreview = null;
+  if (preview) {
+    preview.node.onended = null;
+    try { preview.node.stop(); } catch { /* already stopped */ }
+    preview.node.disconnect();
+  }
+  playing.value = false;
+  if (animationId) cancelAnimationFrame(animationId);
+  animationId = 0;
+  drawWaveform();
+}
+
+function stopForUser() {
+  stop();
+  status.value = 'Preview stopped.';
+}
+
+function resetSelection() {
+  trimStart.value = 0;
+  trimEnd.value = duration.value;
+  fadeIn.value = 0;
+  fadeOut.value = 0;
+  loopStart.value = 0;
+}
+
+async function buildOutput() {
+  const source = track.value;
+  if (!source) throw Error('Open an audio file first.');
+  const plan = { ...selection.value };
+  const key = source.generation + ':' + JSON.stringify(plan);
+  if (cache?.key === key) return cache.output;
+  let output;
+  if (getWorker()) {
+    try {
+      if (workerSource !== source.generation) await registerAudio(source.audio, source.generation);
+      if (!workerFailed) output = await rpc('render', { options: plan });
+    } catch (reason) {
+      if (!workerFailed) throw reason;
+    }
+  }
+  if (!output) output = renderGoldSrcAudio(source.audio, plan);
+  if (track.value !== source || key !== source.generation + ':' + JSON.stringify(selection.value)) return null;
+  cache = { key, output };
+  return output;
+}
+
+async function preview() {
+  if (!canConvert.value || playing.value) return;
+  error.value = '';
+  const token = ++previewGeneration;
+  const job = ++jobGeneration;
+  busy.value = 'Rendering preview…';
+  try {
+    const context = wakePlaybackContext();
+    // Start the resume request during the user gesture, before awaiting the worker.
+    await context.resume();
+    const output = await buildOutput();
+    if (!output || token !== previewGeneration || unmounted) return;
+    const buffer = context.createBuffer(1, output.samples.length, output.sampleRate);
+    buffer.copyToChannel(previewPcm(output.samples, output.bitDepth), 0);
+    const node = context.createBufferSource();
+    node.buffer = buffer;
+    const cueSeconds = output.loopStartSample == null ? null : output.loopStartSample / output.sampleRate;
+    if (cueSeconds != null) {
+      node.loop = true;
+      node.loopStart = cueSeconds;
+      node.loopEnd = buffer.duration;
+    }
+    node.connect(context.destination);
+    activePreview = {
+      node, startedAt: context.currentTime, duration: buffer.duration,
+      trimStart: Number(trimStart.value), cueSeconds,
+    };
+    node.onended = () => { if (activePreview?.node === node) {
+      stop();
+      status.value = 'Preview finished.' + clipping(output);
+    } };
+    node.start();
+    playing.value = true;
+    animatePlayhead();
+    status.value = 'Playing the quantized export preview.' + clipping(output);
+  } catch (reason) {
+    if (token === previewGeneration) error.value = reason?.message ?? String(reason);
+  } finally { if (job === jobGeneration) busy.value = ''; }
+}
+
+function clipping(output) {
+  if (!output.clippedSamples) return '';
+  const percent = output.clippedSamples / output.samples.length * 100;
+  return ' ' + output.clippedSamples.toLocaleString('en') + ' clipped samples (' + percent.toFixed(2) + '%); try less gain.';
+}
+
+function exportName(name) {
+  const stem = String(name).replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 100);
+  return (stem || 'audio') + '-goldsrc.wav';
+}
+
+async function download() {
+  if (!canConvert.value) return;
+  const job = ++jobGeneration;
+  const generation = readGeneration;
+  busy.value = 'Preparing WAV…';
+  error.value = '';
+  try {
+    const output = await buildOutput();
+    if (!output || generation !== readGeneration || unmounted) return;
+    const bytes = encodeGoldSrcWav(output);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = exportName(track.value.name);
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.value = 'WAV ready: ' + time(output.duration) + ' s · ' + size(bytes.length) + '.' + clipping(output);
+  } catch (reason) {
+    if (job === jobGeneration) error.value = reason?.message ?? String(reason);
+  } finally { if (job === jobGeneration) busy.value = ''; }
+}
+
+function animatePlayhead() {
+  drawWaveform();
+  if (activePreview) animationId = requestAnimationFrame(animatePlayhead);
+}
+
+function drawWaveform() {
+  const target = canvas.value;
+  if (!target || !target.clientWidth || !target.clientHeight) return;
+  const scale = Math.min(2, window.devicePixelRatio || 1);
+  const width = Math.max(1, Math.round(target.clientWidth * scale));
+  const height = Math.max(1, Math.round(target.clientHeight * scale));
+  if (target.width !== width || target.height !== height) {
+    target.width = width;
+    target.height = height;
+  }
+  const c = target.getContext('2d');
+  if (!c) return;
+  const center = height / 2;
+  const amplitude = height * 0.43;
+  c.fillStyle = '#111923';
+  c.fillRect(0, 0, width, height);
+  c.fillStyle = '#344555';
+  c.fillRect(0, center, width, Math.ceil(scale));
+
+  const peaks = peakPairs.value;
+  if (!peaks?.length || !duration.value) return;
+  const coord = (seconds) => Math.min(width, Math.max(0, Number(seconds) / duration.value * width));
+  const left = coord(trimStart.value);
+  const right = coord(trimEnd.value);
+  if (right > left) {
+    c.fillStyle = '#1b3839';
+    c.fillRect(left, 0, right - left, height);
+  }
+  const buckets = peaks.length / 2;
+  // Aggregate a bucket range when rendering at mobile widths so narrow peaks remain visible.
+  for (let x = 0; x < width; x += Math.round(scale)) {
+    const first = Math.min(buckets - 1, Math.floor(x * buckets / width));
+    const last = Math.min(buckets, Math.max(first + 1, Math.ceil((x + scale) * buckets / width)));
+    let low = 1, high = -1;
+    for (let i = first; i < last; i++) {
+      low = Math.min(low, peaks[i * 2]);
+      high = Math.max(high, peaks[i * 2 + 1]);
+    }
+    c.fillStyle = x >= left && x <= right ? '#71ded0' : '#56717e';
+    c.fillRect(x, center - high * amplitude, Math.ceil(scale), Math.max(scale, (high - low) * amplitude));
+  }
+  c.fillStyle = '#a0fff0';
+  if (right > left) {
+    for (const marker of [left, right]) c.fillRect(Math.min(width - scale, marker), 0, scale, height);
+    if (loop.value && Number(loopStart.value) < selectedSeconds.value) {
+      c.fillStyle = '#f9bc73';
+      c.fillRect(coord(Number(trimStart.value) + Number(loopStart.value)), 0, scale * 1.5, height);
+    }
+  }
+  const preview = activePreview;
+  if (preview && audioContext) {
+    const elapsed = Math.max(0, audioContext.currentTime - preview.startedAt);
+    let elapsedInClip = Math.min(elapsed, preview.duration);
+    if (preview.cueSeconds != null && elapsed >= preview.duration) {
+      elapsedInClip = preview.cueSeconds + (elapsed - preview.duration) % (preview.duration - preview.cueSeconds);
+    }
+    c.fillStyle = '#fff';
+    c.fillRect(coord(preview.trimStart + elapsedInClip), 0, scale * 1.5, height);
+  }
+}
+
+watch(selection, () => {
+  cache = null;
+  stop();
+}, { flush: 'post' });
+
+onMounted(() => {
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(drawWaveform);
+    if (canvas.value) resizeObserver.observe(canvas.value);
+  }
+  drawWaveform();
+});
+
+onBeforeUnmount(() => {
+  unmounted = true;
+  ++readGeneration;
+  stop();
+  resizeObserver?.disconnect();
+  loseWorker();
+  audioContext?.close().catch(() => {});
+});
+</script>
+
+<template>
+  <section class="audio-studio not-content" aria-labelledby="studio-audio-heading" @dragover.prevent @drop.prevent.stop="openFiles($event.dataTransfer?.files)">
+    <div class="audio-header">
+      <div>
+        <h2 id="studio-audio-heading">GoldSrc audio editor</h2>
+        <p>Trim and convert audio to a mono PCM WAV for game sound effects.</p>
+      </div>
+      <span class="audio-local">Local files · no upload</span>
+    </div>
+
+    <div class="audio-actions">
+      <button class="audio-primary" type="button" :disabled="Boolean(busy)" @click="fileInput.click()">Open audio file</button>
+      <input ref="fileInput" hidden type="file" accept="audio/*,.wav,.wave,.mp3,.ogg,.oga,.opus,.flac,.m4a,.aac,.aif,.aiff,.webm,.mp4" @change="selectAudio" />
+      <button type="button" :disabled="Boolean(busy)" @click="trySample">Try a test tone</button>
+    </div>
+    <p v-if="busy || status" class="audio-status" role="status">{{ busy || status }}</p>
+    <p v-if="error" class="audio-error" role="alert">{{ error }}</p>
+
+    <div v-if="track" class="audio-file">
+      <strong>{{ track.name }}</strong>
+      <span>{{ time(duration) }} s · {{ track.audio.channels.length }} decoded channel{{ track.audio.channels.length === 1 ? '' : 's' }}</span>
+    </div>
+    <div class="audio-wave" :class="{ 'audio-empty': !track }">
+      <canvas ref="canvas" role="img" aria-label="Source waveform, selected trim range and optional loop marker" />
+      <p v-if="!track">Drop a supported audio file here to see its waveform.</p>
+    </div>
+    <div v-if="track" class="audio-scale">
+      <span>0.000 s</span>
+      <span v-if="selectedSeconds > 0">{{ time(selectedSeconds) }} s selected</span>
+      <span>{{ time(duration) }} s</span>
+    </div>
+
+    <div v-if="track" class="audio-settings">
+      <fieldset>
+        <legend>Trim</legend>
+        <label>Start (seconds)
+          <input v-model.number="trimStart" type="number" min="0" :max="duration" step="any" />
+        </label>
+        <input v-model.number="trimStart" aria-label="Adjust trim start" type="range" min="0" :max="duration" step="0.001" />
+        <label>End (seconds)
+          <input v-model.number="trimEnd" type="number" min="0" :max="duration" step="any" />
+        </label>
+        <input v-model.number="trimEnd" aria-label="Adjust trim end" type="range" min="0" :max="duration" step="0.001" />
+        <button type="button" @click="resetSelection">Reset selection</button>
+      </fieldset>
+      <fieldset>
+        <legend>Level and fades</legend>
+        <label>Gain (dB)
+          <input v-model.number="gainDb" type="number" min="-60" max="24" step="any" />
+        </label>
+        <label class="audio-check"><input v-model="normalize" type="checkbox" /> Normalize peak to −1 dBFS before gain</label>
+        <label>Fade in (seconds)
+          <input v-model.number="fadeIn" type="number" min="0" :max="selectedSeconds" step="any" />
+        </label>
+        <label>Fade out (seconds)
+          <input v-model.number="fadeOut" type="number" min="0" :max="selectedSeconds" step="any" />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>WAV export</legend>
+        <label>Sample rate
+          <select aria-label="Sample rate" v-model.number="sampleRate">
+            <option v-for="rate in GOLD_SRC_AUDIO_RATES" :key="rate" :value="rate">{{ rate.toLocaleString('en') }} Hz</option>
+          </select>
+        </label>
+        <label>Bit depth
+          <select aria-label="Bit depth" v-model.number="bitDepth">
+            <option v-for="depth in GOLD_SRC_AUDIO_DEPTHS" :key="depth" :value="depth">{{ depth }}-bit PCM</option>
+          </select>
+        </label>
+        <label class="audio-check"><input v-model="loop" type="checkbox" /> Add a loop cue to the WAV</label>
+        <label v-if="loop">Loop start (seconds into selection)
+          <input v-model.number="loopStart" type="number" min="0" :max="selectedSeconds" step="any" />
+        </label>
+        <p v-if="loop">First play the clip, then repeat from the cue to its end. Check looping in your target game.</p>
+        <p v-else>All source channels are averaged to mono.</p>
+      </fieldset>
+    </div>
+
+    <div v-if="track" class="audio-actions">
+      <button v-if="!playing" type="button" :disabled="!canConvert" @click="preview">Play export preview</button>
+      <button v-else type="button" @click="stopForUser">Stop preview</button>
+      <button class="audio-primary" type="button" :disabled="!canConvert" @click="download">Download GoldSrc WAV</button>
+    </div>
+    <p class="audio-note">Start with 22,050 Hz, 16-bit mono PCM. Import depends on browser codecs: try PCM WAV if MP3, FLAC, Ogg or M4A is not recognized. Files up to 64 MiB and 10 minutes.</p>
+  </section>
+</template>
+
+<style scoped>
+.audio-studio {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(.85rem, 2vw, 1.25rem);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .6rem;
+  background: var(--sl-color-bg-nav);
+  color: var(--sl-color-text);
+}
+.audio-header, .audio-actions, .audio-file, .audio-scale {
+  display: flex;
+  gap: .5rem .75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.audio-header, .audio-file, .audio-scale { justify-content: space-between; }
+.audio-header h2, .audio-header p, .audio-wave p, .audio-settings p, .audio-note, .audio-status, .audio-error { margin: 0; }
+.audio-header h2 { font-size: 1.2rem; }
+.audio-header p, .audio-status, .audio-file span, .audio-settings p, .audio-scale, .audio-note { font-size: .82rem; }
+.audio-header p, .audio-file span, .audio-settings p, .audio-scale, .audio-note { color: var(--sl-color-gray-2); }
+.audio-local {
+  padding: .24rem .55rem;
+  border-radius: 999px;
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  font-size: .75rem;
+}
+.audio-error {
+  border-inline-start: .2rem solid var(--sl-color-red-high, #f08895);
+  padding-inline-start: .55rem;
+  overflow-wrap: anywhere;
+}
+.audio-wave {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .5rem;
+  background: #111923;
+}
+.audio-wave canvas { display: block; width: 100%; height: clamp(6.5rem, 18vw, 10rem); }
+.audio-empty p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: .5rem;
+  color: #d7e4eb;
+  text-align: center;
+}
+.audio-file strong { overflow-wrap: anywhere; }
+.audio-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: .55rem; }
+.audio-settings fieldset {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .45rem;
+  padding: .5rem .6rem .65rem;
+}
+.audio-studio legend { padding-inline: .25rem; font-weight: 650; }
+.audio-settings label { display: grid; gap: .18rem; font-size: .84rem; }
+.audio-settings label.audio-check { display: flex; align-items: baseline; gap: .35rem; }
+.audio-settings input[type="range"] { width: 100%; accent-color: var(--sl-color-text-accent); margin: 0; }
+.audio-studio button, .audio-studio select, .audio-studio input[type="number"] {
+  min-width: 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .34rem;
+  padding: .28rem .53rem;
+  color: inherit;
+  background: var(--sl-color-bg);
+  font: inherit;
+  font-size: .84rem;
+}
+.audio-studio button { cursor: pointer; }
+.audio-studio button:hover:not(:disabled) { border-color: var(--sl-color-text-accent); }
+.audio-studio button:disabled { opacity: .55; cursor: default; }
+.audio-studio .audio-primary { background: var(--sl-color-accent-low); border-color: var(--sl-color-accent); color: var(--sl-color-accent-high); font-weight: 650; }
+</style>
