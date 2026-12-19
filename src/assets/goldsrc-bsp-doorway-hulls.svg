@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 235" role="img" aria-labelledby="title description">
   <title id="title">Three collision queries through a 48-unit opening</title>
-  <desc id="description">A point at height 24 and a crouching hull 36 units high fit. A standing hull 72 units high intersects the ceiling.</desc>
+  <desc id="description">The ray clears the opening. The standing player's 72-unit collision box intersects the ceiling; the crouching player's 36-unit box fits.</desc>
   <rect x="1" y="1" width="718" height="233" rx="14" fill="#121a2b" stroke="#64748b"/>
   <g fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle">
     <text x="120" y="30">Point ray</text>
@@ -11,8 +11,43 @@
   <g fill="#475569"><path d="M78 52h84v52H78zm240 0h84v52h-84zm240 0h84v52h-84zM28 176h184v14H28zm240 0h184v14H268zm240 0h184v14H508z"/></g>
   <path d="M44 140h152m-9-5 9 5-9 5" fill="none" stroke="#67e8f9" stroke-width="2"/>
   <circle cx="120" cy="140" r="4" fill="#67e8f9"/>
-  <rect x="336" y="68" width="48" height="108" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="2"/>
-  <rect x="576" y="122" width="48" height="54" fill="#6ee7b7" fill-opacity=".22" stroke="#6ee7b7" stroke-width="2"/>
+  <rect x="336" y="68" width="48" height="108" fill="#fb7185" fill-opacity=".26"/>
+  <rect x="576" y="122" width="48" height="54" fill="#6ee7b7" fill-opacity=".22"/>
+  <g stroke="#0b1220" stroke-width="1.25" stroke-linejoin="round">
+    <g aria-label="Standing player">
+      <path d="M353 124l13 1-3 21 3 19-1 6-7 1-4-24z" fill="#466077"/>
+      <path d="M359 166l7 1 4 5 5 1v2h-18z" fill="#293d53"/>
+      <path d="M347 124l15 2-1 17-5 10 2 15-8 2-4-20-1-12z" fill="#7195a9"/>
+      <path d="M347 146l10 1-1 8-8 1z" fill="#38536c"/>
+      <path d="M350 166l8 1 4 4 6 1v3h-19z" fill="#3c526a"/>
+      <path d="M350 91l11-1 7 11-2 26-21 1 1-24z" fill="#86acba"/>
+      <path d="M349 97l11-4 6 8-2 17-17 1z" fill="#bad0d6"/>
+      <path d="M346 121h20v7h-20zm3-14h7v10h-7z" fill="#415b72"/>
+      <path d="M348 97l-5 5-1 12 4 2 3-10z" fill="#466077"/>
+      <path d="M357 98l6 1 5 18 2 7-5 2-5-8-4-14z" fill="#7195a9"/>
+      <path d="M365 122l6-1 1 6-4 3-4-3z" fill="#b9947e"/>
+      <path d="M351 80l11-3 8 6 1 7-4 4-10-2-4-4z" fill="#c6a188"/>
+      <path d="M350 86l-1-9 5-5 10-1 7 5 2 7-11-2-4 6z" fill="#7898a4"/>
+      <path d="M361 83l11 1-1 4-10-1z" fill="#2c455d"/>
+    </g>
+    <g aria-label="Crouching player">
+      <path d="M589 151l13 3 10 6-5 7-15-2-3 7-9-1 2-11z" fill="#466077"/>
+      <path d="M582 167l8 1 3 4 6 1v2h-19z" fill="#293d53"/>
+      <path d="M592 149l10-2 11 4 5 7-4 7-11 5-2-5 8-8-15 2z" fill="#7195a9"/>
+      <path d="M609 152l6 2 3 4-4 5-5-4z" fill="#38536c"/>
+      <path d="M599 165l7 2 4 4 7 1v3h-20z" fill="#3c526a"/>
+      <path d="M600 135l9 5-4 12-15 6-6-4 6-14z" fill="#86acba"/>
+      <path d="M594 140l7-5 8 4-5 10-13 5-3-3z" fill="#bad0d6"/>
+      <path d="M586 148l5 4 6 2-6 4-7-4z" fill="#415b72"/>
+      <path d="M601 140l6 1 3 11 8 1v5l-11 1-5-4-5-11z" fill="#7195a9"/>
+      <path d="M617 152l5 1v4l-3 2-3-2z" fill="#b9947e"/>
+      <path d="M605 129l10-2 6 5-1 8-4 3-9-2-2-5z" fill="#c6a188"/>
+      <path d="M604 135l-1-6 4-5 8-1 5 3 2 6-8-1-4 5z" fill="#7898a4"/>
+      <path d="M614 132l8 1-1 4-8-1z" fill="#2c455d"/>
+    </g>
+  </g>
+  <rect x="336" y="68" width="48" height="108" fill="none" stroke="#fda4af" stroke-width="2"/>
+  <rect x="576" y="122" width="48" height="54" fill="none" stroke="#6ee7b7" stroke-width="2"/>
   <g fill="#f1f5f9" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15">
     <text x="120" y="213">Clear at +24</text>
     <text x="360" y="213">72 units: blocked</text>
