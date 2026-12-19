@@ -39,7 +39,10 @@ try {
   await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
   await page.locator('[data-map-sky-status][data-state="loaded"]').filter({hasText:'test_sky'}).waitFor();
   assert.deepEqual(requests.filter(path=>path.endsWith('.tga')).sort(),expected);
+  const canvas=page.getByRole('region',{name:'Map 3D viewport'}).locator('canvas').first();
+  const outside=await canvas.screenshot({animations:'disabled'});
   await page.getByLabel('Load stock skybox',{exact:true}).uncheck();
   await page.locator('[data-map-sky-status]').waitFor({state:'detached'});
-  console.log('PASS map loads exactly six original sky faces after BSP starts; sky toggle removes them.');
+  assert.deepEqual(await canvas.screenshot({animations:'disabled'}),outside,'stock sky must not cover the default exterior view');
+  console.log('PASS six original sky faces load after BSP starts; stock sky does not cover the exterior view.');
 } finally { await browser.close(); }

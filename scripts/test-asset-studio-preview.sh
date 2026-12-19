@@ -44,6 +44,7 @@ node scripts/studio-workspace-dock-smoke.mjs
 node scripts/studio-stock-maps-smoke.mjs
 node scripts/studio-map-touch-and-capture-smoke.mjs
 node scripts/studio-map-sky-smoke.mjs
+node scripts/studio-water-render-smoke.mjs
 node scripts/studio-skybox-smoke.mjs
 node scripts/studio-overview-smoke.mjs
 node scripts/studio-texture-editor-smoke.mjs

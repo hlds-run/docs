@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { bspFaceNeedsWindingFlip } from './parser.ts'
 import { LightmapAtlas } from './lightmapAtlas.ts'
 import type { Bsp } from './parser.ts'
 import { quakeToThree } from '../render/coords.ts'
@@ -57,15 +58,27 @@ const WORLD_FRAGMENT_SHADER = /* glsl */ `
   uniform float displayGamma;
   uniform int lightingView;
   uniform bool masked;
+  uniform bool liquid;
+  uniform float liquidTime;
+  uniform float opacity;
+  uniform vec2 textureSize;
   varying vec2 vUv;
   varying vec2 vLightmapUv;
   void main() {
-    vec4 albedo = texture2D(diffuseMap, vUv);
+    // Legacy turbulent textures cross-warp their two coordinates. WaveHeight
+    // controls geometry in GoldSrc, not this UV motion (Aztec uses zero).
+    vec2 uv = vUv;
+    if (liquid) {
+      vec2 texels = uv * textureSize;
+      vec2 phase = texels.yx * 0.125 + vec2(liquidTime);
+      uv += 8.0 * sin(phase) / textureSize;
+    }
+    vec4 albedo = texture2D(diffuseMap, uv);
     if (masked && albedo.a < 0.5) discard;
     vec3 light = texture2D(lightmap, vLightmapUv).rgb * overbright;
-    vec3 displayed = lightingView == 1 ? albedo.rgb : lightingView == 2 ? light : albedo.rgb * light;
+    vec3 displayed = lightingView == 2 ? light : (lightingView == 1 || liquid ? albedo.rgb : albedo.rgb * light);
     vec3 shaded = clamp(displayed * brightness, 0.0, 1.0);
-    gl_FragColor = vec4(pow(shaded, vec3(1.0 / displayGamma)), 1.0);
+    gl_FragColor = vec4(pow(shaded, vec3(1.0 / displayGamma)), opacity);
   }
 `
 
@@ -114,6 +127,9 @@ export interface BuiltMap {
   /** Toggle diagnostic overlay on BSP faces with a sky texture. Opaque roofs are untouched. */
   setSkyOverlay(visible: boolean): void
   readonly hasSkySurfaces: boolean
+  readonly hasLiquids: boolean
+  setLiquidTime(seconds: number): void
+  setLiquidsVisible(visible: boolean): void
   setSkyMask(stencilRef: number | null, fallback?: boolean): void
   /**
    * Shading multiplier for a model standing at `point`, from the baked light
@@ -125,6 +141,9 @@ export interface BuiltMap {
 }
 
 interface FaceGeometry {
+  textureIndex: number
+  liquid: boolean
+  opacity: number
   positions: number[]
   uvs: number[]
   lightmapUvs: number[]
@@ -150,13 +169,15 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   let lightingProfile: MapLightingProfile = 'studio'
   let textureSmoothing = true
   const materials: THREE.ShaderMaterial[] = []
-  const geometryByTexture = new Map<number, FaceGeometry>()
+  const liquidMeshes: { mesh: THREE.Mesh; material: THREE.ShaderMaterial }[] = []
+  const geometryByTexture = new Map<string, FaceGeometry>()
   const skyPositions: number[] = []
 
   // Brush entities (doors, breakables, glass) are separate BSP models placed
   // by an entity's origin; collect those offsets so they land in the map.
   const modelOffsets = new Map<number, [number, number, number]>()
   const invisibleBrushModels = new Set<number>()
+  const waterBrushAlpha = new Map<number, number>()
   for (const entity of bsp.entities) {
     const model = entity.model
     if (!model || !model.startsWith('*')) continue
@@ -168,6 +189,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     const renderMode = Number(entity.rendermode ?? 0)
     const renderAmount = Number(entity.renderamt ?? 0)
     const renderFx = Number(entity.renderfx ?? 0)
+    if (entity.classname?.toLowerCase() === 'func_water' && renderMode === 2 && Number.isFinite(renderAmount))
+      waterBrushAlpha.set(index, THREE.MathUtils.clamp(renderAmount / 255, 0, 1))
     if (Number.isInteger(renderMode) && renderMode >= 1 && renderMode <= 5 && renderAmount <= 0 && renderFx === 0)
       invisibleBrushModels.add(index)
     const origin = entity.origin?.split(/\s+/).map(Number)
@@ -194,6 +217,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       const name = texture.name.toLowerCase()
       if (INVISIBLE_TEXTURES.has(name)) continue
       const sky = isSky(name)
+      const liquid = name.startsWith('!') || name.startsWith('*') || waterBrushAlpha.has(modelIndex)
+      const opacity = liquid ? waterBrushAlpha.get(modelIndex) ?? 1 : 1
       if (sky ? !options.skyOverlay : (!texture.pixels || texture.width === 0)) continue
 
       // Gather the face's winding by walking its surfedges.
@@ -214,8 +239,14 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
 
       if (sky) {
         const worldPoints = points.map(([x, y, z]) => quakeToThree(x + offset[0], y + offset[1], z + offset[2]))
-        for (let i = 1; i < worldPoints.length - 1; i++)
-          skyPositions.push(...worldPoints[0], ...worldPoints[i], ...worldPoints[i + 1])
+        const normal = face.visibleNormal
+        // BSP normals identify the playable side even if a compiler emitted a
+        // different winding. quakeToThree preserves handedness. Without a plane,
+        // fall back to the usual clockwise GoldSrc face convention.
+        for (let i = 1; i < worldPoints.length - 1; i++) {
+          const reverse = bspFaceNeedsWindingFlip(points[0],points[i],points[i+1],normal)
+          skyPositions.push(...worldPoints[0], ...worldPoints[reverse ? i+1 : i], ...worldPoints[reverse ? i : i+1])
+        }
         continue
       }
 
@@ -247,10 +278,13 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
         else skippedLightmaps++
       }
 
-      let group = geometryByTexture.get(texInfo.textureIndex)
+      // Keep translucent BSP submodels separate for depth sorting; ordinary
+      // solid faces can still batch globally by diffuse texture.
+      const key = liquid ? modelIndex + ':' + texInfo.textureIndex : String(texInfo.textureIndex)
+      let group = geometryByTexture.get(key)
       if (!group) {
-        group = { positions: [], uvs: [], lightmapUvs: [], indices: [] }
-        geometryByTexture.set(texInfo.textureIndex, group)
+        group = { textureIndex: texInfo.textureIndex, liquid, opacity, positions: [], uvs: [], lightmapUvs: [], indices: [] }
+        geometryByTexture.set(key, group)
       }
 
       const baseIndex = group.positions.length / 3
@@ -272,7 +306,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
 
       // BSP faces are convex, so a triangle fan is always valid.
       for (let i = 1; i < points.length - 1; i++) {
-        group.indices.push(baseIndex, baseIndex + i, baseIndex + i + 1)
+        const flip = liquid && opacity < 1 && bspFaceNeedsWindingFlip(points[0],points[i],points[i+1],face.visibleNormal)
+        group.indices.push(baseIndex, baseIndex + (flip ? i + 1 : i), baseIndex + (flip ? i : i + 1))
       }
     }
   }
@@ -284,7 +319,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   const bounds = new THREE.Box3()
   const surfaceMeshes: THREE.Mesh[] = []
 
-  for (const [textureIndex, group] of geometryByTexture) {
+  for (const { textureIndex, liquid, opacity, ...group } of geometryByTexture.values()) {
     if (group.indices.length === 0) continue
     const texture = bsp.textures[textureIndex]
 
@@ -325,7 +360,11 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
         brightness: { value: 1.0 },
         displayGamma: { value: 1.0 },
         lightingView: { value: 0 },
-        masked: { value: texture.name.startsWith('{') }
+        masked: { value: texture.name.startsWith('{') },
+        liquid: { value: liquid },
+        liquidTime: { value: 0 },
+        opacity: { value: opacity },
+        textureSize: { value: new THREE.Vector2(texture.width, texture.height) }
       },
       vertexShader: WORLD_VERTEX_SHADER,
       fragmentShader: WORLD_FRAGMENT_SHADER,
@@ -335,7 +374,10 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       // a surface you are looking at survives culling — and any that loses is
       // a hole in the map. Drawing both sides costs some overdraw on a mesh of
       // barely 13k triangles and guarantees the map matches the game.
-      side: THREE.DoubleSide
+      // Translucent brush faces are explicitly aligned to the signed plane.
+      side: liquid && opacity < 1 ? THREE.FrontSide : THREE.DoubleSide,
+      transparent: opacity < 1,
+      depthWrite: opacity === 1
     })
     materials.push(material)
 
@@ -343,7 +385,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     mesh.name = texture.name
     mesh.frustumCulled = true
     root.add(mesh)
-    surfaceMeshes.push(mesh)
+    if (liquid) liquidMeshes.push({ mesh, material })
+    else surfaceMeshes.push(mesh)
   }
 
   let skyMask: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | undefined
@@ -367,7 +410,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     overlay.add(diagnosticSky)
     // Share geometry; only the diagnostic material is transparent/color-writing.
     skyMask = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-      color: 0x304b60, colorWrite: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      color: 0x304b60, colorWrite: false, depthWrite: false, side: THREE.FrontSide, toneMapped: false,
       stencilWrite: true, stencilWriteMask: 1, stencilRef: 1,
       stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
     }))
@@ -475,6 +518,12 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     setLightingProfile,
     setSkyOverlay(visible: boolean) { if (diagnosticSky) diagnosticSky.visible = visible },
     hasSkySurfaces: Boolean(skyMask),
+    hasLiquids: liquidMeshes.length > 0,
+    setLiquidTime(seconds) {
+      const time = Number.isFinite(seconds) ? seconds % (2 * Math.PI) : 0
+      for (const { material } of liquidMeshes) material.uniforms.liquidTime.value = time
+    },
+    setLiquidsVisible(visible) { for (const { mesh } of liquidMeshes) mesh.visible = visible },
     setSkyMask(stencilRef: number | null, fallback = false) {
       if (!skyMask) return
       skyMask.visible = stencilRef !== null || fallback
