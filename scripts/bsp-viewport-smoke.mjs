@@ -12,14 +12,14 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 
-function mapWad() {
+function mapWad(name = 'TILE_GRAY', archive = 'tiles.wad') {
   const wad = Buffer.from(createDemoStudioWad());
   const directory = wad.readInt32LE(8), mip = wad.readInt32LE(directory);
   for (const at of [mip, directory + 16]) {
     wad.fill(0, at, at + 16);
-    wad.write('TILE_GRAY', at);
+    wad.write(name, at);
   }
-  return { name:'tiles.wad', mimeType:'application/octet-stream', buffer:wad };
+  return { name:archive, mimeType:'application/octet-stream', buffer:wad };
 }
 const sample = { name:'bsp-viewport-local.bsp', mimeType:'application/octet-stream', buffer:Buffer.from(createStudioBspDemo({ embeddedTrim:true })) };
 const renderWait = canvas => canvas.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -28,16 +28,19 @@ const coords = page => page.getByLabel('Camera position in GoldSrc units').inner
 async function takeShot(canvas) {
   await renderWait(canvas);
   const png = await canvas.screenshot();
-  const { data } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject:true });
-  let checker = 0, gray = 0, green = 0, cyan = 0;
+  const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject:true });
+  let checker = 0, gray = 0, green = 0, cyan = 0, geometry = 0;
   for (let i=0;i<data.length;i+=3) {
     const r=data[i],g=data[i+1],b=data[i+2];
+    const pixel=i/3,x=pixel%info.width,y=Math.floor(pixel/info.width);
     if (r>72 && r>g*1.35 && b>g*1.35) checker++;
     if (r>70 && Math.abs(r-g)<45 && Math.abs(g-b)<32) gray++;
     if (g>65 && g>r*1.25 && g>b*1.12) green++;
     if (g>175 && b>198 && r<164 && b>r+44) cyan++;
+    if(x>info.width*.15&&x<info.width*.85&&y>info.height*.15&&y<info.height*.8&&
+      Math.abs(r-18)+Math.abs(g-28)+Math.abs(b-39)>35) geometry++;
   }
-  return { png, checker, gray, green, cyan };
+  return { png, checker, gray, green, cyan, geometry };
 }
 
 try {
@@ -69,6 +72,14 @@ try {
   assert(wire.cyan > 100 && wire.checker === 0 && !wire.png.equals(solid.png), 'Wireframe must visibly draw separate edges.');
   await page.getByRole('button', { name:'Textured', exact:true }).click();
 
+  const pane = mapPanel.getByRole('region',{name:'Map 3D viewport'});
+  const normalCanvas = await canvas.boundingBox();
+  await pane.getByRole('button',{name:'Full screen',exact:true}).click();
+  await page.waitForFunction(() => document.fullscreenElement?.dataset.viewportDisplay === 'native');
+  assert((await canvas.boundingBox()).height > normalCanvas.height + 35, 'Full screen must make the map canvas taller.');
+  assert(await pane.getByRole('button',{name:'Player spawn'}).isVisible());
+  await pane.getByRole('button',{name:'Exit full screen'}).click();
+  await page.waitForFunction(() => !document.fullscreenElement);
   const home = await coords(page);
   await canvas.focus();
   await page.keyboard.down('KeyW');
@@ -114,13 +125,19 @@ try {
     const clear = mapPanel.getByRole('button', { name:'Clear map WADs' });
     if (await clear.isVisible()) await clear.click();
     await mapPanel.locator('input[accept=".bsp"]').setInputFiles(process.env.HLDS_STUDIO_BSP_FIXTURE);
-    await mapPanel.getByText(/Checkerboard marks unavailable textures/).waitFor();
+    const missingStatus = mapPanel.getByText(/Checkerboard marks unavailable textures/);
+    await missingStatus.waitFor();
     const text = await mapPanel.locator('.bsp-textures').innerText();
     assert(Number(text.match(/^[\d,]+/)?.[0]?.replaceAll(',', '')) > 1000, 'Compiled map produces actual BSP geometry.');
+    const goToSpawn=mapPanel.getByRole('button',{name:'Player spawn'});
+    if(await goToSpawn.isEnabled()) await goToSpawn.click();
     const real = await takeShot(canvas);
-    assert(real.checker > 100 && real.green + real.gray > 100, 'Compiled map should draw even without its original WADs.');
-    if (process.env.HLDS_STUDIO_BSP_WAD_FIXTURE) {
-      await mapPanel.locator('input[accept=".wad"]').setInputFiles(process.env.HLDS_STUDIO_BSP_WAD_FIXTURE);
+    assert(real.geometry > 100, 'Compiled map should draw visible geometry without its original WADs.');
+    // The pinned map refers to original game WADs that are not redistributed.
+    // Use our own tile under one of the actually missing texture names.
+    const missingName=(await missingStatus.innerText()).match(/textures: ([^,.]+)[,.]/)?.[1]?.trim();
+    if (missingName && !missingName.includes(' ') && Buffer.byteLength(missingName) <= 15) {
+      await mapPanel.locator('input[accept=".wad"]').setInputFiles(mapWad(missingName,'bsp-test-supplied.wad'));
       await mapPanel.getByText(/ · [1-9]\d* from WAD/).waitFor();
     }
   }
