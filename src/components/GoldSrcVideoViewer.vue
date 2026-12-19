@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 const props = defineProps({ active: { type:Boolean,default:true } });
 const input = ref(null), player = ref(null), url = ref(''), label = ref(''), error = ref('');
@@ -82,8 +83,8 @@ onBeforeUnmount(()=>{if(url.value) URL.revokeObjectURL(url.value);});
       <div class="video-actions">
         <label>Speed <select v-model.number="speed"><option v-for="rate in [0.25,0.5,1,1.5,2]" :key="rate" :value="rate">{{ rate }}×</option></select></label>
         <label>Step rate <select v-model.number="frameRate"><option v-for="rate in [24,25,30,50,60]" :key="rate" :value="rate">{{ rate }} fps</option></select></label>
-        <button type="button" :disabled="!duration" @click="step(-1)">Step back</button>
-        <button type="button" :disabled="!duration" @click="step(1)">Step forward</button>
+        <GoldSrcStudioIconButton icon="previous" label="Step back" :disabled="!duration" @click="step(-1)" />
+        <GoldSrcStudioIconButton icon="next" label="Step forward" :disabled="!duration" @click="step(1)" />
         <button type="button" :disabled="!width" @click="saveFrame">Save frame as PNG</button>
       </div>
       <small>Step buttons seek by the selected frame interval; variable-frame-rate video may not land on the adjacent decoded frame.</small>

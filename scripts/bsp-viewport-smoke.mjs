@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { basename } from 'node:path';
 import sharp from 'sharp';
 import { createDemoStudioWad } from '../src/lib/goldsrc-assets/studio-wad.mjs';
 import { createStudioBspDemo } from '../src/lib/goldsrc-assets/studio-bsp.mjs';
@@ -132,10 +133,16 @@ try {
     const clear = mapPanel.getByRole('button', { name:'Clear map WADs' });
     if (await clear.isVisible()) await clear.click();
     await mapPanel.locator('input[accept=".bsp"]').setInputFiles(process.env.HLDS_STUDIO_BSP_FIXTURE);
+    await mapPanel.getByRole('heading',{name:basename(process.env.HLDS_STUDIO_BSP_FIXTURE),exact:true}).waitFor();
+    // Clearing the previous map's WADs may redraw its placeholder before
+    // the real file finishes reading. Wait for the newly selected map.
+    await page.waitForFunction(() => {
+      const row=document.querySelector('#asset-panel-maps .bsp-textures');
+      const count=row?.textContent?.match(/^[\s\d,.]+(?= triangles)/)?.[0];
+      return Number(count?.replace(/\D/g,''))>1000;
+    });
     const missingStatus = mapPanel.getByText(/Checkerboard marks unavailable textures/);
     await missingStatus.waitFor();
-    const text = await mapPanel.locator('.bsp-textures').innerText();
-    assert(Number(text.match(/^[\d,]+/)?.[0]?.replaceAll(',', '')) > 1000, 'Compiled map produces actual BSP geometry.');
     const goToSpawn=mapPanel.getByRole('button',{name:'Player spawn'});
     if(await goToSpawn.isEnabled()) await goToSpawn.click();
     const real = await takeShot(canvas);
