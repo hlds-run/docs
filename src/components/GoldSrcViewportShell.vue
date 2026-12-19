@@ -95,10 +95,12 @@ onBeforeUnmount(() => {
     <div class="studio-viewport__bar">
       <strong class="studio-viewport__title">{{ label }}</strong>
       <div class="studio-viewport__tools"><slot name="toolbar" /></div>
-      <button ref="toggle" type="button" class="studio-viewport__expand" @click="toggleFullscreen">
+      <button ref="toggle" type="button" class="studio-viewport__expand"
+        :aria-label="mode === 'inline' ? 'Full screen' : 'Exit full screen'"
+        :title="mode === 'inline' ? 'Full screen' : 'Exit full screen'" @click="toggleFullscreen">
         <svg v-if="mode === 'inline'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg>
-        {{ mode === 'inline' ? 'Full screen' : 'Exit full screen' }}
+        <span>{{ mode === 'inline' ? 'Full screen' : 'Exit full screen' }}</span>
       </button>
     </div>
     <div class="studio-viewport__stage"><slot /></div>
@@ -127,5 +129,11 @@ onBeforeUnmount(() => {
 .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage { flex:1 1 0; min-height:0; position:relative; }
 .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage :slotted([data-viewport-surface]) { position:absolute; inset:0; height:100%; width:100%; border:0; border-radius:0; margin:0; }
 .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage :deep([data-viewport-surface] canvas) { height:100%; width:100%; max-height:none; margin:0; }
-@media (max-width: 38rem) { .studio-viewport__tools { order:1; flex-basis:100%; } }
+@media (max-width: 42rem) {
+  .studio-viewport__title,.studio-viewport__expand span { display:none; }
+  .studio-viewport__bar { gap:.28rem; padding:.32rem .42rem; }
+  .studio-viewport__tools { flex:1 1 0; gap:.3rem; }
+  .studio-viewport__expand { padding:.35rem; min-width:2.55rem; min-height:2.55rem; justify-content:center; flex:none; }
+  .studio-viewport__expand svg { width:1.04rem; height:1.04rem; }
+}
 </style>

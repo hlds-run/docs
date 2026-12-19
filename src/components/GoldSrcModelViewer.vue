@@ -6,6 +6,9 @@ import { encodeIndexedBmp } from '../lib/model-viewer/studio-edit.mjs';
 import { createStudioSourceZip } from '../lib/goldsrc-assets/studio-source-zip.mjs';
 import StudioEditPanel from './StudioEditPanel.vue';
 import GoldSrcViewportShell from './GoldSrcViewportShell.vue';
+import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
+import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
+import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import { createStudioDemo } from '../lib/model-viewer/studio-demo.mjs';
 import { createModelViewport } from '../lib/model-viewer/render-viewport.mjs';
 
@@ -16,6 +19,7 @@ const folderPicker = ref(null);
 const companionPicker = ref(null);
 const documents = shallowRef([]);
 const active = ref(0);
+const documentsTabs = computed(() => documents.value.map((entry, i) => [String(i), entry.path]));
 const model = computed(() => documents.value[active.value]?.model ?? null);
 const activeDoc = computed(() => documents.value[active.value]);
 const textureName = computed(() => {
@@ -570,22 +574,41 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 <template>
   <section class="mv not-content" aria-labelledby="mv-heading" @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="handleDrop">
     <h2 id="mv-heading" class="sr-only">Studio model workbench</h2>
-    <div class="mv-toolbar">
-      <button type="button" class="mv-primary" :disabled="busy" @click="picker.click()">Open MDL files</button>
-      <button type="button" :disabled="busy" @click="folderPicker.click()">Open model folder</button>
-      <button type="button" :disabled="busy" @click="openDemo">Try the sample model</button>
-      <input ref="picker" hidden type="file" accept=".mdl" multiple @change="handleInput" />
-      <input ref="folderPicker" hidden type="file" webkitdirectory multiple @change="handleInput" />
-      <input ref="companionPicker" data-model-companions hidden type="file" accept=".mdl" multiple @change="handleInput($event, true)" />
-      <span class="mv-local">Local files · no upload</span>
-      <button v-if="model" type="button" :disabled="busy" @click="removeActive">Close current</button>
+    <input ref="picker" hidden type="file" accept=".mdl" multiple @change="handleInput" />
+    <input ref="folderPicker" hidden type="file" webkitdirectory multiple @change="handleInput" />
+    <input ref="companionPicker" data-model-companions hidden type="file" accept=".mdl" multiple @change="handleInput($event, true)" />
+    <GoldSrcStudioEmpty v-if="!model" icon="models" format="STUDIO MDL / VERSION 10"
+      :title="dragging ? 'Drop model files here' : 'Open a GoldSrc model'">
+      Select an MDL with its texture and animation files, or open a model folder.
+      <template #actions>
+        <button type="button" class="mv-primary" :disabled="busy" @click="picker.click()">Open MDL files</button>
+        <button type="button" :disabled="busy" @click="folderPicker.click()">Open model folder</button>
+        <button type="button" class="mv-subtle" :disabled="busy" @click="openDemo">Try the sample model</button>
+      </template>
+    </GoldSrcStudioEmpty>
+    <div v-if="model" class="mv-filebar">
+      <span class="mv-file-name"><GoldSrcStudioIcon name="models" /><span class="mv-filename" :title="filename">{{ filename }}</span></span>
+      <div class="mv-toolbar mv-file-actions">
+        <button type="button" :disabled="busy" @click="picker.click()">Open MDL files</button>
+        <button type="button" :disabled="busy" @click="folderPicker.click()">Open model folder</button>
+        <button type="button" class="mv-icon-button" :disabled="busy" aria-label="Close current" title="Close current" @click="removeActive"><GoldSrcStudioIcon name="close" /></button>
+      </div>
+      <details class="mv-file-menu">
+        <summary><GoldSrcStudioIcon name="folder" /> Files</summary>
+        <div class="mv-file-menu-pop">
+          <button type="button" :disabled="busy" @click="$event.currentTarget.closest('details').open=false; picker.click()">Open MDL files</button>
+          <button type="button" :disabled="busy" @click="$event.currentTarget.closest('details').open=false; folderPicker.click()">Open model folder</button>
+          <button type="button" :disabled="busy" @click="$event.currentTarget.closest('details').open=false; removeActive()">Close current</button>
+        </div>
+      </details>
     </div>
-    <p class="mv-status" role="status">{{ busy ? 'Reading model files…' : status }}</p>
+    <p v-if="busy || model" class="mv-status" :class="{ 'mv-quiet':!busy && /^Opened \d+ models?\.$/.test(status) }" role="status">{{ busy ? 'Reading model files…' : status }}</p>
     <p v-if="error" class="mv-error" role="alert">{{ error }}</p>
-    <nav v-if="documents.length > 1" class="mv-tabs" aria-label="Open models">
-      <button v-for="(doc, i) in documents" :key="i" type="button" :aria-pressed="active === i" @click="active = i">{{ doc.path }}</button>
-    </nav>
-    <div class="mv-layout">
+    <GoldSrcStudioTabs v-if="documents.length > 1" :items="documentsTabs" :model-value="String(active)"
+      label="Open models" prefix="studio-model" panel-id="studio-model-current" @update:model-value="active=Number($event)" />
+    <div v-show="model" id="studio-model-current" class="mv-layout"
+      :role="documents.length > 1 ? 'tabpanel' : undefined"
+      :aria-labelledby="documents.length > 1 ? 'studio-model-tab-' + active : undefined">
       <div class="mv-main">
         <GoldSrcViewportShell label="Model 3D viewport" :active="props.active">
           <template #toolbar>
@@ -596,6 +619,11 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
                     :aria-pressed="Boolean(model) && effectiveMode === mode.id" :title="mode.hint"
                     @click="selectSurface(mode.id)">{{ mode.label }}</button>
                 </div>
+                <label class="mv-compact-render">Mode
+                  <select aria-label="Model render mode" :value="effectiveMode" @change="selectSurface($event.target.value)">
+                    <option v-for="mode in surfaceModes" :key="mode.id" :value="mode.id" :disabled="surfaceDisabled(mode.id)">{{ mode.label }}</option>
+                  </select>
+                </label>
                 <label v-if="model && (effectiveMode === 'textured' || effectiveMode === 'solid')" class="mv-wire-switch">
                   <input v-model="settings.showWireOverlay" type="checkbox" /> Wire overlay
                 </label>
@@ -609,8 +637,6 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
           </div>
           <template #footer>
             <div class="mv-toolbar mv-cameras" role="group" aria-label="Camera presets">
-              <button v-for="[preset, label] in cameraPresets" :key="preset" type="button" class="mv-camera-direction"
-                :disabled="!model || effectiveMode === 'uv'" @click="applyPreset(preset)">{{ label }}</button>
               <label class="mv-compact-camera">View
                 <select aria-label="Camera preset" value="" :disabled="!model || effectiveMode === 'uv'"
                   @change="applyPreset($event.target.value); $event.target.value = ''">
@@ -684,7 +710,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
       </div>
       <aside class="mv-sidebar" aria-label="Model properties">
         <details class="mv-panel" open>
-          <summary>Display</summary>
+          <summary>Display settings</summary>
           <label v-if="effectiveMode === 'solid'">Solid lighting <select v-model="settings.solidShading"><option value="smooth">Smooth</option><option value="flat">Flat</option></select></label>
           <label v-if="effectiveMode !== 'uv'">Camera <select v-model="settings.camera"><option value="orbit">Orbit</option><option value="free">Free look</option><option value="firstPerson">First person</option></select></label>
           <label v-else><span><input v-model="settings.showUv" type="checkbox" /> UV edges</span></label>
@@ -724,7 +750,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
               @change="changeBytes" @undo="undoOrRedo(false)" @redo="undoOrRedo(true)" @download="downloadWorkingFile" />
           </details>
           <details class="mv-panel" open><summary>Model information</summary>
-            <p class="mv-filename">{{ filename }}</p>
+
             <dl class="mv-stats"><template v-for="[key, value] in modelStats" :key="key"><dt>{{ key }}</dt><dd>{{ value }}</dd></template></dl>
             <ul v-if="model.warnings?.length"><li v-for="(warning, i) in model.warnings" :key="i">{{ warning }}</li></ul>
           </details>
@@ -747,8 +773,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv { --mv-border: var(--sl-color-gray-5); --mv-panel: var(--sl-color-bg-nav); color: var(--sl-color-text); }
 .mv * { box-sizing: border-box; }
 .mv-toolbar, .mv-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
-.mv-tabs { margin-block:.6rem; }
-.mv-tabs button { max-width:100%; overflow-wrap:anywhere; }
+
 .mv button,.mv select,.mv input[type=number] { font:inherit; font-size:.84rem; color:inherit; background:var(--mv-panel); border:1px solid var(--mv-border); border-radius:.4rem; padding:.32rem .62rem; }
 .mv button { cursor:pointer; }
 .mv button:is(:hover,[aria-pressed=true]):not(:disabled) { border-color:var(--sl-color-text-accent); }
@@ -760,7 +785,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(13rem,18rem); gap:.7rem; }
 .mv-main,.mv-sidebar { min-width:0; }
 .mv-stage { position:relative; border:1px solid var(--mv-border); border-radius:.55rem; overflow:hidden; background:#151c27; }
-.mv-stage canvas { display:block; width:100%; height:clamp(22rem,65vh,52rem); touch-action:none; }
+.mv-stage canvas { display:block; width:100%; touch-action:none; }
 .mv-stage.mv-dropping { outline:2px solid var(--sl-color-accent); }
 .mv-empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:.25rem; padding:1rem; pointer-events:none; color:#dce7f1; }
 .mv-empty span { font-size:.85rem; }
@@ -790,21 +815,48 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv-stats { display:grid; grid-template-columns:1fr auto; margin:.25rem 0 0; font-size:.85rem; gap:.15rem; }
 .mv-stats dd { margin:0; font-variant-numeric:tabular-nums; }
 .mv-filename { font: .85rem var(--sl-font-mono); }
-@media (max-width: 760px) { .mv-layout { grid-template-columns:1fr; } .mv-stage canvas { height:clamp(16rem,52vh,26rem); } }
+
 
 .mv .studio-viewport__footer :is(.mv-cameras,.mv-animation,.mv-measure) { margin:.45rem .55rem; }
 .mv .studio-viewport__footer .mv-animation { padding:.42rem .58rem; }
 .mv .studio-viewport__footer .mv-canvas-hint { margin-inline:.55rem; }
 .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-canvas-hint { display:none; }
-.mv-compact-camera { display:none; font-size:.8rem; }
-@media (max-width: 45rem) {
-  .mv .mv-camera-direction { display:none; }
-  .mv-compact-camera { display:inline-flex; align-items:center; gap:.3rem; }
-}
+.mv-compact-camera { display:inline-flex; align-items:center; gap:.3rem; font-size:.8rem; }
+.mv-compact-render { display:none; font-size:.75rem; }
+.mv-quiet { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 @media (min-width: 60rem) {
   .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation { display:grid; grid-template-columns:minmax(8rem,1fr) minmax(0,2fr) minmax(5rem,auto); column-gap:.65rem; align-items:center; }
   .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > label { grid-column:1; grid-row:1 / 3; margin:0; }
   .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > .mv-toolbar { grid-column:2 / -1; }
   .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > :is(details,.mv-checks) { grid-column:1 / -1; }
+}
+
+.mv-filebar { margin-block-end:.5rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.35rem .7rem; }
+.mv-file-name { display:flex; align-items:center; gap:.42rem; min-width:0; max-width:100%; }
+.mv-file-name svg { inline-size:1.04rem; color:var(--sl-color-text-accent); }
+.mv-filename { overflow-wrap:anywhere; }
+.mv-file-menu { display:none; }
+.mv-icon-button svg { display:block; inline-size:.95rem; }
+.mv button.mv-subtle { border-color:transparent; color:var(--sl-color-text-accent); }
+.mv-stage canvas { height:clamp(18rem,61vh,48rem); }
+@media (max-width: 48rem) {
+  .mv-stage canvas { height:clamp(16rem,52vh,26rem); }
+  .mv-layout { grid-template-columns:1fr; }
+  .mv-filebar .mv-toolbar button { min-height:2.5rem; }
+}
+@media (max-width: 42rem) {
+  .mv-layout .mv-segments,.mv .mv-file-actions { display:none; }
+  .mv-filebar { flex-wrap:nowrap; }
+  .mv-file-menu { display:block; position:relative; flex:none; }
+  .mv-file-menu summary { display:flex; list-style:none; align-items:center; gap:.3rem; padding:.37rem .49rem; min-height:2.55rem; background:var(--mv-panel); border:1px solid var(--mv-border); border-radius:.4rem; cursor:pointer; font-size:.79rem; }
+  .mv-file-menu summary::-webkit-details-marker { display:none; }
+  .mv-file-menu summary svg { width:.95rem; }
+  .mv-file-menu-pop { position:absolute; inset:.25rem 0 auto auto; top:calc(100% + .26rem); min-width:max-content; display:grid; gap:.12rem; z-index:4; padding:.3rem; border:1px solid var(--mv-border); border-radius:.4rem; background:var(--mv-panel); box-shadow:0 .6rem 1.4rem #0003; }
+  .mv-file-menu-pop button { border-color:transparent; min-height:2.4rem; text-align:start; }
+  .mv-canvas-toolbar { margin:0; }
+  .mv-compact-render { display:inline-flex; align-items:center; gap:.27rem; }
+  .mv-compact-render select { min-height:2.4rem; max-width:9rem; }
+  .mv-toolbar.mv-modes { gap:.38rem; }
+  .mv-stage-mode { display:none; }
 }
 </style>
