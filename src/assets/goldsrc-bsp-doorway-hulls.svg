@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 235" role="img" aria-labelledby="title description">
+  <title id="title">Three collision queries through a 48-unit opening</title>
+  <desc id="description">A point at height 24 and a crouching hull 36 units high fit. A standing hull 72 units high intersects the ceiling.</desc>
+  <rect x="1" y="1" width="718" height="233" rx="14" fill="#121a2b" stroke="#64748b"/>
+  <g fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle">
+    <text x="120" y="30">Point ray</text>
+    <text x="360" y="30">Standing hull</text>
+    <text x="600" y="30">Crouching hull</text>
+  </g>
+  <g stroke="#475569"><path d="M240 48v146m240-146v146"/></g>
+  <g fill="#475569"><path d="M78 52h84v52H78zm240 0h84v52h-84zm240 0h84v52h-84zM28 176h184v14H28zm240 0h184v14H268zm240 0h184v14H508z"/></g>
+  <path d="M44 140h152m-9-5 9 5-9 5" fill="none" stroke="#67e8f9" stroke-width="2"/>
+  <circle cx="120" cy="140" r="4" fill="#67e8f9"/>
+  <rect x="336" y="68" width="48" height="108" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="2"/>
+  <rect x="576" y="122" width="48" height="54" fill="#6ee7b7" fill-opacity=".22" stroke="#6ee7b7" stroke-width="2"/>
+  <g fill="#f1f5f9" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15">
+    <text x="120" y="213">Clear at +24</text>
+    <text x="360" y="213">72 units: blocked</text>
+    <text x="600" y="213">36 units: clear</text>
+  </g>
+  <path d="M183 104h14m-7 0v72m-7 0h14" fill="none" stroke="#f1f5f9"/>
+  <text x="201" y="125" fill="#f1f5f9" font-family="system-ui, sans-serif" font-size="12">48</text>
+</svg>
