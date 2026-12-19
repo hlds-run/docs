@@ -31,3 +31,6 @@ fi
 export MODEL_VIEWER_URL="$url"
 if [[ "${MODEL_VIEWER_CHROMIUM:-}" == 1 ]]; then unset MODEL_VIEWER_CHROMIUM; fi
 node scripts/model-viewer-smoke.mjs
+real_bsp="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Test Maps/regamedll_test_map_v8.bsp"
+if [[ -f "$real_bsp" ]]; then export HLDS_STUDIO_BSP_FIXTURE="${HLDS_STUDIO_BSP_FIXTURE:-$real_bsp}"; fi
+BSP_TEST_SHARED_PICKER=1 node scripts/bsp-viewport-smoke.mjs

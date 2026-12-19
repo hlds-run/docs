@@ -14,7 +14,7 @@ const MIN_DISTANCE = 0.0001;
 const DEFAULT_YAW = -Math.PI * 0.24;
 const DEFAULT_PITCH = Math.PI * 0.105;
 const FOV = Math.PI / 4;
-const MODEL_MODES = new Set(['textured', 'smooth', 'flat', 'wireframe', 'uv']);
+const MODEL_MODES = new Set(['textured', 'solid', 'smooth', 'flat', 'wireframe', 'uv']);
 const CAMERA_MODES = new Set(['orbit', 'free', 'firstPerson']);
 const CAMERA_PRESETS = Object.freeze({
   front: [0, 0],
@@ -30,6 +30,8 @@ const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 
 const DEFAULT_BACKGROUND = [0.038, 0.059, 0.093, 1];
 const DEFAULTS = Object.freeze({
   mode: 'textured',
+  solidShading: 'smooth',
+  showWireOverlay: false,
   camera: 'orbit',
   projection: 'perspective',
   skin: 0,
@@ -511,7 +513,7 @@ export function createModelViewport(canvas, options = {}) {
     return batch.flatBuffer;
   }
 
-  function wireBatch(batch) {
+  function wireBatch(batch, color = [0.68, 0.85, 0.94, 1]) {
     const glBuffer = batch.wireBuffer;
     if (!glBuffer && (batch.count <= 65536 || uintIndices)) {
       const Index = batch.count <= 65536 ? Uint16Array : Uint32Array;
@@ -530,7 +532,7 @@ export function createModelViewport(canvas, options = {}) {
     const w = programs.line;
     gl.useProgram(w.program);
     gl.uniformMatrix4fv(w.uni.clip, false, camera.matrix);
-    gl.uniform4f(w.uni.color, 0.68, 0.85, 0.94, 1);
+    gl.uniform4fv(w.uni.color, color);
     // Attribute indices can alias those of the previous program, so always bind
     // the right buffer before switching draw topology.
     if (batch.wireType) {
@@ -623,17 +625,18 @@ export function createModelViewport(canvas, options = {}) {
     return m.attr;
   }
 
-  function drawTriangles(batch, index, info) {
+  function drawTriangles(batch, index, info, preparedTexture = undefined) {
     const mode = settings.mode;
     const textured = mode === 'textured';
-    const texture = textured ? textureImage(index) : null;
+    const texture = textured ? (preparedTexture === undefined ? textureImage(index) : preparedTexture) : null;
     const masked = !!texture && !!(info?.flags & STUDIO_MASKED);
     const fullbright = !!texture && !!(info?.flags & STUDIO_FULLBRIGHT);
-    const flat = mode === 'flat' || (textured && !!(info?.flags & STUDIO_FLATSHADE));
+    const flat = mode === 'flat' || (mode === 'solid' && settings.solidShading === 'flat')
+      || (textured && !!(info?.flags & STUDIO_FLATSHADE));
     const chrome = !!texture && !!(info?.flags & STUDIO_CHROME);
     const attr = meshUniforms({
       clip: camera.matrix, texture, masked, chrome, light: !fullbright, repeat: true,
-      color: texture ? [1, 1, 1, 1] : [0.71, 0.78, 0.84, 1],
+      color: texture ? [1, 1, 1, 1] : textured ? [0.8, 0.64, 0.38, 1] : [0.71, 0.78, 0.84, 1],
     });
     bindAttribute(gl, attr.position, batch.vertexBuffer, 3);
     bindAttribute(gl, attr.normal, flat ? getFlatBuffer(batch) : batch.normalBuffer, 3);
@@ -646,28 +649,54 @@ export function createModelViewport(canvas, options = {}) {
       for (const batch of batches) wireBatch(batch);
       return;
     }
-    const blended = [];
-    for (const batch of batches) {
-      const index = textureIndex(scene, batch.mesh, settings.skin);
-      const info = material(index);
-      if (settings.mode === 'textured' && ((info?.flags ?? 0) & (STUDIO_ADDITIVE | STUDIO_ALPHA))) {
-        const center = batch.bounds ? mul(add(batch.bounds.min, batch.bounds.max), 0.5) : aim;
-        blended.push({ batch, index, info, depth: dot(sub(center, camera.eye), camera.forward) });
-      } else {
-        drawTriangles(batch, index, info);
-      }
+    const overlay = settings.showWireOverlay;
+    if (overlay) {
+      // Offset the filled surface, not the lines. The depth test still hides
+      // edges behind opaque surfaces, without coincident-depth flicker.
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1, 1);
     }
-    if (blended.length) {
-      blended.sort((a, b) => b.depth - a.depth);
-      gl.enable(gl.BLEND);
-      gl.depthMask(false);
-      for (const { batch, index, info } of blended) {
-        gl.blendFunc(gl.SRC_ALPHA, (info.flags & STUDIO_ADDITIVE) ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
-        drawTriangles(batch, index, info);
+    try {
+      const blended = [];
+      for (const batch of batches) {
+        const index = textureIndex(scene, batch.mesh, settings.skin);
+        const info = material(index);
+        if (settings.mode === 'textured' && ((info?.flags ?? 0) & (STUDIO_ADDITIVE | STUDIO_ALPHA))) {
+          const center = batch.bounds ? mul(add(batch.bounds.min, batch.bounds.max), 0.5) : aim;
+          blended.push({ batch, index, info, depth: dot(sub(center, camera.eye), camera.forward) });
+        } else {
+          drawTriangles(batch, index, info);
+        }
       }
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
+      if (blended.length) {
+        blended.sort((a, b) => b.depth - a.depth);
+        gl.enable(gl.BLEND);
+        gl.depthMask(false);
+        try {
+          for (const { batch, index, info } of blended) {
+            const texture = textureImage(index);
+            if (texture) {
+              gl.blendFunc(gl.SRC_ALPHA, (info.flags & STUDIO_ADDITIVE) ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+              drawTriangles(batch, index, info, texture);
+            } else {
+              // An unavailable material cannot supply its transparency or
+              // blend equation. Draw it as the same opaque fallback as others.
+              gl.disable(gl.BLEND);
+              gl.depthMask(true);
+              drawTriangles(batch, index, info, null);
+              gl.enable(gl.BLEND);
+              gl.depthMask(false);
+            }
+          }
+        } finally {
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        }
+      }
+    } finally {
+      if (overlay) gl.disable(gl.POLYGON_OFFSET_FILL);
     }
+    if (overlay) for (const batch of batches) wireBatch(batch, [0.3, 0.85, 0.93, 1]);
   }
 
   function drawLines(lines, color, clip = camera.matrix) {
@@ -883,18 +912,20 @@ export function createModelViewport(canvas, options = {}) {
     };
   }
 
-  function setScene(model, initialPose = null) {
+  function setScene(model, initialPose = null, { preserveCamera = false } = {}) {
     scene = model ?? null;
     pose = validPose(initialPose);
     clearBatches();
     invalidateTextures();
     overrides.clear();
     warnings.clear();
-    settings = { ...settings, bodygroups: [], skin: 0, texture: 0 };
     mark = null;
-    freeEye = null;
-    keepFit = true;
-    autoFrame = true;
+    if (!preserveCamera) {
+      settings = { ...settings, bodygroups: [], skin: 0, texture: 0 };
+      freeEye = null;
+      keepFit = true;
+      autoFrame = true;
+    }
     batchDirty = true;
     poseDirty = true;
     invalidate(true);
@@ -919,6 +950,7 @@ export function createModelViewport(canvas, options = {}) {
   function setSettings(patch = {}) {
     const next = { ...settings };
     if (MODEL_MODES.has(patch.mode)) next.mode = patch.mode;
+    if (patch.solidShading === 'smooth' || patch.solidShading === 'flat') next.solidShading = patch.solidShading;
     if (CAMERA_MODES.has(patch.camera)) next.camera = patch.camera;
     if (patch.projection === 'perspective' || patch.projection === 'orthographic') next.projection = patch.projection;
     if (patch.filter === 'linear' || patch.filter === 'nearest') next.filter = patch.filter;
@@ -929,7 +961,7 @@ export function createModelViewport(canvas, options = {}) {
       next.bodygroups = Array.from(patch.bodygroups, (n) => Math.max(0, asInteger(n)));
     }
     for (const key of ['showGrid', 'showAxes', 'showBones', 'showHitboxes',
-      'showAttachments', 'showBounds', 'showHull', 'showNormals', 'showUv', 'showGround']) {
+      'showAttachments', 'showBounds', 'showHull', 'showNormals', 'showUv', 'showGround', 'showWireOverlay']) {
       if (typeof patch[key] === 'boolean') next[key] = patch[key];
     }
     for (const key of ['topColor', 'bottomColor']) {

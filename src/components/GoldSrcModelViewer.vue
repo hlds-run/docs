@@ -5,21 +5,28 @@ import { exportStudioReferenceSmd, exportStudioSequenceSmd, studioSmdStarterQc, 
 import { encodeIndexedBmp } from '../lib/model-viewer/studio-edit.mjs';
 import { createStudioSourceZip } from '../lib/goldsrc-assets/studio-source-zip.mjs';
 import StudioEditPanel from './StudioEditPanel.vue';
+import GoldSrcViewportShell from './GoldSrcViewportShell.vue';
 import { createStudioDemo } from '../lib/model-viewer/studio-demo.mjs';
 import { createModelViewport } from '../lib/model-viewer/render-viewport.mjs';
 
+const props = defineProps({ active: { type: Boolean, default: true } });
 const canvas = ref(null);
 const picker = ref(null);
 const folderPicker = ref(null);
+const companionPicker = ref(null);
 const documents = shallowRef([]);
 const active = ref(0);
 const model = computed(() => documents.value[active.value]?.model ?? null);
 const activeDoc = computed(() => documents.value[active.value]);
 const textureName = computed(() => {
-  const curr = activeDoc.value;
-  if (!curr) return undefined;
-  const target = curr.name.replace(/\.mdl$/i, 't.mdl').toLowerCase();
-  return [...curr.buffers.keys()].find(name => name.toLowerCase() === target);
+  const doc = activeDoc.value;
+  if (!doc || readMdlCount(doc.bytes, 180) > 0) return undefined;
+  for (const stem of documentStems(doc)) {
+    const target = fileKey(stem + 'T.mdl');
+    const key = [...doc.buffers.keys()].find(name => fileKey(name) === target);
+    if (key) return key;
+  }
+  return undefined;
 });
 const filename = computed(() => documents.value[active.value]?.name ?? '');
 const status = ref('Open a Studio model or select its folder.');
@@ -43,13 +50,40 @@ const snapVertex = ref(false);
 const measurePoints = shallowRef([]);
 const measureResult = computed(() => measurePoints.value.length === 2 ? Math.hypot(...measurePoints.value[0].map((v,i) => v - measurePoints.value[1][i])) : null);
 const current = computed(() => model.value?.sequences?.[sequence.value]);
-const endFrame = computed(() => Math.max(0, (current.value?.frames ?? 1) - 1));
+const endFrame = computed(() => current.value?.available ? Math.max(0, current.value.frames - 1) : 0);
+const canPlay = computed(() => endFrame.value > 0 && current.value.fps > 0);
+const hasGeometry = computed(() => sceneHasGeometry(model.value));
+const hasTextures = computed(() => (model.value?.textures.length ?? 0) > 0);
+const missingCompanions = computed(() => [...new Map(
+  [...companionCandidates(activeDoc.value).values()].map(entry => [entry.slot, entry]),
+).values()]);
+const missingTexture = computed(() => missingCompanions.value.some(entry => entry.slot === 'textures'));
+const viewportStats = shallowRef({ warnings: [], contextLost: false });
 const settings = reactive({
-  mode: 'textured', skin: 0, bodygroups: [], texture: 0, camera: 'orbit',
+  mode: 'textured', solidShading: 'smooth', showWireOverlay: false, showUv: true,
+  skin: 0, bodygroups: [], texture: 0, camera: 'orbit',
   showGrid: true, showAxes: true, showBones: false, showHitboxes: false,
   showAttachments: false, showBounds: false, showHull: false, showNormals: false, orthographic: false,
   topColor: null, bottomColor: null,
 });
+
+const surfaceModes = [
+  { id: 'textured', label: 'Textured', hint: 'Show the model’s original materials.' },
+  { id: 'solid', label: 'Solid', hint: 'Shade geometry without textures.' },
+  { id: 'wireframe', label: 'Wireframe', hint: 'Show triangle edges without filled surfaces.' },
+  { id: 'uv', label: 'Texture & UV', hint: 'Inspect the selected texture and its UV coordinates.' },
+];
+const effectiveMode = computed(() => {
+  const mode = settings.mode;
+  if (model.value && !hasGeometry.value && hasTextures.value) return 'uv';
+  if (!hasTextures.value && (mode === 'textured' || mode === 'uv')) return 'solid';
+  return mode;
+});
+const modeLabel = computed(() => surfaceModes.find(mode => mode.id === effectiveMode.value)?.label ?? '');
+const cameraPresets = [
+  ['iso', '3D'], ['front', 'Front'], ['left', 'Left'], ['top', 'Top'],
+  ['back', 'Back'], ['right', 'Right'], ['bottom', 'Bottom'],
+];
 const frameText = computed(() => Number(frame.value).toFixed(2));
 const fullPrecision = (vec) => vec ? Array.from(vec, (v) => Number(v).toPrecision(9)).join(', ') : '—';
 const boundsSize = (small, big) => {
@@ -61,7 +95,7 @@ const boundsSize = (small, big) => {
     ? local + ' / ' + size.map(v => (v * scale).toFixed(3)).join(' × ') + ' mm'
     : local;
 };
-const localTime = computed(() => current.value?.fps ? (frame.value / current.value.fps).toFixed(3) : '0.000');
+const localTime = computed(() => canPlay.value ? (frame.value / current.value.fps).toFixed(3) : '—');
 const modelStats = computed(() => model.value ? [
   ['Bones', model.value.bones.length], ['Sequences', model.value.sequences.length],
   ['Body parts', model.value.bodyParts.length], ['Textures', model.value.textures.length],
@@ -77,6 +111,7 @@ let renderer, raf, previous;
 const playingAudio = new Set();
 const soundEvents = new Set([1004, 1008, 5004]);
 let loadId = 0;
+let nextDocumentId = 0;
 const maxFile = 64 * 1024 * 1024;
 const maxTotal = 128 * 1024 * 1024;
 const maxRetained = 192 * 1024 * 1024;
@@ -84,13 +119,55 @@ const maxRetained = 192 * 1024 * 1024;
 function getMagic(bytes) {
   return String.fromCharCode(...bytes.subarray(0, 4));
 }
+const baseFileName = (name) => String(name || '').split(/[\\/]/).at(-1);
+const fileKey = (name) => baseFileName(name).toLowerCase();
+const modelStem = (name) => baseFileName(name).replace(/\.mdl$/i, '');
+function documentStems(doc) {
+  return [...new Set([modelStem(doc.name), modelStem(doc.model.name)].filter(Boolean))];
+}
+function readMdlCount(bytes, offset) {
+  return bytes.length < offset + 4 ? 0
+    : new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getInt32(offset, true);
+}
+function textureOnlyBytes(bytes) {
+  return bytes.length >= 244 && getMagic(bytes) === 'IDST' && readMdlCount(bytes, 4) === 10
+    && readMdlCount(bytes, 72) >= 244 && readMdlCount(bytes, 72) <= bytes.length
+    && readMdlCount(bytes, 180) > 0 && readMdlCount(bytes, 140) === 0
+    && readMdlCount(bytes, 164) === 0 && readMdlCount(bytes, 204) === 0;
+}
+function sceneHasGeometry(scene) {
+  return Boolean(scene?.bodyParts.some(part => part.models.some(variant => variant.meshes.some(mesh => mesh.triangles > 0))));
+}
+function companionCandidates(doc) {
+  const candidates = new Map();
+  if (!doc) return candidates;
+  const stems = documentStems(doc);
+  const primary = stems[0] || 'model';
+  if (sceneHasGeometry(doc.model) && !doc.model.textures.length) {
+    for (const stem of stems) candidates.set(fileKey(stem + 'T.mdl'), {
+      slot: 'textures', expected: primary + 'T.mdl', format: 'IDST',
+    });
+  }
+  for (const clip of doc.model.sequences) {
+    if (clip.available || !clip.group) continue;
+    const suffix = String(clip.group).padStart(2, '0') + '.mdl';
+    const named = baseFileName(doc.model.sequenceGroups[clip.group]?.filename);
+    const companion = { slot: 'animation-' + clip.group, expected: named || primary + suffix, format: 'IDSQ' };
+    for (const name of [named, ...stems.map(stem => stem + suffix)].filter(Boolean)) {
+      candidates.set(fileKey(name), companion);
+    }
+  }
+  return candidates;
+}
 
 function packInfo(items) {
   const buffers = new Map(items.map(item => [item.name, item.bytes]));
-  const keys = new Set(items.map(item => item.name.toLowerCase()));
+  const keys = new Set(items.map(item => fileKey(item.name)));
+  const anyMain = items.some(item => getMagic(item.bytes) === 'IDST' && !textureOnlyBytes(item.bytes));
   const pick = items.filter(item => {
     if (getMagic(item.bytes) !== 'IDST') return false;
-    const match = /^(.*?)(?:t|[0-9]{2})\.mdl$/i.exec(item.name);
+    if (anyMain && textureOnlyBytes(item.bytes)) return false;
+    const match = /^(.*?)(?:t|[0-9]{2})\.mdl$/i.exec(baseFileName(item.name));
     return !match || !keys.has(match[1].toLowerCase() + '.mdl');
   });
   return { buffers, pick };
@@ -98,7 +175,9 @@ function packInfo(items) {
 
 function addDocuments(items) {
   const { buffers, pick } = packInfo(items);
-  if (buffers.size !== items.length) throw Error('There are duplicate file names in this selection. Open the model folders separately.');
+  if (new Set(items.map(item => fileKey(item.name))).size !== items.length) {
+    throw Error('There are duplicate file names in this selection. Open the model folders separately.');
+  }
   const known = new Set(documents.value.flatMap(doc => [...doc.buffers.values()]));
   const total = [...known, ...buffers.values()].reduce((sum,data)=>sum+data.length,0);
   if (total > maxRetained) throw Error('The model tabs exceed 192 MiB of source files. Close a model before opening another.');
@@ -107,7 +186,7 @@ function addDocuments(items) {
   const parsed = [];
   for (const { name, bytes } of pick.slice(0, Math.max(1, 24 - documents.value.length))) {
     try {
-      parsed.push(markRaw({ name, bytes, buffers, undo: [], redo: [], model: parseStudioModel(bytes, { name, companions: buffers }) }));
+      parsed.push(markRaw({ id: ++nextDocumentId, name, bytes, buffers, undo: [], redo: [], model: parseStudioModel(bytes, { name, companions: buffers }) }));
     } catch (reason) { failed.push(name + ': ' + (reason?.message ?? reason)); }
   }
   if (!parsed.length) throw Error(failed.join(' · '));
@@ -118,23 +197,77 @@ function addDocuments(items) {
   error.value = failed.join(' · ');
 }
 
-async function openFiles(files) {
+async function readModelFiles(files) {
+  const accepted = Array.from(files ?? []).filter(file => /\.mdl$/i.test(file.name));
+  if (!accepted.length) throw Error('Select one or more .mdl files.');
+  if (accepted.length > 128 || accepted.some(file => file.size > maxFile)
+     || accepted.reduce((sum, file) => sum + file.size, 0) > maxTotal)
+    throw Error('Select a smaller set: up to 128 files, 64 MiB per file, 128 MiB at a time.');
+  return await Promise.all(accepted.map(async file => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
+}
+function companionMatches(item, candidate) {
+  return Boolean(candidate && getMagic(item.bytes) === candidate.format
+    && (candidate.format !== 'IDST' || textureOnlyBytes(item.bytes)));
+}
+function attachCompanionFiles(doc, data, candidates) {
+  const index = documents.value.indexOf(doc);
+  if (index < 0) return; // Target model closed or replaced while files were read.
+  const appended = new Map(), slots = new Set(), skipped = [];
+  for (const item of data) {
+    const wanted = candidates.get(fileKey(item.name));
+    if (!wanted) { skipped.push(item.name); continue; }
+    if (!companionMatches(item, wanted)) throw Error(item.name + ' is not a valid ' + wanted.format + ' companion.');
+    if (slots.has(wanted.slot)) throw Error('Select just one file for ' + wanted.expected + '.');
+    slots.add(wanted.slot);
+    appended.set(item.name, item.bytes);
+  }
+  if (!appended.size) {
+    const expected = [...new Set([...candidates.values()].map(item => item.expected))];
+    throw Error('This model is waiting for ' + expected.join(', ') + '.');
+  }
+  const replacedKeys = new Set([...appended.keys()].map(fileKey));
+  const combine = (original) => new Map([
+    ...[...original].filter(([name]) => !replacedKeys.has(fileKey(name))), ...appended,
+  ]);
+  const buffers = combine(doc.buffers);
+  const retained = new Set(documents.value.flatMap(entry => [...(entry === doc ? buffers : entry.buffers).values()]));
+  if ([...retained].reduce((sum, bytes) => sum + bytes.length, 0) > maxRetained) {
+    throw Error('The model tabs exceed 192 MiB of source files. Close a model before adding more.');
+  }
+  const upgraded = parseStudioModel(doc.bytes, { name: doc.name, companions: buffers });
+  if ((slots.has('textures') && !upgraded.textures.length) || upgraded.sequences.some(clip => !clip.available && slots.has('animation-' + clip.group))) {
+    throw Error('Could not link the selected companion to ' + doc.name + '. Check its file name and Studio version.');
+  }
+  const withCompanion = snapshot => ({ ...snapshot, buffers: combine(snapshot.buffers) });
+  const list = [...documents.value];
+  list[index] = markRaw({ ...doc, buffers, model: upgraded, undo: doc.undo.map(withCompanion), redo: doc.redo.map(withCompanion) });
+  documents.value = list;
+  const count = appended.size;
+  status.value = 'Added ' + count + (count === 1 ? ' companion to ' : ' companions to ') + doc.name + '.';
+  error.value = skipped.length ? 'Skipped unrelated files: ' + skipped.join(', ') + '.' : '';
+}
+async function openFiles(files, companionsOnly = false) {
   const request = ++loadId;
+  const doc = activeDoc.value;
+  const candidates = companionCandidates(doc);
   busy.value = true;
   error.value = '';
   try {
-    const accepted = Array.from(files ?? []).filter(file => /\.mdl$/i.test(file.name));
-    if (!accepted.length) throw Error('Select one or more .mdl files.');
-    if (accepted.length > 128 || accepted.some(file => file.size > maxFile)
-       || accepted.reduce((sum, file) => sum + file.size, 0) > maxTotal)
-      throw Error('Select a smaller set: up to 128 files, 64 MiB per file, 128 MiB at a time.');
-    const data = await Promise.all(accepted.map(async file => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
-    if (request === loadId) addDocuments(data);
+    const data = await readModelFiles(files);
+    if (request !== loadId) return;
+    if (companionsOnly) {
+      if (!doc || !candidates.size) throw Error('Open a model that needs a companion first.');
+      attachCompanionFiles(doc, data, candidates);
+    } else if (doc && candidates.size && data.every(item => companionMatches(item, candidates.get(fileKey(item.name))))) {
+      // The global Asset Studio picker and drops can also supply just sidecars.
+      attachCompanionFiles(doc, data, candidates);
+    } else {
+      addDocuments(data);
+    }
   } catch (reason) {
     if (request === loadId) error.value = reason?.message ?? String(reason);
   } finally { if (request === loadId) busy.value = false; }
 }
-
 function openDemo() {
   error.value = '';
   try { addDocuments([{ name: 'studio-survey-robot.mdl', bytes: createStudioDemo() }]); }
@@ -178,8 +311,8 @@ function downloadWorkingFile(bytes,name,type = 'application/octet-stream') {
   if (!doc) return;
   saveUrl(new Blob([bytes || doc.bytes],{type}), name || (bytes ? textureName.value : doc.name) || 'model.mdl');
 }
-function handleInput(event) {
-  void openFiles(event.target.files);
+function handleInput(event, companionsOnly = false) {
+  void openFiles(event.target.files, companionsOnly);
   event.target.value = '';
 }
 defineExpose({ openFiles });
@@ -197,7 +330,7 @@ function drawPose() {
   if (!model.value || !renderer) return;
   try {
     const pose = sampleStudioPose(model.value, {
-      sequence: sequence.value < 0 ? undefined : sequence.value,
+      sequence: current.value?.available ? sequence.value : -1,
       frame: frame.value, blend: [...blends], controllers: [...controllers.value], mouth: mouth.value,
     });
     renderer.setPose(pose);
@@ -260,7 +393,7 @@ function dispatchSoundEvents(from,to,includeStart=false) {
 function animate(now) {
   const elapsed = previous == null ? 0 : Math.min(0.1, (now - previous) / 1000);
   previous = now;
-  if (playing.value && current.value && endFrame.value > 0) {
+  if (playing.value && canPlay.value) {
     const before = frame.value;
     const next = before + elapsed * current.value.fps * Number(speed.value);
     if (next >= endFrame.value) {
@@ -273,7 +406,7 @@ function animate(now) {
   raf = requestAnimationFrame(animate);
 }
 function togglePlay() {
-  if (!current.value || endFrame.value === 0) return;
+  if (!canPlay.value) return;
   if (!playing.value && frame.value >= endFrame.value) frame.value = 0;
   playing.value = !playing.value;
   if (playing.value && frame.value === 0) dispatchSoundEvents(0,0,true);
@@ -301,6 +434,7 @@ function exportSourceBundle(withSequence=false) {
   if (!model.value) return;
   try {
     const activeModel = model.value;
+    if (!hasGeometry.value || missingTexture.value) throw Error('Open the complete model and its textures before exporting sources.');
     const geometry = {skin:settings.skin,bodygroups:[...settings.bodygroups]};
     const pose = {blend:[...blends],controllers:[...controllers.value],mouth:mouth.value};
     const qc = studioSmdStarterQc(activeModel,{name:filename.value,sequenceIndices:withSequence && sequence.value>=0 ? [sequence.value] : []});
@@ -336,30 +470,72 @@ function pickPoint(hit, event) {
   renderer?.setMeasurement(measurePoints.value);
 }
 function updateSettings() {
-  renderer?.setSettings({ ...settings, projection: settings.orthographic ? 'orthographic' : 'perspective', bodygroups: [...settings.bodygroups], topColor: Number.isFinite(settings.topColor) ? settings.topColor : null, bottomColor: Number.isFinite(settings.bottomColor) ? settings.bottomColor : null });
+  renderer?.setSettings({
+    ...settings, mode: effectiveMode.value,
+    projection: settings.orthographic ? 'orthographic' : 'perspective',
+    bodygroups: [...settings.bodygroups],
+    topColor: Number.isFinite(settings.topColor) ? settings.topColor : null,
+    bottomColor: Number.isFinite(settings.bottomColor) ? settings.bottomColor : null,
+  });
 }
-watch(model, (value) => {
+function applyPreset(preset) {
+  if (!model.value || effectiveMode.value === 'uv') return;
+  settings.camera = 'orbit';
+  updateSettings();
+  if (preset === 'fit') renderer?.resetCamera();
+  else renderer?.setCameraPreset(preset);
+}
+function selectSurface(mode) {
+  settings.mode = mode;
+  if (mode === 'uv') { measure.value = false; clearMeasure(); }
+}
+function surfaceDisabled(mode) {
+  if (!model.value) return true;
+  if (mode === 'uv') return !hasTextures.value;
+  if (!hasGeometry.value) return true;
+  return mode === 'textured' && !hasTextures.value;
+}
+watch(activeDoc, (doc, old) => {
+  const value = doc?.model ?? null;
+  const preserve = Boolean(doc && doc.id === old?.id);
   clearMeasure();
-  settings.bodygroups = value?.bodyParts.map(() => 0) ?? [];
-  settings.skin = 0;
-  settings.texture = 0;
-  controllers.value = [];
-  for (const control of value?.boneControllers ?? []) {
-    if (control.index >= 0 && control.index < 4) controllers.value[control.index] = Math.min(1, Math.max(0, (control.rest ?? 0) / 255));
+  if (preserve) {
+    settings.bodygroups = value.bodyParts.map((part, i) => Math.min(settings.bodygroups[i] ?? 0, Math.max(0, part.models.length - 1)));
+    settings.skin = Math.min(settings.skin, Math.max(0, value.skinFamilies.length - 1));
+    settings.texture = Math.min(settings.texture, Math.max(0, value.textures.length - 1));
+    if (old.model.sequences?.[sequence.value]?.available !== current.value?.available) playing.value = false;
+    frame.value = Math.min(frame.value, endFrame.value);
+  } else {
+    settings.bodygroups = value?.bodyParts.map(() => 0) ?? [];
+    settings.skin = 0;
+    settings.texture = 0;
+    controllers.value = [];
+    for (const control of value?.boneControllers ?? []) {
+      if (control.index >= 0 && control.index < 4) controllers.value[control.index] = Math.min(1, Math.max(0, (control.rest ?? 0) / 255));
+    }
+    mouth.value = 0;
+    selectSequence(value?.sequences.findIndex(clip => clip.available) ?? -1);
   }
-  mouth.value = 0;
-  selectSequence(value?.sequences.length ? 0 : -1);
-  try { renderer?.setScene(value); renderer?.resetCamera(); }
-  catch (reason) { error.value = reason?.message ?? String(reason); }
+  try {
+    renderer?.setScene(value, null, { preserveCamera: preserve });
+    if (!preserve) renderer?.resetCamera();
+    updateSettings();
+  } catch (reason) { error.value = reason?.message ?? String(reason); }
   drawPose();
 });
-watch(settings, updateSettings, { deep: true });
+watch([settings, effectiveMode], updateSettings, { deep: true });
 watch([sequence, frame, blends, controllers, mouth], drawPose, { deep: true });
 onMounted(async () => {
   await nextTick();
   try {
-    renderer = markRaw(createModelViewport(canvas.value, { textureToRgba: studioTextureRgba, onPick: pickPoint, onError: problem => { error.value = problem?.message ?? String(problem); } }));
+    renderer = markRaw(createModelViewport(canvas.value, {
+      textureToRgba: studioTextureRgba, onPick: pickPoint,
+      onChange: stats => { viewportStats.value = stats; },
+      onError: problem => { error.value = problem?.message ?? String(problem); },
+    }));
+    if (model.value) renderer.setScene(model.value);
     updateSettings();
+    drawPose();
   } catch (reason) {
     error.value = reason?.message ?? 'WebGL is not available in this browser.';
   }
@@ -377,8 +553,9 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
       <button type="button" :disabled="busy" @click="openDemo">Try the sample model</button>
       <input ref="picker" hidden type="file" accept=".mdl" multiple @change="handleInput" />
       <input ref="folderPicker" hidden type="file" webkitdirectory multiple @change="handleInput" />
+      <input ref="companionPicker" data-model-companions hidden type="file" accept=".mdl" multiple @change="handleInput($event, true)" />
       <span class="mv-local">Local files · no upload</span>
-      <button v-if="model" type="button" @click="removeActive">Close current</button>
+      <button v-if="model" type="button" :disabled="busy" @click="removeActive">Close current</button>
     </div>
     <p class="mv-status" role="status">{{ busy ? 'Reading model files…' : status }}</p>
     <p v-if="error" class="mv-error" role="alert">{{ error }}</p>
@@ -387,72 +564,120 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
     </nav>
     <div class="mv-layout">
       <div class="mv-main">
-        <div class="mv-stage" :class="{ 'mv-dropping': dragging }">
-          <canvas ref="canvas" aria-label="Interactive GoldSrc model preview" />
-          <div v-if="!model || dragging" class="mv-empty"><strong>{{ dragging ? 'Drop MDL files here' : 'No model open' }}</strong><span>Open a GoldSrc Studio MDL v10 and its companions.</span></div>
-        </div>
-        <div class="mv-toolbar mv-cameras" aria-label="Camera presets">
-          <button v-for="preset in ['iso', 'front', 'left', 'top', 'back', 'right', 'bottom']" :key="preset" type="button" :disabled="!model" @click="renderer?.setCameraPreset(preset)">{{ preset }}</button>
-          <button type="button" :disabled="!model" @click="renderer?.resetCamera()">Reset</button>
-          <button type="button" :disabled="!model" @click="screenshot">Save preview</button>
-          <button type="button" :disabled="!model || settings.mode==='uv'" :aria-pressed="measure" @click="measure=!measure; clearMeasure()">Measure</button>
-        </div>
-        <div v-if="model && measure" class="mv-panel mv-measure">
-          <p>Click two points on the model. The first point pauses animation.</p>
-          <div class="mv-toolbar">
-            <label><input v-model="snapVertex" type="checkbox" /> Snap to a triangle vertex</label>
-            <button type="button" @click="clearMeasure">Clear</button>
+        <GoldSrcViewportShell label="Model 3D viewport" :active="props.active">
+          <template #toolbar>
+            <div class="mv-canvas-toolbar" data-model-canvas-toolbar>
+              <div class="mv-toolbar mv-modes" role="group" aria-label="Surface modes">
+                <div class="mv-segments">
+                  <button v-for="mode in surfaceModes" :key="mode.id" type="button" :disabled="surfaceDisabled(mode.id)"
+                    :aria-pressed="Boolean(model) && effectiveMode === mode.id" :title="mode.hint"
+                    @click="selectSurface(mode.id)">{{ mode.label }}</button>
+                </div>
+                <label v-if="model && (effectiveMode === 'textured' || effectiveMode === 'solid')" class="mv-wire-switch">
+                  <input v-model="settings.showWireOverlay" type="checkbox" /> Wire overlay
+                </label>
+              </div>
+            </div>
+          </template>
+          <div data-viewport-surface class="mv-stage" :class="{ 'mv-dropping': dragging }" :data-surface-mode="model ? effectiveMode : 'empty'">
+            <canvas ref="canvas" aria-label="Interactive GoldSrc model preview" aria-describedby="mv-canvas-hint" />
+            <div v-if="!model || dragging" class="mv-empty"><strong>{{ dragging ? 'Drop MDL files here' : 'No model open' }}</strong><span>Open a GoldSrc Studio MDL v10 and its companions.</span></div>
+            <span v-else class="mv-stage-mode">{{ modeLabel }}<template v-if="settings.showWireOverlay && ['solid', 'textured'].includes(effectiveMode)"> + wire</template></span>
           </div>
-          <p v-for="(point,i) in measurePoints" :key="i">{{ i+1 }}: <code>{{ fullPrecision(point) }}</code></p>
-          <output v-if="measureResult != null">{{ measureResult.toFixed(4) }} Studio units<span v-if="Number(millimetresPerUnit) > 0"> · {{ (measureResult * Number(millimetresPerUnit)).toFixed(3) }} mm</span></output>
+          <template #footer>
+            <div class="mv-toolbar mv-cameras" role="group" aria-label="Camera presets">
+              <button v-for="[preset, label] in cameraPresets" :key="preset" type="button" class="mv-camera-direction"
+                :disabled="!model || effectiveMode === 'uv'" @click="applyPreset(preset)">{{ label }}</button>
+              <label class="mv-compact-camera">View
+                <select aria-label="Camera preset" value="" :disabled="!model || effectiveMode === 'uv'"
+                  @change="applyPreset($event.target.value); $event.target.value = ''">
+                  <option value="" disabled>Angle</option>
+                  <option v-for="[preset, label] in cameraPresets" :key="preset" :value="preset">{{ label }}</option>
+                </select>
+              </label>
+              <button type="button" :disabled="!model || effectiveMode === 'uv'" title="Reset the camera and fit the model" @click="applyPreset('fit')">Fit model</button>
+              <button type="button" :disabled="!model" @click="screenshot">Save preview</button>
+              <button type="button" :disabled="!model || !hasGeometry || effectiveMode === 'uv'" :aria-pressed="measure" @click="measure=!measure; clearMeasure()">Measure</button>
+            </div>
+            <p id="mv-canvas-hint" class="mv-canvas-hint">
+              {{ effectiveMode === 'uv' ? 'Choose a material in Appearance. Toggle UV edges in Display.' : 'Drag to rotate · Shift-drag to pan · scroll or pinch to zoom' }}
+            </p>
+            <div v-if="model && measure" class="mv-panel mv-measure">
+              <p>Click two points on the model. The first point pauses animation.</p>
+              <div class="mv-toolbar">
+                <label><input v-model="snapVertex" type="checkbox" /> Snap to a triangle vertex</label>
+                <button type="button" @click="clearMeasure">Clear</button>
+              </div>
+              <p v-for="(point,i) in measurePoints" :key="i">{{ i+1 }}: <code>{{ fullPrecision(point) }}</code></p>
+              <output v-if="measureResult != null">{{ measureResult.toFixed(4) }} Studio units<span v-if="Number(millimetresPerUnit) > 0"> · {{ (measureResult * Number(millimetresPerUnit)).toFixed(3) }} mm</span></output>
+            </div>
+            <fieldset v-if="model" class="mv-panel mv-animation" aria-label="Animation timeline">
+              <label>Sequence
+                <select aria-label="Sequence" :value="sequence" :disabled="!model.sequences.length" @change="selectSequence(Number($event.target.value))">
+                  <option :value="-1">Bind pose</option>
+                  <option v-for="(s, index) in model.sequences" :key="index" :value="index">{{ index }} · {{ s.name || 'Unnamed' }}{{ s.available ? '' : ' (companion missing)' }}</option>
+                </select>
+              </label>
+              <p v-if="current && !current.available" class="mv-clip-missing">Showing bind pose until the selected sequence’s companion is added.</p>
+              <div class="mv-toolbar">
+                <button type="button" :disabled="!canPlay" @click="togglePlay">{{ playing ? 'Pause' : 'Play' }}</button>
+                <button type="button" :disabled="!endFrame" @click="step(-1)">Previous frame</button>
+                <button type="button" :disabled="!endFrame" @click="step(1)">Next frame</button>
+                <label>Speed <select v-model.number="speed"><option v-for="rate in [0.25, 0.5, 1, 1.5, 2]" :key="rate" :value="rate">{{ rate }}×</option></select></label>
+                <label><input v-model="loop" type="checkbox" /> Loop</label>
+              </div>
+              <input v-model.number="frame" aria-label="Animation frame" type="range" min="0" :max="endFrame" step="0.01" :disabled="!endFrame" @input="playing = false" />
+              <output v-if="current?.available">Frame {{ frameText }} / {{ endFrame }}<template v-if="canPlay"> · {{ localTime }} s</template> · {{ current.fps }} fps</output>
+              <div v-if="current?.available && current.blends > 1" class="mv-checks">
+                <label>Blend X <input v-model.number="blends[0]" type="range" min="0" max="1" step="0.01" /></label>
+                <label v-if="current.blends > 2">Blend Y <input v-model.number="blends[1]" type="range" min="0" max="1" step="0.01" /></label>
+              </div>
+              <details v-if="current?.events?.length"><summary>Sequence events ({{ current.events.length }})</summary>
+                <label>Open local sound files <input type="file" multiple accept="audio/*,.wav" @change="loadEventSounds" /></label>
+                <label><span><input v-model="playEventSounds" type="checkbox" /> Preview supported sound events</span></label>
+                <p v-if="soundNotice" role="status">{{ soundNotice }}</p>
+                <table><thead><tr><th>Frame</th><th>Event</th><th>Options</th></tr></thead><tbody>
+                  <tr v-for="(event, i) in current.events" :key="i"><td>{{ event.frame }}</td><td>{{ event.event ?? event.id }}</td><td>{{ event.options }}</td></tr>
+                </tbody></table>
+              </details>
+            </fieldset>
+          </template>
+        </GoldSrcViewportShell>
+        <div v-if="missingCompanions.length" class="mv-panel mv-recovery" aria-label="Missing model companions">
+          <strong>Companion files needed</strong>
+          <p v-if="missingTexture">Textures are missing. Solid and Wireframe still work.</p>
+          <p v-if="missingCompanions.some(entry => entry.format === 'IDSQ')">Some sequences need a separate animation file.</p>
+          <ul><li v-for="entry in missingCompanions" :key="entry.slot"><code>{{ entry.expected }}</code></li></ul>
+          <button type="button" class="mv-primary" :disabled="busy" @click="companionPicker.click()">Add companion files</button>
         </div>
-        <fieldset v-if="model" class="mv-panel mv-animation" aria-label="Animation timeline">
-          <label>Sequence
-            <select aria-label="Sequence" :value="sequence" :disabled="!model.sequences.length" @change="selectSequence(Number($event.target.value))">
-              <option v-if="!model.sequences.length" :value="-1">Bind pose</option>
-              <option v-for="(s, index) in model.sequences" :key="index" :value="index">{{ index }} · {{ s.name || 'Unnamed' }}</option>
-            </select>
-          </label>
-          <div class="mv-toolbar">
-            <button type="button" :disabled="!endFrame" @click="togglePlay">{{ playing ? 'Pause' : 'Play' }}</button>
-            <button type="button" :disabled="!endFrame" @click="step(-1)">Previous frame</button>
-            <button type="button" :disabled="!endFrame" @click="step(1)">Next frame</button>
-            <label>Speed <select v-model.number="speed"><option v-for="rate in [0.25, 0.5, 1, 1.5, 2]" :key="rate" :value="rate">{{ rate }}×</option></select></label>
-            <label><input v-model="loop" type="checkbox" /> Loop</label>
-          </div>
-          <input v-model.number="frame" aria-label="Animation frame" type="range" min="0" :max="endFrame" step="0.01" :disabled="!endFrame" @input="playing = false" />
-          <output>Frame {{ frameText }} / {{ endFrame }} · {{ localTime }} s · {{ current?.fps ?? 0 }} fps</output>
-          <div v-if="current?.blends > 1" class="mv-checks">
-            <label>Blend X <input v-model.number="blends[0]" type="range" min="0" max="1" step="0.01" /></label>
-            <label v-if="current.blends > 2">Blend Y <input v-model.number="blends[1]" type="range" min="0" max="1" step="0.01" /></label>
-          </div>
-          <details v-if="current?.events?.length"><summary>Sequence events ({{ current.events.length }})</summary>
-            <label>Open local sound files <input type="file" multiple accept="audio/*,.wav" @change="loadEventSounds" /></label>
-            <label><span><input v-model="playEventSounds" type="checkbox" /> Preview supported sound events</span></label>
-            <p v-if="soundNotice" role="status">{{ soundNotice }}</p>
-            <table><thead><tr><th>Frame</th><th>Event</th><th>Options</th></tr></thead><tbody>
-              <tr v-for="(event, i) in current.events" :key="i"><td>{{ event.frame }}</td><td>{{ event.event ?? event.id }}</td><td>{{ event.options }}</td></tr>
-            </tbody></table>
-          </details>
-        </fieldset>
+        <div v-if="model && !hasGeometry && hasTextures" class="mv-panel mv-recovery">
+          <strong>Texture companion only</strong>
+          <p>Inspect its textures here, or open it with the main MDL to see the animated model.</p>
+        </div>
+        <p v-if="viewportStats.contextLost" class="mv-error" role="status">WebGL preview paused. Waiting for the browser to restore graphics.</p>
+        <ul v-if="viewportStats.warnings.length" class="mv-preview-warnings" aria-label="Preview limitations">
+          <li v-for="warning in viewportStats.warnings" :key="warning">{{ warning }}</li>
+        </ul>
       </div>
       <aside class="mv-sidebar" aria-label="Model properties">
         <details class="mv-panel" open>
           <summary>Display</summary>
-          <label>Mode <select v-model="settings.mode"><option value="textured">Textured</option><option value="smooth">Smooth</option><option value="flat">Flat</option><option value="wireframe">Wireframe</option><option value="uv">Texture / UV</option></select></label>
-          <label>Camera <select v-model="settings.camera"><option value="orbit">Orbit</option><option value="free">Free look</option><option value="firstPerson">First person</option></select></label>
-          <div class="mv-checks"><label v-for="(label, name) in labels" :key="name"><input v-model="settings[name]" type="checkbox" /> {{ label }}</label></div>
+          <label v-if="effectiveMode === 'solid'">Solid lighting <select v-model="settings.solidShading"><option value="smooth">Smooth</option><option value="flat">Flat</option></select></label>
+          <label v-if="effectiveMode !== 'uv'">Camera <select v-model="settings.camera"><option value="orbit">Orbit</option><option value="free">Free look</option><option value="firstPerson">First person</option></select></label>
+          <label v-else><span><input v-model="settings.showUv" type="checkbox" /> UV edges</span></label>
+          <div v-if="effectiveMode !== 'uv'" class="mv-checks"><label v-for="(label, name) in labels" :key="name"><input v-model="settings[name]" type="checkbox" /> {{ label }}</label></div>
         </details>
         <template v-if="model">
           <details class="mv-panel" open>
             <summary>Appearance</summary>
+            <p v-if="missingTexture">Add the texture companion to unlock skins, Texture &amp; UV, and textured source exports.</p>
             <label v-if="model.skinFamilies.length">Skin family <select v-model.number="settings.skin"><option v-for="(_, i) in model.skinFamilies" :key="i" :value="i">Skin {{ i }}</option></select></label>
             <label v-for="(part, i) in model.bodyParts" :key="i">{{ part.name || 'Body part ' + i }}
               <select v-model.number="settings.bodygroups[i]"><option v-for="(variant, j) in part.models" :key="j" :value="j">{{ variant.name || 'Variant ' + j }}</option></select>
             </label>
             <label v-if="model.textures.length">Texture <select v-model.number="settings.texture"><option v-for="(tex, i) in model.textures" :key="i" :value="i">{{ tex.name }} ({{ tex.width }} × {{ tex.height }})</option></select></label>
             <button v-if="model.textures.length" type="button" @click="exportTexture">Export texture PNG</button>
-            <details><summary>Player colour remap</summary>
+            <details v-if="hasTextures"><summary>Player colour remap</summary>
               <label>Top <input v-model.number="settings.topColor" type="number" min="0" max="255" placeholder="Default" /></label>
               <label>Bottom <input v-model.number="settings.bottomColor" type="number" min="0" max="255" placeholder="Default" /></label>
             </details>
@@ -466,8 +691,8 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
           <details class="mv-panel"><summary>Export model sources</summary>
             <p>Downloads the selected body/skin as an SMD, indexed BMP textures, and a starter QC. If selected, the current sequence is baked using the current blend and controllers. This does not reconstruct the original QC or compile a model.</p>
             <div class="mv-toolbar">
-              <button type="button" @click="exportSourceBundle(false)">Download reference ZIP</button>
-              <button type="button" :disabled="sequence<0" @click="exportSourceBundle(true)">Download reference and sequence ZIP</button>
+              <button type="button" :disabled="!hasGeometry || missingTexture" @click="exportSourceBundle(false)">Download reference ZIP</button>
+              <button type="button" :disabled="!hasGeometry || missingTexture || !current?.available" @click="exportSourceBundle(true)">Download reference and sequence ZIP</button>
             </div>
           </details>
           <details class="mv-panel"><summary>Edit model</summary>
@@ -511,12 +736,22 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(13rem,18rem); gap:.7rem; }
 .mv-main,.mv-sidebar { min-width:0; }
 .mv-stage { position:relative; border:1px solid var(--mv-border); border-radius:.55rem; overflow:hidden; background:#151c27; }
-.mv-stage canvas { display:block; width:100%; height:clamp(16rem,54vh,37rem); touch-action:none; }
+.mv-stage canvas { display:block; width:100%; height:clamp(22rem,65vh,52rem); touch-action:none; }
 .mv-stage.mv-dropping { outline:2px solid var(--sl-color-accent); }
 .mv-empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:.25rem; padding:1rem; pointer-events:none; color:#dce7f1; }
 .mv-empty span { font-size:.85rem; }
-.mv-cameras { margin:.45rem 0; }
-.mv-cameras button { text-transform:capitalize; }
+.mv-canvas-toolbar { display:grid; gap:.46rem; margin-block:0 .45rem; }
+.mv-cameras button { padding-inline:.48rem; }
+.mv-segments { display:flex; flex-wrap:wrap; gap:.18rem; padding:.2rem; border:1px solid var(--mv-border); border-radius:.5rem; background:var(--mv-panel); }
+.mv-segments button { border-color:transparent; min-height:2rem; padding-inline:.53rem; }
+.mv-segments button[aria-pressed=true]:not(:disabled) { background:var(--sl-color-accent-low); border-color:var(--sl-color-accent); color:var(--sl-color-accent-high); }
+.mv-wire-switch { font-size:.8rem; color:var(--sl-color-gray-2); white-space:nowrap; }
+.mv-stage-mode { position:absolute; inset:.5rem auto auto .5rem; max-width:calc(100% - 1rem); pointer-events:none; padding:.2rem .43rem; border:1px solid #546173; border-radius:.32rem; background:#141c2c; color:#e4edf7; font:600 .72rem/1.3 var(--sl-font-mono); }
+.mv-canvas-hint { margin:.37rem 0 .58rem; font-size:.76rem; color:var(--sl-color-gray-2); }
+.mv .mv-recovery { border-color:var(--sl-color-accent); }
+.mv-recovery ul,.mv-preview-warnings { padding-inline-start:1.2rem; margin:.4rem 0; }
+.mv-recovery ul { margin-block:.45rem .6rem; }
+.mv-preview-warnings,.mv-clip-missing { color:var(--sl-color-gray-2); font-size:.82rem; }
 .mv-panel { margin:0 0 .6rem; border:1px solid var(--mv-border); padding:.58rem .7rem; border-radius:.5rem; background:var(--mv-panel); overflow-wrap:anywhere; }
 .mv-panel summary { cursor:pointer; font-weight:650; }
 .mv-panel label { font-size:.85rem; }
@@ -532,4 +767,20 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); renderer?.dispose(); for (con
 .mv-stats dd { margin:0; font-variant-numeric:tabular-nums; }
 .mv-filename { font: .85rem var(--sl-font-mono); }
 @media (max-width: 760px) { .mv-layout { grid-template-columns:1fr; } .mv-stage canvas { height:clamp(16rem,52vh,26rem); } }
+
+.mv .studio-viewport__footer :is(.mv-cameras,.mv-animation,.mv-measure) { margin:.45rem .55rem; }
+.mv .studio-viewport__footer .mv-animation { padding:.42rem .58rem; }
+.mv .studio-viewport__footer .mv-canvas-hint { margin-inline:.55rem; }
+.mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-canvas-hint { display:none; }
+.mv-compact-camera { display:none; font-size:.8rem; }
+@media (max-width: 45rem) {
+  .mv .mv-camera-direction { display:none; }
+  .mv-compact-camera { display:inline-flex; align-items:center; gap:.3rem; }
+}
+@media (min-width: 60rem) {
+  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation { display:grid; grid-template-columns:minmax(8rem,1fr) minmax(0,2fr) minmax(5rem,auto); column-gap:.65rem; align-items:center; }
+  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > label { grid-column:1; grid-row:1 / 3; margin:0; }
+  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > .mv-toolbar { grid-column:2 / -1; }
+  .mv [data-viewport-display]:not([data-viewport-display="inline"]) .mv-animation > :is(details,.mv-checks) { grid-column:1 / -1; }
+}
 </style>

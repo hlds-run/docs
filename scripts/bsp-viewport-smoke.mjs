@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import sharp from 'sharp';
+import { createDemoStudioWad } from '../src/lib/goldsrc-assets/studio-wad.mjs';
+import { createStudioBspDemo } from '../src/lib/goldsrc-assets/studio-bsp.mjs';
+
+const url = process.env.MODEL_VIEWER_URL;
+assert(url, 'Specify MODEL_VIEWER_URL for the built GoldSrc Asset Studio.');
+const executablePath = process.env.MODEL_VIEWER_CHROMIUM;
+const browser = await chromium.launch({
+  ...(executablePath ? { executablePath } : {}),
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+
+function mapWad(name = 'TILE_GRAY', archive = 'tiles.wad') {
+  const wad = Buffer.from(createDemoStudioWad());
+  const directory = wad.readInt32LE(8), mip = wad.readInt32LE(directory);
+  for (const at of [mip, directory + 16]) {
+    wad.fill(0, at, at + 16);
+    wad.write(name, at);
+  }
+  return { name:archive, mimeType:'application/octet-stream', buffer:wad };
+}
+const sample = { name:'bsp-viewport-local.bsp', mimeType:'application/octet-stream', buffer:Buffer.from(createStudioBspDemo({ embeddedTrim:true })) };
+const renderWait = canvas => canvas.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const coords = page => page.getByLabel('Camera position in GoldSrc units').innerText();
+
+async function takeShot(canvas) {
+  await renderWait(canvas);
+  const png = await canvas.screenshot();
+  const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject:true });
+  let checker = 0, gray = 0, green = 0, cyan = 0, geometry = 0;
+  for (let i=0;i<data.length;i+=3) {
+    const r=data[i],g=data[i+1],b=data[i+2];
+    const pixel=i/3,x=pixel%info.width,y=Math.floor(pixel/info.width);
+    if (r>72 && r>g*1.35 && b>g*1.35) checker++;
+    if (r>70 && Math.abs(r-g)<45 && Math.abs(g-b)<32) gray++;
+    if (g>65 && g>r*1.25 && g>b*1.12) green++;
+    if (g>175 && b>198 && r<164 && b>r+44) cyan++;
+    if(x>info.width*.15&&x<info.width*.85&&y>info.height*.15&&y<info.height*.8&&
+      Math.abs(r-18)+Math.abs(g-28)+Math.abs(b-39)>35) geometry++;
+  }
+  return { png, checker, gray, green, cyan, geometry };
+}
+
+try {
+  const page = await browser.newPage({ viewport:{ width:1280, height:900 } });
+  const errors = [], fileRequests = [];
+  page.on('pageerror', reason => errors.push(reason.message));
+  page.on('request', request => {
+    if (/\.(bsp|wad)(?:[?#]|$)/i.test(new URL(request.url()).pathname)) fileRequests.push(request.url());
+  });
+  await page.goto(url);
+  await page.getByRole('tab', { name:/^Maps/ }).click();
+  const mapPanel = page.getByRole('tabpanel', { name:/^Maps/ });
+  const surface = mapPanel.locator('[data-map-ready=true]');
+  const canvas = mapPanel.getByLabel('Interactive GoldSrc map');
+  await mapPanel.getByRole('button', { name:'Try a layout sample' }).click();
+  await surface.waitFor();
+  await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*0 from WAD.*1 missing/s }).waitFor();
+  await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
+  const missing = await takeShot(canvas);
+  assert(missing.checker > 100 && missing.green > 100, 'The viewport must actually draw fallback and embedded pixels.');
+
+  await page.getByRole('button', { name:'Solid', exact:true }).click();
+  assert.equal(await surface.getAttribute('data-map-mode'), 'solid');
+  const solid = await takeShot(canvas);
+  assert(solid.gray > 100 && solid.checker === 0, 'Solid must replace texture color visibly.');
+  await page.getByRole('button', { name:'Wireframe', exact:true }).click();
+  assert.equal(await surface.getAttribute('data-map-mode'), 'wireframe');
+  const wire = await takeShot(canvas);
+  assert(wire.cyan > 100 && wire.checker === 0 && !wire.png.equals(solid.png), 'Wireframe must visibly draw separate edges.');
+  await page.getByRole('button', { name:'Textured', exact:true }).click();
+
+  const home = await coords(page);
+  await canvas.scrollIntoViewIfNeeded();
+  await canvas.focus();
+  assert(await canvas.evaluate(element => element === document.activeElement), 'Keyboard flight must start with the canvas focused.');
+  await page.keyboard.down('KeyW');
+  try {
+    await page.waitForFunction(before => document.querySelector('.bsp-coordinates')?.innerText.trim() !== before.trim(), home);
+  } finally {
+    await page.keyboard.up('KeyW');
+  }
+  await page.getByRole('button', { name:'Fit 3D map' }).click();
+  assert.equal(await coords(page), home);
+  const rect = await canvas.boundingBox();
+  assert(rect && rect.width > 100 && rect.height > 100);
+  await page.mouse.move(rect.x + rect.width * 0.4, rect.y + rect.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width * 0.61, rect.y + rect.height * 0.39, { steps:4 });
+  await page.mouse.up();
+  assert(!((await takeShot(canvas)).png.equals(missing.png)), 'Pointer dragging must change the rendered viewpoint.');
+  await page.getByRole('button', { name:'Player spawn' }).click();
+  assert.match(await coords(page), /X -176 · Y 0 · Z 52.+Spawn 1\/3/s);
+  const spawn = await coords(page);
+  await page.getByRole('button', { name:'Move up' }).click();
+  assert.notEqual(await coords(page), spawn, 'Tap targets must let the camera move without keyboard.');
+
+  await page.getByRole('button', { name:'Fit 3D map' }).click();
+  await mapPanel.locator('input[accept=".wad"]').setInputFiles(mapWad());
+  await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*1 from WAD/s }).waitFor();
+  const resolved = await takeShot(canvas);
+  assert(resolved.checker === 0 && resolved.green > 100 && !resolved.png.equals(missing.png));
+  await mapPanel.getByRole('button', { name:'Clear map WADs' }).click();
+  await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
+  await mapPanel.getByRole('button', { name:'Orthographic outline' }).click();
+  await mapPanel.getByRole('img', { name:/Map wire outline/ }).waitFor();
+  assert.equal(await canvas.count(), 0, 'Switching to the outline unmounts the WebGL canvas.');
+  await mapPanel.getByRole('button', { name:'3D fly-through' }).click();
+  await surface.waitFor();
+
+  const pane = mapPanel.getByRole('region',{name:'Map 3D viewport'});
+  const normalCanvas = await canvas.boundingBox();
+  await pane.getByRole('button',{name:'Full screen',exact:true}).click();
+  await page.waitForFunction(() => document.fullscreenElement?.dataset.viewportDisplay === 'native');
+  assert((await canvas.boundingBox()).height > normalCanvas.height + 35, 'Full screen must make the map canvas taller.');
+  assert(await pane.getByRole('button',{name:'Player spawn'}).isVisible());
+  await pane.getByRole('button',{name:'Exit full screen'}).click();
+  await page.waitForFunction(() => document.fullscreenElement === null
+    && document.querySelector('#asset-panel-maps .studio-viewport')?.dataset.viewportDisplay === 'inline');
+
+  // Root input route: selecting a map and WAD together must enable the same
+  // texture resolution without using a URL or separately loading the WAD.
+  if (process.env.BSP_TEST_SHARED_PICKER === '1') {
+    await page.locator('.asset-drop input[type=file]').setInputFiles([sample, mapWad()]);
+    await mapPanel.getByRole('heading', { name:sample.name }).waitFor();
+    await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*1 from WAD/s }).waitFor();
+  }
+
+  if (process.env.HLDS_STUDIO_BSP_FIXTURE) {
+    const clear = mapPanel.getByRole('button', { name:'Clear map WADs' });
+    if (await clear.isVisible()) await clear.click();
+    await mapPanel.locator('input[accept=".bsp"]').setInputFiles(process.env.HLDS_STUDIO_BSP_FIXTURE);
+    const missingStatus = mapPanel.getByText(/Checkerboard marks unavailable textures/);
+    await missingStatus.waitFor();
+    const text = await mapPanel.locator('.bsp-textures').innerText();
+    assert(Number(text.match(/^[\d,]+/)?.[0]?.replaceAll(',', '')) > 1000, 'Compiled map produces actual BSP geometry.');
+    const goToSpawn=mapPanel.getByRole('button',{name:'Player spawn'});
+    if(await goToSpawn.isEnabled()) await goToSpawn.click();
+    const real = await takeShot(canvas);
+    assert(real.geometry > 100, 'Compiled map should draw visible geometry without its original WADs.');
+    // The pinned map refers to original game WADs that are not redistributed.
+    // Use our own tile under one of the actually missing texture names.
+    const missingName=(await missingStatus.innerText()).match(/textures: ([^,.]+)[,.]/)?.[1]?.trim();
+    if (missingName && !missingName.includes(' ') && Buffer.byteLength(missingName) <= 15) {
+      await mapPanel.locator('input[accept=".wad"]').setInputFiles(mapWad(missingName,'bsp-test-supplied.wad'));
+      await mapPanel.getByText(/ · [1-9]\d* from WAD/).waitFor();
+    }
+  }
+  assert.deepEqual(errors, [], 'No uncaught errors in the map flow.');
+  assert.deepEqual(fileRequests, [], 'Local BSP and WAD files are never sent or fetched as HTTP URLs.');
+
+  const phone = await browser.newPage({ viewport:{ width:390, height:844 }, hasTouch:true, isMobile:true });
+  await phone.goto(url);
+  await phone.getByRole('tab', { name:/^Maps/ }).tap();
+  await phone.getByRole('button', { name:'Try a layout sample' }).tap();
+  await phone.locator('[data-map-ready=true]').waitFor();
+  const previous = await coords(phone);
+  await phone.getByRole('button', { name:'Move forward' }).tap();
+  assert.notEqual(await coords(phone), previous);
+  const mobileCanvas = await phone.getByLabel('Interactive GoldSrc map').boundingBox();
+  assert(mobileCanvas && mobileCanvas.width <= 390 && mobileCanvas.height >= 256);
+  console.log('BSP 3D smoke passed: textures, solid, wireframe, keyboard, mouse, touch, WAD, spawn and 2D outline.');
+} finally {
+  await browser.close();
+}
