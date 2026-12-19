@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue';
 import GoldSrcModelViewer from './GoldSrcModelViewer.vue';
 import GoldSrcSpriteAuthor from './GoldSrcSpriteAuthor.vue';
 import GoldSrcWadAuthor from './GoldSrcWadAuthor.vue';
@@ -15,6 +15,9 @@ import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import WorkbenchTab from './workbench/WorkbenchTab.vue';
 import './workbench/workbench.css';
+const GoldSrcSkyboxEditor = defineAsyncComponent(() => import('./GoldSrcSkyboxEditor.vue'));
+const GoldSrcOverviewEditor = defineAsyncComponent(() => import('./GoldSrcOverviewEditor.vue'));
+
 
 const categories = [
   ['models','Models','.mdl','Preview a model, compare skins and scrub its animations.'],
@@ -38,12 +41,21 @@ const current = computed(() => categories.find(([key]) => key === active.value) 
 const modes = {
   sprites:[['view','View SPR'],['create','Create SPR']],
   textures:[['view','Browse WAD'],['create','Create WAD']],
+  maps:[['inspect','Inspect BSP'],['skybox','Skybox editor'],['overview','Overview editor']],
   demos:[['inspect','Inspect records'],['replay','3D replay (CS 1.6)']],
 };
 const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref(null), archives = ref(null), video = ref(null), maps = ref(null), demos = ref(null);
 const refs = { models, sprites, textures, audio, archives, video, maps, demos };
 const fileInput = ref(null), status = ref(''), wadCatalog = ref([]);
 const replay = ref(null), showReplay=ref(false);
+const mapTool = ref('inspect'), mapToolsSeen = ref({skybox:false,overview:false});
+const currentOverviewMap = computed(() => maps.value?.getOverviewSource?.() ?? null);
+function selectMapTool(tool) {
+  if (tool!=='inspect' && tool!=='skybox' && tool!=='overview') return;
+  if (tool!=='inspect') mapToolsSeen.value[tool]=true;
+  mapTool.value=tool;
+}
+
 const spriteAuthor = ref(null), wadAuthor = ref(null), showSpriteAuthor = ref(false), showWadAuthor = ref(false);
 function revealActiveTab(focus = false) {
   const button = tabs.value?.querySelector('[aria-selected="true"]');
@@ -153,6 +165,7 @@ async function routeFiles(files) {
   const found = Object.keys(groups).filter(key => groups[key].length);
   if (!found.length) { status.value = 'None of these files match a supported format.'; return; }
   const addMapTextures = active.value === 'maps' && groups.textures.some(file => /\.wad$/i.test(file.name));
+  if (groups.maps.length || addMapTextures) selectMapTool('inspect');
   const mapBundle = groups.maps.length && found.every(key => key === 'maps' || key === 'textures');
   select(addMapTextures || mapBundle ? 'maps' : found.includes(active.value) ? active.value : found[0]);
   await nextTick();
@@ -236,7 +249,18 @@ onBeforeUnmount(() => {
           <div v-show="showWadAuthor" id="studio-wad-panel-create" role="tabpanel" aria-labelledby="studio-wad-tab-create"><GoldSrcWadAuthor ref="wadAuthor" /></div>
         </div>
         <div v-show="active==='audio'" id="asset-panel-audio" role="tabpanel" aria-labelledby="asset-tab-audio"><GoldSrcAudioEditor ref="audio" /></div>
-        <div v-show="active==='maps'" id="asset-panel-maps" role="tabpanel" aria-labelledby="asset-tab-maps"><GoldSrcBspViewer ref="maps" :active="active==='maps'" :wad-catalog="wadCatalog" @view-texture="viewTexture" /></div>
+        <div v-show="active==='maps'" id="asset-panel-maps" role="tabpanel" aria-labelledby="asset-tab-maps">
+          <GoldSrcStudioTabs :items="modes.maps" :model-value="mapTool" label="Map workspace" prefix="studio-map-tool" @update:model-value="selectMapTool" />
+          <div v-show="mapTool==='inspect'" id="studio-map-tool-panel-inspect" role="tabpanel" aria-labelledby="studio-map-tool-tab-inspect">
+            <GoldSrcBspViewer ref="maps" :active="active==='maps' && mapTool==='inspect'" :wad-catalog="wadCatalog" @view-texture="viewTexture" />
+          </div>
+          <div v-show="mapTool==='skybox'" id="studio-map-tool-panel-skybox" role="tabpanel" aria-labelledby="studio-map-tool-tab-skybox">
+            <GoldSrcSkyboxEditor v-if="mapToolsSeen.skybox" />
+          </div>
+          <div v-show="mapTool==='overview'" id="studio-map-tool-panel-overview" role="tabpanel" aria-labelledby="studio-map-tool-tab-overview">
+            <GoldSrcOverviewEditor v-if="mapToolsSeen.overview" :active="active==='maps' && mapTool==='overview'" :current-bsp="currentOverviewMap" />
+          </div>
+        </div>
         <div v-show="active==='archives'" id="asset-panel-archives" role="tabpanel" aria-labelledby="asset-tab-archives"><GoldSrcPakViewer ref="archives" @open-assets="routeFiles" /></div>
         <div v-show="active==='demos'" id="asset-panel-demos" role="tabpanel" aria-labelledby="asset-tab-demos">
           <GoldSrcStudioTabs :items="modes.demos" :model-value="showReplay?'replay':'inspect'" label="Demo workspace" prefix="studio-demo" @update:model-value="showReplay=$event==='replay'" />
