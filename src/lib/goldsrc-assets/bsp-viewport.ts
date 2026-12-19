@@ -15,7 +15,7 @@ import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
 export type BspNavigation = 'fly' | 'walk'
 export type BspMove = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down'
-export type BspStockWadSource = (signal: AbortSignal) => Promise<Uint8Array | null>
+export type BspStockWadSource = (path: string, signal: AbortSignal) => Promise<Uint8Array | null>
 export interface BspViewportStats {
   meshes: number
   triangles: number
@@ -131,15 +131,17 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   let stockWadStatus: BspViewportStats['stockWadStatus'] = 'not-needed'
   if (remaining.length && stockWad) {
     try {
-      const wadBytes = await stockWad(signal)
+      // Honor explicitly supplied archives, even if a same-named stock WAD differs.
+      const localPaths = new Set(selected.wadPaths())
+      const afterStock = await fillExternalMapTextures(bsp, mapStem, {
+        read: async path => {
+          isCancelled(signal)
+          if (localPaths.has(path) || (path.startsWith('maps/') && localPaths.has('wads/' + path.slice(5)))) return null
+          return stockWad(path,signal)
+        },
+      }, true)
       isCancelled(signal)
-      if (!wadBytes) stockWadStatus = 'unavailable'
-      else {
-        const afterStock = await fillExternalMapTextures(bsp, mapStem, {
-          read: async path => path === 'maps/' + mapStem + '.wad' ? wadBytes : null,
-        })
-        stockWadStatus = afterStock.length < remaining.length ? 'loaded' : 'unavailable'
-      }
+      stockWadStatus = afterStock.length < remaining.length ? 'loaded' : 'unavailable'
     } catch {
       isCancelled(signal)
       stockWadStatus = 'unavailable'

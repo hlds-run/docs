@@ -50,14 +50,27 @@ function ensureStockManifest() {
 }
 watch(() => props.active, active => { if (active && stockStatus.value === 'idle') void ensureStockManifest(); }, { immediate:true });
 const readMapStockWad = computed(() => {
-  const wad = stockEntry.value?.wad, manifest = stockManifest.value;
-  if (!wad || !manifest) return undefined;
-  // Do not fetch until the viewport resolver has exhausted all selected local WADs.
-  let loaded = null;
-  return async signal => {
+  const bytes = mapBytes.value, name = filename.value;
+  if (!bytes) return undefined;
+  let matchTask = null, subset = null;
+  return async (path, signal) => {
     if (signal.aborted) throw new DOMException('The map changed.', 'AbortError');
-    if (!loaded) loaded = await readStockAsset(manifest, wad, signal);
-    return loaded;
+    const manifest = await ensureStockManifest();
+    if (!manifest || signal.aborted) return null;
+    if (path.startsWith('maps/')) {
+      // Identify by bytes, then request the small ready-made map subset. A
+      // custom map with the same name may only use its declared stock WADs.
+      matchTask ??= identifyStockMap(manifest,bytes,name);
+      const entry = await matchTask;
+      if (signal.aborted || mapBytes.value !== bytes) return null;
+      if (!entry?.wad) return null;
+      currentStock.value=entry.bsp.slice('maps/'.length,-'.bsp'.length);
+      subset ??= await readStockAsset(manifest,entry.wad,signal);
+      return subset;
+    }
+    const key = path.startsWith('wads/') ? path.slice(5) : '';
+    const archive = manifest.wads[key];
+    return archive ? readStockAsset(manifest,archive.path,signal,archive.sha256) : null;
   };
 });
 async function openStockMap() {
@@ -224,7 +237,7 @@ const selectedDefinition = computed(() => selected.value ? definitionFor(selecte
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
 const textureStats=shallowRef(null);
 const unopenedWads=computed(()=>map.value?.wadFiles.filter(name=>!wads.value.some(wad=>wad.name.toLowerCase()===name.toLowerCase()))??[]);
-const showWadNotice=computed(()=>externalCount.value>0 && (textureStats.value ? textureStats.value.missing.length>0 : !stockEntry.value?.wad && unopenedWads.value.length>0));
+const showWadNotice=computed(()=>externalCount.value>0 && (textureStats.value ? textureStats.value.missing.length>0 : view.value!=='3d' && !stockEntry.value?.wad && unopenedWads.value.length>0));
 const externalCount=computed(()=>map.value?.materials.filter(m=>m.kind==='external').length??0);
 const textureMatches=computed(()=>{
   const found=new Map(), requested=new Set(map.value?.wadFiles.map(name=>name.toLowerCase())??[]);
@@ -290,17 +303,7 @@ async function openFiles(files) {
     const bytes=new Uint8Array(await file.arrayBuffer());if(request.signal.aborted)return;
     const parsed=parseStudioBsp(bytes);
     accept(parsed,file.name,bytes);
-    // Display local geometry immediately; a content match may subsequently enable the subset.
-    if (stockStatus.value !== 'unavailable') {
-      void (async () => {
-        try {
-          const manifest = await ensureStockManifest();
-          if (!manifest || request.signal.aborted) return;
-          const match = await identifyStockMap(manifest,bytes,file.name,request.signal);
-          if (!request.signal.aborted && match) currentStock.value=match.bsp.slice('maps/'.length,-'.bsp'.length);
-        } catch { /* Local viewport remains available without stock match. */ }
-      })();
-    }
+
   } catch(e) {if(!request.signal.aborted)error.value=e?.message??String(e);}
   finally {if(!request.signal.aborted)working.value=false;}
 }
@@ -451,6 +454,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <template v-else-if="textureStats?.stockWadStatus==='unavailable'"> The stock texture subset could not supply the remaining textures. Open the map’s WAD files manually.</template>
       <template v-else-if="stockEntry?.wad && !textureStats"> The stock texture subset is used only if the 3D viewport still needs textures after checking local WADs.</template>
     </p>
+    <p v-else-if="textureStats?.stock" class="sub">Standard WADs supplied {{ textureStats.stock }} texture{{ textureStats.stock === 1 ? '' : 's' }}.</p>
     <div v-if="wads.length" class="actions sub"><span>Selected WADs: {{ wads.map(wad=>wad.name).join(', ') }}</span><button type="button" @click="clearWads">Clear map WADs</button></div>
     <p v-if="wadError" role="alert">{{ wadError }}</p>
     <section v-if="map && showWadNotice" class="bsp-wad-notice" aria-label="Missing map dependencies">
@@ -461,7 +465,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <p v-if="textureStats?.missing.length">{{ textureStats.missing.length }} texture{{ textureStats.missing.length === 1 ? '' : 's' }} not found.
         <template v-if="!unopenedWads.length">The BSP does not identify which archive contains each texture.</template>
       </p>
-      <p v-if="!currentStock" class="sub">Stock textures are not applied to unverified custom maps, even if they have a stock filename.</p>
+      <p v-if="!currentStock" class="sub">Standard WADs listed by the map are checked automatically. Custom WADs still need to be added.</p>
       <p>Look next to the game’s <code>maps</code> folder, in the mod directory (for example <code>cstrike/</code> or <code>valve/</code>), or in the map’s original download.</p>
       <button type="button" @click="wadInput.click()">Add missing WADs</button>
     </section>

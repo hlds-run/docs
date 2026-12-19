@@ -7,6 +7,7 @@ export interface StockMap {
 export interface StockManifest {
   readonly version: 1
   readonly maps: Readonly<Record<string, StockMap>>
+  readonly wads: Readonly<Record<string, { readonly path: string; readonly sha256: string }>>
   readonly files: Readonly<Record<string, { readonly bytes: number }>>
 }
 
@@ -44,7 +45,8 @@ export function parseStockManifest(raw: unknown): StockManifest {
   const data = object(raw)
   const rawMaps = object(data?.maps)
   const rawFiles = object(data?.files)
-  if (data?.version !== 1 || !rawMaps || !rawFiles) throw Error('Unsupported stock asset catalog.')
+  const rawWads = data?.wads === undefined ? {} : object(data.wads)
+  if (data?.version !== 1 || !rawMaps || !rawFiles || !rawWads) throw Error('Unsupported stock asset catalog.')
   const paths = Object.keys(rawFiles), names = Object.keys(rawMaps)
   if (paths.length > MAX_STOCK_FILES || names.length > MAX_STOCK_MAPS) throw Error('Stock asset catalog is too large.')
   const files: Record<string, { bytes: number }> = Object.create(null)
@@ -70,7 +72,17 @@ export function parseStockManifest(raw: unknown): StockManifest {
       ...(typeof item.wad === 'string' ? { wad: item.wad } : {}),
     })
   }
-  return Object.freeze({ version: 1, maps: Object.freeze(maps), files: Object.freeze(files) })
+  const wads: Record<string, { path: string; sha256: string }> = Object.create(null)
+  const wadNames = Object.keys(rawWads)
+  if (wadNames.length > 256) throw Error('Stock WAD catalog is too large.')
+  for (const name of wadNames) {
+    const item = object(rawWads[name])
+    if (!/^[a-z0-9_][a-z0-9_.-]{0,62}\.wad$/.test(name) || !item || item.path !== 'wads/' + name
+      || !Object.hasOwn(files, item.path) || typeof item.sha256 !== 'string' || !CAPTURE_SHA256.test(item.sha256))
+      throw Error('Stock asset catalog contains an invalid stock WAD.')
+    wads[name] = Object.freeze({ path: item.path as string, sha256: item.sha256 })
+  }
+  return Object.freeze({ version: 1, maps: Object.freeze(maps), wads: Object.freeze(wads), files: Object.freeze(files) })
 }
 
 async function download(fetcher: typeof fetch, url: string, maximum: number, cache: RequestCache, signal?: AbortSignal, expected?: number): Promise<Uint8Array | null> {
@@ -128,14 +140,14 @@ export function createStockAssetClient(root: string, fetcher: typeof fetch = glo
       catalog = parsed
       return parsed
     },
-    async read(manifest: StockManifest, path: string, signal?: AbortSignal): Promise<Uint8Array | null> {
+    async read(manifest: StockManifest, path: string, signal?: AbortSignal, revision?: string): Promise<Uint8Array | null> {
       const key = stockAssetPath(path)
       if (!key || !Object.hasOwn(manifest.files,key)) return null
       const expected = manifest.files[key].bytes
       if (!Number.isSafeInteger(expected) || expected < 1 || expected > FILE_CAPS[key.slice(key.lastIndexOf('.') + 1)])
         throw Error('The stock asset has an invalid size.')
       const encoded = key.split('/').map(encodeURIComponent).join('/')
-      return download(fetcher,root + encoded,expected,'force-cache',signal,expected)
+      return download(fetcher,root + encoded + (revision && CAPTURE_SHA256.test(revision) ? '?v=' + revision : ''),expected,'force-cache',signal,expected)
     },
   }
 }
@@ -145,7 +157,7 @@ const browserStock = createStockAssetClient(basePath + '/stock-assets/v1/')
 export const loadStockManifest = browserStock.load
 export const readStockAsset = browserStock.read
 
-/** A stock fallback is never chosen for custom BSP bytes on the basis of names alone. */
+/** A map-specific subset is never chosen for custom BSP bytes on the basis of names alone. */
 export async function identifyStockMap(manifest: StockManifest, bytes: Uint8Array, filename: string, signal?: AbortSignal): Promise<StockMap | null> {
   aborted(signal)
   const stem = String(filename).split(/[\\/]/).at(-1)?.toLowerCase().replace(/\.bsp$/, '')

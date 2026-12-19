@@ -19,6 +19,8 @@ const MAX_PACK_BYTES = 700 * MiB
 const MAX_STREAM_BYTES = 3 * 1024 * MiB
 const MAX_MAP_COUNT = 512
 const MAX_WAD_TEXTURES = 8192
+const MAX_GENERIC_WAD_BYTES = 128 * MiB
+const MAX_GENERIC_WADS = 48
 const MAX_MIP_BYTES = 20 * MiB
 const WAD3_MIP = 0x43
 const format = (message) => new Error('Stock GoldSrc pack: ' + message)
@@ -26,6 +28,7 @@ const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0
 const equalBytes = (a, b) => a.length === b.length && a.equals(b)
 const sha = data => createHash('sha256').update(data).digest('hex')
 const stemOk = value => /^[a-z0-9_][a-z0-9_.-]{0,62}$/.test(value)
+const rootWadOk = value => /^[a-z0-9_][a-z0-9_.-]{0,62}\.wad$/.test(value)
 const lumpName = bytes => {
   const end = bytes.indexOf(0)
   return (end < 0 ? bytes : bytes.subarray(0, end)).toString('latin1')
@@ -36,7 +39,8 @@ export function stockRuntimePath(value) {
   if (typeof value !== 'string' || value.length > 240) return null
   const p = value.toLowerCase(), parts = p.split('/')
   if (!parts.every(n => /^[a-z0-9_][a-z0-9_.+~ -]{0,95}$/.test(n))) return null
-  if (/^maps\/[a-z0-9_][a-z0-9_.-]{0,62}\.(?:bsp|wad)$/.test(p)) return p
+  if (/^maps\/[a-z0-9_][a-z0-9_.-]{0,62}\.(?:bsp|wad)$/.test(p) ||
+      (p.startsWith('wads/') && rootWadOk(p.slice(5)))) return p
   if (/^models\/.+\.mdl$/.test(p) || /^sprites\/.+\.spr$/.test(p) ||
       /^sound\/.+\.(?:wav|mp3|ogg)$/.test(p) || /^gfx\/env\/.+\.(?:tga|bmp)$/.test(p)) return p
   return null
@@ -194,7 +198,7 @@ function assetCandidate(raw, component, selected, mapOnly) {
   const key = parts.join('/').toLowerCase()
   const rank = (game === 'cstrike' ? 100 : 0) + (component === 'cstrike' ? 10 : 0)
   if (/^(?:maps\/|wads\/)?[a-z0-9_][a-z0-9_.-]{0,62}\.wad$/.test(key))
-    return { type: 'wad', key: key.startsWith('maps/') ? key : key.split('/').at(-1), rank, limit: maxSize.wad }
+    return { type: 'wad', key: key.startsWith('maps/') ? key : key.split('/').at(-1), rootLevel: !key.includes('/'), rank, limit: maxSize.wad }
   const normalized = stockRuntimePath(key)
   if (!normalized || normalized.endsWith('.wad')) return null
   const extension = normalized.split('.').at(-1)
@@ -236,6 +240,26 @@ function inspectWad(data, archive) {
   }
   return records
 }
+/** Strict validator for original root WADs, not just map subset selection. */
+function verifyRootWad(data, archive) {
+  const valid = inspectWad(data, archive)
+  if (!valid?.size) return false
+  const count = data.readInt32LE(4), directory = data.readInt32LE(8), names = new Set()
+  for (let i = 0; i < count; i++) {
+    const p = directory + i * 32
+    const offset = data.readInt32LE(p), diskSize = data.readInt32LE(p + 4)
+    if (offset < 12 || diskSize < 1 || offset > directory - diskSize || data.readInt32LE(p + 8) < 1)
+      throw format('invalid original WAD3 lump bounds: ' + archive)
+    if (data[p + 12] !== WAD3_MIP) continue
+    const name = lumpName(data.subarray(p + 16, p + 32)).toLowerCase()
+    const parsed = valid.get(name)
+    if (!parsed || parsed.offset !== offset || parsed.size !== diskSize || names.has(name))
+      throw format('invalid or ambiguous original WAD3 texture: ' + archive)
+    names.add(name)
+  }
+  return names.size > 0
+}
+
 function makeWad(lumps) {
   const align = bytes => Math.ceil(bytes / 4) * 4
   let next = 12
@@ -293,7 +317,7 @@ export async function packStock({ cstrike, valve, sourceDir, out, maps, mapOnly 
     const filename = previous?.filename ?? (record.type === 'wad' ? path.join(tempWads, String(wadNext++)) : path.join(assets, record.key))
     if (record.type === 'runtime') await mkdir(path.dirname(filename), { recursive: true })
     await writeFile(filename, data)
-    list.set(record.key, { filename, rank: record.rank, bytes: data.length })
+    list.set(record.key, { filename, rank: record.rank, bytes: data.length, rootLevel: record.rootLevel })
     if (runtimeInputs.size > MAX_PACK_FILES || wadInputs.size > 256)
       throw format('pack asset count exceeds its limit')
   }
@@ -390,7 +414,31 @@ export async function packStock({ cstrike, valve, sourceDir, out, maps, mapOnly 
       files[proposedWad] = { bytes: wad.length }
       mapEntries[stem].wad = proposedWad
     }
-    const manifest = { version: 1, maps: mapEntries, files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => cmp(a, b))) }
+    const genericWads = Object.create(null)
+    let genericBytes = 0
+    if (!mapOnly) {
+      // Preserve source bytes and source loading order. Only root-level
+      // official archives with mip textures qualify, never arbitrary subdirs.
+      for (const [basename, entry] of [...wadInputs].sort(([a], [b]) => cmp(a, b))) {
+        if (!entry.rootLevel || !rootWadOk(basename)) continue
+        const data = await readFile(entry.filename)
+        if (!verifyRootWad(data, basename)) continue
+        genericBytes += data.length
+        stagedRuntime += data.length
+        if (genericBytes > MAX_GENERIC_WAD_BYTES || stagedRuntime > MAX_PACK_BYTES || Object.keys(genericWads).length >= MAX_GENERIC_WADS)
+          throw format('generic stock WAD inventory exceeds its limit')
+        const key = 'wads/' + basename
+        await mkdir(path.join(assets, 'wads'), { recursive: true })
+        await writeFile(path.join(assets, key), data)
+        files[key] = { bytes: data.length }
+        genericWads[basename] = { path: key, sha256: sha(data) }
+      }
+    }
+    const manifest = {
+      version: 1, maps: mapEntries,
+      ...(Object.keys(genericWads).length ? { wads: genericWads } : {}),
+      files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => cmp(a, b))),
+    }
     await writeFile(path.join(assets, 'manifest.json'), JSON.stringify(manifest) + '\n')
     await verifyStock(assets)
     await rename(assets, works)
@@ -400,7 +448,7 @@ export async function packStock({ cstrike, valve, sourceDir, out, maps, mapOnly 
   }
 }
 
-export async function verifyStock(root) {
+export async function verifyStock(root, { requireWads = false } = {}) {
   root = path.resolve(root)
   const manifestFile = path.join(root, 'manifest.json')
   const manifestStat = await lstat(manifestFile)
@@ -411,7 +459,13 @@ export async function verifyStock(root) {
   const paths = Object.keys(manifest.files), stems = Object.keys(manifest.maps)
   if (!stems.length || stems.length > MAX_MAP_COUNT || paths.length > MAX_PACK_FILES ||
       stems.some(k => !stemOk(k)) || paths.some(k => stockRuntimePath(k) !== k)) throw format('asset manifest paths are invalid')
-  let bytes = 0
+  const genericWads = manifest.wads === undefined ? {} : manifest.wads
+  if (!genericWads || typeof genericWads !== 'object' || Array.isArray(genericWads))
+    throw format('invalid generic WAD manifest table')
+  const wadNames = Object.keys(genericWads)
+  if ((requireWads && !wadNames.length) || wadNames.length > MAX_GENERIC_WADS ||
+      wadNames.some(name => !rootWadOk(name))) throw format('missing or invalid generic WAD manifest entries')
+  let bytes = 0, genericBytes = 0
   let verifiedEntries = 0
   async function tree(prefix, seen, depth = 0) {
     if (depth > 32) throw format('output nesting exceeds its limit')
@@ -435,12 +489,23 @@ export async function verifyStock(root) {
         entry.bytes !== (await stat(path.join(root, asset))).size) throw format('incorrect file size: ' + asset)
     bytes += entry.bytes
     if (bytes > MAX_PACK_BYTES) throw format('pack exceeds 700 MiB')
-    if (ext === 'bsp' || ext === 'wad') {
+    if (asset.startsWith('wads/')) {
+      const wad = genericWads[asset.slice(5)]
+      if (!wad || wad.path !== asset || !/^[0-9a-f]{64}$/.test(wad.sha256))
+        throw format('invalid original WAD declaration: ' + asset)
+      genericBytes += entry.bytes
+      if (genericBytes > MAX_GENERIC_WAD_BYTES) throw format('generic stock WAD inventory exceeds 128 MiB')
+      const data = await readFile(path.join(root, asset))
+      if (sha(data) !== wad.sha256) throw format('original WAD hash differs: ' + asset)
+      if (!verifyRootWad(data, asset)) throw format('original WAD is not a valid texture archive: ' + asset)
+    } else if (ext === 'bsp' || ext === 'wad') {
       const stem = asset.slice(5, -4)
       if (!Object.hasOwn(manifest.maps, stem) || ![manifest.maps[stem].bsp, manifest.maps[stem].wad].includes(asset))
         throw format('orphan map or WAD: ' + asset)
     }
   }
+  for (const name of wadNames) if (!Object.hasOwn(manifest.files, 'wads/' + name))
+    throw format('original WAD manifest entry has no file: ' + name)
   for (const stem of stems) {
     const map = manifest.maps[stem]
     if (map?.bsp !== 'maps/' + stem + '.bsp' || !Object.hasOwn(manifest.files, map.bsp) || !/^[0-9a-f]{64}$/.test(map.sha256))
@@ -465,6 +530,7 @@ function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const key = args[i]
     if (key === '--map-only') values.mapOnly = true
+    else if (key === '--require-wads') values.requireWads = true
     else if (['--out', '--valve', '--cstrike', '--maps', '--verify', '--source-dir'].includes(key) && args[i + 1] && !args[i + 1].startsWith('--')) {
       values[key.slice(2).replace('source-dir', 'sourceDir')] = args[++i]
     } else throw format('unknown/incomplete argument ' + key)
@@ -476,7 +542,7 @@ function parseArgs(args) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const args = parseArgs(process.argv.slice(2))
-    if (args.verify) console.log(JSON.stringify(await verifyStock(args.verify)))
+    if (args.verify) console.log(JSON.stringify(await verifyStock(args.verify, { requireWads: args.requireWads })))
     else if (args.out && (args.sourceDir ? !args.valve && !args.cstrike : args.valve && args.cstrike)) {
       await packStock(args)
       console.log(JSON.stringify(await verifyStock(args.out)))

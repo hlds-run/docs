@@ -65,3 +65,22 @@ test('simultaneously enforces exact decoded byte limits and cancellation',async(
   const request=stopped.read(manifest,'maps/de_train.wad',ctl.signal);ctl.abort();
   await assert.rejects(request,{name:'AbortError'});
 });
+test('stock archive declarations are bounded and fetch only their canonical versioned path',async()=>{
+  const sha='a'.repeat(64), path='wads/halflife.wad';
+  const wads={'halflife.wad':{path,sha256:sha}};
+  const source={...metadata,files:{...files,[path]:{bytes:3}},wads};
+  const verified=parseStockManifest(source);
+  assert.deepEqual(verified.wads['halflife.wad'],{path,sha256:sha});
+  for (const bad of [{path:'wads/alternate.wad',sha256:sha},{path,sha256:'other'},{path:'../halflife.wad',sha256:sha}]) {
+    assert.throws(()=>parseStockManifest({...source,wads:{'halflife.wad':bad}}),/invalid stock WAD/);
+  }
+  assert.throws(()=>parseStockManifest({...source,files}),/invalid stock WAD/);
+  const observed=[];
+  const client=createStockAssetClient('/docs/stock-assets/v1/',async url=>{
+    observed.push(url);
+    return new Response(new Uint8Array(3));
+  });
+  assert.equal(await client.read(verified,'wads/nonstock.wad'),null);
+  await client.read(verified,path,undefined,sha);
+  assert.deepEqual(observed,['/docs/stock-assets/v1/'+path+'?v='+sha]);
+});
