@@ -152,8 +152,13 @@ onBeforeUnmount(() => {
         <button v-for="[id, label] in modes" :key="id" type="button" class="bsp-view-button"
           :aria-pressed="mode === id" @click="choose(id)">{{ label }}</button>
       </div>
-      <button type="button" class="bsp-view-button" :disabled="!stats" @click="home">Fit 3D map</button>
-      <button type="button" class="bsp-view-button" :disabled="!stats?.spawnCount" @click="spawn">Player spawn</button>
+      <label class="bsp-compact-mode">Mode
+        <select aria-label="Map render mode" :value="mode" @change="choose(($event.target as HTMLSelectElement).value as BspViewMode)">
+          <option v-for="[id, label] in modes" :key="id" :value="id">{{ label }}</option>
+        </select>
+      </label>
+      <button type="button" class="bsp-view-button bsp-view-fit" aria-label="Fit 3D map" :disabled="!stats" @click="home">Fit<span> 3D map</span></button>
+      <button type="button" class="bsp-view-button bsp-view-spawn" aria-label="Player spawn" :disabled="!stats?.spawnCount" @click="spawn"><span>Player </span>Spawn</button>
     </template>
     <div class="bsp-3d-surface" data-viewport-surface :data-map-mode="mode" :data-map-ready="stats !== null">
       <canvas ref="canvas" tabindex="0" aria-label="Interactive GoldSrc map" :aria-describedby="instructionId"
@@ -204,4 +209,12 @@ onBeforeUnmount(() => {
 .bsp-view-button:not(:disabled){cursor:pointer}.bsp-view-button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}
 .bsp-view-button:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:2px}
 .bsp-controls .bsp-view-button{min-width:2.55rem;min-height:2.35rem;touch-action:manipulation}
+.bsp-compact-mode{display:none;font-size:.73rem}
+.bsp-compact-mode select{background:var(--sl-color-bg);color:var(--sl-color-text);border:1px solid var(--sl-color-gray-5);border-radius:.35rem;font:inherit;padding:.27rem;min-height:2.35rem}
+@media (max-width:42rem){
+  .bsp-modes{display:none}
+  .bsp-compact-mode{display:inline-flex;align-items:center;gap:.22rem}
+  .bsp-view-fit span,.bsp-view-spawn span{display:none}
+  .bsp-view-button{min-height:2.35rem}
+}
 </style>

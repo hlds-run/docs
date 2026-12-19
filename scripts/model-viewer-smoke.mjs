@@ -18,6 +18,15 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(url);
+  const formats=page.getByRole('tablist',{name:'Asset formats'});
+  assert.equal(await formats.getAttribute('aria-orientation'),'vertical');
+  assert.equal(await formats.getByRole('tab').count(),8);
+  assert(await page.getByText('Open a GoldSrc model',{exact:true}).isVisible());
+  assert.equal(await page.getByRole('region',{name:'Model 3D viewport'}).count(),0);
+  await formats.getByRole('tab',{name:/^Models/}).press('ArrowDown');
+  assert.equal(await formats.getByRole('tab',{name:/^Maps/}).getAttribute('aria-selected'),'true');
+  await formats.getByRole('tab',{name:/^Maps/}).press('ArrowUp');
+  assert.equal(await formats.getByRole('tab',{name:/^Models/}).getAttribute('aria-selected'),'true');
   await page.getByRole('button', { name: 'Try the sample model' }).click();
   await page.locator('.mv-filename').getByText('studio-survey-robot.mdl').waitFor();
   assert.equal(await page.locator('.mv-error').count(), 0);
@@ -55,6 +64,21 @@ try {
   await expanded.waitFor({state:'hidden'});
   assert.equal(await fallback.evaluate(() => document.documentElement.style.overflow), '');
   assert.equal(await fallback.getByRole('button',{name:'Full screen',exact:true}).evaluate(el => el === document.activeElement),true);
+  const phoneFormats=fallback.getByRole('tablist',{name:'Asset formats'});
+  assert.equal(await phoneFormats.getAttribute('aria-orientation'),'horizontal');
+  const compactMode=fallback.getByLabel('Model render mode',{exact:true});
+  await compactMode.selectOption('wireframe');
+  assert.equal(await fallback.locator('.mv-stage').getAttribute('data-surface-mode'),'wireframe');
+  await phoneFormats.getByRole('tab',{name:/^Models/}).press('End');
+  const endTab=phoneFormats.getByRole('tab',{name:/^Video/});
+  assert.equal(await endTab.getAttribute('aria-selected'),'true');
+  assert(await endTab.evaluate(element => {
+    const rail=element.parentElement.getBoundingClientRect(), selected=element.getBoundingClientRect();
+    return selected.left >= rail.left - 1 && selected.right <= rail.right + 1;
+  }));
+  await endTab.press('Home');
+  await fallback.locator('.mv-filename').waitFor();
+  assert(await fallback.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
   await fallback.close();
   const select = page.getByLabel('Sequence', { exact: true });
   assert(await select.locator('option').count() >= 2);
@@ -114,7 +138,7 @@ try {
     if (await page.getByRole('tab',{name:/^Maps/}).count()) {
       await page.getByRole('tab',{name:/^Maps/}).click();
       await page.getByRole('button',{name:'Try a layout sample'}).click();
-      await page.getByRole('button',{name:'Orthographic outline'}).click();
+      await page.getByRole('tab',{name:'Orthographic outline'}).click();
       await page.getByRole('img',{name:/Map wire outline/}).waitFor();
       await page.getByRole('button',{name:'Zoom in'}).click();
       await page.getByRole('button',{name:'Fit map'}).click();
@@ -136,11 +160,11 @@ try {
       await page.locator('.asset-drop input[type=file]').setInputFiles({name:'studio-smoke.dem',mimeType:'application/octet-stream',buffer:demo});
       await page.getByText('fixture_cross_tool',{exact:true}).waitFor();
       assert.equal(await page.getByRole('tab',{name:/^Demos/}).getAttribute('aria-selected'),'true');
-      if(await page.getByRole('button',{name:'3D replay (CS 1.6)'}).count()) {
-        await page.getByRole('button',{name:'3D replay (CS 1.6)'}).click();
+      if(await page.getByRole('tab',{name:'3D replay (CS 1.6)'}).count()) {
+        await page.getByRole('tab',{name:'3D replay (CS 1.6)'}).click();
         await page.getByText('studio-smoke.dem',{exact:true}).filter({visible:true}).waitFor();
         assert(await page.getByRole('button',{name:'Open 3D replay'}).isDisabled());
-        await page.getByRole('button',{name:'Inspect records'}).click();
+        await page.getByRole('tab',{name:'Inspect records'}).click();
       }
     }
     if (process.env.MODEL_VIEWER_TEST_VIDEO) {
@@ -171,14 +195,15 @@ try {
     assert.equal(zip.readUInt32LE(0),0x04034b50);
     assert(zip.includes(Buffer.from('.smd')) && zip.includes(Buffer.from('.bmp')) && zip.includes(Buffer.from('.qc')));
     await page.getByRole('tab',{name:/^WAD textures/}).click();
-    await page.getByRole('button',{name:'Create WAD'}).click();
+    await page.getByRole('tablist',{name:'WAD workspace'}).getByRole('tab',{name:'Browse WAD'}).press('ArrowRight');
+    assert.equal(await page.getByRole('tab',{name:'Create WAD'}).getAttribute('aria-selected'),'true');
     await page.getByRole('button',{name:'Add sample texture'}).click();
     pending = page.waitForEvent('download');
     await page.getByRole('button',{name:'Export texture pack (.wad)'}).click();
     const wad = await readFile(await (await pending).path());
     assert.equal(wad.toString('ascii',0,4),'WAD3');
     await page.getByRole('tab',{name:/^Sprites/}).click();
-    await page.getByRole('button',{name:'Create SPR'}).click();
+    await page.getByRole('tab',{name:'Create SPR'}).click();
     // Build valid PNG bytes from canvas to avoid checking a fixture into the repo.
     const realPng = await page.evaluate(() => {
       const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
@@ -228,10 +253,10 @@ try {
       writeFile(join(folder, 'no-textures', 'crate.mdl'), main),
     ]);
     const models = page.getByRole('tabpanel', {name:/^Models/});
-    const tabs = models.getByRole('navigation', {name:'Open models'});
+    const tabs = models.getByRole('tablist', {name:'Open models'});
     await models.locator('input[webkitdirectory]').setInputFiles(folder);
     const open = async path => {
-      await tabs.getByRole('button', {name:rootName + '/' + path,exact:true}).click();
+      await tabs.getByRole('tab', {name:rootName + '/' + path,exact:true}).click();
       assert.equal(await models.locator('.mv-filename').innerText(),rootName + '/' + path);
     };
     const hasTexture = label => models.locator('select option').filter({ hasText:label }).count();
@@ -244,7 +269,7 @@ try {
     assert(await models.getByRole('button',{name:'Textured',exact:true}).isDisabled());
     await open('first/crate01.mdl');
     assert(await models.getByRole('button',{name:'Textured',exact:true}).isEnabled());
-    assert.equal(await tabs.getByRole('button',{name:/crateT|crate02/}).count(),0);
+    assert.equal(await tabs.getByRole('tab',{name:/crateT|crate02/}).count(),0);
   } finally { await rm(folder,{recursive:true,force:true}); }
   await page.setViewportSize({ width: 390, height: 800 });
   assert(await page.locator('.mv').evaluate(root => root.scrollWidth <= root.clientWidth + 2));
