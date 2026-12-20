@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoldSrc Asset Studio workspace wireframe</title>
+<style>
+:root{color-scheme:dark;--bg:#101713;--panel:#19221c;--edge:#506256;--text:#e3ede6;--sub:#b1c2b5;--accent:#b6ed81;font:15px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--text);background:var(--bg);min-height:100dvh;display:flex;flex-direction:column}h1,h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit}button,input,select{border:1px solid var(--edge);background:var(--panel);border-radius:7px;padding:.42rem .65rem;min-height:44px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button[aria-pressed=true],.primary{color:var(--accent);border-color:var(--accent)}button[hidden],[hidden]{display:none!important}.sub,small{color:var(--sub)}
+header,.docs,.tools,footer{display:flex;align-items:center;gap:.45rem;padding:.45rem .8rem;border-bottom:1px solid var(--edge);flex-wrap:wrap}header h1{font-size:1.04rem;margin-right:auto}header small{white-space:nowrap}main{display:grid; flex:1;grid-template-columns: minmax(170px,1fr) minmax(0,4fr) minmax(190px,1.3fr);min-height:440px}aside{background:var(--panel);padding:.8rem;min-width:0}aside:first-child{border-right:1px solid var(--edge)}aside:last-child{border-left:1px solid var(--edge)}aside button,.panel-body>button{display:block;width:100%;margin-block:.45rem;text-align:left}h2{font-size:1.05rem}h3{font-size:.92rem}.stage{display:grid;align-content:space-between;gap:.75rem;min-width:0;padding:1rem;background-image:linear-gradient(90deg,#26362b55 1px,transparent 1px),linear-gradient(#26362b55 1px,transparent 1px);background-size:22px 22px}.stage>div:first-child{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem}.surface{min-height:220px;display:grid;place-items:center;gap:12px;align-content:center}.surface svg{width:min(380px,100%);height:150px;fill:none;stroke:#9bca85;stroke-width:3}.surface button{margin-inline:.2rem}.modes{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap;margin-left:auto;margin-right:auto}.mobile{display:none}footer{border-top:1px solid var(--edge);border-bottom:0}dialog{border:1px solid var(--edge);border-radius:12px;background:var(--bg);color:var(--text);width:min(530px,calc(100% - 1.5rem));max-height:85dvh;padding:1rem}dialog::backdrop{background:#0009}.sheet-head,.filters{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem}.sheet-head h2{margin-right:auto}.panel-body input[type=search]{width:100%}.panel-body p{margin-block:.55rem}
+@media(max-width:700px){main{grid-template-columns:1fr;min-height:0}main aside{display:none}.stage{min-height:330px}.mobile{display:inline-flex}.docs{flex-wrap:nowrap;overflow-x:auto}.docs button{flex:none}.tools{flex-wrap:nowrap;overflow-x:auto}.tools>*{flex:none}header small{display:none}footer{position:sticky;bottom:0;background:var(--bg)}.modes{gap:.3rem}.surface{min-height:180px}dialog{margin:auto auto .5rem}.status-note{width:100%}}
+</style>
+<body>
+<header><h1>GoldSrc Asset Studio</h1><small>Local only</small><button id="library">Library</button><button class="primary" id="open">Open assets</button></header>
+<nav class="docs" aria-label="Open documents" id="documents"></nav>
+<section class="tools" aria-label="Current tools"><button id="back" hidden>Back to map</button><strong id="name"></strong><small id="state"></small><button class="mobile" id="items">Items</button><button class="mobile" id="detail">Details</button></section>
+<main>
+<aside aria-labelledby="outliner-heading"><h2 id="outliner-heading">Items</h2><div id="outline"></div></aside>
+<section class="stage" aria-labelledby="surface-heading">
+<div><h2 id="surface-heading"></h2><button id="fit">Fit view</button></div>
+<div class="surface" id="surface"></div>
+<p class="sub" id="guidance"></p>
+</section>
+<aside aria-labelledby="detail-heading"><h2 id="detail-heading">Details</h2><div id="details"></div></aside>
+</main>
+<footer><span class="sub status-note" role="status" id="status">Wireframe · sample data only</span><nav class="modes" aria-label="Workspace modes" id="modes"></nav></footer>
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title"></h2><form method="dialog"><button>Close</button></form></div><div class="panel-body" id="body"></div></dialog>
+<script>
+const assets = [
+  {name:'workshop.bsp',type:'Map',items:['CT spawn','Ceiling light','Stone texture','Door sound'],mode:'Inspect',selected:'CT spawn',dirty:false},
+  {name:'robot.mdl',type:'Model',items:['Body texture','Idle animation','Collision bounds'],mode:'Inspect',selected:'Body texture'},
+  {name:'door.wav',type:'Sound',items:['Waveform','Fade in','Fade out'],mode:'Inspect',selected:'Waveform'},
+  {name:'640hud10.spr',type:'Sprite',items:['Frame 1','Frame 2','Frame 3'],mode:'Inspect',selected:'Frame 1'},
+  {name:'city.wad',type:'Textures',items:['Stone','Glass','Tile'],mode:'Inspect',selected:'Stone'},
+  {name:'skybox.tga',type:'Skybox',items:['Front','Back','Up','Down','Left','Right'],mode:'Inspect',selected:'Front'},
+  {name:'overview.bmp',type:'Overview',items:['Artwork','Alignment','Settings'],mode:'Inspect',selected:'Alignment'},
+  {name:'assets.pak',type:'Archive',items:['Models','Sounds','Sprites'],mode:'Inspect',selected:'Models'},
+  {name:'practice.dem',type:'Demo',items:['Timeline','Markers','Replay setup'],mode:'Inspect',selected:'Timeline'},
+  {name:'preview.mp4',type:'Video',items:['Timeline','Frame','Markers'],mode:'Inspect',selected:'Timeline'}
+];
+const shapes={Map:'M12 116 101 55l66 26 81-71 115 59v48l-94 26-88-27-67 27-102-27Zm89-61v45l80 16m67-106v62l115 45m-94 26V96l94-27M114 143v-43L12 116',Model:'M115 108V62l48-24 48 24v46l-48 21-48-21Zm0-46 48 22 48-22m-48 22v45m-23-80V21l48 0v28m23 18 42 21v19l-42-10m-96-30-42 21v19l42-10',Sound:'M4 75h25l9-15 9 23 10-44 10 69 11-95 12 127 12-102 13 54 11-25 16 15 13-38 17 70 14-99 14 115 13-72 13 36 15-22 16 11 15-25 13 30h43',Sprite:'M115 30h137v104H115zm12 90 40-48 25 24 20-40 28 64m-90-69h5'};
+let active=assets[0], opened=assets.slice(0,3), backTo=null;
+const el=id=>document.getElementById(id);
+function button(label,fn,pressed){const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));return b;}
+function text(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
+function choose(item){active.selected=item;render();}
+function openDocument(doc,keepBack=false){if(!opened.includes(doc))opened.push(doc);active=doc;if(!keepBack)backTo=null;render();}
+function list(node){node.replaceChildren(...active.items.map(item=>button(item,()=>choose(item),item===active.selected)));}
+function details(node){node.replaceChildren(text('h3',active.selected),text('p',active.type+' properties'));
+ if(active.type==='Map'&&active.selected==='CT spawn'){
+  const field=document.createElement('input');field.type='number';field.value=active.x??128;field.setAttribute('aria-label','Spawn X');
+  field.addEventListener('change',()=>{active.previousX=active.x??128;active.x=field.value;active.dirty=true;render();});
+  node.append(text('p','Position X'),field);
+  if(active.dirty)node.append(button('Undo move',()=>{active.x=active.previousX;active.dirty=false;render();}));
+ }
+ if(active.type==='Map'&&['Door sound','Stone texture'].includes(active.selected))node.append(button('Open linked asset',()=>{backTo=active;openDocument(assets[active.selected==='Door sound'?2:4],true);el('back').focus();}));
+}
+function render(){
+ el('documents').replaceChildren(...opened.map(doc=>button(doc.name+(doc.dirty?' · Draft':''),()=>openDocument(doc),doc===active)));
+ el('name').textContent=active.name;el('state').textContent=active.dirty?'Local draft':'Sample document';el('back').hidden=!backTo;
+ el('modes').replaceChildren(...(active.type==='Map'?['Inspect','Edit','Playtest','Export']:['Inspect',...(!['Archive','Demo','Video'].includes(active.type)?['Edit']:[]),'Export']).map(mode=>button(mode,()=>{active.mode=mode;render();},mode===active.mode)));
+ el('surface-heading').textContent=active.mode==='Inspect'?active.type+' preview':active.mode+' '+active.type.toLowerCase();
+ list(el('outline'));details(el('details'));
+ const surface=el('surface');surface.replaceChildren();
+ const stage=shapes[active.type];
+ if(['Inspect','Edit'].includes(active.mode)){
+  if(stage){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 380 160');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',stage);svg.append(path);surface.append(svg);}
+  const group=text('div','');group.append(...active.items.slice(0,3).map(item=>button(item,()=>choose(item),item===active.selected)));surface.append(group);
+ }
+ if(active.mode==='Playtest')surface.append(text('p','This preview would start the selected map in Xash3D.'),button('Check runtime setup',()=>{el('status').textContent='Wireframe: runtime setup only; nothing downloaded.';}));
+ if(active.mode==='Export')surface.append(text('p','Source file is unchanged.'),button('Preview export'+(active.type==='Map'?' copy':''),()=>{el('status').textContent='Wireframe: no file was written.';}));
+ el('guidance').textContent='Choose an item in the preview or list to inspect it.';
+}
+function sheet(title){el('sheet-title').textContent=title;el('body').replaceChildren();el('sheet').showModal();return el('body');}
+function library(source){const body=el('body');body.replaceChildren();const filters=text('div','');filters.className='filters';
+ filters.append(...['Open documents','Recent imports','Game folder'].map(key=>button(key,()=>{library(key);el('body').querySelector('[aria-pressed=true]').focus();},key===source)));
+ const search=document.createElement('input');search.type='search';search.placeholder='Filter by name';search.setAttribute('aria-label','Filter by name');
+ const rows=text('div','');rows.className='panel-body';const update=()=>{const docs=(source==='Open documents'?opened:source==='Recent imports'?assets.slice(0,5):assets.slice(1)).filter(doc=>doc.name.includes(search.value.toLowerCase()));
+ rows.replaceChildren(...docs.map(doc=>button(doc.name+' · '+doc.type,()=>{el('sheet').close();openDocument(doc);})));if(!docs.length)rows.append(text('p','No matching assets.'));};
+ search.oninput=update;body.append(filters,search,rows);update();
+}
+el('library').onclick=()=>{sheet('Library');library('Open documents');};
+el('open').onclick=()=>{const node=sheet('Open an example');node.append(text('p','A single file can be opened without a map.'),...assets.map(doc=>button(doc.name+' · '+doc.type,()=>{el('sheet').close();openDocument(doc);})));}
+el('items').onclick=()=>list(sheet('Items'));
+el('detail').onclick=()=>details(sheet('Details'));
+el('back').onclick=()=>{const source=backTo;openDocument(source);el('documents').querySelector('[aria-pressed=true]').focus();};
+el('fit').onclick=()=>{el('status').textContent='Preview fitted to the available space.';};
+render();
+</script>
+</body>
+</html>

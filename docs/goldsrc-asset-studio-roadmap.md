@@ -19,6 +19,8 @@
 
 ## Editor workspace
 
+The [workspace UX design and delivery plan](design/goldsrc-studio-ux.md) covers the common session, desktop and phone layouts, and end-to-end migration gates.
+
 Use the [Unreal Editor layout](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) as a navigation reference: viewport, an Outliner and Details to its right, and a bottom Content Drawer. Asset Studio uses the existing workbench components and theme. For input assets, the drawer is local to this session.
 
 BSP entity labels and key descriptions come from the pinned ReGameDLL FGD source fetched over HTTPS. BSP, WAD and SPR bytes do not leave the browser. Users can replace the catalog with a local FGD; files referenced by inclusions and sprite paths are never fetched. Entity markers use a matching user-selected SPR or a fallback glyph. The map workspace remains an inspector, not a brush authoring or BSP compilation tool.
