@@ -5,7 +5,9 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 
 const NEAR_FULL_WIDTH_AT = 125
 const FAR_NORMAL_WIDTH_AT = 220
-const NEAR_WIDTH_DEVICE = 2.2
+const NEAR_WIDTH_DEVICE = 3.5
+const PIXEL_RATIO_BOOST = 1.9
+const MAX_BOOST_RATIO = 2.5
 const SEGMENT_STEP = 64
 const MAX_EXTRA_SEGMENTS = 8192
 const VARYING = '\nvarying vec3 vBombViewPosition;\n'
@@ -34,12 +36,13 @@ function nearLine(dashed: boolean): LineMaterial {
   })
   // Wide-line triangles are supported where WebGL native linewidth is fixed.
   // Compute width independently at each extrusion endpoint after near clipping.
-  material.vertexShader = VARYING + material.vertexShader
+  material.uniforms.bombNearWidth = { value: NEAR_WIDTH_DEVICE }
+  material.vertexShader = VARYING + "uniform float bombNearWidth;\n" + material.vertexShader
     .replace('offset *= linewidth;', `
       vec3 endpoint = position.y < 0.5 ? start.xyz : end.xyz;
       float nearBoost = 1.0 - smoothstep(${NEAR_FULL_WIDTH_AT.toFixed(1)},
         ${FAR_NORMAL_WIDTH_AT.toFixed(1)}, length(endpoint));
-      offset *= linewidth * mix(1.0, ${NEAR_WIDTH_DEVICE.toFixed(1)}, nearBoost);
+      offset *= linewidth * mix(1.0, bombNearWidth, nearBoost);
     `)
     .replace('#include <logdepthbuf_vertex>', 'vBombViewPosition = mvPosition.xyz;\n#include <logdepthbuf_vertex>')
   material.fragmentShader = VARYING + material.fragmentShader.replace('void main() {',
@@ -94,7 +97,10 @@ export function createBombOutline(segments: readonly number[], materials: Return
       // The addon synchronizes viewport size every draw. At the handover,
       // use the same physical-pixel width as the distant native line.
       prepare.call(this, renderer)
-      this.material.linewidth = 1 / Math.max(1, renderer.getPixelRatio())
+      const ratio = Math.max(1, renderer.getPixelRatio())
+      this.material.linewidth = 1 / ratio
+      this.material.uniforms.bombNearWidth.value =
+        NEAR_WIDTH_DEVICE + PIXEL_RATIO_BOOST * (Math.min(MAX_BOOST_RATIO, ratio) - 1)
     }
   }
   return {
