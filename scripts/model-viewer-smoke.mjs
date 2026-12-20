@@ -138,7 +138,7 @@ try {
     await page.getByRole('button',{name:'Open selected in Studio'}).click();
     // Audio validates the candidate before routing; wait for the successful handoff.
     await page.getByRole('tab',{name:/^Audio/,selected:true}).waitFor();
-    await page.getByText('goldsrc-preview.wav',{exact:true}).waitFor();
+    await page.getByRole('tabpanel',{name:'Audio',exact:true}).getByText('goldsrc-preview.wav',{exact:true}).waitFor();
     await page.getByRole('button', {name:'Download GoldSrc WAV'}).waitFor();
 
     if (await page.getByRole('tab',{name:/^Maps/}).count()) {
