@@ -596,7 +596,12 @@ function chooseOutlineContext(id) {
 }
 watch([view,()=>props.active,map],()=>{pointer=null;outlineTouches.clear();outlineMenu.value?.close();});
 function resetView() { zoom.value=1;pan.value=[0,0]; }
-function accept(parsed,name,bytes,stockStem='',exportName=name) {
+const currentLocalFile = shallowRef(null);
+function hasOpenLocalFile(file) {
+  return !!file && !working.value && currentLocalFile.value === file;
+}
+function accept(parsed,name,bytes,stockStem='',exportName=name,localFile=null) {
+  currentLocalFile.value=localFile;
   const compact = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches;
   const returnFocus = compact && sourcesPanel.value?.contains(document.activeElement);
   if(compact) sourcesExpanded.value=false;
@@ -648,13 +653,13 @@ async function openFiles(files) {
     const bytes=new Uint8Array(await file.arrayBuffer());if(request.signal.aborted)return;
     const parsed=parseStudioBsp(bytes);
     clearPackage();
-    accept(parsed,file.name,bytes);
+    accept(parsed,file.name,bytes,'',file.name,file);
 
   } catch(e) {if(!request.signal.aborted)error.value=e?.message??String(e);}
   finally {if(!request.signal.aborted)working.value=false;}
 }
 function getOverviewSource(){return map.value ? {map:map.value,name:mapExportName.value} : null;}
-defineExpose({openFiles,getOverviewSource,materializeBspForPlaytest});
+defineExpose({openFiles,hasOpenLocalFile,getOverviewSource,materializeBspForPlaytest});
 function sample() {
   beginMapLoad();working.value=false;
   try {

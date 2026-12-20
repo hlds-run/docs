@@ -435,9 +435,9 @@ function addDocuments(items) {
   if (!pick.length) throw Error('No main Studio model was found. Select a GoldSrc IDST .mdl with its companion files.');
   const failed = [];
   const parsed = [];
-  for (const { name, path = name, bytes, buffers } of pick) {
+  for (const { name, path = name, bytes, buffers, file } of pick) {
     try {
-      parsed.push(markRaw({ id: ++nextDocumentId, name, path, bytes, buffers, undo: [], redo: [], model: parseDocument(bytes, name, buffers) }));
+      parsed.push(markRaw({ id: ++nextDocumentId, name, path, bytes, buffers, localFile: file, undo: [], redo: [], model: parseDocument(bytes, name, buffers) }));
     } catch (reason) { failed.push(path + ': ' + (reason?.message ?? reason)); }
   }
   if (!parsed.length) throw Error(failed.join(' · '));
@@ -447,13 +447,13 @@ function addDocuments(items) {
   error.value = failed.join(' · ');
 }
 
-async function readModelFiles(files) {
+async function readModelFiles(files, retainLocalFiles) {
   const accepted = Array.from(files ?? []).filter(file => /\.mdl$/i.test(file.name));
   if (!accepted.length) throw Error('Select one or more .mdl files.');
   if (accepted.length > 128 || accepted.some(file => file.size > maxFile)
      || accepted.reduce((sum, file) => sum + file.size, 0) > maxTotal)
     throw Error('Select a smaller set: up to 128 files, 64 MiB per file, 128 MiB at a time.');
-  return await Promise.all(accepted.map(async file => ({ name: file.name, path: modelFilePath(file), bytes: new Uint8Array(await file.arrayBuffer()) })));
+  return await Promise.all(accepted.map(async file => ({ file: retainLocalFiles ? file : undefined, name: file.name, path: modelFilePath(file), bytes: new Uint8Array(await file.arrayBuffer()) })));
 }
 function buildFolderIndex(files) {
   if ((files?.length ?? 0)>MODEL_FOLDER_LIMITS.entries) throw Error('This directory is too large to browse. Open a smaller models folder.');
@@ -506,6 +506,20 @@ async function openDroppedFolder(entries) {
   catch (reason) { error.value=reason?.message??String(reason); }
   finally { busy.value=false; }
 }
+function findOpenLocalFile(file) {
+  return file ? documents.value.findIndex(doc => doc.localFile === file || doc.folderEntry?.file === file) : -1;
+}
+function hasOpenLocalFile(file) {
+  return !busy.value && findOpenLocalFile(file) >= 0;
+}
+function activateOpenLocalFile(file) {
+  if (busy.value) return false;
+  const existing = findOpenLocalFile(file);
+  if (existing < 0) return false;
+  active.value = existing;
+  error.value = '';
+  return true;
+}
 async function openFolderAsset(file, siblings) {
   if (busy.value) return;
   const entry=folderIndex.value?.entries.find(entry=>entry.file===file);
@@ -518,8 +532,7 @@ async function openFolderAsset(file, siblings) {
 }
 async function openFolderEntry(entry,index=folderIndex.value) {
   if (busy.value) return;
-  const existing = documents.value.findIndex(doc => doc.folderEntry?.file === entry.file);
-  if (existing >= 0) { active.value = existing; error.value = ''; return; }
+  if (activateOpenLocalFile(entry.file)) return;
   const request = ++loadId;
   busy.value = true;
   error.value = '';
@@ -622,14 +635,14 @@ function attachCompanionFiles(doc, data, candidates) {
   status.value = 'Added ' + count + (count === 1 ? ' companion to ' : ' companions to ') + doc.name + '.';
   error.value = skipped.length ? 'Skipped unrelated files: ' + skipped.join(', ') + '.' : '';
 }
-async function openFiles(files, companionsOnly = false) {
+async function openFiles(files, companionsOnly = false, retainLocalFiles = true) {
   const request = ++loadId;
   const doc = activeDoc.value;
   const candidates = companionCandidates(doc);
   busy.value = true;
   error.value = '';
   try {
-    const data = await readModelFiles(files);
+    const data = await readModelFiles(files, retainLocalFiles);
     if (request !== loadId) return;
     if (companionsOnly) {
       if (!doc || !candidates.size) throw Error('Open a model that needs a companion first.');
@@ -672,7 +685,7 @@ async function openModelExample(example) {
       if (!bytes) throw Error('A companion of this stock model is missing from the catalog.');
       result.push(new File([bytes],path.split('/').at(-1),{type:'application/octet-stream'}));
     }
-    if (!controller.signal.aborted) await openFiles(result);
+    if (!controller.signal.aborted) await openFiles(result, false, false);
   } catch (reason) { if (!controller.signal.aborted) error.value=reason?.message??String(reason); }
   finally { if (exampleRequest===controller) { exampleRequest=null;exampleBusy.value=false; } }
 }
@@ -723,7 +736,7 @@ function handleInput(event, companionsOnly = false) {
   void openFiles(event.target.files, companionsOnly);
   event.target.value = '';
 }
-defineExpose({ openFiles, openFolderAsset, openDroppedFolder });
+defineExpose({ openFiles, openFolderAsset, openDroppedFolder, hasOpenLocalFile, activateOpenLocalFile });
 function handleDrop(event) {
   dragging.value = false;
   const directory=droppedModelDirectory(event.dataTransfer);

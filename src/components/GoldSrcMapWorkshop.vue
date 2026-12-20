@@ -67,9 +67,14 @@ watch(field,row=>{
 },{immediate:true});
 watch(face,row=>{material.value=row?.material??'';},{immediate:true});
 
-function install(bytes,filename,isSample=false){
+const currentLocalFile = shallowRef(null);
+function hasOpenLocalFile(file) {
+  return !!file && !loading.value && currentLocalFile.value === file;
+}
+function install(bytes,filename,isSample=false,localFile=null){
   const parsed=parseValve220Map(bytes,{encoding:encoding.value});
   source.value=preview.value=parsed;name.value=filename;sampleActive.value=isSample;
+  currentLocalFile.value=localFile;
   originalBytes.value=currentBytes.value=bytes;changeCount.value=0;undo.value=[];redo.value=[];query.value='';error.value='';notice.value='';
   selectEntity(0);
 }
@@ -83,7 +88,7 @@ async function openFiles(files){
   loading.value=true;error.value='';notice.value='';
   try{
     const bytes=new Uint8Array(await maps[0].arrayBuffer());
-    if(request===generation)install(bytes,maps[0].name);
+    if(request===generation)install(bytes,maps[0].name,false,maps[0]);
   }catch(reason){if(request===generation)error.value=reason?.message??String(reason);}
   finally{if(request===generation)loading.value=false;}
 }
@@ -169,7 +174,7 @@ function download(){
   }catch(reason){error.value=reason?.message??String(reason);}
 }
 onBeforeUnmount(()=>{generation++;});
-defineExpose({openFiles});
+defineExpose({openFiles,hasOpenLocalFile});
 </script>
 
 <template>
