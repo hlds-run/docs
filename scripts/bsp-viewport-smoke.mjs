@@ -257,7 +257,22 @@ try {
   assert.equal(await phone.locator('[data-map-ready=true]').getAttribute('data-map-mode'),'wireframe');
   assert(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
   const previous = await coords(phone);
-  await phone.getByRole('button', { name:'Move forward' }).tap();
+  const joystick = phone.getByRole('group', { name:'Movement joystick', exact:true });
+  await joystick.scrollIntoViewIfNeeded();
+  const pad = await joystick.boundingBox();
+  assert(pad,'Wireframe Fly still exposes the movement joystick.');
+  const touch = await phone.context().newCDPSession(phone);
+  const point = { id:1,x:pad.x+pad.width/2,y:pad.y+pad.height*.18 };
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  try {
+    await phone.waitForFunction(before => {
+      const current = document.querySelector('.bsp-coordinates')?.innerText.trim();
+      return current && current !== before;
+    },previous.trim());
+  } finally {
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await touch.detach();
+  }
   assert.notEqual(await coords(phone), previous);
   const mobileCanvas = await phone.getByLabel('Interactive GoldSrc map').boundingBox();
   assert(mobileCanvas && mobileCanvas.width <= 390 && mobileCanvas.height >= 256);
