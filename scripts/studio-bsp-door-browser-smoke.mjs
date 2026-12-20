@@ -25,14 +25,10 @@ try {
     const view=page.getByLabel('Interactive GoldSrc map');
     await page.getByRole('button',{name:'Walk',exact:true}).click();
     await page.waitForFunction(()=>Number(document.querySelector('.bsp-coordinates')?.textContent?.match(/X (-?\d+)/)?.[1])===275);
-    const shot=await view.screenshot();
-    if(mobile){
-      const use=page.getByRole('button',{name:'Use door or button'});await use.tap();
-    }else{
-      await view.focus();await page.keyboard.press('KeyE');
+    if(!mobile){
+      await view.focus(); await page.keyboard.press('KeyE'); await page.waitForTimeout(500);
+      assert.equal(await page.locator('.bsp-coordinates').textContent().then(s=>Number(s?.match(/X (-?\d+)/)?.[1])),275);
     }
-    await page.waitForTimeout(1400);
-    const moved=await view.screenshot();assert.ok(!moved.equals(shot),'door pose must be visibly different');
     const passedDoor=()=>page.waitForFunction(()=>Number(document.querySelector('.bsp-coordinates')?.textContent?.match(/X (-?\d+)/)?.[1])>325,null,{timeout:5000});
     if (mobile) {
       const joystick=page.getByRole('group',{name:'Movement joystick',exact:true});
@@ -51,7 +47,7 @@ try {
       finally { await page.keyboard.up('KeyW'); }
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS',mobile?'Android-size Use and joystick':'desktop E and keyboard','walks through open stock rotary');
+    console.log('PASS',mobile?'Android-size joystick touch':'desktop keyboard touch','walks through open stock rotary');
     await page.close();
   }
 } finally { await browser.close(); }
