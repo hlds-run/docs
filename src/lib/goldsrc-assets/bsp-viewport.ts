@@ -131,6 +131,7 @@ interface PreparedMap {
   travel: ReturnType<typeof createStudioBspTravel>
   pointContents: ReturnType<typeof createBspMovementEnvironment>['pointContents'] | null
   tracePoint: ReturnType<typeof createBspMovementEnvironment>['tracePoint'] | null
+  tracePickupPoint: ReturnType<typeof createBspMovementEnvironment>['tracePoint'] | null
 }
 
 /** Reuse the same local-only BSP/WAD decode and lightmapped geometry as 3D replay. */
@@ -250,7 +251,10 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
       if (texture.stock) stats.stock++
     }
   }
-  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, pvs, bytes, stats, spawns, collision, doors, travel, pointContents: environment?.pointContents ?? null, tracePoint: environment?.tracePoint ?? null }
+  const tracePickupPoint=environment&&collision
+    ? (start:QuakePoint,end:QuakePoint)=>collision.tracePickupPoint(start,end,environment.tracePoint,environment.traceModelPoint)
+    : environment?.tracePoint??null
+  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, pvs, bytes, stats, spawns, collision, doors, travel, pointContents: environment?.pointContents ?? null, tracePoint: environment?.tracePoint ?? null,tracePickupPoint }
 }
 
 export function createBspViewport(canvas: HTMLCanvasElement, callbacks: ViewportOptions) {
@@ -1160,6 +1164,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       onStaticActorsChanged = onChange
       return staticActors.setRows(rows, read,{
         tracePoint:prepared?.tracePoint ?? undefined,
+        tracePickupPoint:prepared?.tracePickupPoint ?? undefined,
         hostageRestHeight:prepared?.collision?.hostageRestHeight,
         sampleLight:prepared?.built.sampleLight,
       })
