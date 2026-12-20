@@ -51,6 +51,7 @@ fi
 node scripts/studio-workspace-dock-smoke.mjs
 node scripts/studio-stock-maps-smoke.mjs
 node scripts/studio-map-touch-and-capture-smoke.mjs
+node scripts/studio-map-orbit-smoke.mjs
 node scripts/studio-map-landing-smoke.mjs
 node scripts/studio-map-sky-smoke.mjs
 node scripts/studio-map-sky-depth-smoke.mjs

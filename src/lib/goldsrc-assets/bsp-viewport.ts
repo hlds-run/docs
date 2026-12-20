@@ -20,7 +20,7 @@ import { createStudioBspDoors } from './studio-bsp-doors.mjs'
 import { createStudioBspTravel } from './studio-bsp-travel.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
-export type BspNavigation = 'fly' | 'walk'
+export type BspNavigation = 'fly' | 'walk' | 'orbit'
 export type BspMove = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down'
 export type BspStockWadSource = (path: string, signal: AbortSignal) => Promise<Uint8Array | null>
 export interface BspViewportStats {
@@ -298,6 +298,12 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let entityRef: BspEntityRef | null = null
   const camera = new THREE.PerspectiveCamera(63, 1, 0.25, 16_000)
   camera.rotation.order = 'YXZ'
+  const orbitCamera = new THREE.OrthographicCamera(-1,1,1,-1,.25,16000)
+  const orbitTarget = new THREE.Vector3()
+  const orbitOffset = new THREE.Vector3()
+  const orbitAngles = new THREE.Spherical()
+  let orbitHeight = 96
+  let orbitFitted = false
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   scene.add(new THREE.HemisphereLight(0xdbf2ff, 0x9b8270, 2))
   const keyLight = new THREE.DirectionalLight(0xf4f8ff, 1.7)
@@ -392,6 +398,50 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     } finally { parentSignal.removeEventListener('abort',cancelMap) }
   }
 
+  function activeCamera() { return navigation === 'orbit' ? orbitCamera : camera }
+
+  function updateOrbitProjection(): void {
+    const half = orbitHeight / 2
+    orbitCamera.left = -half * camera.aspect
+    orbitCamera.right = half * camera.aspect
+    orbitCamera.top = half
+    orbitCamera.bottom = -half
+    orbitCamera.far = camera.far
+    orbitCamera.updateProjectionMatrix()
+  }
+
+  function updateOrbitPose(): void {
+    orbitCamera.position.copy(orbitTarget).add(orbitOffset.setFromSpherical(orbitAngles))
+    orbitCamera.lookAt(orbitTarget)
+  }
+
+  function fitOrbit(center = sphere.center, radius = sphere.radius, resetAngle = true): void {
+    orbitTarget.copy(center)
+    if (resetAngle) orbitAngles.setFromVector3(HOME_DIRECTION)
+    orbitAngles.radius = Math.max(sphere.radius,4) * 3
+    orbitHeight = Math.max(radius,4) * 2.2 / Math.min(1,camera.aspect)
+    orbitFitted = true
+    updateOrbitProjection()
+    updateOrbitPose()
+  }
+
+  function scaleOrbit(ratio: number): void {
+    if (navigation !== 'orbit' || !Number.isFinite(ratio) || ratio <= 0) return
+    orbitHeight = THREE.MathUtils.clamp(orbitHeight * ratio,4,Math.max(32,sphere.radius*16))
+    updateOrbitProjection()
+    schedule()
+  }
+
+  function panOrbit(x: number,y: number): void {
+    if (navigation !== 'orbit' || !Number.isFinite(x) || !Number.isFinite(y)) return
+    const worldPerPixel = orbitHeight / Math.max(1,canvas.clientHeight)
+    right.set(1,0,0).applyQuaternion(orbitCamera.quaternion)
+    direction.set(0,1,0).applyQuaternion(orbitCamera.quaternion)
+    orbitTarget.addScaledVector(right,-x*worldPerPixel).addScaledVector(direction,y*worldPerPixel)
+    updateOrbitPose()
+    schedule()
+  }
+
   function resize(): void {
     const width = canvas.clientWidth
     const height = canvas.clientHeight
@@ -400,8 +450,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const size = [width, height, density].join(':')
     if (lastSize === size) return
     lastSize = size
+    const oldAspect = camera.aspect
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    orbitHeight *= Math.min(1,oldAspect) / Math.min(1,camera.aspect)
+    updateOrbitProjection()
     renderer.setPixelRatio(density)
     renderer.setSize(width, height, false)
   }
@@ -412,7 +465,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   }
 
   function positionChanged(): void {
-    const at = threeToQuake(camera.position.x, camera.position.y, camera.position.z).map(Math.round) as [number, number, number]
+    const {position} = activeCamera()
+    const at = threeToQuake(position.x, position.y, position.z).map(Math.round) as [number, number, number]
     const label = at.join(',')
     if (label === lastPosition) return
     lastPosition = label
@@ -420,6 +474,14 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   }
 
   function travel(commands: Set<BspMove>, distance: number): void {
+    if (navigation === 'orbit') {
+      const x=Number(commands.has('left'))-Number(commands.has('right'))
+      const y=Number(commands.has('forward'))-Number(commands.has('back'))
+      if(x||y) panOrbit(x*distance,y*distance)
+      if(commands.has('up')) scaleOrbit(Math.exp(-distance/140))
+      if(commands.has('down')) scaleOrbit(Math.exp(distance/140))
+      return
+    }
     camera.getWorldDirection(direction)
     right.crossVectors(direction, UP).normalize()
     velocity.set(0, 0, 0)
@@ -509,7 +571,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       lastFrame = now
     } else lastFrame = 0
     positionChanged()
-    const actorMotion=actorOnScreen && staticActors.advance(now,camera)
+    const actorMotion=actorOnScreen && staticActors.advance(now,activeCamera())
     renderMapFrame(true)
     const walkingInput = touchX || touchY || touchJumpQueued ||
       moves.has('forward') || moves.has('back') || moves.has('left') || moves.has('right')
@@ -531,9 +593,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     finally { camera.rotation.z = roll }
   }
 
-  function updateWorldVisibility(point:QuakePoint):void {
+  function updateWorldVisibility(point:QuakePoint|null):void {
     if(!prepared)return
-    const next=bakedWorldVisibility ? prepared.pvs?.from(point) ?? null : null
+    const next=bakedWorldVisibility && point ? prepared.pvs?.from(point) ?? null : null
     const mode:WorldVisibility['mode']=!bakedWorldVisibility ? 'disabled' :
       !prepared.pvs ? 'unavailable' : next ? 'baked' : 'overview'
     if(next!==activePvs){
@@ -547,17 +609,18 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   }
 
   function renderMapFrameWithCamera(includeMarkers: boolean): void {
+    const camera=activeCamera()
     const markerVisibility = pointMarkers.group.visible
     if (!includeMarkers) pointMarkers.group.visible = false
     try {
       const worldPoint=threeToQuake(camera.position.x,camera.position.y,camera.position.z)
-      updateWorldVisibility(worldPoint)
+      updateWorldVisibility(navigation==='orbit' ? null : worldPoint)
       if (includeMarkers) pointMarkers.update(camera, canvas.clientHeight, activePvs?.contains)
       const contents = prepared?.pointContents?.(worldPoint)
       // Sky is a window for the playable world, not a solid lid for the
       // editor's far overview. The point hull (not a player-sized hull)
       // updates this decision as Fly crosses a wall or the sky shell.
-      const canSeeSky = mode === 'textured' && (contents == null
+      const canSeeSky = navigation !== 'orbit' && mode === 'textured' && (contents == null
         ? Boolean(prepared?.built.bounds.containsPoint(camera.position))
         : contents === -1 || (contents <= -3 && contents >= -5) || (contents <= -9 && contents >= -15))
       if (sky) {
@@ -567,7 +630,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       }
       prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, canSeeSky && !sky)
       prepared?.built.setLiquidTime(performance.now() / 1000)
-      if (ambient && mode !== 'wireframe') {
+      if (ambient && navigation !== 'orbit' && mode !== 'wireframe') {
         try {
           ambient.drawBase()
           prepared?.built.setLiquidsVisible(false)
@@ -588,7 +651,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         // Keep point marks identifiable when inspecting from different scales.
         entityGroup.quaternion.copy(camera.quaternion)
         const distance = Math.max(12, entityGroup.position.distanceTo(camera.position))
-        const size = THREE.MathUtils.clamp(distance / Math.max(80, canvas.clientHeight) * 17, 0.6, 72)
+        const size = THREE.MathUtils.clamp((navigation === 'orbit' ? orbitHeight : distance) / Math.max(80, canvas.clientHeight) * 17, 0.6, 72)
         entityGroup.scale.setScalar(size)
       }
       renderer.autoClear = false
@@ -652,6 +715,13 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     resize()
     releaseKeys()
     resetTouch()
+    if (navigation === 'orbit') {
+      fitOrbit()
+      spawnIndex=-1
+      positionChanged()
+      schedule()
+      return
+    }
     const halfY = THREE.MathUtils.degToRad(camera.fov) / 2
     const halfX = Math.atan(Math.tan(halfY) * camera.aspect)
     const distance = Math.max(sphere.radius, 4) * 1.10 / Math.sin(Math.min(halfX, halfY))
@@ -663,6 +733,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   }
 
   function jumpToSpawn(): number {
+    if(navigation==='orbit')return -1
     const spawns = prepared?.spawns
     if (!spawns?.length) return -1
     releaseKeys()
@@ -740,9 +811,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const x=(clientX-rect.left)/rect.width
     const y=(clientY-rect.top)/rect.height
     if (x<0 || x>1 || y<0 || y>1) return null
+    const camera=activeCamera()
     camera.updateMatrixWorld(true)
     picker.setFromCamera({x:x*2-1,y:1-y*2},camera)
-    const start=threeToQuake(camera.position.x,camera.position.y,camera.position.z)
+    const {origin}=picker.ray
+    const start=threeToQuake(origin.x,origin.y,origin.z)
     return pointMarkers.pick(picker,point=>{
       const hit=prepared?.tracePoint?.(start,threeToQuake(point.x,point.y,point.z))
       // Outside the hull (far overview), let markers remain inspectable.
@@ -849,7 +922,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   }
 
   function focusEntity(): boolean {
-    if (!entityLocation || navigation !== 'fly' || lost) return false
+    if (!entityLocation || navigation === 'walk' || lost) return false
     releaseKeys()
     resize()
     const actorBounds = entityRef?.index === undefined ? null : staticActors.boundsFor(entityRef.index)
@@ -859,6 +932,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const radius = actorSphere?.radius ?? (selection.kind==='brush'
       ? Math.hypot(...selection.max.map((v,k)=>v-selection.min[k]))/2
       : 16)
+    if(navigation==='orbit'){ fitOrbit(center,radius*1.12,false); schedule(); return true }
     const halfY = THREE.MathUtils.degToRad(camera.fov) / 2
     const halfX = Math.atan(Math.tan(halfY)*camera.aspect)
     const distance = Math.max(radius,8) * 1.22 / Math.sin(Math.min(halfX,halfY))
@@ -902,6 +976,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     navigation = value
     resetTouch()
     walker = null
+    if (value === 'orbit' && !orbitFitted) { resize(); fitOrbit() }
     if (value === 'walk') {
       spawnIndex = -1
       jumpToSpawn()
@@ -918,6 +993,13 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
 
   function look(x: number, y: number): void {
     if (!prepared || lost) return
+    if (navigation==='orbit') {
+      orbitAngles.theta -= x*.006
+      orbitAngles.phi = THREE.MathUtils.clamp(orbitAngles.phi - y*.006,.025,Math.PI-.025)
+      updateOrbitPose()
+      schedule()
+      return
+    }
     camera.rotation.y -= x * 0.004
     camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - y * 0.004, -PI_LIMIT, PI_LIMIT)
     camera.rotation.z = 0
@@ -1002,6 +1084,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       camera.far = Math.max(2048, sphere.radius * 48)
       camera.updateProjectionMatrix()
       if (previousBytes !== bytes) {
+        orbitFitted = false
+        if(navigation==='orbit') navigation='fly'
         staticActors.clear()
         void pointMarkers.setRows([])
         releaseKeys()
@@ -1021,6 +1105,13 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       void updateSky()
     },
     setNavigation,
+    scaleOrbit, panOrbit,
+    setFov(value:number) {
+      if(!Number.isFinite(value))return
+      camera.fov=THREE.MathUtils.clamp(value,25,100)
+      camera.updateProjectionMatrix()
+      schedule()
+    },
     setAmbientOcclusion,
     captureMapPng,
     useDoor() {

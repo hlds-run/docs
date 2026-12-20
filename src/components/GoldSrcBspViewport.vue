@@ -25,7 +25,7 @@ function syncSelection(): void {
   located.value = viewport.selectEntity(props.selectedEntity ?? null)
   if (props.focusRequest && props.focusRequest !== appliedFocus) {
     appliedFocus = props.focusRequest
-    if (located.value && navigation.value === 'fly') {
+    if (located.value && navigation.value !== 'walk') {
       viewport.focusEntity()
       canvas.value?.focus({ preventScroll:true })
     }
@@ -35,6 +35,8 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const stats = shallowRef<BspViewportStats | null>(null)
 const mode = ref<BspViewMode>('textured')
 const navigation = ref<BspNavigation>('fly')
+const perspectiveFov=ref(63)
+const orbitTouches=new Map<number,{x:number;y:number}>()
 const coords = ref<[number, number, number]>([0, 0, 0])
 const selectedSpawn = ref(-1)
 const waiting = ref(true)
@@ -138,7 +140,9 @@ function resetAppearance(): void {
   void switchAmbient(false)
 }
 
-const instructions = computed(() => navigation.value === 'walk'
+const instructions = computed(() => navigation.value === 'orbit'
+  ? 'Drag to orbit. Shift-drag or use two fingers to pan. Scroll or pinch to zoom. WASD pans and Q/E zooms.'
+  : navigation.value === 'walk'
   ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch. Press E to use a nearby door or button.'
   : 'Drag to look. Focus the view: WASD to fly, Q/E to change height, Shift for speed. Fly ignores collision.')
 function changeDisplay(next: typeof display.value): void {
@@ -165,10 +169,11 @@ const contextGesture = createViewerContextGesture((event: MouseEvent | KeyboardE
 }, contextEnabled)
 const contextGroups = computed(() => [
   { id: 'camera', label: 'Camera', items: [
-    { id: 'home', label: navigation.value === 'fly' ? 'Fit 3D map' : 'Restart walk', icon: 'fit' },
+    { id: 'home', label: navigation.value === 'walk' ? 'Restart walk' : 'Fit 3D map', icon: 'fit' },
     { id: 'capture', label: 'Save map PNG', icon: 'capture' },
-    { id: 'spawn', label: 'Player spawn', icon: 'spawn', disabled: !stats.value?.spawnCount },
+    { id: 'spawn', label: 'Player spawn', icon: 'spawn', disabled: !stats.value?.spawnCount || navigation.value==='orbit' },
     { id: 'fly', label: 'Fly', role: 'menuitemradio' as const, checked: navigation.value === 'fly' },
+    { id: 'orbit', label: 'Orthographic Orbit', role: 'menuitemradio' as const, checked: navigation.value === 'orbit' },
     { id: 'walk', label: 'Walk', role: 'menuitemradio' as const, checked: navigation.value === 'walk', disabled: !stats.value?.walkAvailable },
   ] },
   { id: 'render', label: 'Render mode', items: modes.map(([id, label]) => ({
@@ -180,14 +185,14 @@ const contextGroups = computed(() => [
     { id: 'starts', label: 'Show spawn directions', role: 'menuitemcheckbox' as const, checked: spawnArrows.value },
     { id: 'bomb-zones', label: 'Show bomb-site zones', role: 'menuitemcheckbox' as const, checked: showBombZones.value, disabled: !bombZoneCount.value },
     { id: 'point-icons', label: 'Show entity icons', role: 'menuitemcheckbox' as const, checked: pointIcons.value },
-    { id: 'ao', label: 'Ambient occlusion', role: 'menuitemcheckbox' as const, checked: ambientOcclusion.value, disabled: mode.value==='wireframe' || ambientWorking.value },
+    { id: 'ao', label: 'Ambient occlusion', role: 'menuitemcheckbox' as const, checked: ambientOcclusion.value, disabled: navigation.value==='orbit' || mode.value==='wireframe' || ambientWorking.value },
   ] },
 ])
 function selectContext(id: string): void {
   if (!contextEnabled()) return
   if (id === 'home') home()
   else if (id === 'spawn') spawn()
-  else if (id === 'fly' || id === 'walk') chooseNavigation(id)
+  else if (id === 'fly' || id === 'walk' || id === 'orbit') chooseNavigation(id)
   else if (id === 'textured' || id === 'solid' || id === 'wireframe') choose(id)
   else if (id === 'world-vis') bakedWorldVisibility.value = !bakedWorldVisibility.value
   else if (id === 'sky') skyOverlay.value = !skyOverlay.value
@@ -258,6 +263,7 @@ async function load(): Promise<void> {
     viewport.setBakedWorldVisibility(bakedWorldVisibility.value)
     viewport.setSpawnArrows(spawnArrows.value)
     viewport.setFlySpeed(flySpeed.value)
+    viewport.setFov(perspectiveFov.value)
     applyAppearance()
     viewport.setActorAnimation(actorAnimation.value)
     syncStaticActors()
@@ -280,6 +286,7 @@ function chooseNavigation(next: BspNavigation): void {
   if (next === navigation.value || !stats.value || !viewport) return
   resetKeys()
   if (!viewport.setNavigation(next)) return
+  orbitTouches.clear()
   navigation.value = next
   selectedSpawn.value = -1
   if (!matchMedia('(any-pointer:coarse)').matches) canvas.value?.focus({ preventScroll: true })
@@ -296,6 +303,7 @@ function resetKeys(): void {
   viewport?.releaseKeys()
 }
 function resetWindowInput(): void {
+  orbitTouches.clear()
   resetKeys()
   resetTouch()
   const id = pointer?.id
@@ -341,6 +349,11 @@ function startLook(event: PointerEvent): void {
   hoveredMarker.value = null
   detailsOpen.value = false
   contextGesture.down(event)
+  if (navigation.value==='orbit' && event.pointerType==='touch') {
+    orbitTouches.set(event.pointerId,{x:event.clientX,y:event.clientY})
+    ;(event.currentTarget as HTMLCanvasElement).setPointerCapture?.(event.pointerId)
+    return
+  }
   if (event.button !== 0 || pointer || (!event.isPrimary && event.pointerType !== 'touch')) return
   const target = event.currentTarget as HTMLCanvasElement
   if (event.pointerType !== 'touch') target.focus({ preventScroll: true })
@@ -350,6 +363,18 @@ function startLook(event: PointerEvent): void {
 function changeLook(event: PointerEvent): void {
   if (document.pointerLockElement === canvas.value) return
   contextGesture.move(event)
+  const previous = orbitTouches.get(event.pointerId)
+  if(previous && navigation.value==='orbit'){
+    const other=[...orbitTouches].find(([id])=>id!==event.pointerId)?.[1]
+    orbitTouches.set(event.pointerId,{x:event.clientX,y:event.clientY})
+    if(other){
+      const oldLength=Math.hypot(previous.x-other.x,previous.y-other.y)
+      const newLength=Math.hypot(event.clientX-other.x,event.clientY-other.y)
+      if(oldLength>4 && newLength>4) viewport?.scaleOrbit(oldLength/newLength)
+      viewport?.panOrbit((event.clientX-previous.x)/2,(event.clientY-previous.y)/2)
+    } else viewport?.look(event.clientX-previous.x,event.clientY-previous.y)
+    return
+  }
   if (pointer?.id !== event.pointerId) {
     if (event.pointerType !== 'mouse' || event.buttons || !contextEnabled() || !pointIcons.value) return
     const marker=viewport?.pickMarker(event.clientX,event.clientY)
@@ -358,7 +383,8 @@ function changeLook(event: PointerEvent): void {
     hoveredMarker.value={classname:marker.classname,label:marker.label,x:event.clientX-rect.left,y:event.clientY-rect.top}
     return
   }
-  viewport?.look(event.clientX - pointer.x, event.clientY - pointer.y)
+  if(navigation.value==='orbit' && event.shiftKey) viewport?.panOrbit(event.clientX-pointer.x,event.clientY-pointer.y)
+  else viewport?.look(event.clientX - pointer.x, event.clientY - pointer.y)
   pointer.x = event.clientX
   pointer.y = event.clientY
 }
@@ -367,11 +393,21 @@ function leaveMap(event: PointerEvent): void {
   contextGesture.cancel(event)
 }
 function endLook(event: PointerEvent): void {
+  orbitTouches.delete(event.pointerId)
   if (event.type === 'pointerup') contextGesture.up(event)
   else contextGesture.cancel(event)
   if (event.pointerId === pointer?.id) pointer = null
 }
+function wheelPixels(event:WheelEvent):number {
+  const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?160:1)
+  return Math.max(-180,Math.min(180,delta))
+}
 function dolly(event: WheelEvent): void {
+  if(navigation.value==='orbit' && stats.value && event.deltaY){
+    event.preventDefault()
+    viewport?.scaleOrbit(Math.exp(wheelPixels(event)*.0015))
+    return
+  }
   if (navigation.value === 'walk' || document.activeElement !== canvas.value || !event.deltaY) return
   event.preventDefault()
   viewport?.step(event.deltaY < 0 ? 'forward' : 'back', 0.6)
@@ -386,6 +422,7 @@ onMounted(() => {
   window.addEventListener('blur', resetWindowInput)
   void load()
 })
+watch(perspectiveFov,value=>viewport?.setFov(value))
 watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
 watch(bakedWorldVisibility,enabled=>viewport?.setBakedWorldVisibility(enabled))
 watch(stockSky,enabled=>viewport?.setStockSky(enabled))
@@ -427,11 +464,12 @@ onBeforeUnmount(() => {
         <button type="button" class="bsp-view-button" :aria-pressed="navigation === 'fly'" :disabled="!stats" @click="chooseNavigation('fly')">Fly</button>
         <button type="button" class="bsp-view-button" :aria-pressed="navigation === 'walk'" :disabled="!stats?.walkAvailable"
           :title="stats && !stats.walkAvailable ? 'Walk needs standing and crouching hulls and a safe spawn.' : 'Walk from a player spawn'" @click="chooseNavigation('walk')">Walk</button>
+        <button type="button" class="bsp-view-button" aria-label="Orthographic Orbit" title="Orthographic Orbit" :aria-pressed="navigation === 'orbit'" :disabled="!stats" @click="chooseNavigation('orbit')">Orbit</button>
       </div>
       <div class="bsp-editor-actions" :data-display="display">
       <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :disabled="!stats || contextLost" @click="saveMapPng" />
-      <GoldSrcStudioIconButton icon="fit" :label="navigation === 'fly' ? 'Fit 3D map' : 'Restart walk'" :disabled="!stats" @click="home" />
-      <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount" @click="spawn" />
+      <GoldSrcStudioIconButton icon="fit" :label="navigation === 'walk' ? 'Restart walk' : 'Fit 3D map'" :disabled="!stats" @click="home" />
+      <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount || navigation==='orbit'" @click="spawn" />
       </div>
     </template>
     <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null" :data-world-visibility="stats ? worldVisibility.mode : null"
@@ -441,7 +479,7 @@ onBeforeUnmount(() => {
         @lostpointercapture="endLook" @pointerleave="leaveMap" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
-      <GoldSrcMapTouchControls :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
+      <GoldSrcMapTouchControls v-if="navigation!=='orbit'" :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
         :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoors"
         @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.useDoor()" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
@@ -471,6 +509,18 @@ onBeforeUnmount(() => {
       </output>
       <GoldSrcViewportPopover class="bsp-inview-settings" v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
         <fieldset class="bsp-appearance">
+          <legend>Camera</legend>
+          <label v-if="navigation!=='orbit'" class="bsp-tuning"><span>Field of view</span>
+            <input v-model.number="perspectiveFov" type="range" min="25" max="100" step="1" /><output>{{ perspectiveFov }}°</output>
+          </label>
+          <div v-else class="bsp-navigation">
+            <button type="button" class="bsp-view-button" @click="viewport?.scaleOrbit(1.25)">Zoom out</button>
+            <button type="button" class="bsp-view-button" @click="viewport?.scaleOrbit(.8)">Zoom in</button>
+            <button type="button" class="bsp-view-button" @click="home">Fit</button>
+          </div>
+          <p v-if="navigation==='orbit'">Orthographic projection uses zoom, not field of view.</p>
+        </fieldset>
+        <fieldset class="bsp-appearance">
           <legend>World appearance</legend>
           <label class="bsp-lighting">Profile
             <select v-model="lightingProfile">
@@ -488,7 +538,7 @@ onBeforeUnmount(() => {
           <label class="bsp-tuning"><span>Gamma</span><input v-model.number="gamma" type="range" min="0.60" max="2.20" step="0.05" /><output>{{ gamma.toFixed(2) }}</output></label>
           <label class="bsp-tuning"><span>Brightness</span><input v-model.number="brightness" type="range" min="0.55" max="1.75" step="0.05" /><output>{{ brightness.toFixed(2) }}×</output></label>
           <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
-          <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="mode==='wireframe' || ambientWorking || !stats"
+          <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="navigation==='orbit' || mode==='wireframe' || ambientWorking || !stats"
             @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
           <label class="bsp-layer"><input v-model="captureMarkers" type="checkbox" /> Include overlays in PNG</label>
           <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
