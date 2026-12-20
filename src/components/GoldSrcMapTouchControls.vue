@@ -2,8 +2,8 @@
 import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 
 type Action = 'jump' | 'crouch'
-const props = withDefaults(defineProps<{ disabled?: boolean; navigation?: 'fly' | 'walk'; crouchMode?: 'hold' | 'toggle' }>(), { disabled: false, navigation: 'walk', crouchMode: 'hold' })
-const emit = defineEmits<{ axis:[x:number,y:number]; action:[name:Action,pressed:boolean]; reset:[] }>()
+const props = withDefaults(defineProps<{ disabled?: boolean; navigation?: 'fly' | 'walk'; crouchMode?: 'hold' | 'toggle'; showUse?: boolean }>(), { disabled: false, navigation: 'walk', crouchMode: 'hold', showUse:false })
+const emit = defineEmits<{ axis:[x:number,y:number]; action:[name:Action,pressed:boolean]; reset:[]; use:[] }>()
 const pad = ref<HTMLElement | null>(null)
 const position = ref<[number,number]>([0,0])
 const jumpActive = ref(false)
@@ -192,6 +192,11 @@ defineExpose({ resetInput })
     </div>
     <p :id="hint" class="map-touch-hint">Drag the joystick to move, or use arrow keys when it is focused. Swipe the view with your other thumb to look. {{ navigation === 'fly' ? 'Hold Up or Down to change altitude.' : 'Use Jump or Crouch as needed.' }}</p>
     <div class="map-touch-actions">
+      <button v-if="navigation==='walk' && showUse" type="button" class="map-touch-action map-touch-use" aria-label="Use door or button"
+        @contextmenu.prevent.stop @pointerdown.stop @click.stop="emit('use')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 20V4h10v16M11 12h2" /></svg>
+        <span aria-hidden="true">Use</span>
+      </button>
       <button type="button" class="map-touch-action" data-map-touch-jump :class="{ 'is-engaged':jumpActive }" :aria-label="navigation==='fly' ? 'Fly up' : 'Jump'"
         @contextmenu.prevent.stop @pointerdown.stop="beginAction($event,'jump')" @pointerup.stop="endAction($event,'jump')"
         @pointercancel.stop="endAction($event,'jump')" @lostpointercapture.stop="endAction($event,'jump')"
@@ -263,6 +268,7 @@ defineExpose({ resetInput })
   align-items:end;
   gap:.35rem;
 }
+.map-touch-use { position:absolute; inset-inline-end:0; bottom:calc(100% + .35rem); }
 .map-touch-action {
   pointer-events:auto;
   touch-action:none;

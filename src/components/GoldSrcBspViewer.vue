@@ -253,7 +253,9 @@ const fgdMapMarkers = computed(() => {
     if (definition?.kind === 'solid') continue;
     const model=entity.fields.find(([key])=>key.toLowerCase()==='model')?.[1];
     const sprite=(model && /^env_(?:sprite|glow)$/i.test(entity.classname) && safePointSpritePath(model)) || goldSrcFgdMarkerSprite(entity, definition);
-    rows.push({ entityIndex: entity.index, origin: entity.origin, classname: entity.classname, ...(sprite ? { sprite } : {}) });
+    const targetName=entity.fields.find(([key])=>key.toLowerCase()==='targetname')?.[1]?.trim();
+    const label=targetName || (entity.classname.toLowerCase()==='info_bomb_target' ? 'Legacy bomb-site center · radius 256 units' : definition?.description?.trim());
+    rows.push({ entityIndex: entity.index, origin: entity.origin, classname: entity.classname, ...(label ? { label:label.slice(0,100) } : {}), ...(sprite ? { sprite } : {}) });
     if (rows.length >= 4096) break;
   }
   return rows;

@@ -4,6 +4,9 @@ import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js'
 const MAX_X = 1200
 const MAX_Y = 768
 const MAX_PIXELS = 720_000
+// Independent of MAP_SKY_MASK (bit 0).
+const MAP_AO_CUTOUT_MASK = 2
+const isMasked = (material: THREE.Material) => (material as THREE.ShaderMaterial).uniforms?.masked?.value === true
 
 /** Keep post-processing cost bounded independently of the visible canvas/DPR. */
 export function mapAoResolution(width: number, height: number): [number, number] {
@@ -21,12 +24,20 @@ export function mapAoResolution(width: number, height: number): [number, number]
 export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float'))
     throw new Error('Ambient occlusion is unavailable on this device.')
+  if (!renderer.getContext().getContextAttributes()?.stencil)
+    throw new Error('Ambient occlusion requires a stencil buffer.')
   const pass = new SSAOPass(scene, camera, 1, 1, 16)
   pass.normalMaterial.side = THREE.DoubleSide
   pass.normalMaterial.flatShading = true
   pass.kernelRadius = 24
   pass.renderToScreen = true
   pass.output = SSAOPass.OUTPUT.Default
+  // Preserve foreground pixels accepted by the exact main render alpha test.
+  pass.copyMaterial.stencilWrite = true
+  pass.copyMaterial.stencilWriteMask = 0
+  pass.copyMaterial.stencilRef = MAP_AO_CUTOUT_MASK
+  pass.copyMaterial.stencilFuncMask = MAP_AO_CUTOUT_MASK
+  pass.copyMaterial.stencilFunc = THREE.NotEqualStencilFunc
   pass.copyMaterial.uniforms.mapAoDepth = { value: pass.normalRenderTarget.depthTexture }
   pass.copyMaterial.fragmentShader = /* glsl */ `
     uniform sampler2D tDiffuse;
@@ -43,6 +54,34 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
   let disposed = false
 
   return {
+    /** Use the real alpha test and depth ordering, at the display resolution. */
+    drawBase() {
+      const restore = new Map<THREE.Material, [number, number, THREE.Material['stencilZPass']]>()
+      scene.traverseVisible(object => {
+        if (!(object instanceof THREE.Mesh) || object.userData.mapBackground) return
+        const materials = Array.isArray(object.material) ? object.material : [object.material]
+        for (const material of materials) {
+          if (!material.visible || !material.colorWrite || !material.depthWrite || material.transparent ||
+              material.stencilWrite || restore.has(material)) continue
+          // The nearest opaque fragment owns the bit. A wall in front of a
+          // grate clears it, while holes discarded by the grate never set it.
+          restore.set(material, [material.stencilRef, material.stencilWriteMask, material.stencilZPass])
+          material.stencilWrite = true
+          material.stencilRef = isMasked(material) ? MAP_AO_CUTOUT_MASK : 0
+          material.stencilWriteMask = MAP_AO_CUTOUT_MASK
+          material.stencilZPass = THREE.ReplaceStencilOp
+        }
+      })
+      try { renderer.render(scene, camera) }
+      finally {
+        for (const [material, [ref, mask, zPass]] of restore) {
+          material.stencilWrite = false
+          material.stencilRef = ref
+          material.stencilWriteMask = mask
+          material.stencilZPass = zPass
+        }
+      }
+    },
     /** Runs after the main scene and before viewport overlays (no canvas clear). */
     apply() {
       if (disposed) return
@@ -71,7 +110,7 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
           // fences or debugging sprites when the normals pass overrides materials.
           if (object.userData.mapBackground || object instanceof THREE.Sprite ||
               (object instanceof THREE.Mesh && !Array.isArray(object.material) &&
-                (object.material.transparent || (object.material as THREE.ShaderMaterial).uniforms?.masked?.value))) {
+                (object.material.transparent || isMasked(object.material)))) {
             hidden.push(object)
             object.visible = false
           }

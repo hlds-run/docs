@@ -6,6 +6,7 @@ import { parseStudioSprite, spriteFrameRgba } from './studio-sprite.mjs'
 export type BspPointMarker = {
   origin: readonly number[]
   classname: string
+  label?: string | null
   sprite?: string | null
 }
 
@@ -123,6 +124,7 @@ export function createBspPointMarkerLayer(onChange: () => void) {
   group.name = 'Point entities'
   const fallback = new Map<Glyph, THREE.SpriteMaterial>()
   const localMaterials: THREE.SpriteMaterial[] = []
+  const rowsByObject = new Map<THREE.Object3D, BspPointMarker>()
   const aspects = new Map<THREE.Sprite, number>()
   let generation = 0
   let disposed = false
@@ -131,6 +133,7 @@ export function createBspPointMarkerLayer(onChange: () => void) {
     generation++
     group.clear()
     aspects.clear()
+    rowsByObject.clear()
     for (const material of localMaterials.splice(0)) {
       material.map?.dispose()
       material.dispose()
@@ -161,6 +164,7 @@ export function createBspPointMarkerLayer(onChange: () => void) {
       object.name = row.classname
       group.add(object)
       aspects.set(object, 1)
+      rowsByObject.set(object,row)
       const file = row.sprite && resolve(row.sprite)
       if (!file) continue
       const existing = pending.get(file)
@@ -209,6 +213,22 @@ export function createBspPointMarkerLayer(onChange: () => void) {
 
   return {
     group, setRows, update,
+    pick(ray: THREE.Raycaster, visible: (position: THREE.Vector3) => boolean): BspPointMarker | null {
+      if (!group.visible) return null
+      group.updateMatrixWorld(true)
+      for (const hit of ray.intersectObjects(group.children, false)) {
+        const row=rowsByObject.get(hit.object)
+        const map=(hit.object as THREE.Sprite).material.map
+        const data=map?.image?.data
+        if (!row || !map || !hit.uv || !data) continue
+        const {width,height}=map.image
+        const x=Math.min(width-1,Math.floor(hit.uv.x*width))
+        const y=Math.min(height-1,Math.floor((1-hit.uv.y)*height))
+        if (data[(y*width+x)*4+3]<16 || !visible(hit.point)) continue
+        return row
+      }
+      return null
+    },
     dispose() {
       disposed = true
       clear()

@@ -5,18 +5,20 @@ import {createStudioDemo} from '../src/lib/model-viewer/studio-demo.mjs';
 
 const url=process.env.MODEL_VIEWER_URL;
 assert(url,'Set MODEL_VIEWER_URL to the running Asset Studio URL.');
-const initial=Buffer.from(createStudioBspDemo({embeddedTrim:true}));
-const at=initial.readInt32LE(4), size=initial.readInt32LE(8);
-const source=initial.toString('utf8',at,at+size).replace(/\0+$/,'');
 const actors=[
   {classname:'hostage_entity',model:'models/hostage.mdl',origin:'-32 0 32',angle:'270'},
   {classname:'cycler_sprite',model:'models/chick.mdl',origin:'32 0 16',angle:'0'},
 ];
-const text=source+'\n'+actors.map(entry=>'{\n'+Object.entries(entry).map(([k,v])=>'"'+k+'" "'+v+'"').join('\n')+'\n}').join('\n')+'\n\0';
-const lump=Buffer.from(text);
-initial.writeInt32LE(initial.length,4);
-initial.writeInt32LE(lump.length,8);
-const map=Buffer.concat([initial,lump]);
+function mapWithActors(rows) {
+  const initial=Buffer.from(createStudioBspDemo({embeddedTrim:true}));
+  const at=initial.readInt32LE(4), size=initial.readInt32LE(8);
+  const source=initial.toString('utf8',at,at+size).replace(/\0+$/,'');
+  const text=source+'\n'+rows.map(entry=>'{\n'+Object.entries(entry).map(([k,v])=>'"'+k+'" "'+v+'"').join('\n')+'\n}').join('\n')+'\n\0';
+  const lump=Buffer.from(text);
+  initial.writeInt32LE(initial.length,4);
+  initial.writeInt32LE(lump.length,8);
+  return Buffer.concat([initial,lump]);
+}
 const mdl=Buffer.from(createStudioDemo());
 const paths=actors.map(row=>row.model);
 const files=Object.fromEntries(paths.map(key=>[key,{bytes:mdl.length}]));
@@ -34,10 +36,19 @@ try {
  await page.goto(url);
  await page.getByRole('tab',{name:/^Maps/}).click();
  assert.ok(seen.every(key=>key==='manifest.json'),'opening Maps does not download actors');
- await page.locator('input[accept=".bsp"]').first().setInputFiles({name:'actors-smoke.bsp',mimeType:'application/octet-stream',buffer:map});
+ await page.locator('input[accept=".bsp"]').first().setInputFiles({name:'actors-smoke.bsp',mimeType:'application/octet-stream',buffer:mapWithActors(actors)});
  const status=page.locator('[data-map-static-actors]');
  await status.filter({hasText:'2 static entity models rendered'}).waitFor();
  assert.deepEqual(seen.filter(key=>key.endsWith('.mdl')).sort(),[...paths].sort());
+ // A map change must load actors into the new 3D scene, not leave a
+ // pre-flush actor request attached to the outgoing map's viewport.
+ await page.locator('input[accept=".bsp"]').first().setInputFiles({
+  name:'actors-second.bsp',mimeType:'application/octet-stream',
+  buffer:mapWithActors([{...actors[0],origin:'64 0 32'}]),
+ });
+ await page.getByRole('heading',{name:'actors-second.bsp',exact:true}).waitFor();
+ await status.filter({hasText:'1 static entity models rendered'}).waitFor();
+ assert.equal(seen.filter(key=>key==='models/hostage.mdl').length,2);
  await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
  await page.getByRole('checkbox',{name:'Static entity models',exact:true}).uncheck();
  await status.waitFor({state:'detached'});
