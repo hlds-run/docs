@@ -1,0 +1,93 @@
+name: Asset Studio native map smoke
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/studio-map-native-compile.yml'
+      - 'scripts/fixtures/map-workshop/workshop-yard.map'
+      - 'scripts/fixtures/map-workshop/COMPILE.md'
+      - 'scripts/studio-map-workshop-compile-verify.mjs'
+      - 'src/lib/goldsrc-assets/studio-wad.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-map-native-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile-workshop-fixture:
+    name: SDHLT / CSG → BSP → VIS → RAD
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      SDHLT_REV: df45198b3c03a5a09e9d1aead9c9457e51753e39
+      WORKSHOP_MAP_SHA256: a2d319c3d008597c5d2d81390a3155e826f1004875c7a71bf945b4788c7eae62
+      WORKSHOP_WAD_SHA256: edd77d7dbc2925817b899167f0890af737f7c6d548343145ead58c0dea8cadcc
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Fetch and verify exact official source revision
+        timeout-minutes: 2
+        run: |
+          source_dir="$RUNNER_TEMP/workshop-sdhlt-src"
+          git init -q "$source_dir"
+          git -C "$source_dir" -c credential.helper= -c http.followRedirects=false fetch --depth=1 --no-tags \
+            https://github.com/seedee/SDHLT.git "$SDHLT_REV"
+          git -C "$source_dir" -c advice.detachedHead=false checkout --detach FETCH_HEAD
+          checked_out="$(git -C "$source_dir" rev-parse --verify HEAD)"
+          printf 'SDHLT source revision: %s\n' "$checked_out"
+          test "$checked_out" = "$SDHLT_REV"
+
+      - name: Build native Linux compiler from source
+        timeout-minutes: 7
+        run: |
+          source_dir="$RUNNER_TEMP/workshop-sdhlt-src"
+          build_dir="$RUNNER_TEMP/workshop-sdhlt-build"
+          cmake --version
+          cmake -S "$source_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$build_dir" --config Release --parallel 2 --target CSG BSP VIS RAD
+          for tool in sdHLCSG sdHLBSP sdHLVIS sdHLRAD; do
+            test -x "$source_dir/tools/$tool"
+          done
+
+      - name: Verify the original fixture and build a local WAD3
+        run: |
+          map='scripts/fixtures/map-workshop/workshop-yard.map'
+          work="$RUNNER_TEMP/workshop-native-map"
+          mkdir -m 700 "$work"
+          test -f "$map" && test ! -L "$map"
+          cp -- "$map" "$work/workshop-yard.map"
+          printf '%s  %s\n' "$WORKSHOP_MAP_SHA256" "$work/workshop-yard.map" | sha256sum --check
+          node --input-type=module - "$work/workshop-demo.wad" <<'JS'
+          import { writeFileSync } from 'node:fs'
+          import { createDemoStudioWad } from './src/lib/goldsrc-assets/studio-wad.mjs'
+          writeFileSync(process.argv[2], createDemoStudioWad(), { flag: 'wx' })
+          JS
+          printf '%s  %s\n' "$WORKSHOP_WAD_SHA256" "$work/workshop-demo.wad" | sha256sum --check
+
+      - name: Compile sealed room and verify BSP geometry, visibility and lighting
+        timeout-minutes: 2
+        run: |
+          tools="$RUNNER_TEMP/workshop-sdhlt-src/tools"
+          work="$RUNNER_TEMP/workshop-native-map"
+          cd "$work"
+          printf '\n[CSG]\n'
+          "$tools/sdHLCSG" -wadinclude workshop-demo.wad workshop-yard.map
+          printf '\n[BSP]\n'
+          "$tools/sdHLBSP" workshop-yard.bsp
+          printf '\n[VIS]\n'
+          "$tools/sdHLVIS" -full workshop-yard.bsp
+          printf '\n[RAD]\n'
+          "$tools/sdHLRAD" workshop-yard.bsp
+          printf '\n[VERIFY]\n'
+          node "$GITHUB_WORKSPACE/scripts/studio-map-workshop-compile-verify.mjs" "$work/workshop-yard.bsp"
