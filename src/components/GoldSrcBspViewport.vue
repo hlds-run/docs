@@ -86,9 +86,16 @@ function syncStaticActors(): void {
 }
 const ambientOcclusion = ref(false)
 const depthOfField = ref(false)
-const focusOffset = ref(0), focusRange = ref(48), focusStrength = ref(10)
+const focusOffset = ref(0), focusDistance = ref(256), focusRange = ref(48), focusStrength = ref(10)
 const focusPicking = ref(false), focusMessage = ref('')
-const depthAvailable = computed(() => navigation.value === 'orbit' && mode.value !== 'wireframe' && !!stats.value)
+const depthAvailable = computed(() => !!stats.value)
+const focusValue = computed({
+  get: () => navigation.value === 'orbit' ? focusOffset.value : focusDistance.value,
+  set: (value: number) => {
+    if (navigation.value === 'orbit') focusOffset.value = value
+    else focusDistance.value = value
+  },
+})
 let focusPointer: { id: number; x: number; y: number } | null = null
 function armFocus() {
   focusPicking.value = !focusPicking.value
@@ -98,8 +105,8 @@ function armFocus() {
     canvas.value?.focus({ preventScroll: true })
   }
 }
-watch([depthOfField, focusOffset, focusRange, focusStrength], () =>
-  viewport?.setDepthOfField(depthOfField.value, focusOffset.value, focusRange.value, focusStrength.value))
+watch([depthOfField, focusValue, focusRange, focusStrength], () =>
+  viewport?.setDepthOfField(depthOfField.value, focusValue.value, focusRange.value, focusStrength.value))
 watch(depthAvailable, available => {
   if (!available) { focusPicking.value = false; focusPointer = null; focusMessage.value = '' }
 })
@@ -160,6 +167,7 @@ function applyAppearance(): void {
 function resetAppearance(): void {
   depthOfField.value = false
   focusOffset.value = 0
+  focusDistance.value = 256
   focusRange.value = 48
   focusStrength.value = 10
   focusPicking.value = false
@@ -485,7 +493,7 @@ function endLook(event: PointerEvent): void {
     if (event.type === 'pointerup' && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 6) {
       const offset = viewport?.pickFocus(event.clientX, event.clientY)
       if (offset != null) {
-        focusOffset.value = Math.max(-65536, Math.min(65536, offset))
+        focusValue.value = Math.max(navigation.value === 'orbit' ? -65536 : 1, Math.min(65536, offset))
         focusPicking.value = false
         focusMessage.value = 'Focus set.'
       } else focusMessage.value = 'No map surface here. Choose another point, or press Escape.'
@@ -651,7 +659,7 @@ onBeforeUnmount(() => {
             <label class="bsp-layer"><input v-model="depthOfField" type="checkbox" /> Depth of field</label>
             <template v-if="depthOfField">
               <button type="button" class="bsp-view-button" @click="armFocus">Pick focus on map</button>
-              <label class="bsp-tuning"><span>Focus offset (units)</span><input v-model.number="focusOffset" type="number" min="-65536" max="65536" step="1" /></label>
+              <label class="bsp-tuning"><span>{{ navigation === 'orbit' ? 'Focus offset (units)' : 'Focus distance (units)' }}</span><input v-model.number="focusValue" type="number" :min="navigation === 'orbit' ? -65536 : 1" max="65536" step="1" /></label>
               <label class="bsp-tuning"><span>Sharp range</span><input v-model.number="focusRange" type="range" min="1" max="512" step="1" /><output>{{ focusRange }}</output></label>
               <label class="bsp-tuning"><span>Blur strength</span><input v-model.number="focusStrength" type="range" min="0" max="18" step="1" /><output>{{ focusStrength }}</output></label>
             </template>

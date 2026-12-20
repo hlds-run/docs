@@ -311,21 +311,25 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let depthSettings = { enabled: false, offset: 0, range: 48, strength: 10 }
   const focusPoint = new THREE.Vector3()
 
-  function orbitDepth(point: THREE.Vector3) {
-    return -focusPoint.copy(point).applyMatrix4(orbitCamera.matrixWorldInverse).z
+  function viewDepth(view: THREE.Camera, point: THREE.Vector3) {
+    return -focusPoint.copy(point).applyMatrix4(view.matrixWorldInverse).z
   }
 
   function pickFocus(clientX: number, clientY: number): number | null {
-    if (navigation !== 'orbit' || mode === 'wireframe' || !prepared || lost || disposed) return null
+    if (!prepared || lost || disposed) return null
     const rect = canvas.getBoundingClientRect()
     if (!rect.width || !rect.height) return null
     const x = (clientX - rect.left) / rect.width, y = (clientY - rect.top) / rect.height
     if (x < 0 || x > 1 || y < 0 || y > 1) return null
-    orbitCamera.updateMatrixWorld(true)
-    picker.setFromCamera({ x: x * 2 - 1, y: 1 - y * 2 }, orbitCamera)
-    const hit = picker.intersectObject(prepared.built.root, true).find(({ object, point }) =>
-      object.visible && orbitDepth(point) >= orbitCamera.near && orbitDepth(point) <= orbitCamera.far)
-    return hit ? Math.round(orbitDepth(hit.point) - orbitDepth(orbitTarget)) : null
+    const view = activeCamera()
+    view.updateMatrixWorld(true)
+    picker.setFromCamera({ x: x * 2 - 1, y: 1 - y * 2 }, view)
+    const hit = picker.intersectObject(prepared.built.root, true).find(({ object, point }) => {
+      const distance = viewDepth(view, point)
+      return object.visible && distance >= view.near && distance <= view.far
+    })
+    if (!hit) return null
+    return Math.round(viewDepth(view, hit.point) - (view === orbitCamera ? viewDepth(view, orbitTarget) : 0))
   }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   scene.add(new THREE.HemisphereLight(0xdbf2ff, 0x9b8270, 2))
@@ -685,12 +689,12 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
           }
         } else renderer.render(scene, camera)
       }
-      if (camera === orbitCamera && mode !== 'wireframe' && depthSettings.enabled && depthSettings.strength > 0) {
+      if (depthSettings.enabled && depthSettings.strength > 0) {
         try {
           depthOfField ??= createMapDepthOfField(renderer)
-          orbitCamera.updateMatrixWorld(true)
-          depthOfField.render(orbitCamera, orbitDepth(orbitTarget) + depthSettings.offset,
-            depthSettings.range, depthSettings.strength, draw)
+          camera.updateMatrixWorld(true)
+          const focus = depthSettings.offset + (camera === orbitCamera ? viewDepth(camera, orbitTarget) : 0)
+          depthOfField.render(camera, focus, depthSettings.range, depthSettings.strength, mode === 'wireframe', draw)
         } catch {
           depthOfField?.dispose()
           depthOfField = null

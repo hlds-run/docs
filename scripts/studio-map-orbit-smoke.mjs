@@ -47,11 +47,33 @@ try {
   if(!phone){await fov.fill('45');await fov.blur()}
   await gear.click()
   const fly=await save()
+  const dof=map.getByRole('checkbox',{name:'Depth of field',exact:true})
+  const perspectiveFocus=map.getByRole('spinbutton',{name:'Focus distance (units)',exact:true})
+  for(const name of ['Fly','Walk']){
+   if(name==='Walk'){
+    await map.getByRole('button',{name,exact:true}).click()
+    await surface.and(map.locator('[data-map-navigation="walk"]')).waitFor()
+    await canvas.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+   }
+   const clearPerspective=name==='Fly' ? fly : await save()
+   await gear.click()
+   assert.equal(await dof.isChecked(),false,'Blur is opt-in in '+name)
+   await dof.check()
+   await perspectiveFocus.fill('10000')
+   await perspectiveFocus.blur()
+   await gear.click()
+   const blurredPerspective=await save()
+   assert.deepEqual(blurredPerspective.info,clearPerspective.info)
+   assert.ok(!blurredPerspective.data.equals(clearPerspective.data),name+' PNG includes perspective depth of field')
+   await gear.click()
+   await dof.uncheck()
+   await gear.click()
+   assert.ok((await save()).data.equals(clearPerspective.data),name+' restores the same PNG when disabled')
+  }
   await orbit.click()
   await surface.and(map.locator('[data-map-navigation="orbit"]')).waitFor()
   const first=await save()
   await gear.click()
-  const dof=map.getByRole('checkbox',{name:'Depth of field',exact:true})
   assert.equal(await dof.isChecked(),false,'Blur is opt-in')
   await dof.check()
   const focus=map.getByRole('spinbutton',{name:'Focus offset (units)',exact:true})
@@ -126,7 +148,7 @@ try {
    assert.equal(await fov.inputValue(),'45','Perspective FOV persists independently of orbit')
   }
   assert.deepEqual(errors,[])
-  console.log(`PASS ${width}px: orthographic projection, ${phone?'touch pinch':'mouse orbit'}, zoom, clean PNG and separate perspective FOV.`)
+  console.log(`PASS ${width}px: orthographic projection, ${phone?'touch pinch':'mouse orbit'}, zoom, clean PNG, depth of field across all camera modes, and separate perspective FOV.`)
   await page.close()
  }
 }finally{await browser.close()}
