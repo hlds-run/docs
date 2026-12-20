@@ -88,7 +88,13 @@ try {
     assert.equal(await panel.getByLabel('New exact-class value',{exact:true}).inputValue(),'');
     await panel.getByRole('button',{name:'Redo map edit',exact:true}).click();
     assert.deepEqual((await snapshot()).slice(-3),before.slice(-3));
+    const confirmReplacement=page.waitForEvent('dialog').then(async dialog=>{
+      const message=dialog.message();
+      await dialog.accept();
+      return message;
+    });
     await panel.getByLabel('Map files',{exact:true}).setInputFiles({name:'batch.zip',mimeType:'application/zip',buffer:archive});
+    assert.equal(await confirmReplacement,'Replace this edited BSP? Download the edited BSP first to keep its changes.');
     await panel.locator('[aria-label="Map archive contents"]').waitFor({state:'attached'});
     await select();
     await panel.getByText('Literal file references · 2',{exact:true}).click();
