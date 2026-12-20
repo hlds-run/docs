@@ -257,6 +257,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   const direction = new THREE.Vector3()
   const right = new THREE.Vector3()
   const velocity = new THREE.Vector3()
+  const touchFlyVelocity = new THREE.Vector3()
+  const touchFlyTarget = new THREE.Vector3()
   const lookAt = new THREE.Vector3()
   const moves = new Set<BspMove>()
   let prepared: PreparedMap | null = null
@@ -376,6 +378,25 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     camera.position.addScaledVector(velocity.normalize(), distance)
   }
 
+  function tickTouchFly(dt: number): void {
+    camera.getWorldDirection(direction)
+    right.crossVectors(direction, UP).normalize()
+    touchFlyTarget.copy(direction).multiplyScalar(touchY)
+      .addScaledVector(right,touchX)
+      .addScaledVector(UP,Number(touchJump)-Number(touchCrouch))
+    touchFlyTarget.clampLength(0,1).multiplyScalar(flySpeed)
+    // Keep keyboard fly and GoldSrc walk physics unchanged. Ease only the
+    // virtual stick toward its target speed and stop more quickly on release.
+    const delta = velocity.copy(touchFlyTarget).sub(touchFlyVelocity)
+    const maxDelta = dt * flySpeed / (touchFlyTarget.lengthSq() ? .35 : .18)
+    touchFlyVelocity.add(delta.clampLength(0,maxDelta))
+    camera.position.addScaledVector(touchFlyVelocity,dt)
+  }
+
+  function touchFlyActive(): boolean {
+    return !!(touchX || touchY || touchJump || touchCrouch || touchFlyVelocity.lengthSq() > .001)
+  }
+
   function tickWalk(dt: number): void {
     if (!walker || !prepared) return
     camera.getWorldDirection(direction)
@@ -410,17 +431,20 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       return
     }
     resize()
-    if (walker || moves.size) {
+    if (walker || moves.size || touchFlyActive()) {
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.06) : 1 / 60
       if (walker) tickWalk(dt)
-      else travel(moves, dt * flySpeed * (boost ? 3 : 1))
+      else {
+        if (moves.size) travel(moves, dt * flySpeed * (boost ? 3 : 1))
+        if (touchFlyActive()) tickTouchFly(dt)
+      }
       lastFrame = now
     } else lastFrame = 0
     positionChanged()
     renderMapFrame(true)
     const walkingInput = touchX || touchY || touchJumpQueued ||
       moves.has('forward') || moves.has('back') || moves.has('left') || moves.has('right')
-    if ((walker ? walker.active || walkingInput : moves.size) ||
+    if ((walker ? walker.active || walkingInput : moves.size || touchFlyActive()) ||
         (mode === 'textured' && prepared.built.hasLiquids)) schedule()
     else lastFrame = 0
   }
@@ -528,6 +552,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     }
     resize()
     releaseKeys()
+    resetTouch()
     const halfY = THREE.MathUtils.degToRad(camera.fov) / 2
     const halfX = Math.atan(Math.tan(halfY) * camera.aspect)
     const distance = Math.max(sphere.radius, 4) * 1.10 / Math.sin(Math.min(halfX, halfY))
@@ -701,13 +726,14 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
 
   function setTouchAction(name: 'jump' | 'crouch', pressed: boolean): void {
     if (name==='jump') {
-      if (pressed && !touchJump) touchJumpQueued=true
+      if (navigation === 'walk' && pressed && !touchJump) touchJumpQueued=true
       touchJump=pressed
     } else touchCrouch=pressed
     schedule()
   }
 
   function resetTouch(): void {
+    touchFlyVelocity.set(0,0,0)
     touchX=touchY=0
     touchJump=touchJumpQueued=touchCrouch=false
     schedule()

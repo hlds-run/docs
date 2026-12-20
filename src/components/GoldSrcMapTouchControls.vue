@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 
 type Action = 'jump' | 'crouch'
-const props = withDefaults(defineProps<{ disabled?: boolean; crouchMode?: 'hold' | 'toggle' }>(), { disabled: false, crouchMode: 'hold' })
+const props = withDefaults(defineProps<{ disabled?: boolean; navigation?: 'fly' | 'walk'; crouchMode?: 'hold' | 'toggle' }>(), { disabled: false, navigation: 'walk', crouchMode: 'hold' })
 const emit = defineEmits<{ axis:[x:number,y:number]; action:[name:Action,pressed:boolean]; reset:[] }>()
 const pad = ref<HTMLElement | null>(null)
 const position = ref<[number,number]>([0,0])
@@ -13,7 +13,7 @@ const pressedDirections = new Set<string>()
 const actionPointers = new Map<Action, { id:number; control:HTMLElement }>()
 const actionKeys = new Set<Action>()
 let axisPointer: number | null = null
-let spokenJump: ReturnType<typeof setTimeout> | null = null
+const actionPulses = new Map<Action, ReturnType<typeof setTimeout>>()
 let lastX = 0, lastY = 0
 
 const directions: Record<string, readonly [number,number]> = {
@@ -88,7 +88,7 @@ function setAction(action: Action, state: boolean): void {
   active.value = state
   emit('action', action, state)
 }
-function isToggle(action:Action): boolean { return action === 'crouch' && props.crouchMode === 'toggle' }
+function isToggle(action:Action): boolean { return props.navigation === 'walk' && action === 'crouch' && props.crouchMode === 'toggle' }
 function beginAction(event:PointerEvent, action:Action): void {
   if (props.disabled || event.button !== 0 || actionPointers.has(action)) return
   event.preventDefault()
@@ -128,19 +128,20 @@ function activate(event:MouseEvent, action:Action): void {
   if (event.detail !== 0 || props.disabled || actionPointers.has(action) || actionKeys.has(action)) return
   if (isToggle(action)) { setAction(action,!activeFor(action).value); return }
   setAction(action,true)
-  if (action === 'jump') {
-    if (spokenJump) clearTimeout(spokenJump)
-    spokenJump = setTimeout(() => {
-      spokenJump = null
+  if (action === 'jump' || props.navigation === 'fly') {
+    const pulse = actionPulses.get(action)
+    if (pulse) clearTimeout(pulse)
+    actionPulses.set(action,setTimeout(() => {
+      actionPulses.delete(action)
       if (!actionPointers.has(action) && !actionKeys.has(action)) setAction(action,false)
-    },180)
+    },180))
   } else {
     // Assistive technology without keyup can latch/unlatch crouch with successive clicks.
     actionKeys.add(action)
   }
 }
 function activateCrouch(event:MouseEvent): void {
-  if (event.detail === 0 && props.crouchMode === 'hold' && actionKeys.has('crouch')) {
+  if (event.detail === 0 && props.navigation === 'walk' && props.crouchMode === 'hold' && actionKeys.has('crouch')) {
     actionKeys.delete('crouch')
     setAction('crouch',false)
     return
@@ -156,8 +157,8 @@ function resetInput(): void {
   for (const contact of contacts) release(contact.control,contact.id)
   pressedDirections.clear()
   actionKeys.clear()
-  if (spokenJump) clearTimeout(spokenJump)
-  spokenJump = null
+  for (const pulse of actionPulses.values()) clearTimeout(pulse)
+  actionPulses.clear()
   position.value = [0,0]
   sendAxis(0,0)
   setAction('jump',false)
@@ -174,12 +175,12 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange',visibility)
   resetInput()
 })
-watch(() => [props.disabled,props.crouchMode],resetInput)
+watch(() => [props.disabled,props.navigation,props.crouchMode],resetInput)
 defineExpose({ resetInput })
 </script>
 
 <template>
-  <div v-if="!disabled" class="map-touch-controls" data-map-touch-controls role="group" aria-label="Touch movement controls"
+  <div v-if="!disabled" class="map-touch-controls" data-map-touch-controls :data-map-touch-navigation="navigation" role="group" aria-label="Touch movement controls"
     @keydown.esc.stop.prevent="resetInput">
     <div ref="pad" class="map-touch-stick" data-map-touch-stick tabindex="0" role="group" aria-label="Movement joystick" :aria-describedby="hint"
       @contextmenu.prevent.stop @pointerdown.stop="axisDown" @pointermove.stop="axisMove" @pointerup.stop="axisEnd"
@@ -189,24 +190,24 @@ defineExpose({ resetInput })
       <span class="map-touch-stick-thumb" aria-hidden="true"
         :style="{ '--move-x': position[0], '--move-y': -position[1] }" />
     </div>
-    <p :id="hint" class="map-touch-hint">Drag the joystick to move, or use arrow keys when it is focused. Swipe the view with your other thumb to look.</p>
+    <p :id="hint" class="map-touch-hint">Drag the joystick to move, or use arrow keys when it is focused. Swipe the view with your other thumb to look. {{ navigation === 'fly' ? 'Hold Up or Down to change altitude.' : 'Use Jump or Crouch as needed.' }}</p>
     <div class="map-touch-actions">
-      <button type="button" class="map-touch-action" data-map-touch-jump :class="{ 'is-engaged':jumpActive }" aria-label="Jump"
+      <button type="button" class="map-touch-action" data-map-touch-jump :class="{ 'is-engaged':jumpActive }" :aria-label="navigation==='fly' ? 'Fly up' : 'Jump'"
         @contextmenu.prevent.stop @pointerdown.stop="beginAction($event,'jump')" @pointerup.stop="endAction($event,'jump')"
         @pointercancel.stop="endAction($event,'jump')" @lostpointercapture.stop="endAction($event,'jump')"
         @keydown="actionKey($event,'jump',true)" @keyup="actionKey($event,'jump',false)"
         @blur="actionBlur('jump')" @click.stop="activate($event,'jump')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 17V4M6.5 9.5 12 4l5.5 5.5M5 20h14" /></svg>
-        <span aria-hidden="true">Jump</span>
+        <span aria-hidden="true">{{ navigation==='fly' ? 'Up' : 'Jump' }}</span>
       </button>
       <button type="button" class="map-touch-action" data-map-touch-crouch :class="{ 'is-engaged':crouchActive }"
-        :aria-label="crouchMode==='toggle' ? 'Toggle crouch' : 'Crouch'" :aria-pressed="crouchMode==='toggle' ? crouchActive : undefined"
+        :aria-label="navigation==='fly' ? 'Fly down' : crouchMode==='toggle' ? 'Toggle crouch' : 'Crouch'" :aria-pressed="navigation==='walk' && crouchMode==='toggle' ? crouchActive : undefined"
         @contextmenu.prevent.stop @pointerdown.stop="beginAction($event,'crouch')" @pointerup.stop="endAction($event,'crouch')"
         @pointercancel.stop="endAction($event,'crouch')" @lostpointercapture.stop="endAction($event,'crouch')"
         @keydown="actionKey($event,'crouch',true)" @keyup="actionKey($event,'crouch',false)"
         @blur="actionBlur('crouch')" @click.stop="activateCrouch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v13m-5.5-5.5L12 17l5.5-5.5M5 20h14" /></svg>
-        <span aria-hidden="true">Crouch</span>
+        <span aria-hidden="true">{{ navigation==='fly' ? 'Down' : 'Crouch' }}</span>
       </button>
     </div>
   </div>
