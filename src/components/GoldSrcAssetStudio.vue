@@ -92,12 +92,50 @@ function revealActiveTab(focus = false) {
   if (selected.left < rail.left) tabs.value.scrollLeft -= rail.left - selected.left;
   else if (selected.right > rail.right) tabs.value.scrollLeft += selected.right - rail.right;
 }
-function select(name, focus = false) {
+const handoffs = shallowRef([]);
+const backButton = ref(null);
+const backTarget = computed(() => handoffs.value.at(-1));
+function workspaceLocation() {
+  const section = active.value;
+  const mode = section === 'maps' ? mapTool.value
+    : section === 'sprites' ? spriteMode.value
+    : section === 'textures' ? (showWadAuthor.value ? 'create' : 'view')
+    : null;
+  const label = modes[section]?.find(([id]) => id === mode)?.[1] ?? categoriesById.get(section)?.[1];
+  const control = document.activeElement;
+  return { section, mode, label, y: window.scrollY, control };
+}
+function followHandoff(change) {
+  const from = workspaceLocation();
+  if (!change()) return;
+  const to = workspaceLocation();
+  if (from.section === to.section && from.mode === to.mode) return;
+  handoffs.value = [...handoffs.value.slice(-7), from];
+  void nextTick(() => backButton.value?.focus());
+}
+function returnFromHandoff() {
+  const from = backTarget.value;
+  if (!from) return;
+  handoffs.value = handoffs.value.slice(0, -1);
+  if (from.section === 'maps') selectMapTool(from.mode);
+  if (from.section === 'sprites') spriteMode.value = from.mode;
+  if (from.section === 'textures') showWadAuthor.value = from.mode === 'create';
+  select(from.section, false, true);
+  void nextTick(() => {
+    window.scrollTo({ top: from.y, behavior: 'instant' });
+    if (from.control instanceof HTMLElement && from.control !== document.body && from.control.isConnected && from.control.getClientRects().length) {
+      from.control.focus({ preventScroll: true });
+    } else revealActiveTab(true);
+  });
+}
+function select(name, focus = false, preserveHandoffs = false) {
+  if (!preserveHandoffs) handoffs.value = [];
   active.value = name;
   history.replaceState(history.state, '', '#' + name);
   void nextTick(() => revealActiveTab(focus));
 }
 function updateFromHash() {
+  handoffs.value = [];
   const name = location.hash.slice(1);
   if (categories.some(([k]) => k === name)) active.value = name;
   else if (!name) active.value = 'models';
@@ -318,15 +356,31 @@ async function routeFiles(files) {
   if (unrecognized.length) status.value = 'Skipped unsupported files: ' + unrecognized.slice(0, 8).join(', ');
   else if (!status.value && found.length > 1) status.value = 'Files sent to: ' + found.map(key => categories.find(c => c[0] === key)[1]).join(', ') + '.';
 }
-function viewTexture(entry) { if(textures.value?.revealTexture(entry.id,entry.index)) { showWadAuthor.value = false; select('textures'); } }
-function previewSprite(file) {
+function viewTexture(entry) {
+  followHandoff(() => {
+    if (!textures.value?.revealTexture(entry.id, entry.index)) return false;
+    showWadAuthor.value = false;
+    select('textures', false, true);
+    return true;
+  });
+}
+function previewSprite(file, preserveHandoffs = false) {
   void sprites.value?.openFiles([file]);
   spriteMode.value = 'view';
-  select('sprites');
+  select('sprites', false, preserveHandoffs);
+}
+function inspectSprite(file) {
+  followHandoff(() => {
+    previewSprite(file, true);
+    return true;
+  });
 }
 function addWadTexture({archive,index,palette}) {
-  showWadAuthor.value = true;
-  wadAuthor.value?.addWadEntry(archive,index,palette);
+  followHandoff(() => {
+    showWadAuthor.value = true;
+    wadAuthor.value?.addWadEntry(archive,index,palette);
+    return true;
+  });
 }
 function onPick(event) {
   void routeFiles(event.target.files);
@@ -367,13 +421,16 @@ onBeforeUnmount(() => {
     <div class="asset-workbench">
       <div class="asset-body">
         <h2 class="sr-only">{{ current[1] }}</h2>
+        <button v-if="backTarget" ref="backButton" class="asset-workspace-back" type="button" @click="returnFromHandoff">
+          <GoldSrcStudioIcon name="chevron" /> Back to {{ backTarget.label }}
+        </button>
         <p v-if="status" role="status" class="asset-status">{{ status }}</p>
         <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :active="active==='models'" @folder-indexed="remember" /></div>
         <div v-show="active==='sprites'" id="asset-panel-sprites" role="tabpanel" aria-labelledby="asset-tab-sprites">
           <GoldSrcStudioTabs :items="modes.sprites" :model-value="spriteMode" label="Sprite workspace" prefix="studio-sprites" @update:model-value="spriteMode=$event" />
           <div v-show="spriteMode==='view'" id="studio-sprites-panel-view" role="tabpanel" aria-labelledby="studio-sprites-tab-view"><GoldSrcSpriteViewer ref="sprites" :active="active==='sprites' && spriteMode==='view'" /></div>
-          <div v-show="spriteMode==='create'" id="studio-sprites-panel-create" role="tabpanel" aria-labelledby="studio-sprites-tab-create"><GoldSrcSpriteAuthor ref="spriteAuthor" allow-preview @preview="previewSprite" /></div>
-          <div v-show="spriteMode==='weapon-hud'" id="studio-sprites-panel-weapon-hud" role="tabpanel" aria-labelledby="studio-sprites-tab-weapon-hud"><GoldSrcWeaponHudEditor ref="weaponHud" @inspect-sprite="previewSprite" /></div>
+          <div v-show="spriteMode==='create'" id="studio-sprites-panel-create" role="tabpanel" aria-labelledby="studio-sprites-tab-create"><GoldSrcSpriteAuthor ref="spriteAuthor" allow-preview @preview="inspectSprite" /></div>
+          <div v-show="spriteMode==='weapon-hud'" id="studio-sprites-panel-weapon-hud" role="tabpanel" aria-labelledby="studio-sprites-tab-weapon-hud"><GoldSrcWeaponHudEditor ref="weaponHud" @inspect-sprite="inspectSprite" /></div>
         </div>
         <div v-show="active==='textures'" id="asset-panel-textures" role="tabpanel" aria-labelledby="asset-tab-textures">
           <GoldSrcStudioTabs :items="modes.textures" :model-value="showWadAuthor?'create':'view'" label="WAD workspace" prefix="studio-wad" @update:model-value="showWadAuthor=$event==='create'" />
@@ -490,6 +547,10 @@ onBeforeUnmount(() => {
 .asset-tabs :deep(.wb-tab[aria-selected="true"] svg) { color:var(--sl-color-text-accent); }
 .asset-workbench { min-width:0; min-height:clamp(22rem,63vh,42rem); }
 .asset-body { min-width:0; padding:.55rem .65rem .65rem; }
+.asset-workspace-back { display:inline-flex; align-items:center; gap:.3rem; min-block-size:2.4rem; margin-block-end:.35rem; padding:.25rem .4rem; border:0; border-radius:.35rem; background:transparent; color:var(--sl-color-text-accent); font:600 .8rem/1.2 var(--sl-font); cursor:pointer; }
+.asset-workspace-back svg { inline-size:.85rem; block-size:.85rem; transform:rotate(180deg); }
+.asset-workspace-back:hover { background:var(--sl-color-accent-low); }
+.asset-workspace-back:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
 .asset-status { margin:0 0 .45rem; padding:.4rem .58rem; color:var(--studio-muted); font-size:.78rem; border-inline-start:2px solid var(--sl-color-text-accent); background:var(--studio-rail); overflow-wrap:anywhere; }
 .asset-status-bar { position:sticky; inset-block-end:0; z-index:12; display:flex; justify-content:space-between; align-items:center; gap:.55rem; min-height:2.3rem; padding:.2rem .48rem; background:var(--studio-rail); border-block-start:1px solid var(--studio-line); border-radius:0 0 .85rem .85rem; }
 .asset-drawer-toggle,.asset-drawer-icon { display:inline-flex; gap:.4rem; align-items:center; background:var(--studio-main); border:1px solid var(--studio-line); border-radius:.35rem; color:inherit; font:600 .76rem/1.2 var(--sl-font); padding:.3rem .48rem; min-height:1.9rem; cursor:pointer; }
