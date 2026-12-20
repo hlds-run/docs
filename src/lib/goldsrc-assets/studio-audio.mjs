@@ -88,6 +88,13 @@ function downmix(channels, from, to) {
   return samples;
 }
 
+/** Linear clip envelope, shared by playback, export and the waveform overlay. */
+export function fadeEnvelopeGain(frame, frameCount, fadeInFrames, fadeOutFrames) {
+  const rise = fadeInFrames ? Math.min(1, frame / fadeInFrames) : 1;
+  const fall = fadeOutFrames ? Math.min(1, (frameCount - 1 - frame) / fadeOutFrames) : 1;
+  return rise * fall;
+}
+
 /** Source times are absolute; the optional loop start is relative to the selected clip. */
 export function renderGoldSrcAudio(audio, options = {}) {
   const input = validateSource(audio);
@@ -120,9 +127,7 @@ export function renderGoldSrcAudio(audio, options = {}) {
   const outFrames = Math.round(fadeOut * sampleRate);
   let beforeGain = 0;
   for (let i = 0; i < samples.length; i++) {
-    const rise = inFrames ? Math.min(1, i / inFrames) : 1;
-    const fall = outFrames ? Math.min(1, (samples.length - 1 - i) / outFrames) : 1;
-    samples[i] *= rise * fall;
+    samples[i] *= fadeEnvelopeGain(i, samples.length, inFrames, outFrames);
     beforeGain = Math.max(beforeGain, Math.abs(samples[i]));
   }
   const makeup = normalize && beforeGain > 0 ? NORMALIZED_PEAK / beforeGain : 1;

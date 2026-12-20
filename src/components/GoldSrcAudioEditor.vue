@@ -3,7 +3,7 @@ import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import {
-  createStudioAudioDemo, encodeGoldSrcWav, GOLD_SRC_AUDIO_DEPTHS, GOLD_SRC_AUDIO_RATES,
+  createStudioAudioDemo, encodeGoldSrcWav, fadeEnvelopeGain, GOLD_SRC_AUDIO_DEPTHS, GOLD_SRC_AUDIO_RATES,
   MAX_AUDIO_INPUT_BYTES, MAX_AUDIO_SECONDS, previewPcm, renderGoldSrcAudio, waveformPeaks,
 } from '../lib/goldsrc-assets/studio-audio.mjs';
 
@@ -12,6 +12,7 @@ const canvas = ref(null);
 const waveform = ref(null);
 const playhead = ref(0);
 const dragging = ref(null);
+const waveformWidth = ref(0);
 const track = shallowRef(null);
 const peakPairs = shallowRef(null);
 const busy = ref('');
@@ -43,6 +44,10 @@ const size = (n) => n > 1024 * 1024 ? (n / (1024*1024)).toFixed(2) + ' MiB' : (n
 const audioType = /\.(?:wav|wave|mp3|ogg|oga|opus|flac|m4a|m4b|mp4|aac|aif|aiff|aifc|webm|caf)$/i;
 const isAudioFile = (file) => file && (file.type?.startsWith('audio/') || audioType.test(file.name ?? ''));
 const canConvert = computed(() => Boolean(track.value) && !busy.value && selectedSeconds.value > 0);
+const fadePosition = (edge) => edge === 'fade-in'
+  ? trimStart.value + (Number(fadeIn.value) || 0)
+  : trimEnd.value - (Number(fadeOut.value) || 0);
+const fadeHandlesOverlap = computed(() => Math.abs(fadePosition('fade-out') - fadePosition('fade-in')) * waveformWidth.value < duration.value * 30);
 const selection = computed(() => ({
   trimStart: trimStart.value, trimEnd: trimEnd.value, gainDb: gainDb.value, normalize: normalize.value,
   fadeIn: fadeIn.value, fadeOut: fadeOut.value, sampleRate: sampleRate.value, bitDepth: bitDepth.value,
@@ -59,6 +64,10 @@ let jobGeneration = 0;
 let cache = null;
 let audioContext = null;
 let activePreview = null;
+let finishedSelection = false;
+let liveRefreshTimer = 0;
+let liveRefreshQueued = false;
+let liveRefreshRunning = false;
 let previewGeneration = 0;
 let animationId = 0;
 let resizeObserver;
@@ -153,6 +162,7 @@ async function installTrack({ audio, name, generation }) {
   trimStart.value = 0;
   trimEnd.value = seconds;
   playhead.value = 0;
+  finishedSelection = false;
   fadeIn.value = 0;
   fadeOut.value = 0;
   loopStart.value = 0;
@@ -216,8 +226,7 @@ async function trySample() {
   } finally { if (job === jobGeneration) busy.value = ''; }
 }
 
-function stop() {
-  previewGeneration++;
+function detachPreview() {
   const preview = activePreview;
   activePreview = null;
   if (preview) {
@@ -225,14 +234,30 @@ function stop() {
     try { preview.node.stop(); } catch { /* already stopped */ }
     preview.node.disconnect();
   }
-  playing.value = false;
   if (animationId) cancelAnimationFrame(animationId);
   animationId = 0;
+}
+
+function stop() {
+  previewGeneration++;
+  liveRefreshQueued = false;
+  clearTimeout(liveRefreshTimer);
+  liveRefreshTimer = 0;
+  detachPreview();
+  playing.value = false;
+}
+
+function finishPreview(output) {
+  stop();
+  finishedSelection = true;
+  playhead.value = trimEnd.value;
+  status.value = 'Preview finished.' + (output ? clipping(output) : '');
 }
 
 function stopForUser() {
   stop();
   playhead.value = trimStart.value;
+  finishedSelection = false;
   status.value = 'Preview stopped.';
 }
 
@@ -240,15 +265,23 @@ function resetSelection() {
   trimStart.value = 0;
   trimEnd.value = duration.value;
   playhead.value = 0;
+  finishedSelection = false;
 }
 
 function editBoundary(edge, seconds) {
   if (!Number.isFinite(seconds)) return;
-  stop();
+  updatePlayhead();
   if (edge === 'start') {
     trimStart.value = Math.max(0, Math.min(trimEnd.value - minimumSpan.value, seconds));
   } else {
     trimEnd.value = Math.min(duration.value, Math.max(trimStart.value + minimumSpan.value, seconds));
+  }
+  if (playing.value && playhead.value >= trimEnd.value) {
+    if (loop.value) {
+      // The old cue remains valid until a new buffer is installed.
+      detachPreview();
+      playhead.value = trimStart.value;
+    } else finishPreview();
   }
   playhead.value = Math.max(trimStart.value, Math.min(trimEnd.value, playhead.value));
   const span = selectedSeconds.value;
@@ -264,6 +297,7 @@ function numericEdit(edge, event) {
 
 function scrub(seconds) {
   stop();
+  finishedSelection = false;
   playhead.value = Math.max(0, Math.min(duration.value, seconds));
 }
 
@@ -279,7 +313,7 @@ function beginDrag(edge, event) {
   event.stopPropagation();
   event.currentTarget.focus({ preventScroll: true });
   event.currentTarget.setPointerCapture(event.pointerId);
-  const boundary = edge === 'start' ? trimStart.value : trimEnd.value;
+  const boundary = edge === 'start' ? trimStart.value : edge === 'end' ? trimEnd.value : fadePosition(edge);
   dragging.value = { edge, id: event.pointerId, offset: edge === 'seek' ? 0 : boundary - position(event) };
   if (edge === 'seek') scrub(position(event));
 }
@@ -289,6 +323,8 @@ function drag(event) {
   if (!gesture || event.pointerId !== gesture.id) return;
   const seconds = position(event) + gesture.offset;
   if (gesture.edge === 'seek') scrub(seconds);
+  else if (gesture.edge === 'fade-in') editFade(gesture.edge, seconds - trimStart.value);
+  else if (gesture.edge === 'fade-out') editFade(gesture.edge, trimEnd.value - seconds);
   else editBoundary(gesture.edge, seconds);
 }
 
@@ -296,19 +332,33 @@ function endDrag(event) {
   if (event.pointerId === dragging.value?.id) dragging.value = null;
 }
 
+function editFade(edge, seconds) {
+  if (!Number.isFinite(seconds)) return;
+  const value = Math.min(selectedSeconds.value, Math.max(0, seconds));
+  (edge === 'fade-in' ? fadeIn : fadeOut).value = value < 0.000001 ? 0 : value;
+}
+
+function numericFade(edge, event) {
+  editFade(edge, event.target.valueAsNumber);
+  event.target.value = time(edge === 'fade-in' ? fadeIn.value : fadeOut.value);
+}
+
 function timelineKey(edge, event) {
-  const value = edge === 'start' ? trimStart.value : edge === 'end' ? trimEnd.value : playhead.value;
+  const isFade = edge === 'fade-in' || edge === 'fade-out';
+  const value = edge === 'start' ? trimStart.value : edge === 'end' ? trimEnd.value
+    : edge === 'fade-in' ? fadeIn.value : edge === 'fade-out' ? fadeOut.value : playhead.value;
   const step = event.shiftKey ? 0.1 : 0.01;
   const direction = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
   let next;
   if (direction) next = value + step * direction;
   else if (event.key === 'Home') next = 0;
-  else if (event.key === 'End') next = duration.value;
+  else if (event.key === 'End') next = isFade ? selectedSeconds.value : duration.value;
   else if (event.key === 'PageUp') next = value + 1;
   else if (event.key === 'PageDown') next = value - 1;
   else return;
   event.preventDefault();
   if (edge === 'seek') scrub(next);
+  else if (isFade) editFade(edge, next);
   else editBoundary(edge, next);
 }
 
@@ -359,6 +409,41 @@ async function buildOutput() {
   return output;
 }
 
+function startPreviewNode(context, output) {
+  detachPreview();
+  const buffer = context.createBuffer(1, output.samples.length, output.sampleRate);
+  buffer.copyToChannel(previewPcm(output.samples, output.bitDepth), 0);
+  const node = context.createBufferSource();
+  node.buffer = buffer;
+  const cueSeconds = output.loopStartSample == null ? null : output.loopStartSample / output.sampleRate;
+  if (cueSeconds != null) {
+    node.loop = true;
+    node.loopStart = cueSeconds;
+    node.loopEnd = buffer.duration;
+  }
+  node.connect(context.destination);
+  const requestedOffset = playhead.value - trimStart.value;
+  const offset = !finishedSelection && playhead.value < trimEnd.value
+    && requestedOffset >= 0 && requestedOffset < buffer.duration ? requestedOffset : 0;
+  finishedSelection = false;
+  activePreview = {
+    node, offset, startedAt: context.currentTime, duration: buffer.duration,
+    trimStart: Number(trimStart.value), trimEnd: Number(trimEnd.value), cueSeconds,
+  };
+  node.onended = () => {
+    if (activePreview?.node !== node) return;
+    if ((liveRefreshRunning || liveRefreshQueued) && activePreview.trimEnd < trimEnd.value) {
+      // The old selection ended while a wider one is being rendered.
+      playhead.value = Math.max(trimStart.value, activePreview.trimEnd);
+      detachPreview();
+    } else finishPreview(output);
+  };
+  node.start(0, offset);
+  playing.value = true;
+  animatePlayhead();
+  status.value = 'Playing the quantized export preview.' + clipping(output);
+}
+
 async function preview() {
   if (!canConvert.value || playing.value) return;
   error.value = '';
@@ -367,39 +452,54 @@ async function preview() {
   busy.value = 'Rendering preview…';
   try {
     const context = wakePlaybackContext();
-    // Start the resume request during the user gesture, before awaiting the worker.
+    // Resume during the user gesture, before awaiting the worker.
     await context.resume();
     const output = await buildOutput();
-    if (!output || token !== previewGeneration || unmounted) return;
-    const buffer = context.createBuffer(1, output.samples.length, output.sampleRate);
-    buffer.copyToChannel(previewPcm(output.samples, output.bitDepth), 0);
-    const node = context.createBufferSource();
-    node.buffer = buffer;
-    const cueSeconds = output.loopStartSample == null ? null : output.loopStartSample / output.sampleRate;
-    if (cueSeconds != null) {
-      node.loop = true;
-      node.loopStart = cueSeconds;
-      node.loopEnd = buffer.duration;
-    }
-    node.connect(context.destination);
-    const requestedOffset = playhead.value - trimStart.value;
-    const offset = requestedOffset >= 0 && requestedOffset < buffer.duration ? requestedOffset : 0;
-    activePreview = {
-      node, offset, startedAt: context.currentTime, duration: buffer.duration,
-      trimStart: Number(trimStart.value), cueSeconds,
-    };
-    node.onended = () => { if (activePreview?.node === node) {
-      stop();
-      playhead.value = trimEnd.value;
-      status.value = 'Preview finished.' + clipping(output);
-    } };
-    node.start(0, offset);
-    playing.value = true;
-    animatePlayhead();
-    status.value = 'Playing the quantized export preview.' + clipping(output);
+    if (output && token === previewGeneration && !unmounted) startPreviewNode(context, output);
   } catch (reason) {
-    if (token === previewGeneration) error.value = reason?.message ?? String(reason);
+    if (token === previewGeneration) {
+      stop();
+      error.value = reason?.message ?? String(reason);
+    }
   } finally { if (job === jobGeneration) busy.value = ''; }
+}
+
+function queueLiveRefresh() {
+  liveRefreshQueued = true;
+  if (liveRefreshTimer || liveRefreshRunning) return;
+  liveRefreshTimer = window.setTimeout(() => {
+    liveRefreshTimer = 0;
+    void refreshLivePreview();
+  }, 50);
+}
+
+async function refreshLivePreview() {
+  if (!playing.value || !audioContext || !liveRefreshQueued) return;
+  liveRefreshQueued = false;
+  liveRefreshRunning = true;
+  const token = previewGeneration;
+  try {
+    const output = await buildOutput();
+    if (!playing.value || token !== previewGeneration || unmounted) return;
+    if (!output) {
+      liveRefreshQueued = true;
+      return;
+    }
+    updatePlayhead();
+    if (playhead.value >= trimEnd.value) {
+      if (!loop.value) return finishPreview(output);
+      playhead.value = trimStart.value + (output.loopStartSample ?? 0) / output.sampleRate;
+    }
+    startPreviewNode(audioContext, output);
+  } catch (reason) {
+    if (token === previewGeneration) {
+      stop();
+      error.value = reason?.message ?? String(reason);
+    }
+  } finally {
+    liveRefreshRunning = false;
+    if (playing.value && liveRefreshQueued) queueLiveRefresh();
+  }
 }
 
 function clipping(output) {
@@ -444,17 +544,19 @@ function updatePlayhead() {
   const elapsedInClip = preview.cueSeconds != null && elapsed >= preview.duration
     ? preview.cueSeconds + (elapsed - preview.duration) % (preview.duration - preview.cueSeconds)
     : Math.min(elapsed, preview.duration);
-  playhead.value = Math.min(trimEnd.value, preview.trimStart + elapsedInClip);
+  playhead.value = Math.max(trimStart.value, Math.min(trimEnd.value, preview.trimStart + elapsedInClip));
 }
 
 function animatePlayhead() {
   updatePlayhead();
-  if (activePreview) animationId = requestAnimationFrame(animatePlayhead);
+  if (activePreview && playhead.value >= trimEnd.value && !loop.value) finishPreview();
+  else if (activePreview) animationId = requestAnimationFrame(animatePlayhead);
 }
 
 function drawWaveform() {
   const target = canvas.value;
   if (!target || !target.clientWidth || !target.clientHeight) return;
+  waveformWidth.value = target.clientWidth;
   const scale = Math.min(2, window.devicePixelRatio || 1);
   const width = Math.max(1, Math.round(target.clientWidth * scale));
   const height = Math.max(1, Math.round(target.clientHeight * scale));
@@ -493,11 +595,31 @@ function drawWaveform() {
     c.fillStyle = x >= left && x <= right ? '#71ded0' : '#56717e';
     c.fillRect(x, center - high * amplitude, Math.ceil(scale), Math.max(scale, (high - low) * amplitude));
   }
+  if (right > left && (fadeIn.value || fadeOut.value)) {
+    const sourceRate = track.value.audio.sampleRate;
+    const sourceFrames = Math.round(trimEnd.value * sourceRate) - Math.round(trimStart.value * sourceRate);
+    const frames = Math.max(1, Math.round(sourceFrames * sampleRate.value / sourceRate));
+    const inFrames = Math.round(fadeIn.value * sampleRate.value);
+    const outFrames = Math.round(fadeOut.value * sampleRate.value);
+    const top = 14 * scale;
+    const bottom = height * .42;
+    c.beginPath();
+    for (let x = left; x <= right; x = Math.min(right, x + scale)) {
+      const frame = (frames - 1) * (x - left) / (right - left);
+      const y = bottom - fadeEnvelopeGain(frame, frames, inFrames, outFrames) * (bottom - top);
+      if (x === left) c.moveTo(x, y);
+      else c.lineTo(x, y);
+      if (x === right) break;
+    }
+    c.lineWidth = 2 * scale;
+    c.strokeStyle = '#ffcb8f';
+    c.stroke();
+  }
 }
 
 watch(selection, () => {
   cache = null;
-  stop();
+  if (playing.value) queueLiveRefresh();
   drawWaveform();
 }, { flush: 'post' });
 
@@ -561,6 +683,16 @@ onBeforeUnmount(() => {
             <div class="audio-selection" :style="{ left: percent(trimStart), right: percent(duration - trimEnd) }" />
             <div v-if="loop" class="audio-cue" :style="{ left: percent(Number(trimStart) + Number(loopStart)) }" aria-hidden="true" />
             <div class="audio-playhead" :style="{ left: percent(playhead) }" aria-hidden="true" />
+            <div v-for="edge in ['fade-in', 'fade-out']" :key="edge" class="audio-fade-grip"
+              :class="{ 'audio-fade-grip-lower': edge === 'fade-out' && fadeHandlesOverlap }"
+              role="slider" tabindex="0" :aria-label="edge === 'fade-in' ? 'Fade in duration' : 'Fade out duration'"
+              :aria-valuemin="0" :aria-valuemax="selectedSeconds" :aria-valuenow="edge === 'fade-in' ? fadeIn : fadeOut"
+              :aria-valuetext="time(edge === 'fade-in' ? fadeIn : fadeOut) + ' seconds'"
+              :title="(edge === 'fade-in' ? 'Fade in: ' + time(fadeIn) : 'Fade out: ' + time(fadeOut)) + ' s'"
+              :style="{ left: percent(fadePosition(edge)) }"
+              @pointerdown="beginDrag(edge, $event)" @keydown="timelineKey(edge, $event)">
+              <span :class="'audio-fade-symbol-' + edge" aria-hidden="true" />
+            </div>
             <div v-for="edge in ['start', 'end']" :key="edge" class="audio-handle" :class="['audio-handle-' + edge, { 'audio-handle-active': dragging?.edge === edge }]"
               data-trim-handle role="slider" tabindex="0" :aria-label="'Trim ' + edge" :aria-valuemin="edge === 'start' ? 0 : trimStart + minimumSpan"
               :aria-valuemax="edge === 'start' ? Math.max(0, trimEnd - minimumSpan) : duration" :aria-valuenow="edge === 'start' ? trimStart : trimEnd"
@@ -580,7 +712,7 @@ onBeforeUnmount(() => {
         <button type="button" @click="resetSelection">Reset trim</button>
       </div>
     </div>
-    <p v-if="track" class="audio-note">Drag the trim grips to keep a section. Click the waveform to move the playhead. Focus a grip and use the arrow keys for fine adjustment.</p>
+    <p v-if="track" class="audio-note">Drag the side grips to trim or the amber corner grips to fade. Click the waveform to seek. Focus a grip and use the arrows for fine adjustments.</p>
 
     <div v-if="track" class="audio-export-bar">
       <button class="audio-primary" type="button" :disabled="!canConvert" @click="download">Download GoldSrc WAV</button>
@@ -599,10 +731,10 @@ onBeforeUnmount(() => {
           </label>
           <label class="audio-check"><input v-model="normalize" type="checkbox" /> Normalize peak to −1 dBFS before gain</label>
           <label>Fade in (seconds)
-            <input v-model.number="fadeIn" type="number" min="0" :max="selectedSeconds" step="any" />
+            <input :value="time(fadeIn)" @change="numericFade('fade-in', $event)" type="number" min="0" :max="selectedSeconds" step="any" />
           </label>
           <label>Fade out (seconds)
-            <input v-model.number="fadeOut" type="number" min="0" :max="selectedSeconds" step="any" />
+            <input :value="time(fadeOut)" @change="numericFade('fade-out', $event)" type="number" min="0" :max="selectedSeconds" step="any" />
           </label>
         </fieldset>
         <fieldset>
@@ -686,6 +818,12 @@ onBeforeUnmount(() => {
 .audio-cue { border-left: 2px dashed #ffbf78; }
 .audio-playhead { border-left: 2px solid #fff; }
 .audio-playhead::before { content: ''; position: absolute; border: .28rem solid transparent; border-top-color: #fff; left: calc(-.28rem - 1px); }
+.audio-fade-grip { position: absolute; z-index: 2; top: 0; width: 28px; height: 28px; transform: translateX(-50%); display: grid; place-items: center; cursor: ew-resize; touch-action: none; user-select: none; }
+.audio-fade-grip-lower { top: 28px; }
+.audio-fade-grip span { width: 13px; height: 13px; background: #ffcb8f; border: 1px solid #111923; border-radius: 2px; position: relative; }
+.audio-fade-grip span::after { content: ''; position: absolute; inset: 5px 1px auto; height: 1.5px; background: #5a3317; transform: rotate(45deg); }
+.audio-fade-grip .audio-fade-symbol-fade-in::after { transform: rotate(-45deg); }
+.audio-fade-grip:is(:focus-visible, :hover) span { outline: 2px solid #fff; outline-offset: 1px; }
 .audio-handle { box-sizing: border-box; position: absolute; inset-block: 0; width: 1.35rem; cursor: ew-resize; touch-action: none; }
 .audio-handle-start { transform: translateX(-100%); border-right: 2px solid #71ded0; }
 .audio-handle-end { border-left: 2px solid #71ded0; }
