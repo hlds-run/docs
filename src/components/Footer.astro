@@ -2,6 +2,7 @@
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
 import PageDiscussion from './PageDiscussion.astro';
 import PawnAmbientBackground from './PawnAmbientBackground.astro';
+import { isAssetStudioPath } from '../lib/private-workspace.mjs';
 
 const { id, entry } = Astro.locals.starlightRoute;
 const mode = Astro.locals.starlightViewModes.modes.find(({ isCurrent }) => isCurrent)?.name;
@@ -10,6 +11,7 @@ const term = entry.data.discussion ?? `docs/${discussionId}`;
 const protectWorkspace = discussionId === 'tools/pawn-playground';
 const discussionsHidden = !discussionId || ['index', 'search', 'tools/pawn-dictionary'].includes(discussionId) || entry.id === '404';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const studioWorkspace = isAssetStudioPath(Astro.url.pathname.slice(base.length));
 const repo = 'https://github.com/hlds-run/docs';
 const groups = [
   { title: 'Learn', links: [
@@ -34,7 +36,7 @@ const groups = [
 ];
 ---
 <DefaultFooter />
-{mode !== 'presentation-mode' && !discussionsHidden && <PageDiscussion {term} {protectWorkspace} />}
+{mode !== 'presentation-mode' && !discussionsHidden && !studioWorkspace && <PageDiscussion {term} {protectWorkspace} />}
 {mode !== 'presentation-mode' && (
   <div class="docs-footer-size">
     <nav class="docs-footer" aria-label="More from HLDS.run Docs">

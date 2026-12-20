@@ -61,8 +61,10 @@ export function analyticsPath(href) {
   if (url.origin !== DOCS_ORIGIN || !url.pathname.startsWith('/docs/') || url.search || url.hash) return null;
   // Search can change the address in the same document without a page reload.
   if (/^\/docs\/search(?:\/|$)/.test(url.pathname)) return null;
-  // The dictionary tool can contain private plugin source; do not load vendor tags there.
-  if (/^\/docs\/tools\/pawn-dictionary(?:\/|$)/.test(url.pathname)) return null;
+  // The language/tool matcher is also enforced server-side for executable widgets.
+  // Never initialize tags inside the Studio local-file workspace, even with prior consent.
+  if (/^\/docs\/(?:[a-z]{2,3}(?:-[a-z0-9]{2,8})*\/)?tools\/goldsrc-asset-studio(?:\/|$)/i.test(url.pathname)
+    || /^\/docs\/tools\/pawn-dictionary(?:\/|$)/.test(url.pathname)) return null;
   return url.origin + url.pathname;
 }
 
