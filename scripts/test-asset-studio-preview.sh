@@ -67,6 +67,7 @@ node scripts/studio-map-walk-here-smoke.mjs
 node scripts/studio-cs-local-runtime-smoke.mjs
 node scripts/studio-map-landing-smoke.mjs
 node scripts/studio-map-sky-smoke.mjs
+node scripts/studio-map-workshop-ui-smoke.mjs
 node scripts/studio-map-sky-depth-smoke.mjs
 node scripts/studio-map-archive-smoke.mjs
 node scripts/studio-bsp-static-actors-ui-smoke.mjs
