@@ -17,6 +17,7 @@ export type BspActorAssetReader = (path:string,signal:AbortSignal)=>Promise<Uint
 type Trace = { fraction:number; normal: readonly number[] | null; stuck?:boolean }
 export type BspActorEnvironment = {
   tracePoint?: (start:Vec3,end:Vec3)=>Trace | null
+  hostageRestHeight?: (origin:Vec3)=>number | null
   sampleLight?: (point:THREE.Vector3,color:THREE.Color)=>THREE.Color | null
 }
 
@@ -219,15 +220,17 @@ function instantiate(bp:Blueprint,actor:BspStaticActor,environment:BspActorEnvir
     group.add(new THREE.Mesh(part.geometry,material??part.material))
   }
   group.userData.instanceMaterials=[...materials.values()]
-  if(environment.tracePoint || environment.sampleLight){
+  if(environment.tracePoint || environment.hostageRestHeight || environment.sampleLight){
     group.updateMatrixWorld(true)
     const bounds=new THREE.Box3().setFromObject(group,true)
     if(!bounds.isEmpty()){
       let foot=bounds.min.y
-      const floor=previewHostageFloor(actor,environment.tracePoint)
+      const authoritativeFloor=['hostage_entity','monster_scientist'].includes(actor.classname)
+        ? environment.hostageRestHeight?.(actor.origin) : null
+      const floor=authoritativeFloor??previewHostageFloor(actor,environment.tracePoint)
       if(floor!==null){
         const lift=floor+.125-foot
-        if(lift>=-112 && lift<=40){
+        if(lift>=(authoritativeFloor==null?-112:-288) && lift<=40){
           group.position.y+=lift
           foot+=lift
           group.userData.bspActorFloor=floor

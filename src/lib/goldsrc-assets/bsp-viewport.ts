@@ -216,7 +216,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   try { environment = createBspMovementEnvironment(bytes) }
   catch { /* The unexpanded point hull is optional, even in Fly. */ }
   try {
-    collision = parseBspWalkCollision(bytes,bsp.entities,doors,travel)
+    collision = parseBspWalkCollision(bytes,bsp.entities,doors,travel,counterStrike)
     if (environment) Object.assign(collision,environment)
     for (const spawn of spawns.slice(0, 256)) {
       const floor = collision.spawnPoint(spawn.origin)
@@ -1140,6 +1140,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       onStaticActorsChanged = onChange
       return staticActors.setRows(rows, read,{
         tracePoint:prepared?.tracePoint ?? undefined,
+        hostageRestHeight:prepared?.collision?.hostageRestHeight,
         sampleLight:prepared?.built.sampleLight,
       })
     },
