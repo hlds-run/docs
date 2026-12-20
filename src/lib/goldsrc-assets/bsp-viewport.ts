@@ -14,12 +14,14 @@ import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
 import type { Skybox } from '../../vendor/cs-viewer/render/skybox.ts'
 import { MAP_SKY_MASK, loadMapStockSky, mapSkyHasLocal, mapSkyName, type BspLocalSky } from './map-stock-sky.ts'
 import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
+import { createStudioBspDoors } from './studio-bsp-doors.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
 export type BspNavigation = 'fly' | 'walk'
 export type BspMove = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down'
 export type BspStockWadSource = (path: string, signal: AbortSignal) => Promise<Uint8Array | null>
 export interface BspViewportStats {
+  hasDoors: boolean
   meshes: number
   triangles: number
   embedded: number
@@ -110,12 +112,14 @@ interface PreparedMap {
   stats: BspViewportStats
   spawns: Spawn[]
   collision: ReturnType<typeof parseBspWalkCollision> | null
+  doors: ReturnType<typeof createStudioBspDoors>
   pointContents: ReturnType<typeof createBspMovementEnvironment>['pointContents'] | null
   tracePoint: ReturnType<typeof createBspMovementEnvironment>['tracePoint'] | null
 }
 
 /** Reuse the same local-only BSP/WAD decode and lightmapped geometry as 3D replay. */
-async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource): Promise<PreparedMap> {
+async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource,
+  existingDoors?: PreparedMap['doors']): Promise<PreparedMap> {
   isCancelled(signal)
   if (bytes.byteLength > MAX_MAP_BYTES) throw new Error('BSP: the map exceeds 128 MiB.')
   const bsp = parseBsp(bytes)
@@ -178,7 +182,9 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     }
   }
 
-  const built = buildMapScene(bsp, { skyOverlay: true, lightingProfile: 'reference' })
+  const doors=existingDoors??createStudioBspDoors(bytes,bsp.entities)
+  const built = buildMapScene(bsp, { skyOverlay: true, lightingProfile: 'reference', movingBrushes: doors ? new Set(doors.models.keys()) : undefined })
+  if (doors) for (const [index,door] of doors.models) built.setMovingBrushPose(index,door.pose.position,door.pose.matrix)
   const meshes = built.root.children.filter(object => object instanceof THREE.Mesh)
   if (built.bounds.isEmpty() || meshes.length === 0) {
     built.dispose()
@@ -190,7 +196,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   try { environment = createBspMovementEnvironment(bytes) }
   catch { /* The unexpanded point hull is optional, even in Fly. */ }
   try {
-    collision = parseBspWalkCollision(bytes,bsp.entities)
+    collision = parseBspWalkCollision(bytes,bsp.entities,doors)
     if (environment) Object.assign(collision,environment)
     for (const spawn of spawns.slice(0, 256)) {
       const floor = collision.spawnPoint(spawn.origin)
@@ -201,6 +207,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     collision = null
   }
   const stats: BspViewportStats = {
+    hasDoors: !!doors,
     meshes: meshes.length, triangles: 0, embedded: 0, external: 0, stock: 0, stockWadStatus, missing: [], spawnCount: spawns.length,
     walkAvailable: !!collision && spawns.some(spawn => !!spawn.floor)
   }
@@ -217,7 +224,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
       if (texture.stock) stats.stock++
     }
   }
-  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision, pointContents: environment?.pointContents ?? null, tracePoint: environment?.tracePoint ?? null }
+  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision, doors, pointContents: environment?.pointContents ?? null, tracePoint: environment?.tracePoint ?? null }
 }
 
 export function createBspViewport(canvas: HTMLCanvasElement, callbacks: ViewportOptions) {
@@ -262,6 +269,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let entityRef: BspEntityRef | null = null
   const camera = new THREE.PerspectiveCamera(63, 1, 0.25, 16_000)
   camera.rotation.order = 'YXZ'
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   scene.add(new THREE.HemisphereLight(0xdbf2ff, 0x9b8270, 2))
   const keyLight = new THREE.DirectionalLight(0xf4f8ff, 1.7)
   keyLight.position.set(-4, 8, 3)
@@ -427,6 +435,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       crouch: moves.has('down') || touchCrouch,
       run: !boost,
     }, dt)
+    if (prepared.doors&&prepared.collision) {
+      const { doors,collision,built }=prepared
+      if (doors.advance(dt,walker.origin,walker.crouched,collision.touchDoors(walker.origin,walker.crouched),collision.doorBlocked,collision.triggerTouch))
+        for (const [index,door] of doors.models) built.setMovingBrushPose(index,door.pose.position,door.pose.matrix)
+    }
     touchJumpQueued = false
     const eye = walker.eye as QuakePoint
     const renderPosition = quakeToVector(...eye)
@@ -459,12 +472,22 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     renderMapFrame(true)
     const walkingInput = touchX || touchY || touchJumpQueued ||
       moves.has('forward') || moves.has('back') || moves.has('left') || moves.has('right')
-    if ((walker ? walker.active || walkingInput : moves.size || touchFlyActive()) ||
+    if ((walker ? walker.active || walkingInput || prepared.doors?.active() : moves.size || touchFlyActive()) ||
         (mode === 'textured' && prepared.built.hasLiquids)) schedule()
     else lastFrame = 0
   }
 
   function renderMapFrame(includeMarkers: boolean): void {
+    // GoldSrc positive roll tips its right vector down; Three's local Z
+    // rotation has the opposite sign. Keep the movement camera unmodified.
+    const roll = camera.rotation.z
+    if (walker && !reducedMotion.matches)
+      camera.rotation.z = roll - THREE.MathUtils.degToRad(walker.landingRoll)
+    try { renderMapFrameWithCamera(includeMarkers) }
+    finally { camera.rotation.z = roll }
+  }
+
+  function renderMapFrameWithCamera(includeMarkers: boolean): void {
     const markerVisibility = pointMarkers.group.visible
     if (!includeMarkers) pointMarkers.group.visible = false
     try {
@@ -483,9 +506,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       }
       prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, canSeeSky && !sky)
       prepared?.built.setLiquidTime(performance.now() / 1000)
-      renderer.render(scene, camera)
       if (ambient && mode !== 'wireframe') {
         try {
+          ambient.drawBase()
           prepared?.built.setLiquidsVisible(false)
           try { ambient.apply() }
           finally { prepared?.built.setLiquidsVisible(true) }
@@ -494,7 +517,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
           ambient = null
           renderer.render(scene, camera)
         }
-      }
+      } else renderer.render(scene, camera)
     } finally {
       pointMarkers.group.visible = markerVisibility
     }
@@ -880,7 +903,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   return {
     async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource, selectedSky?:BspLocalSky): Promise<BspViewportStats> {
       clearSky()
-      const next = await prepareMap(bytes, filename, wads, signal, stockWad)
+      const next = await prepareMap(bytes, filename, wads, signal, stockWad, previousBytes===bytes?prepared?.doors:undefined)
       if (disposed || signal.aborted) {
         next.built.dispose()
         throw new DOMException('The map view changed.', 'AbortError')
@@ -921,6 +944,17 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     setNavigation,
     setAmbientOcclusion,
     captureMapPng,
+    useDoor() {
+      if (!walker||!prepared?.doors) return false
+      camera.getWorldDirection(direction)
+      const visible=(from: number[],to: number[])=>{
+        const hit=prepared?.tracePoint?.(from,to)
+        return !hit?.stuck&&(hit?.fraction??1)>=.98
+      }
+      const used=prepared.doors.use(walker.origin,walker.eye,threeToQuake(direction.x,direction.y,direction.z),visible)
+      if (used) schedule()
+      return used
+    },
     setTouchAxis,
     setTouchAction,
     resetTouch,

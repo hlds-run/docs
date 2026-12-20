@@ -2,6 +2,7 @@
 // Valve HLSDK utils/common/bspfile.h + pm_shared/pm_shared.c; ReHLDS 3.15.0.896
 // public/rehlds/bspfile.h + engine/model.cpp and pmovetst.cpp (hulls and local offsets).
 // The dry-world movement below follows the stock ReGameDLL ground/air path; see provenance and limits below.
+import { inverseStudioDoorPoint, rotateStudioDoorVector } from './studio-bsp-doors.mjs'
 const SOLID = -2
 const MAX_CLIPNODES = 32768
 const MAX_PLANES = 32768
@@ -36,7 +37,7 @@ function isStaticSolidBrush(classname, flags) {
   }
 }
 
-export function parseBspWalkCollision(bytes, entities=[]) {
+export function parseBspWalkCollision(bytes, entities=[], doors=null) {
   const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
   const i32 = p => view.getInt32(p,true)
   const i16 = p => view.getInt16(p,true)
@@ -86,6 +87,8 @@ export function parseBspWalkCollision(bytes, entities=[]) {
   }
 
   const brushes=[]
+  const triggerModels=new Set(doors?.triggers.map(trigger=>trigger.index))
+  const triggerBrushes=new Map()
   for (const entity of entities) {
     if (brushes.length>=MAX_STATIC_BRUSHES) break
     // The renderer passes flat key/value records; the inspector preserves
@@ -97,10 +100,12 @@ export function parseBspWalkCollision(bytes, entities=[]) {
         fields.set(pair[0].toLowerCase(),pair[1])
     }
     const classname=(fields.get('classname')??(typeof entity.classname==='string'?entity.classname:'')).toLowerCase()
-    if (!isStaticSolidBrush(classname,Number(fields.get('spawnflags'))||0)) continue
     const match=/^\*([1-9]\d{0,3})$/.exec(fields.get('model')?.trim()??'')
     const model=match?Number(match[1]):-1
     if (model<1||model>=ml.count) continue
+    const door=doors?.models.get(model)
+    const trigger=triggerModels.has(model)&&classname.startsWith('trigger_')
+    if (!trigger&&!door?.solid&&!isStaticSolidBrush(classname,Number(fields.get('spawnflags'))||0)) continue
     const origin=fields.has('origin')?fields.get('origin').trim().split(/\s+/).map(Number):[0,0,0]
     if (!validPoint(origin)) continue
     // Walls and conveyors reset angles on spawn. Breakables retain pitch and
@@ -116,7 +121,10 @@ export function parseBspWalkCollision(bytes, entities=[]) {
     // visitation marks after a rejected graph; depths only cache valid paths.
     try { depth(brushStand,1);depth(brushDuck,1) }
     catch { visiting.fill(0);continue }
-    brushes.push({min:add(min,origin),max:add(max,origin),origin,stand:brushStand,duck:brushDuck})
+    const radius=Math.hypot(...min.map((x,k)=>Math.max(Math.abs(x),Math.abs(max[k]))))
+    const brush={min,max,origin,door,model,radius,stand:brushStand,duck:brushDuck}
+    if (trigger)triggerBrushes.set(model,brush)
+    else brushes.push(brush)
   }
 
   function contents(p,index) {
@@ -167,12 +175,38 @@ export function parseBspWalkCollision(bytes, entities=[]) {
   function nearBrush(brush,a,b,crouched) {
     // BSP model bounds plus compiled player hull extents and link allowance.
     const margin=[17,17,crouched?19:37]
-    return margin.every((m,k)=>Math.max(a[k],b[k])>=brush.min[k]-m&&Math.min(a[k],b[k])<=brush.max[k]+m)
+    const moved=brush.door?.pose.position??brush.origin
+    return margin.every((m,k)=>{
+      const lo=brush.door?.rotates?-brush.radius:brush.min[k],hi=brush.door?.rotates?brush.radius:brush.max[k]
+      return Math.max(a[k],b[k])>=moved[k]+lo-m&&Math.min(a[k],b[k])<=moved[k]+hi+m
+    })
   }
+  const local=(brush,p)=>brush.door?inverseStudioDoorPoint(brush.door.pose,p):sub(p,brush.origin)
+  const solidBrush=(brush,p,crouched)=>nearBrush(brush,p,p,crouched)&&contents(local(brush,p),crouched?brush.duck:brush.stand)===SOLID
   function isSolid(p,crouched=false) {
     if (!validPoint(p)||contents(p,crouched?duck:stand)===SOLID) return true
-    return brushes.some(brush=>nearBrush(brush,p,p,crouched)&&
-      contents(sub(p,brush.origin),crouched?brush.duck:brush.stand)===SOLID)
+    return brushes.some(brush=>solidBrush(brush,p,crouched))
+  }
+  const doorsByIndex=new Map(brushes.filter(brush=>brush.door).map(brush=>[brush.model,brush]))
+  function doorBlocked(index,p,crouched) {
+    const brush=doorsByIndex.get(index)
+    return Boolean(brush&&solidBrush(brush,p,crouched))
+  }
+  function triggerTouch(index,p,crouched) {
+    const brush=triggerBrushes.get(index)
+    return Boolean(brush&&solidBrush(brush,p,crouched))
+  }
+  function touchDoors(p,crouched) {
+    const nearby=[]
+    for (const [index,brush] of doorsByIndex) {
+      if (!nearBrush(brush,p,p,crouched))continue
+      const root=crouched?brush.duck:brush.stand
+      const a=local(brush,p)
+      const touching=[[2,0,0],[-2,0,0],[0,2,0],[0,-2,0],[0,0,2],[0,0,-2]]
+        .some(v=>traceHull(a,add(a,v),root).fraction<1)
+      if (touching)nearby.push(index)
+    }
+    return nearby
   }
   function trace(start,end,crouched=false) {
     if (!validPoint(start)||!validPoint(end)) return {point:start.slice(),fraction:0,normal:null,stuck:true}
@@ -180,8 +214,12 @@ export function parseBspWalkCollision(bytes, entities=[]) {
     if (best.stuck) return best
     for (const brush of brushes) {
       if (!nearBrush(brush,start,best.point,crouched)) continue
-      const hit=traceHull(sub(start,brush.origin),sub(end,brush.origin),crouched?brush.duck:brush.stand)
-      if (hit.stuck||hit.fraction<best.fraction) best={...hit,point:add(hit.point,brush.origin)}
+      const hit=traceHull(local(brush,start),local(brush,end),crouched?brush.duck:brush.stand)
+      if (hit.stuck||hit.fraction<best.fraction) {
+        const pose=brush.door?.pose
+        best={...hit,point:add(start,sub(end,start),hit.fraction),
+          normal:hit.normal&&pose?rotateStudioDoorVector(pose.matrix,hit.normal):hit.normal}
+      }
       if (best.stuck) break
     }
     return best
@@ -199,7 +237,7 @@ export function parseBspWalkCollision(bytes, entities=[]) {
     }
     return null
   }
-  return {trace,spawnPoint,isSolid}
+  return {trace,spawnPoint,isSolid,touchDoors,doorBlocked,triggerTouch}
 }
 
 // Behavior reference (not a copy): ReGameDLL_CS, MIT, 781a68ae1c6fb652cf4fbc894970b4fb4dde19f9,
@@ -230,7 +268,7 @@ export function createBspWalker(collision, spawn, options={}) {
   const settings={...BSP_WALK_DEFAULTS,...options}
   let origin=spawn.slice(), velocity=[0,0,0], grounded=true, crouched=false, eyeOffset=STAND_EYE
   let jumpHeld=false, duckHeld=false, duckStarted=false, duckElapsed=0, stamina=0
-  let remainingMs=0, pendingJump=false, medium='dry'
+  let remainingMs=0, pendingJump=false, medium='dry', landingRoll=0
   let waterJumpMs=0, waterJumpPush=[0,0,0]
   const sampleWater=()=>collision.sampleWater?.(origin,crouched,eyeOffset)??{level:0,type:'water'}
 
@@ -451,6 +489,10 @@ export function createBspWalker(collision, spawn, options={}) {
   function simulate(input,msecs) {
     const dt=msecs/1000
     stamina=Math.max(0,stamina-msecs)
+    // ReGameDLL 5.30.0.814 PM_DropPunchAngle. This is view state only.
+    landingRoll=Math.max(0,landingRoll-(10+landingRoll*0.5)*dt)
+    const wasGrounded=grounded
+    const fallSpeed=-velocity[2]
     categorize()
     const ladder=collision.ladderAt?.(origin,crouched)
     const duckFactor=duck(!!input.crouch,msecs)
@@ -506,6 +548,9 @@ export function createBspWalker(collision, spawn, options={}) {
     else slide(dt)
     categorize()
     velocity=sub(velocity,horizontalBase)
+    // ReGameDLL PM_CheckFalling: one roll impulse on contact at >=250 u/s.
+    // Cap unusually large drops for comfort in the browser preview.
+    if(!wasGrounded&&grounded&&fallSpeed>=250) landingRoll=Math.min(8,fallSpeed*0.013)
     velocity[2]=grounded?0:Math.max(-settings.maxVelocity,Math.min(settings.maxVelocity,velocity[2]-decay))
   }
 
@@ -529,8 +574,9 @@ export function createBspWalker(collision, spawn, options={}) {
     get medium() { return medium },
     get waterJumping() { return waterJumpMs>0 },
     get grounded() { return grounded },
+    get landingRoll() { return landingRoll },
     get crouched() { return crouched },
-    get active() { return waterJumpMs>0||medium==='water'||(medium==='dry'&&!grounded)||duckStarted||Math.hypot(...velocity)>=0.1 },
+    get active() { return landingRoll>0||waterJumpMs>0||medium==='water'||(medium==='dry'&&!grounded)||duckStarted||Math.hypot(...velocity)>=0.1 },
     get origin() { return origin.slice() },
     get velocity() { return velocity.slice() },
     get eye() { return deltaZ(origin,eyeOffset) }

@@ -129,6 +129,7 @@ export interface BuiltMap {
   setLiquidTime(seconds: number): void
   setLiquidsVisible(visible: boolean): void
   setSkyMask(stencilRef: number | null, fallback?: boolean): void
+  setMovingBrushPose(index: number, position: readonly number[], basis: readonly number[]): void
   /**
    * Shading multiplier for a model standing at `point`, from the baked light
    * of the floor beneath it. Returns null when nothing is below — outside the
@@ -140,7 +141,9 @@ export interface BuiltMap {
 
 interface FaceGeometry {
   textureIndex: number
+  movingBrush: number | null
   liquid: boolean
+  cutoutBrush: boolean
   opacity: number
   brushBlend: 'alpha' | 'additive' | null
   positions: number[]
@@ -149,7 +152,7 @@ interface FaceGeometry {
   indices: number[]
 }
 
-export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightingProfile?: MapLightingProfile } = {}): BuiltMap {
+export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightingProfile?: MapLightingProfile; movingBrushes?: ReadonlySet<number> } = {}): BuiltMap {
   const atlas = new LightmapAtlas(2048)
   const atlasTexture = new THREE.DataTexture(atlas.pixels, atlas.size, atlas.size, THREE.RGBAFormat)
   atlasTexture.minFilter = THREE.LinearFilter
@@ -176,6 +179,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   // by an entity's origin; collect those offsets so they land in the map.
   const modelOffsets = new Map<number, [number, number, number]>()
   const invisibleBrushModels = new Set<number>()
+  const cutoutBrushModels = new Set<number>()
   const waterBrushAlpha = new Map<number, number>()
   // Valve HLSDK common/const.h declares mode 2 (texture alpha) and mode 5
   // (additive). Mode 4 is cutout, not uniform transparency. In the static
@@ -189,7 +193,12 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     // GoldSrc's non-normal modes use renderamt (default 0); an invisible
     // collision shell must not occlude the visible prop behind it. This is
     // display-only, and does not remove its BSP collision model.
+    // The game hides func_ladder climb volumes. Some of their faces have
+    // ordinary textures (e.g. the downward ladder cap on de_nuke).
+    // Only the display is skipped; movement reads the submodel separately.
+    if (entity.classname?.toLowerCase() === 'func_ladder') invisibleBrushModels.add(index)
     const renderMode = Number(entity.rendermode ?? 0)
+    if (renderMode === 4) cutoutBrushModels.add(index)
     const renderAmount = Number(entity.renderamt ?? 0)
     const renderFx = Number(entity.renderfx ?? 0)
     if (Number.isFinite(renderAmount)) {
@@ -216,6 +225,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     if (invisibleBrushModels.has(modelIndex)) continue
     const model = bsp.models[modelIndex]
     const offset = modelOffsets.get(modelIndex) ?? [0, 0, 0]
+    const movingBrush = options.movingBrushes?.has(modelIndex) ? modelIndex : null
 
     for (let f = 0; f < model.faceCount; f++) {
       const face = bsp.faces[model.firstFace + f]
@@ -229,6 +239,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       if (INVISIBLE_TEXTURES.has(name)) continue
       const sky = isSky(name)
       const liquid = name.startsWith('!') || name.startsWith('*') || waterBrushAlpha.has(modelIndex)
+      const cutoutBrush = !liquid && cutoutBrushModels.has(modelIndex)
       const brush = liquid ? undefined : blendBrushes.get(modelIndex)
       const brushBlend = brush?.blend ?? null
       const opacity = liquid ? waterBrushAlpha.get(modelIndex) ?? 1 : brush?.amount ?? 1
@@ -298,10 +309,10 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       if (independentlySorted) individuallySortedFaces++
       const key = independentlySorted ? 'face:' + modelIndex + ':' + f :
         translucent || liquid ? 'brush:' + modelIndex + ':' + texInfo.textureIndex + ':' + String(brushBlend) + ':' + Number(liquid)
-          : 'solid:' + texInfo.textureIndex
+          : (cutoutBrush ? 'cutout:' : 'solid:') + texInfo.textureIndex + (movingBrush===null?'':':moving:'+movingBrush)
       let group = geometryByTexture.get(key)
       if (!group) {
-        group = { textureIndex: texInfo.textureIndex, liquid, opacity, brushBlend, positions: [], uvs: [], lightmapUvs: [], indices: [] }
+        group = { textureIndex: texInfo.textureIndex, movingBrush, liquid, cutoutBrush, opacity, brushBlend, positions: [], uvs: [], lightmapUvs: [], indices: [] }
         geometryByTexture.set(key, group)
       }
 
@@ -333,7 +344,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
 
         // BSP faces are convex, so a triangle fan is always valid.
         for (let i = 1; i < polygon.length - 1; i++) {
-          const flip = translucent && bspFaceNeedsWindingFlip(polygon[0],polygon[i],polygon[i+1],face.visibleNormal)
+          const flip = (translucent || cutoutBrush) && bspFaceNeedsWindingFlip(polygon[0],polygon[i],polygon[i+1],face.visibleNormal)
           group.indices.push(baseIndex, baseIndex + (flip ? i + 1 : i), baseIndex + (flip ? i : i + 1))
         }
       }
@@ -347,7 +358,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   const bounds = new THREE.Box3()
   const surfaceMeshes: THREE.Mesh[] = []
 
-  for (const { textureIndex, liquid, opacity, brushBlend, ...group } of geometryByTexture.values()) {
+  const movingMeshes = new Map<number, { mesh: THREE.Mesh; center: THREE.Vector3 }[]>()
+  for (const { textureIndex, movingBrush, liquid, cutoutBrush, opacity, brushBlend, ...group } of geometryByTexture.values()) {
     if (group.indices.length === 0) continue
     const texture = bsp.textures[textureIndex]
 
@@ -408,8 +420,9 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       // a surface you are looking at survives culling — and any that loses is
       // a hole in the map. Drawing both sides costs some overdraw on a mesh of
       // barely 13k triangles and guarantees the map matches the game.
-      // Translucent brush faces are explicitly aligned to the signed plane.
-      side: translucent ? THREE.FrontSide : THREE.DoubleSide,
+      // Blended and cutout brush faces are aligned to the signed plane.
+      // Do not show the back of a masked brush through its front-face holes.
+      side: (translucent || cutoutBrush) ? THREE.FrontSide : THREE.DoubleSide,
       transparent: translucent,
       blending: brushBlend === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending,
       depthWrite: !translucent
@@ -420,6 +433,13 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     mesh.name = texture.name
     if (center) mesh.position.copy(center)
     mesh.frustumCulled = true
+    if (movingBrush!==null) {
+      const entries=movingMeshes.get(movingBrush)??[]
+      const offset=modelOffsets.get(movingBrush)??[0,0,0]
+      entries.push({mesh,center:mesh.position.clone().sub(new THREE.Vector3(...quakeToThree(...offset)))})
+      movingMeshes.set(movingBrush,entries)
+      mesh.userData.bspMovingBrush=movingBrush
+    }
     root.add(mesh)
     if (liquid) liquidMeshes.push({ mesh, material })
     else if (!translucent) surfaceMeshes.push(mesh)
@@ -557,12 +577,29 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   }
 
   if (options.lightingProfile === 'reference') setLightingProfile('reference')
+  const doorRotation = new THREE.Matrix4()
+  const doorQuaternion = new THREE.Quaternion()
+  const doorOrigin = new THREE.Vector3()
 
   return {
     root,
     bounds,
     sampleLight,
     setLightingProfile,
+    setMovingBrushPose(index, position, m) {
+      const entries=movingMeshes.get(index)
+      if (!entries) return
+      // Q maps Quake [x,y,z] to Three [x,z,-y]. Convert the same model
+      // basis the clip hull uses via Q * m * Q^-1 without Euler ambiguity.
+      doorRotation.set(m[0],m[2],-m[1],0,m[6],m[8],-m[7],0,-m[3],-m[5],m[4],0,0,0,0,1)
+      doorQuaternion.setFromRotationMatrix(doorRotation)
+      doorOrigin.set(position[0],position[2],-position[1])
+      for (const {mesh,center} of entries) {
+        mesh.quaternion.copy(doorQuaternion)
+        mesh.position.copy(center).applyQuaternion(doorQuaternion).add(doorOrigin)
+        mesh.updateMatrixWorld()
+      }
+    },
     setSkyOverlay(visible: boolean) { if (diagnosticSky) diagnosticSky.visible = visible },
     hasSkySurfaces: Boolean(skyMask),
     hasLiquids: liquidMeshes.length > 0,

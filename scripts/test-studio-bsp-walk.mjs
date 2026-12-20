@@ -319,3 +319,33 @@ test('real ReGameDLL static ladder rises at 200 u/s with the geometry adapter',{
   assert.equal(w.medium,'ladder')
   approx(w.origin[2],136)
 })
+
+test('Walk landing roll is a single thresholded impulse and never moves the player',()=>{
+  const col=parseBspWalkCollision(bsp([floor]))
+  function drop(height) {
+    const mover=createBspWalker(col,[0,0,36+height])
+    mover.step({},8)
+    assert.equal(mover.grounded,false)
+    for(let i=0;i<200;i++){
+      const before=mover.velocity
+      mover.step({},8)
+      if(mover.grounded) return {mover,fallSpeed:-before[2]}
+      assert.equal(mover.landingRoll,0,'airborne camera has no roll')
+    }
+    assert.fail('floor not reached')
+  }
+  assert.equal(drop(12).mover.landingRoll,0,'light landing has no roll')
+  const {mover,fallSpeed}=drop(70)
+  assert.ok(fallSpeed>=250 && fallSpeed<600)
+  const impulse=fallSpeed*.013
+  assert.ok(Math.abs(mover.landingRoll-impulse)<1e-8)
+  const origin=mover.origin
+  mover.step({},8)
+  assert.ok(Math.abs(mover.landingRoll-(impulse-(10+impulse*.5)*.008))<1e-8)
+  assert.equal(mover.active,true,'continues rendering during recovery')
+  for(let i=0;i<120;i++) mover.step({},8)
+  assert.equal(mover.landingRoll,0,'does not retrigger while grounded')
+  assert.deepEqual(mover.origin,origin)
+  assert.deepEqual(mover.velocity,[0,0,0])
+  assert.equal(drop(400).mover.landingRoll,8,'preview comfort cap')
+})

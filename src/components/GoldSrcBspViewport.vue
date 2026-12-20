@@ -131,7 +131,7 @@ function resetAppearance(): void {
 }
 
 const instructions = computed(() => navigation.value === 'walk'
-  ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch. Static world, water and ladder preview.'
+  ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch. Press E to use a nearby door or button.'
   : 'Drag to look. Focus the view: WASD to fly, Q/E to change height, Shift for speed. Fly ignores collision.')
 function changeDisplay(next: typeof display.value): void {
   display.value = next
@@ -151,7 +151,10 @@ const textureWarning = computed(() => {
 const instructionId = useId()
 const contextMenu = ref<InstanceType<typeof GoldSrcViewerContextMenu> | null>(null)
 const contextEnabled = () => !!stats.value && !contextLost.value && !error.value && !waiting.value
-const contextGesture = createViewerContextGesture((event: MouseEvent | KeyboardEvent) => contextMenu.value?.openEvent(event), contextEnabled)
+const contextGesture = createViewerContextGesture((event: MouseEvent | KeyboardEvent) => {
+  detailsOpen.value = false
+  contextMenu.value?.openEvent(event)
+}, contextEnabled)
 const contextGroups = computed(() => [
   { id: 'camera', label: 'Camera', items: [
     { id: 'home', label: navigation.value === 'fly' ? 'Fit 3D map' : 'Restart walk', icon: 'fit' },
@@ -298,6 +301,11 @@ function keyDown(event: KeyboardEvent): void {
     viewport?.setBoost(true)
     return
   }
+  if (navigation.value==='walk' && event.code==='KeyE') {
+    event.preventDefault()
+    if (!event.repeat&&!contextLost.value) viewport?.useDoor()
+    return
+  }
   const move = keymap.get(event.code)
   if (!move || (navigation.value === 'walk' && ['KeyQ','KeyE'].includes(event.code)) || (navigation.value === 'fly' && event.code === 'KeyC')) return
   event.preventDefault()
@@ -312,8 +320,13 @@ function keyUp(event: KeyboardEvent): void {
   const move = keymap.get(event.code)
   if (move && ![...pressed].some(code => keymap.get(code) === move)) viewport?.setMove(move, false)
 }
+function lockedLook(event: MouseEvent): void {
+  if (document.pointerLockElement === canvas.value) viewport?.look(event.movementX, event.movementY)
+}
 function startLook(event: PointerEvent): void {
+  if (document.pointerLockElement === canvas.value) return
   hoveredMarker.value = null
+  detailsOpen.value = false
   contextGesture.down(event)
   if (event.button !== 0 || pointer || (!event.isPrimary && event.pointerType !== 'touch')) return
   const target = event.currentTarget as HTMLCanvasElement
@@ -322,6 +335,7 @@ function startLook(event: PointerEvent): void {
   target.setPointerCapture?.(event.pointerId)
 }
 function changeLook(event: PointerEvent): void {
+  if (document.pointerLockElement === canvas.value) return
   contextGesture.move(event)
   if (pointer?.id !== event.pointerId) {
     if (event.pointerType !== 'mouse' || event.buttons || !contextEnabled() || !pointIcons.value) return
@@ -383,7 +397,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GoldSrcViewportShell label="Map 3D viewport" mobile-immersive @display-change="changeDisplay">
+  <GoldSrcViewportShell label="Map 3D viewport" mobile-immersive :play-target="stats && !waiting && !contextLost ? canvas : null" @display-change="changeDisplay">
     <template #toolbar>
       <div class="bsp-modes" role="group" aria-label="Map render mode">
         <button v-for="[id, label] in modes" :key="id" type="button" class="bsp-view-button"
@@ -407,12 +421,13 @@ onBeforeUnmount(() => {
     </template>
     <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null">
       <canvas ref="canvas" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="instructionId"
-        @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
+        @mousemove="lockedLook" @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
         @lostpointercapture="endLook" @pointerleave="leaveMap" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
       <GoldSrcMapTouchControls :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
-        :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" />
+        :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoors"
+        @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.useDoor()" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
       <span :id="instructionId" class="sr-only">{{ instructions }} Right-click or press Shift+F10 for viewport settings.</span>
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
@@ -434,67 +449,61 @@ onBeforeUnmount(() => {
         X {{ coords[0] }} · Y {{ coords[1] }} · Z {{ coords[2] }}
         <template v-if="selectedSpawn >= 0"> · Spawn {{ selectedSpawn + 1 }}/{{ stats.spawnCount }}</template>
       </output>
-    </div>
-    <template #footer>
-      <div class="bsp-view-footer" :class="{ 'bsp-docked':display!=='inline' }">
-        <div class="bsp-movement-dock">
-          <div class="bsp-info-toggle">
-            <span v-if="display!=='inline' && stats?.missing.length" class="bsp-missing-count">{{ stats.missing.length }} missing</span>
-            <GoldSrcViewportPopover v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
-              <fieldset class="bsp-appearance">
-                <legend>World appearance</legend>
-                <label class="bsp-lighting">Profile
-                  <select v-model="lightingProfile">
-                    <option value="reference">Classic (reference)</option>
-                    <option value="studio">Studio (brighter)</option>
-                  </select>
-                </label>
-                <label class="bsp-lighting">Lighting
-                  <select v-model="lighting">
-                    <option value="baked">Baked light + textures</option>
-                    <option value="unlit">Textures without light</option>
-                    <option value="lightmap">Baked light only</option>
-                  </select>
-                </label>
-                <label class="bsp-tuning"><span>Gamma</span><input v-model.number="gamma" type="range" min="0.60" max="2.20" step="0.05" /><output>{{ gamma.toFixed(2) }}</output></label>
-                <label class="bsp-tuning"><span>Brightness</span><input v-model.number="brightness" type="range" min="0.55" max="1.75" step="0.05" /><output>{{ brightness.toFixed(2) }}×</output></label>
-                <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
-                <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="mode==='wireframe' || ambientWorking || !stats"
-                  @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
-                <label class="bsp-layer"><input v-model="captureMarkers" type="checkbox" /> Include overlays in PNG</label>
-                <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
-                <p>Classic follows a compatible static renderer. It does not duplicate every game client’s gamma settings. No changes are written to the BSP or WAD files.</p>
-              </fieldset>
-              <label class="bsp-layer"><input v-model="stockSky" type="checkbox" /> Load stock skybox</label>
-              <p v-if="skyStatus" data-map-sky-status :data-state="skyStatus.state" role="status">
-                <template v-if="skyStatus.state==='loading'">Loading {{ skyStatus.source==='local' ? 'archive' : 'stock' }} sky: {{ skyStatus.sky }}</template>
-                <template v-else-if="skyStatus.state==='loaded'">{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky: {{ skyStatus.sky }}</template>
-                <template v-else>{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky unavailable: {{ skyStatus.sky }}</template>
-              </p>
-              <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
-              <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>
-              <label v-if="staticActors?.length" class="bsp-layer"><input v-model="staticActorsEnabled" type="checkbox" /> Static entity models</label>
-              <p v-if="staticActors?.length" class="bsp-textures">{{ shownStaticActors.length }} of {{ staticActors.length }} static entity previews. No NPC simulation.</p>
-              <label v-if="bombZoneCount" class="bsp-layer"><input v-model="showBombZones" type="checkbox" /> Show bomb-site zones ({{ bombZoneCount }})</label>
-              <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
-              <fieldset class="bsp-appearance">
-                <legend>Navigation</legend>
-                <label class="bsp-layer"><input v-model="toggleTouchCrouch" type="checkbox" /> Tap to toggle crouch on touch screens</label>
-                <label class="bsp-tuning bsp-speed"><span>Fly speed</span><input v-model.number="flySpeed" type="range" min="40" max="1200" step="10" /><output>{{ flySpeed }} u/s</output></label>
-                <button type="button" class="bsp-view-button" @click="flySpeed=defaultFlySpeed">Reset fly speed</button>
-                <p>{{ instructions }}</p>
-              </fieldset>
-              <p v-if="display!=='inline' && textureSummary" class="bsp-textures">{{ textureSummary }}</p>
-              <p v-if="display!=='inline' && textureWarning" class="bsp-missing">{{ textureWarning }}</p>
-            </GoldSrcViewportPopover>
-          </div>
-        </div>
-        <p v-if="exportNotice" class="bsp-capture-notice" role="status">{{ exportNotice }}</p>
-        <template v-if="display==='inline'">
+      <GoldSrcViewportPopover class="bsp-inview-settings" v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
+        <fieldset class="bsp-appearance">
+          <legend>World appearance</legend>
+          <label class="bsp-lighting">Profile
+            <select v-model="lightingProfile">
+              <option value="reference">Classic (reference)</option>
+              <option value="studio">Studio (brighter)</option>
+            </select>
+          </label>
+          <label class="bsp-lighting">Lighting
+            <select v-model="lighting">
+              <option value="baked">Baked light + textures</option>
+              <option value="unlit">Textures without light</option>
+              <option value="lightmap">Baked light only</option>
+            </select>
+          </label>
+          <label class="bsp-tuning"><span>Gamma</span><input v-model.number="gamma" type="range" min="0.60" max="2.20" step="0.05" /><output>{{ gamma.toFixed(2) }}</output></label>
+          <label class="bsp-tuning"><span>Brightness</span><input v-model.number="brightness" type="range" min="0.55" max="1.75" step="0.05" /><output>{{ brightness.toFixed(2) }}×</output></label>
+          <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
+          <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="mode==='wireframe' || ambientWorking || !stats"
+            @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
+          <label class="bsp-layer"><input v-model="captureMarkers" type="checkbox" /> Include overlays in PNG</label>
+          <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
+          <p>Classic follows a compatible static renderer. It does not duplicate every game client’s gamma settings. No changes are written to the BSP or WAD files.</p>
+        </fieldset>
+        <label class="bsp-layer"><input v-model="stockSky" type="checkbox" /> Load stock skybox</label>
+        <p v-if="skyStatus" data-map-sky-status :data-state="skyStatus.state" role="status">
+          <template v-if="skyStatus.state==='loading'">Loading {{ skyStatus.source==='local' ? 'archive' : 'stock' }} sky: {{ skyStatus.sky }}</template>
+          <template v-else-if="skyStatus.state==='loaded'">{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky: {{ skyStatus.sky }}</template>
+          <template v-else>{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky unavailable: {{ skyStatus.sky }}</template>
+        </p>
+        <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
+        <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>
+        <label v-if="staticActors?.length" class="bsp-layer"><input v-model="staticActorsEnabled" type="checkbox" /> Static entity models</label>
+        <p v-if="staticActors?.length" class="bsp-textures">{{ shownStaticActors.length }} of {{ staticActors.length }} static entity previews. No NPC simulation.</p>
+        <label v-if="bombZoneCount" class="bsp-layer"><input v-model="showBombZones" type="checkbox" /> Show bomb-site zones ({{ bombZoneCount }})</label>
+        <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
+        <fieldset class="bsp-appearance">
+          <legend>Navigation</legend>
+          <label class="bsp-layer"><input v-model="toggleTouchCrouch" type="checkbox" /> Tap to toggle crouch on touch screens</label>
+          <label class="bsp-tuning bsp-speed"><span>Fly speed</span><input v-model.number="flySpeed" type="range" min="40" max="1200" step="10" /><output>{{ flySpeed }} u/s</output></label>
+          <button type="button" class="bsp-view-button" @click="flySpeed=defaultFlySpeed">Reset fly speed</button>
           <p>{{ instructions }}</p>
-          <p v-if="textureSummary" class="bsp-textures">{{ textureSummary }}</p>
-          <p v-if="textureWarning" class="bsp-missing" role="status">{{ textureWarning }}</p>
-        </template>
+        </fieldset>
+        <p v-if="display!=='inline' && textureSummary" class="bsp-textures">{{ textureSummary }}</p>
+        <p v-if="display!=='inline' && textureWarning" class="bsp-missing">{{ textureWarning }}</p>
+      </GoldSrcViewportPopover>
+      <p v-if="display!=='inline' && exportNotice" class="bsp-capture-notice bsp-capture-toast" role="status">{{ exportNotice }}</p>
+    </div>
+    <template v-if="display==='inline'" #footer>
+      <div class="bsp-view-footer">
+        <p v-if="exportNotice" class="bsp-capture-notice" role="status">{{ exportNotice }}</p>
+        <p>{{ instructions }}</p>
+        <p v-if="textureSummary" class="bsp-textures">{{ textureSummary }}</p>
+        <p v-if="textureWarning" class="bsp-missing" role="status">{{ textureWarning }}</p>
       </div>
     </template>
   </GoldSrcViewportShell>
@@ -502,7 +511,15 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .bsp-modes,.bsp-navigation,.bsp-editor-actions{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
-.bsp-3d-surface{position:relative;min-width:0;background:#121c27}
+.bsp-3d-surface{
+  --bsp-gear-size:2.75rem;
+  --bsp-gear-top:.55rem;
+  --bsp-gear-edge:max(.55rem,env(safe-area-inset-right,0px));
+  --bsp-settings-left:max(.55rem,env(safe-area-inset-left,0px));
+  --bsp-settings-bottom:max(.45rem,env(safe-area-inset-bottom,0px));
+  position:relative;min-width:0;background:#121c27;
+}
+.bsp-3d-surface .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .bsp-3d-surface canvas{display:block;width:100%;height:clamp(16rem,54vh,37rem);touch-action:none;cursor:grab}
 .bsp-3d-surface canvas:active{cursor:grabbing}
 .bsp-3d-surface canvas:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:-3px}
@@ -517,7 +534,28 @@ onBeforeUnmount(() => {
 .bsp-view-button{font:inherit;font-size:.81rem;min-height:2rem;color:var(--sl-color-text);background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem}
 .bsp-view-button:not(:disabled){cursor:pointer}.bsp-view-button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}
 .bsp-view-button:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:2px}
-@media (any-pointer:coarse){.bsp-3d-surface .bsp-coordinates{inset:.55rem .65rem auto auto}}
+@media (any-pointer:coarse) {
+  .bsp-3d-surface{--bsp-settings-bottom:calc(4.5rem + env(safe-area-inset-bottom,0px))}
+  .bsp-3d-surface .bsp-coordinates {
+    inset:calc(var(--bsp-gear-top) + .4rem) calc(var(--bsp-gear-edge) + var(--bsp-gear-size) + .35rem) auto auto;
+    max-width:calc(100% - var(--bsp-gear-size) - 1.65rem);
+  }
+  .bsp-selected{inset:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + .35rem) auto auto .6rem}
+}
+:global([data-viewport-play="true"]) .bsp-inview-settings{display:none}
+.bsp-inview-settings :deep(.studio-dock-pop-toggle) {
+  --studio-control-size:var(--bsp-gear-size);
+  position:absolute;z-index:9;inset:var(--bsp-gear-top) var(--bsp-gear-edge) auto auto;
+  color:var(--sl-color-text);box-shadow:0 .15rem .65rem #0005;
+}
+.bsp-inview-settings :deep(.studio-dock-pop-body) {
+  box-sizing:border-box;touch-action:pan-y;
+  inset:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + .35rem) var(--bsp-gear-edge) auto auto;
+  inline-size:min(24rem,calc(100% - var(--bsp-gear-edge) - var(--bsp-settings-left)));
+  max-block-size:min(29rem,calc(100% - var(--bsp-gear-top) - var(--bsp-gear-size) - .55rem - var(--bsp-settings-bottom)));
+}
+.bsp-capture-toast{position:absolute;z-index:7;inset:auto auto max(.5rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);padding:.35rem .65rem;margin:0;border-radius:.4rem;background:#101b28ec;color:#f2f7fc;pointer-events:none}
+@media (any-pointer:coarse){.bsp-capture-toast{bottom:calc(4.5rem + env(safe-area-inset-bottom,0px))}}
 .bsp-compact-mode{display:none;font-size:.73rem}
 .bsp-compact-mode select{background:var(--sl-color-bg);color:var(--sl-color-text);border:1px solid var(--sl-color-gray-5);border-radius:.35rem;font:inherit;padding:.27rem;min-height:2.35rem}
 @media (max-width:42rem){
@@ -525,10 +563,6 @@ onBeforeUnmount(() => {
   .bsp-compact-mode{display:inline-flex;align-items:center;gap:.22rem}
   .bsp-view-button{min-height:2.35rem}
 }
-.bsp-movement-dock{display:flex;align-items:center;justify-content:space-between;gap:.22rem}
-.bsp-docked{border-block-start:1px solid var(--sl-color-gray-5);padding:.32rem .42rem}
-.bsp-docked .bsp-movement-dock{justify-content:flex-end}
-@media (any-pointer:coarse){.bsp-docked .bsp-movement-dock{justify-content:space-between}}
 .bsp-appearance{margin:.4rem 0;padding:.4rem .55rem .6rem;border:1px solid var(--sl-color-gray-5);border-radius:.45rem;min-inline-size:0}
 .bsp-appearance legend{font-weight:600}
 .bsp-lighting{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.45rem}
@@ -538,15 +572,10 @@ onBeforeUnmount(() => {
 .bsp-speed{grid-template-columns:5rem minmax(0,1fr) 4.7rem}
 .bsp-tuning output{text-align:end;font-variant-numeric:tabular-nums}
 .bsp-layer{display:flex;align-items:center;gap:.45rem;min-height:2rem;color:var(--sl-color-text)}
-.bsp-info-toggle{margin-inline-start:auto;display:flex;align-items:center;gap:.34rem;flex:none}
-.bsp-missing-count{font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:23rem){.bsp-missing-count{display:none}}
 @media (max-width:700px), (max-height:480px) and (any-pointer:coarse) {
-  .bsp-view-footer.bsp-docked { border:0; }
-  .bsp-view-footer.bsp-docked .bsp-info-toggle { margin-inline:auto; }
   .bsp-editor-actions[data-display]:not([data-display="inline"]) { display:none; }
-  .bsp-3d-surface[data-map-display]:not([data-map-display="inline"]) .bsp-coordinates {
-    inset:3.3rem .6rem auto auto; top:calc(3.3rem + env(safe-area-inset-top,0px));
+  .bsp-3d-surface[data-map-display]:not([data-map-display="inline"]) {
+    --bsp-gear-top:calc(3.2rem + env(safe-area-inset-top,0px));
   }
 }
 </style>

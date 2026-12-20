@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { AssetSource } from '../local-assets/source.ts'
 import { parseTga } from '../bsp/tga.ts'
 import { createImageTexture } from './texture.ts'
+import { padSkyFaces } from './sky-seams.mjs'
 
 /**
  * The map's skybox: six images that GoldSrc names `<sky>{rt,lf,ft,bk,up,dn}`.
@@ -71,22 +72,39 @@ export function buildSkybox(faces: SkyFaces): Skybox | null {
   const materials: THREE.Material[] = []
   const textures: THREE.Texture[] = []
 
-  for (const side of FACE_ORDER) {
-    const bytes = faces[side]
-    if (!bytes) return null
+  let decoded: ReturnType<typeof parseTga>[]
+  try {
+    decoded = FACE_ORDER.map(side => {
+      const bytes = faces[side]
+      if (!bytes) throw Error('Missing sky face')
+      return parseTga(bytes)
+    })
+  } catch {
+    return null
+  }
 
-    let image
-    try {
-      image = parseTga(bytes)
-    } catch {
-      return null
+  const geometry = new THREE.BoxGeometry(SKY_SIZE, SKY_SIZE, SKY_SIZE)
+  const { position, uv } = geometry.attributes
+  // BoxGeometry gives TL, TR, BL, BR per face. Match the shared positions
+  // rather than duplicating the face orientation and corner flip tables.
+  const faceCorners = FACE_ORDER.map((_, face) => Array.from({ length: 4 }, (_, corner) => {
+    const vertex = face * 4 + corner
+    return [position.getX(vertex), position.getY(vertex), position.getZ(vertex)].join(',')
+  }))
+  const padded = padSkyFaces(decoded, faceCorners)
+
+  for (const [face, image] of padded.entries()) {
+    // At u/v=0 or 1, interpolate halfway between the original edge and its
+    // adjacent face. The two sides of an edge therefore share one sample.
+    for (let vertex = face * 4; vertex < (face + 1) * 4; vertex++) {
+      uv.setXY(vertex, (1 + uv.getX(vertex) * (image.width - 2)) / image.width,
+        (1 + uv.getY(vertex) * (image.height - 2)) / image.height)
     }
-
     const texture = createImageTexture(image.pixels, image.width, image.height)
     texture.colorSpace = THREE.SRGBColorSpace
     texture.minFilter = THREE.LinearFilter
     texture.magFilter = THREE.LinearFilter
-    // Clamping matters: the faces must not wrap into each other at the seams.
+    // Use only the authentic neighboring texels, not repeat wrapping.
     texture.wrapS = THREE.ClampToEdgeWrapping
     texture.wrapT = THREE.ClampToEdgeWrapping
     texture.needsUpdate = true
@@ -102,7 +120,7 @@ export function buildSkybox(faces: SkyFaces): Skybox | null {
     )
   }
 
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(SKY_SIZE, SKY_SIZE, SKY_SIZE), materials)
+  const mesh = new THREE.Mesh(geometry, materials)
   mesh.name = 'skybox'
   // Drawn first and never occluding anything: it is a backdrop, not geometry.
   mesh.renderOrder = -1
