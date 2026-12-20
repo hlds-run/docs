@@ -146,7 +146,28 @@ try {
    await map.getByRole('button',{name:'Fly',exact:true}).click()
    await gear.click()
    assert.equal(await fov.inputValue(),'45','Perspective FOV persists independently of orbit')
+   await gear.click()
   }
+  if(!phone)await orbit.click()
+  const inspector=page.getByRole('complementary',{name:'Map inspector'})
+  const selectRow=async index=>{
+   if(phone)await inspector.getByRole('tab',{name:'Outliner',exact:true}).click()
+   await inspector.locator(`[data-entity-index="${index}"]`).click()
+  }
+  await selectRow(4)
+  await inspector.getByRole('button',{name:'Show in 3D',exact:true}).click()
+  await selectRow(1)
+  await inspector.getByRole('heading',{name:'#1 info_player_start',exact:true}).waitFor()
+  await canvas.scrollIntoViewIfNeeded()
+  const pickBox=await canvas.boundingBox()
+  assert(pickBox)
+  const center={x:pickBox.width/2,y:pickBox.height/2}
+  const cameraLabel=map.getByLabel('Camera position in GoldSrc units')
+  const beforePick=await cameraLabel.textContent()
+  if(phone)await canvas.tap({position:center})
+  else await canvas.click({position:center})
+  await inspector.getByRole('heading',{name:'#4 light',exact:true}).waitFor()
+  assert.equal(await cameraLabel.textContent(),beforePick,'Inspecting an icon does not move the camera')
   assert.deepEqual(errors,[])
   console.log(`PASS ${width}px: orthographic projection, ${phone?'touch pinch':'mouse orbit'}, zoom, clean PNG, depth of field across all camera modes, and separate perspective FOV.`)
   await page.close()

@@ -253,12 +253,12 @@ const inspectorWidth = computed(() => Math.max(244, Math.min(inspectorSize.value
 const outlinerMax = computed(() => Math.max(150, dockHeight.value - 148));
 const outlinerHeight = computed(() => Math.min(outlinerSize.value, outlinerMax.value));
 let workspaceObserver, workspaceFrame = 0;
-function inspectEntity(index) {
+function inspectEntity(index, focusDetails = true) {
   finishSpawnTransform();
   selection.value = index;
   if (!sideBySide.value) {
     mobilePane.value = 'details';
-    void nextTick(() => detailsHeading.value?.focus({ preventScroll: true }));
+    if (focusDetails) void nextTick(() => detailsHeading.value?.focus({ preventScroll: true }));
   }
 }
 watch(workspace, (element) => {
@@ -974,7 +974,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :read-door-sound="readDoorSound" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" :draft-spawns="draftChanged ? effectiveSpawns : null" :place-spawn="spawnPlace" @place-spawn="acceptSpawnPlacement" @textures="textureStats=$event" />
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :read-door-sound="readDoorSound" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" :draft-spawns="draftChanged ? effectiveSpawns : null" :place-spawn="spawnPlace" @place-spawn="acceptSpawnPlacement" @inspect-entity="inspectEntity($event, false)" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">

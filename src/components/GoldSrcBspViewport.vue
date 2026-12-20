@@ -16,8 +16,8 @@ import type { BspActorAssetReader, BspStaticActor } from '../lib/goldsrc-assets/
 import { BSP_SPAWN_STYLES, bspSpawnTeam } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs'
 
 type InspectorEntity = { index?: number; classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; draftSpawns?: readonly InspectorEntity[] | null; placeSpawn?: boolean; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader; readDoorSound?:BspActorAssetReader }>()
-const emit = defineEmits<{ textures: [stats: BspViewportStats | null]; 'place-spawn': [point:[number,number,number] | null] }>()
+const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; draftSpawns?: readonly InspectorEntity[] | null; placeSpawn?: boolean; focusRequest?: number; pointMarkers?: readonly BspPointMarker[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader; readDoorSound?:BspActorAssetReader }>()
+const emit = defineEmits<{ textures: [stats: BspViewportStats | null]; 'place-spawn': [point:[number,number,number] | null]; 'inspect-entity': [index: number] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
 function syncSelection(): void {
@@ -253,6 +253,18 @@ const keymap = new Map<string, BspMove>([
 ])
 const pressed = new Set<string>()
 let pointer: { id: number; x: number; y: number } | null = null
+let markerTap: { id: number; x: number; y: number; distance: number } | null = null
+const canInspectMarker = () => contextEnabled() && pointIcons.value && !props.placeSpawn
+  && !focusPicking.value && navigation.value !== 'walk' && display.value === 'inline'
+  && document.pointerLockElement !== canvas.value
+function trackMarkerTap(event: PointerEvent): void {
+  if (markerTap?.id !== event.pointerId) return
+  const dx = event.clientX - markerTap.x, dy = event.clientY - markerTap.y
+  markerTap.x = event.clientX
+  markerTap.y = event.clientY
+  markerTap.distance += Math.hypot(dx, dy)
+  if (markerTap.distance > 6) markerTap = null
+}
 let open: AbortController | null = null
 let viewport: ReturnType<typeof createBspViewport> | null = null
 let disposed = false
@@ -334,6 +346,7 @@ function chooseNavigation(next: BspNavigation): void {
   resetKeys()
   if (!viewport.setNavigation(next)) return
   orbitTouches.clear()
+  markerTap = null
   walkHereNotice.value = ''
   navigation.value = next
   if(next==='walk')viewport.unlockDoorAudio()
@@ -370,6 +383,7 @@ function resetKeys(): void {
 }
 function resetWindowInput(): void {
   orbitTouches.clear()
+  markerTap = null
   resetKeys()
   resetTouch()
   const id = pointer?.id
@@ -426,6 +440,7 @@ function lockedLook(event: MouseEvent): void {
   if (document.pointerLockElement === canvas.value) viewport?.look(event.movementX, event.movementY)
 }
 function startLook(event: PointerEvent): void {
+  markerTap = null
   if (focusPicking.value && depthAvailable.value && event.button === 0) {
     event.preventDefault()
     if (event.isPrimary) {
@@ -443,6 +458,10 @@ function startLook(event: PointerEvent): void {
   hoveredMarker.value = null
   detailsOpen.value = false
   contextGesture.down(event)
+  if (event.button === 0 && event.isPrimary && !pointer && orbitTouches.size === 0
+    && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && canInspectMarker()) {
+    markerTap = { id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0 }
+  }
   if (navigation.value==='orbit' && event.pointerType==='touch') {
     orbitTouches.set(event.pointerId,{x:event.clientX,y:event.clientY})
     ;(event.currentTarget as HTMLCanvasElement).setPointerCapture?.(event.pointerId)
@@ -457,6 +476,7 @@ function startLook(event: PointerEvent): void {
 function changeLook(event: PointerEvent): void {
   if (document.pointerLockElement === canvas.value) return
   contextGesture.move(event)
+  trackMarkerTap(event)
   const previous = orbitTouches.get(event.pointerId)
   if(previous && navigation.value==='orbit'){
     const other=[...orbitTouches].find(([id])=>id!==event.pointerId)?.[1]
@@ -470,7 +490,7 @@ function changeLook(event: PointerEvent): void {
     return
   }
   if (pointer?.id !== event.pointerId) {
-    if (event.pointerType !== 'mouse' || event.buttons || !contextEnabled() || !pointIcons.value) return
+    if (event.pointerType !== 'mouse' || event.buttons || !canInspectMarker()) return
     const marker=viewport?.pickMarker(event.clientX,event.clientY)
     if (!marker) { hoveredMarker.value=null; return }
     const rect=(event.currentTarget as HTMLCanvasElement).getBoundingClientRect()
@@ -504,6 +524,12 @@ function endLook(event: PointerEvent): void {
   if (event.type === 'pointerup') contextGesture.up(event)
   else contextGesture.cancel(event)
   if (event.pointerId === pointer?.id) pointer = null
+  trackMarkerTap(event)
+  if (markerTap?.id !== event.pointerId) return
+  markerTap = null
+  if (event.type !== 'pointerup' || event.button !== 0 || !canInspectMarker()) return
+  const marker = viewport?.pickMarker(event.clientX, event.clientY)
+  if (marker?.entityIndex !== undefined) emit('inspect-entity', marker.entityIndex)
 }
 function wheelPixels(event:WheelEvent):number {
   const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?160:1)
@@ -586,7 +612,7 @@ onBeforeUnmount(() => {
     <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null"
       :data-map-ambient-state="ambientWorking ? 'loading' : ambientOcclusion ? 'enabled' : 'off'" :data-world-visibility="stats ? worldVisibility.mode : null"
       :data-world-leaf="stats ? worldVisibility.leaf : null" :data-world-visible-faces="stats ? worldVisibility.visibleFaces : null">
-      <canvas ref="canvas" :class="{ 'bsp-focus-pick': focusPicking }" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="showSpawnLegend ? instructionId+' '+spawnLegendId : instructionId"
+      <canvas ref="canvas" :class="{ 'bsp-focus-pick': focusPicking, 'bsp-marker-hover': hoveredMarker && canInspectMarker() }" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="showSpawnLegend ? instructionId+' '+spawnLegendId : instructionId"
         @mousemove="lockedLook" @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
         @lostpointercapture="endLook" @pointerleave="leaveMap" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
@@ -596,7 +622,7 @@ onBeforeUnmount(() => {
         :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoorUseTargets"
         @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.unlockDoorAudio(); viewport?.useDoor()" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
-      <span :id="instructionId" class="sr-only">{{ instructions }} Right-click or press Shift+F10 for viewport settings.</span>
+      <span :id="instructionId" class="sr-only">{{ instructions }} <template v-if="navigation !== 'walk'">Click or tap an entity icon to inspect it. </template>Right-click or press Shift+F10 for viewport settings.</span>
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
@@ -726,6 +752,7 @@ onBeforeUnmount(() => {
 .bsp-marker-tip{position:absolute;z-index:8;pointer-events:none;max-width:min(14rem,50%);background:#101b28f7;color:#f2f7fc;padding:.35rem .55rem;border:1px solid #53677e;border-radius:.35rem;font-size:.8rem;overflow-wrap:anywhere;line-height:1.25}
 .bsp-marker-tip span{display:block;color:#cad9e9;font-size:.75rem}
 .bsp-selected{position:absolute;inset:.6rem auto auto .6rem;max-width:calc(100% - 1.2rem);display:flex;align-items:center;gap:.45rem;background:#101b28ec;color:#f2f7fc;padding:.25rem .4rem;border-radius:.32rem;font-size:.8rem;overflow-wrap:anywhere}
+.bsp-3d-surface canvas.bsp-marker-hover{cursor:pointer}
 .bsp-3d-surface canvas.bsp-focus-pick{cursor:crosshair}
 .bsp-focus-status{position:absolute;inset:auto .6rem 3.4rem;pointer-events:none;color:white;text-shadow:0 1px 3px black;text-align:center}
 .bsp-view-spawn-legend{position:absolute;inset:.6rem auto auto var(--bsp-settings-left);max-width:calc(100% - 1.2rem)}

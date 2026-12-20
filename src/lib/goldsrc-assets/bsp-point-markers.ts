@@ -5,6 +5,7 @@ import { parseStudioSprite, spriteFrameRgba } from './studio-sprite.mjs'
 import { BSP_SPAWN_STYLES } from './studio-bsp-spawn-teams.mjs'
 
 export type BspPointMarker = {
+  entityIndex?: number
   origin: readonly number[]
   classname: string
   label?: string | null
