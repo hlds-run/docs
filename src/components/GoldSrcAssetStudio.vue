@@ -611,4 +611,14 @@ onBeforeUnmount(() => {
   .asset-library,.asset-open { min-height:2.75rem; padding-inline:.42rem; }
   .asset-drawer-toggle,.asset-drawer-icon { min-height:2.55rem; }
 }
+/* Keep both command labels on a single row on the narrowest phones. */
+@media (max-width:23rem) {
+  .asset-brand-mark,.asset-brand div>span { display:none; }
+  .asset-command-actions { flex:none; }
+}
+/* With Library available in the header, the closed footer need not cover
+   the viewer's primary actions in short or landscape windows. */
+@media (max-height:36rem) {
+  .asset-status-bar:not(:has(.asset-drawer-toggle[aria-expanded=true])) { position:relative; inset:auto; }
+}
 </style>
