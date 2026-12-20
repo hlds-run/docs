@@ -3,6 +3,7 @@
 // public/rehlds/bspfile.h + engine/model.cpp and pmovetst.cpp (hulls and local offsets).
 // The dry-world movement below follows the stock ReGameDLL ground/air path; see provenance and limits below.
 import { inverseStudioDoorPoint, rotateStudioDoorVector } from './studio-bsp-doors.mjs'
+import { buildWalkHostage, collectWalkHostages, hostageOriginKey, traceWalkHostage, walkHostageContains } from './studio-bsp-hostages.mjs'
 const SOLID = -2
 const MAX_CLIPNODES = 32768
 const MAX_PLANES = 32768
@@ -37,7 +38,7 @@ function isStaticSolidBrush(classname, flags) {
   }
 }
 
-export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=null) {
+export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=null, counterStrike=false) {
   const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
   const i32 = p => view.getInt32(p,true)
   const i16 = p => view.getInt16(p,true)
@@ -189,7 +190,8 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=nul
   const solidBrush=(brush,p,crouched)=>!brush.pressure?.broken&&nearBrush(brush,p,p,crouched)&&contents(local(brush,p),crouched?brush.duck:brush.stand)===SOLID
   function isSolid(p,crouched=false) {
     if (!validPoint(p)||contents(p,crouched?duck:stand)===SOLID) return true
-    return brushes.some(brush=>solidBrush(brush,p,crouched))
+    return brushes.some(brush=>solidBrush(brush,p,crouched))||
+      hostages.some(actor=>walkHostageContains(crouched?actor.duck:actor.stand,p))
   }
   const doorsByIndex=new Map(brushes.filter(brush=>brush.door).map(brush=>[brush.model,brush]))
   function doorBlocked(index,p,crouched) {
@@ -220,7 +222,7 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=nul
     }
     return nearby
   }
-  function trace(start,end,crouched=false) {
+  function traceMap(start,end,crouched=false) {
     if (!validPoint(start)||!validPoint(end)) return {point:start.slice(),fraction:0,normal:null,stuck:true}
     let best=traceHull(start,end,crouched?duck:stand)
     if (best.stuck) return best
@@ -237,6 +239,29 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=nul
     }
     return best
   }
+
+  const hostageHeights=new Map(),hostages=[]
+  for(const origin of collectWalkHostages(entities,counterStrike)){
+    // DROP_TO_FLOOR sweeps 256 units with the standing BSP hull for a
+    // 20×20×62 actor. The stock engine offsets hull 1 by the difference
+    // between its [-16,-16,-36] mins and hostage [-10,-10,0] mins.
+    const probe=add(origin,[6,6,36])
+    const hit=traceMap(probe,deltaZ(probe,-256))
+    const feet=!hit.stuck&&hit.fraction<1?[origin[0],origin[1],hit.point[2]-36]:origin
+    hostageHeights.set(hostageOriginKey(origin),feet[2])
+    hostages.push(buildWalkHostage(feet))
+  }
+  function trace(start,end,crouched=false) {
+    let best=traceMap(start,end,crouched)
+    if(best.stuck)return best
+    for(const actor of hostages){
+      const hit=traceWalkHostage(crouched?actor.duck:actor.stand,start,end)
+      if(hit?.stuck)return hit
+      if(hit&&hit.fraction<best.fraction)best=hit
+    }
+    return best
+  }
+  const hostageRestHeight=origin=>hostageHeights.get(hostageOriginKey(origin))??null
 
   // Entity origins can be a little below the expanded floor (compiler or spawn placement).
   // Only accept a nearby standable floor with a typical walkable slope.
@@ -257,7 +282,7 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=nul
     }
     return null
   }
-  return {trace,spawnPoint,isSolid,touchDoors,doorBlocked,triggerTouch,pressureContact,travel}
+  return {trace,spawnPoint,isSolid,touchDoors,doorBlocked,triggerTouch,pressureContact,travel,hostageRestHeight}
 }
 
 // Behavior reference (not a copy): ReGameDLL_CS, MIT, 781a68ae1c6fb652cf4fbc894970b4fb4dde19f9,
