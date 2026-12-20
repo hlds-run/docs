@@ -2,6 +2,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { decodeHTML } from 'entities';
 import { topicSlug, topicUrl } from './lib/article-topics.mjs';
 import { enhanceArticleReading } from './lib/article-reading.mjs';
+import { isAssetStudioPath } from './lib/private-workspace.mjs';
 
 const deaconScript = '<script src="https://heydeacon.com/widget/v1/loader.js" data-key="pk_7YAU4mtSsawIePURdyhARgPnnHg4RA5xbKcuMrVY" async></script>';
 
@@ -33,7 +34,14 @@ export const onRequest = defineMiddleware(async ({ url }, next) => {
   // These tools read local files. Don't give a third-party widget access to
   // their page, including under a language prefix or a tool subroute.
   const toolPath = url.pathname.slice(base.length);
-  const privateTool = /^\/(?:[a-z]{2,3}(?:-[a-z0-9]{2,8})*\/)?tools\/(?:pawn-dictionary|goldsrc-asset-studio)(?:\/|$)/i.test(toolPath);
+  const studioWorkspace = isAssetStudioPath(toolPath);
+  if (studioWorkspace) {
+    // Omit the site-wide first-party loader itself: a browser may still have
+    // an older cached module without the runtime exclusion for Studio.
+    html = html.replace(/<script\b[^>]*\ssrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi,
+      (script, src: string) => src === `${base}/docs-analytics.mjs` ? '' : script);
+  }
+  const privateTool = studioWorkspace || /^\/(?:[a-z]{2,3}(?:-[a-z0-9]{2,8})*\/)?tools\/pawn-dictionary(?:\/|$)/i.test(toolPath);
   const body = privateTool ? html : html.replace(/<\/body>(?=\s*<\/html>\s*$)/i, `${deaconScript}$&`);
   return new Response(body, {
     status: response.status,
