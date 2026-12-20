@@ -54,9 +54,9 @@ test('whole word separates Pawn names, including the public sigil, and keeps UTF
 });
 
 test('whole word respects Unicode comment words and literal punctuation', () => {
-  const files = fs(['plugin.sma', 'рост прирост росток A+B xA+B A+Bx A+B:next']);
+  const files = fs(['plugin.sma', '\u0440\u043e\u0441\u0442 \u043f\u0440\u0438\u0440\u043e\u0441\u0442 \u0440\u043e\u0441\u0442\u043e\u043a A+B xA+B A+Bx A+B:next']);
   const opts = {wholeWord: true};
-  assert.equal(searchWorkspace(files, 'рост', opts).count, 1);
+  assert.equal(searchWorkspace(files, '\u0440\u043e\u0441\u0442', opts).count, 1);
   assert.equal(searchWorkspace(files, 'A+B', opts).count, 2);
   assert.equal(searchWorkspace(files, 'A+B:', opts).count, 1);
 });

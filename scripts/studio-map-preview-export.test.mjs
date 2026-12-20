@@ -5,7 +5,7 @@ import { captureRenderedMapPng, safeMapPngName } from '../src/lib/goldsrc-assets
 
 test('map PNG download names preserve normal and Unicode basenames without path or reserved characters', () => {
   assert.equal(safeMapPngName('C:\\Counter-Strike\\cstrike\\maps\\De_Train.BSP'), 'De_Train.png')
-  assert.equal(safeMapPngName('/some/maps/Терминал.bsp'), 'Терминал.png')
+  assert.equal(safeMapPngName('/some/maps/\u0422\u0435\u0440\u043c\u0438\u043d\u0430\u043b.bsp'), '\u0422\u0435\u0440\u043c\u0438\u043d\u0430\u043b.png')
   assert.equal(safeMapPngName('../CON.bsp'), '_CON.png')
   assert.equal(safeMapPngName('.bsp'), 'goldsrc-map.png')
   assert.equal(safeMapPngName('dir/foo:bar?.bsp'), 'foo_bar_.png')

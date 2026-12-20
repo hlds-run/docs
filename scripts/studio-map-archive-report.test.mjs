@@ -7,7 +7,7 @@ test('skip report accepts older decoder counts and keeps safe normalized paths',
   const skippedEntries=[
     {path:'maps',reason:'directory'},
     {path:'sound/ambience',reason:'directory'},
-    {path:'Карта/Read me.txt',reason:'unsupported-type'},
+    {path:'\u041a\u0430\u0440\u0442\u0430/Read me.txt',reason:'unsupported-type'},
     {path:'bad.bsp',reason:'non-regular'},
   ]
   assert.deepEqual(readMapArchiveReport(4,skippedEntries),{skipped:4,skippedEntries})

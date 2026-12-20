@@ -15,17 +15,17 @@ public plugin_init()
 public ProbeHud(id)
 {
     set_hudmessage(255, 255, 255, 0.1, 0.12, 0, 0.0, 20.0, 0.0, 0.0, 1);
-    show_hudmessage(id, "%s", "||^n|iiiiiiiiii|^n|WWWWWWWWWW|^n|ММММММММММ|");
+    show_hudmessage(id, "%s", "||^n|iiiiiiiiii|^n|WWWWWWWWWW|^n|^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;|");
     set_hudmessage(255, 255, 255, -1.0, 0.55, 0, 0.0, 20.0, 0.0, 0.0, 2);
-    show_hudmessage(id, "%s", "WWW^nii^nAaПп Ёё Щщ Ыы 0123456789 | é é € ✓ 🧪");
+    show_hudmessage(id, "%s", "WWW^nii^nAa^xd0;^x9f;^xd0;^xbf; ^xd0;^x81;^xd1;^x91; ^xd0;^xa9;^xd1;^x89; ^xd0;^xab;^xd1;^x8b; 0123456789 | é é € ✓ 🧪");
     return PLUGIN_HANDLED;
 }
 
 public ProbeDhud(id)
 {
     set_dhudmessage(255, 255, 255, 0.1, 0.12, 0, 0.0, 20.0, 0.0, 0.0);
-    show_dhudmessage(id, "%s", "||^n|iiiiiiiiii|^n|WWWWWWWWWW|^n|ММММММММММ|");
+    show_dhudmessage(id, "%s", "||^n|iiiiiiiiii|^n|WWWWWWWWWW|^n|^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;^xd0;^x9c;|");
     set_dhudmessage(255, 255, 255, -1.0, 0.55, 0, 0.0, 20.0, 0.0, 0.0);
-    show_dhudmessage(id, "%s", "WWW^nii^nAaПп Ёё Щщ Ыы 0123456789 | é é € ✓ 🧪");
+    show_dhudmessage(id, "%s", "WWW^nii^nAa^xd0;^x9f;^xd0;^xbf; ^xd0;^x81;^xd1;^x91; ^xd0;^xa9;^xd1;^x89; ^xd0;^xab;^xd1;^x8b; 0123456789 | é é € ✓ 🧪");
     return PLUGIN_HANDLED;
 }

@@ -6,7 +6,7 @@ import { decodeWorkspace, encodeWorkspace } from '../src/lib/playground-share.mj
 
 const workspace = {
   files: [
-    { name: 'plugin.sma', source: '#include <amxmodx>\n#include <helper.sma>\n// Привет, мир; 日本語 ☃\n' },
+    { name: 'plugin.sma', source: '#include <amxmodx>\n#include <helper.sma>\n// \u041f\u0440\u0438\u0432\u0435\u0442, \u043c\u0438\u0440; 日本語 ☃\n' },
     { name: 'helper.sma', source: 'stock test() { return 7; }\n' },
     { name: 'functions.inc', source: '/* + / = & # ? % */\n' },
     { name: 'legacy.h', source: '#define LEGACY 1\n' },
@@ -46,7 +46,7 @@ test('rejects capped URL, expanded payload and source size', async () => {
   const payload = JSON.stringify({ ...workspace, ignored: 'x'.repeat(1024 * 1024) });
   assert.ok(pack(payload).length < 10_000, 'Test exercises the decoded cap, not encoded cap');
   await assert.rejects(decodeWorkspace(pack(payload)), /too large/);
-  const files = [{ name: 'plugin.sma', source: 'я'.repeat(260 * 1024) }];
+  const files = [{ name: 'plugin.sma', source: '\u044f'.repeat(260 * 1024) }];
   await assert.rejects(encodeWorkspace({ ...workspace, files }), /too large/);
   const highEntropy = [{ name: 'plugin.sma', source: randomBytes(10_000).toString('base64url') }];
   await assert.rejects(encodeWorkspace({ ...workspace, files: highEntropy, active: undefined, tabs: undefined }), /too large/);

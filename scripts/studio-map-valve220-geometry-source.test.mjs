@@ -27,7 +27,7 @@ function withoutPoints(bytes,brush) {
 
 test('translation patches only altered coordinate tokens; climb ramp metadata and comments remain untouched',()=>{
   const text=fixture.toString()
-    .replace('// Ramp with authored rotated / offset UVs','// Рампа with authored rotated / offset UVs')
+    .replace('// Ramp with authored rotated / offset UVs','// \u0420\u0430\u043c\u043f\u0430 with authored rotated / offset UVs')
     .replaceAll('( -96 24 8 )','( -9.60e+1\t+24 8 )').replaceAll('\n','\r\n')
   const bytes=new TextEncoder().encode('\uFEFF'+text)
   const doc=parseValve220Map(bytes),original=doc.entities[0].brushes[ramp]

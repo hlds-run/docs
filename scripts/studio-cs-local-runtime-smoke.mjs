@@ -33,7 +33,7 @@ try {
   assert.equal(await help.getAttribute('href'),new URL('.',url).pathname+'#local-cs-playtest');
   const guide=page.locator('#local-cs-playtest');
   assert.match(await guide.innerText(),/Linux x86-64/);
-  assert.match(await guide.locator('#local-cs-playtest-ru').innerText(),/вернут в редактор/);
+  assert.match(await guide.locator('#local-cs-playtest-ru').innerText(),/return without saving/);
   assert.equal(await dialog.getByLabel('Counter-Strike game folder').count(),0);
   // Seven deterministic fake files. No native picker, external files, or
   // executable engine data are needed to exercise the built user flow.

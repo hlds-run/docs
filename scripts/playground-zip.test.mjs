@@ -4,7 +4,7 @@ import { crc32 } from 'node:zlib';
 import { createWorkspaceZip } from '../src/lib/playground-zip.mjs';
 
 test('workspace ZIP stores relative filenames, UTF-8 bytes and empty directories', () => {
-  const sources = [{ name: 'plugin.sma', source: 'Привет 🐱\r\n' }, { name: 'include/deep/helper.inc', source: '' }];
+  const sources = [{ name: 'plugin.sma', source: '\u041f\u0440\u0438\u0432\u0435\u0442 🐱\r\n' }, { name: 'include/deep/helper.inc', source: '' }];
   const a = createWorkspaceZip(sources, ['assets/empty']);
   const b = createWorkspaceZip(sources.toReversed(), ['assets/empty', 'assets']);
   assert.deepEqual(a, b);
@@ -40,7 +40,7 @@ test('workspace ZIP stores relative filenames, UTF-8 bytes and empty directories
     'include/': '',
     'include/deep/': '',
     'include/deep/helper.inc': '',
-    'plugin.sma': 'Привет 🐱\r\n',
+    'plugin.sma': '\u041f\u0440\u0438\u0432\u0435\u0442 🐱\r\n',
   });
 });
 
@@ -52,7 +52,7 @@ test('workspace ZIP rejects traversal, aliases and oversized text', () => {
   assert.throws(() => createWorkspaceZip([file('Lib/a.inc'), file('lib/b.inc')]), /Invalid workspace file/);
   assert.throws(() => createWorkspaceZip([file('plugin.sma')], ['plugin.sma']), /Invalid workspace folder/);
   assert.throws(() => createWorkspaceZip([file('plugin.sma')], ['../empty']), /Invalid workspace folder/);
-  assert.throws(() => createWorkspaceZip([file('plugin.sma', 'я'.repeat(600_000))]), /1 MiB/);
+  assert.throws(() => createWorkspaceZip([file('plugin.sma', '\u044f'.repeat(600_000))]), /1 MiB/);
   assert.throws(() => createWorkspaceZip(Array.from({ length: 9 }, (_, i) =>
     file(`part${i}.inc`, 'x'.repeat(1024 * 1024)))), /8 MiB/);
 });

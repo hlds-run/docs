@@ -509,7 +509,7 @@ try {
   assert.ok((await readEditorLines()).includes('        server_print("Players are online.");'));
   await content.press('Control+z');
   assert.deepEqual(await readEditorLines(), unformattedDemo);
-  const safeSource = '#pragma semicolon 1\n// я🐱\nenum Badge:BadgeCount { FirstBadge };\npublic pick(value) { return _:Badge: Badge:value; }\n';
+  const safeSource = '#pragma semicolon 1\n// \u044f🐱\nenum Badge:BadgeCount { FirstBadge };\npublic pick(value) { return _:Badge: Badge:value; }\n';
   const safePreview = page.getByRole('dialog', { name: 'Preview Safe Lint Fixes',exact:true });
   async function requestSafePreview() {
     await controls('Command Palette').click();
@@ -662,7 +662,7 @@ ${'        '}
 
   const code = [
     'public plugin_init(){',
-    'server_print("Привет 🐱"); // TODO: remove demo',
+    'server_print("\u041f\u0440\u0438\u0432\u0435\u0442 🐱"); // TODO: remove demo',
     '}',
     'stock unused_func(){return 1;}',
   ].join('\n') + '\n';
