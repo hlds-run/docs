@@ -15,6 +15,12 @@ try {
   page.on('console',message=>{
    if(message.type()==='error' && /shader|framebuffer|WebGL/i.test(message.text())) errors.push(message.text())
   })
+  let releaseAmbient
+  const ambientGate = new Promise(resolve => { releaseAmbient = resolve })
+  await page.route(/map-ambient-occlusion[^/]*[.]js(?:[?].*)?$/, async route=>{
+   await ambientGate
+   await route.continue()
+  })
   await page.route(/raw\.githubusercontent\.com/,route=>route.fulfill({status:404}))
   await page.goto(url)
   await page.getByRole('tab',{name:/^Maps/}).click()
@@ -72,8 +78,12 @@ try {
   await focus.fill('10000')
   await focus.blur()
   const ao=map.getByRole('checkbox',{name:'Ambient occlusion',exact:true})
-  await ao.check()
-  await ao.and(map.locator(':checked')).waitFor()
+  await ao.click()
+  await surface.and(map.locator('[data-map-ambient-state="loading"]')).waitFor()
+  assert.equal(await png.isEnabled(),false,'A pending AO module cannot produce a PNG without AO')
+  releaseAmbient()
+  await surface.and(map.locator('[data-map-ambient-state="enabled"]')).waitFor()
+  assert.equal(await ao.isChecked(),true)
   await gear.click()
   const combined=await save()
   assert.ok(!combined.data.equals(blurred.data),'The PNG retains ambient occlusion with depth of field enabled')

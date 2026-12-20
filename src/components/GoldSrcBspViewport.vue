@@ -119,7 +119,7 @@ async function switchAmbient(enabled: boolean): Promise<void> {
 }
 async function saveMapPng(): Promise<void> {
   const view = viewport
-  if (!view || !stats.value) return
+  if (!view || !stats.value || ambientWorking.value) return
   const filename = safeMapPngName(props.filename)
   exportNotice.value = ''
   try {
@@ -570,12 +570,13 @@ onBeforeUnmount(() => {
         <button type="button" class="bsp-view-button" aria-label="Orthographic Orbit" title="Orthographic Orbit" :aria-pressed="navigation === 'orbit'" :disabled="!stats" @click="chooseNavigation('orbit')">Orbit</button>
       </div>
       <div class="bsp-editor-actions" :data-display="display">
-      <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :disabled="!stats || contextLost" @click="saveMapPng" />
+      <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :disabled="!stats || contextLost || ambientWorking" @click="saveMapPng" />
       <GoldSrcStudioIconButton icon="fit" :label="navigation === 'walk' ? 'Restart walk' : 'Fit 3D map'" :disabled="!stats" @click="home" />
       <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount || navigation==='orbit'" @click="spawn" />
       </div>
     </template>
-    <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null" :data-world-visibility="stats ? worldVisibility.mode : null"
+    <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null"
+      :data-map-ambient-state="ambientWorking ? 'loading' : ambientOcclusion ? 'enabled' : 'off'" :data-world-visibility="stats ? worldVisibility.mode : null"
       :data-world-leaf="stats ? worldVisibility.leaf : null" :data-world-visible-faces="stats ? worldVisibility.visibleFaces : null">
       <canvas ref="canvas" :class="{ 'bsp-focus-pick': focusPicking }" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="showSpawnLegend ? instructionId+' '+spawnLegendId : instructionId"
         @mousemove="lockedLook" @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
