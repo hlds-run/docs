@@ -88,12 +88,20 @@ try {
         await page.keyboard.press('Control+Space');
       } else await toggle.tap();
       await drawer.waitFor();
-      const [selectFolder]=await Promise.all([page.waitForEvent('filechooser'),add.press('Enter')]);
-      await selectFolder.setFiles(folder);
+      const folderInput=drawer.locator('input[webkitdirectory]');
+      if (width===1440) {
+        const [selectFolder]=await Promise.all([page.waitForEvent('filechooser'),add.press('Enter')]);
+        await selectFolder.setFiles(folder);
+      } else {
+        // Use the real directory input and native FileList event without a
+        // pending OS chooser in Chromium's touch-emulated context.
+        assert(await add.isEnabled());
+        await folderInput.setInputFiles(folder);
+      }
       await drawer.getByText(/5 resources/).waitFor();
       assert.deepEqual(await reads(),[],'Folder selection must never read or decode assets.');
       assert.equal(await drawer.getByLabel('Content source',{exact:true}).inputValue(),'folder');
-      await drawer.locator('input[webkitdirectory]').dispatchEvent('cancel');
+      await folderInput.dispatchEvent('cancel');
       await drawer.getByText(/5 resources/).waitFor();
       assert.deepEqual(await reads(),[],'Canceling the picker leaves the catalog unchanged.');
 
