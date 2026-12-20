@@ -10,6 +10,7 @@ import GoldSrcWadViewer from './GoldSrcWadViewer.vue';
 import GoldSrcAudioEditor from './GoldSrcAudioEditor.vue';
 import GoldSrcPakViewer from './GoldSrcPakViewer.vue';
 import GoldSrcVideoViewer from './GoldSrcVideoViewer.vue';
+import GoldSrcMapWorkshop from './GoldSrcMapWorkshop.vue';
 import GoldSrcBspViewer from './GoldSrcBspViewer.vue';
 import GoldSrcDemoViewer from './GoldSrcDemoViewer.vue';
 import GoldSrcReplay from './GoldSrcReplay.vue';
@@ -25,7 +26,7 @@ import { isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-pack
 
 const categories = [
   ['models','Models','.mdl','Preview a model, compare skins and scrub its animations.'],
-  ['maps','Maps','.bsp · .wad','Fly through a map in 3D or inspect its orthographic plan.'],
+  ['maps','Maps','.bsp · .map · .wad','Fly through a map in 3D or inspect its orthographic plan.'],
   ['sprites','Sprites','.spr','Inspect animated sprites, build them from images or edit a weapon HUD list.'],
   ['textures','WAD textures','.wad','Browse texture packs, extract a mip or build a WAD.'],
   ['audio','Audio','.wav export','Trim, loop and convert sound to GoldSrc-compatible WAV.'],
@@ -45,17 +46,18 @@ const current = computed(() => categories.find(([key]) => key === active.value) 
 const modes = {
   sprites:[['view','View SPR'],['create','Create SPR'],['weapon-hud','Weapon HUD']],
   textures:[['view','Browse WAD'],['create','Create WAD']],
-  maps:[['inspect','Inspect BSP'],['skybox','Skybox editor'],['overview','Overview editor']],
+  maps:[['inspect','Inspect BSP'],['workshop','Map Workshop'],['skybox','Skybox editor'],['overview','Overview editor']],
   demos:[['inspect','Inspect records'],['replay','3D replay (CS 1.6)']],
 };
 const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref(null), archives = ref(null), video = ref(null), maps = ref(null), demos = ref(null);
 const refs = { models, sprites, textures, audio, archives, video, maps, demos };
 const fileInput = ref(null), status = ref(''), wadCatalog = ref([]);
 const replay = ref(null), showReplay=ref(false);
-const mapTool = ref('inspect'), mapToolsSeen = ref({skybox:false,overview:false});
+const mapWorkshop = ref(null);
+const mapTool = ref('inspect'), mapToolsSeen = ref({workshop:false,skybox:false,overview:false});
 const currentOverviewMap = computed(() => maps.value?.getOverviewSource?.() ?? null);
 function selectMapTool(tool) {
-  if (tool!=='inspect' && tool!=='skybox' && tool!=='overview') return;
+  if (tool!=='inspect' && !Object.hasOwn(mapToolsSeen.value,tool)) return;
   if (tool!=='inspect') mapToolsSeen.value[tool]=true;
   mapTool.value=tool;
 }
@@ -115,7 +117,7 @@ function classify(file) {
   if (ext === 'mdl') return 'models';
   if (ext === 'spr' || /^weapon_[a-z0-9_-]+\.txt$/i.test(file.name)) return 'sprites';
   if (ext === 'dem') return 'demos';
-  if (ext === 'bsp' || isMapArchive(file.name)) return 'maps';
+  if (ext === 'bsp' || ext === 'map' || isMapArchive(file.name)) return 'maps';
   if (ext === 'pak') return 'archives';
   if (['wad','pal','lmp'].includes(ext)) return 'textures';
   if (file.type?.startsWith('audio/') || ['wav','wave','mp3','m4a','aac','ogg','oga','flac','opus','aiff','aif','caf'].includes(ext)) return 'audio';
@@ -184,13 +186,16 @@ async function routeFiles(files) {
   const found = Object.keys(groups).filter(key => groups[key].length);
   if (!found.length) { status.value = 'None of these files match a supported format.'; return; }
   const addMapTextures = active.value === 'maps' && groups.textures.some(file => /\.wad$/i.test(file.name));
-  if (groups.maps.length || addMapTextures) selectMapTool('inspect');
+  const sourceMaps = groups.maps.filter(file=>/\.map$/i.test(file.name));
+  const compiledMaps = groups.maps.filter(file=>!/\.map$/i.test(file.name));
+  if (sourceMaps.length) selectMapTool('workshop');
+  else if (compiledMaps.length || addMapTextures) selectMapTool('inspect');
   const mapBundle = groups.maps.length && found.every(key => key === 'maps' || key === 'textures');
-  select(addMapTextures || mapBundle ? 'maps' : found.includes(active.value) ? active.value : found[0]);
+  select(sourceMaps.length || addMapTextures || mapBundle ? 'maps' : found.includes(active.value) ? active.value : found[0]);
   await nextTick();
   status.value = '';
   if (groups.demos.length) {
-    replay.value?.openFiles([...groups.demos,...groups.maps,...groups.textures,...groups.models,...groups.audio]);
+    replay.value?.openFiles([...groups.demos,...compiledMaps,...groups.textures,...groups.models,...groups.audio]);
     showReplay.value=false;
   }
   if (groups.textures.length) showWadAuthor.value = false;
@@ -199,8 +204,10 @@ async function routeFiles(files) {
   const mapWads = groups.textures.filter(file => /\.wad$/i.test(file.name));
   const targets = new Set(found);
   if (mapWads.length) targets.add('maps');
+  if (sourceMaps.length) await mapWorkshop.value?.openFiles(sourceMaps);
   await Promise.all([...targets].map(async key => {
-    const files = key === 'maps' ? [...groups.maps, ...mapWads] : groups[key];
+    const files = key === 'maps' ? [...compiledMaps, ...mapWads] : groups[key];
+    if (!files.length) return;
     try { await (key === 'sprites' && openHud ? weaponHud : refs[key]).value?.openFiles(files); }
     catch (error) { status.value = error?.message ?? String(error); }
   }));
@@ -244,7 +251,7 @@ onBeforeUnmount(() => {
       <div class="asset-command-actions">
         <span class="asset-local" title="Files stay on this device"><GoldSrcStudioIcon name="local" /> <span>Local only</span></span>
         <button type="button" class="asset-open" @click="fileInput.click()"><GoldSrcStudioIcon name="folder" /> Open assets</button>
-        <input ref="fileInput" type="file" :accept="'.mdl,.spr,.txt,.wad,.bsp,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*,'+MAP_ARCHIVE_ACCEPT" hidden multiple @change="onPick" />
+        <input ref="fileInput" type="file" :accept="'.mdl,.spr,.txt,.wad,.bsp,.map,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*,'+MAP_ARCHIVE_ACCEPT" hidden multiple @change="onPick" />
       </div>
     </div>
     <div ref="tabs" role="tablist" aria-label="Asset formats" aria-orientation="horizontal" class="asset-tabs wb-tab-bar">
@@ -274,6 +281,9 @@ onBeforeUnmount(() => {
           <GoldSrcStudioTabs :items="modes.maps" :model-value="mapTool" label="Map workspace" prefix="studio-map-tool" @update:model-value="selectMapTool" />
           <div v-show="mapTool==='inspect'" id="studio-map-tool-panel-inspect" role="tabpanel" aria-labelledby="studio-map-tool-tab-inspect">
             <GoldSrcBspViewer ref="maps" :active="active==='maps' && mapTool==='inspect'" :wad-catalog="wadCatalog" @view-texture="viewTexture" @open-package-asset="file => routeFiles([file])" />
+          </div>
+          <div v-show="mapTool==='workshop'" id="studio-map-tool-panel-workshop" role="tabpanel" aria-labelledby="studio-map-tool-tab-workshop">
+            <GoldSrcMapWorkshop v-if="mapToolsSeen.workshop" ref="mapWorkshop" />
           </div>
           <div v-show="mapTool==='skybox'" id="studio-map-tool-panel-skybox" role="tabpanel" aria-labelledby="studio-map-tool-tab-skybox">
             <GoldSrcSkyboxEditor v-if="mapToolsSeen.skybox" />
