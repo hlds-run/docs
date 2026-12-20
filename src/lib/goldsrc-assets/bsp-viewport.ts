@@ -78,21 +78,18 @@ function isCancelled(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException('The map view changed.', 'AbortError')
 }
 
+function spawnRecord(origin: QuakePoint, classname: string, angles: ReturnType<typeof readBspSpawnAngles>, counterStrike: boolean): Spawn {
+  const [x,y,z]=origin
+  return { origin,angles,team:bspSpawnTeam(classname,counterStrike),position:quakeToVector(x,y,z+PLAYER_VIEW_HEIGHT),
+    direction:anglesToForward(THREE.MathUtils.clamp(angles.pitch,-89,89),angles.yaw) }
+}
 function readSpawns(bsp: Bsp, counterStrike: boolean): Spawn[] {
   const spawns: Spawn[] = []
   for (const entity of bsp.entities) {
     if (!isBspPlayerSpawn(entity.classname ?? '')) continue
     const origin = entity.origin?.trim().split(/\s+/).map(Number) ?? []
     if (origin.length !== 3 || !origin.every(n => Number.isFinite(n) && Math.abs(n) <= 1e8)) continue
-    const angles = readBspSpawnAngles(entity.angles,entity.angle)
-    const [x, y, z] = origin
-    spawns.push({
-      origin: [x, y, z],
-      angles,
-      team: bspSpawnTeam(entity.classname,counterStrike),
-      position: quakeToVector(x, y, z + PLAYER_VIEW_HEIGHT),
-      direction: anglesToForward(THREE.MathUtils.clamp(angles.pitch, -89, 89), angles.yaw)
-    })
+    spawns.push(spawnRecord(origin as QuakePoint,entity.classname,readBspSpawnAngles(entity.angles,entity.angle),counterStrike))
   }
   return spawns
 }
@@ -290,6 +287,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     }]
   })) as Record<SpawnTeam,{visible:THREE.LineBasicMaterial;occluded:THREE.LineBasicMaterial}>
   let spawnArrows = false
+  let draftSpawns: Spawn[] | null = null
   let bakedWorldVisibility = true
   let activePvs:PvsView|null = null
   let visibilityMode:WorldVisibility['mode']|null = null
@@ -756,7 +754,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
 
   function jumpToSpawn(): number {
     if(navigation==='orbit')return -1
-    const spawns = prepared?.spawns
+    const spawns = draftSpawns ?? prepared?.spawns
     if (!spawns?.length) return -1
     releaseKeys()
     for (let i = 0; i < spawns.length; i++) {
@@ -906,7 +904,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       const points = [...bspSpawnArrowLines(origin,angles,length),...bspSpawnTeamLines(origin,team)]
       for (let i=0;i<points.length;i+=3) out.push(points[i],points[i+2],-points[i+1])
     }
-    for (const spawn of prepared.spawns.slice(0,512)) {
+    for (const spawn of (draftSpawns??prepared.spawns).slice(0,512)) {
       if (selectedPoint?.every((v,k)=>v===spawn.origin[k])) continue
       if(activePvs && !activePvs.contains(spawn.origin))continue
       addArrow(ordinary[spawn.team],spawn.origin,spawn.angles,42,spawn.team)
@@ -929,6 +927,41 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     }
     for (const side of spawnSides) batch(ordinary[side],spawnAppearance[side].visible,spawnAppearance[side].occluded)
     batch(selected,entityVisible,entityOccluded)
+  }
+
+  function setDraftSpawns(rows: readonly BspEntityRef[] | null): void {
+    draftSpawns = rows && prepared ? rows.slice(0,512).flatMap(row => {
+      if (!row.origin || row.origin.length!==3 || !row.origin.every(n=>Number.isFinite(n)&&Math.abs(n)<=1e8)) return []
+      const fields=new Map(row.fields as readonly (readonly [string,string])[])
+      const spawn=spawnRecord([...row.origin] as QuakePoint,row.classname,readBspSpawnAngles(fields.get('angles'),fields.get('angle')),
+        prepared!.stats.counterStrike)
+      const floor=prepared?.collision?.spawnPoint(spawn.origin)
+      if (floor) spawn.floor=floor as QuakePoint
+      return [spawn]
+    }) : null
+    spawnIndex=-1
+    rebuildSpawnArrows()
+    schedule()
+  }
+
+  function pickSpawnFloor(clientX: number, clientY: number): QuakePoint | null {
+    if (!prepared?.tracePoint || !prepared.collision || lost || disposed) return null
+    const rect=canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return null
+    const x=(clientX-rect.left)/rect.width,y=(clientY-rect.top)/rect.height
+    if (x<0 || x>1 || y<0 || y>1) return null
+    const camera=activeCamera()
+    camera.updateMatrixWorld(true)
+    picker.setFromCamera({x:x*2-1,y:1-y*2},camera)
+    const {origin,direction}=picker.ray, end=origin.clone().addScaledVector(direction,65536)
+    const start=threeToQuake(origin.x,origin.y,origin.z), stop=threeToQuake(end.x,end.y,end.z)
+    const hit=prepared.tracePoint(start,stop)
+    if (!hit || hit.stuck || !hit.normal || hit.normal[2]<.7 || hit.fraction<0 || hit.fraction>=1) return null
+    const point=start.map((value,i)=>value+(stop[i]-value)*hit.fraction) as QuakePoint
+    point[2]+=36.5
+    const grounded=prepared.collision.spawnPoint(point)
+    if (!grounded || Math.abs(grounded[2]-point[2])>12) return null
+    return grounded.map(n=>Math.round(n*100)/100) as QuakePoint
   }
 
   function setSpawnArrows(enabled: boolean): void {
@@ -1154,6 +1187,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     resetTouch,
     selectEntity,
     setSpawnArrows,
+    setDraftSpawns,
+    pickSpawnFloor,
     setBakedWorldVisibility(enabled:boolean) { bakedWorldVisibility=enabled; schedule() },
     pickMarker,
     bombZoneCounts: () => ({brush:bombCount,legacy:bombLegacyCount}),

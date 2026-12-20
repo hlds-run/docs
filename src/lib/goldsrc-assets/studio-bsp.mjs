@@ -29,7 +29,7 @@ export function wadBasenames(value) {
   const values=String(value||'').split(';').map(s=>s.trim().split(/[\\/]/).at(-1)).filter(n=>n&&/\.wad$/i.test(n));
   const seen=new Set();return values.filter(name=>{const key=name.toLowerCase();if(seen.has(key))return false;seen.add(key);return true;});
 }
-function parseEntities(bytes) {
+export function parseStudioBspEntityLump(bytes) {
   check(bytes.length<=limits.entityBytes,'entity text exceeds the size limit');
   let end=bytes.indexOf(0);if(end<0)end=bytes.length;
   const s=decode.decode(bytes.subarray(0,end)),entities=[],counts=new Map(),wads=new Map();
@@ -117,7 +117,7 @@ export function parseStudioBsp(data) {
   function row(index,size,max) {
     const l=lumps[index],n=l.length/size;check(Number.isInteger(n)&&n<=max,'invalid '+l.name+' count');return n;
   }
-  const parsed=parseEntities(b.subarray(lumps[0].offset,lumps[0].offset+lumps[0].length));
+  const parsed=parseStudioBspEntityLump(b.subarray(lumps[0].offset,lumps[0].offset+lumps[0].length));
   const materials=loadMaterials(v,b,lumps[2]),nv=row(3,12,limits.vertices),nedge=row(12,4,limits.edges);
   const nsurf=row(13,4,limits.surfaceEdges),nf=row(7,20,limits.faces),nm=row(14,64,limits.models);
   const nplane=row(1,20,1e6),ntex=row(6,40,1e6);
