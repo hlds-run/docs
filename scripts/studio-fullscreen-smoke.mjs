@@ -66,6 +66,22 @@ try {
     if(!native)await page.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('Forced expanded fallback for test'));});
     if(width===1024) await page.addInitScript(()=>{HTMLElement.prototype.showPopover=undefined;});
     await page.goto(url);
+    if(width===320){
+      const command=page.locator('.asset-command');
+      const library=command.getByRole('button',{name:'Library',exact:true});
+      const open=command.getByRole('button',{name:'Open assets',exact:true});
+      await library.waitFor();
+      const bounds=await Promise.all([command.boundingBox(),library.boundingBox(),open.boundingBox()]);
+      const [bar,lib,importButton]=bounds;
+      assert(bar && lib && importButton && lib.x>=bar.x && importButton.x+importButton.width<=bar.x+bar.width+1,
+        'Both labeled commands must fit at 320px.');
+      await library.tap();
+      const drawer=page.getByRole('region',{name:'Local Content Browser'});
+      await drawer.getByLabel('Content source').waitFor();
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({state:'hidden'});
+      assert(await library.evaluate(el=>document.activeElement===el),'Library returns focus to the launcher.');
+    }
     await page.getByRole('button',{name:'Try the sample model'}).click();
     const viewport=page.locator('#asset-panel-models .studio-viewport');
     const seq=viewport.getByLabel('Sequence',{exact:true});

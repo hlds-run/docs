@@ -43,6 +43,7 @@ try {
       const picker=studio.locator('input[type=file]').first();
       const drawer=page.getByRole('region',{name:'Local Content Browser'});
       const drawerToggle=page.getByRole('button',{name:/^Content Drawer/});
+      const library=page.getByRole('button',{name:'Library',exact:true});
       const audio=page.getByRole('tab',{name:/^Audio/});
       const readCount=name=>page.evaluate(file=>window.fileReads[file]??0,name);
       const mapName='collision.map';
@@ -134,6 +135,24 @@ try {
       await first.waitFor();
       assert.equal(await first.getAttribute('aria-selected'),'true');
       assert.equal(await modelTabs.getByRole('tab').count(),2);
+      assert.equal(await readCount('first.mdl'),1);
+      // The top Library entry is reachable before traversing the viewer and
+      // starts at available documents, not every file the user imported.
+      await audio.click();
+      await library.click();
+      await drawer.waitFor();
+      assert.equal(await drawer.getByLabel('Content source').inputValue(),'documents');
+      assert.equal(await drawer.getByRole('button',{name:/collision\.map/}).count(),1);
+      assert.equal(await drawer.getByRole('button',{name:/replacement\.bsp/}).count(),0);
+      assert.equal(await drawer.getByRole('button',{name:/first\.mdl.*Open document/}).count(),1);
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({state:'hidden'});
+      assert.equal(await library.evaluate(node=>document.activeElement===node),true);
+      await library.click();
+      const firstInLibrary=drawer.getByRole('button',{name:/first\.mdl.*Open document/});
+      if(width<500) await firstInLibrary.tap(); else await firstInLibrary.click();
+      await first.waitFor();
+      assert.equal(await first.getAttribute('aria-selected'),'true');
       assert.equal(await readCount('first.mdl'),1);
       assert.deepEqual(faults,[]);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
