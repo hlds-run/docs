@@ -1,0 +1,135 @@
+<script setup>
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import frameCode from '../lib/goldsrc-assets/studio-cs-playtest-frame.mjs?raw';
+import { readPinnedCsRuntime, readLocalCsRuntime, hasLocalCsRuntime, copyLocalCsRuntime } from '../lib/goldsrc-assets/studio-cs-playtest-runtime.mjs';
+
+const props=defineProps({
+  mapName:{type:String,required:true}, mapBytes:{type:Uint8Array,required:true},
+  mapResources:{type:Array,default:()=>[]}
+});
+const emit=defineEmits(['close']);
+const dialog=ref(null), chooser=ref(null), runtimeChooser=ref(null), mount=ref(null);
+const state=ref('idle'), status=ref(''), error=ref('');
+const setupGuide=import.meta.env.BASE_URL.replace(/\/$/,'')+'/tools/goldsrc-asset-studio/#local-cs-playtest';
+const hostedRuntime=import.meta.env.PUBLIC_STUDIO_CS_LOCAL_RUNTIME==='true';
+const runtimeReady=ref(hostedRuntime||hasLocalCsRuntime());
+let generation=0, abort, bridge, timer;
+
+function clearSession(){
+  generation++; clearTimeout(timer);
+  abort?.abort(); abort=null;
+  bridge?.close(); bridge=null;
+  mount.value?.replaceChildren();
+}
+function close(){ clearSession();emit('close'); }
+function fail(text){ clearSession();state.value='failed';error.value=text; }
+async function openGameFolder(event){
+  const files=[...(event.target.files??[])];
+  if(!files.length)return;
+  clearSession();error.value='';state.value='loading';
+  status.value='Checking the local playtest runtime…';
+  const serial=generation;
+  abort=new AbortController();
+  try{
+    if(files.length>16000)throw new Error('Choose a smaller game folder containing valve and cstrike.');
+    const root=new URL(import.meta.env.BASE_URL,location.origin);
+    const binary=copyLocalCsRuntime()??(hostedRuntime?await readPinnedCsRuntime(new URL('studio-cs-runtime/',root),abort.signal):null);
+    if(!binary)throw new Error('Choose the pinned runtime before the game folder.');
+    if(serial!==generation)return;
+    const map=new File([props.mapBytes.slice()],props.mapName,{type:'application/octet-stream'});
+    const frame=document.createElement('iframe');
+    frame.title='Counter-Strike playtest';
+    frame.setAttribute('sandbox','allow-scripts allow-pointer-lock');
+    const nonce=crypto.randomUUID();
+    const channel=new MessageChannel();
+    bridge=channel.port1;
+    bridge.onmessage=({data})=>{
+      if(serial!==generation)return;
+      if(data?.kind==='exit')close();
+      else if(data?.kind==='playing'){
+        state.value='playing';clearTimeout(timer);
+      }else if(data?.kind==='status'&&typeof data.text==='string')status.value=data.text.slice(0,180);
+      else if(data?.kind==='error'&&typeof data.text==='string')fail(data.text.slice(0,400));
+    };
+    frame.addEventListener('load',()=>{
+      if(serial!==generation)return;
+      try{
+        frame.contentWindow.postMessage({kind:'playtest',binary,files,map,overrides:props.mapResources.map(item=>({path:item.path,file:item.file}))},'*',[channel.port2,...Object.values(binary)]);
+      }catch{fail('Could not start the isolated game session.');}
+    },{once:true});
+    const policy="default-src 'none'; script-src 'nonce-"+nonce+"' 'unsafe-eval' blob:; connect-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'";
+    frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="'+policy+'"><body style="margin:0;background:#000;color:white;display:flex;flex-direction:column;height:100dvh;font:14px system-ui">'
+      +'<div style="padding:.4rem"><button id="capture">Capture mouse</button> <button id="return">Back to editor</button></div>'
+      +'<canvas id="canvas" tabindex="0" style="display:block;width:100%;height:auto;max-height:calc(100dvh - 2.4rem);object-fit:contain;flex:1;min-height:0" width="960" height="600"></canvas>'
+      +'<script type="module" nonce="'+nonce+'">'+frameCode.replaceAll('</script','<\\/script')+'<'+'/script>';
+    status.value='Starting the selected map in Counter-Strike…';
+    mount.value.replaceChildren(frame);
+    timer=setTimeout(()=>fail('The local game did not reach a playable round. The editor is still available.'),60000);
+  }catch(reason){
+    if(serial===generation)fail(reason instanceof Error?reason.message:'Unable to start the local playtest.');
+  }
+}
+async function openRuntimeFolder(event){
+  const files=[...(event.target.files??[])];
+  if(!files.length)return;
+  clearSession();state.value='loading';error.value='';
+  status.value='Checking the pinned runtime files…';
+  const serial=generation;
+  abort=new AbortController();
+  try{
+    await readLocalCsRuntime(files,abort.signal,(checked,total)=>{
+      status.value='Checking the pinned runtime files… '+checked+'/'+total;
+    });
+    if(serial!==generation)return;
+    runtimeReady.value=true;
+    state.value='idle';
+    await nextTick();
+    dialog.value?.querySelector('[data-cs-game-folder]')?.focus();
+  }catch(reason){
+    if(serial===generation)fail(reason instanceof Error?reason.message:'Unable to check the local runtime.');
+  }
+}
+function selectRuntimeFolder(){
+  if(runtimeChooser.value){runtimeChooser.value.value='';runtimeChooser.value.click();}
+}
+function selectFolder(){
+  if(chooser.value){chooser.value.value='';chooser.value.click();}
+}
+onMounted(async()=>{ await nextTick();dialog.value?.showModal(); });
+onBeforeUnmount(clearSession);
+</script>
+
+<template>
+  <dialog ref="dialog" class="cs-playtest" aria-label="Play in Counter-Strike" @cancel.prevent="close">
+    <header>
+      <div><strong>Play in CS</strong> <span>{{ mapName }}</span></div>
+      <button type="button" autofocus @click="close">Exit to editor</button>
+    </header>
+    <div v-if="state==='idle'||state==='failed'" class="cs-playtest__setup">
+      <p>Run the selected map in a local Counter-Strike session, separate from the preview. Choose your existing game folder with <code>valve/</code> and <code>cstrike/</code>. No files are uploaded.</p>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <div v-if="!runtimeReady">
+        <p>First choose the local folder containing the seven files from the pinned runtime build. This site does not distribute the runtime in local mode. <a :href="setupGuide" target="_blank" rel="noopener noreferrer">Setup and build instructions / Инструкция</a>.</p>
+        <input ref="runtimeChooser" aria-label="Pinned Counter-Strike runtime folder" type="file" webkitdirectory multiple hidden @change="openRuntimeFolder" />
+        <button type="button" @click="selectRuntimeFolder">Choose runtime folder</button>
+      </div>
+      <template v-else>
+      <input ref="chooser"  aria-label="Counter-Strike game folder" type="file" webkitdirectory multiple hidden @change="openGameFolder" />
+      <button type="button" data-cs-game-folder @click="selectFolder">Choose game folder</button>
+      </template>
+    </div>
+    <p v-if="state==='loading'" class="cs-playtest__setup" role="status">{{ status }}</p>
+    <div ref="mount" class="cs-playtest__frame" :class="{ 'cs-playtest__frame--loading':state!=='playing' }" />
+  </dialog>
+</template>
+
+<style scoped>
+.cs-playtest{width:min(70rem,96vw);max-width:96vw;height:min(50rem,94dvh);max-height:94dvh;padding:0;border:1px solid var(--sl-color-gray-5);border-radius:.7rem;background:var(--sl-color-bg-nav);color:var(--sl-color-text);overflow:hidden}
+.cs-playtest[open]{display:flex;flex-direction:column}.cs-playtest::backdrop{background:#000c}
+.cs-playtest header{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.65rem .85rem}
+.cs-playtest header span{margin-inline-start:.5rem;font-size:.85em;color:var(--sl-color-gray-2)}
+.cs-playtest button{padding:.37rem .65rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;color:var(--sl-color-text);background:var(--sl-color-bg);font:inherit;cursor:pointer}
+.cs-playtest__setup{padding:.5rem .85rem;max-width:48rem}
+.cs-playtest__frame{flex:1;min-height:0}.cs-playtest__frame--loading{opacity:0;pointer-events:none}
+.cs-playtest__frame :deep(iframe){display:block;width:100%;height:100%;border:0}
+</style>
