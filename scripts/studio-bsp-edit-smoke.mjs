@@ -32,7 +32,7 @@ try {
     if(width===1440 && stock) {
       const viewport=panel.getByRole('region',{name:'Map 3D viewport',exact:true});
       await viewport.locator('[data-map-ready="true"]').waitFor();
-      await viewport.getByRole('button',{name:'Player spawn',exact:true}).click();
+      await viewport.locator('.bsp-editor-actions').getByRole('button',{name:'Player spawn',exact:true}).click();
       const canvas=viewport.getByLabel('Interactive GoldSrc map');
       await canvas.scrollIntoViewIfNeeded();
       const box=await canvas.boundingBox();
