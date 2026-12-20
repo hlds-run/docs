@@ -93,10 +93,21 @@ try {
         const [selectFolder]=await Promise.all([page.waitForEvent('filechooser'),add.press('Enter')]);
         await selectFolder.setFiles(folder);
       } else {
-        // Use the real directory input and native FileList event without a
-        // pending OS chooser in Chromium's touch-emulated context.
+        // The touch test covers the app from the directory input's change
+        // event onward, not the OS chooser. Headless CI can stall waiting for
+        // the native directory FileList in an emulated touch context.
         assert(await add.isEnabled());
-        await folderInput.setInputFiles(folder);
+        await folderInput.evaluate((input, files)=>{
+          const selection=new DataTransfer();
+          for (const {path,bytes} of files) {
+            const file=new File([Uint8Array.from(bytes)],path.split('/').at(-1));
+            Object.defineProperty(file,'webkitRelativePath',{value:path});
+            selection.items.add(file);
+          }
+          input.files=selection.files;
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+          input.dispatchEvent(new Event('change',{bubbles:true}));
+        },inputFiles.map(([path,bytes])=>({path:full(path),bytes:Array.from(bytes)})));
       }
       await drawer.getByText(/5 resources/).waitFor();
       assert.deepEqual(await reads(),[],'Folder selection must never read or decode assets.');
