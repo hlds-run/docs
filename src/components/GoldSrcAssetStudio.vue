@@ -38,6 +38,7 @@ const categories = [
 ];
 const active = ref('models'), tabs = ref(null), dropping = ref(false);
 const drawer = ref(false), drawerButton = ref(null), drawerSearch = ref(null), drawerQuery = ref('');
+const drawerAssetError = ref('');
 const localAssets = shallowRef([]);
 const gameFolderInput = ref(null), gameFolder = shallowRef(null), gameFolderNotice = ref('');
 const drawerSource = ref('recent'), resourceKind = ref('all'), showSidecars = ref(false);
@@ -208,6 +209,7 @@ function trackFileInput(event) {
 }
 function setDrawer(open, focus = false) {
   drawer.value = open;
+  if (open) drawerAssetError.value = '';
   if (!focus) return;
   void nextTick(() => (open ? drawerSearch.value : drawerButton.value)?.focus({ preventScroll:true }));
 }
@@ -231,18 +233,23 @@ function openDocumentTarget(entry) {
   if (maps.value?.hasOpenLocalFile?.(entry.file)) return 'inspect';
   return null;
 }
-function openDrawerAsset(entry) {
+async function openDrawerAsset(entry) {
   const fromGameFolder = drawerSource.value === 'folder';
-  const target = openDocumentTarget(entry);
-  if (fromGameFolder && entry.category === 'audio' && !target && audio.value?.hasAudioDraft?.()
-      && !window.confirm('Replace this edited audio? Download a GoldSrc WAV first to keep its changes.')) return;
-  if (fromGameFolder) rememberDrawerEntries([entry]);
-  setDrawer(false,true);
-  if (target === 'audio') {
+  if (entry.category === 'audio') {
+    drawerAssetError.value = '';
+    if (!await audio.value?.openFiles([entry.file])) {
+      drawerAssetError.value = audio.value?.getImportError() ?? '';
+      return;
+    }
+    if (fromGameFolder) rememberDrawerEntries([entry]);
+    setDrawer(false,true);
     select('audio');
     status.value = '';
     return;
   }
+  const target = openDocumentTarget(entry);
+  if (fromGameFolder) rememberDrawerEntries([entry]);
+  setDrawer(false,true);
   if (target === 'models' && models.value?.activateOpenLocalFile?.(entry.file)) {
     select('models');
     status.value = '';
@@ -260,10 +267,6 @@ function openDrawerAsset(entry) {
   } else if (fromGameFolder && entry.category === 'sprites') {
     previewSprite(entry.file);
     status.value = '';
-  } else if (fromGameFolder && entry.category === 'audio') {
-    select('audio');
-    status.value = '';
-    void audio.value?.openFiles([entry.file]);
   } else void routeFiles([entry.file]);
 }
 async function routeFiles(files) {
@@ -276,6 +279,16 @@ async function routeFiles(files) {
   }
   const found = Object.keys(groups).filter(key => groups[key].length);
   if (!found.length) { status.value = 'None of these files match a supported format.'; return; }
+  if (found.length === 1 && found[0] === 'audio') {
+    if (await audio.value?.openFiles(groups.audio)) {
+      select('audio');
+      status.value = unrecognized.length ? 'Skipped unsupported files: ' + unrecognized.slice(0, 8).join(', ') + '.' : '';
+    } else if (active.value !== 'audio' && audio.value?.getImportError()) {
+      status.value = audio.value.getImportError();
+    }
+    return;
+  }
+
   const addMapTextures = active.value === 'maps' && groups.textures.some(file => /\.wad$/i.test(file.name));
   const sourceMaps = groups.maps.filter(file=>/\.map$/i.test(file.name));
   const compiledMaps = groups.maps.filter(file=>!/\.map$/i.test(file.name));
@@ -422,6 +435,7 @@ onBeforeUnmount(() => {
         </div>
         <p v-if="drawerSource === 'folder'" class="asset-drawer-empty">{{ gameFolder.name || 'Game folder' }} · {{ gameFolderCount.toLocaleString('en') }} resources · Files open one at a time</p>
         <p v-if="gameFolderNotice" class="asset-drawer-empty" role="status">{{ gameFolderNotice }}</p>
+        <p v-if="drawerAssetError" class="asset-drawer-empty" role="alert">{{ drawerAssetError }}</p>
         <label v-if="drawerSource === 'folder' && ['all','models'].includes(resourceKind) && gameFolderCount < gameFolder.entries.length" class="asset-folder-sidecars">
           <input type="checkbox" v-model="showSidecars" /> Show possible model sidecars
         </label>

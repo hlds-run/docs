@@ -16,6 +16,7 @@ const waveformWidth = ref(0);
 const track = shallowRef(null);
 const peakPairs = shallowRef(null);
 const busy = ref('');
+const importStatus = ref('');
 const status = ref('');
 const error = ref('');
 const playing = ref(false);
@@ -118,15 +119,10 @@ function rpc(op, fields) {
   });
 }
 
-async function registerAudio(audio, generation) {
+async function preparePeaks(audio) {
   if (getWorker()) {
-    try {
-      const peaks = await rpc('source', { audio });
-      workerSource = generation;
-      return peaks;
-    } catch (reason) {
-      if (!workerFailed) throw reason;
-    }
+    try { return await rpc('peaks', { audio }); }
+    catch (reason) { if (!workerFailed) throw reason; }
   }
   return waveformPeaks(audio);
 }
@@ -153,9 +149,7 @@ async function decodeAudio(bytes) {
   }
 }
 
-async function installTrack({ audio, name, generation, localFile = null }) {
-  const peaks = await registerAudio(audio, generation);
-  if (generation !== readGeneration || unmounted) return false;
+function installTrack({ audio, name, generation, localFile, peaks }) {
   const seconds = audio.channels[0].length / audio.sampleRate;
   stop();
   track.value = { audio, duration: seconds, name, generation, localFile };
@@ -175,63 +169,71 @@ async function installTrack({ audio, name, generation, localFile = null }) {
   return true;
 }
 
-/** Parent Asset Studio routes a shared drag-and-drop or file selection here. */
-async function openFiles(files) {
-  const all = Array.from(files ?? []);
-  const file = all.find(isAudioFile);
-  if (!file) {
-    error.value = 'Choose an audio file, such as WAV, MP3, FLAC, M4A or Ogg.';
-    return false;
-  }
+// A candidate must validate before asking to discard anything. Calculating
+// peaks does not switch the worker source used by the current preview/export.
+async function stageTrack({ name, localFile, label, load }) {
   const generation = ++readGeneration;
-  const job = ++jobGeneration;
-  stop();
-  busy.value = 'Decoding audio…';
-  status.value = '';
+  importStatus.value = label;
   error.value = '';
   try {
-    if (!file.size) throw Error('This file is empty.');
-    if (file.size > MAX_AUDIO_INPUT_BYTES) throw Error('Choose a file up to 64 MiB.');
-    const decoded = await decodeAudio(await file.arrayBuffer());
+    const audio = await load();
     if (generation !== readGeneration || unmounted) return false;
-    if (decoded.duration > MAX_AUDIO_SECONDS) throw Error('Choose audio no longer than 10 minutes.');
-    if (decoded.numberOfChannels > 8) throw Error('Choose audio with at most eight channels.');
-    const audio = {
-      sampleRate: decoded.sampleRate,
-      channels: Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i)),
-    };
-    return await installTrack({ audio, name: file.name, generation, localFile: file });
+    const peaks = await preparePeaks(audio);
+    if (generation !== readGeneration || unmounted) return false;
+    if (hasAudioDraft() && !window.confirm('Replace this edited audio? Download a GoldSrc WAV first to keep its changes.')) return false;
+    return installTrack({ audio, name, generation, localFile, peaks });
   } catch (reason) {
     if (generation === readGeneration && !unmounted) error.value = reason?.message ?? String(reason);
     return false;
   } finally {
-    if (job === jobGeneration) busy.value = '';
+    if (generation === readGeneration) importStatus.value = '';
   }
 }
+
+function keepCurrentTrack() {
+  // Returning to the current document wins over a pending replacement.
+  ++readGeneration;
+  importStatus.value = '';
+  return true;
+}
+
+/** Parent Asset Studio routes a shared drag-and-drop or file selection here. */
+async function openFiles(files) {
+  const file = Array.from(files ?? []).find(isAudioFile);
+  if (!file) {
+    if (files?.length) error.value = 'Choose an audio file, such as WAV, MP3, FLAC, M4A or Ogg.';
+    return false;
+  }
+  if (hasOpenLocalFile(file)) return keepCurrentTrack();
+  return stageTrack({ name: file.name, localFile: file, label: 'Decoding audio…', load: async () => {
+    if (!file.size) throw Error('This file is empty.');
+    if (file.size > MAX_AUDIO_INPUT_BYTES) throw Error('Choose a file up to 64 MiB.');
+    const decoded = await decodeAudio(await file.arrayBuffer());
+    if (decoded.duration > MAX_AUDIO_SECONDS) throw Error('Choose audio no longer than 10 minutes.');
+    if (decoded.numberOfChannels > 8) throw Error('Choose audio with at most eight channels.');
+    return {
+      sampleRate: decoded.sampleRate,
+      channels: Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i)),
+    };
+  } });
+}
 function hasOpenLocalFile(file) {
-  return !!file && !busy.value && track.value?.localFile === file;
+  return !!file && track.value?.localFile === file;
 }
 function hasAudioDraft() {
   return !!track.value && originalSelection !== JSON.stringify(selection.value);
 }
-defineExpose({ openFiles, hasOpenLocalFile, hasAudioDraft });
+function getImportError() { return error.value; }
+defineExpose({ openFiles, hasOpenLocalFile, getImportError });
 
 function selectAudio(event) {
   void openFiles(event.target.files);
   event.target.value = '';
 }
 
-async function trySample() {
-  const generation = ++readGeneration;
-  const job = ++jobGeneration;
-  stop();
-  busy.value = 'Preparing example…';
-  error.value = '';
-  try {
-    await installTrack({ audio: createStudioAudioDemo(), name: 'studio-audio-demo.wav', generation });
-  } catch (reason) {
-    if (!unmounted) error.value = reason?.message ?? String(reason);
-  } finally { if (job === jobGeneration) busy.value = ''; }
+function trySample() {
+  if (track.value?.localFile === null) return keepCurrentTrack();
+  return stageTrack({ name: 'studio-audio-demo.wav', localFile: null, label: 'Preparing example…', load: createStudioAudioDemo });
 }
 
 function detachPreview() {
@@ -405,7 +407,11 @@ async function buildOutput() {
   let output;
   if (getWorker()) {
     try {
-      if (workerSource !== source.generation) await registerAudio(source.audio, source.generation);
+      if (workerSource !== source.generation) {
+        await rpc('source', { audio: source.audio });
+        workerSource = source.generation;
+      }
+      if (track.value !== source) return null;
       if (!workerFailed) output = await rpc('render', { options: plan });
     } catch (reason) {
       if (!workerFailed) throw reason;
@@ -524,12 +530,12 @@ function exportName(name) {
 async function download() {
   if (!canConvert.value) return;
   const job = ++jobGeneration;
-  const generation = readGeneration;
+  const source = track.value;
   busy.value = 'Preparing WAV…';
   error.value = '';
   try {
     const output = await buildOutput();
-    if (!output || generation !== readGeneration || unmounted) return;
+    if (!output || track.value !== source || unmounted) return;
     const bytes = encodeGoldSrcWav(output);
     const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
     const anchor = document.createElement('a');
@@ -660,9 +666,9 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="audio-actions">
-      <button class="audio-primary" type="button" :disabled="Boolean(busy)" @click="fileInput.click()">Open audio file</button>
+      <button class="audio-primary" type="button" :disabled="Boolean(importStatus || busy)" @click="fileInput.click()">Open audio file</button>
       <input ref="fileInput" hidden type="file" accept="audio/*,.wav,.wave,.mp3,.ogg,.oga,.opus,.flac,.m4a,.aac,.aif,.aiff,.webm,.mp4" @change="selectAudio" />
-      <button type="button" :disabled="Boolean(busy)" @click="trySample">Try a test tone</button>
+      <button type="button" :disabled="Boolean(importStatus || busy)" @click="trySample">Try a test tone</button>
     </div>
     <div class="audio-workspace" :class="{ 'audio-empty': !track }">
       <template v-if="track">
@@ -726,7 +732,7 @@ onBeforeUnmount(() => {
       <button class="audio-primary" type="button" :disabled="!canConvert" @click="download">Download GoldSrc WAV</button>
       <span>{{ sampleRate.toLocaleString('en') }} Hz · {{ bitDepth }}-bit mono<span v-if="loop"> · Loop cue</span></span>
     </div>
-    <p v-if="busy || status" class="audio-status" role="status">{{ busy || status }}</p>
+    <p v-if="importStatus || busy || status" class="audio-status" role="status">{{ importStatus || busy || status }}</p>
     <p v-if="error" class="audio-error" role="alert">{{ error }}</p>
 
     <details v-if="track" class="audio-options">

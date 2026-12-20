@@ -4,10 +4,12 @@ let source = null;
 self.addEventListener('message', ({ data }) => {
   const { id, op, audio, options } = data;
   try {
-    if (op === 'source') {
+    if (op === 'peaks') {
       const peaks = waveformPeaks(audio);
-      source = audio;
       self.postMessage({ id, result: peaks }, [peaks.buffer]);
+    } else if (op === 'source') {
+      source = audio;
+      self.postMessage({ id, result: true });
     } else if (op === 'render') {
       if (!source) throw Error('Open an audio file first.');
       const result = renderGoldSrcAudio(source, options);

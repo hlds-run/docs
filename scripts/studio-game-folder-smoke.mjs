@@ -148,11 +148,11 @@ try {
       await audio.getByText('chime.wav',{exact:true}).waitFor();
       await audio.getByRole('slider',{name:'Trim start',exact:true}).press('Shift+ArrowRight');
       await showDrawer();
-      await row(otherSound).click();
+      await Promise.all([page.waitForEvent('dialog'),row(otherSound).click()]);
       assert.equal(prompts.length,1);
       assert.match(prompts[0],/Replace this edited audio/);
       assert.equal(await drawer.isVisible(),true,'Cancel leaves the exact folder and search open.');
-      assert.deepEqual(await fullReads(),[full(primary),full(texture),full(sequence),full(sound)]);
+      assert.deepEqual(await fullReads(),[full(primary),full(texture),full(sequence),full(sound),full(otherSound)],'Validate the candidate without replacing the open draft.');
       await row(sound).click();
       assert.equal(Number(await audio.getByRole('slider',{name:'Trim start',exact:true}).getAttribute('aria-valuenow')),.1);
       assert.equal(prompts.length,1);
@@ -162,7 +162,7 @@ try {
       await search.fill('note');
       await row(sprite).click();
       await page.getByRole('region',{name:'GoldSrc SPR sprite workspace'}).getByRole('status').filter({hasText:'note.spr'}).waitFor();
-      assert.deepEqual(await fullReads(),[full(primary),full(texture),full(sequence),full(sound),full(sprite)]);
+      assert.deepEqual(await fullReads(),[full(primary),full(texture),full(sequence),full(sound),full(otherSound),full(sprite)]);
       assert.deepEqual(faults,[]);
       assert.deepEqual(forbidden,[]);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
