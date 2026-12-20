@@ -174,7 +174,10 @@ function download(){
   }catch(reason){error.value=reason?.message??String(reason);}
 }
 onBeforeUnmount(()=>{generation++;});
-defineExpose({openFiles,hasOpenLocalFile});
+function getOpenDocumentStatus(file) {
+  return hasOpenLocalFile(file) ? (edited.value ? 'edited' : 'open') : null;
+}
+defineExpose({openFiles,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile});
 </script>
 
 <template>

@@ -668,7 +668,10 @@ async function openFiles(files) {
   finally {if(!request.signal.aborted)working.value=false;}
 }
 function getOverviewSource(){return map.value ? {map:map.value,name:mapExportName.value} : null;}
-defineExpose({openFiles,hasOpenLocalFile,getOverviewSource,materializeBspForPlaytest});
+function getOpenDocumentStatus(file) {
+  return hasOpenLocalFile(file) ? (draftChanged.value ? 'edited' : 'open') : null;
+}
+defineExpose({openFiles,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile,getOverviewSource,materializeBspForPlaytest});
 function sample() {
   beginMapLoad();working.value=false;
   try {

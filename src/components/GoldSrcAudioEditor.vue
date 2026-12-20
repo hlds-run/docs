@@ -223,8 +223,14 @@ function hasOpenLocalFile(file) {
 function hasAudioDraft() {
   return !!track.value && originalSelection !== JSON.stringify(selection.value);
 }
+function getOpenDocumentStatus(file) {
+  return hasOpenLocalFile(file) ? (hasAudioDraft() ? 'edited' : 'open') : null;
+}
+function activateOpenLocalFile(file) {
+  return hasOpenLocalFile(file) && keepCurrentTrack();
+}
 function getImportError() { return error.value; }
-defineExpose({ openFiles, hasOpenLocalFile, getImportError });
+defineExpose({ openFiles, getOpenDocumentStatus, activateOpenLocalFile, getImportError });
 
 function selectAudio(event) {
   void openFiles(event.target.files);

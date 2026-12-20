@@ -24,6 +24,7 @@ const GoldSrcOverviewEditor = defineAsyncComponent(() => import('./GoldSrcOvervi
 
 
 import { isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts';
+import { createStudioDocumentSession } from '../lib/goldsrc-assets/studio-document-session.ts';
 import { GAME_FOLDER_FILE_LIMIT, indexGameFolder } from '../lib/goldsrc-assets/studio-game-folder.mjs';
 
 const categories = [
@@ -44,7 +45,7 @@ const localAssets = shallowRef([]);
 const gameFolderInput = ref(null), gameFolder = shallowRef(null), gameFolderNotice = ref('');
 const drawerSource = ref('recent'), resourceKind = ref('all'), showSidecars = ref(false);
 const gameFolderCount = computed(() => gameFolder.value?.entries.filter(entry => !entry.possibleSidecar).length ?? 0);
-const openDrawerDocuments = computed(() => localAssets.value.filter(entry => openDocumentTarget(entry)));
+const openDrawerDocuments = computed(() => localAssets.value.filter(entry => documentSession.describe(entry)));
 const drawerEntries = computed(() => drawerSource.value === 'folder' ? gameFolder.value?.entries ?? []
   : drawerSource.value === 'documents' ? openDrawerDocuments.value : localAssets.value);
 
@@ -64,6 +65,9 @@ const drawerRows = computed(() => {
     && (drawerSource.value !== 'folder' || ((resourceKind.value === 'all' || resourceKind.value === entry.category)
       && (!entry.possibleSidecar || showSidecars.value))));
 });
+const visibleDrawerRows = computed(() => drawerRows.value.slice(0,120).map(entry => ({
+  ...entry, documentStatus: documentSession.describe(entry)?.status,
+})));
 const categoriesById = new Map(categories.map(item => [item[0],item]));
 const current = computed(() => categories.find(([key]) => key === active.value) ?? categories[0]);
 const modes = {
@@ -282,16 +286,27 @@ function shellKeys(event) {
   event.preventDefault();
   setDrawer(!drawer.value,true);
 }
-function openDocumentTarget(entry) {
-  if (entry.category === 'models' && models.value?.hasOpenLocalFile?.(entry.file)) return 'models';
-  if (entry.category === 'audio' && audio.value?.hasOpenLocalFile?.(entry.file)) return 'audio';
-  if (entry.category !== 'maps') return null;
-  if (mapWorkshop.value?.hasOpenLocalFile?.(entry.file)) return 'workshop';
-  if (maps.value?.hasOpenLocalFile?.(entry.file)) return 'inspect';
-  return null;
-}
+const documentSession = createStudioDocumentSession({
+  models: () => models.value,
+  audio: () => audio.value,
+  workshop: () => mapWorkshop.value,
+  inspect: () => maps.value,
+});
 async function openDrawerAsset(entry) {
   const fromGameFolder = drawerSource.value === 'folder';
+  const retained = documentSession.describe(entry);
+  if (retained?.activate()) {
+    if (fromGameFolder) rememberDrawerEntries([entry]);
+    setDrawer(false,true);
+    if (retained.location.section === 'maps') selectMapTool(retained.location.mode);
+    select(retained.location.section);
+    status.value = '';
+    return;
+  }
+  if (drawerSource.value === 'documents') {
+    drawerAssetError.value = 'This document is no longer available. Open it again from Recent imports.';
+    return;
+  }
   if (entry.category === 'audio') {
     drawerAssetError.value = '';
     if (!await audio.value?.openFiles([entry.file])) {
@@ -304,20 +319,8 @@ async function openDrawerAsset(entry) {
     status.value = '';
     return;
   }
-  const target = openDocumentTarget(entry);
   if (fromGameFolder) rememberDrawerEntries([entry]);
   setDrawer(false,true);
-  if (target === 'models' && models.value?.activateOpenLocalFile?.(entry.file)) {
-    select('models');
-    status.value = '';
-    return;
-  }
-  if (target === 'workshop' || target === 'inspect') {
-    selectMapTool(target);
-    select('maps');
-    status.value = '';
-    return;
-  }
   if (entry.modelSiblings) {
     select('models');
     void models.value?.openFolderAsset(entry.file,entry.modelSiblings);
@@ -524,10 +527,10 @@ onBeforeUnmount(() => {
         <p v-else-if="drawerSource === 'documents' && !openDrawerDocuments.length" class="asset-drawer-empty">No open map, model or audio document in this tab. Choose Recent imports to browse other files.</p>
         <p v-else-if="!drawerRows.length" class="asset-drawer-empty">No local assets match this search.</p>
         <ul v-else class="asset-drawer-items">
-          <li v-for="entry in drawerRows.slice(0,120)" :key="entry.id">
+          <li v-for="entry in visibleDrawerRows" :key="entry.id">
             <button type="button" :title="entry.path" @click="openDrawerAsset(entry)">
               <GoldSrcStudioIcon :name="entry.category" /><span>{{ entry.path }}</span>
-              <small>{{ entry.category === 'audio' && drawerSource === 'folder' ? 'Sounds' : categoriesById.get(entry.category)?.[1] }}<template v-if="entry.possibleSidecar"> · Possible model sidecar</template><template v-if="duplicateDrawerPaths.has(entry.path)"> · Import {{ entry.id }}</template><template v-if="openDocumentTarget(entry)"> · Open document</template></small>
+              <small>{{ entry.category === 'audio' && drawerSource === 'folder' ? 'Sounds' : categoriesById.get(entry.category)?.[1] }}<template v-if="entry.possibleSidecar"> · Possible model sidecar</template><template v-if="duplicateDrawerPaths.has(entry.path)"> · Import {{ entry.id }}</template><template v-if="entry.documentStatus"> · Open document</template><template v-if="entry.documentStatus === 'edited'"> · Edited locally</template></small>
             </button>
           </li>
         </ul>
