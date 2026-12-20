@@ -353,7 +353,7 @@ function chooseOutlineContext(id) {
   else if(id==='spawns')showSpawns.value=!showSpawns.value;
   else if(Object.hasOwn(axisLabels,id))plane.value=id;
 }
-watch([view,()=>props.active,map],()=>outlineMenu.value?.close());
+watch([view,()=>props.active,map],()=>{pointer=null;outlineTouches.clear();outlineMenu.value?.close();});
 function resetView() { zoom.value=1;pan.value=[0,0]; }
 function accept(parsed,name,bytes,stockStem='',exportName=name) {
   const compact = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches;
@@ -494,9 +494,46 @@ function scaleBy(mult,anchor) {
   pan.value=[x-el.clientWidth/2+(pan.value[0]-x+el.clientWidth/2)*ratio,y-el.clientHeight/2+(pan.value[1]-y+el.clientHeight/2)*ratio];
 }
 function wheel(e){if(document.activeElement!==canvas.value&&!e.ctrlKey)return;e.preventDefault();const p=e.currentTarget.getBoundingClientRect();scaleBy(e.deltaY<0?1.18:1/1.18,[e.clientX-p.left,e.clientY-p.top]);}
-function down(e){outlineGesture.down(e);if(e.button!==0)return;e.currentTarget.focus({preventScroll:true});pointer=[e.pointerId,e.clientX,e.clientY];e.currentTarget.setPointerCapture(e.pointerId);}
-function move(e){outlineGesture.move(e);if(!pointer||pointer[0]!==e.pointerId)return;pan.value=[pan.value[0]+e.clientX-pointer[1],pan.value[1]+e.clientY-pointer[2]];pointer=[e.pointerId,e.clientX,e.clientY];}
-function up(e){if(e.type==='pointerup')outlineGesture.up(e);else outlineGesture.cancel(e);if(pointer?.[0]===e.pointerId)pointer=null;}
+const outlineTouches=new Map();
+function down(e) {
+  outlineGesture.down(e);
+  if(e.button!==0)return;
+  if(e.pointerType==='touch') {
+    if(outlineTouches.size>=2)return;
+    outlineTouches.set(e.pointerId,[e.clientX,e.clientY]);
+  }else{
+    e.currentTarget.focus({preventScroll:true});
+    pointer=[e.pointerId,e.clientX,e.clientY];
+  }
+  e.currentTarget.setPointerCapture(e.pointerId);
+}
+function move(e) {
+  outlineGesture.move(e);
+  if(outlineTouches.has(e.pointerId)) {
+    const old=[...outlineTouches.values()];
+    const previous=outlineTouches.get(e.pointerId);
+    outlineTouches.set(e.pointerId,[e.clientX,e.clientY]);
+    if(old.length===2) {
+      const after=[...outlineTouches.values()], bounds=e.currentTarget.getBoundingClientRect();
+      const midpoint=pts=>[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2];
+      const distance=pts=>Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]);
+      const a=midpoint(old),b=midpoint(after),span=distance(old);
+      if(span>=8)scaleBy(Math.max(8,distance(after))/span,[a[0]-bounds.left,a[1]-bounds.top]);
+      pan.value=[pan.value[0]+b[0]-a[0],pan.value[1]+b[1]-a[1]];
+    }else{
+      pan.value=[pan.value[0]+e.clientX-previous[0],pan.value[1]+e.clientY-previous[1]];
+    }
+    return;
+  }
+  if(!pointer||pointer[0]!==e.pointerId)return;
+  pan.value=[pan.value[0]+e.clientX-pointer[1],pan.value[1]+e.clientY-pointer[2]];
+  pointer=[e.pointerId,e.clientX,e.clientY];
+}
+function up(e) {
+  if(e.type==='pointerup')outlineGesture.up(e);else outlineGesture.cancel(e);
+  outlineTouches.delete(e.pointerId);
+  if(pointer?.[0]===e.pointerId)pointer=null;
+}
 function key(e){
   outlineGesture.key(e);
   const delta={ArrowLeft:[28,0],ArrowRight:[-28,0],ArrowUp:[0,28],ArrowDown:[0,-28]}[e.key];
@@ -651,7 +688,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <canvas v-if="view==='outline'" ref="canvas" tabindex="0" role="img" aria-haspopup="menu" aria-label="Map wire outline in the selected orthographic plane. Player starts have amber direction arrows."
         @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @pointerleave="outlineGesture.cancel" @contextmenu="outlineGesture.native" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
       <GoldSrcViewerContextMenu ref="outlineMenu" label="Map outline settings" :groups="outlineGroups" @select="chooseOutlineContext" />
-      <p class="sub">Drag to pan. Right-click or press Shift+F10 for view settings. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity in the Outliner to mark its origin.</p>
+      <p class="sub">Drag to pan or pinch to zoom. Right-click or press Shift+F10 for view settings. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity in the Outliner to mark its origin.</p>
       </div>
         </div>
         <WorkbenchSplitter v-if="sideBySide" :model-value="inspectorWidth" :min="244" :max="inspectorMax"

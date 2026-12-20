@@ -117,6 +117,7 @@ try {
       const movement=map.getByRole('group',{name:'Map movement'});
       const mapInfo=map.getByRole('button',{name:'Map viewport settings'});
       const mapSize=await layout(map,width,height,[...((await movement.isVisible())?await movement.getByRole('button').all():[]),mapInfo,map.getByRole('button',{name:'Exit full screen'})]);
+      if(width<=700) assert.ok(mapSize.stage>=height-1,'phone map must fill the screen beneath the overlay controls');
       const coordinates=map.getByLabel('Camera position in GoldSrc units');
       const before=await coordinates.innerText();
       if(await movement.isVisible()) await movement.getByRole('button',{name:'Move up'}).tap();
