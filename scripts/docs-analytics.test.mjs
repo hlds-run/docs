@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isAssetStudioPath } from '../src/lib/private-workspace.mjs';
 import { analyticsPath, clickAction, startDocsAnalytics } from '../public/docs-analytics.mjs';
 
 const origin = 'https://hlds-run.github.io';
@@ -46,6 +47,32 @@ test('skips nonproduction, search and URLs containing query or share data', () =
     assert.equal(fixture(url, { stored: 'allow' }).doc.head.children.length, 0);
   }
   assert.equal(analyticsPath(hud), hud);
+});
+
+test('Studio excludes analytics in default-on, previously allowed and diagnostic sessions', () => {
+  for (const path of [
+    '/tools/goldsrc-asset-studio', '/tools/goldsrc-asset-studio/',
+    '/ru/tools/goldsrc-asset-studio/', '/zh-Hans/tools/goldsrc-asset-studio/editor/',
+    '/pt-BR/tools/goldsrc-asset-studio/',
+  ]) {
+    assert.equal(isAssetStudioPath(path), true);
+    for (const suffix of ['', '?_ym_status-check=114862825', '?_ym_debug=1', '#map-workshop']) {
+      const url = origin + '/docs' + path + suffix;
+      assert.equal(analyticsPath(url), null);
+      for (const stored of [undefined, 'allow']) {
+        const { win, doc } = fixture(url, { stored, defaultMode:true, frameReferrer:'https://metrika.yandex.ru/map/' });
+        assert.equal(doc.head.children.length, 0, url);
+        assert.equal(win.ym, undefined);
+        assert.equal(win.gtag, undefined);
+      }
+    }
+  }
+  for (const path of ['/tools/', '/tools/goldsrc-asset-studio-guide/', '/ru/tools/goldsrc-asset-studio-other/']) {
+    assert.equal(isAssetStudioPath(path), false);
+    const url = origin + '/docs' + path;
+    assert.equal(analyticsPath(url), url);
+    assert.equal(fixture(url, { defaultMode: true }).doc.head.children.length, 2);
+  }
 });
 
 test('no Yandex request or goal without consent, including explicit refusal and GPC', () => {
