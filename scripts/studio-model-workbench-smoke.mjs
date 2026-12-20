@@ -40,6 +40,21 @@ try {
   await canvasDivider.press('Enter');
   assert.equal((await canvas.boundingBox()).height,height);
 
+  const surface=view.getByRole('group',{name:'Surface texture'});
+  const box=await canvas.boundingBox();
+  assert(box);
+  // Try the torso and central panel of the bundled model at the current fit.
+  for(const [x,y] of [[.5,.5],[.5,.43],[.45,.5],[.55,.5],[.5,.57]]){
+    await canvas.click({position:{x:box.width*x,y:box.height*y}});
+    if(await surface.isVisible())break;
+  }
+  await surface.waitFor();
+  assert.match(await surface.locator('output').innerText(),/ · \d+ × \d+$/);
+  await surface.getByRole('button',{name:'Inspect UV',exact:true}).click();
+  assert.equal(await view.locator('[data-viewport-surface]').getAttribute('data-surface-mode'),'uv');
+  await surface.waitFor({state:'hidden'});
+  await view.getByRole('button',{name:'Textured',exact:true}).click();
+
   const menu=page.getByRole('menu',{name:'Model viewport settings'});
   await canvas.click({button:'right'});
   await menu.waitFor();
@@ -133,5 +148,24 @@ try {
   await inspector.getByRole('combobox',{name:'Host mount point'}).waitFor();
   assert(!(await frame()).equals(withoutProp),'Mounted prop changes rendered model geometry.');
   assert.deepEqual(errors,[]);
-  console.log('Workbench: pointer and keyboard resizing, orientation, dock, context menu, camera, hitbox draft, capture and mount pass.');
+  await page.close();
+  const phone=await browser.newPage({viewport:{width:390,height:850},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+  await phone.goto(url);
+  await phone.getByRole('button',{name:'Try the sample model'}).click();
+  const touchView=phone.getByRole('region',{name:'Model 3D viewport'});
+  const touchCanvas=touchView.getByLabel('Interactive GoldSrc model preview');
+  await touchView.locator('[data-surface-mode="textured"]').waitFor();
+  const touchSurface=touchView.getByRole('group',{name:'Surface texture'});
+  const touchBox=await touchCanvas.boundingBox();
+  assert(touchBox);
+  for(const [x,y] of [[.5,.5],[.5,.43],[.45,.5],[.55,.5],[.5,.57]]){
+    await touchCanvas.tap({position:{x:touchBox.width*x,y:touchBox.height*y}});
+    if(await touchSurface.isVisible())break;
+  }
+  await touchSurface.waitFor();
+  assert.match(await touchSurface.locator('output').innerText(),/ · \d+ × \d+$/);
+  await touchSurface.getByRole('button',{name:'Inspect UV',exact:true}).tap();
+  await touchView.locator('[data-surface-mode="uv"]').waitFor();
+  await phone.close();
+  console.log('Workbench: surface texture inspection by mouse and touch, resizing, camera, hitbox draft, capture and mount pass.');
 } finally { await browser.close(); }

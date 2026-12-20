@@ -139,6 +139,17 @@ const playEventSounds = ref(false);
 const soundNotice = ref('');
 const millimetresPerUnit = ref('');
 const measure = ref(false);
+const pickedTextureIndex = ref(null);
+const pickedTexture = computed(() => model.value?.textures[pickedTextureIndex.value]);
+function showPickedTexture() {
+  if (!pickedTexture.value) return;
+  settings.texture = pickedTextureIndex.value;
+  selectSurface('uv');
+}
+function dismissPickedTexture() {
+  pickedTextureIndex.value = null;
+  canvas.value?.focus({preventScroll:true});
+}
 const optionsOpen = ref(false);
 const previewBackground = ref('default');
 const previewColor = ref('#1a2a3e');
@@ -955,8 +966,12 @@ function clearMeasure() {
   measurePoints.value = [];
   renderer?.setMeasurement([]);
 }
+watch(() => [settings.skin, ...settings.bodygroups], () => { pickedTextureIndex.value = null; });
 function pickPoint(hit, event) {
-  if (!measure.value) return;
+  if (!measure.value) {
+    pickedTextureIndex.value = model.value?.textures[hit?.texture] ? hit.texture : null;
+    return;
+  }
   if (snapVertex.value) hit = renderer?.pickAt(event.clientX,event.clientY,{snap:'vertex'});
   if (!hit) return;
   playing.value = false;
@@ -1007,7 +1022,7 @@ function applyPreset(preset) {
 }
 function selectSurface(mode) {
   settings.mode = mode;
-  if (mode === 'uv') { measure.value = false; clearMeasure(); }
+  if (mode === 'uv') { pickedTextureIndex.value = null; measure.value = false; clearMeasure(); }
 }
 function surfaceDisabled(mode) {
   if (!model.value) return true;
@@ -1016,6 +1031,7 @@ function surfaceDisabled(mode) {
   return mode === 'textured' && !hasTextures.value;
 }
 watch(activeDoc, (doc, old) => {
+  pickedTextureIndex.value = null;
   contextMenu.value?.close();
   cancelAnimationExport();
   if (doc?.id !== old?.id) updateHitboxSelection(null);
@@ -1203,7 +1219,7 @@ onBeforeUnmount(() => {
               :mode="effectiveMode" :can-fit="effectiveMode!=='uv'"
               :overlays="Object.entries(labels).filter(([id]) => id!=='orthographic').map(([id,label]) => ({ id,label,checked:settings[id],disabled:effectiveMode==='uv' }))"
               @mode="selectSurface" @fit="applyPreset('fit')" @overlay="id => { settings[id]=!settings[id] }" />
-            <p id="mv-canvas-hint" class="sr-only">Drag to rotate, right-drag or Shift-drag to pan, scroll or pinch to zoom. Right-click or press Shift+F10 to open viewport settings. Press Space to play or pause.</p>
+            <p id="mv-canvas-hint" class="sr-only">Drag to rotate, right-drag or Shift-drag to pan, scroll or pinch to zoom. Right-click or press Shift+F10 to open viewport settings. Click or tap a surface to inspect its texture. Press Space to play or pause.</p>
             <div v-if="exportProgress!==null" class="mv-export-curtain">
               <strong>Rendering animation GIF</strong>
               <progress max="1" :value="exportProgress" aria-label="GIF export progress" />
@@ -1212,6 +1228,11 @@ onBeforeUnmount(() => {
             <StudioHitboxHandles v-if="editorOpen && inspectorView==='details' && draftHitbox && highlightedHitbox && effectiveMode!=='uv' && exportProgress===null"
               :handles="hitboxHandles" :selected="selectedHitbox" @start="playing=false" @bound-change="setViewportHitboxBound" />
             <div v-if="highlightedHitbox && effectiveMode!=='uv'" class="mv-hitbox-name" role="status">{{ highlightedHitbox }}</div>
+            <div v-if="pickedTexture && !measure && effectiveMode!=='uv' && exportProgress===null" class="mv-surface-card" role="group" aria-label="Surface texture">
+              <output class="mv-surface-name">{{ pickedTexture.name || 'Unnamed texture' }} · {{ pickedTexture.width }} × {{ pickedTexture.height }}</output>
+              <button type="button" class="mv-surface-action" @click="showPickedTexture">Inspect UV</button>
+              <GoldSrcStudioIconButton icon="close" label="Dismiss surface texture" @click="dismissPickedTexture" />
+            </div>
             <div v-if="model && measure" class="mv-measure-hud" aria-label="Measurement tools">
               <output v-if="measureResult != null" class="mv-measure-result">
                 {{ measureResult.toFixed(4) }} units<span v-if="Number(millimetresPerUnit) > 0"> · {{ (measureResult * Number(millimetresPerUnit)).toFixed(3) }} mm</span>
@@ -1560,6 +1581,9 @@ onBeforeUnmount(() => {
 .mv-option-rows table { width:100%; border-collapse:collapse; text-align:start; }
 .mv-option-rows th,.mv-option-rows td { border-block-end:1px solid var(--mv-border); padding:.22rem; }
 .mv-measure-points p { overflow-wrap:anywhere; }
+.mv-surface-card { position:absolute; inset:auto .5rem .5rem auto; max-width:calc(100% - 1rem); display:flex; align-items:center; gap:.3rem; padding:.25rem .4rem; border:1px solid #546173; border-radius:.35rem; background:#141c2c; color:#e4edf7; font-size:.75rem; }
+.mv-surface-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mv-surface-action { color:inherit; white-space:nowrap; cursor:pointer; padding:.35rem; }
 .mv-measure-hud { position:absolute; inset:auto .5rem .5rem auto; display:flex; align-items:center; gap:.35rem; padding:.22rem .32rem .22rem .52rem;
   max-width:calc(100% - 1rem); border:1px solid #546173; border-radius:.4rem; background:#141c2c; color:#e4edf7; font-size:.78rem; }
 .mv-measure-result { font-variant-numeric:tabular-nums; }
