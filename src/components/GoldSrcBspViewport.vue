@@ -150,7 +150,8 @@ function resetAppearance(): void {
 const instructions = computed(() => navigation.value === 'orbit'
   ? 'Drag to orbit. Shift-drag or use two fingers to pan. Scroll or pinch to zoom. WASD pans and Q/E zooms.'
   : navigation.value === 'walk'
-  ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch. Press E to use a nearby door or button.'
+  ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch. Walk into touch-activated doors.'
+    + (stats.value?.hasDoorUseTargets ? ' Press E to use a nearby button or use-only door.' : '')
   : 'Drag to look. Focus the view: WASD to fly, Q/E to change height, Shift for speed. Fly ignores collision.')
 function changeDisplay(next: typeof display.value): void {
   display.value = next
@@ -334,7 +335,7 @@ function keyDown(event: KeyboardEvent): void {
   }
   if (navigation.value==='walk' && event.code==='KeyE') {
     event.preventDefault()
-    if (!event.repeat&&!contextLost.value) { viewport?.unlockDoorAudio(); viewport?.useDoor() }
+    if (!event.repeat&&!contextLost.value&&stats.value?.hasDoorUseTargets) { viewport?.unlockDoorAudio(); viewport?.useDoor() }
     return
   }
   const move = keymap.get(event.code)
@@ -491,7 +492,7 @@ onBeforeUnmount(() => {
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
       <GoldSrcMapTouchControls v-if="navigation!=='orbit'" :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
-        :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoors"
+        :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoorUseTargets"
         @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.unlockDoorAudio(); viewport?.useDoor()" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
       <span :id="instructionId" class="sr-only">{{ instructions }} Right-click or press Shift+F10 for viewport settings.</span>
