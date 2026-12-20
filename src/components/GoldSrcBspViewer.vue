@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
+import GoldSrcBspSpawnLegend from './GoldSrcBspSpawnLegend.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
 import WorkbenchSplitter from './workbench/WorkbenchSplitter.vue';
@@ -11,6 +12,7 @@ import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp } fr
 import { createStudioWaterDemoMap } from '../lib/goldsrc-assets/studio-bsp-water-demo.mjs';
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
+import { BSP_SPAWN_STYLES, bspSpawnSymbol, bspSpawnTeam, isCounterStrikeBsp } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
 import { BSP_ACTOR_MODELS, collectBspStaticActors } from '../lib/goldsrc-assets/bsp-static-actors.ts';
 import { safePointSpritePath } from '../lib/goldsrc-assets/bsp-point-markers.ts';
@@ -21,6 +23,13 @@ const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boo
 const emit=defineEmits(['view-texture','open-package-asset']);
 const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
 const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
+const outlineSpawnLegendId='studio-outline-spawn-legend-'+useId();
+const counterStrikeMap=computed(()=>!!map.value&&isCounterStrikeBsp(mapExportName.value||filename.value,map.value.entities));
+const outlineSpawnTeams=computed(()=>{
+  const counts={ct:0,t:0,neutral:0};
+  for(const spawn of map.value?.spawnEntities??[])counts[bspSpawnTeam(spawn.classname,counterStrikeMap.value)]++;
+  return counts;
+});
 const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref(''),stockStatus=ref('idle');
 const archiveInput=ref(null),packageIndex=shallowRef(null),activePackage=shallowRef(null),packageResources=shallowRef(null),packageMap=ref('');
 const sourcesExpanded=ref(true), sourcesToggle=ref(null), mapHeader=ref(null), sourcesPanel=ref(null);
@@ -239,7 +248,9 @@ const readActorAsset = computed(() => {
   return (path,signal)=>{
     // If the package claims the path—even ambiguously—do not replace it with a stock file.
     if(local?.has(path))return local.read(path,signal);
-    const stockPath=BSP_ACTOR_MODELS.has(path) || (path==='models/scientistt.mdl' && !local?.has('models/scientist.mdl'));
+    const parent=path.replace(/(?:t|[0-9]{2})[.]mdl$/,'.mdl');
+    const stockPath=BSP_ACTOR_MODELS.has(path) ||
+      (parent!==path && BSP_ACTOR_MODELS.has(parent) && !local?.has(parent));
     return stockPath && manifest ? readStockAsset(manifest,path,signal) : Promise.resolve(null);
   };
 });
@@ -254,8 +265,11 @@ const fgdMapMarkers = computed(() => {
     const model=entity.fields.find(([key])=>key.toLowerCase()==='model')?.[1];
     const sprite=(model && /^env_(?:sprite|glow)$/i.test(entity.classname) && safePointSpritePath(model)) || goldSrcFgdMarkerSprite(entity, definition);
     const targetName=entity.fields.find(([key])=>key.toLowerCase()==='targetname')?.[1]?.trim();
-    const label=targetName || (entity.classname.toLowerCase()==='info_bomb_target' ? 'Legacy bomb-site center · radius 256 units' : definition?.description?.trim());
-    rows.push({ entityIndex: entity.index, origin: entity.origin, classname: entity.classname, ...(label ? { label:label.slice(0,100) } : {}), ...(sprite ? { sprite } : {}) });
+    const side=bspSpawnTeam(entity.classname,counterStrikeMap.value);
+    const description=targetName || (entity.classname.toLowerCase()==='info_bomb_target' ? 'Legacy bomb-site center · radius 256 units' : definition?.description?.trim());
+    const label=side!=='neutral'?BSP_SPAWN_STYLES[side].label+(targetName?' · '+targetName:''):description;
+    rows.push({ entityIndex: entity.index, origin: entity.origin, classname: entity.classname, ...(label ? { label:label.slice(0,100) } : {}),
+      ...(side!=='neutral'?{spawnTeam:side}:sprite?{sprite}:{}) });
     if (rows.length >= 4096) break;
   }
   return rows;
@@ -463,10 +477,20 @@ function draw() {
   ctx.stroke();
   ctx.save();ctx.translate(x,y);ctx.scale(scale,-scale);ctx.strokeStyle=line;ctx.lineWidth=1.05/scale;ctx.stroke(worldPath(m,axes));ctx.restore();
   if(showSpawns.value){
+    const theme=document.documentElement.dataset.theme==='light'?'light':'color';
+    const teamMap=counterStrikeMap.value;
     for(const e of m.spawnEntities) {
       const [xs,ys]=point(e.origin);if(xs < -8 || xs > width+8 || ys < -8 || ys > height+8)continue;
-      ctx.fillStyle=css.getPropertyValue('--map-spawn').trim();ctx.strokeStyle=css.getPropertyValue('--map-bg').trim();ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.arc(xs,ys,4.2,0,Math.PI*2);ctx.fill();ctx.stroke();
+      const side=bspSpawnTeam(e.classname,teamMap),shape=bspSpawnSymbol(side,4.2);
+      ctx.fillStyle=BSP_SPAWN_STYLES[side][theme];
+      ctx.strokeStyle=css.getPropertyValue('--map-bg').trim();ctx.lineWidth=1.5;
+      ctx.beginPath();
+      if(shape.length){
+        ctx.moveTo(xs+shape[0][0],ys+shape[0][1]);
+        for(const [u,v] of shape.slice(1))ctx.lineTo(xs+u,ys+v);
+        ctx.closePath();
+      }else ctx.arc(xs,ys,4.2,0,Math.PI*2);
+      ctx.fill();ctx.stroke();
       const d=spawnDirection(e.fields);
       if (d) {
         const [u,v]=[d[axes[0]],-d[axes[1]]];
@@ -687,7 +711,9 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
         <button type="button" aria-label="Zoom out" @click="scaleBy(.8)">Zoom out</button><button type="button" aria-label="Zoom in" @click="scaleBy(1.25)">Zoom in</button><button type="button" @click="resetView">Fit map</button>
         <label><input type="checkbox" v-model="showSpawns" /> Player starts</label>
       </div>
-      <canvas v-if="view==='outline'" ref="canvas" tabindex="0" role="img" aria-haspopup="menu" aria-label="Map wire outline in the selected orthographic plane. Player starts have amber direction arrows."
+      <GoldSrcBspSpawnLegend v-if="showSpawns" :id="outlineSpawnLegendId" :counts="outlineSpawnTeams" />
+      <canvas v-if="view==='outline'" ref="canvas" tabindex="0" role="img" aria-haspopup="menu" aria-label="Map wire outline in the selected orthographic plane. Player starts have direction arrows."
+        :aria-describedby="showSpawns && (outlineSpawnTeams.ct || outlineSpawnTeams.t) ? outlineSpawnLegendId : undefined"
         @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @pointerleave="outlineGesture.cancel" @contextmenu="outlineGesture.native" @keydown="key">Map outlines, player positions and map bounds are also described below.</canvas>
       <GoldSrcViewerContextMenu ref="outlineMenu" label="Map outline settings" :groups="outlineGroups" @select="chooseOutlineContext" />
       <p class="sub">Drag to pan or pinch to zoom. Right-click or press Shift+F10 for view settings. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity in the Outliner to mark its origin.</p>
@@ -772,8 +798,8 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
   </section>
 </template>
 <style scoped>
-.bsp-panel{--map-bg:#101c26;--map-lines:#7cc6d1;--map-grid:#233644;--map-spawn:#ffc477;min-width:0}
-:global([data-theme=light]) .bsp-panel{--map-bg:#f5f9fa;--map-lines:#347781;--map-grid:#dbe5e8;--map-spawn:#ab5100}
+.bsp-panel{--map-bg:#101c26;--map-lines:#7cc6d1;--map-grid:#233644;min-width:0}
+:global([data-theme=light]) .bsp-panel{--map-bg:#f5f9fa;--map-lines:#347781;--map-grid:#dbe5e8}
 .bsp-panel p{margin:.5rem 0}.bsp-panel h3,.bsp-panel h4{margin:.75rem 0 .2rem;overflow-wrap:anywhere}.sub,.stats,.bsp-panel small{color:var(--sl-color-gray-2);font-size:.84rem}.actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
 .bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}

@@ -62,3 +62,25 @@ export const LIQUID_VERTEX_UV = /* glsl */ `
     return (raw + 8.0 * sin(mod(discrete, 256.0) * (tau / 256.0))) / ${LIQUID_TILE.toFixed(1)};
   }
 `;
+
+// Valve HLSDK dlls/world.cpp and dlls/doors.cpp: convert authored units to
+// network scale by dividing by eight. Missing/invalid values stay flat.
+export function liquidWaveScale(entity) {
+  const key = Object.keys(entity ?? {}).find(key => key.toLowerCase() === 'waveheight');
+  const authored = Number(key === undefined ? 0 : entity[key]);
+  return Number.isFinite(authored) ? Math.min(256, Math.max(-256, authored)) / 8 : 0;
+}
+
+// Pinned Xash GL EmitWaterPolys (link above): the two quantized sine terms
+// both include a positive bias; switch sign once per face below the surface.
+export const LIQUID_VERTEX_WAVE = /* glsl */ `
+  float classicLiquidWaveSine(float phase) {
+    float discrete = sign(phase) * floor(abs(phase));
+    return sin(mod(discrete, 256.0) * (6.283185307179586 / 256.0));
+  }
+  float classicLiquidWave(vec2 quakeXY, float seconds, float scale) {
+    float a = classicLiquidWaveSine(seconds * 160.0 + quakeXY.y + quakeXY.x);
+    float b = classicLiquidWaveSine(quakeXY.x * 5.0 + seconds * 171.0 - quakeXY.y);
+    return ((a + 1.0) * 8.0 + (b + 1.0) * 6.4) * scale;
+  }
+`;

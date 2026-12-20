@@ -6,6 +6,7 @@ import { LocalAssetSource, type AssetSource } from '../../vendor/cs-viewer/local
 import { anglesToForward, PLAYER_VIEW_HEIGHT, quakeToVector, threeToQuake } from '../../vendor/cs-viewer/render/coords.ts'
 import { isBspPlayerSpawn } from './studio-bsp.mjs'
 import { bspBombZoneOutlines, bspLegacyBombSiteCircles, bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studio-bsp-entity.mjs'
+import { BSP_SPAWN_STYLES, bspSpawnTeam, bspSpawnTeamLines, isCounterStrikeBsp } from './studio-bsp-spawn-teams.mjs'
 import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
 import { createBspPointMarkerLayer, type BspPointMarker, type BspPointSpriteSelection } from './bsp-point-markers.ts'
@@ -14,7 +15,9 @@ import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
 import type { Skybox } from '../../vendor/cs-viewer/render/skybox.ts'
 import { MAP_SKY_MASK, loadMapStockSky, mapSkyHasLocal, mapSkyName, type BspLocalSky } from './map-stock-sky.ts'
 import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
+import { createStudioWorldPvs } from './studio-bsp-pvs.mjs'
 import { createStudioBspDoors } from './studio-bsp-doors.mjs'
+import { createStudioBspTravel } from './studio-bsp-travel.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
 export type BspNavigation = 'fly' | 'walk'
@@ -30,6 +33,9 @@ export interface BspViewportStats {
   stockWadStatus: 'not-needed' | 'loaded' | 'unavailable'
   missing: string[]
   spawnCount: number
+  spawnTeams: Record<SpawnTeam,number>
+  counterStrike: boolean
+  worldVisibilityAvailable: boolean
   walkAvailable: boolean
 }
 
@@ -39,9 +45,13 @@ export type BspEntityLocation =
   | { kind: 'point'; center: QuakePoint }
   | { kind: 'brush'; center: QuakePoint; min: QuakePoint; max: QuakePoint }
 type EntityShape = BspEntityLocation | (BspEntityLocation & { outline?: Float32Array | null })
-type Spawn = { origin: QuakePoint; angles: ReturnType<typeof readBspSpawnAngles>; position: THREE.Vector3; direction: THREE.Vector3; floor?: QuakePoint }
+type SpawnTeam = ReturnType<typeof bspSpawnTeam>
+type Spawn = { origin: QuakePoint; angles: ReturnType<typeof readBspSpawnAngles>; position: THREE.Vector3; direction: THREE.Vector3; team: SpawnTeam; floor?: QuakePoint }
 export type MapSkyStatus = { sky: string; source?: 'local' | 'stock'; state: 'loading' | 'loaded' | 'unavailable' } | null
+type PvsView = NonNullable<ReturnType<NonNullable<ReturnType<typeof createStudioWorldPvs>>['from']>>
+export type WorldVisibility = {mode:'baked'|'overview'|'unavailable'|'disabled';leaf?:number;visibleFaces?:number;worldFaces?:number}
 type ViewportOptions = {
+  worldVisibilityChanged?(status: WorldVisibility): void
   skyChanged?(status: MapSkyStatus): void
   position(coords: [number, number, number]): void
   contextChanged(lost: boolean): void
@@ -65,7 +75,7 @@ function isCancelled(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException('The map view changed.', 'AbortError')
 }
 
-function readSpawns(bsp: Bsp): Spawn[] {
+function readSpawns(bsp: Bsp, counterStrike: boolean): Spawn[] {
   const spawns: Spawn[] = []
   for (const entity of bsp.entities) {
     if (!isBspPlayerSpawn(entity.classname ?? '')) continue
@@ -76,6 +86,7 @@ function readSpawns(bsp: Bsp): Spawn[] {
     spawns.push({
       origin: [x, y, z],
       angles,
+      team: bspSpawnTeam(entity.classname,counterStrike),
       position: quakeToVector(x, y, z + PLAYER_VIEW_HEIGHT),
       direction: anglesToForward(THREE.MathUtils.clamp(angles.pitch, -89, 89), angles.yaw)
     })
@@ -108,18 +119,20 @@ interface PreparedMap {
   built: BuiltMap
   surfaceMaterials: Map<THREE.Mesh, THREE.Material | THREE.Material[]>
   bsp: Bsp
+  pvs: ReturnType<typeof createStudioWorldPvs>
   bytes: Uint8Array
   stats: BspViewportStats
   spawns: Spawn[]
   collision: ReturnType<typeof parseBspWalkCollision> | null
   doors: ReturnType<typeof createStudioBspDoors>
+  travel: ReturnType<typeof createStudioBspTravel>
   pointContents: ReturnType<typeof createBspMovementEnvironment>['pointContents'] | null
   tracePoint: ReturnType<typeof createBspMovementEnvironment>['tracePoint'] | null
 }
 
 /** Reuse the same local-only BSP/WAD decode and lightmapped geometry as 3D replay. */
 async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource,
-  existingDoors?: PreparedMap['doors']): Promise<PreparedMap> {
+  existingDoors?: PreparedMap['doors'], existingTravel?: PreparedMap['travel']): Promise<PreparedMap> {
   isCancelled(signal)
   if (bytes.byteLength > MAX_MAP_BYTES) throw new Error('BSP: the map exceeds 128 MiB.')
   const bsp = parseBsp(bytes)
@@ -183,20 +196,27 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   }
 
   const doors=existingDoors??createStudioBspDoors(bytes,bsp.entities)
-  const built = buildMapScene(bsp, { skyOverlay: true, lightingProfile: 'reference', movingBrushes: doors ? new Set(doors.models.keys()) : undefined })
+  const travel=existingTravel??createStudioBspTravel(bsp.entities)
+  const movingBrushes=new Set([...(doors?.models.keys()??[]),...(travel?.pressure.keys()??[])])
+  const pvs = createStudioWorldPvs(bytes)
+  const built = buildMapScene(bsp, { skyOverlay: true, lightingProfile: 'reference', movingBrushes, worldVisibility: !!pvs })
   if (doors) for (const [index,door] of doors.models) built.setMovingBrushPose(index,door.pose.position,door.pose.matrix)
+  if(travel)for(const model of travel.pressure.values())if(model.broken)built.setMovingBrushVisible(model.model,false)
   const meshes = built.root.children.filter(object => object instanceof THREE.Mesh)
   if (built.bounds.isEmpty() || meshes.length === 0) {
     built.dispose()
     throw new Error('No visible 3D faces were found in this map. The orthographic outline may still be useful.')
   }
-  const spawns = readSpawns(bsp)
+  const counterStrike=isCounterStrikeBsp(name,bsp.entities)
+  const spawns = readSpawns(bsp,counterStrike)
+  const spawnTeams={ct:0,t:0,neutral:0}
+  for(const spawn of spawns.slice(0,512))spawnTeams[spawn.team]++
   let collision: PreparedMap['collision'] = null
   let environment: ReturnType<typeof createBspMovementEnvironment> | null = null
   try { environment = createBspMovementEnvironment(bytes) }
   catch { /* The unexpanded point hull is optional, even in Fly. */ }
   try {
-    collision = parseBspWalkCollision(bytes,bsp.entities,doors)
+    collision = parseBspWalkCollision(bytes,bsp.entities,doors,travel)
     if (environment) Object.assign(collision,environment)
     for (const spawn of spawns.slice(0, 256)) {
       const floor = collision.spawnPoint(spawn.origin)
@@ -209,6 +229,8 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   const stats: BspViewportStats = {
     hasDoors: !!doors,
     meshes: meshes.length, triangles: 0, embedded: 0, external: 0, stock: 0, stockWadStatus, missing: [], spawnCount: spawns.length,
+    spawnTeams,counterStrike,
+    worldVisibilityAvailable: !!pvs,
     walkAvailable: !!collision && spawns.some(spawn => !!spawn.floor)
   }
   const counted = new Set<string>()
@@ -224,7 +246,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
       if (texture.stock) stats.stock++
     }
   }
-  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, bytes, stats, spawns, collision, doors, pointContents: environment?.pointContents ?? null, tracePoint: environment?.tracePoint ?? null }
+  return { built, surfaceMaterials: new Map(meshes.map(mesh=>[mesh,mesh.material])), bsp, pvs, bytes, stats, spawns, collision, doors, travel, pointContents: environment?.pointContents ?? null, tracePoint: environment?.tracePoint ?? null }
 }
 
 export function createBspViewport(canvas: HTMLCanvasElement, callbacks: ViewportOptions) {
@@ -255,11 +277,18 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let bombCount = 0
   const picker = new THREE.Raycaster()
   entityScene.add(entityGroup, spawnGroup, bombGroup)
-  const spawnVisible = new THREE.LineBasicMaterial({ color:0x70dfd7, depthWrite:false })
-  const spawnOccluded = new THREE.LineBasicMaterial({
-    color:0x70dfd7, opacity:0.19, transparent:true, depthTest:false, depthWrite:false
-  })
+  const spawnSides=['ct','t','neutral'] as const
+  const spawnAppearance = Object.fromEntries(spawnSides.map(side => {
+    const color=BSP_SPAWN_STYLES[side].color
+    return [side,{
+      visible:new THREE.LineBasicMaterial({color,depthWrite:false}),
+      occluded:new THREE.LineBasicMaterial({color,opacity:.19,transparent:true,depthTest:false,depthWrite:false})
+    }]
+  })) as Record<SpawnTeam,{visible:THREE.LineBasicMaterial;occluded:THREE.LineBasicMaterial}>
   let spawnArrows = false
+  let bakedWorldVisibility = true
+  let activePvs:PvsView|null = null
+  let visibilityMode:WorldVisibility['mode']|null = null
   const entityVisible = new THREE.LineBasicMaterial({ color:0xffe083, depthWrite:false })
   const entityOccluded = new THREE.LineBasicMaterial({
     color:0xffaa57, opacity:0.36, transparent:true, depthTest:false, depthWrite:false
@@ -297,6 +326,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let navigation: BspNavigation = 'fly'
   let walker: ReturnType<typeof createBspWalker> | null = null
   let raf = 0
+  let actorTimer = 0
+  let actorOnScreen = true
   let lastFrame = 0
   let lastSize = ''
   let lastPosition = ''
@@ -435,6 +466,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       crouch: moves.has('down') || touchCrouch,
       run: !boost,
     }, dt)
+    if(prepared.travel)for(const model of prepared.travel.takeHidden())prepared.built.setMovingBrushVisible(model,false)
     if (prepared.doors&&prepared.collision) {
       const { doors,collision,built }=prepared
       if (doors.advance(dt,walker.origin,walker.crouched,collision.touchDoors(walker.origin,walker.crouched),collision.doorBlocked,collision.triggerTouch))
@@ -450,10 +482,18 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       return
     }
     camera.position.copy(renderPosition)
+    const teleportedView=walker.takeTeleportView()
+    if(teleportedView)camera.lookAt(lookAt.copy(renderPosition).add(anglesToForward(teleportedView[0],teleportedView[1])))
+  }
+
+  function cancelActorTimer(): void {
+    if(actorTimer) window.clearTimeout(actorTimer)
+    actorTimer=0
   }
 
   function draw(now: number): void {
     raf = 0
+    cancelActorTimer()
     if (disposed || lost || !prepared || !canvas.clientWidth || !canvas.clientHeight) {
       lastFrame = 0
       return
@@ -469,12 +509,16 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       lastFrame = now
     } else lastFrame = 0
     positionChanged()
+    const actorMotion=actorOnScreen && staticActors.advance(now,camera)
     renderMapFrame(true)
     const walkingInput = touchX || touchY || touchJumpQueued ||
       moves.has('forward') || moves.has('back') || moves.has('left') || moves.has('right')
     if ((walker ? walker.active || walkingInput || prepared.doors?.active() : moves.size || touchFlyActive()) ||
         (mode === 'textured' && prepared.built.hasLiquids)) schedule()
-    else lastFrame = 0
+    else {
+      lastFrame=0
+      if(actorMotion)actorTimer=window.setTimeout(schedule,26)
+    }
   }
 
   function renderMapFrame(includeMarkers: boolean): void {
@@ -487,12 +531,29 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     finally { camera.rotation.z = roll }
   }
 
+  function updateWorldVisibility(point:QuakePoint):void {
+    if(!prepared)return
+    const next=bakedWorldVisibility ? prepared.pvs?.from(point) ?? null : null
+    const mode:WorldVisibility['mode']=!bakedWorldVisibility ? 'disabled' :
+      !prepared.pvs ? 'unavailable' : next ? 'baked' : 'overview'
+    if(next!==activePvs){
+      activePvs=next
+      prepared.built.setWorldFaceMask(next?.mask??null)
+      rebuildSpawnArrows()
+    } else if(mode===visibilityMode)return
+    visibilityMode=mode
+    callbacks.worldVisibilityChanged?.(next ?
+      {mode,leaf:next.leaf,visibleFaces:next.visibleFaces,worldFaces:next.worldFaces} : {mode})
+  }
+
   function renderMapFrameWithCamera(includeMarkers: boolean): void {
     const markerVisibility = pointMarkers.group.visible
     if (!includeMarkers) pointMarkers.group.visible = false
     try {
-      if (includeMarkers) pointMarkers.update(camera, canvas.clientHeight)
-      const contents = prepared?.pointContents?.(threeToQuake(camera.position.x,camera.position.y,camera.position.z))
+      const worldPoint=threeToQuake(camera.position.x,camera.position.y,camera.position.z)
+      updateWorldVisibility(worldPoint)
+      if (includeMarkers) pointMarkers.update(camera, canvas.clientHeight, activePvs?.contains)
+      const contents = prepared?.pointContents?.(worldPoint)
       // Sky is a window for the playable world, not a solid lid for the
       // editor's far overview. The point hull (not a player-sized hull)
       // updates this decision as Fly crosses a wall or the sky shell.
@@ -612,6 +673,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const spawn = spawns[spawnIndex]
     if (navigation === 'walk') {
       if (!prepared?.collision || !spawn.floor) return -1
+      prepared.travel?.resituate()
       walker = createBspWalker(prepared.collision, spawn.floor)
       camera.position.copy(quakeToVector(...walker.eye as QuakePoint))
     } else camera.position.copy(spawn.position)
@@ -747,22 +809,24 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   function rebuildSpawnArrows(): void {
     clearSpawnArrows()
     if (!spawnArrows || !prepared) return
-    const ordinary: number[] = [], selected: number[] = []
+    const ordinary: Record<SpawnTeam,number[]> = {ct:[],t:[],neutral:[]}, selected: number[] = []
     const selectedPoint = entityRef && isBspPlayerSpawn(entityRef.classname) && entityLocation?.kind==='point'
       ? entityLocation.center : null
-    function addArrow(out: number[], origin: QuakePoint, angles: ReturnType<typeof readBspSpawnAngles>, length: number): void {
-      const points = bspSpawnArrowLines(origin,angles,length)
+    function addArrow(out: number[], origin: QuakePoint, angles: ReturnType<typeof readBspSpawnAngles>, length: number,team: SpawnTeam): void {
+      const points = [...bspSpawnArrowLines(origin,angles,length),...bspSpawnTeamLines(origin,team)]
       for (let i=0;i<points.length;i+=3) out.push(points[i],points[i+2],-points[i+1])
     }
     for (const spawn of prepared.spawns.slice(0,512)) {
       if (selectedPoint?.every((v,k)=>v===spawn.origin[k])) continue
-      addArrow(ordinary,spawn.origin,spawn.angles,42)
+      if(activePvs && !activePvs.contains(spawn.origin))continue
+      addArrow(ordinary[spawn.team],spawn.origin,spawn.angles,42,spawn.team)
     }
     if (selectedPoint && entityRef) {
       function property(name: string) {
         return [...(entityRef?.fields??[])].reverse().find(([key])=>key.toLowerCase()===name)?.[1]
       }
-      addArrow(selected,selectedPoint,readBspSpawnAngles(property('angles'),property('angle')),54)
+      addArrow(selected,selectedPoint,readBspSpawnAngles(property('angles'),property('angle')),54,
+        bspSpawnTeam(entityRef.classname,prepared.stats.counterStrike))
     }
     function batch(points: number[], visible: THREE.LineBasicMaterial, occluded: THREE.LineBasicMaterial) {
       if (!points.length) return
@@ -773,7 +837,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       bright.renderOrder=-1
       spawnGroup.add(ghost,bright)
     }
-    batch(ordinary,spawnVisible,spawnOccluded)
+    for (const side of spawnSides) batch(ordinary[side],spawnAppearance[side].visible,spawnAppearance[side].occluded)
     batch(selected,entityVisible,entityOccluded)
   }
 
@@ -878,6 +942,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   function contextLost(event: Event): void {
     event.preventDefault()
     lost = true
+    cancelActorTimer()
+    staticActors.suspendAnimation()
     releaseKeys()
     if (raf) cancelAnimationFrame(raf)
     raf = 0
@@ -890,10 +956,21 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     schedule()
   }
   function visibilityChanged(): void {
-    if (document.hidden) releaseKeys()
-    else schedule()
+    if (document.hidden) {
+      releaseKeys()
+      cancelActorTimer()
+      staticActors.suspendAnimation()
+    } else schedule()
   }
 
+  const actorObserver=typeof IntersectionObserver==='function'
+    ? new IntersectionObserver(([entry])=>{
+      actorOnScreen=Boolean(entry?.isIntersecting)
+      if(actorOnScreen)schedule()
+      else { cancelActorTimer(); staticActors.suspendAnimation() }
+    })
+    : null
+  actorObserver?.observe(canvas)
   const observer = new ResizeObserver(schedule)
   observer.observe(canvas)
   canvas.addEventListener('webglcontextlost', contextLost)
@@ -903,7 +980,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   return {
     async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource, selectedSky?:BspLocalSky): Promise<BspViewportStats> {
       clearSky()
-      const next = await prepareMap(bytes, filename, wads, signal, stockWad, previousBytes===bytes?prepared?.doors:undefined)
+      const next = await prepareMap(bytes, filename, wads, signal, stockWad, previousBytes===bytes?prepared?.doors:undefined, previousBytes===bytes?prepared?.travel:undefined)
       if (disposed || signal.aborted) {
         next.built.dispose()
         throw new DOMException('The map view changed.', 'AbortError')
@@ -913,6 +990,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         prepared.built.dispose()
       }
       prepared = next
+      activePvs = null
+      visibilityMode = null
       if (previousBytes !== bytes) rebuildBombZones()
       localSky = selectedSky
       activeMapSignal = signal
@@ -960,9 +1039,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     resetTouch,
     selectEntity,
     setSpawnArrows,
+    setBakedWorldVisibility(enabled:boolean) { bakedWorldVisibility=enabled; schedule() },
     pickMarker,
     bombZoneCounts: () => ({brush:bombCount,legacy:bombLegacyCount}),
     setBombZones(value: boolean) { bombGroup.visible=value; schedule() },
+    setActorAnimation(enabled:boolean) { staticActors.setAnimationEnabled(enabled); cancelActorTimer(); schedule() },
     setStaticActors(rows: readonly BspStaticActor[], read: BspActorAssetReader | undefined,
       onChange: (ids: readonly number[]) => void) {
       onStaticActorsChanged = onChange
@@ -1000,6 +1081,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     releaseKeys,
     dispose(): void {
       disposed = true
+      cancelActorTimer()
       clearSky()
       activeMapSignal = undefined
       ambientGeneration++
@@ -1008,6 +1090,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       if (raf) cancelAnimationFrame(raf)
       raf = 0
       observer.disconnect()
+      actorObserver?.disconnect()
       document.removeEventListener('visibilitychange', visibilityChanged)
       canvas.removeEventListener('webglcontextlost', contextLost)
       canvas.removeEventListener('webglcontextrestored', contextRestored)
@@ -1028,8 +1111,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       onStaticActorsChanged = undefined
       staticActors.dispose()
       pointMarkers.dispose()
-      spawnVisible.dispose()
-      spawnOccluded.dispose()
+      for (const {visible,occluded} of Object.values(spawnAppearance)){visible.dispose();occluded.dispose()}
       entityVisible.dispose()
       entityOccluded.dispose()
       solid.dispose()
