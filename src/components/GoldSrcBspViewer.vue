@@ -18,6 +18,10 @@ import { changeBspPointClassField, changeBspPointFields, changeBspSpawn, readEdi
 import { bspLiteralTargetLinks, pointBatchFields, pointEditableFields } from '../lib/goldsrc-assets/studio-bsp-point-fields.mjs';
 import { bspIndexedResourceStatus, bspPointResourceRefs } from '../lib/goldsrc-assets/studio-bsp-resource-refs.mjs';
 import { normalizeAssetPath } from '../vendor/cs-viewer/local-assets/source.ts';
+import { findNearbyBspSpawn } from '../lib/goldsrc-assets/studio-bsp-spawn-placement.mjs';
+import { parseBspWalkCollision } from '../lib/goldsrc-assets/studio-bsp-walk.mjs';
+import { createBspMovementEnvironment } from '../lib/goldsrc-assets/studio-bsp-movement-env.mjs';
+import { createStudioBspDoors } from '../lib/goldsrc-assets/studio-bsp-doors.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
 import { BSP_SPAWN_STYLES, bspSpawnSymbol, bspSpawnTeam, isCounterStrikeBsp } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
@@ -42,6 +46,7 @@ const canvas=ref(null),map=shallowRef(null),filename=ref('');
 const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
 const spawnEditing=ref(false), spawnDraft=shallowRef(null), spawnOriginal=shallowRef(null), spawnError=ref('');
 const spawnUndo=shallowRef([]), spawnRedo=shallowRef([]), spawnPlace=ref(false);
+let spawnPlacementCache=null, spawnTransform=null;
 const spawnClass=ref('info_player_start'), spawnPosition=ref([0,0,0]), spawnAngles=ref([0,0,0]);
 const editedEntities=computed(()=>spawnDraft.value!==null
   ? parseStudioBspEntityLump(Uint8Array.from(spawnDraft.value,c=>c.charCodeAt(0))) : null);
@@ -50,6 +55,7 @@ const effectiveSpawns=computed(()=>editedEntities.value
   ? effectiveEntities.value.filter(entity=>entity.spawn) : map.value?.spawnEntities??[]);
 const draftChanged=computed(()=>spawnDraft.value!==null&&spawnDraft.value!==spawnOriginal.value);
 function materializeBspForPlaytest(){
+  finishSpawnTransform();
   return draftChanged.value ? writeEditedBspEntities(mapBytes.value,spawnDraft.value) : mapBytes.value;
 }
 const outlineSpawnLegendId='studio-outline-spawn-legend-'+useId();
@@ -245,6 +251,7 @@ const outlinerMax = computed(() => Math.max(150, dockHeight.value - 148));
 const outlinerHeight = computed(() => Math.min(outlinerSize.value, outlinerMax.value));
 let workspaceObserver, workspaceFrame = 0;
 function inspectEntity(index) {
+  finishSpawnTransform();
   selection.value = index;
   if (!sideBySide.value) {
     mobilePane.value = 'details';
@@ -396,7 +403,7 @@ const shownMaterials=computed(()=>materials.value.slice(materialPage.value*pageS
 const selected=computed(()=>effectiveEntities.value[selection.value]??null);
 const selectedSpawn=computed(()=>selected.value&&isBspPlayerSpawn(selected.value.classname)?selected.value:null);
 function resetSpawnEditor(){
-  spawnEditing.value=false;spawnDraft.value=spawnOriginal.value=null;spawnPlace.value=false;
+  spawnPlacementCache=spawnTransform=null;spawnEditing.value=false;spawnDraft.value=spawnOriginal.value=null;spawnPlace.value=false;
   spawnError.value='';spawnUndo.value=[];spawnRedo.value=[];
 }
 function beginSpawnEdit(){
@@ -417,6 +424,8 @@ function loadSpawnInputs(){
   spawnAngles.value=vector?.length===3&&vector.every(Number.isFinite)?vector:[a.pitch,a.yaw,0];
 }
 watch(selectedSpawn,()=>{
+  if(spawnTransform?.selection===selection.value)return;
+  finishSpawnTransform();
   loadSpawnInputs();
   spawnPlace.value=false;
 });
@@ -427,7 +436,44 @@ function record(stack,state){
   while(next.length>1&&cost>MAX_HISTORY_BYTES)cost-=next.shift().raw.length*2;
   return next;
 }
+function updateSpawnTransform(group,index,event){
+  if(!spawnEditing.value||spawnDraft.value===null||!selectedSpawn.value)return;
+  if(!spawnTransform)spawnTransform={raw:spawnDraft.value,selection:selection.value,error:''};
+  const inputs=group==='origin'?spawnPosition:spawnAngles;
+  const text=event.target.value;
+  inputs.value[index]=text;
+  const vector=inputs.value.map(value=>String(value).trim()===''?NaN:Number(value));
+  if(!vector.every(Number.isFinite))return;
+  try {
+    const changed=changeBspSpawn(spawnDraft.value,{type:'set',index:selection.value,[group]:vector});
+    spawnDraft.value=changed.raw;
+    spawnError.value=spawnTransform.error='';
+  } catch(reason){
+    spawnError.value=spawnTransform.error=reason?.message??String(reason);
+  }
+}
+function finishSpawnTransform(cancel=false){
+  if(!spawnTransform)return;
+  const {raw,selection:previous,error}=spawnTransform;
+  spawnTransform=null;
+  if(cancel)spawnDraft.value=raw;
+  else if(raw!==spawnDraft.value){
+    spawnUndo.value=record(spawnUndo.value,{raw,selection:previous});
+    spawnRedo.value=[];
+  }
+  spawnError.value=cancel?'':error;
+  loadSpawnInputs();
+}
+function spawnTransformKey(event){
+  if(event.key!=='Enter'&&event.key!=='Escape')return;
+  event.preventDefault();
+  event.stopPropagation();
+  finishSpawnTransform(event.key==='Escape');
+  event.target.blur();
+}
+watch(()=>props.active,active=>{if(!active)finishSpawnTransform();});
 function applySpawn(action){
+  finishSpawnTransform();
   if(!spawnEditing.value||spawnDraft.value===null)return;
   try{
     const before={raw:spawnDraft.value,selection:selection.value};
@@ -446,6 +492,7 @@ function applySpawn(action){
   }catch(reason){spawnError.value=reason?.message??String(reason);}
 }
 function undoSpawn(redo=false){
+  finishSpawnTransform();
   const from=redo?spawnRedo:spawnUndo,to=redo?spawnUndo:spawnRedo;
   if(!from.value.length)return;
   to.value=record(to.value,{raw:spawnDraft.value,selection:selection.value});
@@ -453,9 +500,33 @@ function undoSpawn(redo=false){
   from.value=from.value.slice(0,-1);
   spawnDraft.value=item.raw;selection.value=item.selection;spawnError.value='';
 }
-function addSpawn(){
-  const origin=selectedSpawn.value?.origin??effectiveSpawns.value[0]?.origin??map.value.bounds.min.map((n,i)=>(n+map.value.bounds.max[i])/2);
-  applySpawn({type:'add',classname:spawnClass.value,origin:[...origin],angles:[0,0,0]});
+function addSpawn(clone=false){
+  finishSpawnTransform();
+  const current=selectedSpawn.value;
+  const bytes=mapBytes.value;
+  try {
+    if(!spawnPlacementCache||spawnPlacementCache.bytes!==bytes){
+      const doors=createStudioBspDoors(bytes,map.value.entities);
+      const collision=parseBspWalkCollision(bytes,map.value.entities,doors,null,counterStrikeMap.value);
+      spawnPlacementCache={bytes,environment:{...collision,...createBspMovementEnvironment(bytes,map.value)}};
+    }
+    const environment=spawnPlacementCache.environment;
+    const occupied=effectiveSpawns.value.map(spawn=>spawn.origin);
+    const seeds=current ? [current] : effectiveSpawns.value.slice(0,8);
+    if(!seeds.length){
+      const center=map.value.bounds.min.map((n,i)=>(n+map.value.bounds.max[i])/2);
+      const floor=environment.spawnPoint(center);
+      if(floor)seeds.push({origin:floor,fields:[]});
+    }
+    for(const seed of seeds){
+      const {yaw}=readBspSpawnAngles(field(seed.fields,'angles'),field(seed.fields,'angle'));
+      const origin=findNearbyBspSpawn(environment,seed.origin,occupied,yaw);
+      if(!origin)continue;
+      applySpawn(clone?{type:'clone',origin}:{type:'add',classname:spawnClass.value,origin,angles:[0,0,0]});
+      return;
+    }
+  } catch { /* Missing/unsupported hulls are not grounds for guessing a position. */ }
+  spawnError.value='No clear spot nearby. Select a spawn in a more open area, or use Place on floor in 3D to move the selected spawn.';
 }
 function toggleSpawnPlacement(){
   spawnPlace.value=!spawnPlace.value;
@@ -868,7 +939,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
             <option value="info_player_deathmatch">{{ counterStrikeMap ? 'Terrorist' : 'Deathmatch' }}</option>
             <option v-if="!counterStrikeMap" value="info_player_coop">Co-op</option>
           </select></label>
-          <button type="button" @click="addSpawn">Add spawn</button>
+          <button type="button" @click="addSpawn()">Add spawn</button>
           <button type="button" :disabled="!spawnUndo.length" @click="undoSpawn()">Undo map edit</button>
           <button type="button" :disabled="!spawnRedo.length" @click="undoSpawn(true)">Redo map edit</button>
           <button type="button" :disabled="!draftChanged" @click="exportEditedBsp">Download edited BSP</button>
@@ -940,19 +1011,20 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
                   <fieldset>
                     <legend>Position (map units)</legend>
                     <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{ axis }}
-                      <input v-model.number="spawnPosition[i]" type="number" step="any" :aria-label="'Spawn '+axis" />
+                      <input :value="spawnPosition[i]" type="number" step="any" :aria-label="'Spawn '+axis"
+                        @input="updateSpawnTransform('origin',i,$event)" @blur="finishSpawnTransform()" @keydown="spawnTransformKey" />
                     </label>
                   </fieldset>
                   <fieldset>
                     <legend>Angles (degrees)</legend>
                     <label v-for="(axis,i) in ['Pitch','Yaw','Roll']" :key="axis">{{ axis }}
-                      <input v-model.number="spawnAngles[i]" type="number" step="any" :aria-label="'Spawn '+axis" />
+                      <input :value="spawnAngles[i]" type="number" step="any" :aria-label="'Spawn '+axis"
+                        @input="updateSpawnTransform('angles',i,$event)" @blur="finishSpawnTransform()" @keydown="spawnTransformKey" />
                     </label>
                   </fieldset>
                   <div class="actions">
-                    <button type="button" @click="applySpawn({type:'set',origin:spawnPosition,angles:spawnAngles})">Apply spawn transform</button>
                     <button type="button" @click="toggleSpawnPlacement">{{ spawnPlace ? 'Cancel floor placement' : 'Place on floor in 3D' }}</button>
-                    <button type="button" @click="applySpawn({type:'clone'})">Clone spawn</button>
+                    <button type="button" @click="addSpawn(true)">Clone spawn</button>
                     <button type="button" @click="applySpawn({type:'delete'})">Delete spawn</button>
                   </div>
                 </div>
