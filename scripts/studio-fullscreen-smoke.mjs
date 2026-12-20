@@ -20,17 +20,18 @@ const sizes=[
   [568,320,false,true],
 ];
 
-async function layout(viewport, width, height, controls) {
+async function layout(viewport, width, height, controls, expectFooter=true) {
   const size=await viewport.evaluate(el=>{
     const foot=el.querySelector('.studio-viewport__footer');
     const stage=el.querySelector('.studio-viewport__stage');
     const bounds=el.getBoundingClientRect();
-    return {width:bounds.width,height:bounds.height,stage:stage.clientHeight,dock:foot.clientHeight,
-      overflowing:foot.scrollHeight>foot.clientHeight+1||foot.scrollWidth>foot.clientWidth+1,
-      scrollable:getComputedStyle(foot).overflowY!=='visible'};
+    return {width:bounds.width,height:bounds.height,stage:stage.clientHeight,hasFooter:!!foot,dock:foot?.clientHeight??0,
+      overflowing:!!foot&&(foot.scrollHeight>foot.clientHeight+1||foot.scrollWidth>foot.clientWidth+1),
+      scrollable:!!foot&&getComputedStyle(foot).overflowY!=='visible'};
   });
   assert.equal(size.width,width);
   assert.equal(size.height,height);
+  assert.equal(size.hasFooter,expectFooter,'The map settings must not create a footer; the model transport still needs one.');
   assert(!size.overflowing&&!size.scrollable,'The dock itself must not scroll or clip its controls.');
   assert(size.stage>=height*.54,'The viewport must reserve most of the height for the scene: '+JSON.stringify(size));
   for(const control of controls){
@@ -116,7 +117,8 @@ try {
       await enter(page,map,native);
       const movement=map.getByRole('group',{name:'Map movement'});
       const mapInfo=map.getByRole('button',{name:'Map viewport settings'});
-      const mapSize=await layout(map,width,height,[...((await movement.isVisible())?await movement.getByRole('button').all():[]),mapInfo,map.getByRole('button',{name:'Exit full screen'})]);
+      const mapSize=await layout(map,width,height,[...((await movement.isVisible())?await movement.getByRole('button').all():[]),mapInfo,map.getByRole('button',{name:'Exit full screen'})],false);
+      assert(await mapInfo.evaluate(e=>!!e.closest('[data-viewport-surface]')),'Map settings must be inside the rendered surface.');
       if(width<=700) assert.ok(mapSize.stage>=height-1,'phone map must fill the screen beneath the overlay controls');
       const coordinates=map.getByLabel('Camera position in GoldSrc units');
       const before=await coordinates.innerText();
