@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createBspMovementEnvironment} from '../src/lib/goldsrc-assets/studio-bsp-movement-env.mjs'
 
 const c=Math.SQRT1_2
-function fixture({offset='40 20 0', cycle=false, clipCycle=false, referenceNegative=false}={}) {
+function fixture({offset='40 20 0', classname='func_ladder', skin='', cycle=false, clipCycle=false, referenceNegative=false}={}) {
   const sums=[], planes=[], point=[], clips=[]
   function lump(id,count,stride,write) { sums.push({id,count,stride,write}) }
   function plane(n,d,type) { return planes.push([n,d,type])-1 }
@@ -25,7 +25,7 @@ function fixture({offset='40 20 0', cycle=false, clipCycle=false, referenceNegat
   const stand=slab(clips,-1,-2,25,-36,100)
   const duck=slab(clips,-1,-2,25,-18,82)
   if(clipCycle) clips[stand][1]=stand
-  const ent=new TextEncoder().encode('{"classname" "worldspawn"}\n{"classname" "func_ladder" "model" "*1" "origin" "'+offset+'"}\n\0')
+  const ent=new TextEncoder().encode('{"classname" "worldspawn"}\n{"classname" "'+classname+'" "skin" "'+skin+'" "model" "*1" "origin" "'+offset+'"}\n\0')
   lump(0,ent.length,1,(v,p,j)=>v.setUint8(p,ent[j]))
   lump(1,planes.length,20,(v,p,j)=>{
     const [normal,d,type]=planes[j]
@@ -96,4 +96,20 @@ test('invalid input, cyclic data, and invalid entity origin fail boundedly',()=>
 test('unused negative axial plane pairs are accepted; hull nodes require the SDK positive axis convention',()=>{
   assert.equal(createBspMovementEnvironment(fixture()).pointContents([0,0,1]),-1)
   assert.throws(()=>createBspMovementEnvironment(fixture({referenceNegative:true})),/negative axial hull plane/)
+})
+
+test('authored liquid brush uses its contents key and exact translated geometry',()=>{
+  const e=createBspMovementEnvironment(fixture({classname:'func_water',skin:'-3'}))
+  assert.equal(e.pointContents([40,20,20]),-3)
+  assert.equal(e.pointContents([40,20,65]),-1)
+  assert.equal(e.pointContents([50,30,20]),-1,'outside the diagonal hull but within the model bounds')
+  assert.equal(e.pointContents([0,0,20]),-1,'entity translation is applied')
+  assert.equal(e.sampleWater([40,20,20],true,12)?.level,3)
+  assert.equal(e.sampleWater([40,20,56],true,12)?.level,2)
+  assert.equal(e.sampleWater([40,20,70],true,12)?.level,1)
+  assert.equal(e.tracePoint([40,20,16],[40,20,96]).fraction,1,'liquid does not obstruct point traces')
+  assert.equal(createBspMovementEnvironment(fixture({classname:'func_illusionary',skin:'-4'})).pointContents([40,20,20]),-4)
+  assert.equal(createBspMovementEnvironment(fixture({classname:'func_illusionary'})).pointContents([40,20,20]),-1)
+  const overlap=createBspMovementEnvironment(fixture({classname:'func_illusionary',skin:'-4',offset:'40 20 -30'}))
+  assert.deepEqual(overlap.sampleWater([40,20,-10],true,12),{level:3,type:'slime',contents:-4,rawContents:-4,current:[150,0,0]})
 })

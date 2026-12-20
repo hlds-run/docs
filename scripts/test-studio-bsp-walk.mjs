@@ -2,34 +2,35 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {createBspMovementEnvironment} from '../src/lib/goldsrc-assets/studio-bsp-movement-env.mjs'
 import {BSP_WALK_DEFAULTS,createBspWalker,parseBspWalkCollision} from '../src/lib/goldsrc-assets/studio-bsp-walk.mjs'
 
 const floor=[[-256,-256,-16],[256,256,0]], wall=[[64,-32,0],[80,32,104]]
 const lowCeiling=[[32,-64,48],[128,64,96]], stairs=[[32,-128,0],[80,128,12]]
 function bsp(boxes,brushes=[]) {
-  const planes=[], nodes=[]
-  function hull(boxes,halfHeight) {
+  const planes=[], nodes=[], points=[]
+  function hull(boxes,halfHeight,rows=nodes,horizontal=16) {
     let next=-1
     for(const [lo,hi] of boxes) {
       let inside=-2
       for(let axis=0;axis<3;axis++) {
-        const extent=axis===2?halfHeight:16
+        const extent=axis===2?halfHeight:horizontal
         const n=[0,0,0]; n[axis]=1
         const p=planes.push([...n,lo[axis]-extent,axis])-1
-        inside=nodes.push([p,inside,next])-1
+        inside=rows.push([p,inside,next])-1
         const q=planes.push([...n,hi[axis]+extent,axis])-1
-        inside=nodes.push([q,next,inside])-1
+        inside=rows.push([q,next,inside])-1
       }
       next=inside
     }
     return next
   }
-  const models=[boxes,...brushes].map(boxes=>({stand:hull(boxes,36),duck:hull(boxes,18),bounds:boxes[0].flat()}))
-  const p=124,c=p+20*planes.length,m=c+8*nodes.length
+  const models=[boxes,...brushes].map(boxes=>({point:hull(boxes,0,points,0),stand:hull(boxes,36),duck:hull(boxes,18),bounds:boxes[0].flat()}))
+  const p=124,c=p+20*planes.length,n=c+8*nodes.length,l=n+24*points.length,m=l+56
   const buffer=new Uint8Array(m+64*models.length), view=new DataView(buffer.buffer)
   view.setInt32(0,30,true)
-  for(const [l,start,size] of [[1,p,c-p],[9,c,m-c],[14,m,64*models.length]]) {
-    view.setInt32(4+8*l,start,true); view.setInt32(8+8*l,size,true)
+  for(const [lumpId,start,size] of [[1,p,c-p],[9,c,n-c],[5,n,l-n],[10,l,m-l],[14,m,64*models.length]]) {
+    view.setInt32(4+8*lumpId,start,true); view.setInt32(8+8*lumpId,size,true)
   }
   planes.forEach((plane,i) => {
     plane.slice(0,4).forEach((value,k)=>view.setFloat32(p+i*20+k*4,value,true))
@@ -38,10 +39,14 @@ function bsp(boxes,brushes=[]) {
   nodes.forEach(([plane,front,back],i)=>{
     view.setInt32(c+i*8,plane,true); view.setInt16(c+i*8+4,front,true); view.setInt16(c+i*8+6,back,true)
   })
-  models.forEach(({stand,duck,bounds},i)=>{
+  points.forEach(([plane,front,back],i)=>{
+    view.setInt32(n+i*24,plane,true); view.setInt16(n+i*24+4,front,true); view.setInt16(n+i*24+6,back,true)
+  })
+  view.setInt32(l,-1,true);view.setInt32(l+28,-2,true)
+  models.forEach(({point,stand,duck,bounds},i)=>{
     const at=m+i*64
     bounds.forEach((value,k)=>view.setFloat32(at+4*k,value,true))
-    view.setInt32(at+40,stand,true); view.setInt32(at+48,duck,true)
+    view.setInt32(at+36,point,true);view.setInt32(at+40,stand,true); view.setInt32(at+48,duck,true)
   })
   return buffer
 }
@@ -302,6 +307,27 @@ test('static water uses stock sink, pitch-oriented swim and type-specific swim i
     approx(swimmer.velocity[2],impulse*0.96)
   }
 })
+test('Walk drops into authored brush water, surfaces with jump and climbs its solid rim',()=>{
+  const deck=[[0,-128,-96],[128,128,0]]
+  const poolBottom=[[-128,-128,-112],[128,128,-96]]
+  const water=[[-96,-96,-96],[0,96,-12]]
+  const bytes=bsp([poolBottom,deck],[[water]])
+  const entity={classname:'func_water',fields:[['model','*1'],['skin','-3']]}
+  const environment=createBspMovementEnvironment(bytes,{entities:[entity]})
+  const collision={...parseBspWalkCollision(bytes,[entity]),...environment}
+  assert.equal(environment.pointContents([1,0,-36]),-2,'the solid deck still blocks the player')
+  const walker=createBspWalker(collision,[-32,0,54])
+  duration(walker,{},0.65)
+  assert.equal(walker.medium,'water')
+  assert.equal(environment.sampleWater(walker.origin)?.level,3)
+  const submerged=walker.origin[2]
+  duration(walker,{jump:true},0.40)
+  assert.ok(walker.origin[2]>submerged+25,'jump swims upward')
+  assert.equal(environment.sampleWater(walker.origin)?.level,2,'player reaches the water surface')
+  duration(walker,{jump:true,forward:1,run:true},1.20)
+  assert.ok(walker.origin[0]>16 && walker.origin[2]>=36 && walker.medium==='dry','player crosses the rim onto dry land: '+JSON.stringify([walker.origin,walker.velocity,walker.medium,walker.waterJumping]))
+})
+
 test('ladder turns toward-face velocity upward, strafes sideways, and jumps outward',()=>{
   const col={isSolid:()=>false, trace:(_start,point)=>({point,fraction:1,normal:null,stuck:false}),
     ladderAt:p=>p[0]>=-1?{normal:[-1,0,0]}:null}
