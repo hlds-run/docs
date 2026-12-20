@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
+import GoldSrcBspEntityList from './GoldSrcBspEntityList.vue';
 import GoldSrcBspSpawnLegend from './GoldSrcBspSpawnLegend.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
@@ -220,7 +221,7 @@ watch(workspace, (element) => {
   sync();
 }, { flush: 'post' });
 
-const entityFilter=ref(''),entityPage=ref(0),materialFilter=ref('all'),materialPage=ref(0),selection=ref(-1);
+const entityFilter=ref(''),materialFilter=ref('all'),materialPage=ref(0),selection=ref(-1);
 const pageSize=30, axisLabels={XY:'Top · X/Y',XZ:'Front · X/Z',YZ:'Side · Y/Z'};
 const fgdPicker = ref(null), upstreamFgd = shallowRef(null), localFgd = shallowRef(null);
 const fgdLoading = ref(false), upstreamFgdUnavailable = ref(false), fgdError = ref('');
@@ -285,7 +286,6 @@ const entities = computed(() => {
   return map.value?.entities.filter(e => !query || e.classname.toLowerCase().includes(query)
     || definitionFor(e.classname)?.description.toLowerCase().includes(query)) ?? [];
 });
-watch(fgd, () => { entityPage.value = 0; });
 watch(map, async value => {
   if (!value || fgdRequest || upstreamFgd.value || upstreamFgdUnavailable.value) return;
   const controller = new AbortController();
@@ -332,7 +332,6 @@ function valueLabel(key, value) {
   }).map(item => item.label).join(', ');
 }
 const materials=computed(()=>map.value?.materials.filter(m=>materialFilter.value==='all'||m.kind===materialFilter.value)??[]);
-const shownEntities=computed(()=>entities.value.slice(entityPage.value*pageSize,(entityPage.value+1)*pageSize));
 const shownMaterials=computed(()=>materials.value.slice(materialPage.value*pageSize,(materialPage.value+1)*pageSize));
 const selected=computed(()=>map.value?.entities[selection.value]??null);
 const selectedDefinition = computed(() => selected.value ? definitionFor(selected.value.classname) : null);
@@ -376,7 +375,7 @@ function accept(parsed,name,bytes,stockStem='',exportName=name) {
   const returnFocus = compact && sourcesPanel.value?.contains(document.activeElement);
   if(compact) sourcesExpanded.value=false;
   currentStock.value=stockStem;
-  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();
+  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();
   void nextTick(()=>{
     redraw();
     if(!compact || !props.active || map.value!==parsed)return;
@@ -731,22 +730,14 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
               <h4 :id="inspectorId + '-outliner-heading'">Outliner</h4>
               <span class="sub">Entities ({{ map.entities.length }})</span>
             </header>
-            <label class="bsp-outliner-search">Class filter <input type="search" v-model="entityFilter" @input="entityPage=0" /></label>
-            <div class="bsp-dock-scroll">
-              <p v-if="!shownEntities.length" class="sub">No entities match the class filter.</p>
-              <ul class="bsp-entity-list">
-                <li v-for="e in shownEntities" :key="e.index"><button type="button" :aria-pressed="selection===e.index" @click="inspectEntity(e.index)">
-                  <span>#{{ e.index }} {{ e.classname }}</span> <small v-if="e.origin">({{ e.origin.join(', ') }})</small>
-                  <small v-if="definitionFor(e.classname)?.description" class="bsp-friendly">{{ definitionFor(e.classname).description }}</small>
-                </button></li>
-              </ul>
-            </div>
+            <label class="bsp-outliner-search">Class filter <input type="search" v-model="entityFilter" /></label>
+            <GoldSrcBspEntityList :entities="entities" :selection="selection" :count-id="inspectorId + '-entity-count'"
+              @select="inspectEntity">
+              <template #description="{entity}"><small v-if="definitionFor(entity.classname)?.description"
+                class="bsp-friendly">{{ definitionFor(entity.classname).description }}</small></template>
+            </GoldSrcBspEntityList>
             <footer class="bsp-outliner-footer">
-              <span class="sub">{{ entities.length }} matches · page {{ entityPage+1 }} of {{ Math.max(1,Math.ceil(entities.length/pageSize)) }}</span>
-              <div class="actions">
-                <button type="button" :disabled="entityPage===0" @click="entityPage--">Previous entities</button>
-                <button type="button" :disabled="(entityPage+1)*pageSize>=entities.length" @click="entityPage++">Next entities</button>
-              </div>
+              <span :id="inspectorId + '-entity-count'" class="sub" role="status">{{ entities.length }} {{ entities.length === 1 ? 'match' : 'matches' }}</span>
             </footer>
           </section>
           <WorkbenchSplitter v-if="sideBySide" :model-value="outlinerHeight" :min="150" :max="outlinerMax"
@@ -824,24 +815,14 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-outliner-search input { width:min(100%,13rem); flex:1 1 7rem; }
 .bsp-dock-scroll { min-height:0; max-height:18rem; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; }
 .bsp-workspace--docked .bsp-dock-scroll { flex:1 1 auto; max-height:none; }
-.bsp-entity-list { display:grid; gap:.12rem; margin:0; padding:0; list-style:none; }
-.bsp-panel .bsp-entity-list button { display:flex; width:100%; align-items:baseline; flex-wrap:wrap; gap:.16rem .35rem; padding:.25rem .4rem; min-height:2rem;
-  border:1px solid transparent; background:transparent; color:inherit; font-size:.77rem; text-align:start; overflow-wrap:anywhere; }
-.bsp-panel .bsp-entity-list button:is(:hover,[aria-pressed=true]) { background:var(--sl-color-bg-nav); border-color:var(--sl-color-gray-5); }
-.bsp-panel .bsp-entity-list button[aria-pressed=true] { border-inline-start-color:var(--sl-color-text-accent); color:var(--sl-color-text-accent); }
-.bsp-entity-list small { font-size:.69rem; }
-.bsp-outliner-footer { flex:none; display:grid; gap:.22rem; padding-block-start:.25rem; border-block-start:1px solid var(--sl-color-gray-5); }
-.bsp-outliner-footer .actions { justify-content:space-between; }
-.bsp-outliner-footer button,.bsp-properties .actions button { font-size:.73rem; padding:.25rem .35rem; }
+.bsp-workspace--docked .bsp-entity-scroll { flex:1 1 auto; max-height:none; }
+.bsp-outliner-footer { flex:none; padding-block-start:.25rem; border-block-start:1px solid var(--sl-color-gray-5); }
+.bsp-properties .actions button { font-size:.73rem; padding:.25rem .35rem; }
 .bsp-properties .props h5 { margin:.25rem 0 .45rem; font-size:.82rem; }
 .bsp-properties .props dl { max-height:none; overflow:visible; font: .74rem/1.3 var(--sl-font-mono); grid-template-columns:minmax(5rem,1fr) minmax(0,1.55fr); }
-@media (pointer:coarse) {
-  .bsp-panel .bsp-entity-list button,.bsp-outliner-footer button { min-height:2.55rem; }
-}
 
 .bsp-fgd-control { margin-block:.45rem; }
 .bsp-friendly { display:block; min-width:0; color:var(--sl-color-gray-2); overflow-wrap:anywhere; }
-.bsp-entity-list .bsp-friendly { flex:0 0 100%; }
 .bsp-current-map{scroll-margin-block-start:calc(var(--sl-nav-height, 3.5rem) + .75rem); margin-block-end:.34rem}
 .bsp-current-map h3{min-width:0;overflow-wrap:anywhere}
 .bsp-source-toggle{display:none}
