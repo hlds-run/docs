@@ -1,6 +1,6 @@
 <script setup>
 import { isDoorSoundPath } from '../lib/goldsrc-assets/studio-bsp-door-sounds.mjs';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
 import GoldSrcBspPointProperties from './GoldSrcBspPointProperties.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
@@ -25,6 +25,15 @@ import { safePointSpritePath } from '../lib/goldsrc-assets/bsp-point-markers.ts'
 import { indexMapArchive, isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts';
 import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrcFgdMarkerSprite, parseGoldSrcFgd, REGAMEDLL_FGD_URL } from '../lib/goldsrc-assets/studio-fgd.mjs';
 
+// Production stays off unless the approved, exact runtime is staged with the site.
+
+const GoldSrcCsPlaytest=defineAsyncComponent(()=>import('./GoldSrcCsPlaytest.vue'));
+const playtestOpen=ref(false),playtestButton=ref(null),playtestBytes=shallowRef(null);
+function closePlaytest(){
+  playtestOpen.value=false;
+  playtestBytes.value=null;
+  void nextTick(()=>playtestButton.value?.focus({preventScroll:true}));
+}
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
 const emit=defineEmits(['view-texture','open-package-asset']);
 const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
@@ -65,6 +74,21 @@ const renderWads=computed(()=>{
   for(const wad of packageResources.value?.wads??[])if(!merged.has(wad.name.toLowerCase()))merged.set(wad.name.toLowerCase(),wad);
   return [...merged.values()];
 });
+function openCsPlaytest(){
+  // Give the native runtime a snapshot of the draft, without replacing the
+  // original map bytes, writing user files, or requiring an export/re-import.
+  try {
+    playtestBytes.value=materializeBspForPlaytest();
+    playtestOpen.value=!!playtestBytes.value;
+  } catch(reason){spawnError.value=reason?.message??String(reason);}
+}
+const playtestMapName=computed(()=>mapExportName.value||filename.value);
+const playtestMapValid=computed(()=>/^[a-z0-9_][a-z0-9_-]{0,62}\.bsp$/i.test(playtestMapName.value));
+const playtestResources=computed(()=>[
+  ...(packageResources.value?.playtestEntries()??[]),
+  ...renderWads.value.map(file=>({path:file.name,file})),
+]);
+watch(()=>[props.active,mapBytes.value],()=>{if(playtestOpen.value)closePlaytest();});
 const renderMarkerSprites=computed(()=>{
   const explicit=new Set(markerSprites.value.map(file=>file.name.toLowerCase()));
   return [...markerSprites.value,...(packageResources.value?.sprites??[]).filter(entry=>!explicit.has(entry.file.name.toLowerCase()))
@@ -702,9 +726,13 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
     <input type="file" :accept="MAP_ARCHIVE_ACCEPT" hidden ref="archiveInput" @change="pick" />
     <div v-if="map" ref="mapHeader" class="bsp-filebar bsp-current-map">
       <h3>{{ filename }}</h3>
+      <button v-if="playtestMapValid" ref="playtestButton" type="button" class="bsp-playtest-button"
+        @click="openCsPlaytest">Play in CS</button>
       <button ref="sourcesToggle" type="button" class="bsp-source-toggle" :aria-controls="sourcesId"
         :aria-expanded="sourcesExpanded" @click="sourcesExpanded=!sourcesExpanded">Map sources</button>
     </div>
+    <GoldSrcCsPlaytest v-if="playtestOpen && playtestBytes" :map-name="playtestMapName" :map-bytes="playtestBytes"
+      :map-resources="playtestResources" @close="closePlaytest" />
     <div :id="sourcesId" ref="sourcesPanel" class="bsp-map-sources" :data-compact-closed="map && !sourcesExpanded">
     <GoldSrcStudioEmpty v-if="!map" icon="maps" format="GOLDSRC BSP / VERSION 30" title="Explore a GoldSrc map">
       Select a BSP or try the sample. You can add matching WAD files before or after opening the map.
@@ -1004,6 +1032,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-current-map{scroll-margin-block-start:calc(var(--sl-nav-height, 3.5rem) + .75rem); margin-block-end:.34rem}
 .bsp-current-map h3{min-width:0;overflow-wrap:anywhere}
 .bsp-source-toggle{display:none}
+.bsp-playtest-button{min-block-size:44px;white-space:nowrap;margin-inline-start:auto}
 @media (max-width:700px){
   .bsp-current-map{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
   .bsp-source-toggle{display:inline-flex;align-items:center;flex-shrink:0;min-block-size:44px}

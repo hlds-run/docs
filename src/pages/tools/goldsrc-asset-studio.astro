@@ -11,6 +11,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 }}>
   <div class="asset-studio-page not-content"><GoldSrcAssetStudio client:only="vue" /></div>
   <noscript>Enable JavaScript to inspect models in this browser.</noscript>
+  <section id="local-cs-playtest" class="asset-studio-guide">
+    <h2>Local Counter-Strike playtest / Локальный запуск Counter-Strike</h2>
+    <p><a href="#local-cs-playtest-ru" lang="ru">Инструкция на русском</a></p>
+    <ol>
+      <li>Build the seven pinned runtime files on Linux x86-64. See the <a href="https://github.com/hlds-run/docs/tree/main/docs/goldsrc-local-cs-runtime">source pins, build recipe and checksums</a>. Studio checks the exact build and does not provide a runtime download.</li>
+      <li>On a desktop browser, open a GoldSrc BSP v30 in <strong>Maps → Play in CS</strong>. Choose your runtime output folder, then your own CS 1.6 directory containing both <code>valve/</code> and <code>cstrike/</code>. The active map opens directly; applied spawn edits are included. Files stay in your browser and the runtime selection is remembered until you reload or close the tab.</li>
+      <li>Click <strong>Capture mouse</strong> to look around. Press <kbd>Esc</kbd> or <strong>Exit to editor</strong> to return without saving anything to disk. If the run fails, exit and use the ordinary <strong>Walk</strong> preview; it needs no runtime.</li>
+    </ol>
+    <p>Advanced local testing, verified in desktop Chromium with WebGL 2 and mouse capture. No multiplayer, sound or touch controls in this mode. Safari and Firefox have not been verified.</p>
+    <div id="local-cs-playtest-ru" lang="ru">
+      <h3>Как запустить и вернуться в редактор</h3>
+      <ol>
+        <li>Соберите семь файлов движка в Linux x86-64. В репозитории есть <a href="https://github.com/hlds-run/docs/tree/main/docs/goldsrc-local-cs-runtime">версии исходников, инструкция по сборке и контрольные суммы</a>. Просмотрщик принимает только эту сборку и не предлагает готовый движок для скачивания.</li>
+        <li>Откройте GoldSrc BSP v30 на вкладке <strong>Maps</strong> и нажмите <strong>Play in CS</strong>. Выберите папку со сборкой, затем папку своей CS 1.6, где есть <code>valve/</code> и <code>cstrike/</code>. Откроется текущая карта, включая применённые правки спавнов. Файлы не отправляются на сервер, папка сборки запоминается только до перезагрузки или закрытия вкладки.</li>
+        <li>Нажмите <strong>Capture mouse</strong> для обзора мышью. <kbd>Esc</kbd> или <strong>Exit to editor</strong> вернут в редактор, ничего не записывая на диск. Если запуск не удался, пользуйтесь обычным режимом <strong>Walk</strong>: для него движок не нужен.</li>
+      </ol>
+      <p>Экспериментальный режим проверен в настольном Chromium с WebGL 2 и захватом мыши. Сетевой игры, звука и сенсорного управления здесь нет. Safari и Firefox не проверялись.</p>
+    </div>
+  </section>
   <details class="asset-studio-guide">
     <summary>Supported formats and controls</summary>
     <h2>Which models can I open?</h2>
