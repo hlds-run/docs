@@ -35,9 +35,9 @@ export function indexMapArchive(entries: readonly Entry[]) {
   function resources(map:PackagedBsp, declared:readonly string[]) {
     const byPath=new Map<string,Entry|null>(), wadEntries=new Map<string,Entry|null>()
     const declaredNames=new Set(declared.map(path=>path.split(/[\\/]/).at(-1)?.trim().toLowerCase()))
-    for(const entry of safe.values()){
-      if(!entry || !within(map.root,entry.path))continue
-      const rel=map.root?entry.path.slice(map.root.length+1):entry.path
+    for(const [path,entry] of safe){
+      if(!within(map.root,path))continue
+      const rel=map.root?path.slice(map.root.length+1):path
       const ext=rel.slice(rel.lastIndexOf('.')+1)
       if(!ASSETS.has(ext))continue
       const name=rel.split('/').at(-1)!
@@ -72,7 +72,8 @@ export function indexMapArchive(entries: readonly Entry[]) {
     function playtestEntries() {
       return Array.from(byPath).flatMap(([path,entry])=>entry?[{path,file:entry.file}]:[])
     }
-    return {wads,sounds,sprites,models,sky,has,read,playtestEntries,wadClaimed:(name:string)=>wadEntries.has(name.toLowerCase())}
+    const status=(path:string)=>{const entry=safePath(path);return entry===null?'ambiguous':entry?'present':'absent'}
+    return {wads,sounds,sprites,models,sky,has,read,status,playtestEntries,wadClaimed:(name:string)=>wadEntries.has(name.toLowerCase())}
   }
   return {maps,resources}
 }
