@@ -362,3 +362,20 @@ test('Walk landing roll is a single thresholded impulse and never moves the play
   assert.deepEqual(mover.velocity,[0,0,0])
   assert.equal(drop(400).mover.landingRoll,8,'preview comfort cap')
 })
+
+test('Walk here preserves a valid standing eye in air and refuses a solid hull',async()=>{
+  const {bspWalkOriginAtEye}=await import('../src/lib/goldsrc-assets/studio-bsp-walk.mjs')
+  const col=parseBspWalkCollision(bsp([floor,wall]))
+  assert.deepEqual(bspWalkOriginAtEye(col,[14,19,164]),[14,19,136])
+  assert.deepEqual(createBspWalker(col,bspWalkOriginAtEye(col,[14,19,164])).eye,[14,19,164])
+  assert.equal(bspWalkOriginAtEye(col,[70,0,60]),null)
+  assert.equal(bspWalkOriginAtEye(col,[14,19,50]),null)
+  assert.equal(bspWalkOriginAtEye(col,[14,19,NaN]),null)
+
+  // Contents do not reject water: only the standing world/brush hull does.
+  const ocean={...col, sampleWater:()=>({level:3,type:'water'})}
+  const swimmer=createBspWalker(ocean,bspWalkOriginAtEye(ocean,[14,19,150]))
+  assert.deepEqual(swimmer.eye,[14,19,150])
+  swimmer.step({},8)
+  assert.equal(swimmer.medium,'water')
+})
