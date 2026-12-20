@@ -100,7 +100,13 @@ try {
       assert.deepEqual(changed.subarray(offset,offset+len),bytes.subarray(offset,offset+len));
     }
     if(width<500)await panel.getByRole('tab',{name:'Outliner',exact:true}).click();
+    const confirmReplacement=page.waitForEvent('dialog').then(async dialog=>{
+      const message=dialog.message();
+      await dialog.accept();
+      return message;
+    });
     await picker.setInputFiles({name:download.suggestedFilename(),mimeType:'application/octet-stream',buffer:changed});
+    assert.equal(await confirmReplacement,'Replace this edited BSP? Download the edited BSP first to keep its changes.');
     await panel.getByRole('button',{name:'Edit player spawns',exact:true}).waitFor();
     await filter.fill(initial.classname);
     await outliner.locator('button[data-entity-index="'+initial.index+'"]').click();
