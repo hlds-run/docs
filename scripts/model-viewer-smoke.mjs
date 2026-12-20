@@ -136,7 +136,9 @@ try {
     await page.locator('.asset-drop input[type=file]').setInputFiles({name:'sample.pak',mimeType:'application/octet-stream',buffer:pak});
     await page.getByRole('button',{name:/sound\/goldsrc-preview.wav/}).click();
     await page.getByRole('button',{name:'Open selected in Studio'}).click();
-    assert.equal(await page.getByRole('tab',{name:/^Audio/}).getAttribute('aria-selected'),'true');
+    // Audio validates the candidate before routing; wait for the successful handoff.
+    await page.getByRole('tab',{name:/^Audio/,selected:true}).waitFor();
+    await page.getByRole('tabpanel',{name:'Audio',exact:true}).getByText('goldsrc-preview.wav',{exact:true}).waitFor();
     await page.getByRole('button', {name:'Download GoldSrc WAV'}).waitFor();
 
     if (await page.getByRole('tab',{name:/^Maps/}).count()) {

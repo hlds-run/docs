@@ -19,6 +19,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
     uniforms: {
       image: { value: target.texture }, depthMap: { value: depth },
       pixel: { value: new THREE.Vector2() }, planes: { value: new THREE.Vector2() },
+      perspective: { value: false }, wireframe: { value: false },
       focus: { value: 0 }, range: { value: 1 }, strength: { value: 0 },
     },
     vertexShader: `
@@ -29,8 +30,12 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
       uniform sampler2D image, depthMap;
       uniform vec2 pixel, planes;
       uniform float focus, range, strength;
+      uniform bool perspective, wireframe;
       varying vec2 uvOut;
-      float distanceAt(float depth) { return mix(planes.x, planes.y, depth); }
+      float distanceAt(float depth) {
+        if (!perspective) return mix(planes.x, planes.y, depth);
+        return (planes.x * planes.y) / mix(planes.y, planes.x, depth);
+      }
       void main() {
         float depth = texture2D(depthMap, uvOut).r;
         vec4 color = texture2D(image, uvOut);
@@ -43,7 +48,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
             float tapDepth = texture2D(depthMap, tap).r;
             // Keep the map silhouette crisp and avoid flooding distant geometry
             // with color from a different, closer surface.
-            float w = step(tapDepth, 0.999999) *
+            float w = wireframe ? 1.0 : step(tapDepth, 0.999999) *
               smoothstep(-max(range, 4.0), 0.0, distanceAt(tapDepth) - distanceAt(depth));
             sum += texture2D(image, tap) * w;
             weight += w;
@@ -64,7 +69,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
   scene.add(quad)
   const camera = new THREE.Camera()
   return {
-    render(view: THREE.OrthographicCamera, focus: number, range: number, strength: number,
+    render(view: THREE.OrthographicCamera | THREE.PerspectiveCamera, focus: number, range: number, strength: number, wireframe: boolean,
       draw: (target: THREE.WebGLRenderTarget) => void) {
       renderer.getDrawingBufferSize(size)
       const scale = Math.min(1, 1600 / Math.max(1, size.x, size.y),
@@ -73,6 +78,8 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
       if (target.width !== w || target.height !== h) target.setSize(w, h)
       material.uniforms.pixel.value.set(1 / Math.max(1, size.x), 1 / Math.max(1, size.y))
       material.uniforms.planes.value.set(view.near, view.far)
+      material.uniforms.perspective.value = view instanceof THREE.PerspectiveCamera
+      material.uniforms.wireframe.value = wireframe
       material.uniforms.focus.value = THREE.MathUtils.clamp(focus, view.near, view.far)
       material.uniforms.range.value = range
       material.uniforms.strength.value = strength
