@@ -98,6 +98,14 @@ try {
       await play.click();
       await pause.waitFor();
 
+      await models.click();
+      await page.getByRole('button',{name:'Library',exact:true}).click();
+      await page.getByRole('region',{name:'Local Content Browser'})
+        .getByRole('button',{name:/first-draft\.wav.*Open document.*Edited locally/}).click();
+      await expectDraft();
+      assert.equal(await count('first-draft.wav'),1,'Library resumes the edited track without reading it again.');
+      assert.equal(prompts.length,0);
+
       await pick(studioPicker,'first');
       await expectDraft();
       assert.equal(await count('first-draft.wav'),1);

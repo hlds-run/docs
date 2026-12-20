@@ -520,8 +520,10 @@ async function openDroppedFolder(entries) {
 function findOpenLocalFile(file) {
   return file ? documents.value.findIndex(doc => doc.localFile === file || doc.folderEntry?.file === file) : -1;
 }
-function hasOpenLocalFile(file) {
-  return !busy.value && findOpenLocalFile(file) >= 0;
+function getOpenDocumentStatus(file) {
+  if (busy.value) return null;
+  const entry = documents.value[findOpenLocalFile(file)];
+  return entry ? (entry.revision ? 'edited' : 'open') : null;
 }
 function activateOpenLocalFile(file) {
   if (busy.value) return false;
@@ -707,13 +709,14 @@ function openDemo() {
 }
 function replaceDocument(snapshot, undo, redo) {
   const currentDoc = activeDoc.value;
-  const { bytes, buffers } = snapshot;
+  const { bytes, buffers, revision } = snapshot;
   const updated = parseDocument(bytes, currentDoc.name, buffers);
   const list = [...documents.value];
-  list[active.value] = markRaw({...currentDoc,bytes,buffers,model:updated,undo,redo});
+  list[active.value] = markRaw({...currentDoc,bytes,buffers,revision,model:updated,undo,redo});
   documents.value = list;
 }
-const takeSnapshot = (entry) => ({bytes:entry.bytes,buffers:entry.buffers});
+const takeSnapshot = (entry) => ({bytes:entry.bytes,buffers:entry.buffers,revision:entry.revision ?? 0});
+let nextRevision = 0;
 function changeBytes(bytes, companion) {
   const doc = activeDoc.value;
   if (!doc) return;
@@ -724,7 +727,7 @@ function changeBytes(bytes, companion) {
     buffers.set(companion ? textureName.value : doc.name, bytes);
     const capacity = Math.min(7, Math.floor(maxFile / Math.max(1,bytes.length)) - 1);
     const undo = capacity > 0 ? doc.undo.slice(-capacity) : [];
-    replaceDocument({bytes:companion ? doc.bytes : bytes,buffers}, [...undo,old], []);
+    replaceDocument({bytes:companion ? doc.bytes : bytes,buffers,revision:++nextRevision}, [...undo,old], []);
     status.value = 'Changes applied to a local copy.';
   } catch (reason) { error.value = reason?.message ?? String(reason); }
 }
@@ -747,7 +750,7 @@ function handleInput(event, companionsOnly = false) {
   void openFiles(event.target.files, companionsOnly);
   event.target.value = '';
 }
-defineExpose({ openFiles, openFolderAsset, openDroppedFolder, hasOpenLocalFile, activateOpenLocalFile });
+defineExpose({ openFiles, openFolderAsset, openDroppedFolder, getOpenDocumentStatus, activateOpenLocalFile });
 function handleDrop(event) {
   dragging.value = false;
   const directory=droppedModelDirectory(event.dataTransfer);
@@ -761,6 +764,9 @@ function focusModelTab(id) {
   });
 }
 function closeModel(index, moveFocus = false) {
+  const closing = documents.value[index];
+  if (!closing) return;
+  if (closing.revision && !window.confirm('Close this edited model tab? Download a model copy first to keep its changes.')) return;
   const previous = active.value;
   const next = documents.value.filter((unused, i) => i !== index);
   active.value = Math.max(0, Math.min(previous - Number(index < previous), next.length - 1));
