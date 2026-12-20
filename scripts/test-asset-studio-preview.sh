@@ -71,6 +71,7 @@ node scripts/studio-map-sky-smoke.mjs
 node scripts/studio-map-workshop-ui-smoke.mjs
 node scripts/studio-map-launcher-smoke.mjs
 node scripts/studio-document-activation-smoke.mjs
+node scripts/studio-bsp-workspace-journey-smoke.mjs
 node scripts/studio-map-workshop-brush-smoke.mjs
 node scripts/studio-map-sky-depth-smoke.mjs
 node scripts/studio-map-archive-smoke.mjs

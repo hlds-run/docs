@@ -117,6 +117,7 @@ async function openPackagedBsp(state,entry,request){
   if(request.signal.aborted)return;
   const parsed=parseStudioBsp(bytes);
   const resources=state.catalog.resources(entry,parsed.wadFiles);
+  if(!allowBspReplacement())return;
   packageIndex.value=state;activePackage.value=state;packageResources.value=resources;packageMap.value=entry.path;packageChoice.value=entry.path;
   packageSound.value='';packageSprite.value='';
   packageStatus.value='';
@@ -224,7 +225,9 @@ async function openStockMap() {
     const match = await identifyStockMap(manifest, bytes, stem + '.bsp', request.signal);
     if (request.signal.aborted) return;
     if (match?.bsp !== entry.bsp) throw Error('The stock BSP does not match the catalog.');
-    const parsed=parseStudioBsp(bytes); clearPackage();
+    const parsed=parseStudioBsp(bytes);
+    if(!allowBspReplacement())return;
+    clearPackage();
     accept(parsed, stem + '.bsp', bytes, stem);
   } catch (reason) { if (!request.signal.aborted) error.value = reason?.message ?? String(reason); }
   finally { if (!request.signal.aborted) working.value = false; }
@@ -600,6 +603,10 @@ const currentLocalFile = shallowRef(null);
 function hasOpenLocalFile(file) {
   return !!file && !working.value && currentLocalFile.value === file;
 }
+function allowBspReplacement(){
+  finishSpawnTransform();
+  return !draftChanged.value||window.confirm('Replace this edited BSP? Download the edited BSP first to keep its changes.');
+}
 function accept(parsed,name,bytes,stockStem='',exportName=name,localFile=null) {
   currentLocalFile.value=localFile;
   const compact = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches;
@@ -644,14 +651,16 @@ async function openFiles(files) {
     await openPackage(packages[0]);
     return;
   }
-  addWads(incoming.filter(x=>/\.wad$/i.test(x.name)));
+  const incomingWads=incoming.filter(x=>/\.wad$/i.test(x.name));
   const file=incoming.find(x=>/\.bsp$/i.test(x.name));
-  if(!file)return;
+  if(!file||hasOpenLocalFile(file)){addWads(incomingWads);return;}
   const request=beginMapLoad();
   try {
     if(file.size>BSP_MAX_BYTES)throw new Error('BSP: the map exceeds 128 MiB.');
     const bytes=new Uint8Array(await file.arrayBuffer());if(request.signal.aborted)return;
     const parsed=parseStudioBsp(bytes);
+    if(!allowBspReplacement())return;
+    addWads(incomingWads);
     clearPackage();
     accept(parsed,file.name,bytes,'',file.name,file);
 
@@ -664,7 +673,9 @@ function sample() {
   beginMapLoad();working.value=false;
   try {
     const bytes=createStudioWorkshopMap();
-    const parsed=parseStudioBsp(bytes);clearPackage();
+    const parsed=parseStudioBsp(bytes);
+    if(!allowBspReplacement())return;
+    clearPackage();
     accept(parsed,'Workshop Yard · example map',bytes,'','workshop_yard.bsp');
   } catch(e) {error.value=e?.message??String(e);}
 }
@@ -672,7 +683,9 @@ function waterSample() {
   beginMapLoad();working.value=false;
   try{
     const bytes=createStudioWaterDemoMap();
-    const parsed=parseStudioBsp(bytes);clearPackage();
+    const parsed=parseStudioBsp(bytes);
+    if(!allowBspReplacement())return;
+    clearPackage();
     accept(parsed,'water-lab.bsp',bytes);
   }catch(reason){error.value=reason?.message??String(reason);}
 }
@@ -810,7 +823,10 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
   <section class="bsp-panel" aria-label="GoldSrc BSP map inspector">
     <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
     <div v-if="map" ref="mapHeader" class="bsp-filebar bsp-current-map">
-      <h3>{{ filename }}</h3>
+      <div class="bsp-current-title">
+        <h3>{{ filename }}</h3>
+        <span v-if="draftChanged" class="bsp-local-draft">Edited locally</span>
+      </div>
       <button v-if="playtestMapValid" ref="playtestButton" type="button" class="bsp-playtest-button"
         @click="openCsPlaytest">Play in CS</button>
       <button ref="sourcesToggle" type="button" class="bsp-source-toggle" :aria-controls="sourcesId"
@@ -1114,7 +1130,8 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-fgd-control { margin-block:.45rem; }
 .bsp-friendly { display:block; min-width:0; color:var(--sl-color-gray-2); overflow-wrap:anywhere; }
 .bsp-current-map{scroll-margin-block-start:calc(var(--sl-nav-height, 3.5rem) + .75rem); margin-block-end:.34rem}
-.bsp-current-map h3{min-width:0;overflow-wrap:anywhere}
+.bsp-current-title{display:flex;flex-wrap:wrap;align-items:center;gap:.22rem .5rem;min-inline-size:0}.bsp-current-map h3{min-width:0;overflow-wrap:anywhere}
+.bsp-local-draft{color:var(--sl-color-text-accent);background:var(--sl-color-accent-low);border-radius:.25rem;padding:.1rem .35rem;font-size:.73rem;line-height:1.2;white-space:nowrap}
 .bsp-source-toggle{display:none}
 .bsp-playtest-button{min-block-size:44px;white-space:nowrap;margin-inline-start:auto}
 @media (max-width:700px){
