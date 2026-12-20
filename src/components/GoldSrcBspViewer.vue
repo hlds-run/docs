@@ -2,6 +2,7 @@
 import { isDoorSoundPath } from '../lib/goldsrc-assets/studio-bsp-door-sounds.mjs';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
+import GoldSrcBspPointProperties from './GoldSrcBspPointProperties.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
 import GoldSrcBspEntityList from './GoldSrcBspEntityList.vue';
 import GoldSrcBspSpawnLegend from './GoldSrcBspSpawnLegend.vue';
@@ -13,7 +14,8 @@ import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context
 import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp, parseStudioBspEntityLump } from '../lib/goldsrc-assets/studio-bsp.mjs';
 import { createStudioWaterDemoMap } from '../lib/goldsrc-assets/studio-bsp-water-demo.mjs';
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
-import { changeBspSpawn, readEditableBspEntities, writeEditedBspEntities } from '../lib/goldsrc-assets/studio-bsp-edit.mjs';
+import { changeBspPointFields, changeBspSpawn, readEditableBspEntities, writeEditedBspEntities } from '../lib/goldsrc-assets/studio-bsp-edit.mjs';
+import { bspLiteralTargetLinks, pointEditableFields } from '../lib/goldsrc-assets/studio-bsp-point-fields.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
 import { BSP_SPAWN_STYLES, bspSpawnSymbol, bspSpawnTeam, isCounterStrikeBsp } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
@@ -403,7 +405,9 @@ function applySpawn(action){
   if(!spawnEditing.value||spawnDraft.value===null)return;
   try{
     const before={raw:spawnDraft.value,selection:selection.value};
-    const edited=changeBspSpawn(before.raw,{index:selection.value,...action});
+    const edited=action.type==='point-fields'
+      ? changeBspPointFields(before.raw,selection.value,selectedDefinition.value,action.updates)
+      : changeBspSpawn(before.raw,{index:selection.value,...action});
     if(edited.raw===before.raw)return;
     spawnUndo.value=record(spawnUndo.value,before);
     spawnRedo.value=[];spawnError.value='';spawnDraft.value=edited.raw;
@@ -445,6 +449,11 @@ function exportEditedBsp(){
   }catch(reason){spawnError.value=reason?.message??String(reason);}
 }
 const selectedDefinition = computed(() => selected.value ? definitionFor(selected.value.classname) : null);
+const selectedFgdPoint=computed(()=>selected.value && selectedDefinition.value?.kind==='point' &&
+  !selected.value.fields.some(([key,val])=>key.toLowerCase()==='model'&&val.trim().startsWith('*')) ? selected.value : null);
+const pointProperties=computed(()=>pointEditableFields(selectedFgdPoint.value,selectedDefinition.value));
+const pointLinks=computed(()=>selectedFgdPoint.value ? bspLiteralTargetLinks(effectiveEntities.value,selectedFgdPoint.value) : null);
+function inspectPointLink(index){entityFilter.value='';inspectEntity(index);}
 const selectedPickup = computed(() => bspArmouryPickup(selected.value));
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
 const textureStats=shallowRef(null);
@@ -827,12 +836,12 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
             <option v-if="!counterStrikeMap" value="info_player_coop">Co-op</option>
           </select></label>
           <button type="button" @click="addSpawn">Add spawn</button>
-          <button type="button" :disabled="!spawnUndo.length" @click="undoSpawn()">Undo spawn edit</button>
-          <button type="button" :disabled="!spawnRedo.length" @click="undoSpawn(true)">Redo spawn edit</button>
+          <button type="button" :disabled="!spawnUndo.length" @click="undoSpawn()">Undo map edit</button>
+          <button type="button" :disabled="!spawnRedo.length" @click="undoSpawn(true)">Redo map edit</button>
           <button type="button" :disabled="!draftChanged" @click="exportEditedBsp">Download edited BSP</button>
         </template>
       </div>
-      <p v-if="spawnEditing" class="sub">Select a player spawn in the Outliner to edit it. The original BSP, geometry and lighting are unchanged.</p>
+      <p v-if="spawnEditing" class="sub">Select a spawn or FGD-defined point entity in the Outliner. The original BSP, geometry and lighting are unchanged.</p>
       <p v-if="spawnError" role="alert">{{ spawnError }}</p>
       <div ref="workspace" class="bsp-workspace" :class="{ 'bsp-workspace--docked': sideBySide }"
         :style="{ '--map-inspector-width': inspectorWidth + 'px', '--map-outliner-height': outlinerHeight + 'px' }">
@@ -914,6 +923,9 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
                     <button type="button" @click="applySpawn({type:'delete'})">Delete spawn</button>
                   </div>
                 </div>
+                <GoldSrcBspPointProperties v-if="pointLinks" :key="selected.index" :fields="pointProperties" :links="pointLinks"
+                  :editing="spawnEditing" @edit="beginSpawnEdit" @apply="(key,value)=>applySpawn({type:'point-fields',updates:[[key,value]]})"
+                  @inspect="inspectPointLink" />
                 <dl><template v-for="([k,v],i) in selected.fields" :key="i">
                   <dt :title="fieldType(k)?.description || undefined">
                     {{ k }}<small v-if="fieldType(k)?.displayName && fieldType(k).displayName !== k" class="bsp-friendly">{{ fieldType(k).displayName }}</small>
