@@ -38,6 +38,16 @@ const categories = [
 const active = ref('models'), tabs = ref(null), dropping = ref(false);
 const drawer = ref(false), drawerButton = ref(null), drawerSearch = ref(null), drawerQuery = ref('');
 const localAssets = shallowRef([]);
+// Each row retains the browser File object captured at import. Metadata is
+// presentation only: distinct files can have identical name, size and mtime.
+const drawerFileIds = new WeakMap();
+let nextDrawerFileId = 0;
+const duplicateDrawerPaths = computed(() => {
+  const counts = new Map();
+  for (const entry of localAssets.value) counts.set(entry.path, (counts.get(entry.path) ?? 0) + 1);
+  return new Set([...counts].filter(([, count]) => count > 1).map(([path]) => path));
+});
+
 const drawerRows = computed(() => {
   const filter = drawerQuery.value.trim().toLowerCase();
   return localAssets.value.filter(entry => !filter || entry.path.toLowerCase().includes(filter));
@@ -138,7 +148,8 @@ function remember(files) {
       if (!siblings.has(parent)) siblings.set(parent,[]);
       siblings.get(parent).push(file);
     }
-    incoming.push({ id:JSON.stringify([path,file.size,file.lastModified]), path, category, file, modelSiblings:siblings.get(parent) });
+    if (!drawerFileIds.has(file)) drawerFileIds.set(file, ++nextDrawerFileId);
+    incoming.push({ id:drawerFileIds.get(file), path, category, file, modelSiblings:siblings.get(parent) });
     if (incoming.length >= drawerLimit) break;
   }
   if (!incoming.length) return;
@@ -170,8 +181,27 @@ function shellKeys(event) {
   event.preventDefault();
   setDrawer(!drawer.value,true);
 }
+function openDocumentTarget(entry) {
+  if (entry.category === 'models' && models.value?.hasOpenLocalFile?.(entry.file)) return 'models';
+  if (entry.category !== 'maps') return null;
+  if (mapWorkshop.value?.hasOpenLocalFile?.(entry.file)) return 'workshop';
+  if (maps.value?.hasOpenLocalFile?.(entry.file)) return 'inspect';
+  return null;
+}
 function openDrawerAsset(entry) {
   setDrawer(false,true);
+  const target = openDocumentTarget(entry);
+  if (target === 'models' && models.value?.activateOpenLocalFile?.(entry.file)) {
+    select('models');
+    status.value = '';
+    return;
+  }
+  if (target === 'workshop' || target === 'inspect') {
+    selectMapTool(target);
+    select('maps');
+    status.value = '';
+    return;
+  }
   if (entry.modelSiblings) {
     select('models');
     void models.value?.openFolderAsset(entry.file,entry.modelSiblings);
@@ -321,7 +351,7 @@ onBeforeUnmount(() => {
           <li v-for="entry in drawerRows.slice(0,120)" :key="entry.id">
             <button type="button" :title="entry.path" @click="openDrawerAsset(entry)">
               <GoldSrcStudioIcon :name="entry.category" /><span>{{ entry.path }}</span>
-              <small>{{ categoriesById.get(entry.category)?.[1] }}</small>
+              <small>{{ categoriesById.get(entry.category)?.[1] }}<template v-if="duplicateDrawerPaths.has(entry.path)"> · Import {{ entry.id }}</template><template v-if="openDocumentTarget(entry)"> · Open document</template></small>
             </button>
           </li>
         </ul>
