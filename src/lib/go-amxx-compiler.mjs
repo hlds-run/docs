@@ -1654,6 +1654,8 @@ function parseGoProgram(source) {
       }
       for (const slot of slots.reverse()) instructions.push(op.PUSH_S, slot);
       instructions.push({ resultNative: spec.name, bytes: node.args.length * cellBytes });
+      // Pawn natives can return a nonzero mask; Go bool values must be 0 or 1.
+      if (kind === 'bool') instructions.push(op.NOT, op.NOT);
       return { instructions };
     }
     // A native slot argument is passed by value rather than the address used
@@ -1667,6 +1669,7 @@ function parseGoProgram(source) {
     const defaults = spec.defaultCells ?? [];
     for (const cell of defaults) instructions.push(op.PUSH_C, cell);
     instructions.push({ resultNative: spec.name, bytes: (node.args.length + defaults.length) * cellBytes });
+    if (kind === 'bool') instructions.push(op.NOT, op.NOT);
     return { instructions };
   }
 
