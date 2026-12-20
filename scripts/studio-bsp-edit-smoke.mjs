@@ -46,15 +46,15 @@ try {
       await canvas.click({position:{x:box.width*.53,y:box.height*.52}});
       await viewport.getByText('Click a walkable floor',{exact:false}).waitFor({state:'hidden',timeout:3000});
       assert.notEqual(await x.inputValue(),String(initial.origin[0]),'viewport updates the spawn position');
-      await panel.getByRole('button',{name:'Undo spawn edit'}).click();
+      await panel.getByRole('button',{name:'Undo map edit'}).click();
       assert.equal(await x.inputValue(),String(initial.origin[0]));
     }
     await x.fill('117');await yaw.fill('225');
     await panel.getByRole('button',{name:'Apply spawn transform'}).click();
     assert.equal(await x.inputValue(),'117');
-    await panel.getByRole('button',{name:'Undo spawn edit'}).click();
+    await panel.getByRole('button',{name:'Undo map edit'}).click();
     assert.equal(await x.inputValue(),String(initial.origin[0]));
-    await panel.getByRole('button',{name:'Redo spawn edit'}).click();
+    await panel.getByRole('button',{name:'Redo map edit'}).click();
     assert.equal(await x.inputValue(),'117');
     await panel.getByRole('button',{name:'Clone spawn'}).click();
     assert.equal(await x.inputValue(),'117');
