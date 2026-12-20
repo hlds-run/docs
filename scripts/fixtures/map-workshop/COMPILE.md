@@ -5,8 +5,12 @@ browser, read the absolute paths authored in a map, or upload files. This
 check uses only the first-party `workshop-yard.map` fixture and its generated
 `workshop-demo.wad`. It is not a recipe for automatically compiling untrusted
 or downloaded maps.
-The fixture and BSP verifier have been tested separately. The complete native
-compiler chain has not yet been verified on this fixture.
+
+The [native Linux smoke run][native-smoke] built the pinned SDHLT source on
+Ubuntu 24.04 and ran CSG → BSP → VIS → RAD on the unmodified synthetic sample
+and its generated WAD. The verifier confirmed a GoldSrc BSP v30 with geometry,
+visibility data and baked lighting. This run does not verify macOS, Windows,
+opening the resulting BSP in a browser, or compiling arbitrary maps.
 
 Use a separately installed copy of [SDHLT v1.3.0's upstream tools][release]
 (`df45198b3c03a5a09e9d1aead9c9457e51753e39`) for your operating system. The
@@ -57,3 +61,4 @@ MAP entity values. Normal shell commands do not sandbox a native compiler.
 
 [release]: https://github.com/seedee/SDHLT/releases/tag/v1.3.0
 [license]: https://github.com/seedee/SDHLT/blob/df45198b3c03a5a09e9d1aead9c9457e51753e39/LICENSE.md
+[native-smoke]: https://github.com/hlds-run/docs/actions/runs/50595637966
