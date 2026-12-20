@@ -37,6 +37,21 @@ try {
   assert.equal(await page.getByText('Some map textures are unavailable',{exact:true}).count(),0);
   assert.ok(requests.every(path=>path==='manifest.json'),'archive WAD must take priority over a stock lookup');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile archive import must not overflow');
+  const sources=page.getByRole('button',{name:'Map sources',exact:true});
+  assert.equal(await sources.getAttribute('aria-expanded'),'false');
+  await picker.waitFor({state:'hidden'});
+  assert.ok(await sources.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'map and its source toggle must be easy to reach after opening');
+  await page.setViewportSize({width:1100,height:840});
+  await picker.waitFor({state:'visible'});
+  await sources.waitFor({state:'hidden'});
+  await page.setViewportSize({width:390,height:844});
+  await sources.click();
+  assert.equal(await sources.getAttribute('aria-expanded'),'true');
+  await picker.waitFor();
+  await picker.selectOption('alpha.bsp');
+  await page.getByRole('button',{name:'Open map from archive',exact:true}).click();
+  await page.getByRole('heading',{name:'alpha.bsp',exact:true}).waitFor();
+  await picker.waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
-  console.log('PASS ZIP archive chooses the requested map and applies its WAD locally in the mobile view.');
+  console.log('PASS ZIP archive chooses the requested map and applies its WAD locally; mobile sources collapse, reopen and switch maps.');
 } finally { await browser.close(); }
