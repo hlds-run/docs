@@ -10,9 +10,10 @@ import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
 import WorkbenchSplitter from './workbench/WorkbenchSplitter.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs';
-import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp } from '../lib/goldsrc-assets/studio-bsp.mjs';
+import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp, parseStudioBspEntityLump } from '../lib/goldsrc-assets/studio-bsp.mjs';
 import { createStudioWaterDemoMap } from '../lib/goldsrc-assets/studio-bsp-water-demo.mjs';
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
+import { changeBspSpawn, readEditableBspEntities, writeEditedBspEntities } from '../lib/goldsrc-assets/studio-bsp-edit.mjs';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
 import { BSP_SPAWN_STYLES, bspSpawnSymbol, bspSpawnTeam, isCounterStrikeBsp } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
@@ -26,11 +27,23 @@ const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boo
 const emit=defineEmits(['view-texture','open-package-asset']);
 const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
 const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
+const spawnEditing=ref(false), spawnDraft=shallowRef(null), spawnOriginal=shallowRef(null), spawnError=ref('');
+const spawnUndo=shallowRef([]), spawnRedo=shallowRef([]), spawnPlace=ref(false);
+const spawnClass=ref('info_player_start'), spawnPosition=ref([0,0,0]), spawnAngles=ref([0,0,0]);
+const editedEntities=computed(()=>spawnDraft.value!==null
+  ? parseStudioBspEntityLump(Uint8Array.from(spawnDraft.value,c=>c.charCodeAt(0))) : null);
+const effectiveEntities=computed(()=>editedEntities.value?.entities??map.value?.entities??[]);
+const effectiveSpawns=computed(()=>editedEntities.value
+  ? effectiveEntities.value.filter(entity=>entity.spawn) : map.value?.spawnEntities??[]);
+const draftChanged=computed(()=>spawnDraft.value!==null&&spawnDraft.value!==spawnOriginal.value);
+function materializeBspForPlaytest(){
+  return draftChanged.value ? writeEditedBspEntities(mapBytes.value,spawnDraft.value) : mapBytes.value;
+}
 const outlineSpawnLegendId='studio-outline-spawn-legend-'+useId();
 const counterStrikeMap=computed(()=>!!map.value&&isCounterStrikeBsp(mapExportName.value||filename.value,map.value.entities));
 const outlineSpawnTeams=computed(()=>{
   const counts={ct:0,t:0,neutral:0};
-  for(const spawn of map.value?.spawnEntities??[])counts[bspSpawnTeam(spawn.classname,counterStrikeMap.value)]++;
+  for(const spawn of effectiveSpawns.value)counts[bspSpawnTeam(spawn.classname,counterStrikeMap.value)]++;
   return counts;
 });
 const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref(''),stockStatus=ref('idle');
@@ -302,7 +315,7 @@ const definitionFor = classname => {
 };
 const entities = computed(() => {
   const query = entityFilter.value.trim().toLowerCase();
-  return map.value?.entities.filter(e => !query || e.classname.toLowerCase().includes(query)
+  return effectiveEntities.value.filter(e => !query || e.classname.toLowerCase().includes(query)
     || definitionFor(e.classname)?.description.toLowerCase().includes(query)) ?? [];
 });
 watch(map, async value => {
@@ -352,7 +365,85 @@ function valueLabel(key, value) {
 }
 const materials=computed(()=>map.value?.materials.filter(m=>materialFilter.value==='all'||m.kind===materialFilter.value)??[]);
 const shownMaterials=computed(()=>materials.value.slice(materialPage.value*pageSize,(materialPage.value+1)*pageSize));
-const selected=computed(()=>map.value?.entities[selection.value]??null);
+const selected=computed(()=>effectiveEntities.value[selection.value]??null);
+const selectedSpawn=computed(()=>selected.value&&isBspPlayerSpawn(selected.value.classname)?selected.value:null);
+function resetSpawnEditor(){
+  spawnEditing.value=false;spawnDraft.value=spawnOriginal.value=null;spawnPlace.value=false;
+  spawnError.value='';spawnUndo.value=[];spawnRedo.value=[];
+}
+function beginSpawnEdit(){
+  if(!mapBytes.value)return;
+  try {
+    if(spawnDraft.value===null)spawnDraft.value=spawnOriginal.value=readEditableBspEntities(mapBytes.value);
+    spawnEditing.value=true;spawnError.value='';
+    loadSpawnInputs();
+  } catch(reason){spawnError.value=reason?.message??String(reason);}
+}
+function field(fields,key){return [...fields].reverse().find(([name])=>name===key)?.[1];}
+function loadSpawnInputs(){
+  const row=selectedSpawn.value;
+  if(!row)return;
+  spawnPosition.value=[...(row.origin??[0,0,0])];
+  const angles=field(row.fields,'angles'),vector=angles?.trim().split(/\s+/).map(Number);
+  const a=readBspSpawnAngles(angles,field(row.fields,'angle'));
+  spawnAngles.value=vector?.length===3&&vector.every(Number.isFinite)?vector:[a.pitch,a.yaw,0];
+}
+watch(selectedSpawn,()=>{
+  loadSpawnInputs();
+  spawnPlace.value=false;
+});
+const MAX_SPAWN_HISTORY=8, MAX_HISTORY_BYTES=16*1024*1024;
+function record(stack,state){
+  const next=[...stack,state].slice(-MAX_SPAWN_HISTORY);
+  let cost=next.reduce((sum,item)=>sum+item.raw.length*2,0);
+  while(next.length>1&&cost>MAX_HISTORY_BYTES)cost-=next.shift().raw.length*2;
+  return next;
+}
+function applySpawn(action){
+  if(!spawnEditing.value||spawnDraft.value===null)return;
+  try{
+    const before={raw:spawnDraft.value,selection:selection.value};
+    const edited=changeBspSpawn(before.raw,{index:selection.value,...action});
+    if(edited.raw===before.raw)return;
+    spawnUndo.value=record(spawnUndo.value,before);
+    spawnRedo.value=[];spawnError.value='';spawnDraft.value=edited.raw;
+    if(edited.selection>=0&&edited.selection!==selection.value) {
+      if(action.type==='add'||action.type==='clone')entityFilter.value='';
+      inspectEntity(edited.selection);
+    }else selection.value=edited.selection;
+  }catch(reason){spawnError.value=reason?.message??String(reason);}
+}
+function undoSpawn(redo=false){
+  const from=redo?spawnRedo:spawnUndo,to=redo?spawnUndo:spawnRedo;
+  if(!from.value.length)return;
+  to.value=record(to.value,{raw:spawnDraft.value,selection:selection.value});
+  const item=from.value.at(-1);
+  from.value=from.value.slice(0,-1);
+  spawnDraft.value=item.raw;selection.value=item.selection;spawnError.value='';
+}
+function addSpawn(){
+  const origin=selectedSpawn.value?.origin??effectiveSpawns.value[0]?.origin??map.value.bounds.min.map((n,i)=>(n+map.value.bounds.max[i])/2);
+  applySpawn({type:'add',classname:spawnClass.value,origin:[...origin],angles:[0,0,0]});
+}
+function toggleSpawnPlacement(){
+  spawnPlace.value=!spawnPlace.value;
+  if(spawnPlace.value){view.value='3d';void nextTick(()=>viewportAnchor.value?.scrollIntoView({block:'nearest'}));}
+}
+function acceptSpawnPlacement(point){
+  if(!spawnPlace.value)return;
+  if(!point){spawnError.value='No walkable world floor at this point. Try an inside view or enter coordinates.';return;}
+  spawnPlace.value=false;
+  applySpawn({type:'set',origin:point});
+}
+function exportEditedBsp(){
+  try{
+    const bytes=materializeBspForPlaytest();
+    const base=String(mapExportName.value||filename.value).replace(/\.bsp$/i,'').replace(/[^a-z0-9_-]/gi,'_').slice(0,48)||'map';
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+    const a=Object.assign(document.createElement('a'),{href:url,download:base+'_edited.bsp'});
+    a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(reason){spawnError.value=reason?.message??String(reason);}
+}
 const selectedDefinition = computed(() => selected.value ? definitionFor(selected.value.classname) : null);
 const selectedPickup = computed(() => bspArmouryPickup(selected.value));
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
@@ -370,7 +461,7 @@ const textureMatches=computed(()=>{
   return found;
 });
 const suppliedExternal=computed(()=>map.value?.materials.filter(m=>m.kind==='external' && textureMatches.value.has(m.name.toLowerCase())).length??0);
-const missingSpawnOrigins=computed(()=>map.value?.entities.filter(e=>isBspPlayerSpawn(e.classname)&&!e.origin).length??0);
+const missingSpawnOrigins=computed(()=>effectiveEntities.value.filter(e=>isBspPlayerSpawn(e.classname)&&!e.origin).length);
 let mounted=false,observer,themeObserver,frame=0,pointer=null,pathCache=null;
 const outlineMenu=ref(null);
 const outlineGesture=createViewerContextGesture(e=>outlineMenu.value?.openEvent(e),()=>props.active && !!map.value && view.value==='outline');
@@ -395,7 +486,7 @@ function accept(parsed,name,bytes,stockStem='',exportName=name) {
   const returnFocus = compact && sourcesPanel.value?.contains(document.activeElement);
   if(compact) sourcesExpanded.value=false;
   currentStock.value=stockStem;
-  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();
+  resetSpawnEditor();pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();
   void nextTick(()=>{
     redraw();
     if(!compact || !props.active || map.value!==parsed)return;
@@ -448,7 +539,7 @@ async function openFiles(files) {
   finally {if(!request.signal.aborted)working.value=false;}
 }
 function getOverviewSource(){return map.value ? {map:map.value,name:mapExportName.value} : null;}
-defineExpose({openFiles,getOverviewSource});
+defineExpose({openFiles,getOverviewSource,materializeBspForPlaytest});
 function sample() {
   beginMapLoad();working.value=false;
   try {
@@ -498,7 +589,7 @@ function draw() {
   if(showSpawns.value){
     const theme=document.documentElement.dataset.theme==='light'?'light':'color';
     const teamMap=counterStrikeMap.value;
-    for(const e of m.spawnEntities) {
+    for(const e of effectiveSpawns.value) {
       const [xs,ys]=point(e.origin);if(xs < -8 || xs > width+8 || ys < -8 || ys > height+8)continue;
       const side=bspSpawnTeam(e.classname,teamMap),shape=bspSpawnSymbol(side,4.2);
       ctx.fillStyle=BSP_SPAWN_STYLES[side][theme];
@@ -590,7 +681,7 @@ function centerSelection(){const e=selected.value,el=canvas.value;if(!e?.origin|
 function canLocate(e){return Boolean(e?.origin || e?.fields.some(([key,val])=>key==='model' && /^\*[1-9]\d*$/.test(val)));}
 async function showEntity3D(){view.value='3d';entityFocus.value++;await nextTick();viewportAnchor.value?.scrollIntoView({block:'nearest'});}
 watch(canvas,el=>{observer?.disconnect();if(el&&typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(redraw);observer.observe(el);}redraw();},{flush:'post'});
-watch([plane,zoom,pan,showSpawns,selection],redraw);watch(plane,resetView);
+watch([plane,zoom,pan,showSpawns,selection,effectiveSpawns],redraw);watch(plane,resetView);
 onMounted(()=>{mounted=true;themeObserver=new MutationObserver(redraw);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});redraw();});
 onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer?.disconnect();themeObserver?.disconnect();workspaceObserver?.disconnect();if(workspaceFrame)cancelAnimationFrame(workspaceFrame);fgdRequest?.abort();stockManifestController?.abort();mapRequest?.abort();localFgdGeneration++;pathCache=null;});
 </script>
@@ -727,13 +818,29 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
         <p v-if="fgdError" role="alert">{{ fgdError }}</p>
         <ul v-if="fgd?.warnings.length" class="sub"><li v-for="warning in fgd.warnings" :key="warning">{{ warning }}</li></ul>
       </details>
+      <div class="bsp-spawn-edit-toolbar actions" aria-label="Spawn editor controls">
+        <button v-if="!spawnEditing" type="button" @click="beginSpawnEdit">Edit player spawns</button>
+        <template v-else>
+          <label>New spawn class <select v-model="spawnClass">
+            <option value="info_player_start">{{ counterStrikeMap ? 'Counter-Terrorist' : 'Player start' }}</option>
+            <option value="info_player_deathmatch">{{ counterStrikeMap ? 'Terrorist' : 'Deathmatch' }}</option>
+            <option v-if="!counterStrikeMap" value="info_player_coop">Co-op</option>
+          </select></label>
+          <button type="button" @click="addSpawn">Add spawn</button>
+          <button type="button" :disabled="!spawnUndo.length" @click="undoSpawn()">Undo spawn edit</button>
+          <button type="button" :disabled="!spawnRedo.length" @click="undoSpawn(true)">Redo spawn edit</button>
+          <button type="button" :disabled="!draftChanged" @click="exportEditedBsp">Download edited BSP</button>
+        </template>
+      </div>
+      <p v-if="spawnEditing" class="sub">Select a player spawn in the Outliner to edit it. The original BSP, geometry and lighting are unchanged.</p>
+      <p v-if="spawnError" role="alert">{{ spawnError }}</p>
       <div ref="workspace" class="bsp-workspace" :class="{ 'bsp-workspace--docked': sideBySide }"
         :style="{ '--map-inspector-width': inspectorWidth + 'px', '--map-outliner-height': outlinerHeight + 'px' }">
         <div class="bsp-main-view">
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :read-door-sound="readDoorSound" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :read-door-sound="readDoorSound" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" :draft-spawns="draftChanged ? effectiveSpawns : null" :place-spawn="spawnPlace" @place-spawn="acceptSpawnPlacement" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">
@@ -760,7 +867,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
             :role="sideBySide ? 'region' : 'tabpanel'" :aria-labelledby="sideBySide ? inspectorId + '-outliner-heading' : inspectorId + '-tab-outliner'">
             <header class="bsp-dock-heading">
               <h4 :id="inspectorId + '-outliner-heading'">Outliner</h4>
-              <span class="sub">Entities ({{ map.entities.length }})</span>
+              <span class="sub">Entities ({{ effectiveEntities.length }})</span>
             </header>
             <label class="bsp-outliner-search">Class filter <input type="search" v-model="entityFilter" /></label>
             <GoldSrcBspEntityList :entities="entities" :selection="selection" :count-id="inspectorId + '-entity-count'"
@@ -787,6 +894,26 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
                   <button v-if="canLocate(selected)" type="button" @click="showEntity3D">Show in 3D</button>
                   <button v-if="selected.origin" type="button" @click="view='outline';void nextTick(centerSelection)">Center in outline</button>
                 </div>
+                <div v-if="spawnEditing&&selectedSpawn" class="bsp-spawn-fields" aria-label="Selected spawn edit">
+                  <fieldset>
+                    <legend>Position (map units)</legend>
+                    <label v-for="(axis,i) in ['X','Y','Z']" :key="axis">{{ axis }}
+                      <input v-model.number="spawnPosition[i]" type="number" step="any" :aria-label="'Spawn '+axis" />
+                    </label>
+                  </fieldset>
+                  <fieldset>
+                    <legend>Angles (degrees)</legend>
+                    <label v-for="(axis,i) in ['Pitch','Yaw','Roll']" :key="axis">{{ axis }}
+                      <input v-model.number="spawnAngles[i]" type="number" step="any" :aria-label="'Spawn '+axis" />
+                    </label>
+                  </fieldset>
+                  <div class="actions">
+                    <button type="button" @click="applySpawn({type:'set',origin:spawnPosition,angles:spawnAngles})">Apply spawn transform</button>
+                    <button type="button" @click="toggleSpawnPlacement">{{ spawnPlace ? 'Cancel floor placement' : 'Place on floor in 3D' }}</button>
+                    <button type="button" @click="applySpawn({type:'clone'})">Clone spawn</button>
+                    <button type="button" @click="applySpawn({type:'delete'})">Delete spawn</button>
+                  </div>
+                </div>
                 <dl><template v-for="([k,v],i) in selected.fields" :key="i">
                   <dt :title="fieldType(k)?.description || undefined">
                     {{ k }}<small v-if="fieldType(k)?.displayName && fieldType(k).displayName !== k" class="bsp-friendly">{{ fieldType(k).displayName }}</small>
@@ -802,11 +929,11 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <details>
         <summary>Geometry and entity classes</summary>
         <p v-if="worldMessage" class="sub">{{ worldMessage }}</p>
-        <p class="stats">{{ map.worldFaceCount.toLocaleString() }} world faces · {{ (map.worldEdges.length/2).toLocaleString() }} world edges · {{ map.entities.length.toLocaleString() }} entities · {{ map.spawnEntities.length }} located player starts</p>
+        <p class="stats">{{ map.worldFaceCount.toLocaleString() }} world faces · {{ (map.worldEdges.length/2).toLocaleString() }} world edges · {{ effectiveEntities.length.toLocaleString() }} entities · {{ effectiveSpawns.length }} located player starts</p>
         <p>{{ map.worldEdges.length ? "World geometry bounds" : "Fallback view bounds" }}: {{ map.bounds.min.join(', ') }} → {{ map.bounds.max.join(', ') }} (X, Y, Z in map units). {{ map.faceCount.toLocaleString() }} faces across {{ map.brushModelCount }} brush models. The orthographic outline omits separate brush models.</p>
         <p v-if="missingSpawnOrigins">{{ missingSpawnOrigins }} player starts have no explicit valid origin and are not plotted.</p>
-        <ul class="classes"><li v-for="e in map.classCounts.slice(0,120)" :key="e.classname">{{ e.classname }}: {{ e.count }}</li></ul>
-        <p v-if="map.classCounts.length>120">Showing the 120 most frequent classes. Search the Outliner for any entity.</p>
+        <ul class="classes"><li v-for="e in (editedEntities?.classCounts??map.classCounts).slice(0,120)" :key="e.classname">{{ e.classname }}: {{ e.count }}</li></ul>
+        <p v-if="(editedEntities?.classCounts??map.classCounts).length>120">Showing the 120 most frequent classes. Search the Outliner for any entity.</p>
       </details>
       <MapPublicationPanel :map="map" :filename="filename" :wad-catalog="wadCatalog" />
       <details><summary>Texture dependencies ({{ map.materials.length }})</summary>
@@ -853,6 +980,10 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-workspace--docked .bsp-entity-scroll { flex:1 1 auto; max-height:none; }
 .bsp-outliner-footer { flex:none; padding-block-start:.25rem; border-block-start:1px solid var(--sl-color-gray-5); }
 .bsp-properties .actions button { font-size:.73rem; padding:.25rem .35rem; }
+.bsp-spawn-edit-toolbar { margin-block:.6rem; }
+.bsp-spawn-fields fieldset { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.25rem; margin:.4rem 0; padding:.3rem; min-width:0; }
+.bsp-spawn-fields label { display:grid; font-size:.72rem; min-width:0; }
+.bsp-spawn-fields input { min-width:0; width:100%; box-sizing:border-box; }
 .bsp-properties .props h5 { margin:.25rem 0 .45rem; font-size:.82rem; }
 .bsp-properties .props dl { max-height:none; overflow:visible; font: .74rem/1.3 var(--sl-font-mono); grid-template-columns:minmax(5rem,1fr) minmax(0,1.55fr); }
 

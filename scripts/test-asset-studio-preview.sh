@@ -58,6 +58,7 @@ if [[ -f "${STUDIO_STOCK_BSP_DIR:-/missing-stock-bsp}/cs_assault.bsp" && -f "${S
 fi
 node scripts/studio-workspace-dock-smoke.mjs
 node scripts/studio-bsp-outliner-scroll-smoke.mjs
+node scripts/studio-bsp-edit-smoke.mjs
 node scripts/studio-stock-maps-smoke.mjs
 node scripts/studio-map-touch-and-capture-smoke.mjs
 node scripts/studio-map-orbit-smoke.mjs

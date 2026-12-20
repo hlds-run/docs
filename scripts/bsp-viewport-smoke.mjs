@@ -166,7 +166,7 @@ try {
   await page.mouse.move(rect.x + rect.width * 0.61, rect.y + rect.height * 0.39, { steps:4 });
   await page.mouse.up();
   assert(!((await takeShot(canvas)).png.equals(missing.png)), 'Pointer dragging must change the rendered viewpoint.');
-  await page.getByRole('button', { name:'Player spawn' }).click();
+  await page.getByRole('region',{name:'Map 3D viewport',exact:true}).getByRole('button',{name:'Player spawn',exact:true}).click();
   assert.match(await coords(page), /X -176 · Y 0 · Z 52.+Spawn 1\/3/s);
   const spawn = await coords(page);
   await canvas.focus();
@@ -194,7 +194,7 @@ try {
   await pane.getByRole('button',{name:'Full screen',exact:true}).click();
   await page.waitForFunction(() => document.fullscreenElement?.dataset.viewportDisplay === 'native');
   assert((await canvas.boundingBox()).height > normalCanvas.height + 35, 'Full screen must make the map canvas taller.');
-  assert(await pane.getByRole('button',{name:'Player spawn'}).isVisible());
+  assert(await pane.getByRole('button',{name:'Player spawn',exact:true}).isVisible());
   await pane.getByRole('button',{name:'Exit full screen'}).click();
   await page.waitForFunction(() => document.fullscreenElement === null
     && document.querySelector('#asset-panel-maps .studio-viewport')?.dataset.viewportDisplay === 'inline');
@@ -221,7 +221,7 @@ try {
     });
     const missingStatus = mapPanel.getByText(/Checkerboard marks unavailable textures/);
     await missingStatus.waitFor();
-    const goToSpawn=mapPanel.getByRole('button',{name:'Player spawn'});
+    const goToSpawn=pane.getByRole('button',{name:'Player spawn',exact:true});
     if(await goToSpawn.isEnabled()) await goToSpawn.click();
     const real = await takeShot(canvas);
     assert(real.geometry > 100, 'Compiled map should draw visible geometry without its original WADs.');
@@ -241,7 +241,7 @@ try {
     await mapPanel.locator('input[accept=".wad"]').setInputFiles(process.env.STOCK_DUST2_WADS.split(':'));
     await mapPanel.getByText(/ · [1-9]\d* from WAD$/).waitFor();
     await wadWarning.waitFor({state:'hidden'});
-    await pane.getByRole('button',{name:'Player spawn'}).click();
+    await pane.getByRole('button',{name:'Player spawn',exact:true}).click();
     const crew=(await takeShot(canvas)).png;
     await mapSettings.click();
     await appearance.getByRole('checkbox',{name:'Smooth textures'}).uncheck();

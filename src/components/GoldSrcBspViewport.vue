@@ -16,8 +16,8 @@ import type { BspActorAssetReader, BspStaticActor } from '../lib/goldsrc-assets/
 import { BSP_SPAWN_STYLES, bspSpawnTeam } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs'
 
 type InspectorEntity = { index?: number; classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader; readDoorSound?:BspActorAssetReader }>()
-const emit = defineEmits<{ textures: [stats: BspViewportStats | null] }>()
+const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; draftSpawns?: readonly InspectorEntity[] | null; placeSpawn?: boolean; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader; readDoorSound?:BspActorAssetReader }>()
+const emit = defineEmits<{ textures: [stats: BspViewportStats | null]; 'place-spawn': [point:[number,number,number] | null] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
 function syncSelection(): void {
@@ -272,6 +272,7 @@ async function load(): Promise<void> {
     viewport.setSkyOverlay(skyOverlay.value)
     viewport.setBakedWorldVisibility(bakedWorldVisibility.value)
     viewport.setSpawnArrows(spawnArrows.value)
+    viewport.setDraftSpawns(props.draftSpawns??null)
     viewport.setFlySpeed(flySpeed.value)
     viewport.setFov(perspectiveFov.value)
     applyAppearance()
@@ -356,6 +357,11 @@ function lockedLook(event: MouseEvent): void {
   if (document.pointerLockElement === canvas.value) viewport?.look(event.movementX, event.movementY)
 }
 function startLook(event: PointerEvent): void {
+  if (props.placeSpawn && event.button===0) {
+    event.preventDefault()
+    emit('place-spawn',viewport?.pickSpawnFloor(event.clientX,event.clientY)??null)
+    return
+  }
   if (document.pointerLockElement === canvas.value) return
   hoveredMarker.value = null
   detailsOpen.value = false
@@ -438,6 +444,7 @@ watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
 watch(bakedWorldVisibility,enabled=>viewport?.setBakedWorldVisibility(enabled))
 watch(stockSky,enabled=>viewport?.setStockSky(enabled))
 watch(spawnArrows,visible=>viewport?.setSpawnArrows(visible))
+watch(()=>props.draftSpawns,rows=>viewport?.setDraftSpawns(rows??null),{flush:'post'})
 watch(showBombZones,visible=>viewport?.setBombZones(visible))
 watch([pointIcons,()=>props.pointMarkers,()=>props.markerSprites],syncMarkers)
 watch([staticActorsEnabled,()=>props.staticActors,()=>props.readActorAsset],syncStaticActors)
@@ -501,6 +508,7 @@ onBeforeUnmount(() => {
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
       <GoldSrcBspSpawnLegend v-if="showSpawnLegend && stats" :id="spawnLegendId" :counts="stats.spawnTeams" overlay class="bsp-view-spawn-legend"
         :class="{'bsp-view-spawn-legend--below':selectedEntity && located}" />
+      <p v-if="placeSpawn" class="bsp-place-indicator" role="status">Click a walkable floor from inside the map to move the spawn.</p>
       <div v-if="hoveredMarker && !waiting && !contextLost" class="bsp-marker-tip" role="tooltip"
         :style="{left:'clamp(.4rem, '+(hoveredMarker.x+12)+'px, 100% - min(15rem, 55%))', top:'min('+(hoveredMarker.y+14)+'px, 100% - 3.2rem)'}">
         <strong>{{ hoveredMarker.classname }}</strong><span v-if="hoveredMarker.label">{{ hoveredMarker.label }}</span>
@@ -609,6 +617,7 @@ onBeforeUnmount(() => {
 .bsp-3d-surface canvas{display:block;width:100%;height:clamp(16rem,54vh,37rem);touch-action:none;cursor:grab}
 .bsp-3d-surface canvas:active{cursor:grabbing}
 .bsp-3d-surface canvas:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:-3px}
+.bsp-place-indicator{position:absolute;inset:auto .7rem .7rem;z-index:8;pointer-events:none;padding:.35rem .55rem;background:#101b28ec;color:#eef6ff;border-radius:.35rem;font-size:.8rem;margin:0}
 .bsp-marker-tip{position:absolute;z-index:8;pointer-events:none;max-width:min(14rem,50%);background:#101b28f7;color:#f2f7fc;padding:.35rem .55rem;border:1px solid #53677e;border-radius:.35rem;font-size:.8rem;overflow-wrap:anywhere;line-height:1.25}
 .bsp-marker-tip span{display:block;color:#cad9e9;font-size:.75rem}
 .bsp-selected{position:absolute;inset:.6rem auto auto .6rem;max-width:calc(100% - 1.2rem);display:flex;align-items:center;gap:.45rem;background:#101b28ec;color:#f2f7fc;padding:.25rem .4rem;border-radius:.32rem;font-size:.8rem;overflow-wrap:anywhere}
