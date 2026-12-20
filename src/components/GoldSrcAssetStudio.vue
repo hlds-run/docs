@@ -1,5 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { droppedModelDirectory, modelFilePath } from '../lib/goldsrc-assets/studio-model-folder.mjs';
 import GoldSrcModelViewer from './GoldSrcModelViewer.vue';
 import GoldSrcSpriteAuthor from './GoldSrcSpriteAuthor.vue';
 import GoldSrcWadAuthor from './GoldSrcWadAuthor.vue';
@@ -98,9 +99,16 @@ function dragLeave(event) {
 }
 function drop(event) {
   dropping.value = false;
-  if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
-  event.preventDefault();
-  void routeFiles(event.dataTransfer.files);
+  if (event.defaultPrevented || !event.dataTransfer) return;
+  const directory=droppedModelDirectory(event.dataTransfer);
+  if (directory) {
+    event.preventDefault();
+    select('models');
+    void models.value?.openDroppedFolder(directory);
+  } else if (event.dataTransfer.files.length) {
+    event.preventDefault();
+    void routeFiles(event.dataTransfer.files);
+  }
 }
 function classify(file) {
   const ext = file.name.split('.').at(-1).toLowerCase();
@@ -116,12 +124,17 @@ function classify(file) {
 }
 const drawerLimit = 4096;
 function remember(files) {
-  const incoming = [];
+  const incoming = [], siblings = new Map();
   for (const file of files ?? []) {
     const category = classify(file);
     if (!category || !file.size) continue;
-    const path = file.webkitRelativePath || file.name;
-    incoming.push({ id:JSON.stringify([path,file.size,file.lastModified]), path, category, file });
+    const path = modelFilePath(file);
+    const parent=category==='models' && path.includes('/') ? path.slice(0,path.lastIndexOf('/')) : '';
+    if (parent) {
+      if (!siblings.has(parent)) siblings.set(parent,[]);
+      siblings.get(parent).push(file);
+    }
+    incoming.push({ id:JSON.stringify([path,file.size,file.lastModified]), path, category, file, modelSiblings:siblings.get(parent) });
     if (incoming.length >= drawerLimit) break;
   }
   if (!incoming.length) return;
@@ -155,7 +168,10 @@ function shellKeys(event) {
 }
 function openDrawerAsset(entry) {
   setDrawer(false,true);
-  void routeFiles([entry.file]);
+  if (entry.modelSiblings) {
+    select('models');
+    void models.value?.openFolderAsset(entry.file,entry.modelSiblings);
+  } else void routeFiles([entry.file]);
 }
 async function routeFiles(files) {
   const groups = { models:[], sprites:[], textures:[], audio:[], archives:[], video:[], maps:[], demos:[] }, unrecognized = [];
@@ -241,12 +257,12 @@ onBeforeUnmount(() => {
       <div class="asset-body">
         <h2 class="sr-only">{{ current[1] }}</h2>
         <p v-if="status" role="status" class="asset-status">{{ status }}</p>
-        <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :active="active==='models'" /></div>
+        <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :active="active==='models'" @folder-indexed="remember" /></div>
         <div v-show="active==='sprites'" id="asset-panel-sprites" role="tabpanel" aria-labelledby="asset-tab-sprites">
           <GoldSrcStudioTabs :items="modes.sprites" :model-value="spriteMode" label="Sprite workspace" prefix="studio-sprites" @update:model-value="spriteMode=$event" />
           <div v-show="spriteMode==='view'" id="studio-sprites-panel-view" role="tabpanel" aria-labelledby="studio-sprites-tab-view"><GoldSrcSpriteViewer ref="sprites" :active="active==='sprites' && spriteMode==='view'" /></div>
           <div v-show="spriteMode==='create'" id="studio-sprites-panel-create" role="tabpanel" aria-labelledby="studio-sprites-tab-create"><GoldSrcSpriteAuthor ref="spriteAuthor" allow-preview @preview="previewSprite" /></div>
-          <div v-show="spriteMode==='weapon-hud'" id="studio-sprites-panel-weapon-hud" role="tabpanel" aria-labelledby="studio-sprites-tab-weapon-hud"><GoldSrcWeaponHudEditor ref="weaponHud" /></div>
+          <div v-show="spriteMode==='weapon-hud'" id="studio-sprites-panel-weapon-hud" role="tabpanel" aria-labelledby="studio-sprites-tab-weapon-hud"><GoldSrcWeaponHudEditor ref="weaponHud" @inspect-sprite="previewSprite" /></div>
         </div>
         <div v-show="active==='textures'" id="asset-panel-textures" role="tabpanel" aria-labelledby="asset-tab-textures">
           <GoldSrcStudioTabs :items="modes.textures" :model-value="showWadAuthor?'create':'view'" label="WAD workspace" prefix="studio-wad" @update:model-value="showWadAuthor=$event==='create'" />

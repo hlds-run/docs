@@ -36,7 +36,9 @@ node scripts/studio-mobile-map-fullscreen-smoke.mjs
 node scripts/studio-map-play-fullscreen-smoke.mjs
 node scripts/studio-audio-smoke.mjs
 node scripts/studio-weapon-hud-smoke.mjs
+node scripts/studio-weapon-hud-folder-smoke.mjs
 node scripts/studio-model-workbench-smoke.mjs
+node scripts/studio-model-folder-drop-smoke.mjs
 node scripts/studio-viewer-context-smoke.mjs
 real_bsp="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Test Maps/regamedll_test_map_v8.bsp"
 if [[ -f "$real_bsp" ]]; then export HLDS_STUDIO_BSP_FIXTURE="${HLDS_STUDIO_BSP_FIXTURE:-$real_bsp}"; fi
@@ -74,6 +76,6 @@ GOLDSRC_REAL_BSP="${HLDS_STUDIO_BSP_FIXTURE:-}" GOLDSRC_WORKSHOP_MODULE="$root/s
   node --test --test-concurrency=2 --test-timeout=25000 scripts/studio-camera.test.mjs scripts/studio-attachment.test.mjs scripts/studio-preview-export.test.mjs \
     scripts/studio-hitbox-draft.test.mjs scripts/studio-hitbox-drag.test.mjs scripts/studio-bsp-lighting-profile.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/studio-bsp-pvs.test.mjs scripts/studio-bsp-doors.test.mjs scripts/studio-bsp-door-sounds.test.mjs scripts/studio-viewer-context-gesture.test.mjs scripts/test-studio-bsp-walk.mjs \
     scripts/studio-fgd.test.mjs scripts/studio-bsp-point-markers.test.mjs scripts/studio-bsp-static-actors.test.mjs scripts/compare-goldsrc-captures.test.mjs \
-    scripts/studio-stock-assets.test.mjs scripts/studio-replay-stock.test.mjs scripts/pack-stock-goldsrc-assets.test.mjs \
+    scripts/studio-stock-assets.test.mjs scripts/studio-replay-stock.test.mjs scripts/studio-map-archive-report.test.mjs scripts/pack-stock-goldsrc-assets.test.mjs \
     scripts/studio-bsp-movement-env.test.mjs scripts/studio-water-warp.test.mjs scripts/studio-map-preview-export.test.mjs scripts/test-studio-bsp-water-demo.mjs scripts/test-studio-bsp-water-kick.mjs \
     scripts/studio-skybox.test.mjs scripts/studio-sky-seams.test.mjs scripts/studio-overview.test.mjs scripts/studio-texture-draft.test.mjs

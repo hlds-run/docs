@@ -26,7 +26,7 @@ export type BspNavigation = 'fly' | 'walk' | 'orbit'
 export type BspMove = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down'
 export type BspStockWadSource = (path: string, signal: AbortSignal) => Promise<Uint8Array | null>
 export interface BspViewportStats {
-  hasDoors: boolean
+  hasDoorUseTargets: boolean
   hasDoorSounds: boolean
   meshes: number
   triangles: number
@@ -231,7 +231,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
     collision = null
   }
   const stats: BspViewportStats = {
-    hasDoors: !!doors,
+    hasDoorUseTargets: Boolean(doors?.hasUseTargets),
     hasDoorSounds: Boolean(doors && [...doors.models.values()].some(d=>d.sounds.move || d.sounds.stop)),
     meshes: meshes.length, triangles: 0, embedded: 0, external: 0, stock: 0, stockWadStatus, missing: [], spawnCount: spawns.length,
     spawnTeams,counterStrike,

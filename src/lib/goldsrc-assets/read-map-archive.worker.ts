@@ -1,5 +1,7 @@
+import {readMapArchiveReport} from './map-archive-report.ts'
+
 type GoRuntime = { importObject: WebAssembly.Imports; env: Record<string,string>; run(instance: WebAssembly.Instance): Promise<void> }
-type GoResult = { format?: string; skipped?: number; error?: string }
+type GoResult = { format?: string; skipped?: number; skippedEntries?: unknown; error?: string }
 const scope = self as unknown as {
   Go: new () => GoRuntime
   studioUnpackMapArchive?: (data: Uint8Array, onMember: (path: string, value: Uint8Array<ArrayBuffer>) => void) => GoResult
@@ -60,7 +62,8 @@ scope.onmessage = async ({ data }) => {
       scope.postMessage({ error: /password|encrypt/i.test(error) ? 'Encrypted archives are not supported. Use an unencrypted copy.' : error })
       return
     }
-    scope.postMessage({ ...result, entries },entries.map(x=>x.buffer))
+    const report = readMapArchiveReport(result.skipped,result.skippedEntries)
+    scope.postMessage({ format:result.format, ...report, entries },entries.map(x=>x.buffer))
   } catch (error) {
     scope.postMessage({error:error instanceof Error ? error.message.slice(0,320) : 'Could not extract this archive.'})
   }

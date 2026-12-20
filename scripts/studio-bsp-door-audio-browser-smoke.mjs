@@ -51,11 +51,27 @@ try {
     await page.waitForFunction(()=>Number(document.querySelector('.bsp-coordinates')?.textContent?.match(/X (-?\d+)/)?.[1])===650);
     await page.waitForFunction(()=>document.querySelector('[data-map-navigation="walk"]')!==null);
     const shot=await view.screenshot();
-    async function use(){
-      if(mobile){await page.getByRole('button',{name:'Use door or button'}).tap();}
-      else {await view.focus();await page.keyboard.press('KeyE');}
+    if(mobile) assert.equal(await page.getByRole('button',{name:'Use door or button'}).count(),0,'No Use control on vanilla Assault');
+    else {await view.focus();await page.keyboard.press('KeyE');}
+    await page.waitForTimeout(500);
+    assert.deepEqual(await page.evaluate(()=>window.doorPlayed),[],'No door audio triggered while standing or pressing E');
+    async function walkUntil(predicate) {
+      if(!mobile){
+        await view.focus();await page.keyboard.down('KeyW');
+        try {await page.waitForFunction(predicate,null,{timeout:5000});}
+        finally {await page.keyboard.up('KeyW');}
+      } else {
+        const stick=page.getByRole('group',{name:'Movement joystick',exact:true});
+        await stick.scrollIntoViewIfNeeded();
+        const b=await stick.boundingBox();
+        assert(b);
+        const touch=await page.context().newCDPSession(page);
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:b.x+b.width/2,y:b.y+b.height*.19}]});
+        try {await page.waitForFunction(predicate,null,{timeout:5000});}
+        finally {await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+      }
     }
-    await use();
+    await walkUntil(()=>window.doorPlayed.length>=1);
     await page.waitForFunction(()=>window.doorPlayed.length>=2,null,{timeout:12000});
     assert(!(await view.screenshot()).equals(shot),'door pose must be visibly different');
     await page.waitForFunction(()=>window.doorPlayed.length>=4,null,{timeout:15000});
@@ -65,11 +81,12 @@ try {
     await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
     await page.getByRole('checkbox',{name:'Door sounds in Walk',exact:true}).uncheck();
     await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
-    await use();
+    await page.getByRole('button',{name:'Restart walk'}).click();
+    await walkUntil(()=>Number(document.querySelector('.bsp-coordinates')?.textContent?.match(/X (-?\d+)/)?.[1])>=679);
     await page.waitForTimeout(1400);
     assert.equal(await page.evaluate(()=>window.doorPlayed.length),4,'Mute prevents later playback');
     assert.deepEqual(errors,[]);
-    console.log('PASS',mobile?'Android-size Use':'desktop E','Assault stock motion and stop cues on open/close; mute');
+    console.log('PASS',mobile?'Android-size joystick':'desktop hull touch (not E)','Assault stock motion and stop cues on open/close; mute');
     await page.close();
   }
 } finally { await browser.close(); }

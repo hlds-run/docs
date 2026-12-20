@@ -105,6 +105,9 @@ export function createStudioBspDoors(bytes,entities){
   }
   if(!models.size)return null
   const pending=[]
+  // CBaseDoor::ObjectCaps grants impulse use only on authored Use Only doors.
+  const canUseDoor=d=>Boolean((d.flags&USE_ONLY)&&!d.master)
+  const hasUseTargets=buttons.length>0||[...models.values()].some(canUseDoor)
   let touchedLast=new Set()
   function openSign(d,player){
     if(!d.rotates||d.flags&(ONE_WAY|ROLL_AXIS|PITCH_AXIS|START_OPEN)||d.fromAngle.some(v=>v!==0))return 1
@@ -149,7 +152,7 @@ export function createStudioBspDoors(bytes,entities){
   }
   const center=b=>add(b.origin,b.min.map((x,k)=>(x+b.max[k])/2))
   function use(player,eye,forward,visible=()=>true) {
-    const candidates=[...models.values()].filter(d=>!d.target&&!d.master).map(d=>({d,p:d.pose.position.map((x,k)=>x+rotateStudioDoorVector(d.pose.matrix,d.min.map((v,j)=>(v+d.max[j])/2))[k])}))
+    const candidates=[...models.values()].filter(canUseDoor).map(d=>({d,p:d.pose.position.map((x,k)=>x+rotateStudioDoorVector(d.pose.matrix,d.min.map((v,j)=>(v+d.max[j])/2))[k])}))
     candidates.push(...buttons.map(b=>({d:b,p:center(b)})))
     let hit=null,best=Infinity
     for(const {d,p} of candidates){
@@ -213,5 +216,5 @@ export function createStudioBspDoors(bytes,entities){
     return changed
   }
   function active(){return pending.length>0||[...models.values()].some(d=>d.state==='opening'||d.state==='closing'||d.state==='open'&&d.openedAt<Infinity)}
-  return {models,triggers,use,advance,active,takeSoundEvents:()=>soundEvents.splice(0),pose:index=>models.get(index)?.pose}
+  return {models,triggers,hasUseTargets,use,advance,active,takeSoundEvents:()=>soundEvents.splice(0),pose:index=>models.get(index)?.pose}
 }
