@@ -1,5 +1,5 @@
 import { BSP_MAX_BYTES,isBspPlayerSpawn } from './studio-bsp.mjs';
-import { normalizePointField,pointEditableFields } from './studio-bsp-point-fields.mjs';
+import { BSP_POINT_BATCH_LIMIT,normalizePointField,pointBatchFields,pointEditableFields } from './studio-bsp-point-fields.mjs';
 
 export const BSP_ENTITY_EDIT_MAX=8*1024*1024;
 const HEADER=4+15*8;
@@ -114,11 +114,10 @@ export function changeBspSpawn(raw,action) {
   readRows(next);
   return {raw:next,selection};
 }
-export function changeBspPointFields(raw,index,definition,updates) {
-  const row=readRows(raw)[index];
-  if(!row||!Array.isArray(updates)||!updates.length||updates.length>64)fail('invalid point-property edit');
-  const current=new Map(pointEditableFields({index,classname:row.classname,fields:row.pairs.map(([k,v])=>[k.value,v.value])},definition)
-    .map(field=>[field.key,field]));
+function pointRow(row,index) {
+  return {index,classname:row.classname,fields:row.pairs.map(([k,v])=>[k.value,v.value])};
+}
+function pointReplacements(row,current,updates) {
   const replacements=[],touched=new Set();
   for(const [key,value] of updates) {
     const descriptor=current.get(key);
@@ -129,10 +128,48 @@ export function changeBspPointFields(raw,index,definition,updates) {
     const [,token]=row.pairs.find(([field])=>field.value===key);
     replacements.push([token.start,token.end,'"'+next+'"']);
   }
-  replacements.sort((a,b)=>b[0]-a[0]);
-  for(const [start,end,value] of replacements)raw=splice(raw,start,end,value);
-  readRows(raw);
-  return {raw,selection:index};
+  return replacements;
+}
+function replacePointValues(raw,replacements) {
+  if(!replacements.length)return raw;
+  replacements.sort((a,b)=>a[0]-b[0]);
+  const parts=[];
+  let previous=0;
+  for(const [start,end,value] of replacements){
+    parts.push(raw.slice(previous,start),value);
+    previous=end;
+  }
+  parts.push(raw.slice(previous));
+  const next=parts.join('');
+  readRows(next);
+  return next;
+}
+export function changeBspPointFields(raw,index,definition,updates) {
+  const row=readRows(raw)[index];
+  if(!row||!Array.isArray(updates)||!updates.length||updates.length>64)fail('invalid point-property edit');
+  const current=new Map(pointEditableFields(pointRow(row,index),definition).map(field=>[field.key,field]));
+  return {raw:replacePointValues(raw,pointReplacements(row,current,updates)),selection:index};
+}
+export function changeBspPointClassField(raw,index,definition,key,value,expectedCount) {
+  const rows=readRows(raw), selected=rows[index];
+  if(!selected || !Number.isInteger(expectedCount) || expectedCount<2 || expectedCount>BSP_POINT_BATCH_LIMIT)
+    fail('select an exact point class with 2 to '+BSP_POINT_BATCH_LIMIT+' entities');
+  const classname=selected.classname;
+  const members=[];
+  for(let i=0;i<rows.length;i++){
+    if(rows[i].classname!==classname)continue;
+    if(members.length===expectedCount)fail('the exact class size changed');
+    members.push(pointRow(rows[i],i));
+  }
+  if(members.length!==expectedCount)fail('the exact class size changed');
+  const overview=pointBatchFields(members,classname,definition);
+  if(!overview.fields.some(field=>field.key===key))fail('choose a property editable on every matching entity');
+  const replacements=[];
+  for(const point of members){
+    const current=new Map(pointEditableFields(point,definition).map(field=>[field.key,field]));
+    replacements.push(...pointReplacements(rows[point.index],current,[[key,value]]));
+  }
+  return {raw:replacePointValues(raw,replacements),selection:index};
 }
 export function writeEditedBspEntities(original,raw) {
   const [offset,length]=bounds(original);

@@ -14,8 +14,10 @@ import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context
 import { BSP_MAX_BYTES, isBspPlayerSpawn, makeBspProjection, parseStudioBsp, parseStudioBspEntityLump } from '../lib/goldsrc-assets/studio-bsp.mjs';
 import { createStudioWaterDemoMap } from '../lib/goldsrc-assets/studio-bsp-water-demo.mjs';
 import { createStudioWorkshopMap } from '../lib/goldsrc-assets/studio-bsp-workshop.mjs';
-import { changeBspPointFields, changeBspSpawn, readEditableBspEntities, writeEditedBspEntities } from '../lib/goldsrc-assets/studio-bsp-edit.mjs';
-import { bspLiteralTargetLinks, pointEditableFields } from '../lib/goldsrc-assets/studio-bsp-point-fields.mjs';
+import { changeBspPointClassField, changeBspPointFields, changeBspSpawn, readEditableBspEntities, writeEditedBspEntities } from '../lib/goldsrc-assets/studio-bsp-edit.mjs';
+import { bspLiteralTargetLinks, pointBatchFields, pointEditableFields } from '../lib/goldsrc-assets/studio-bsp-point-fields.mjs';
+import { bspIndexedResourceStatus, bspPointResourceRefs } from '../lib/goldsrc-assets/studio-bsp-resource-refs.mjs';
+import { normalizeAssetPath } from '../vendor/cs-viewer/local-assets/source.ts';
 import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs';
 import { BSP_SPAWN_STYLES, bspSpawnSymbol, bspSpawnTeam, isCounterStrikeBsp } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
@@ -431,7 +433,9 @@ function applySpawn(action){
     const before={raw:spawnDraft.value,selection:selection.value};
     const edited=action.type==='point-fields'
       ? changeBspPointFields(before.raw,selection.value,selectedDefinition.value,action.updates)
-      : changeBspSpawn(before.raw,{index:selection.value,...action});
+      : action.type==='point-class-field'
+        ? changeBspPointClassField(before.raw,selection.value,selectedDefinition.value,action.key,action.value,action.count)
+        : changeBspSpawn(before.raw,{index:selection.value,...action});
     if(edited.raw===before.raw)return;
     spawnUndo.value=record(spawnUndo.value,before);
     spawnRedo.value=[];spawnError.value='';spawnDraft.value=edited.raw;
@@ -477,6 +481,13 @@ const selectedFgdPoint=computed(()=>selected.value && selectedDefinition.value?.
   !selected.value.fields.some(([key,val])=>key.toLowerCase()==='model'&&val.trim().startsWith('*')) ? selected.value : null);
 const pointProperties=computed(()=>pointEditableFields(selectedFgdPoint.value,selectedDefinition.value));
 const pointLinks=computed(()=>selectedFgdPoint.value ? bspLiteralTargetLinks(effectiveEntities.value,selectedFgdPoint.value) : null);
+const pointBatch=computed(()=>pointBatchFields(effectiveEntities.value,selectedFgdPoint.value?.classname,selectedDefinition.value));
+const pointResources=computed(()=>bspPointResourceRefs(selectedFgdPoint.value,selectedDefinition.value,normalizeAssetPath,path=>
+  bspIndexedResourceStatus(path,{
+    packageStatus:packageResources.value?.status,
+    stockFiles:currentStock.value?stockManifest.value?.files:undefined,
+    stockExpected:!!currentStock.value,
+  })));
 function inspectPointLink(index){entityFilter.value='';inspectEntity(index);}
 const selectedPickup = computed(() => bspArmouryPickup(selected.value));
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
@@ -952,7 +963,9 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
                   </div>
                 </div>
                 <GoldSrcBspPointProperties v-if="pointLinks" :key="selected.index" :fields="pointProperties" :links="pointLinks"
-                  :editing="spawnEditing" @edit="beginSpawnEdit" @apply="(key,value)=>applySpawn({type:'point-fields',updates:[[key,value]]})"
+                  :editing="spawnEditing" :class-name="selected.classname" :batch="pointBatch" :resources="pointResources"
+                  @edit="beginSpawnEdit" @apply="(key,value)=>applySpawn({type:'point-fields',updates:[[key,value]]})"
+                  @apply-class="(key,value,count)=>applySpawn({type:'point-class-field',key,value,count})"
                   @inspect="inspectPointLink" />
                 <dl><template v-for="([k,v],i) in selected.fields" :key="i">
                   <dt :title="fieldType(k)?.description || undefined">
