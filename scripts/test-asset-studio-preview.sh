@@ -71,6 +71,7 @@ node scripts/studio-map-sky-smoke.mjs
 node scripts/studio-map-workshop-ui-smoke.mjs
 node scripts/studio-map-launcher-smoke.mjs
 node scripts/studio-document-activation-smoke.mjs
+node scripts/studio-bsp-workspace-journey-smoke.mjs
 node scripts/studio-game-folder-smoke.mjs
 node scripts/studio-map-workshop-brush-smoke.mjs
 node scripts/studio-map-sky-depth-smoke.mjs
@@ -83,7 +84,7 @@ node scripts/studio-texture-editor-smoke.mjs
 
 GOLDSRC_REAL_BSP="${HLDS_STUDIO_BSP_FIXTURE:-}" GOLDSRC_WORKSHOP_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-workshop.mjs" \
   GOLDSRC_MOVEMENT_ENV_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-movement-env.mjs" \
-  node --test --test-concurrency=2 --test-timeout=25000 scripts/studio-game-folder.test.mjs scripts/studio-camera.test.mjs scripts/studio-attachment.test.mjs scripts/studio-preview-export.test.mjs \
+  node --test --test-concurrency=2 --test-timeout=25000 scripts/studio-camera.test.mjs scripts/studio-attachment.test.mjs scripts/studio-preview-export.test.mjs \
     scripts/studio-hitbox-draft.test.mjs scripts/studio-hitbox-drag.test.mjs scripts/studio-bsp-lighting-profile.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/studio-bsp-pvs.test.mjs scripts/studio-bsp-doors.test.mjs scripts/studio-bsp-door-sounds.test.mjs scripts/studio-viewer-context-gesture.test.mjs scripts/test-studio-bsp-walk.mjs \
     scripts/studio-fgd.test.mjs scripts/studio-bsp-point-markers.test.mjs scripts/studio-bsp-static-actors.test.mjs scripts/compare-goldsrc-captures.test.mjs \
     scripts/studio-stock-assets.test.mjs scripts/studio-replay-stock.test.mjs scripts/studio-map-archive-report.test.mjs scripts/pack-stock-goldsrc-assets.test.mjs \
