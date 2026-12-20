@@ -1,11 +1,14 @@
 import * as THREE from 'three'
 import { parseStudioModel, sampleStudioPose, STUDIO_FLAGS, studioTextureRgba } from '../model-viewer/studio-model.mjs'
 import { normalizeAssetPath } from '../../vendor/cs-viewer/local-assets/source.ts'
+import { BSP_ARMOURY_MODELS, bspArmouryPickup, previewArmouryFloor } from './studio-bsp-armoury.mjs'
 
-export const BSP_ACTOR_MODELS = new Set(['models/scientist.mdl','models/hostage.mdl','models/chick.mdl','models/orange.mdl'])
+const baseActorModels = new Set(['models/scientist.mdl','models/hostage.mdl','models/chick.mdl','models/orange.mdl'])
+export const BSP_ACTOR_MODELS = new Set([...baseActorModels,...BSP_ARMOURY_MODELS])
 const modelPath=(path:string)=>normalizeAssetPath(path)===path && /^models\/(?:[a-z0-9_. -]+\/)*[a-z0-9_. -]+\.mdl$/.test(path)
-const classes = new Set(['hostage_entity','monster_scientist','cycler_sprite','cycler'])
+const classes = new Set(['hostage_entity','monster_scientist','cycler_sprite','cycler','armoury_entity'])
 const maxActors = 64
+const maxPickups = 256
 const maxVertices = 250_000
 const maxAnimatedVertices = 48_000
 const animationInterval = 1000 / 30
@@ -17,6 +20,7 @@ export type BspActorAssetReader = (path:string,signal:AbortSignal)=>Promise<Uint
 type Trace = { fraction:number; normal: readonly number[] | null; stuck?:boolean }
 export type BspActorEnvironment = {
   tracePoint?: (start:Vec3,end:Vec3)=>Trace | null
+  tracePickupPoint?: (start:Vec3,end:Vec3)=>Trace | null
   hostageRestHeight?: (origin:Vec3)=>number | null
   sampleLight?: (point:THREE.Vector3,color:THREE.Color)=>THREE.Color | null
 }
@@ -43,13 +47,17 @@ const integer = (value:string|undefined, fallback=0) => {
   return /^[+-]?\d+$/.test(value ?? '') && Number.isSafeInteger(numeric) && Math.abs(numeric)<=0x7fffffff ? numeric : fallback
 }
 export function collectBspStaticActors(entities:readonly Entity[],hasLocal:(path:string)=>boolean=()=>false): BspStaticActor[] {
-  const result:BspStaticActor[]=[]
+  const result:BspStaticActor[]=[], pickups:BspStaticActor[]=[]
   for(const entity of entities) {
     const classname=entity.classname.toLowerCase(), origin=entity.origin
     if(!classes.has(classname)||!origin||origin.length!==3||!origin.every(Number.isFinite))continue
-    const raw=property(entity,'model') || (classname==='hostage_entity'||classname==='monster_scientist' ? 'models/scientist.mdl' : '')
+    const pickup=bspArmouryPickup(entity)
+    if(classname==='armoury_entity'&&!pickup)continue
+    const group=pickup?pickups:result
+    if(group.length>=(pickup?maxPickups:maxActors))continue
+    const raw=pickup?.model ?? (property(entity,'model') || (classname==='hostage_entity'||classname==='monster_scientist' ? 'models/scientist.mdl' : ''))
     const model=normalizeAssetPath(raw)
-    if(!model || !modelPath(model) || (!BSP_ACTOR_MODELS.has(model)&&!hasLocal(model)))continue
+    if(!model || !modelPath(model) || (!pickup&&!baseActorModels.has(model)&&!hasLocal(model)))continue
     const rawAngles=property(entity,'angles')?.trim().split(/\s+/).map(Number)
     const rawYaw=property(entity,'angle')
     const yaw=rawYaw!==undefined && rawYaw.trim()!=='' && Number.isFinite(Number(rawYaw)) ? Number(rawYaw) : 0
@@ -59,11 +67,12 @@ export function collectBspStaticActors(entities:readonly Entity[],hasLocal:(path
     const rawRate=property(entity,'framerate')?.trim()
     const parsedRate=rawRate ? Number(rawRate) : NaN
     const rate=Number.isFinite(parsedRate) && parsedRate>=0 && parsedRate<=4 ? parsedRate : 1
-    result.push({index:entity.index,classname,origin:[origin[0],origin[1],origin[2]],angles,model,
-      skin:integer(property(entity,'skin')),body:Math.max(0,integer(property(entity,'body'))),sequence:sequence>=0?sequence:null,rate})
-    if(result.length>=maxActors)break
+    group.push({index:entity.index,classname,origin:[origin[0],origin[1],origin[2]],angles,model,
+      skin:integer(property(entity,'skin')),body:Math.max(0,integer(property(entity,'body'))),sequence:pickup?0:sequence>=0?sequence:null,rate:pickup?0:rate})
+    if(result.length>=maxActors&&pickups.length>=maxPickups)break
   }
-  return result
+  // Keep the existing NPC/decorative budget separate from dense pickup maps.
+  return [...result,...pickups]
 }
 
 type Model = ReturnType<typeof parseStudioModel>
@@ -211,6 +220,11 @@ function instantiate(bp:Blueprint,actor:BspStaticActor,environment:BspActorEnvir
   group.userData.bspEntityIndex=actor.index
   group.position.set(actor.origin[0],actor.origin[2],-actor.origin[1])
   group.quaternion.copy(angleTransform(actor.angles))
+  const pickupFloor=actor.classname==='armoury_entity'?previewArmouryFloor(actor.origin,environment.tracePickupPoint??environment.tracePoint):null
+  if(pickupFloor!==null){
+    group.position.y=pickupFloor
+    group.userData.bspActorFloor=pickupFloor
+  }
   for(const part of bp.entries){
     let material=materials.get(part.material)
     if(environment.sampleLight && !material){
@@ -338,7 +352,8 @@ export function createBspStaticActorLayer(onChange:(actorIds:readonly number[])=
     const modelCache=new Map<string,Model|null>()
     const actorIds:number[]=[]
     let vertices=0, animatedVertices=0
-    for(const row of rows.slice(0,maxActors)) {
+    const preview=rows.slice(0,maxActors+maxPickups)
+    for(const row of preview) {
       if(signal.aborted)return
       if(!modelPath(row.model))continue
       let model=modelCache.get(row.model)
@@ -357,7 +372,7 @@ export function createBspStaticActorLayer(onChange:(actorIds:readonly number[])=
             }
             model=parseStudioModel(bytes,{name:row.model,companions:companionsByName})
             const groups=new Set<number>()
-            for(const actor of rows.slice(0,maxActors)) {
+            for(const actor of preview) {
               if(actor.model!==row.model)continue
               const selected=actor.sequence===null
                 ? model.sequences.find((clip:Model['sequences'][number])=>loopingIdle(clip,actor.classname))

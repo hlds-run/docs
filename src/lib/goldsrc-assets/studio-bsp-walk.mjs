@@ -239,6 +239,22 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=nul
     }
     return best
   }
+  // Read-only resting support for point-size armoury previews. Use world
+  // and solid BSP brush hull 0, not player-expanded hulls or NPC boxes.
+  function tracePickupPoint(start,end,worldPoint,modelPoint) {
+    let best=worldPoint(start,end)
+    if(best.stuck||!validPoint(start)||!validPoint(end))return best
+    for(const brush of brushes){
+      if(brush.pressure?.broken||!nearBrush(brush,start,add(start,sub(end,start),best.fraction),false))continue
+      const hit=modelPoint(brush.model,local(brush,start),local(brush,end))
+      if(!hit)continue
+      if(hit.stuck)return hit
+      if(hit.fraction<best.fraction)best=brush.door&&hit.normal
+        ? {...hit,normal:rotateStudioDoorVector(brush.door.pose.matrix,hit.normal)}
+        : hit
+    }
+    return best
+  }
 
   const hostageHeights=new Map(),hostages=[]
   for(const origin of collectWalkHostages(entities,counterStrike)){
@@ -282,7 +298,7 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=nul
     }
     return null
   }
-  return {trace,spawnPoint,isSolid,touchDoors,doorBlocked,triggerTouch,pressureContact,travel,hostageRestHeight}
+  return {trace,spawnPoint,isSolid,touchDoors,doorBlocked,triggerTouch,pressureContact,travel,hostageRestHeight,tracePickupPoint}
 }
 
 // Behavior reference (not a copy): ReGameDLL_CS, MIT, 781a68ae1c6fb652cf4fbc894970b4fb4dde19f9,

@@ -46,6 +46,19 @@ function bsp(boxes,brushes=[]) {
   return buffer
 }
 const duration=(walker,input,s)=>{for(let i=0;i<Math.round(s*120);i++)walker.tick(input,1/120)}
+test('pickup point sweep settles on a solid inline brush; trigger volumes never act as floors',()=>{
+  const bytes=bsp([floor],[[[[0,-16,48],[20,16,96]]]])
+  const entity=classname=>({classname,model:'*1',origin:'64 0 0'})
+  const world=()=>({fraction:.75,normal:[0,0,1],stuck:false})
+  const inline=(id,start,end)=>{
+    assert.equal(id,1)
+    assert.deepEqual(start,[6,0,128]);assert.deepEqual(end,[6,0,-128])
+    return {fraction:.125,normal:[0,0,1],stuck:false}
+  }
+  const start=[70,0,128],end=[70,0,-128]
+  assert.equal(parseBspWalkCollision(bytes,[entity('func_wall')]).tracePickupPoint(start,end,world,inline).fraction,.125)
+  assert.equal(parseBspWalkCollision(bytes,[entity('trigger_multiple')]).tracePickupPoint(start,end,world,()=>assert.fail()).fraction,.75)
+})
 test('solid brush models join the world sweep with translated stand and duck hulls',()=>{
   const bytes=bsp([floor],[[[[0,-16,48],[20,16,96]]]])
   const brush=(classname,spawnflags='0')=>({classname,fields:[['model','*1'],['origin','64 0 0'],['spawnflags',spawnflags]]})
