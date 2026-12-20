@@ -13,7 +13,7 @@ import { BSP_MAX_BYTES, parseStudioBsp } from './studio-bsp.mjs'
 const EMPTY=-1, SOLID=-2, WATER=-3, SLIME=-4, LAVA=-5
 const CURRENT_0=-9, CURRENT_DOWN=-14
 const CURRENT_DIRECTIONS=[[1,0,0],[0,1,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1]]
-const MAX_NODES=32768, MAX_DEPTH=256, TRACE_BUDGET=8192, MAX_LADDERS=512, MAX_COORD=1e8
+const MAX_NODES=32768, MAX_DEPTH=256, TRACE_BUDGET=8192, MAX_LADDERS=512, MAX_LIQUID_BRUSHES=512, MAX_COORD=1e8
 const validPoint=p=>p?.length===3 && typeof p.every==='function' && p.every(v=>Number.isFinite(v)&&Math.abs(v)<=MAX_COORD)
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 const fail=msg=>{throw new Error('BSP movement environment: '+msg)}
@@ -120,7 +120,17 @@ export function createBspMovementEnvironment(buffer, bsp) {
     return node
   }
   function pointContents(point) {
-    return validPoint(point)?inHull(renderNodes,world,point):null
+    if(!validPoint(point)) return null
+    const contents=inHull(renderNodes,world,point)
+    if(contents===SOLID) return contents
+    // ReHLDS PM_LinkContents tests the entity's translated hull 0 and
+    // returns its contents key (stored in skin), not the brush's texture.
+    for(const entry of liquids) {
+      const local=sub(point,entry.offset)
+      if(local.some((n,k)=>n<entry.min[k]||n>entry.max[k])) continue
+      if(inHull(renderNodes,entry.point,local)!==EMPTY) return entry.contents
+    }
+    return contents
   }
   function sampleWater(origin,crouched=false,eyeOffset=crouched?12:28) {
     if(!validPoint(origin)||!Number.isFinite(eyeOffset)||Math.abs(eyeOffset)>128) return null
@@ -129,7 +139,11 @@ export function createBspMovementEnvironment(buffer, bsp) {
     if(!type) return null
     let level=1
     if(medium(at(0))) level=medium(at(eyeOffset))?3:2
-    const current=isCurrent(raw)?CURRENT_DIRECTIONS[CURRENT_0-raw].map(c=>c*50*level):null
+    const foot=[origin[0],origin[1],origin[2]+(crouched?-17:-35)]
+    // PM_CheckWater gets drift from true world contents, even when an
+    // overlapping non-solid entity supplies the effective liquid type.
+    const worldFoot=inHull(renderNodes,world,foot)
+    const current=isCurrent(worldFoot)?CURRENT_DIRECTIONS[CURRENT_0-worldFoot].map(c=>c*50*level):null
     return {level,type,contents:isCurrent(raw)?WATER:raw,rawContents:raw,current}
   }
 
@@ -184,23 +198,32 @@ export function createBspMovementEnvironment(buffer, bsp) {
     return traceHullPoint(root,start,end).normal
   }
 
-  const ladders=[]
+  const ladders=[], liquids=[]
   const entities=(bsp ?? parseStudioBsp(bytes)).entities
   let skippedLadders=0
   for(const entity of entities) {
-    if(entity.classname?.toLowerCase()!=='func_ladder') continue
+    const classname=entity.classname?.toLowerCase()
+    const ladder=classname==='func_ladder'
+    const skin=field(entity,'skin')?.trim()??''
+    const liquid=classname==='func_water'||classname==='func_illusionary'
+    const contents=/^-\d{1,2}$/.test(skin)?Number(skin):0
+    if(!ladder&&(!liquid||!medium(contents)||liquids.length>=MAX_LIQUID_BRUSHES)) continue
     const model=/^\*([1-9]\d{0,3})$/.exec(field(entity,'model')?.trim()??'')
     const offset=parseOffset(field(entity,'origin'))
     const modelIndex=model?Number(model[1]):-1
-    if(!offset||modelIndex<1||modelIndex>=mo.count||ladders.length>=MAX_LADDERS) {skippedLadders++;continue}
+    if(!offset||modelIndex<1||modelIndex>=mo.count||(ladder&&ladders.length>=MAX_LADDERS)) {if(ladder) skippedLadders++;continue}
     const at=mo.start+64*modelIndex
     const min=[f(at),f(at+4),f(at+8)], max=[f(at+12),f(at+16),f(at+20)]
     const point=i(at+36), stand=i(at+40), duck=i(at+48)
     if(!validPoint(min)||!validPoint(max)||min.some((n,k)=>n>=max[k])||
-       point<0||point>=renderNodes.length||stand<0||stand>=clipNodes.length||duck<0||duck>=clipNodes.length) {
-      skippedLadders++;continue
+       point<0||point>=renderNodes.length||
+       (ladder&&(stand<0||stand>=clipNodes.length||duck<0||duck>=clipNodes.length))) {
+      if(ladder) skippedLadders++
+      continue
     }
-    checkRender(point);checkClip(stand);checkClip(duck)
+    checkRender(point)
+    if(!ladder) {liquids.push({min,max,point,offset,contents});continue}
+    checkClip(stand);checkClip(duck)
     const center=min.map((n,k)=>(n+max[k])/2)
     ladders.push({min,max,center,point,stand,duck,offset,entityIndex:entity.index,modelIndex})
   }
