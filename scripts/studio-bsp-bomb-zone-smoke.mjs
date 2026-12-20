@@ -56,21 +56,19 @@ try {
   assert.equal(await status.getAttribute('data-bomb-zones-visible'),'false');
   const disabled=await pixels();
   assert(!enabled.data.equals(disabled.data),'Turning the bomb-zone layer off changes drawn pixels.');
+  const outliner=panel.getByRole('region',{name:'Outliner'});
+  await outliner.getByRole('searchbox',{name:'Class filter'}).fill('light');
+  await outliner.getByRole('button',{name:/#8 light(?:\s|$)/}).click();
+  await panel.getByRole('button',{name:'Show in 3D',exact:true}).click();
+  await canvas.scrollIntoViewIfNeeded();
+  await canvas.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const tooltip=panel.getByRole('tooltip');
   const bounds=await canvas.boundingBox();
   assert(bounds);
-  const {data,info}=disabled;
-  const tooltip=panel.getByRole('tooltip');
-  let found=false;
-  for(let y=2;y<info.height-2&&!found;y+=3) for(let x=2;x<info.width-2&&!found;x+=3) {
-    const i=3*(y*info.width+x);
-    // Fallback light glyph has a bright warm-yellow core and rim.
-    if (!(data[i]>=248 && Math.abs(data[i+1]-215)<6 && Math.abs(data[i+2]-106)<6)) continue;
-    await page.mouse.move(bounds.x+x*bounds.width/info.width,bounds.y+y*bounds.height/info.height);
-    found=(await tooltip.textContent({timeout:300}).catch(()=>''))?.includes('test hover lamp');
-  }
-  assert(found,'Hovering a rendered light glyph identifies its class and targetname.');
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  await tooltip.filter({hasText:'test hover lamp'}).waitFor({timeout:3000});
   await page.mouse.move(bounds.x+1,bounds.y+1);
-  await tooltip.waitFor({state:'hidden'});
+  await tooltip.waitFor({state:'hidden',timeout:3000});
   assert.deepEqual(errors,[]);
   console.log('Brush bomb-site overlay and marker hover passed.');
   // Optional licensed stock BSPs. Loading in the browser exercises the
