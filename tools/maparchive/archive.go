@@ -29,6 +29,8 @@ const (
 	maxDictionary    = 32 << 20
 	maxEntries       = 8192
 	maxOutputEntries = 3072
+	maxSkipDetails   = 256
+	maxSkipPathBytes = 64 << 10
 )
 
 var encrypted = errors.New("Encrypted archives are not supported. Use an unencrypted copy.")
@@ -83,16 +85,22 @@ type member struct {
 	name string
 	size int64
 }
+type skippedEntry struct {
+	path, reason string
+}
 type result struct {
-	format  string
-	skipped int
+	format         string
+	skipped        int
+	skippedEntries []skippedEntry
 }
 type scan struct {
 	result
-	count, returned int
-	scanned, output int64
-	seen            map[string]bool
-	emit            func(string, []byte) error
+	count, returned  int
+	skippedPathBytes int
+	skipDetailCapped bool
+	scanned, output  int64
+	seen             map[string]bool
+	emit             func(string, []byte) error
 }
 
 func normalize(raw string) (string, error) {
@@ -140,7 +148,25 @@ func fileCap(name string) int64 {
 	return 0
 }
 
-func (s *scan) admit(raw string, size int64, regular bool) (member, error) {
+func isDesktopMetadata(name string) bool {
+	switch strings.ToLower(name) {
+	case ".ds_store", "thumbs.db", "desktop.ini":
+		return true
+	}
+	return false
+}
+
+func (s *scan) skip(name, reason string) {
+	s.skipped++
+	if s.skipDetailCapped || len(s.skippedEntries) >= maxSkipDetails || s.skippedPathBytes+len(name) > maxSkipPathBytes {
+		s.skipDetailCapped = true
+		return
+	}
+	s.skippedEntries = append(s.skippedEntries, skippedEntry{name, reason})
+	s.skippedPathBytes += len(name)
+}
+
+func (s *scan) admit(raw string, size int64, directory, regular bool) (member, error) {
 	s.count++
 	if s.count > maxEntries || size < 0 || size > maxScanned-s.scanned {
 		return member{}, errors.New("The archive exceeds its entry count or expanded scanning limit.")
@@ -151,12 +177,22 @@ func (s *scan) admit(raw string, size int64, regular bool) (member, error) {
 		return member{}, err
 	}
 	cap := fileCap(name)
+	var reason string
+	switch {
+	case directory:
+		reason = "directory"
 	// Finder ZIP resource forks are not player assets, even when they end in .bsp.
-	if strings.HasPrefix(path.Base(name), "._") || strings.Contains("/"+name+"/", "/__MACOSX/") {
-		cap = 0
+	case strings.HasPrefix(path.Base(name), "._") || strings.Contains("/"+name+"/", "/__MACOSX/") || isDesktopMetadata(path.Base(name)):
+		reason = "metadata"
+	case !regular:
+		reason = "non-regular"
+	case cap == 0:
+		reason = "unsupported-type"
+	case size == 0:
+		reason = "empty"
 	}
-	if cap == 0 || !regular || size == 0 {
-		s.skipped++
+	if reason != "" {
+		s.skip(name, reason)
 		return member{}, nil
 	}
 	if size > cap || size > maxOutput-s.output || s.returned >= maxOutputEntries {
@@ -215,7 +251,7 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 			if f.UncompressedSize64 > maxScanned || f.CompressedSize64 > uint64(len(src)) {
 				return s.result, errors.New("Invalid or oversized ZIP member.")
 			}
-			m, err := s.admit(f.Name, int64(f.UncompressedSize64), f.Mode().IsRegular())
+			m, err := s.admit(f.Name, int64(f.UncompressedSize64), f.Mode().IsDir(), f.Mode().IsRegular())
 			if err != nil {
 				return s.result, err
 			}
@@ -254,7 +290,7 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 			if f.UncompressedSize > maxScanned {
 				return s.result, errors.New("Oversized 7z member.")
 			}
-			m, err := s.admit(f.Name, int64(f.UncompressedSize), f.Mode().IsRegular())
+			m, err := s.admit(f.Name, int64(f.UncompressedSize), f.Mode().IsDir(), f.Mode().IsRegular())
 			if err != nil {
 				return s.result, err
 			}
@@ -299,7 +335,7 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 			if next.UnKnownSize {
 				return s.result, errors.New("This RAR entry has no bounded unpacked size.")
 			}
-			m, err := s.admit(next.Name, next.UnPackedSize, next.Mode().IsRegular() && next.LinkType == 0)
+			m, err := s.admit(next.Name, next.UnPackedSize, next.Mode().IsDir(), next.Mode().IsRegular() && next.LinkType == 0)
 			if err != nil {
 				return s.result, err
 			}
@@ -359,7 +395,7 @@ func (s *scan) tar(input io.Reader) error {
 		if err != nil {
 			return err
 		}
-		m, err := s.admit(head.Name, head.Size, head.FileInfo().Mode()&fs.ModeType == 0 && (head.Typeflag == tar.TypeReg || head.Typeflag == tar.TypeRegA))
+		m, err := s.admit(head.Name, head.Size, head.Typeflag == tar.TypeDir, head.FileInfo().Mode()&fs.ModeType == 0 && (head.Typeflag == tar.TypeReg || head.Typeflag == tar.TypeRegA))
 		if err != nil {
 			return err
 		}

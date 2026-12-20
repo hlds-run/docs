@@ -37,6 +37,13 @@ const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref('')
 const archiveInput=ref(null),packageIndex=shallowRef(null),activePackage=shallowRef(null),packageResources=shallowRef(null),packageMap=ref('');
 const sourcesExpanded=ref(true), sourcesToggle=ref(null), mapHeader=ref(null), sourcesPanel=ref(null);
 const sourcesId='studio-map-sources-'+useId();
+const archiveSkipReason={
+  directory:'Directory',
+  metadata:'Package metadata',
+  'non-regular':'Link or other non-regular entry',
+  'unsupported-type':'Unsupported file type',
+  empty:'Empty file',
+};
 const packageChoice=ref(''),packageStatus=ref(''),packageSound=ref(''),packageSprite=ref(''),packageReading=ref(false);
 const renderWads=computed(()=>{
   const merged=new Map(wads.value.map(wad=>[wad.name.toLowerCase(),wad]));
@@ -65,7 +72,7 @@ async function openPackagedBsp(state,entry,request){
   const resources=state.catalog.resources(entry,parsed.wadFiles);
   packageIndex.value=state;activePackage.value=state;packageResources.value=resources;packageMap.value=entry.path;packageChoice.value=entry.path;
   packageSound.value='';packageSprite.value='';
-  packageStatus.value=state.skipped ? state.skipped+' unsupported archive entries skipped.' : '';
+  packageStatus.value='';
   accept(parsed,entry.file.name,bytes);
 }
 async function openPackage(file) {
@@ -78,7 +85,7 @@ async function openPackage(file) {
     if(request.signal.aborted)return;
     const catalog=indexMapArchive(archive.entries);
     if(!catalog.maps.length)throw Error('No supported GoldSrc BSP found in this map package.');
-    const state={name:file.name,catalog,skipped:archive.skipped};
+    const state={name:file.name,catalog,skipped:archive.skipped,skippedEntries:archive.skippedEntries};
     if(catalog.maps.length===1)await openPackagedBsp(state,catalog.maps[0],request);
     else {
       sourcesExpanded.value=true;packageIndex.value=state;packageChoice.value='';packageStatus.value='Choose a map from this package. The current view stays open until selection.';
@@ -625,6 +632,18 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
         <button type="button" :disabled="!packageChoice||working" @click="choosePackagedBsp">Open map from archive</button>
       </div>
       <p v-if="packageStatus" class="sub" role="status">{{ packageStatus }}</p>
+      <details v-if="packageIndex.skipped" class="bsp-archive-skipped">
+        <summary>Skipped archive entries ({{ packageIndex.skipped }})</summary>
+        <ul v-if="packageIndex.skippedEntries.length" class="bsp-archive-skipped__list">
+          <li v-for="(entry,index) in packageIndex.skippedEntries" :key="index">
+            <code>{{ entry.path ? entry.path + (entry.reason === 'directory' ? '/' : '') : '(unnamed entry)' }}</code>
+            <span> · {{ archiveSkipReason[entry.reason] }}</span>
+          </li>
+        </ul>
+        <p v-if="packageIndex.skippedEntries.length < packageIndex.skipped" class="sub">
+          {{ packageIndex.skipped - packageIndex.skippedEntries.length }} skipped entries not listed.
+        </p>
+      </details>
       <details v-if="packageIndex === activePackage && packageMap && packageResources">
         <summary>Local map resources</summary>
         <p class="sub">{{ packageMap }} · {{ packageResources.wads.length }} matched WADs · {{ packageResources.models }} models · {{ packageResources.sprites.length }} sprites · {{ packageResources.sounds.length }} sounds · {{ packageResources.sky }} sky images</p>
@@ -809,6 +828,8 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-panel button,.bsp-panel select,.bsp-panel input[type=search]{font:inherit;color:inherit;background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem;max-width:100%}.bsp-panel button:not(:disabled){cursor:pointer}.bsp-panel .primary,.bsp-panel button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}.bsp-panel label{display:inline-flex;align-items:center;gap:.35rem;max-width:100%}
 .bsp-panel canvas{display:block;width:100%;height:clamp(16rem,48vh,32rem);margin:.6rem 0;background:var(--map-bg);color:var(--map-lines);border:1px solid var(--sl-color-gray-5);border-radius:.4rem;touch-action:none;cursor:grab}.bsp-panel canvas:active{cursor:grabbing}.bsp-panel canvas:focus-visible{outline:2px solid var(--sl-color-accent)}
 .bsp-wad-notice{margin:.5rem 0 .75rem;padding:.65rem .75rem;border:1px solid #d88a36;border-inline-start:4px solid #d88a36;border-radius:.42rem;background:color-mix(in srgb,#cf7821 12%,var(--sl-color-bg));font-size:.84rem;overflow-wrap:anywhere}
+.bsp-archive-skipped__list{margin:.35rem 0;padding-inline-start:1.15rem;max-block-size:16rem;overflow:auto}
+.bsp-archive-skipped__list code{white-space:normal;overflow-wrap:anywhere;user-select:text}
 .bsp-map-package{margin-block:.45rem;padding:.45rem .6rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;overflow-wrap:anywhere}.bsp-stock-control{margin-block:.45rem .6rem}.bsp-wad-names code{white-space:nowrap}.bsp-wad-notice button{min-height:2.4rem}
 .bsp-filebar{margin-block-end:.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}.bsp-filebar h3{margin:0;font:650 .83rem/1.3 var(--sl-font-mono)}.bsp-panel button.bsp-subtle{background:transparent;border-color:transparent;color:var(--sl-color-text-accent)}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}

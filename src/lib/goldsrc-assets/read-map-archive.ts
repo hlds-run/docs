@@ -1,13 +1,14 @@
+import {readMapArchiveReport,type MapArchiveReport} from './map-archive-report.ts'
+
 export const MAP_ARCHIVE_ACCEPT = '.zip,.rar,.7z,.tar,.tgz,.tar.gz,.tbz,.tbz2,.tar.bz2'
 export const isMapArchive = (value: string): boolean => /\.(?:zip|rar|7z|tar|tgz|tbz|tbz2|tar\.gz|tar\.bz2)$/i.test(value)
 export type ArchiveFile = File & { readonly archivePath: string }
-export interface ArchiveResult {
+export interface ArchiveResult extends MapArchiveReport {
   format: string
-  skipped: number
   files: ArchiveFile[]
   entries: { path: string; file: ArchiveFile }[]
 }
-type RawResult = { error?: string; format?: string; skipped?: number; entries?: { path: string; buffer: ArrayBuffer }[] }
+type RawResult = { error?: string; format?: string; skipped?: number; skippedEntries?: unknown; entries?: { path: string; buffer: ArrayBuffer }[] }
 
 export function readMapArchive(file: File, { signal }: { signal?: AbortSignal } = {}): Promise<ArchiveResult> {
   const maxInput = 128 * 1024 * 1024
@@ -34,8 +35,9 @@ export function readMapArchive(file: File, { signal }: { signal?: AbortSignal } 
     worker.onmessage = ({ data }: MessageEvent<RawResult>) => {
       try {
         if (typeof data?.error === 'string') throw new Error(data.error)
-        if (!Array.isArray(data?.entries) || !data.entries.length || typeof data.format !== 'string' || typeof data.skipped !== 'number')
+        if (!Array.isArray(data?.entries) || !data.entries.length || typeof data.format !== 'string')
           throw new Error('The archive decoder returned an invalid result.')
+        const report = readMapArchiveReport(data.skipped,data.skippedEntries)
         const entries = data.entries.map(({ path,buffer }) => {
           const basename = path.split('/').at(-1)
           if (!basename || !(buffer instanceof ArrayBuffer)) throw new Error('Invalid archive member.')
@@ -43,7 +45,7 @@ export function readMapArchive(file: File, { signal }: { signal?: AbortSignal } 
           Object.defineProperty(extracted,'archivePath',{value:path})
           return { path,file:extracted }
         })
-        finish(undefined,{ format:data.format,skipped:data.skipped,entries,files:entries.map(x=>x.file) })
+        finish(undefined,{ format:data.format,...report,entries,files:entries.map(x=>x.file) })
       } catch (error) { finish(error instanceof Error ? error : new Error('Could not read the archive.')) }
     }
     worker.onerror = () => finish(new Error('Could not start the local archive decoder.'))
