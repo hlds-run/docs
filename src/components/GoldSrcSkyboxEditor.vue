@@ -6,6 +6,9 @@ import { SKY_FACES, SKY_SIZES, createSkyboxZip, decodeSkyTga, isSkyName, orientS
 const fileTypes = 'image/png,image/jpeg,image/webp,image/bmp,image/avif,.tga'
 const facePicker = ref(null), batchPicker = ref(null), panoPicker = ref(null)
 const pickedSide = ref('ft')
+const selectedSide = ref('ft')
+const faceOrder = ['up','rt','ft','lf','bk','dn'].map(id=>SKY_FACES.find(([side])=>id===side))
+const faceLabel = computed(()=>SKY_FACES.find(([id])=>id===selectedSide.value)?.[1] ?? 'Front')
 const name = ref('custom_sky'), size = ref(256), heading = ref(0)
 const originals = shallowRef({}), panorama = shallowRef(null)
 const transforms = ref({}), busy = ref(false), error = ref(''), status = ref('')
@@ -161,22 +164,25 @@ onBeforeUnmount(() => { revision++; canvases.clear() })
     </div>
     <p v-if="busy || status" role="status">{{ busy ? 'Reading local images…' : status }}</p>
     <p v-if="error" class="sky-error" role="alert">{{ error }}</p>
-    <div class="sky-grid">
-      <article v-for="[side, label] in SKY_FACES" :key="side" class="sky-face">
-        <h4>{{ label }} <code>{{ side }}</code></h4>
+    <div class="sky-net" role="group" aria-label="Skybox cube net">
+      <button v-for="[side, label] in faceOrder" :key="side" type="button" class="sky-tile"
+        :data-side="side" :aria-pressed="selectedSide===side" :aria-label="'Select ' + label + ' face'" @click="selectedSide=side">
         <canvas v-if="output[side]" :ref="el=>mountCanvas(side,el)" :width="size" :height="size"
           role="img" :aria-label="label + ' face preview'" />
-        <div v-else class="sky-empty">No image</div>
-        <div class="sky-actions">
-          <button type="button" :aria-label="(output[side] ? 'Replace ' : 'Open ') + label + ' face'"
-            :disabled="busy" @click="selectFace(side)">{{ output[side] ? 'Replace' : 'Open' }}</button>
-          <GoldSrcStudioIconButton icon="restart" :label="'Rotate ' + label + ' 90° clockwise'" :disabled="!output[side]" @click="change(side,'rotate')" />
-          <button type="button" :aria-pressed="Boolean(transforms[side]?.mirror)" :aria-label="'Mirror ' + label + ' horizontally'"
-            :disabled="!output[side]" @click="change(side,'mirror')">Mirror</button>
-          <button v-if="transforms[side]?.turns || transforms[side]?.mirror" type="button"
-            :aria-label="'Reset ' + label + ' orientation'" @click="change(side,'reset')">Reset</button>
-        </div>
-      </article>
+        <span v-else class="sky-empty" aria-hidden="true">No image</span>
+        <span class="sky-face-label" aria-hidden="true">{{ label }} <code>{{ side }}</code></span>
+      </button>
+    </div>
+    <div class="sky-actions" role="group" :aria-label="faceLabel + ' face controls'">
+      <strong>{{ faceLabel }}</strong>
+      <button type="button" :aria-label="(output[selectedSide] ? 'Replace ' : 'Open ') + faceLabel + ' face'"
+        :disabled="busy" @click="selectFace(selectedSide)">{{ output[selectedSide] ? 'Replace' : 'Open' }}</button>
+      <GoldSrcStudioIconButton icon="restart" :label="'Rotate ' + faceLabel + ' 90° clockwise'" :disabled="!output[selectedSide]"
+        @click="change(selectedSide,'rotate')" />
+      <button type="button" :aria-pressed="Boolean(transforms[selectedSide]?.mirror)" :aria-label="'Mirror ' + faceLabel + ' horizontally'"
+        :disabled="!output[selectedSide]" @click="change(selectedSide,'mirror')">Mirror</button>
+      <button v-if="transforms[selectedSide]?.turns || transforms[selectedSide]?.mirror" type="button"
+        :aria-label="'Reset ' + faceLabel + ' orientation'" @click="change(selectedSide,'reset')">Reset</button>
     </div>
     <div class="sky-actions sky-footer">
       <button class="sky-primary" type="button" :disabled="!ready || busy" @click="download">Download skybox ZIP</button>
@@ -195,12 +201,26 @@ onBeforeUnmount(() => { revision++; canvases.clear() })
 .sky-top,.sky-actions,.sky-options { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
 .sky-top { justify-content:space-between; }
 .sky-top p, .studio-skybox > p { margin:0; color:var(--sl-color-gray-2); }
-.sky-top h3,.sky-face h4 { margin:0; }
+.sky-top h3 { margin:0; }
 .sky-options label { display:grid; gap:.2rem; }
-.sky-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.65rem; }
-.sky-face { min-width:0; background:var(--sl-color-bg-nav); border:1px solid var(--sl-color-gray-5); padding:.55rem; border-radius:.6rem; }
-.sky-face canvas,.sky-empty { display:block; object-fit:contain; width:100%; aspect-ratio:1; margin:.4rem 0; background:#000; }
-.sky-empty { display:grid; place-items:center; color:var(--sl-color-gray-3); background:var(--sl-color-bg); }
+.sky-net { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; width:min(100%,52rem); }
+.sky-net > .sky-tile { position:relative; isolation:isolate; display:grid; min-width:0; width:100%; aspect-ratio:1; padding:0; border:0; border-radius:0; overflow:hidden; background:var(--sl-color-bg-nav); cursor:pointer; }
+.sky-tile[data-side=up]{grid-area:1/2}
+.sky-tile[data-side=rt]{grid-area:2/1}
+.sky-tile[data-side=ft]{grid-area:2/2}
+.sky-tile[data-side=lf]{grid-area:2/3}
+.sky-tile[data-side=bk]{grid-area:2/4}
+.sky-tile[data-side=dn]{grid-area:3/2}
+/* Align the original TGA edges for the net without modifying exported faces. */
+.sky-tile[data-side=up] canvas{transform:rotate(90deg)}
+.sky-tile[data-side=dn] canvas{transform:rotate(-90deg)}
+.sky-tile canvas,.sky-empty { display:block; object-fit:contain; width:100%; aspect-ratio:1; background:#000; }
+.sky-empty { display:grid; place-items:center; font-size:clamp(.65rem,2vw,.85rem); color:var(--sl-color-gray-3); background:var(--sl-color-bg-nav); }
+.sky-face-label { position:absolute; inset:.25rem auto auto .25rem; padding:.1rem .27rem; font-size:clamp(.65rem,2vw,.8rem); max-width:calc(100% - .5rem); white-space:nowrap; color:white; background:#000a; border-radius:.2rem; }
+.sky-face-label code{font-size:.85em;color:inherit;background:none;padding:0}
+.sky-tile[aria-pressed=true]:after,.sky-tile:focus-visible:after{content:'';position:absolute;inset:0;border:2px solid var(--sl-color-accent-high);pointer-events:none}
+.sky-tile:focus-visible{outline:2px solid var(--sl-color-accent-high);outline-offset:1px}
+@media (max-width:400px){.sky-face-label code{display:none}}
 button,input:not([type=range]),select { font:inherit; max-width:100%; border:1px solid var(--sl-color-gray-5); border-radius:.35rem; padding:.32rem .5rem; background:var(--sl-color-bg); color:inherit; }
 button.sky-primary { background:var(--sl-color-accent-high); color:var(--sl-color-black); font-weight:650; }
 button:disabled { opacity:.55; cursor:not-allowed; }

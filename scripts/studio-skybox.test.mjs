@@ -64,3 +64,11 @@ test('ZIP contains exactly the six safe TGA names with correct data',()=>{
   assert.throws(()=>createSkyboxZip('../bad',faces,size),/lowercase/)
   assert.equal(skyFaceFromName('MoonUp.TGA'),'up')
 })
+test('recovers visible RGB from stock-style 32-bit zero-alpha TGA without erasing real alpha',()=>{
+  const bytes=new Uint8Array(26)
+  bytes[2]=2;bytes[12]=2;bytes[14]=1;bytes[16]=32;bytes[17]=8
+  bytes.set([42,60,78,0,17,34,51,0],18)
+  assert.deepEqual([...decodeSkyTga(bytes).pixels],[78,60,42,255,51,34,17,255])
+  bytes[25]=128
+  assert.deepEqual([...decodeSkyTga(bytes).pixels],[78,60,42,0,51,34,17,128])
+})
