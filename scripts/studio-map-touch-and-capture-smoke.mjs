@@ -19,6 +19,9 @@ async function open(page) {
 }
 try {
   const page=await browser.newPage({viewport:{width:1370,height:940}});
+  const mapErrors=[];
+  page.on('pageerror',error=>mapErrors.push(error.message));
+  page.on('console',message=>{if(message.type()==='error' && /webgl|shader/i.test(message.text()))mapErrors.push(message.text());});
   const map=await open(page);
   const pngButton=map.getByRole('button',{name:'Save map PNG',exact:true});
   async function save(){
@@ -50,8 +53,59 @@ try {
   await context.click();
   assert((await save()).data.equals(old.data),'Disabling AO restores the original map PNG.');
 
+  const orbit=map.getByRole('button',{name:'Orthographic Orbit',exact:true});
+  const fly=map.getByRole('button',{name:'Fly',exact:true});
+  await orbit.click();
+  const orbitBase=await save();
+  await context.click();
+  assert.equal(await ao.isEnabled(),true,'Orbit exposes ambient occlusion');
+  await ao.press('Space');await context.click();
+  const orbitAO=await save();
+  assert.deepEqual(orbitAO.info,orbitBase.info);
+  let darkened=0, brightened=0;
+  for(let i=0;i<orbitAO.data.length;i+=orbitAO.info.channels){
+    const delta=orbitAO.data[i]+orbitAO.data[i+1]+orbitAO.data[i+2]-orbitBase.data[i]-orbitBase.data[i+1]-orbitBase.data[i+2];
+    if(delta<-8) darkened++;
+    if(delta>8) brightened++;
+  }
+  assert.ok(darkened>30 && brightened===0,'Orthographic AO darkens actual contact pixels only');
+  await fly.click();
+  assert(!(await save()).data.equals(old.data),'Returning to Fly preserves the enabled perspective AO');
+  await orbit.click();
+  assert((await save()).data.equals(orbitAO.data),'Returning to Orbit restores the same occlusion for the unchanged pose');
+  await map.getByRole('button',{name:'Wireframe',exact:true}).click();
+  const wireWithAO=await save();
+  await context.click();
+  assert.equal(await ao.isDisabled(),true,'Wireframe still excludes AO');
+  await context.click();
+  await map.getByRole('button',{name:'Textured',exact:true}).click();
+  await context.click();await ao.press('Space');await context.click();
+  assert((await save()).data.equals(orbitBase.data),'Disabling AO in Orbit restores the original map PNG');
+  await map.getByRole('button',{name:'Wireframe',exact:true}).click();
+  assert((await save()).data.equals(wireWithAO.data),'Wireframe pixels do not change with AO enabled');
+  assert.deepEqual(mapErrors,[]);
+  console.log(`Orbit orthographic AO darkened ${darkened} pixels with no brightening; switching Fly/Orbit, off, and wireframe passed.`);
+
   const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const mobileMap=await open(phone);
+  await mobileMap.getByRole('button',{name:'Orthographic Orbit',exact:true}).click();
+  async function saveMobileMap(){
+    const wait=phone.waitForEvent('download');
+    await mobileMap.getByRole('button',{name:'Save map PNG',exact:true}).click();
+    const download=await wait;
+    return sharp(await readFile(await download.path())).raw().toBuffer({resolveWithObject:true});
+  }
+  const mobileOrbitBase=await saveMobileMap();
+  const mobileSettings=mobileMap.getByRole('button',{name:'Map viewport settings',exact:true});
+  const mobileAO=phone.getByRole('region',{name:'Map viewport settings',exact:true}).getByRole('checkbox',{name:'Ambient occlusion',exact:true});
+  await mobileSettings.click();
+  await mobileAO.press('Space');await mobileSettings.click();
+  const mobileOrbitAO=await saveMobileMap();
+  assert(mobileOrbitAO.info.width<=390 && mobileOrbitAO.info.width>=250);
+  assert(!mobileOrbitAO.data.equals(mobileOrbitBase.data),'390px Orbit PNG must also show the effect');
+  await mobileSettings.click();await mobileAO.press('Space');await mobileSettings.click();
+  assert((await saveMobileMap()).data.equals(mobileOrbitBase.data),'mobile Orbit restores the original PNG');
+  await mobileMap.getByRole('button',{name:'Fly',exact:true}).click();
   const touch=mobileMap.getByRole('group',{name:'Touch movement controls',exact:true});
   await touch.waitFor();
   const canvas=mobileMap.getByLabel('Interactive GoldSrc map');
