@@ -122,7 +122,7 @@ function syncMarkers(): void {
 const defaultFlySpeed = 250
 const speedStorage = 'hlds.studio.map-fly-speed.v1'
 const flySpeed = ref(defaultFlySpeed)
-const defaultLighting = Object.freeze({ gamma: 1, brightness: 1, smooth: true })
+const defaultLighting = Object.freeze({ gamma: 2, brightness: 1, smooth: true })
 const lightingProfile = ref<'reference' | 'studio'>('reference')
 const gamma = ref(defaultLighting.gamma)
 const brightness = ref(defaultLighting.brightness)
@@ -542,7 +542,7 @@ onBeforeUnmount(() => {
             @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
           <label class="bsp-layer"><input v-model="captureMarkers" type="checkbox" /> Include overlays in PNG</label>
           <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
-          <p>Classic follows a compatible static renderer. It does not duplicate every game client’s gamma settings. No changes are written to the BSP or WAD files.</p>
+          <p>Classic follows a compatible static renderer. Gamma is a viewport adjustment, not the game client’s gamma command. No changes are written to the BSP or WAD files.</p>
         </fieldset>
         <label class="bsp-layer"><input v-model="stockSky" type="checkbox" /> Load stock skybox</label>
         <p v-if="skyStatus" data-map-sky-status :data-state="skyStatus.state" role="status">

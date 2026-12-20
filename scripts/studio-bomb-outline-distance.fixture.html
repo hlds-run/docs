@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><script type="module">
+import * as THREE from 'three';
+import {createBombOutline,createBombOutlineMaterials} from '../src/lib/goldsrc-assets/map-bomb-lines.ts';
+const renderer=new THREE.WebGLRenderer({preserveDrawingBuffer:true,antialias:false});
+renderer.setClearColor(0x000000); document.body.appendChild(renderer.domElement);
+const raw=[-100,0,20,100,0,20,-90,0,-20,90,0,-20];
+const mats=createBombOutlineMaterials(), outline=createBombOutline(raw,mats);
+const oldGeom=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array([-100,20,0,100,20,0,-90,-20,0,90,-20,0]),3));
+const oldHidden=new THREE.LineSegments(oldGeom,new THREE.LineDashedMaterial({color:0xff9f3a,depthWrite:false,depthTest:false,gapSize:6,dashSize:7,opacity:.36,transparent:true}));
+oldHidden.computeLineDistances();
+const oldSolid=new THREE.LineSegments(oldGeom,new THREE.LineBasicMaterial({color:0xff9f3a,depthWrite:false}));
+const patchScene=new THREE.Scene();patchScene.add(...outline.objects);
+const oldScene=new THREE.Scene();oldScene.add(oldSolid,oldHidden);
+const camera=new THREE.PerspectiveCamera(54,1,1,4000);
+window.measureBomb=(distance,width,height,ratio,part='both')=>{
+ renderer.setPixelRatio(ratio);renderer.setSize(width,height);
+ camera.aspect=width/height;camera.updateProjectionMatrix();camera.position.set(0,0,distance);camera.lookAt(0,0,0);
+ const [farGhost,farVisible,nearGhost,nearVisible]=outline.objects;
+ for(const object of [farGhost,nearGhost,oldHidden])object.visible=part!=='solid';
+ for(const object of [farVisible,nearVisible,oldSolid])object.visible=part!=='dash';
+ renderer.render(oldScene,camera);const before=renderer.domElement.toDataURL();
+ renderer.render(patchScene,camera);const after=renderer.domElement.toDataURL();
+ return {before,after};
+};
+</script>
