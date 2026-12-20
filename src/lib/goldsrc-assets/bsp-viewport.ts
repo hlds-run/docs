@@ -1,3 +1,4 @@
+import { createBombOutline, createBombOutlineMaterials } from './map-bomb-lines.ts'
 import * as THREE from 'three'
 import { parseBsp, type Bsp } from '../../vendor/cs-viewer/bsp/parser.ts'
 import { buildMapScene, type BuiltMap, type MapLightingProfile, type MapLightingView } from '../../vendor/cs-viewer/bsp/scene.ts'
@@ -262,18 +263,14 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   const entityGroup = new THREE.Group()
   const spawnGroup = new THREE.Group()
   const bombGroup = new THREE.Group()
-  const bombVisible = new THREE.LineBasicMaterial({ color:0xff9f3a, depthWrite:false })
-  const bombOccluded = new THREE.LineDashedMaterial({
-    color:0xff9f3a, opacity:0.36, transparent:true, depthTest:false, depthWrite:false,
-    dashSize:7, gapSize:6,
-  })
+  const bombMaterials = createBombOutlineMaterials()
   const bombLegacyMaterial = new THREE.LineDashedMaterial({
     color:0xff9f3a, opacity:0.60, transparent:true, depthTest:true, depthWrite:false,
     dashSize:14, gapSize:7,
   })
   let bombLegacyGeometry: THREE.BufferGeometry | null = null
   let bombLegacyCount = 0
-  let bombGeometry: THREE.BufferGeometry | null = null
+  let bombGeometry: ReturnType<typeof createBombOutline> | null = null
   let bombCount = 0
   const picker = new THREE.Raycaster()
   entityScene.add(entityGroup, spawnGroup, bombGroup)
@@ -795,13 +792,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const {count,segments} = bspBombZoneOutlines(prepared.bsp, prepared.bytes)
     if (!count) return
     bombCount = count
-    bombGeometry = edges(segments)
-    const ghost=new THREE.LineSegments(bombGeometry,bombOccluded)
-    ghost.computeLineDistances()
-    const outline=new THREE.LineSegments(bombGeometry,bombVisible)
-    ghost.renderOrder=-2
-    outline.renderOrder=-1
-    bombGroup.add(ghost,outline)
+    bombGeometry = createBombOutline(segments, bombMaterials)
+    bombGroup.add(...bombGeometry.objects)
   }
 
   function pickMarker(clientX: number, clientY: number): BspPointMarker | null {
@@ -1198,8 +1190,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       clearSpawnArrows()
       rebuildBombZones()
       bombLegacyMaterial.dispose()
-      bombVisible.dispose()
-      bombOccluded.dispose()
+      bombMaterials.dispose()
       onStaticActorsChanged = undefined
       staticActors.dispose()
       pointMarkers.dispose()

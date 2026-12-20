@@ -78,7 +78,7 @@ try {
   const mapSettings=mapPanel.getByRole('button',{name:'Map viewport settings',exact:true});
   await mapSettings.click();
   const appearance=mapPanel.getByRole('region',{name:'Map viewport settings',exact:true});
-  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1');
+  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'2');
   assert.equal(await appearance.getByRole('slider',{name:'Brightness',exact:true}).inputValue(),'1');
   const speed=appearance.getByRole('slider',{name:'Fly speed',exact:true});
   assert.equal(await speed.inputValue(),'250');
@@ -103,7 +103,7 @@ try {
   assert(!(await takeShot(canvas)).png.equals(lightOnly),'Unlit texture and lightmap views must render differently.');
   await appearance.getByRole('button',{name:'Reset appearance'}).click();
   assert.equal(await lighting.inputValue(),'baked');
-  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'1');
+  assert.equal(await appearance.getByRole('slider',{name:'Gamma',exact:true}).inputValue(),'2');
   await appearance.getByRole('checkbox',{name:'Show spawn directions'}).uncheck();
   assert(!(await takeShot(canvas)).png.equals(normal),'Spawn directions must change the visible map overlay.');
   await mapSettings.click();
@@ -122,6 +122,9 @@ try {
   // Hide only that independently tested overlay before classifying material pixels.
   await mapSettings.click();
   await appearance.getByRole('checkbox',{name:'Show entity icons',exact:true}).uncheck();
+  // The legacy color classifier below is calibrated to neutral gamma.
+  // The actual default and Reset behavior (2.0) were asserted above.
+  await appearance.getByRole('slider',{name:'Gamma',exact:true}).fill('1');
   await mapSettings.click();
   const wadWarning=mapPanel.getByRole('region',{name:'Missing map dependencies'});
   await wadWarning.getByText('tiles.wad',{exact:true}).waitFor();

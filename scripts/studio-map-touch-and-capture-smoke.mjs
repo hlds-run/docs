@@ -31,6 +31,13 @@ try {
   assert(old.info.width>200 && old.info.height>150);
   const context=map.getByRole('button',{name:'Map viewport settings',exact:true});
   await context.click();
+  const gamma=map.getByRole('slider',{name:'Gamma',exact:true});
+  assert.equal(await gamma.inputValue(),'2','New map viewports default to gamma 2.0.');
+  await gamma.fill('1');
+  assert.equal(await gamma.inputValue(),'1');
+  await map.getByRole('button',{name:'Reset appearance',exact:true}).click();
+  assert.equal(await gamma.inputValue(),'2','Reset restores the requested default.');
+  assert.equal(await map.getByRole('slider',{name:'Brightness',exact:true}).inputValue(),'1');
   const ao=page.getByRole('region',{name:'Map viewport settings',exact:true}).getByRole('checkbox',{name:'Ambient occlusion',exact:true});
   assert.equal(await ao.isChecked(),false);
   await ao.press('Space');await page.waitForFunction(()=>[...document.querySelectorAll('label')].some(l=>l.textContent.includes('Ambient occlusion') && l.querySelector('input:enabled')?.checked));
