@@ -3,7 +3,7 @@ import test from 'node:test'
 import { buildMapScene } from '../src/vendor/cs-viewer/bsp/scene.ts'
 
 test('invisible brush shells and climb volumes do not occlude visible geometry', () => {
-  const textures = ['lantern', 'default_zero_shell', 'explicit_zero_shell', 'visible_alpha', 'live_fx', 'lab1_bluxflr1b']
+  const textures = ['lantern', 'default_zero_shell', 'explicit_zero_shell', 'visible_alpha', 'live_fx', 'lab1_bluxflr1b', 'tsroof']
     .map(name => ({ name, width: 1, height: 1, pixels: Uint8Array.of(128, 128, 128, 255) }))
   const bsp = {
     vertices: Float32Array.of(0, 0, 0, 16, 0, 0, 16, 16, 0, 0, 16, 0),
@@ -27,7 +27,8 @@ test('invisible brush shells and climb volumes do not occlude visible geometry',
       { model: '*4', classname: 'func_wall', rendermode: '2', renderamt: '128' },
       { model: '*5', classname: 'func_wall', rendermode: '2', renderamt: '0', renderfx: '1' },
       // Stock de_nuke's func_ladder has an ordinary textured face at its base.
-      { model: '*6', classname: 'func_ladder' }
+      { model: '*6', classname: 'func_ladder' },
+      { model: '*7', classname: 'func_vip_safetyzone' }
     ]
   }
   const built = buildMapScene(bsp)
@@ -72,3 +73,32 @@ test('masked brush batches cull only reverse faces and keep both authored sides'
     assert.deepEqual([signAt(0),signAt(6)],[-1,1]);
   } finally { built.dispose(); }
 })
+
+test('only stationary brush faces meeting an oppositely facing world plane yield the depth tie', () => {
+  const vertices=[], edges=[], surfEdges=[], faces=[];
+  const sides=[1,-1,1,-1,-1,-1,-1];
+  const starts=[[0,0],[0,0],[0,0],[0,4],[32,0],[0,0],[0,0]];
+  for(let i=0;i<starts.length;i++) {
+    const [x,z]=starts[i], first=vertices.length/3, edge=edges.length/2;
+    // Final slanted polygon overlaps the world AABB but not its convex area.
+    if(i===6)vertices.push(15,22,z, 22,15,z, 24,18,z, 18,24,z);
+    else vertices.push(x,0,z, x+16,0,z, x+16,16,z, x,16,z);
+    edges.push(first,first+1,first+1,first+2,first+2,first+3,first+3,first);
+    surfEdges.push(edge,edge+1,edge+2,edge+3);
+    faces.push({firstEdge:edge,edgeCount:4,texInfo:i,styles:[255],lightmapOffset:-1,visibleNormal:[0,0,sides[i]]});
+  }
+  const names=['floor','contact','same_facing','elevated','outside','moving','bounds_only'];
+  const textures=names.map(name=>({name,width:1,height:1,pixels:Uint8Array.of(128,128,128,255)}));
+  const bsp={
+    vertices:Float32Array.from(vertices),edges:Uint16Array.from(edges),surfEdges:Int32Array.from(surfEdges),faces,
+    models:names.map((_,firstFace)=>({origin:[0,0,0],firstFace,faceCount:1})),
+    texInfo:textures.map((_,textureIndex)=>({s:[1,0,0],t:[0,1,0],sShift:0,tShift:0,flags:0,textureIndex})),
+    lighting:new Uint8Array(),textures,
+    entities:names.slice(1).map((_,i)=>({classname:'func_wall',model:'*'+(i+1)})),
+  };
+  const built=buildMapScene(bsp,{movingBrushes:new Set([5])});
+  try {
+    assert.deepEqual(built.root.children.filter(mesh=>mesh.material.polygonOffset).map(mesh=>mesh.name),['contact']);
+    assert.equal(built.root.children.find(mesh=>mesh.name==='contact').material.polygonOffsetUnits,8);
+  } finally {built.dispose()}
+});

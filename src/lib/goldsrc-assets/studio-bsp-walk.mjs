@@ -37,7 +37,7 @@ function isStaticSolidBrush(classname, flags) {
   }
 }
 
-export function parseBspWalkCollision(bytes, entities=[], doors=null) {
+export function parseBspWalkCollision(bytes, entities=[], doors=null, travel=null) {
   const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
   const i32 = p => view.getInt32(p,true)
   const i16 = p => view.getInt16(p,true)
@@ -88,7 +88,9 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null) {
 
   const brushes=[]
   const triggerModels=new Set(doors?.triggers.map(trigger=>trigger.index))
+  for(const model of travel?.volumeModels??[])triggerModels.add(model)
   const triggerBrushes=new Map()
+  const pressureBrushes=new Map()
   for (const entity of entities) {
     if (brushes.length>=MAX_STATIC_BRUSHES) break
     // The renderer passes flat key/value records; the inspector preserves
@@ -122,9 +124,11 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null) {
     try { depth(brushStand,1);depth(brushDuck,1) }
     catch { visiting.fill(0);continue }
     const radius=Math.hypot(...min.map((x,k)=>Math.max(Math.abs(x),Math.abs(max[k]))))
-    const brush={min,max,origin,door,model,radius,stand:brushStand,duck:brushDuck}
+    const pressure=travel?.pressure.get(model)
+    const brush={min,max,origin,door,model,radius,stand:brushStand,duck:brushDuck,pressure}
     if (trigger)triggerBrushes.set(model,brush)
     else brushes.push(brush)
+    if (pressure&&classname==='func_breakable')pressureBrushes.set(model,brush)
   }
 
   function contents(p,index) {
@@ -182,7 +186,7 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null) {
     })
   }
   const local=(brush,p)=>brush.door?inverseStudioDoorPoint(brush.door.pose,p):sub(p,brush.origin)
-  const solidBrush=(brush,p,crouched)=>nearBrush(brush,p,p,crouched)&&contents(local(brush,p),crouched?brush.duck:brush.stand)===SOLID
+  const solidBrush=(brush,p,crouched)=>!brush.pressure?.broken&&nearBrush(brush,p,p,crouched)&&contents(local(brush,p),crouched?brush.duck:brush.stand)===SOLID
   function isSolid(p,crouched=false) {
     if (!validPoint(p)||contents(p,crouched?duck:stand)===SOLID) return true
     return brushes.some(brush=>solidBrush(brush,p,crouched))
@@ -195,6 +199,14 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null) {
   function triggerTouch(index,p,crouched) {
     const brush=triggerBrushes.get(index)
     return Boolean(brush&&solidBrush(brush,p,crouched))
+  }
+  function pressureContact(index,p,crouched) {
+    const brush=pressureBrushes.get(index)
+    if(!brush||brush.pressure.broken||p[2]-(crouched?18:36)<brush.origin[2]+brush.max[2]-2)return false
+    const end=deltaZ(p,-2)
+    if(!nearBrush(brush,p,end,crouched))return false
+    const hit=traceHull(local(brush,p),local(brush,end),crouched?brush.duck:brush.stand)
+    return hit.fraction<1&&(hit.normal?.[2]??0)>=.7
   }
   function touchDoors(p,crouched) {
     const nearby=[]
@@ -213,6 +225,7 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null) {
     let best=traceHull(start,end,crouched?duck:stand)
     if (best.stuck) return best
     for (const brush of brushes) {
+      if (brush.pressure?.broken) continue
       if (!nearBrush(brush,start,best.point,crouched)) continue
       const hit=traceHull(local(brush,start),local(brush,end),crouched?brush.duck:brush.stand)
       if (hit.stuck||hit.fraction<best.fraction) {
@@ -235,9 +248,16 @@ export function parseBspWalkCollision(bytes, entities=[], doors=null) {
       const floor=trace(p,deltaZ(p,-96))
       if (floor.normal?.[2]>=0.7) return floor.point
     }
+    // Drop-spawn maps put the spawn high up in a narrow service shaft. Keep
+    // the authored position (do not skip the triggers below it) when its
+    // standing hull is clear and the shaft has a reachable floor.
+    if(!isSolid(origin)){
+      const floor=trace(origin,deltaZ(origin,-1024))
+      if(!floor.stuck&&floor.normal?.[2]>=.7)return origin.slice()
+    }
     return null
   }
-  return {trace,spawnPoint,isSolid,touchDoors,doorBlocked,triggerTouch}
+  return {trace,spawnPoint,isSolid,touchDoors,doorBlocked,triggerTouch,pressureContact,travel}
 }
 
 // Behavior reference (not a copy): ReGameDLL_CS, MIT, 781a68ae1c6fb652cf4fbc894970b4fb4dde19f9,
@@ -270,6 +290,7 @@ export function createBspWalker(collision, spawn, options={}) {
   let jumpHeld=false, duckHeld=false, duckStarted=false, duckElapsed=0, stamina=0
   let remainingMs=0, pendingJump=false, medium='dry', landingRoll=0
   let waterJumpMs=0, waterJumpPush=[0,0,0]
+  let pushCarry=[0,0,0], triggerActive=false, newView=null
   const sampleWater=()=>collision.sampleWater?.(origin,crouched,eyeOffset)??{level:0,type:'water'}
 
   function categorize() {
@@ -447,7 +468,7 @@ export function createBspWalker(collision, spawn, options={}) {
     categorize()
   }
 
-  function ladderMove(input,ladder,dt) {
+  function ladderMove(input,ladder,dt,base) {
     const n=ladder.normal
     if(!validPoint(n)||Math.abs(Math.hypot(...n)-1)>0.02) return false
     if(input.jump) {
@@ -465,7 +486,9 @@ export function createBspWalker(collision, spawn, options={}) {
     velocity=add(lateral,up,-normalSpeed)
     const onFloor=collision.pointContents?.(deltaZ(origin,crouched?-19:-37))===SOLID
     if(onFloor&&normalSpeed>0) velocity=add(velocity,n,settings.climbSpeed)
+    velocity=add(velocity,base)
     slide(dt)
+    velocity=sub(velocity,base)
     return true
   }
 
@@ -488,6 +511,33 @@ export function createBspWalker(collision, spawn, options={}) {
 
   function simulate(input,msecs) {
     const dt=msecs/1000
+    const travel=collision.travel?.sample(msecs,origin,crouched,collision)
+    const warp=travel?.teleport
+    if(warp){
+      origin=warp.origin.slice()
+      grounded=false
+      waterJumpMs=0
+      waterJumpPush=[0,0,0]
+      landingRoll=0
+      if(!warp.keep){
+        velocity=[0,0,0]
+        pushCarry=[0,0,0]
+      }
+      if(warp.redirect!==null){
+        const speed=Math.hypot(velocity[0],velocity[1])
+        velocity[0]=Math.cos(warp.redirect)*speed
+        velocity[1]=Math.sin(warp.redirect)*speed
+      }
+      if(warp.angles)newView=warp.angles.slice()
+      return
+    }
+    const thrust=travel?.base??[0,0,0]
+    triggerActive=thrust.some(n=>n!==0)
+    // Server RunCmd transfers the last linked base velocity once when the
+    // push stops; dry gravity already consumed its Z component last command.
+    if(!triggerActive&&pushCarry.some(n=>n!==0))
+      velocity=add(velocity,pushCarry,1+dt*.5)
+    if(travel?.kick.some(n=>n!==0))velocity=add(velocity,travel.kick)
     stamina=Math.max(0,stamina-msecs)
     // ReGameDLL 5.30.0.814 PM_DropPunchAngle. This is view state only.
     landingRoll=Math.max(0,landingRoll-(10+landingRoll*0.5)*dt)
@@ -496,12 +546,14 @@ export function createBspWalker(collision, spawn, options={}) {
     categorize()
     const ladder=collision.ladderAt?.(origin,crouched)
     const duckFactor=duck(!!input.crouch,msecs)
-    if(ladder&&ladderMove(input,ladder,dt)) {
+    if(ladder&&ladderMove(input,ladder,dt,thrust)) {
+      pushCarry=thrust
       medium='ladder'
       if(!input.jump) jumpHeld=false
       return
     }
     const water=sampleWater()
+    pushCarry=water.level>=2?thrust:[thrust[0],thrust[1],0]
     if(waterJumpMs>0) {
       medium=water.level?'water':'dry'
       waterJumpMs=Math.max(0,waterJumpMs-msecs)
@@ -513,7 +565,7 @@ export function createBspWalker(collision, spawn, options={}) {
       slide(dt)
       return
     }
-    const base=validPoint(water.current)?water.current:[0,0,0]
+    const base=validPoint(water.current)?add(water.current,thrust):thrust
     if(water.level>=2) {
       medium='water'
       if(water.level===2) tryWaterExit(input)
@@ -562,7 +614,8 @@ export function createBspWalker(collision, spawn, options={}) {
       if(input.jump&&!jumpHeld) pendingJump=true
       remainingMs+=Math.min(0.06,seconds)*1000
       while(remainingMs+1e-8>=commandMs) {
-        simulate({...input,jump:!!input.jump||pendingJump},commandMs)
+        const view=newView?{yaw:newView[1]*Math.PI/180,pitch:newView[0]*Math.PI/180}:{}
+        simulate({...input,...view,jump:!!input.jump||pendingJump},commandMs)
         pendingJump=false
         remainingMs-=commandMs
       }
@@ -576,7 +629,8 @@ export function createBspWalker(collision, spawn, options={}) {
     get grounded() { return grounded },
     get landingRoll() { return landingRoll },
     get crouched() { return crouched },
-    get active() { return landingRoll>0||waterJumpMs>0||medium==='water'||(medium==='dry'&&!grounded)||duckStarted||Math.hypot(...velocity)>=0.1 },
+    get active() { return triggerActive||collision.travel?.active||landingRoll>0||waterJumpMs>0||medium==='water'||(medium==='dry'&&!grounded)||duckStarted||Math.hypot(...velocity)>=0.1 },
+    takeTeleportView() {const view=newView;newView=null;return view},
     get origin() { return origin.slice() },
     get velocity() { return velocity.slice() },
     get eye() { return deltaZ(origin,eyeOffset) }
