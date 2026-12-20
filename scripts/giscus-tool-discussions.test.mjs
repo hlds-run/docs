@@ -60,6 +60,11 @@ test('Playground and HUD keep distinct stable terms using the same discussions c
   }
 });
 
+test('Studio disables the comments component server-side, irrespective of optional vendor forcing', () => {
+  assert.match(footer, /studioWorkspace = isAssetStudioPath\(Astro.url.pathname.slice\(base.length\)\)/);
+  assert.match(footer, /!discussionsHidden && !studioWorkspace && <PageDiscussion/);
+});
+
 test('workspace-bearing, file, insecure, and credential URLs never initialize Giscus', () => {
   for (const href of [
     'https://hlds-run.github.io/docs/tools/pawn-playground/#workspace=1.encoded-source',
