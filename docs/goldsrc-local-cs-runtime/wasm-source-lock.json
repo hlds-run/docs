@@ -1,0 +1,176 @@
+{
+  "buildRecipes": {
+    "mirror": "https://github.com/x8BitRain/webxash3d-fwgs",
+    "engine": "0bef72be88c63bcb07f450bea6863d9665b89fb3",
+    "client": "d3811cfa0be5947f8a023ca25824d2ea9c7a2972"
+  },
+  "toolchain": {
+    "emsdk": "4.0.17",
+    "releasesCommit": "41d2106c68c28e101e6252a48e22c78b07722508",
+    "node": "22.16.0",
+    "originalDockerTag": "emscripten/emsdk:4.0.17"
+  },
+  "publishedAssets": false,
+  "roots": {
+    "engine": {
+      "repository": "https://github.com/FWGS/xash3d-fwgs",
+      "commit": "e74f0f5d9a54378b9fc745ae3047853576c41b6f",
+      "gitlinks": [
+        {
+          "path": "3rdparty/MultiEmulator",
+          "commit": "11ff077ca58b9394a0eff0e89dd8980c2c252956",
+          "originalRepository": "https://github.com/FWGS/MultiEmulator",
+          "repository": "https://github.com/FWGS/MultiEmulator"
+        },
+        {
+          "path": "3rdparty/bzip2/bzip2",
+          "commit": "66c46b8c9436613fd81bc5d03f63a61933a4dcc3",
+          "originalRepository": "https://gitlab.com/bzip2/bzip2",
+          "repository": "https://gitlab.com/bzip2/bzip2"
+        },
+        {
+          "path": "3rdparty/extras/xash-extras",
+          "commit": "0c83a63d000492e65c1620125f8d9a07d36495f8",
+          "originalRepository": "https://github.com/FWGS/xash-extras",
+          "repository": "https://github.com/FWGS/xash-extras"
+        },
+        {
+          "path": "3rdparty/gl-wes-v2",
+          "commit": "5e5a7192e696a856d26742079589171a0429bdfd",
+          "originalRepository": "https://github.com/FWGS/gl-wes-v2",
+          "repository": "https://github.com/FWGS/gl-wes-v2"
+        },
+        {
+          "path": "3rdparty/gl4es/gl4es",
+          "commit": "a744af14d4afbda77bf472bc53f43b9ceba39cc0",
+          "originalRepository": "https://github.com/ptitSeb/gl4es",
+          "repository": "https://github.com/ptitSeb/gl4es"
+        },
+        {
+          "path": "3rdparty/libbacktrace/libbacktrace",
+          "commit": "793921876c981ce49759114d7bb89bb89b2d3a2d",
+          "originalRepository": "https://github.com/ianlancetaylor/libbacktrace",
+          "repository": "https://github.com/ianlancetaylor/libbacktrace"
+        },
+        {
+          "path": "3rdparty/libogg/libogg",
+          "commit": "7cf42ea17aef7bc1b7b21af70724840a96c2e7d0",
+          "originalRepository": "https://github.com/xiph/ogg",
+          "repository": "https://github.com/xiph/ogg"
+        },
+        {
+          "path": "3rdparty/maintui",
+          "commit": "abe56ff698b8a604eda59981d284b4468e7daf1d",
+          "originalRepository": "https://github.com/numas13/xash3d-maintui",
+          "repository": "https://github.com/numas13/xash3d-maintui"
+        },
+        {
+          "path": "3rdparty/mainui",
+          "commit": "68f60ee40ddbba7cda2ea0674828df5e7617aaeb",
+          "originalRepository": "https://github.com/yohimik/mainui_cpp",
+          "repository": "https://github.com/FWGS/mainui_cpp",
+          "gitlinks": [
+            {
+              "path": "miniutl",
+              "repository": "https://github.com/FWGS/miniutl",
+              "commit": "66bb8ce932649907a33007b89c09deb30cebd49e"
+            }
+          ]
+        },
+        {
+          "path": "3rdparty/nanogl",
+          "commit": "c75f1326f9cd1afe0ab083741f34b21b75d62867",
+          "originalRepository": "https://github.com/FWGS/nanogl",
+          "repository": "https://github.com/FWGS/nanogl"
+        },
+        {
+          "path": "3rdparty/opus/opus",
+          "commit": "82ac57d9f1aaf575800cf17373348e45b7ce6c0d",
+          "originalRepository": "https://github.com/xiph/opus",
+          "repository": "https://github.com/xiph/opus"
+        },
+        {
+          "path": "3rdparty/opusfile/opusfile",
+          "commit": "3ecc22aa0a4430f61c2403d57370a089536d197a",
+          "originalRepository": "https://github.com/xiph/opusfile",
+          "repository": "https://github.com/xiph/opusfile"
+        },
+        {
+          "path": "3rdparty/vgui_support",
+          "commit": "36219aedfc16d1fc982dd7ffaac2eec5ef40b8f8",
+          "originalRepository": "https://github.com/FWGS/vgui_support",
+          "repository": "https://github.com/FWGS/vgui_support",
+          "gitlinks": [
+            {
+              "path": "vgui-dev",
+              "repository": "https://github.com/FWGS/vgui-dev",
+              "commit": "93573075afe885618ea15831e72d44bdacd65bfb"
+            }
+          ]
+        },
+        {
+          "path": "3rdparty/vorbis/vorbis-src",
+          "commit": "bb4047de4c05712bf1fd49b9584c360b8e4e0adf",
+          "originalRepository": "https://github.com/xiph/vorbis",
+          "repository": "https://github.com/xiph/vorbis"
+        }
+      ]
+    },
+    "client": {
+      "repository": "https://github.com/FWGS/cs16-client",
+      "commit": "2490c5e9b66928e86df191ec1cdd802b6357a71c",
+      "gitlinks": [
+        {
+          "path": "3rdparty/ReGameDLL_CS",
+          "commit": "1bffd442191715a956a9db3a63cbe43956f92953",
+          "originalRepository": "https://github.com/yohimik/ReGameDLL_CS",
+          "repository": "https://github.com/rehlds/ReGameDLL_CS",
+          "gitlinks": [
+            {
+              "path": "regamedll/extra/cssdk",
+              "repository": "https://github.com/s1lentq/CSSDK",
+              "commit": "a09ee092843489fa95a8c002a44860427812094c"
+            }
+          ]
+        },
+        {
+          "path": "3rdparty/mainui_cpp",
+          "commit": "e6d8da7e534e88e57a4f0724119444b22ada9421",
+          "originalRepository": "https://github.com/yohimik/mainui_cpp",
+          "repository": "https://github.com/FWGS/mainui_cpp",
+          "gitlinks": [
+            {
+              "path": "miniutl",
+              "repository": "https://github.com/FWGS/miniutl",
+              "commit": "66bb8ce932649907a33007b89c09deb30cebd49e"
+            }
+          ]
+        },
+        {
+          "path": "3rdparty/miniutl",
+          "commit": "66bb8ce932649907a33007b89c09deb30cebd49e",
+          "originalRepository": "https://github.com/FWGS/MiniUTL",
+          "repository": "https://github.com/FWGS/MiniUTL"
+        },
+        {
+          "path": "3rdparty/yapb",
+          "commit": "34772be5cadfd1538758a5cc03def63ea6e958fa",
+          "originalRepository": "https://github.com/yapb/yapb",
+          "repository": "https://github.com/yapb/yapb",
+          "gitlinks": [
+            {
+              "path": "ext/crlib",
+              "repository": "https://github.com/yapb/crlib",
+              "commit": "b5f7ccc23dec2d018048b40085f78255cc232e52"
+            },
+            {
+              "path": "ext/linkage",
+              "repository": "https://github.com/yapb/linkage",
+              "commit": "a21540a52d7559333ad9d8326411daf78af62891"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

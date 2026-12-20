@@ -69,7 +69,10 @@ export function indexMapArchive(entries: readonly Entry[]) {
       signal.throwIfAborted()
       return bytes.byteLength===entry.file.size?bytes:null
     }
-    return {wads,sounds,sprites,models,sky,has,read,wadClaimed:(name:string)=>wadEntries.has(name.toLowerCase())}
+    function playtestEntries() {
+      return Array.from(byPath).flatMap(([path,entry])=>entry?[{path,file:entry.file}]:[])
+    }
+    return {wads,sounds,sprites,models,sky,has,read,playtestEntries,wadClaimed:(name:string)=>wadEntries.has(name.toLowerCase())}
   }
   return {maps,resources}
 }

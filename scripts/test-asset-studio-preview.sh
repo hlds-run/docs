@@ -63,6 +63,7 @@ node scripts/studio-stock-maps-smoke.mjs
 node scripts/studio-map-touch-and-capture-smoke.mjs
 node scripts/studio-map-orbit-smoke.mjs
 node scripts/studio-map-walk-here-smoke.mjs
+node scripts/studio-cs-local-runtime-smoke.mjs
 node scripts/studio-map-landing-smoke.mjs
 node scripts/studio-map-sky-smoke.mjs
 node scripts/studio-map-sky-depth-smoke.mjs
