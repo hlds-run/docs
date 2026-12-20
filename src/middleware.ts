@@ -30,8 +30,10 @@ export const onRequest = defineMiddleware(async ({ url }, next) => {
   const headers = new Headers(response.headers);
   headers.delete('content-length');
 
-  // Do not execute third-party widgets alongside local plugin source.
-  const privateTool = url.pathname.replace(/\/$/, '') === `${base}/tools/pawn-dictionary`;
+  // These tools read local files. Don't give a third-party widget access to
+  // their page, including under a language prefix or a tool subroute.
+  const toolPath = url.pathname.slice(base.length);
+  const privateTool = /^\/(?:[a-z]{2,3}(?:-[a-z0-9]{2,8})*\/)?tools\/(?:pawn-dictionary|goldsrc-asset-studio)(?:\/|$)/i.test(toolPath);
   const body = privateTool ? html : html.replace(/<\/body>(?=\s*<\/html>\s*$)/i, `${deaconScript}$&`);
   return new Response(body, {
     status: response.status,
