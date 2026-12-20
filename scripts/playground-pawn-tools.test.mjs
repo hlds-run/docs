@@ -55,7 +55,7 @@ public plugin_init() {
 `;
 const deprecatedFile = { path: 'plugin.sma', source: deprecatedFixture };
 const unformatted = '\ufeffpublic test() {\r\nreturn 1\r\n}';
-const lintSource = '/* 🙂 Кириллица */ // TODO: example\r\n';
+const lintSource = '/* 🙂 \u041a\u0438\u0440\u0438\u043b\u043b\u0438\u0446\u0430 */ // TODO: example\r\n';
 const wasmRequired = process.env.PLAYGROUND_GO_WASI_REQUIRED === '1';
 const stockFixture = `#include <amxmodx>
 #pragma semicolon 1
@@ -113,7 +113,7 @@ test('validates paths, UTF-8 bytes and config before starting a worker', async (
   for (const bad of [
     { path: '../test.sma', source: unformatted },
     { path: 'test.sma', source: '\ud83d' },
-    { path: 'test.sma', source: 'я'.repeat(524289) },
+    { path: 'test.sma', source: '\u044f'.repeat(524289) },
     { path: 'test.sma', source: 'a', options: { width: 0 } },
   ]) await assert.rejects(formatPawn(bad), { code: 'invalid-input' });
   await assert.rejects(lintPawn({ files: [{ path: 'test.sma', source: lintSource }], rules: { unknown: 'warning' } }),
@@ -190,7 +190,7 @@ test('pinned WASI artifact: stdin JSON, exact output, lint coordinates and confi
   assert.deepEqual(decodePawnTool('format', result.output, result.exit, format), {
     source: unformatted.replace('\nreturn', '\n\treturn'), changed: true,
   });
-  const file = { path: 'standalone.sma', source: '#pragma semicolon 1\r\n// я🐱\r\nenum Badge:BadgeCount { FirstBadge };\r\npublic pick(value) { return _:Badge:Badge:value; }\r\n' };
+  const file = { path: 'standalone.sma', source: '#pragma semicolon 1\r\n// \u044f🐱\r\nenum Badge:BadgeCount { FirstBadge };\r\npublic pick(value) { return _:Badge:Badge:value; }\r\n' };
   const safe = normalizePawnTool('preview-safe-fixes', { files: [file] });
   result = await run(safe);
   assert.deepEqual(decodePawnTool(safe.action, result.output, result.exit, safe),

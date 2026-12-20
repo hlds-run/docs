@@ -63,14 +63,14 @@ test('rejects ambiguous SDK, macros, conditionals, registrations, unsupported fi
 });
 
 test('other function rewriting requires an opt-in and CRLF/UTF-8 are preserved', () => {
-  const src = plugin('    server_print("Готово");', 'public show(id) { client_print(id, print_chat, "Привет %s", "Pawn"); }\n').replaceAll('\n', '\r\n');
+  const src = plugin('    server_print("\u0413\u043e\u0442\u043e\u0432\u043e");', 'public show(id) { client_print(id, print_chat, "\u041f\u0440\u0438\u0432\u0435\u0442 %s", "Pawn"); }\n').replaceAll('\n', '\r\n');
   const safe = extract(src, { language: 'ru' });
   assert.equal(safe.changes, 1);
   assert.match(safe.skipped[0].message, /outside a recognized AMX Mod X callback/);
   const all = extract(src, { language: 'ru', includeOtherFunctions: true });
   assert.equal(all.changes, 2);
   assert.ok(all.dictionary.startsWith('[ru]\r\n'));
-  assert.ok(all.dictionary.includes('Привет %s\r\n'));
+  assert.ok(all.dictionary.includes('\u041f\u0440\u0438\u0432\u0435\u0442 %s\r\n'));
   assert.doesNotMatch(all.source, /(?<!\r)\n/);
 });
 

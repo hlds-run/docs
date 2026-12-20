@@ -41,7 +41,7 @@ test('formatting emits no edit for identical source and one small undoable chang
 });
 
 test('diagnostic columns convert to UTF-16 without entering an incomplete code point', () => {
-  const line = 'aé🐱яz';
+  const line = 'aé🐱\u044fz';
   assert.deepEqual([1, 2, 3, 4, 5, 8, 10, 11, 99].map(col => pawnToolColumn(line, col)),
     [0, 1, 1, 2, 2, 4, 5, 6, 6]);
 });

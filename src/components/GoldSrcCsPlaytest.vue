@@ -109,7 +109,7 @@ onBeforeUnmount(clearSession);
       <p>Run the selected map in a local Counter-Strike session, separate from the preview. Choose your existing game folder with <code>valve/</code> and <code>cstrike/</code>. No files are uploaded.</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <div v-if="!runtimeReady">
-        <p>First choose the local folder containing the seven files from the pinned runtime build. This site does not distribute the runtime in local mode. <a :href="setupGuide" target="_blank" rel="noopener noreferrer">Setup and build instructions / Инструкция</a>.</p>
+        <p>First choose the local folder containing the seven files from the pinned runtime build. This site does not distribute the runtime in local mode. <a :href="setupGuide" target="_blank" rel="noopener noreferrer">Setup and build instructions</a>.</p>
         <input ref="runtimeChooser" aria-label="Pinned Counter-Strike runtime folder" type="file" webkitdirectory multiple hidden @change="openRuntimeFolder" />
         <button type="button" @click="selectRuntimeFolder">Choose runtime folder</button>
       </div>

@@ -8,7 +8,7 @@ import {
 test('limits DHUD by UTF-8 byte rather than JS length and preserves code points', () => {
   const long = 'a'.repeat(125) + '🔥' + 'b';
   assert.equal(limitText(long, 'dhud'), 'a'.repeat(125));
-  assert.equal(byteLength(limitText('Ж'.repeat(80), 'dhud')), 126);
+  assert.equal(byteLength(limitText('\u0416'.repeat(80), 'dhud')), 126);
   assert.equal(byteLength(limitText('a'.repeat(481), 'hud')), 480);
 });
 
@@ -43,7 +43,7 @@ test('normalizes invalid stored settings and previews fade and reveal timing', (
 test('share fragment restores Unicode, ordered layers, focused layer, preview and code output', () => {
   const local = {
     messages: [
-      { ...newMessage('dhud', 27), text: 'Тест 🌍\n100%', color: '#123456', hold: 15 },
+      { ...newMessage('dhud', 27), text: '\u0422\u0435\u0441\u0442 🌍\n100%', color: '#123456', hold: 15 },
       { ...newMessage('hud', 4), channel: 3, effect: 2, effectColor: '#113355', x: .192, centerX: false },
     ],
     selectedIndex: 1, resolution: '2560', zoom: 2, showGrid: true, fullPlugin: true, broadcast: true, scope: 'selected',

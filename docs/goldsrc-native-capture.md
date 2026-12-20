@@ -1,19 +1,21 @@
-# Эталонные кадры CS 1.6 / CS 1.6 reference captures
+# CS 1.6 reference captures
 
-## Как сравнивать
+<a id="&#1082;&#1072;&#1082;-&#1089;&#1088;&#1072;&#1074;&#1085;&#1080;&#1074;&#1072;&#1090;&#1100;"></a>
 
-1. Снимите два кадра в одном контрольном месте из легально установленного Steam-клиента CS 1.6. Это покажет, насколько воспроизводим сам эталон. Запишите сборку и ветку Steam, ОС, GPU/драйвер, режим рендера, размер кадра, настройки яркости/гаммы, фильтрации и сглаживания. Сохраните исходные PNG, без JPEG и пересохранения редактором.
-2. Зафиксируйте карту и зависимости, координаты/углы камеры, FOV и пропорции кадра, состояние HUD и оружия, время кадра и фазу световых стилей. Для модели отдельно запишите положение на карте, кадр анимации, skin и bodygroup. Повторите в Asset Studio, экспортируйте PNG в тех же физических пикселях. По возможности используйте контрольную сцену с фиксированными камерами и без динамики для первого прогона.
-3. Сравните весь кадр. Если UI или HUD убрать нельзя, примените одинаковый явный кроп или маску (белый включает пиксели, чёрный и прозрачный исключают). Не используйте маску, чтобы скрыть ошибки рендера.
+## How to compare
+
+1. Capture two lossless PNGs from the same reference viewpoint in a legitimately installed Steam CS 1.6 client to check that the reference is reproducible. Record the build and Steam branch, OS, GPU and driver, render mode, frame size, brightness, gamma, filtering, and antialiasing. Keep the original PNGs; do not convert to JPEG or resave them in an editor.
+2. Record the map and its dependencies, camera coordinates and angles, FOV and aspect ratio, HUD and weapon state, frame timing, and lightstyle phase. For a model, also record its map position, animation frame, skin, and bodygroup. Recreate the scene in Asset Studio and export a PNG at the same physical pixel dimensions. For the first comparison, prefer a static reference scene with fixed cameras if one is available.
+3. Compare the entire frame. If you cannot disable the UI or HUD, use the same explicit crop or mask for both frames. White mask pixels include pixels; black and transparent pixels exclude them. Do not mask out rendering errors.
 
 ```sh
 node scripts/compare-goldsrc-captures.mjs native.png browser.png --heatmap diff.png
 node scripts/compare-goldsrc-captures.mjs native.png browser.png --crop 0,0,800,600 --mask include.png
 ```
 
-Скрипт не масштабирует и не выравнивает кадры, сравнивает непрозрачные RGB-пиксели в sRGB, печатает точное совпадение (доля 0–1), MAE (0–255) и PSNR в дБ (`null` означает идеальное совпадение, бесконечный PSNR). Красный на тепловой карте показывает разницу по самому отличающемуся каналу (усиление ×4); исключённые пиксели прозрачны. Маска должна быть размером с исходный кадр. Цифры не заменяют просмотр: смещение края и неверное освещение могут дать одинаковую ошибку.
+The script neither resizes nor aligns frames. It compares opaque sRGB pixels and reports the exact-match fraction (0–1), MAE (0–255), and PSNR in decibels (`null` means a perfect match and infinite PSNR). Red on the heatmap shows the largest color-channel difference, amplified by 4; excluded pixels are transparent. The mask must match the original frame size. Inspect the images too: shifted edges and incorrect lighting can yield the same error score.
 
-**Карты:** сначала проверьте геометрию, текстуры/WAD и небо, затем световые карты BSP, смену световых стилей, гамму, прозрачные материалы и декали. **Модели:** проверяйте один и тот же MDL в светлой, тёмной и цветной зонах карты; отдельно сравните режимы fullbright, flatshade, chrome, masked и additive. Модель вне карты с выставочным светом не является эталоном CS 1.6.
+**Maps:** Check geometry, textures/WADs, and sky first. Then compare BSP lightmaps, animated lightstyles, gamma, transparent materials, and decals. **Models:** Compare the same MDL in bright, dark, and colored areas of the map; test fullbright, flatshade, chrome, masked, and additive materials separately. A model under generic preview lighting is not a CS 1.6 reference.
 
 ## English summary
 

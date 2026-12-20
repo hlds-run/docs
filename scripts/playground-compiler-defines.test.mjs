@@ -19,7 +19,7 @@ test('rejects duplicate names, overflow, arbitrary flags, and unsafe or excessiv
     '-DDEBUG=1', 'DEBUG', 'DEBUG=', 'DEBUG=0x10', 'DEBUG=1e2', 'DEBUG=1.5', 'DEBUG=1+2',
     'DEBUG=1 -S512', 'DEBUG=$(cmd)', 'DEBUG=1\n@response.cfg', 'DEBUG =1', 'DEBUG= 1',
     ' DEBUG=1', 'DEBUG=1 ', 'DEBUG=1\0', 'DEBUG=1\r', 'DEBUG=1\u2028', 'DEBUG=1\t',
-    '5DEBUG=1', 'n-am=1', 'тест=1', 'DEBUG=1\nDEBUG=2',
+    '5DEBUG=1', 'n-am=1', '\u0442\u0435\u0441\u0442=1', 'DEBUG=1\nDEBUG=2',
     'BIG=2147483648', 'SMALL=-2147483649', `${'N'.repeat(32)}=1`,
     '\n'.repeat(2049), Array.from({ length: 33 }, (_, i) => `V${i}=0`).join('\n'), null,
   ]) {

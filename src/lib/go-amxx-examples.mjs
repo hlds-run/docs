@@ -449,7 +449,7 @@ func PluginInit() {
     description: 'Use UTF-8 text and a Go Unicode escape in a console message.',
     source: `package main
 
-const greeting = "Привет, сервер!"
+const greeting = "Hello, server! ☀"
 const arrow = "\\u2192"
 
 func PluginInit() {

@@ -20,20 +20,16 @@ In the generator, make one scene with two messages. Match both positions, use wh
 
 First block:
 
-~~~text
-||
+<pre><code>||
 |iiiiiiiiii|
 |WWWWWWWWWW|
-|ММММММММММ|
-~~~
+|&#1052;&#1052;&#1052;&#1052;&#1052;&#1052;&#1052;&#1052;&#1052;&#1052;|</code></pre>
 
 Second block:
 
-~~~text
-WWW
+<pre><code>WWW
 ii
-AaПп Ёё Щщ Ыы 0123456789 | é é € ✓ 🧪
-~~~
+Aa&#1055;&#1087; &#1025;&#1105; &#1065;&#1097; &#1067;&#1099; 0123456789 | é é € ✓ 🧪</code></pre>
 
 Make a second copy of the scene with both messages set to DHUD. Leave the types separate; the channel numbers in the table apply only to classic HUD. If a browser screenshot includes an orange selection frame or a grid, use the [generator's fullscreen preview][generator] without position editing, and turn off the grid for a clean comparison.
 
