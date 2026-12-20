@@ -83,6 +83,52 @@ export function locateBspEntity(bsp, bytes, entity) {
   return {kind:'brush',min,max,center:mid(min,max),outline:Float32Array.from(outline)}
 }
 
+/**
+ * Map-authored bomb trigger edges. Legacy info_bomb_target has no BSP
+ * submodel; its range is visualized separately.
+ */
+export function bspBombZoneOutlines(bsp, bytes) {
+  const segments=[]
+  let count=0
+  for (const entity of bsp.entities.slice(0,8192)) {
+    if (entity.classname?.toLowerCase()!=='func_bomb_target') continue
+    const location=locateBspEntity(bsp,bytes,{classname:entity.classname,fields:Object.entries(entity)})
+    // The fallback model bounds are suitable for framing, not exact overlays.
+    if (!location?.outline) continue
+    if (count>=32 || segments.length+location.outline.length>8192*6) break
+    for (const component of location.outline) segments.push(component)
+    count++
+  }
+  return {count,segments}
+}
+
+/**
+ * A legacy info_bomb_target is a spherical proximity test, not a brush.
+ * ReGameDLL_CS regamedll/dlls/player.cpp, OLD_CheckBombTarget: origin distance <= 256.
+ * Three great circles depict the radius without implying a BSP surface.
+ */
+export function bspLegacyBombSiteCircles(bsp) {
+  const segments=[]
+  let count=0
+  for (const entity of bsp.entities.slice(0,8192)) {
+    if (entity.classname?.toLowerCase()!=='info_bomb_target') continue
+    const origin=readOrigin(field(Object.entries(entity),'origin'))
+    if (!origin) continue
+    if (count>=32) break
+    for (let axis=0;axis<3;axis++) {
+      const point=i=>{
+        const angle=i*Math.PI/16, p=[...origin]
+        p[axis]+=256*Math.cos(angle)
+        p[(axis+1)%3]+=256*Math.sin(angle)
+        return p
+      }
+      for (let i=0;i<32;i++) segments.push(...point(i),...point(i+1))
+    }
+    count++
+  }
+  return {count,segments}
+}
+
 /** Standard GoldSrc angles (pitch positive down, yaw counter-clockwise around +Z). */
 export function readBspSpawnAngles(angles, angle) {
   const values=angles?.trim?.().split(/\s+/)??[]

@@ -1,11 +1,17 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-const props = defineProps({ label: { type: String, required: true }, active: { type: Boolean, default: true }, mobileImmersive: { type: Boolean, default: false } });
+const props = defineProps({ label: { type: String, required: true }, active: { type: Boolean, default: true }, mobileImmersive: { type: Boolean, default: false }, playTarget: { type: Object, default: null } });
 const emit = defineEmits(['display-change']);
 const shell = ref(null);
 const toggle = ref(null);
 const mode = ref('inline');
+const playButton = ref(null);
+const playing = ref(false);
+const lockState = ref('');
+let playTarget;
+let playRun = 0;
+let returnToPlay = false;
 const useTopLayer = ref(false);
 let previousOverflow;
 let keepFocus = false;
@@ -16,15 +22,18 @@ function releasePage() {
   previousOverflow = undefined;
 }
 function restoreFocus() {
-  if (shell.value?.isConnected && (keepFocus || shell.value.contains(document.activeElement))) {
-    toggle.value?.focus({ preventScroll: true });
-  }
+  const panel = shell.value;
+  const shouldFocus = panel?.isConnected && (keepFocus || panel.contains(document.activeElement));
+  const destination = returnToPlay ? playButton : toggle;
   keepFocus = false;
+  returnToPlay = false;
+  if (shouldFocus) void nextTick(() => destination.value?.focus({ preventScroll: true }));
 }
 function fullscreenChanged() {
   if (document.fullscreenElement === shell.value) mode.value = 'native';
   else if (mode.value === 'native') {
     mode.value = 'inline';
+    if (playing.value) clearPlay();
     restoreFocus();
   }
 }
@@ -64,6 +73,61 @@ async function toggleFullscreen() {
   }
   toggle.value?.focus({ preventScroll: true });
 }
+function clearPlay() {
+  playRun++;
+  playing.value = false;
+  returnToPlay = true;
+  lockState.value = '';
+  if (playTarget && document.pointerLockElement === playTarget) document.exitPointerLock();
+}
+async function leavePlay() {
+  if (!playing.value) return;
+  clearPlay();
+  if (mode.value !== 'inline') await toggleFullscreen();
+  else restoreFocus();
+}
+function pointerChanged() {
+  if (!playTarget) return;
+  if (document.pointerLockElement === playTarget) {
+    if (!playing.value) document.exitPointerLock();
+    else {
+      lockState.value = 'locked';
+      playTarget.focus({ preventScroll: true });
+    }
+  } else if (playing.value && lockState.value === 'locked') {
+    // Browsers consume their unlock gesture; Escape may never reach keydown.
+    void leavePlay();
+  }
+}
+function pointerError() {
+  if (playing.value && lockState.value === 'pending') lockState.value = 'fallback';
+}
+async function startPlay(event) {
+  if (playing.value || mode.value !== 'inline' || !props.playTarget || !props.active) return;
+  playTarget = props.playTarget;
+  playing.value = true;
+  returnToPlay = true;
+  const run = ++playRun;
+  const mouse = event.pointerType !== 'touch' && event.pointerType !== 'pen';
+  lockState.value = mouse ? 'pending' : 'touch';
+  if (mouse) {
+    try {
+      // Fullscreen consumes the activation. Issue both calls in this gesture,
+      // with pointer lock first; older browsers return void here.
+      if (typeof playTarget.requestPointerLock !== 'function') pointerError();
+      else playTarget.requestPointerLock()?.catch(() => { if (playRun === run) pointerError(); });
+    } catch { pointerError(); }
+  }
+  playTarget.focus({ preventScroll: true });
+  await toggleFullscreen();
+  if (playRun === run && playing.value) playTarget.focus({ preventScroll: true });
+  else if (mode.value !== 'inline') await toggleFullscreen();
+}
+function playKeys(event) {
+  if (!playing.value || event.key !== 'Escape') return;
+  event.preventDefault();
+  void leavePlay();
+}
 function expandedKeys(event) {
   if (event.defaultPrevented || mode.value !== 'expanded') return;
   if (event.key === 'Escape') {
@@ -81,18 +145,27 @@ function expandedKeys(event) {
   }
 }
 watch(mode, next => emit('display-change',next));
+watch(() => props.playTarget, target => { if (!target && playing.value) void leavePlay(); });
 watch(() => props.active, active => {
   if (!active && mode.value !== 'inline') {
     keepFocus = false;
-    void toggleFullscreen();
+    if (playing.value) void leavePlay();
+    else void toggleFullscreen();
   }
 });
 onMounted(() => {
   document.addEventListener('fullscreenchange', fullscreenChanged);
+  document.addEventListener('pointerlockchange', pointerChanged);
+  document.addEventListener('pointerlockerror', pointerError);
+  window.addEventListener('keydown', playKeys, true);
   window.addEventListener('keydown', expandedKeys);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', fullscreenChanged);
+  document.removeEventListener('pointerlockchange', pointerChanged);
+  document.removeEventListener('pointerlockerror', pointerError);
+  window.removeEventListener('keydown', playKeys, true);
+  if (playing.value) clearPlay();
   window.removeEventListener('keydown', expandedKeys);
   releasePage();
   if (document.fullscreenElement === shell.value) void document.exitFullscreen().catch(() => undefined);
@@ -102,10 +175,15 @@ onBeforeUnmount(() => {
 <template>
   <div ref="shell" class="studio-viewport" :aria-label="label"
     :role="mode === 'expanded' ? 'dialog' : 'region'" :aria-modal="mode === 'expanded' ? true : undefined"
-    :data-viewport-display="mode" :data-mobile-immersive="mobileImmersive" :data-viewport-layer="useTopLayer ? 'top' : 'css'" :popover="useTopLayer ? 'manual' : null">
+    :data-viewport-display="mode" :data-viewport-play="playing" :data-viewport-pointer="playing ? lockState : undefined" :data-mobile-immersive="mobileImmersive" :data-viewport-layer="useTopLayer ? 'top' : 'css'" :popover="useTopLayer ? 'manual' : null">
     <div class="studio-viewport__bar">
       <strong class="studio-viewport__title">{{ label }}</strong>
       <div class="studio-viewport__tools"><slot name="toolbar" /></div>
+      <button v-if="props.playTarget" v-show="mode === 'inline'" ref="playButton" type="button" class="studio-viewport__play"
+        :disabled="!active" aria-label="Play full screen" title="Play full screen" @click="startPlay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
+        <span>Play full screen</span>
+      </button>
       <button ref="toggle" type="button" class="studio-viewport__expand"
         :aria-label="mode === 'inline' ? 'Full screen' : 'Exit full screen'"
         :title="mode === 'inline' ? 'Full screen' : 'Exit full screen'" @click="toggleFullscreen">
@@ -115,6 +193,10 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <div class="studio-viewport__stage"><slot /></div>
+    <div v-if="playing" class="studio-viewport__play-hud">
+      <span role="status">{{ lockState === 'locked' ? 'Mouse captured · Esc to exit' : lockState === 'fallback' ? 'Mouse capture unavailable · Drag to look' : lockState === 'touch' ? 'Swipe to look' : 'Esc to exit' }}</span>
+      <button type="button" class="studio-viewport__expand" aria-label="Exit play mode" @click="leavePlay">Exit play</button>
+    </div>
     <slot name="divider" />
     <div v-if="$slots.footer" class="studio-viewport__footer"><slot name="footer" /></div>
   </div>
@@ -126,6 +208,21 @@ onBeforeUnmount(() => {
 .studio-viewport__title { font-size:.78rem; color:var(--sl-color-gray-2); white-space:nowrap; }
 .studio-viewport__tools { display:flex; flex:1 1 auto; flex-wrap:wrap; gap:.35rem; align-items:center; min-width:0; }
 .studio-viewport__expand { display:inline-flex; align-items:center; gap:.3rem; margin-inline-start:auto; min-height:2rem; white-space:nowrap; border:1px solid var(--sl-color-gray-5); border-radius:.4rem; color:var(--sl-color-text); background:var(--sl-color-bg); padding:.3rem .6rem; font:inherit; font-size:.8rem; cursor:pointer; }
+.studio-viewport__play { display:none; align-items:center; gap:.3rem; min-height:2rem; white-space:nowrap; border:1px solid var(--sl-color-gray-5); border-radius:.4rem; color:var(--sl-color-text); background:var(--sl-color-bg); padding:.3rem .6rem; font:inherit; font-size:.8rem; cursor:pointer; }
+.studio-viewport__play svg { width:.95rem; height:.95rem; }
+@media (any-pointer:fine) { .studio-viewport__play { display:inline-flex; } }
+.studio-viewport[data-viewport-play="true"]:is(:fullscreen,[data-viewport-display="expanded"]) {
+  position:fixed; inset:0;
+}
+.studio-viewport[data-viewport-play="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage {
+  position:absolute; inset:0;
+}
+.studio-viewport[data-viewport-play="true"]:is(:fullscreen,[data-viewport-display="expanded"]) :is(.studio-viewport__bar,.studio-viewport__footer) { display:none; }
+.studio-viewport__play-hud {
+  position:absolute; z-index:25; inset:max(.5rem,env(safe-area-inset-top,0px)) max(.5rem,env(safe-area-inset-right,0px)) auto auto;
+  display:flex; align-items:center; gap:.45rem; color:#f1f8ff; background:#101a28df; padding:.25rem .4rem; border-radius:.4rem; font-size:.8rem;
+}
+.studio-viewport__play-hud button { margin:0; }
 .studio-viewport__expand:hover { border-color:var(--sl-color-accent); }
 .studio-viewport__expand:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:2px; }
 .studio-viewport__expand svg { width:.95rem; height:.95rem; flex:none; }

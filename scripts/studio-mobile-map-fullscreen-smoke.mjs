@@ -8,8 +8,9 @@ const browser=await chromium.launch({
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
 });
 try {
-  for(const [width,height,denyNative] of [[390,844,false],[390,844,true],[844,390,true]]) {
-    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
+  for(const [width,height,denyNative,touch] of [[390,844,false,true],[390,844,true,true],[568,320,true,true],[844,390,true,true],[1280,800,true,false]]) {
+    const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch});
+    const press=locator=>touch?locator.tap():locator.click();
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     if(denyNative) await page.addInitScript(()=>{
@@ -20,27 +21,65 @@ try {
     await page.getByRole('button',{name:'Try a layout sample'}).click();
     const map=page.locator('#asset-panel-maps .studio-viewport');
     await map.locator('[data-map-ready="true"]').waitFor();
-    await map.getByRole('button',{name:'Full screen',exact:true}).tap();
+    const canvas=map.getByLabel('Interactive GoldSrc map',{exact:true});
+    const gear=map.getByRole('button',{name:'Map viewport settings',exact:true});
+    const settings=map.getByRole('region',{name:'Map viewport settings',exact:true});
+    const contains=(a,b)=>a.x<=b.x+1&&a.y<=b.y+1&&a.x+a.width>=b.x+b.width-1&&a.y+a.height>=b.y+b.height-1;
+    const disjoint=(a,b)=>a.x+a.width<=b.x || b.x+b.width<=a.x || a.y+a.height<=b.y || b.y+b.height<=a.y;
+    async function checkGear() {
+      const area=await canvas.boundingBox(),control=await gear.boundingBox();
+      assert(contains(area,control),'The gear must be inside the actual canvas in every display mode.');
+      assert(control.width>=44&&control.height>=44,'The gear must be an accessible touch target.');
+      if(touch){
+        const stick=map.getByRole('group',{name:'Movement joystick'});
+        const action=map.getByRole('button',{name:'Fly down',exact:true});
+        assert(disjoint(control,await stick.boundingBox())&&disjoint(control,await action.boundingBox()),'Gear must not overlap thumb controls.');
+      }
+      await press(gear);
+      await settings.waitFor();
+      const bounds=await settings.boundingBox();
+      assert(contains(await canvas.boundingBox(),bounds),'Settings panel must stay inside the canvas. '+JSON.stringify({area:await canvas.boundingBox(),bounds}));
+      const view=page.viewportSize();
+      assert(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=view.width+1&&bounds.y+bounds.height<=view.height+1,
+        'Settings panel must stay in the visible browser viewport.');
+      const after=await canvas.boundingBox();
+      // Clicking an inline control may scroll the page on short screens;
+      // compare scene dimensions, not a document scroll offset.
+      assert.deepEqual([after.width,after.height],[area.width,area.height],'Opening settings must not resize the canvas.');
+      const speed=settings.getByRole('slider',{name:'Fly speed',exact:true});
+      await speed.scrollIntoViewIfNeeded();
+      assert(await settings.evaluate(e=>e.scrollTop>0),'Settings scroll internally to Navigation on a small surface.');
+      await press(settings.getByRole('button',{name:'Reset fly speed',exact:true}));
+      await press(gear);
+      await settings.waitFor({state:'hidden'});
+    }
+    await canvas.scrollIntoViewIfNeeded();
+    await checkGear();
+    await press(map.getByRole('button',{name:'Full screen',exact:true}));
     const exit=map.getByRole('button',{name:'Exit full screen',exact:true});
     await exit.waitFor();
     if(denyNative) assert.equal(await map.getAttribute('data-viewport-display'),'expanded');
-    const canvas=map.getByLabel('Interactive GoldSrc map',{exact:true});
     const coverage=await canvas.evaluate(e=>{
       const r=e.getBoundingClientRect();
       return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight};
     });
-    assert.ok(Math.abs(coverage.x)<=1&&Math.abs(coverage.y)<=1&&Math.abs(coverage.w-coverage.vw)<=1&&Math.abs(coverage.h-coverage.vh)<=1,
+    if(touch) assert.ok(Math.abs(coverage.x)<=1&&Math.abs(coverage.y)<=1&&Math.abs(coverage.w-coverage.vw)<=1&&Math.abs(coverage.h-coverage.vh)<=1,
       'Map canvas must fill the mobile viewport under the controls: '+JSON.stringify(coverage));
-    assert.equal(await map.getByRole('button',{name:'Save map PNG',exact:true}).isVisible(),false);
-    await map.getByRole('button',{name:'Walk',exact:true}).tap();
+    assert.equal(await map.getByRole('button',{name:'Save map PNG',exact:true}).isVisible(),!touch);
+    assert.equal(await map.locator('.studio-viewport__footer').count(),0,'Fullscreen must not allocate a footer.');
+    await press(map.getByRole('button',{name:'Walk',exact:true}));
     await map.locator('[data-map-navigation="walk"]').waitFor();
-    await map.getByRole('button',{name:'Fly',exact:true}).tap();
+    await press(map.getByRole('button',{name:'Fly',exact:true}));
     await map.locator('[data-map-navigation="fly"]').waitFor();
-    const gear=map.getByRole('button',{name:'Map viewport settings',exact:true});
-    await gear.tap();
-    await map.getByRole('region',{name:'Map viewport settings',exact:true}).waitFor();
-    await gear.tap();
-    await exit.tap();
+    await checkGear();
+    if(!touch){
+      await canvas.click({button:'right',position:{x:200,y:120}});
+      const menu=map.getByRole('menu',{name:'Map 3D viewport settings',exact:true});
+      await menu.waitFor();
+      await page.keyboard.press('Escape');
+      await menu.waitFor({state:'hidden'});
+    }
+    await press(exit);
     await map.getByRole('button',{name:'Full screen',exact:true}).waitFor();
     await map.getByRole('button',{name:'Save map PNG',exact:true}).waitFor();
     if(width===390 && denyNative) {
@@ -59,6 +98,6 @@ try {
     }
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log(`PASS mobile map ${width}×${height}: entire screen under touch-ready controls`);
+    console.log(`PASS map ${width}×${height}: in-view settings and accessible controls`);
   }
 } finally { await browser.close(); }

@@ -33,13 +33,13 @@ try {
   await context.click();
   const ao=page.getByRole('region',{name:'Map viewport settings',exact:true}).getByRole('checkbox',{name:'Ambient occlusion',exact:true});
   assert.equal(await ao.isChecked(),false);
-  await ao.press('Space');await page.waitForFunction(()=>[...document.querySelectorAll('label')].some(l=>l.textContent.includes('Ambient occlusion') && l.querySelector('input')?.checked));
+  await ao.press('Space');await page.waitForFunction(()=>[...document.querySelectorAll('label')].some(l=>l.textContent.includes('Ambient occlusion') && l.querySelector('input:enabled')?.checked));
   await context.click();
   const withAO=await save();
   assert.deepEqual(withAO.info,old.info);
   assert(!withAO.data.equals(old.data),'AO must change actual captured pixels.');
   await context.click();await ao.press('Space');
-  await page.waitForFunction(()=>[...document.querySelectorAll('label')].some(l=>l.textContent.includes('Ambient occlusion') && !l.querySelector('input')?.checked));
+  await page.waitForFunction(()=>[...document.querySelectorAll('label')].some(l=>l.textContent.includes('Ambient occlusion') && l.querySelector('input:enabled')?.checked===false));
   await context.click();
   assert((await save()).data.equals(old.data),'Disabling AO restores the original map PNG.');
 

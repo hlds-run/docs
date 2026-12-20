@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {locateBspEntity} from '../src/lib/goldsrc-assets/studio-bsp-entity.mjs'
+import {bspBombZoneOutlines,bspLegacyBombSiteCircles,locateBspEntity} from '../src/lib/goldsrc-assets/studio-bsp-entity.mjs'
 
 const brush={classname:'func_door',origin:null,fields:[['model','*1']]}
 const mesh={
@@ -81,4 +81,30 @@ test('spawn angles prefer the triple, honor up/down and reject malformed fields'
   assert.ok(Math.abs(north[3])<1e-8 && north[4]===42 && Math.abs(north[5])<1e-8)
   assert.ok(Math.abs(up[3])<1e-8 && Math.abs(up[4])<1e-8 && up[5]===42)
   assert.equal(up.length,30)
+})
+
+test('bomb-site outlines honor brush geometry and translation without inventing legacy shapes',()=>{
+  const translated={classname:'func_bomb_target',model:'*1',origin:'-20 10 5'}
+  const expected=locateBspEntity(mesh,null,{classname:translated.classname,fields:Object.entries(translated)})
+  const result=bspBombZoneOutlines({...mesh,entities:[
+    {classname:'func_door',model:'*1'}, translated,
+    {classname:'info_bomb_target',origin:'0 0 0'},
+    {classname:'func_bomb_target',model:'*99'},
+  ]},null)
+  assert.equal(result.count,1)
+  assert.deepEqual(result.segments,Array.from(expected.outline))
+  assert.equal(bspBombZoneOutlines({...mesh,entities:Array(35).fill(translated)},null).count,32)
+})
+
+test('legacy sites show an independent GoldSrc spherical radius, not a brush box',()=>{
+  const result=bspLegacyBombSiteCircles({entities:[
+    {classname:'info_bomb_target',origin:'20 -50 12'}, {classname:'info_bomb_target'},
+    {classname:'func_bomb_target',origin:'1 2 3'}
+  ]})
+  assert.equal(result.count,1)
+  assert.equal(result.segments.length,32*6*3)
+  for(let i=0;i<result.segments.length;i+=3) {
+    const [x,y,z]=result.segments.slice(i,i+3)
+    assert(Math.abs(Math.hypot(x-20,y+50,z-12)-256)<1e-8)
+  }
 })
