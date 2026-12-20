@@ -1,3 +1,4 @@
+import { createMapDepthOfField } from './map-depth-of-field.ts'
 import { createBombOutline, createBombOutlineMaterials } from './map-bomb-lines.ts'
 import * as THREE from 'three'
 import { parseBsp, type Bsp } from '../../vendor/cs-viewer/bsp/parser.ts'
@@ -306,6 +307,26 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   const orbitAngles = new THREE.Spherical()
   let orbitHeight = 96
   let orbitFitted = false
+  let depthOfField: ReturnType<typeof createMapDepthOfField> | null = null
+  let depthSettings = { enabled: false, offset: 0, range: 48, strength: 10 }
+  const focusPoint = new THREE.Vector3()
+
+  function orbitDepth(point: THREE.Vector3) {
+    return -focusPoint.copy(point).applyMatrix4(orbitCamera.matrixWorldInverse).z
+  }
+
+  function pickFocus(clientX: number, clientY: number): number | null {
+    if (navigation !== 'orbit' || mode === 'wireframe' || !prepared || lost || disposed) return null
+    const rect = canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return null
+    const x = (clientX - rect.left) / rect.width, y = (clientY - rect.top) / rect.height
+    if (x < 0 || x > 1 || y < 0 || y > 1) return null
+    orbitCamera.updateMatrixWorld(true)
+    picker.setFromCamera({ x: x * 2 - 1, y: 1 - y * 2 }, orbitCamera)
+    const hit = picker.intersectObject(prepared.built.root, true).find(({ object, point }) =>
+      object.visible && orbitDepth(point) >= orbitCamera.near && orbitDepth(point) <= orbitCamera.far)
+    return hit ? Math.round(orbitDepth(hit.point) - orbitDepth(orbitTarget)) : null
+  }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   scene.add(new THREE.HemisphereLight(0xdbf2ff, 0x9b8270, 2))
   const keyLight = new THREE.DirectionalLight(0xf4f8ff, 1.7)
@@ -650,18 +671,33 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       }
       prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, canSeeSky && !sky)
       prepared?.built.setLiquidTime(performance.now() / 1000)
-      if (ambient && mode !== 'wireframe') {
+      const draw = (target: THREE.WebGLRenderTarget | null) => {
+        if (ambient && mode !== 'wireframe') {
+          try {
+            ambient.drawBase(camera)
+            prepared?.built.setLiquidsVisible(false)
+            try { ambient.apply(camera, target) }
+            finally { prepared?.built.setLiquidsVisible(true) }
+          } catch {
+            ambient.dispose()
+            ambient = null
+            renderer.render(scene, camera)
+          }
+        } else renderer.render(scene, camera)
+      }
+      if (camera === orbitCamera && mode !== 'wireframe' && depthSettings.enabled && depthSettings.strength > 0) {
         try {
-          ambient.drawBase(camera)
-          prepared?.built.setLiquidsVisible(false)
-          try { ambient.apply(camera) }
-          finally { prepared?.built.setLiquidsVisible(true) }
+          depthOfField ??= createMapDepthOfField(renderer)
+          orbitCamera.updateMatrixWorld(true)
+          depthOfField.render(orbitCamera, orbitDepth(orbitTarget) + depthSettings.offset,
+            depthSettings.range, depthSettings.strength, draw)
         } catch {
-          ambient.dispose()
-          ambient = null
-          renderer.render(scene, camera)
+          depthOfField?.dispose()
+          depthOfField = null
+          depthSettings.enabled = false
+          draw(null)
         }
-      } else renderer.render(scene, camera)
+      } else draw(null)
     } finally {
       pointMarkers.group.visible = markerVisibility
     }
@@ -1190,6 +1226,17 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       schedule()
     },
     setAmbientOcclusion,
+    setDepthOfField(enabled: boolean, offset: number, range: number, strength: number) {
+      depthSettings = {
+        enabled,
+        offset: Number.isFinite(offset) ? THREE.MathUtils.clamp(offset, -65536, 65536) : 0,
+        range: Number.isFinite(range) ? THREE.MathUtils.clamp(range, 1, 4096) : 48,
+        strength: Number.isFinite(strength) ? THREE.MathUtils.clamp(strength, 0, 18) : 10,
+      }
+      if (!enabled) { depthOfField?.dispose(); depthOfField = null }
+      schedule()
+    },
+    pickFocus,
     captureMapPng,
     useDoor() {
       if (!walker||!prepared?.doors) return false
@@ -1253,6 +1300,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     releaseKeys,
     dispose(): void {
       disposed = true
+      depthOfField?.dispose()
       doorAudio.dispose()
       cancelActorTimer()
       clearSky()

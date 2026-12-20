@@ -1,0 +1,88 @@
+import * as THREE from 'three'
+
+const offsets = Array.from({ length: 16 }, (_, index) => {
+  const angle = index * 2.39996323
+  const radius = Math.sqrt((index + 1) / 16)
+  return `vec2(${(Math.cos(angle) * radius).toFixed(6)}, ${(Math.sin(angle) * radius).toFixed(6)})`
+})
+
+/** Circle of confusion in screen pixels, with an in-focus distance band. */
+export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
+  const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedInt248Type)
+  depth.format = THREE.DepthStencilFormat
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    stencilBuffer: true, colorSpace: THREE.SRGBColorSpace, depthTexture: depth, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+  })
+  const size = new THREE.Vector2()
+  const material = new THREE.ShaderMaterial({
+    depthTest: true, depthFunc: THREE.AlwaysDepth, depthWrite: true, toneMapped: false,
+    uniforms: {
+      image: { value: target.texture }, depthMap: { value: depth },
+      pixel: { value: new THREE.Vector2() }, planes: { value: new THREE.Vector2() },
+      focus: { value: 0 }, range: { value: 1 }, strength: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 uvOut;
+      void main() { uvOut = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: `
+      uniform sampler2D image, depthMap;
+      uniform vec2 pixel, planes;
+      uniform float focus, range, strength;
+      varying vec2 uvOut;
+      float distanceAt(float depth) { return mix(planes.x, planes.y, depth); }
+      void main() {
+        float depth = texture2D(depthMap, uvOut).r;
+        vec4 color = texture2D(image, uvOut);
+        float radius = strength * smoothstep(range, 3.0 * range, abs(distanceAt(depth) - focus));
+        if (depth < 0.999999 && radius > 0.01) {
+          vec4 sum = color;
+          float weight = 1.0;
+          ${offsets.map(offset => `{
+            vec2 tap = uvOut + pixel * radius * ${offset};
+            float tapDepth = texture2D(depthMap, tap).r;
+            // Keep the map silhouette crisp and avoid flooding distant geometry
+            // with color from a different, closer surface.
+            float w = step(tapDepth, 0.999999) *
+              smoothstep(-max(range, 4.0), 0.0, distanceAt(tapDepth) - distanceAt(depth));
+            sum += texture2D(image, tap) * w;
+            weight += w;
+          }`).join('\n')}
+          color = sum / weight;
+        }
+        // Preserve the main depth ordering for subsequent editor overlays.
+        gl_FragDepth = depth;
+        gl_FragColor = color;
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+  const geometry = new THREE.PlaneGeometry(2, 2)
+  const scene = new THREE.Scene()
+  const quad = new THREE.Mesh(geometry, material)
+  quad.frustumCulled = false
+  scene.add(quad)
+  const camera = new THREE.Camera()
+  return {
+    render(view: THREE.OrthographicCamera, focus: number, range: number, strength: number,
+      draw: (target: THREE.WebGLRenderTarget) => void) {
+      renderer.getDrawingBufferSize(size)
+      const scale = Math.min(1, 1600 / Math.max(1, size.x, size.y),
+        Math.sqrt(1_440_000 / Math.max(1, size.x * size.y)))
+      const w = Math.max(1, Math.floor(size.x * scale)), h = Math.max(1, Math.floor(size.y * scale))
+      if (target.width !== w || target.height !== h) target.setSize(w, h)
+      material.uniforms.pixel.value.set(1 / Math.max(1, size.x), 1 / Math.max(1, size.y))
+      material.uniforms.planes.value.set(view.near, view.far)
+      material.uniforms.focus.value = THREE.MathUtils.clamp(focus, view.near, view.far)
+      material.uniforms.range.value = range
+      material.uniforms.strength.value = strength
+      const previous = renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(target)
+        draw(target)
+      } finally { renderer.setRenderTarget(previous) }
+      renderer.render(scene, camera)
+    },
+    dispose() { target.dispose(); material.dispose(); geometry.dispose() },
+  }
+}
