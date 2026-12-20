@@ -1,5 +1,6 @@
 <script setup>
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { collectDroppedModels, droppedModelDirectory, MODEL_FOLDER_LIMITS, modelFilePath, safeModelFolderPath } from '../lib/goldsrc-assets/studio-model-folder.mjs';
 import { parseStudioModel, sampleStudioPose, studioTextureRgba } from '../lib/model-viewer/studio-model.mjs';
 import { exportStudioReferenceSmd, exportStudioSequenceSmd, studioSmdStarterQc, studioSmdMaterials } from '../lib/model-viewer/studio-smd.mjs';
 import { encodeIndexedBmp } from '../lib/model-viewer/studio-edit.mjs';
@@ -32,17 +33,27 @@ const active = ref(0);
 const tablist = ref(null);
 const folderToggle = ref(null);
 const initialOpenButton = ref(null);
+const emit = defineEmits(['folder-indexed']);
 const folderIndex = shallowRef(null);
-const folderQuery = ref('');
+const folderQuery = ref(''), folderDirectory = ref('');
+const folderCrumbs = computed(() => folderDirectory.value.split('/').filter(Boolean)
+  .map((name,index,parts)=>({name,path:parts.slice(0,index+1).join('/')})));
 const folderPage = ref(0);
 const folderPageSize = 20;
 const folderMatches = computed(() => {
   const keys = folderQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const entries = folderIndex.value?.entries ?? [];
-  return keys.length ? entries.filter(entry => keys.every(key => entry.key.includes(key))) : entries;
+  if (!folderIndex.value) return [];
+  if (keys.length) return folderIndex.value.entries.filter(entry=>keys.every(key=>entry.key.includes(key)));
+  const current=folderIndex.value.directories.get(folderDirectory.value);
+  return current ? [...current.children,...current.files] : [];
 });
 const visibleFolderEntries = computed(() => folderMatches.value.slice(folderPage.value * folderPageSize, (folderPage.value + 1) * folderPageSize));
-watch(folderQuery, () => { folderPage.value = 0; });
+watch([folderQuery,folderDirectory], () => { folderPage.value = 0; });
+function navigateFolder(path) {
+  folderQuery.value = '';
+  folderDirectory.value = path;
+  folderPage.value = 0;
+}
 const model = computed(() => documents.value[active.value]?.model ?? null);
 const activeDoc = computed(() => documents.value[active.value]);
 const propId = ref('');
@@ -442,38 +453,73 @@ async function readModelFiles(files) {
   if (accepted.length > 128 || accepted.some(file => file.size > maxFile)
      || accepted.reduce((sum, file) => sum + file.size, 0) > maxTotal)
     throw Error('Select a smaller set: up to 128 files, 64 MiB per file, 128 MiB at a time.');
-  return await Promise.all(accepted.map(async file => ({ name: file.name, path: file.webkitRelativePath || file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
+  return await Promise.all(accepted.map(async file => ({ name: file.name, path: modelFilePath(file), bytes: new Uint8Array(await file.arrayBuffer()) })));
 }
-function indexFolder(event) {
-  const files = event.target.files;
-  const entries = [];
-  const paths = new Map();
+function buildFolderIndex(files) {
+  if ((files?.length ?? 0)>MODEL_FOLDER_LIMITS.entries) throw Error('This directory is too large to browse. Open a smaller models folder.');
+  const entries = [], paths = new Map(), directories = new Map();
+  function directory(path) {
+    if (!directories.has(path)) {
+      directories.set(path,{children:[],files:[]});
+      if (path) {
+        const parts=path.split('/'), name=parts.pop();
+        directory(parts.join('/')).children.push({path,name,directory:true});
+      }
+    }
+    return directories.get(path);
+  }
   for (const file of files ?? []) {
     if (!/\.mdl$/i.test(file.name)) continue;
-    const path = file.webkitRelativePath || file.name;
-    const key = path.toLowerCase();
-    const entry = { file, path, key };
+    const path = modelFilePath(file);
+    if (!safeModelFolderPath(path) || path.split('/').at(-1)!==file.name) continue;
+    if (entries.length>=MODEL_FOLDER_LIMITS.models) throw Error('More than 8,192 MDL files found. Open a smaller model folder.');
+    const entry = { file, path, key:path.toLowerCase(), name:file.name };
     entries.push(entry);
-    // Keep distinct case-sensitive folders apart, but resolve case-insensitive
-    // file names within one folder; never choose between case collisions.
     const lookup = folderKey(path) + fileKey(file.name);
     paths.set(lookup, paths.has(lookup) ? null : entry);
   }
-  event.target.value = '';
-  error.value = '';
-  if (!entries.length) { error.value = 'No .mdl files found in this folder.'; return; }
+  if (!entries.length) throw Error('No .mdl files found in this folder.');
   const collator = new Intl.Collator(undefined, { numeric: true });
-  entries.sort((a, b) => collator.compare(a.path, b.path));
-  folderQuery.value = '';
-  folderPage.value = 0;
-  folderIndex.value = { entries, paths, name: entries[0].path.split('/')[0] };
-  status.value = 'Choose a model from the folder.';
+  entries.sort((a,b) => collator.compare(a.path,b.path));
+  for (const entry of entries) directory(folderKey(entry.path).slice(0,-1)).files.push(entry);
+  const root=directories.get('');
+  const start=root.children.length===1 && !root.files.length ? root.children[0].path : '';
+  return { entries, paths, directories, name:start || 'Model folders', start };
 }
-async function openFolderEntry(entry) {
+function installFolder(files) {
+  const index = buildFolderIndex(files);
+  folderIndex.value = index;
+  navigateFolder(index.start);
+  status.value = 'Choose a model from the folder.';
+  emit('folder-indexed',index.entries.map(entry=>entry.file));
+}
+function indexFolder(event) {
+  error.value = '';
+  try { installFolder(event.target.files); }
+  catch (reason) { error.value=reason?.message??String(reason); }
+  event.target.value = '';
+}
+async function openDroppedFolder(entries) {
   if (busy.value) return;
-  const existing = documents.value.findIndex(doc => doc.folderEntry === entry);
+  busy.value = true; error.value = '';
+  try { installFolder(await collectDroppedModels(entries)); }
+  catch (reason) { error.value=reason?.message??String(reason); }
+  finally { busy.value=false; }
+}
+async function openFolderAsset(file, siblings) {
+  if (busy.value) return;
+  const entry=folderIndex.value?.entries.find(entry=>entry.file===file);
+  if (entry) return openFolderEntry(entry);
+  try {
+    const index=buildFolderIndex(siblings);
+    const match=index.entries.find(entry=>entry.file===file);
+    if (match) await openFolderEntry(match,index);
+  } catch (reason) { error.value=reason?.message??String(reason); }
+}
+async function openFolderEntry(entry,index=folderIndex.value) {
+  if (busy.value) return;
+  const existing = documents.value.findIndex(doc => doc.folderEntry?.file === entry.file);
   if (existing >= 0) { active.value = existing; error.value = ''; return; }
-  const index = folderIndex.value;
   const request = ++loadId;
   busy.value = true;
   error.value = '';
@@ -677,10 +723,12 @@ function handleInput(event, companionsOnly = false) {
   void openFiles(event.target.files, companionsOnly);
   event.target.value = '';
 }
-defineExpose({ openFiles });
+defineExpose({ openFiles, openFolderAsset, openDroppedFolder });
 function handleDrop(event) {
   dragging.value = false;
-  void openFiles(event.dataTransfer?.files);
+  const directory=droppedModelDirectory(event.dataTransfer);
+  if (directory) void openDroppedFolder(directory);
+  else void openFiles(event.dataTransfer?.files);
 }
 function focusModelTab(id) {
   nextTick(() => {
@@ -1033,7 +1081,7 @@ onBeforeUnmount(() => {
   <section class="mv not-content" aria-labelledby="mv-heading" @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="handleDrop">
     <h2 id="mv-heading" class="sr-only">Studio model workbench</h2>
     <input ref="picker" hidden type="file" accept=".mdl" multiple @change="handleInput" />
-    <input ref="folderPicker" hidden type="file" webkitdirectory multiple @change="indexFolder" />
+    <input ref="folderPicker" hidden type="file" webkitdirectory multiple data-model-folder-input @change="indexFolder" />
     <input ref="companionPicker" data-model-companions hidden type="file" accept=".mdl" multiple @change="handleInput($event, true)" />
     <GoldSrcStudioEmpty v-if="!model && !folderIndex" icon="models" format="STUDIO MDL / VERSION 10"
       :title="dragging ? 'Drop model files here' : 'Open a GoldSrc model'">
@@ -1077,12 +1125,19 @@ onBeforeUnmount(() => {
       <label class="mv-folder-search">Find a model
         <input v-model="folderQuery" type="search" placeholder="Search by name or path" />
       </label>
+      <nav class="mv-folder-crumbs" aria-label="Model folder path">
+        <button type="button" @click="navigateFolder('')">Folders</button>
+        <button v-for="crumb in folderCrumbs" :key="crumb.path" type="button"
+          :aria-current="crumb.path===folderDirectory ? 'location' : undefined" @click="navigateFolder(crumb.path)">{{ crumb.name }}</button>
+      </nav>
       <p v-if="!visibleFolderEntries.length">No matching model files.</p>
       <ul v-else class="mv-folder-results" aria-label="Model folder files">
         <li v-for="entry in visibleFolderEntries" :key="entry.path">
-          <button type="button" :disabled="busy" :title="entry.path"
-            :aria-current="activeDoc?.folderEntry === entry ? 'true' : undefined"
-            @click="openFolderEntry(entry)">{{ entry.path }}</button>
+          <button v-if="entry.directory" type="button" class="mv-folder-go" :title="entry.path" :aria-label="'Open folder '+entry.name"
+            @click="navigateFolder(entry.path)"><GoldSrcStudioIcon name="folder" /> {{ entry.name }}</button>
+          <button v-else type="button" :disabled="busy" :title="entry.path"
+            :aria-current="activeDoc?.folderEntry?.file === entry.file ? 'true' : undefined"
+            @click="openFolderEntry(entry)">{{ folderQuery.trim() ? entry.path : entry.name }}</button>
         </li>
       </ul>
       <div v-if="folderMatches.length > folderPageSize" class="mv-folder-pager">
@@ -1152,7 +1207,7 @@ onBeforeUnmount(() => {
               <GoldSrcStudioIconButton v-if="measurePoints.length" icon="restart" label="Clear points" @click="clearMeasure" />
               <GoldSrcStudioIconButton icon="close" label="Exit measurement" @click="toggleMeasurement" />
             </div>
-            <div v-if="!model || dragging" class="mv-empty"><strong>{{ dragging ? 'Drop MDL files here' : 'No model open' }}</strong><span>Open a GoldSrc Studio MDL v10 and its companions.</span></div>
+            <div v-if="!model || dragging" class="mv-empty"><strong>{{ dragging ? 'Drop MDL files or a model folder here' : 'No model open' }}</strong><span>Open a GoldSrc Studio MDL v10 and its companions.</span></div>
             <span v-else class="mv-stage-mode">{{ modeLabel }}<template v-if="settings.showWireOverlay && ['solid', 'textured'].includes(effectiveMode)"> + wire</template></span>
           </div>
           <template #divider>
@@ -1547,6 +1602,10 @@ onBeforeUnmount(() => {
   .mv-folder summary span { color:var(--sl-color-gray-3); font-weight:400; }
   .mv-folder-search { display:flex; flex-wrap:wrap; gap:.3rem .6rem; align-items:center; margin-block:.5rem; }
   .mv-folder-search input { flex:1 1 11rem; min-width:0; background:var(--sl-color-black); color:var(--sl-color-text); border:1px solid var(--sl-color-gray-5); border-radius:.35rem; padding:.35rem .5rem; }
+  .mv-folder-crumbs { display:flex; flex-wrap:wrap; gap:.3rem; margin-block:.45rem; }
+  .mv-folder-crumbs button { padding:.22rem .45rem; font-size:.78rem; min-width:0; max-width:100%; overflow-wrap:anywhere; }
+  .mv-folder-crumbs button[aria-current] { color:var(--sl-color-text-accent); }
+  .mv-folder-results .mv-folder-go svg { width:.95rem; height:.95rem; vertical-align:middle; }
   .mv-folder-results { max-height:9.5rem; overflow:auto; list-style:none; margin:0; padding:0; }
   .mv-folder-results button { width:100%; min-width:0; text-align:start; overflow-wrap:anywhere; border:0; border-radius:.25rem; background:transparent; color:var(--sl-color-text); cursor:pointer; padding:.3rem .45rem; }
   .mv-folder-results button:hover, .mv-folder-results button[aria-current] { background:var(--sl-color-gray-6); }
