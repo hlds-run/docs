@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import GoldSrcMapWorkshopGeometry from './GoldSrcMapWorkshopGeometry.vue';
 import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
 import GoldSrcBspEntityList from './GoldSrcBspEntityList.vue';
 import { parseValve220Map, VALVE220_LIMITS, writeValve220Map } from '../lib/goldsrc-assets/studio-map-valve220.mjs';
@@ -7,7 +8,8 @@ import { createDemoStudioWad } from '../lib/goldsrc-assets/studio-wad.mjs';
 import example from '../../scripts/fixtures/map-workshop/workshop-yard.map?raw';
 
 const name=ref(''), picker=ref(null), loading=ref(false), error=ref(''), notice=ref('');
-const source=shallowRef(null), preview=shallowRef(null), edits=shallowRef(new Map());
+const source=shallowRef(null), preview=shallowRef(null), originalBytes=shallowRef(null), currentBytes=shallowRef(null);
+const changeCount=ref(0);
 const undo=shallowRef([]), redo=shallowRef([]);
 const query=ref(''), selected=ref(0), propertyIndex=ref(-1), brushIndex=ref(-1), faceIndex=ref(-1);
 const fieldText=ref(''), vector=ref(['','','']), material=ref('');
@@ -41,7 +43,16 @@ const vectorLabels=computed(()=>field.value&&['origin','angles'].includes(field.
 const scalarNumber=computed(()=>field.value?.key.toLowerCase()==='angle'&&Number.isFinite(Number(field.value.value)));
 const brush=computed(()=>entity.value?.brushes[brushIndex.value]);
 const face=computed(()=>brush.value?.faces[faceIndex.value]);
-const edited=computed(()=>edits.value.size>0);
+const same=(a,b)=>a===b||!!a&&!!b&&a.length===b.length&&a.every((byte,i)=>byte===b[i]);
+const edited=computed(()=>!same(currentBytes.value,originalBytes.value));
+const capture=()=>({bytes:currentBytes.value,count:changeCount.value,entity:selected.value,
+  property:propertyIndex.value,brush:brushIndex.value,face:faceIndex.value});
+function withHistory(stack,state){
+  const next=[...stack,state].slice(-16);
+  let byteCount=next.reduce((sum,item)=>sum+item.bytes.length,0);
+  while(next.length>1&&byteCount>32*1024*1024)byteCount-=next.shift().bytes.length;
+  return next;
+}
 
 function selectEntity(index){
   selected.value=index;
@@ -49,7 +60,7 @@ function selectEntity(index){
   brushIndex.value=entity.value?.brushes.length?0:-1;
   faceIndex.value=brush.value?.faces.length?0:-1;
 }
-watch(brushIndex,()=>{faceIndex.value=brush.value?.faces.length?0:-1;});
+watch(brushIndex,()=>{if(faceIndex.value<0||faceIndex.value>=(brush.value?.faces.length??0)) faceIndex.value=brush.value?.faces.length?0:-1;});
 watch(field,row=>{
   fieldText.value=row?.value??'';
   vector.value=row?vec(row.value)??['','','']:['','',''];
@@ -59,7 +70,7 @@ watch(face,row=>{material.value=row?.material??'';},{immediate:true});
 function install(bytes,filename,isSample=false){
   const parsed=parseValve220Map(bytes,{encoding:encoding.value});
   source.value=preview.value=parsed;name.value=filename;sampleActive.value=isSample;
-  edits.value=new Map();undo.value=[];redo.value=[];query.value='';error.value='';notice.value='';
+  originalBytes.value=currentBytes.value=bytes;changeCount.value=0;undo.value=[];redo.value=[];query.value='';error.value='';notice.value='';
   selectEntity(0);
 }
 function allowReplace(){return !edited.value||window.confirm('Replace this edited draft? Download a MAP copy first to keep its changes.');}
@@ -83,24 +94,32 @@ function tryExample(){
   try{install(new TextEncoder().encode(example),'workshop-yard.map',true);}
   catch(reason){error.value=reason?.message??String(reason);}
 }
-function renderEdits(next){
-  const bytes=writeValve220Map(source.value,[...next.values()]);
-  preview.value=parseValve220Map(bytes,{encoding:source.value.encoding});
-  edits.value=next;
+function renderState(state,parsed){
+  preview.value=parsed??parseValve220Map(state.bytes,{encoding:source.value.encoding});
+  currentBytes.value=state.bytes;changeCount.value=state.count;
+  selected.value=Math.min(state.entity,preview.value.entities.length-1);
+  propertyIndex.value=state.property;
+  brushIndex.value=Math.min(state.brush,(entity.value?.brushes.length??0)-1);
+  faceIndex.value=Math.min(state.face,(brush.value?.faces.length??0)-1);
 }
-function adoptEdits(next,message){
-  const before=edits.value;
-  renderEdits(next);
-  undo.value=[...undo.value,before].slice(-16);
-  redo.value=[];error.value='';notice.value=message;
-}
-function setEdit(key,edit,value,original,current){
+function applySourceEdit(edit){
+  if(!preview.value)return;
   try{
-    if(value===current)return;
-    const next=new Map(edits.value);
-    if(value===original)next.delete(key);else next.set(key,edit);
-    adoptEdits(next,'Changed the local MAP draft.');
+    const before=capture();
+    const bytes=writeValve220Map(preview.value,[edit]);
+    if(same(bytes,before.bytes))return;
+    const parsed=parseValve220Map(bytes,{encoding:source.value.encoding});
+    const next={...before,bytes,count:before.count+1};
+    if(edit.kind==='append-brush')next.brush=parsed.entities[edit.entity].brushes.length-1,next.face=0;
+    renderState(next,parsed);
+    undo.value=withHistory(undo.value,before);
+    redo.value=[];error.value='';notice.value='Changed the local MAP draft.';
   }catch(reason){error.value=reason?.message??String(reason);}
+}
+function selectBrush(entityId,brushId){
+  if(entityId!==selected.value){query.value='';selectEntity(entityId);}
+  brushIndex.value=brushId;
+  faceIndex.value=0;
 }
 function applyField(){
   if(!field.value)return;
@@ -115,27 +134,29 @@ function applyField(){
     error.value='Enter a finite angle within ±360,000 degrees.';return;
   }
   const i=selected.value,j=propertyIndex.value;
-  setEdit('p:'+i+':'+j,{kind:'property',entity:i,property:j,value},value,source.value.entities[i].properties[j].value,field.value.value);
+  applySourceEdit({kind:'property',entity:i,property:j,value});
 }
 function applyMaterial(){
   if(!face.value)return;
-  const i=selected.value,j=brushIndex.value,k=faceIndex.value;
-  setEdit('m:'+i+':'+j+':'+k,{kind:'material',entity:i,brush:j,face:k,material:material.value},
-    material.value,source.value.entities[i].brushes[j].faces[k].material,face.value.material);
+  applySourceEdit({kind:'material',entity:selected.value,brush:brushIndex.value,face:faceIndex.value,material:material.value});
 }
 function history(reverse){
   const from=reverse?redo:undo,to=reverse?undo:redo;
   if(!from.value.length)return;
-  const before=edits.value;
+  const before=capture();
   try{
-    renderEdits(from.value.at(-1));to.value=[...to.value,before].slice(-16);from.value=from.value.slice(0,-1);
+    renderState(from.value.at(-1));to.value=withHistory(to.value,before);from.value=from.value.slice(0,-1);
     notice.value=reverse?'Redid the MAP edit.':'Undid the MAP edit.';error.value='';
   }catch(reason){error.value=reason?.message??String(reason);}
 }
 function reset(){
   if(!edited.value)return;
-  try{adoptEdits(new Map(),'Restored the original MAP bytes. You can undo this reset.');}
-  catch(reason){error.value=reason?.message??String(reason);}
+  const before=capture();
+  try{
+    renderState({...before,bytes:originalBytes.value,count:0},source.value);
+    undo.value=withHistory(undo.value,before);redo.value=[];error.value='';
+    notice.value='Restored the original MAP bytes. You can undo this reset.';
+  }catch(reason){error.value=reason?.message??String(reason);}
 }
 function save(bytes,filename){
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
@@ -145,7 +166,7 @@ function save(bytes,filename){
 function download(){
   try{
     const stem=name.value.replace(/\.map$/i,'').replace(/[^a-z0-9._-]/gi,'_').slice(0,80)||'workshop';
-    save(writeValve220Map(source.value,[...edits.value.values()]),stem+(edited.value?'_edited':'_copy')+'.map');
+    save(currentBytes.value,stem+(edited.value?'_edited':'_copy')+'.map');
   }catch(reason){error.value=reason?.message??String(reason);}
 }
 onBeforeUnmount(()=>{generation++;});
@@ -176,7 +197,7 @@ defineExpose({openFiles});
       <header class="workshop-filebar">
         <h4>{{ name }}</h4>
         <span>{{ preview.entities.length }} entities · {{ totals.brushes }} brushes · {{ totals.faces }} faces · {{ preview.encoding }}</span>
-        <span v-if="edited" class="workshop-badge">Local draft · {{ edits.size }} changed field(s)</span>
+        <span v-if="edited" class="workshop-badge">Local draft · {{ changeCount }} edit(s)</span>
       </header>
       <div class="workshop-toolbar">
         <button type="button" :disabled="!undo.length" @click="history(false)">Undo MAP edit</button>
@@ -185,6 +206,8 @@ defineExpose({openFiles});
         <button type="button" class="workshop-primary" @click="download">Download MAP copy</button>
         <button v-if="sampleActive" type="button" @click="save(createDemoStudioWad(),'workshop-demo.wad')">Download sample WAD</button>
       </div>
+      <GoldSrcMapWorkshopGeometry :document="preview" :entity-index="selected" :brush-index="brushIndex"
+        @edit="applySourceEdit" @select="selectBrush" @error="error=$event" />
       <div class="workshop-grid">
         <section class="workshop-pane" aria-label="Workshop Outliner">
           <h4>Outliner</h4>
