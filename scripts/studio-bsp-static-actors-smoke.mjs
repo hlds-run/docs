@@ -33,10 +33,37 @@ try {
  assert.deepEqual(modelFetches.sort(),['models/chick.mdl','models/scientist.mdl','models/scientistt.mdl']);
  assert.equal(await rendered.innerText(),'6 static entity models rendered');
  const outliner=map.getByRole('region',{name:'Outliner'});
+ const canvas=map.getByLabel('Interactive GoldSrc map');
+ const settings=map.getByRole('button',{name:'Map viewport settings',exact:true});
+ async function verifyMotion(classname,index) {
+   await outliner.getByRole('searchbox',{name:'Class filter'}).fill(classname);
+   await outliner.getByRole('button',{name:new RegExp('#'+index+' '+classname)}).click();
+   await map.getByRole('button',{name:'Show in 3D'}).click();
+   await canvas.scrollIntoViewIfNeeded();
+   const first=await canvas.screenshot();
+   await page.waitForTimeout(500);
+   const moving=await canvas.screenshot();
+   assert(!first.equals(moving),classname+' must play an original clip while the camera is stationary');
+   if(shots) {
+     await writeFile(join(shots,classname+'-'+index+'-a.png'),first);
+     await writeFile(join(shots,classname+'-'+index+'-b.png'),moving);
+   }
+   await settings.click();
+   const enabled=map.getByRole('checkbox',{name:'Animate entity models',exact:true});
+   await enabled.uncheck();
+   await settings.click();
+   const still=await canvas.screenshot();
+   await page.waitForTimeout(250);
+   assert(still.equals(await canvas.screenshot()),'Pausing actors must leave the current frame still');
+   await settings.click();
+   await enabled.check();
+   await settings.click();
+ }
+ await verifyMotion('cycler_sprite',126);
+ await verifyMotion('hostage_entity',2);
  await outliner.getByRole('searchbox',{name:'Class filter'}).fill('hostage_entity');
  await outliner.getByRole('button',{name:/#2 hostage_entity/}).click();
  await map.getByRole('button',{name:'Show in 3D'}).click();
- const canvas=map.getByLabel('Interactive GoldSrc map');
  const before=await canvas.screenshot();
  if(shots)await writeFile(join(shots,'cs_italy-hostage.png'),before);
  await map.getByRole('button',{name:'Map viewport settings',exact:true}).click();
@@ -57,8 +84,9 @@ try {
    await chooser.selectOption(name);
    await page.getByRole('button',{name:'Open stock map',exact:true}).click();
    await page.waitForFunction(ids=>document.querySelector('[data-map-static-actors]')?.getAttribute('data-actor-indices')===ids,ids);
-   assert(modelFetches.includes('models/hostage.mdl'));
+   assert.deepEqual(modelFetches,['models/hostage.mdl'],'No per-frame or idle-sidecar reads on stock hostages');
+   if(name==='cs_assault')await verifyMotion('hostage_entity',151);
  }
  assert.deepEqual(errors,[]);
- console.log('PASS real cs_italy: hostages #2 #23 #24 #25 and chickens #126 #137 render, 3 exact model reads, visible selected scene delta, disable restores glyph fallback; cs_assault #151–154 / cs_office #51–54');
+ console.log('PASS original model idle/peck animation and deliberate pause; real cs_italy: hostages #2 #23 #24 #25 and chickens #126 #137 render, 3 exact model reads, visible selected scene delta, disable restores glyph fallback; cs_assault #151–154 / cs_office #51–54');
 }finally{await browser.close();}

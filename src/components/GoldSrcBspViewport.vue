@@ -4,14 +4,16 @@ import GoldSrcViewportShell from './GoldSrcViewportShell.vue'
 import GoldSrcMapTouchControls from './GoldSrcMapTouchControls.vue'
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue'
 import GoldSrcViewportPopover from './GoldSrcViewportPopover.vue'
+import GoldSrcBspSpawnLegend from './GoldSrcBspSpawnLegend.vue'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
-import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
+import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, WorldVisibility, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
 import { safeMapPngName } from '../lib/goldsrc-assets/map-preview-export.ts'
 import type { BspPointMarker, BspPointSpriteSelection } from '../lib/goldsrc-assets/bsp-point-markers.ts'
 import type { BspLocalSky } from '../lib/goldsrc-assets/map-stock-sky.ts'
 import type { BspActorAssetReader, BspStaticActor } from '../lib/goldsrc-assets/bsp-static-actors.ts'
+import { BSP_SPAWN_STYLES, bspSpawnTeam } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs'
 
 type InspectorEntity = { index?: number; classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
 const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader }>()
@@ -41,15 +43,21 @@ const error = ref('')
 const display = ref<'inline'|'native'|'expanded'>('inline')
 const detailsOpen = ref(false)
 const skyOverlay = ref(false)
+const bakedWorldVisibility=ref(true)
+const worldVisibility=shallowRef<WorldVisibility>({mode:'unavailable'})
 const stockSky = ref(true)
 const skyStatus = shallowRef<MapSkyStatus>(null)
 const spawnArrows = ref(true)
+const spawnLegendId = 'studio-spawn-legend-'+useId()
+const showSpawnLegend = computed(()=>spawnArrows.value&&!!(stats.value?.spawnTeams.ct||stats.value?.spawnTeams.t))
+const selectedTeam = computed(()=>bspSpawnTeam(props.selectedEntity?.classname,stats.value?.counterStrike))
 const pointIcons = ref(true)
 const showBombZones = ref(true)
 const bombZones = ref({brush:0,legacy:0})
 const bombZoneCount = computed(()=>bombZones.value.brush+bombZones.value.legacy)
 const hoveredMarker = shallowRef<{ classname:string; label?:string | null; x:number; y:number } | null>(null)
 const staticActorsEnabled=ref(true)
+const actorAnimation=ref(typeof matchMedia==='function' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
 const shownStaticActors=shallowRef<readonly number[]>([])
 let renderedBytes: Uint8Array | null = null
 let actorInput: {rows: readonly BspStaticActor[]; read: BspActorAssetReader | undefined; bytes:Uint8Array} | null = null
@@ -167,6 +175,7 @@ const contextGroups = computed(() => [
     id, label, role: 'menuitemradio' as const, checked: mode.value === id,
   })) },
   { id: 'layers', label: 'Layers', items: [
+    { id: 'world-vis', label: 'Use baked world visibility', role: 'menuitemcheckbox' as const, checked: bakedWorldVisibility.value, disabled: !stats.value?.worldVisibilityAvailable },
     { id: 'sky', label: 'Show sky surfaces', role: 'menuitemcheckbox' as const, checked: skyOverlay.value },
     { id: 'starts', label: 'Show spawn directions', role: 'menuitemcheckbox' as const, checked: spawnArrows.value },
     { id: 'bomb-zones', label: 'Show bomb-site zones', role: 'menuitemcheckbox' as const, checked: showBombZones.value, disabled: !bombZoneCount.value },
@@ -180,6 +189,7 @@ function selectContext(id: string): void {
   else if (id === 'spawn') spawn()
   else if (id === 'fly' || id === 'walk') chooseNavigation(id)
   else if (id === 'textured' || id === 'solid' || id === 'wireframe') choose(id)
+  else if (id === 'world-vis') bakedWorldVisibility.value = !bakedWorldVisibility.value
   else if (id === 'sky') skyOverlay.value = !skyOverlay.value
   else if (id === 'starts') spawnArrows.value = !spawnArrows.value
   else if (id === 'bomb-zones') showBombZones.value = !showBombZones.value
@@ -226,6 +236,7 @@ async function load(): Promise<void> {
       if (disposed || controller.signal.aborted) return
       try {
         viewport = createBspViewport(target, {
+          worldVisibilityChanged: value => { worldVisibility.value = value },
           position: value => { coords.value = value },
           contextChanged: lost => { contextLost.value = lost },
           skyChanged: value => { skyStatus.value = value },
@@ -244,9 +255,11 @@ async function load(): Promise<void> {
     emit('textures', result)
     viewport.setMode(mode.value)
     viewport.setSkyOverlay(skyOverlay.value)
+    viewport.setBakedWorldVisibility(bakedWorldVisibility.value)
     viewport.setSpawnArrows(spawnArrows.value)
     viewport.setFlySpeed(flySpeed.value)
     applyAppearance()
+    viewport.setActorAnimation(actorAnimation.value)
     syncStaticActors()
     syncMarkers()
     if (!result.walkAvailable && navigation.value === 'walk') chooseNavigation('fly')
@@ -374,11 +387,13 @@ onMounted(() => {
   void load()
 })
 watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
+watch(bakedWorldVisibility,enabled=>viewport?.setBakedWorldVisibility(enabled))
 watch(stockSky,enabled=>viewport?.setStockSky(enabled))
 watch(spawnArrows,visible=>viewport?.setSpawnArrows(visible))
 watch(showBombZones,visible=>viewport?.setBombZones(visible))
 watch([pointIcons,()=>props.pointMarkers,()=>props.markerSprites],syncMarkers)
 watch([staticActorsEnabled,()=>props.staticActors,()=>props.readActorAsset],syncStaticActors)
+watch(actorAnimation,enabled=>viewport?.setActorAnimation(enabled))
 watch([gamma,brightness,textureSmoothing,lighting,lightingProfile],applyAppearance)
 watch(flySpeed,value=>{
   viewport?.setFlySpeed(value)
@@ -419,8 +434,9 @@ onBeforeUnmount(() => {
       <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount" @click="spawn" />
       </div>
     </template>
-    <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null">
-      <canvas ref="canvas" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="instructionId"
+    <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null" :data-world-visibility="stats ? worldVisibility.mode : null"
+      :data-world-leaf="stats ? worldVisibility.leaf : null" :data-world-visible-faces="stats ? worldVisibility.visibleFaces : null">
+      <canvas ref="canvas" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="showSpawnLegend ? instructionId+' '+spawnLegendId : instructionId"
         @mousemove="lockedLook" @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
         @lostpointercapture="endLook" @pointerleave="leaveMap" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
@@ -433,6 +449,8 @@ onBeforeUnmount(() => {
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
+      <GoldSrcBspSpawnLegend v-if="showSpawnLegend && stats" :id="spawnLegendId" :counts="stats.spawnTeams" overlay class="bsp-view-spawn-legend"
+        :class="{'bsp-view-spawn-legend--below':selectedEntity && located}" />
       <div v-if="hoveredMarker && !waiting && !contextLost" class="bsp-marker-tip" role="tooltip"
         :style="{left:'clamp(.4rem, '+(hoveredMarker.x+12)+'px, 100% - min(15rem, 55%))', top:'min('+(hoveredMarker.y+14)+'px, 100% - 3.2rem)'}">
         <strong>{{ hoveredMarker.classname }}</strong><span v-if="hoveredMarker.label">{{ hoveredMarker.label }}</span>
@@ -440,7 +458,9 @@ onBeforeUnmount(() => {
       <output v-if="stats && bombZoneCount" class="sr-only" aria-label="Bomb-site zones"
         :data-bomb-zone-count="bombZones.brush" :data-legacy-zone-count="bombZones.legacy" :data-bomb-zones-visible="showBombZones">{{ bombZones.brush }} brush zones · {{ bombZones.legacy }} legacy ranges</output>
       <div v-if="stats && selectedEntity && located" class="bsp-selected" role="status">
-        <span>{{ selectedEntity.classname }} · {{ located.kind === 'brush' ? 'Brush' : 'Point' }}</span>
+        <span>{{ selectedEntity.classname }} · {{ located.kind === 'brush' ? 'Brush' : 'Point' }}
+          <template v-if="selectedTeam!=='neutral'"> · {{ BSP_SPAWN_STYLES[selectedTeam].short }}</template>
+        </span>
         <button type="button" class="bsp-view-button" :disabled="navigation === 'walk'" @click="viewport?.focusEntity()">Frame entity</button>
       </div>
       <output v-if="shownStaticActors.length" class="sr-only" aria-label="Rendered static entities" data-map-static-actors
@@ -480,10 +500,13 @@ onBeforeUnmount(() => {
           <template v-else-if="skyStatus.state==='loaded'">{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky: {{ skyStatus.sky }}</template>
           <template v-else>{{ skyStatus.source==='local' ? 'Archive' : 'Stock' }} sky unavailable: {{ skyStatus.sky }}</template>
         </p>
+        <label v-if="stats?.worldVisibilityAvailable" class="bsp-layer"><input v-model="bakedWorldVisibility" type="checkbox" /> Use baked world visibility</label>
+        <p v-if="stats?.worldVisibilityAvailable">Uses the BSP visibility data inside the map. Outside the map, the full world is shown. Brush entities and collision are unchanged.</p>
         <label class="bsp-layer"><input v-model="skyOverlay" type="checkbox" /> Show sky surfaces</label>
         <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>
         <label v-if="staticActors?.length" class="bsp-layer"><input v-model="staticActorsEnabled" type="checkbox" /> Static entity models</label>
-        <p v-if="staticActors?.length" class="bsp-textures">{{ shownStaticActors.length }} of {{ staticActors.length }} static entity previews. No NPC simulation.</p>
+        <label v-if="staticActors?.length && staticActorsEnabled" class="bsp-layer"><input v-model="actorAnimation" type="checkbox" /> Animate entity models</label>
+        <p v-if="staticActors?.length" class="bsp-textures">{{ shownStaticActors.length }} of {{ staticActors.length }} entity previews. Model animations only; no NPC AI.</p>
         <label v-if="bombZoneCount" class="bsp-layer"><input v-model="showBombZones" type="checkbox" /> Show bomb-site zones ({{ bombZoneCount }})</label>
         <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
         <fieldset class="bsp-appearance">
@@ -526,6 +549,8 @@ onBeforeUnmount(() => {
 .bsp-marker-tip{position:absolute;z-index:8;pointer-events:none;max-width:min(14rem,50%);background:#101b28f7;color:#f2f7fc;padding:.35rem .55rem;border:1px solid #53677e;border-radius:.35rem;font-size:.8rem;overflow-wrap:anywhere;line-height:1.25}
 .bsp-marker-tip span{display:block;color:#cad9e9;font-size:.75rem}
 .bsp-selected{position:absolute;inset:.6rem auto auto .6rem;max-width:calc(100% - 1.2rem);display:flex;align-items:center;gap:.45rem;background:#101b28ec;color:#f2f7fc;padding:.25rem .4rem;border-radius:.32rem;font-size:.8rem;overflow-wrap:anywhere}
+.bsp-view-spawn-legend{position:absolute;inset:.6rem auto auto var(--bsp-settings-left);max-width:calc(100% - 1.2rem)}
+.bsp-view-spawn-legend--below{top:3.25rem}
 .bsp-overlay{position:absolute;inset:auto 1rem 1rem;padding:.45rem .7rem;border-radius:.35rem;background:#1a2938;color:#edf6fb}
 .bsp-coordinates{position:absolute;bottom:.6rem;right:.7rem;max-width:calc(100% - 1.4rem);padding:.25rem .55rem;border-radius:.34rem;background:#101b28e8;color:#f2f7fc;font-family:var(--sl-font-mono,monospace);font-size:.76rem;overflow-wrap:anywhere;pointer-events:none}
 .bsp-view-footer{position:relative;padding:.45rem .65rem;color:var(--sl-color-gray-2);font-size:.8rem}
@@ -541,6 +566,8 @@ onBeforeUnmount(() => {
     max-width:calc(100% - var(--bsp-gear-size) - 1.65rem);
   }
   .bsp-selected{inset:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + .35rem) auto auto .6rem}
+  .bsp-view-spawn-legend{top:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + .35rem)}
+  .bsp-view-spawn-legend--below{top:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + 2.85rem)}
 }
 :global([data-viewport-play="true"]) .bsp-inview-settings{display:none}
 .bsp-inview-settings :deep(.studio-dock-pop-toggle) {

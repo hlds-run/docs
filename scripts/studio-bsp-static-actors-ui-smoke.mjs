@@ -6,7 +6,7 @@ import {createStudioDemo} from '../src/lib/model-viewer/studio-demo.mjs';
 const url=process.env.MODEL_VIEWER_URL;
 assert(url,'Set MODEL_VIEWER_URL to the running Asset Studio URL.');
 const actors=[
-  {classname:'hostage_entity',model:'models/hostage.mdl',origin:'-32 0 32',angle:'270'},
+  {classname:'hostage_entity',model:'models/hostage.mdl',origin:'-32 0 32',angle:'270',sequence:'0'},
   {classname:'cycler_sprite',model:'models/chick.mdl',origin:'32 0 16',angle:'0'},
 ];
 function mapWithActors(rows) {
@@ -49,6 +49,15 @@ try {
  await page.getByRole('heading',{name:'actors-second.bsp',exact:true}).waitFor();
  await status.filter({hasText:'1 static entity models rendered'}).waitFor();
  assert.equal(seen.filter(key=>key==='models/hostage.mdl').length,2);
+ await page.getByRole('searchbox',{name:'Class filter'}).fill('hostage_entity');
+ await page.getByRole('button',{name:/hostage_entity/}).first().click();
+ await page.getByRole('button',{name:'Show in 3D'}).click();
+ const canvas=page.getByLabel('Interactive GoldSrc map');
+ await canvas.scrollIntoViewIfNeeded();
+ const first=await canvas.screenshot();
+ await page.waitForTimeout(500);
+ assert(!(await canvas.screenshot()).equals(first),'The map-selected sequence must play its own pose frames.');
+ assert.equal(seen.filter(key=>key==='models/hostage.mdl').length,2,'Animation must not fetch per-frame files.');
  await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
  await page.getByRole('checkbox',{name:'Static entity models',exact:true}).uncheck();
  await status.waitFor({state:'detached'});

@@ -43,6 +43,8 @@ real_fgd="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Toolkit/GameDe
 if [[ -f "$real_fgd" ]]; then export REGAMEDLL_FGD_LOCAL="${REGAMEDLL_FGD_LOCAL:-$real_fgd}"; fi
 BSP_TEST_SHARED_PICKER=1 node scripts/bsp-viewport-smoke.mjs
 node scripts/studio-bsp-bomb-zone-smoke.mjs
+node scripts/studio-bsp-spawn-teams-smoke.mjs
+node scripts/studio-water-wave-gl-smoke.mjs
 if [[ -f "${STUDIO_STOCK_BSP_DIR:-/missing-stock-bsp}/de_nuke.bsp" ]]; then
   node scripts/studio-bsp-door-browser-smoke.mjs
 fi
@@ -62,8 +64,8 @@ node scripts/studio-texture-editor-smoke.mjs
 GOLDSRC_REAL_BSP="${HLDS_STUDIO_BSP_FIXTURE:-}" GOLDSRC_WORKSHOP_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-workshop.mjs" \
   GOLDSRC_MOVEMENT_ENV_MODULE="$root/src/lib/goldsrc-assets/studio-bsp-movement-env.mjs" \
   node --test --test-concurrency=2 --test-timeout=25000 scripts/studio-camera.test.mjs scripts/studio-attachment.test.mjs scripts/studio-preview-export.test.mjs \
-    scripts/studio-hitbox-draft.test.mjs scripts/studio-hitbox-drag.test.mjs scripts/studio-bsp-lighting-profile.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/studio-bsp-doors.test.mjs scripts/studio-viewer-context-gesture.test.mjs scripts/test-studio-bsp-walk.mjs \
-    scripts/studio-fgd.test.mjs scripts/studio-bsp-point-markers.test.mjs scripts/compare-goldsrc-captures.test.mjs \
+    scripts/studio-hitbox-draft.test.mjs scripts/studio-hitbox-drag.test.mjs scripts/studio-bsp-lighting-profile.test.mjs scripts/studio-bsp-brush-visibility.test.mjs scripts/studio-bsp-lightmap.test.mjs scripts/studio-bsp-workshop.test.mjs scripts/studio-bsp-entity.test.mjs scripts/studio-bsp-pvs.test.mjs scripts/studio-bsp-doors.test.mjs scripts/studio-viewer-context-gesture.test.mjs scripts/test-studio-bsp-walk.mjs \
+    scripts/studio-fgd.test.mjs scripts/studio-bsp-point-markers.test.mjs scripts/studio-bsp-static-actors.test.mjs scripts/compare-goldsrc-captures.test.mjs \
     scripts/studio-stock-assets.test.mjs scripts/studio-replay-stock.test.mjs scripts/pack-stock-goldsrc-assets.test.mjs \
     scripts/studio-bsp-movement-env.test.mjs scripts/studio-water-warp.test.mjs scripts/studio-map-preview-export.test.mjs scripts/test-studio-bsp-water-demo.mjs scripts/test-studio-bsp-water-kick.mjs \
     scripts/studio-skybox.test.mjs scripts/studio-sky-seams.test.mjs scripts/studio-overview.test.mjs scripts/studio-texture-draft.test.mjs

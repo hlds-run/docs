@@ -1,4 +1,4 @@
-import { LIQUID_VERTEX_UV, subdivideLiquidFace } from './liquid-warp.mjs'
+import { LIQUID_VERTEX_UV, LIQUID_VERTEX_WAVE, liquidWaveScale, subdivideLiquidFace } from './liquid-warp.mjs'
 import * as THREE from 'three'
 import { bspFaceNeedsWindingFlip } from './parser.ts'
 import { LightmapAtlas } from './lightmapAtlas.ts'
@@ -48,12 +48,24 @@ const WORLD_VERTEX_SHADER = /* glsl */ `
   uniform bool liquid;
   uniform float liquidTime;
   ${LIQUID_VERTEX_UV}
+  #ifdef LIQUID_GEOMETRY_WAVES
+    uniform float waveScale;
+    attribute vec3 waveCoords;
+    ${LIQUID_VERTEX_WAVE}
+  #endif
   varying vec2 vUv;
   varying vec2 vLightmapUv;
   void main() {
     vUv = liquid ? classicLiquidUv(uv, liquidTime) : uv;
     vLightmapUv = lightmapUv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec3 displayed = position;
+    #ifdef LIQUID_GEOMETRY_WAVES
+      // Renderer Y is GoldSrc Z. Keep face-side choice stable across its tiles.
+      float surfaceY = (modelMatrix * vec4(position.x, position.y + waveCoords.z, position.z, 1.0)).y;
+      float awayFromViewer = surfaceY >= cameraPosition.y ? -1.0 : 1.0;
+      displayed.y += classicLiquidWave(waveCoords.xy, liquidTime, waveScale * awayFromViewer);
+    #endif
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(displayed, 1.0);
   }
 `
 
@@ -129,7 +141,10 @@ export interface BuiltMap {
   setLiquidTime(seconds: number): void
   setLiquidsVisible(visible: boolean): void
   setSkyMask(stencilRef: number | null, fallback?: boolean): void
+  /** Filter only world faces using the map-authored PVS; null restores the full editor view. */
+  setWorldFaceMask(mask: Uint8Array | null): void
   setMovingBrushPose(index: number, position: readonly number[], basis: readonly number[]): void
+  setMovingBrushVisible(index: number, visible: boolean): void
   /**
    * Shading multiplier for a model standing at `point`, from the baked light
    * of the floor beneath it. Returns null when nothing is below — outside the
@@ -139,11 +154,68 @@ export interface BuiltMap {
   dispose(): void
 }
 
+type AxialFace = {
+  key: string; opposite: string; minU: number; minV: number; maxU: number; maxV: number
+  outline: readonly (readonly [number, number])[]
+}
+const MAX_CONTACT_CHECKS = 300_000
+const MAX_CONTACT_PROJECTIONS = 2_000_000
+const MAX_CONTACT_POINTS_PER_FACE = 48
+/** Only exactly coplanar, opposite-facing axial brush/world contacts qualify. */
+function axialFace(points: readonly (readonly number[])[], normal: readonly number[] | undefined,
+  offset: readonly number[]): AxialFace | null {
+  const axis = normal?.findIndex(v => v === 1 || v === -1) ?? -1
+  if (axis < 0 || !normal || points.length > MAX_CONTACT_POINTS_PER_FACE) return null
+  const side = normal[axis], u = (axis + 1) % 3, v = (axis + 2) % 3
+  const p = points[0][axis]
+  if (!Number.isFinite(p) || points.some(q => q[axis] !== p)) return null
+  const plane = p + offset[axis]
+  if (!Number.isFinite(plane)) return null
+  let minU = Infinity, minV = Infinity, maxU = -Infinity, maxV = -Infinity
+  const outline: [number, number][] = []
+  for (const q of points) {
+    const s = q[u] + offset[u], t = q[v] + offset[v]
+    outline.push([s,t])
+    minU = Math.min(minU, s); maxU = Math.max(maxU, s)
+    minV = Math.min(minV, t); maxV = Math.max(maxV, t)
+  }
+  if (!(maxU > minU && maxV > minV)) return null
+  return { key:axis+':'+plane+':'+side, opposite:axis+':'+plane+':'+(-side), minU,minV,maxU,maxV,outline }
+}
+function overlappingBounds(a: AxialFace, b: AxialFace): boolean {
+  return Math.min(a.maxU,b.maxU) > Math.max(a.minU,b.minU) &&
+    Math.min(a.maxV,b.maxV) > Math.max(a.minV,b.minV)
+}
+function overlappingArea(a: AxialFace, b: AxialFace): boolean {
+  // A BSP face is convex. A shared point/edge doesn't cover any pixels of
+  // the other face, so reject both disjoint and merely touching projections.
+  for (const poly of [a.outline,b.outline]) for (let i=0;i<poly.length;i++) {
+    const next=poly[(i+1)%poly.length]
+    const axisX=poly[i][1]-next[1], axisY=next[0]-poly[i][0]
+    if (!(axisX || axisY)) continue
+    let aMin=Infinity,aMax=-Infinity,bMin=Infinity,bMax=-Infinity
+    for (const [u,v] of a.outline) {
+      const t=u*axisX+v*axisY
+      aMin=Math.min(aMin,t); aMax=Math.max(aMax,t)
+    }
+    for (const [u,v] of b.outline) {
+      const t=u*axisX+v*axisY
+      bMin=Math.min(bMin,t); bMax=Math.max(bMax,t)
+    }
+    if (Math.min(aMax,bMax) <= Math.max(aMin,bMin)) return false
+  }
+  return true
+}
+
 interface FaceGeometry {
   textureIndex: number
   movingBrush: number | null
   liquid: boolean
+  waveScale: number
+  waveCoords: number[]
   cutoutBrush: boolean
+  worldContact: boolean
+  worldSpans?: {face:number; begin:number; end:number}[]
   opacity: number
   brushBlend: 'alpha' | 'additive' | null
   positions: number[]
@@ -152,7 +224,7 @@ interface FaceGeometry {
   indices: number[]
 }
 
-export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightingProfile?: MapLightingProfile; movingBrushes?: ReadonlySet<number> } = {}): BuiltMap {
+export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightingProfile?: MapLightingProfile; movingBrushes?: ReadonlySet<number>; worldVisibility?: boolean } = {}): BuiltMap {
   const atlas = new LightmapAtlas(2048)
   const atlasTexture = new THREE.DataTexture(atlas.pixels, atlas.size, atlas.size, THREE.RGBAFormat)
   atlasTexture.minFilter = THREE.LinearFilter
@@ -174,6 +246,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   const liquidMeshes: { mesh: THREE.Mesh; material: THREE.ShaderMaterial }[] = []
   const geometryByTexture = new Map<string, FaceGeometry>()
   const skyPositions: number[] = []
+  const worldContacts = new Map<string, AxialFace[]>()
+  let checks = 0, projections = 0
 
   // Brush entities (doors, breakables, glass) are separate BSP models placed
   // by an entity's origin; collect those offsets so they land in the map.
@@ -181,6 +255,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   const invisibleBrushModels = new Set<number>()
   const cutoutBrushModels = new Set<number>()
   const waterBrushAlpha = new Map<number, number>()
+  // A brush uses its own entity scale; worldspawn controls world geometry.
+  const waveScales = new Map<number, number>([[0, liquidWaveScale(bsp.entities.find(entity => entity.classname?.toLowerCase() === 'worldspawn'))]])
   // Valve HLSDK common/const.h declares mode 2 (texture alpha) and mode 5
   // (additive). Mode 4 is cutout, not uniform transparency. In the static
   // preview we apply the authored amount, not runtime game-DLL/renderfx updates.
@@ -190,13 +266,18 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     if (!model || !model.startsWith('*')) continue
     const index = Number.parseInt(model.slice(1), 10)
     if (!Number.isSafeInteger(index) || index <= 0) continue
+    if (entity.classname?.toLowerCase() === 'func_water') waveScales.set(index, liquidWaveScale(entity))
     // GoldSrc's non-normal modes use renderamt (default 0); an invisible
     // collision shell must not occlude the visible prop behind it. This is
     // display-only, and does not remove its BSP collision model.
     // The game hides func_ladder climb volumes. Some of their faces have
     // ordinary textures (e.g. the downward ladder cap on de_nuke).
     // Only the display is skipped; movement reads the submodel separately.
-    if (entity.classname?.toLowerCase() === 'func_ladder') invisibleBrushModels.add(index)
+    // VIP escape zones are normally hidden triggers (ReGameDLL
+    // CVIP_SafetyZone::Spawn -> CBaseTrigger::InitTrigger -> EF_NODRAW).
+    // Oilrig's volume has ordinary roof textures, not an aa trigger texture.
+    const classname = entity.classname?.toLowerCase()
+    if (classname === 'func_ladder' || classname === 'func_vip_safetyzone') invisibleBrushModels.add(index)
     const renderMode = Number(entity.rendermode ?? 0)
     if (renderMode === 4) cutoutBrushModels.add(index)
     const renderAmount = Number(entity.renderamt ?? 0)
@@ -239,6 +320,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       if (INVISIBLE_TEXTURES.has(name)) continue
       const sky = isSky(name)
       const liquid = name.startsWith('!') || name.startsWith('*') || waterBrushAlpha.has(modelIndex)
+      const waveScale = liquid && (name.startsWith('!') || name.startsWith('*')) ? waveScales.get(modelIndex) ?? 0 : 0
       const cutoutBrush = !liquid && cutoutBrushModels.has(modelIndex)
       const brush = liquid ? undefined : blendBrushes.get(modelIndex)
       const brushBlend = brush?.blend ?? null
@@ -275,6 +357,24 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
         continue
       }
 
+      let worldContact = false
+      if (!translucent && !liquid && movingBrush === null) {
+        const contact = axialFace(points, face.visibleNormal, offset)
+        if (contact && modelIndex === 0 && !name.startsWith('{')) {
+          const bucket=worldContacts.get(contact.key)
+          if (bucket) bucket.push(contact)
+          else worldContacts.set(contact.key,[contact])
+        } else if (contact && modelIndex > 0) {
+          for (const world of worldContacts.get(contact.opposite) ?? []) {
+            if (++checks > MAX_CONTACT_CHECKS) break
+            if (!overlappingBounds(contact,world)) continue
+            projections+=(contact.outline.length+world.outline.length)**2
+            if (projections>MAX_CONTACT_PROJECTIONS) break
+            if (overlappingArea(contact,world)) { worldContact = true; break }
+          }
+        }
+      }
+
       // UVs and baked extents belong to the untransformed BSP face. Match
       // qrad's float projection before snapping extents to the 16-unit light
       // grid; otherwise tiny double-precision errors can change row strides.
@@ -305,17 +405,20 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
 
       // Signed brush faces get an individual center for back-to-front sorting.
       // Keep liquid batching by brush as before, and solid batches by texture.
+      const pvsWorld=Boolean(options.worldVisibility && modelIndex===0)
       const independentlySorted = brushBlend !== null && individuallySortedFaces < MAX_INDIVIDUALLY_SORTED_BRUSH_FACES
       if (independentlySorted) individuallySortedFaces++
-      const key = independentlySorted ? 'face:' + modelIndex + ':' + f :
-        translucent || liquid ? 'brush:' + modelIndex + ':' + texInfo.textureIndex + ':' + String(brushBlend) + ':' + Number(liquid)
-          : (cutoutBrush ? 'cutout:' : 'solid:') + texInfo.textureIndex + (movingBrush===null?'':':moving:'+movingBrush)
+      const key = (independentlySorted ? 'face:' + modelIndex + ':' + f :
+        translucent || liquid ? 'brush:' + modelIndex + ':' + texInfo.textureIndex + ':' + String(brushBlend) + ':' + Number(liquid) + ':' + waveScale
+          : (cutoutBrush ? 'cutout:' : 'solid:') + texInfo.textureIndex + (worldContact ? ':world-contact' : '') + (movingBrush===null?'':':moving:'+movingBrush))+(pvsWorld?':pvs-world':'')
       let group = geometryByTexture.get(key)
       if (!group) {
-        group = { textureIndex: texInfo.textureIndex, movingBrush, liquid, cutoutBrush, opacity, brushBlend, positions: [], uvs: [], lightmapUvs: [], indices: [] }
+        group = { textureIndex: texInfo.textureIndex, movingBrush, liquid, waveScale, waveCoords: [], cutoutBrush, worldContact, opacity, brushBlend, positions: [], uvs: [], lightmapUvs: [], indices: [] }
+        if(pvsWorld)group.worldSpans=[]
         geometryByTexture.set(key, group)
       }
 
+      const begin=group.indices.length
       const polygons = liquid && liquidTileBudget > 1
         ? subdivideLiquidFace(points, Math.min(2048, liquidTileBudget)) : [points]
       liquidTileBudget -= polygons.length - 1
@@ -325,6 +428,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
           const point = polygon[i]
           const [x, y, z] = quakeToThree(point[0] + offset[0], point[1] + offset[1], point[2] + offset[2])
           group.positions.push(x, y, z)
+          if (waveScale) group.waveCoords.push(point[0], point[1], points[0][2] - point[2])
           if (liquid) {
             // Legacy turbulent projection excludes the authored texture shift
             // and repeats over a fixed 64-unit tile, not the source image size.
@@ -348,6 +452,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
           group.indices.push(baseIndex, baseIndex + (flip ? i + 1 : i), baseIndex + (flip ? i : i + 1))
         }
       }
+      group.worldSpans?.push({face:model.firstFace+f,begin,end:group.indices.length})
     }
   }
 
@@ -357,9 +462,10 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   root.name = 'map'
   const bounds = new THREE.Box3()
   const surfaceMeshes: THREE.Mesh[] = []
+  const worldBatches: {mesh:THREE.Mesh; index:THREE.BufferAttribute; source:Uint16Array|Uint32Array; staticIndex:THREE.BufferAttribute; spans:NonNullable<FaceGeometry['worldSpans']>}[] = []
 
   const movingMeshes = new Map<number, { mesh: THREE.Mesh; center: THREE.Vector3 }[]>()
-  for (const { textureIndex, movingBrush, liquid, cutoutBrush, opacity, brushBlend, ...group } of geometryByTexture.values()) {
+  for (const { textureIndex, movingBrush, liquid, waveScale, waveCoords, cutoutBrush, worldContact, opacity, brushBlend, ...group } of geometryByTexture.values()) {
     if (group.indices.length === 0) continue
     const texture = bsp.textures[textureIndex]
 
@@ -385,6 +491,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
 
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(group.positions, 3))
+    if (waveScale) geometry.setAttribute('waveCoords', new THREE.Float32BufferAttribute(waveCoords, 3))
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(group.uvs, 2))
     geometry.setAttribute('lightmapUv', new THREE.Float32BufferAttribute(group.lightmapUvs, 2))
     geometry.setIndex(group.indices)
@@ -397,9 +504,13 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     const center = translucent && geometry.boundingBox
       ? geometry.boundingBox.getCenter(new THREE.Vector3()) : null
     if (center) geometry.translate(-center.x, -center.y, -center.z)
+    // Shader displacement is invisible to Three's geometry bounds.
+    if (waveScale && geometry.boundingSphere) geometry.boundingSphere.radius += 28.8 * Math.abs(waveScale)
 
     const material = new THREE.ShaderMaterial({
+      defines: waveScale ? { LIQUID_GEOMETRY_WAVES: 1 } : {},
       uniforms: {
+        waveScale: { value: waveScale },
         diffuseMap: { value: diffuse },
         lightmap: { value: atlasTexture },
         overbright: { value: LIGHTMAP_OVERBRIGHT },
@@ -425,6 +536,12 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       side: (translucent || cutoutBrush) ? THREE.FrontSide : THREE.DoubleSide,
       transparent: translucent,
       blending: brushBlend === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending,
+      // A modeled underside may exactly coincide with the solid world floor.
+      // Let the floor win those depth ties, while leaving any exposed part of
+      // the brush and all ordinary material/noncontact rendering unchanged.
+      polygonOffset: worldContact,
+      polygonOffsetFactor: worldContact ? 1 : 0,
+      polygonOffsetUnits: worldContact ? 8 : 0,
       depthWrite: !translucent
     })
     materials.push(material)
@@ -443,6 +560,12 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     root.add(mesh)
     if (liquid) liquidMeshes.push({ mesh, material })
     else if (!translucent) surfaceMeshes.push(mesh)
+    if(group.worldSpans?.length){
+      const index=geometry.getIndex()!
+      index.setUsage(THREE.DynamicDrawUsage)
+      const source=(index.array as Uint16Array|Uint32Array).slice()
+      worldBatches.push({mesh,index,source,staticIndex:new THREE.BufferAttribute(source,1),spans:group.worldSpans})
+    }
   }
 
   let skyMask: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | undefined
@@ -510,7 +633,18 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
     // hair inside the floor.
     from.copy(point).y += 24
     raycaster.set(from, DOWN)
-    const hit = raycaster.intersectObjects(surfaceMeshes, false)[0]
+    // The light under an entity must not change based on the camera's PVS.
+    // These are CPU-only temporary index references, restored before drawing.
+    const restores=worldBatches.filter(({mesh,source})=>mesh.geometry.drawRange.count<source.length)
+      .map(({mesh,index,staticIndex})=>{
+        const count=mesh.geometry.drawRange.count
+        mesh.geometry.setIndex(staticIndex)
+        mesh.geometry.setDrawRange(0,staticIndex.count)
+        return ()=>{mesh.geometry.setIndex(index);mesh.geometry.setDrawRange(0,count)}
+      })
+    let hit:THREE.Intersection|undefined
+    try { hit=raycaster.intersectObjects(surfaceMeshes,false)[0] }
+    finally { for(const restore of restores)restore() }
     if (!hit || !hit.face || !(hit.object instanceof THREE.Mesh)) return null
 
     const lightmapUv = hit.object.geometry.getAttribute('lightmapUv')
@@ -581,11 +715,32 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
   const doorQuaternion = new THREE.Quaternion()
   const doorOrigin = new THREE.Vector3()
 
+  function setWorldFaceMask(mask: Uint8Array | null):void {
+    for(const {mesh,index,source,spans} of worldBatches) {
+      const out=index.array as Uint16Array|Uint32Array
+      let length=0
+      if(!mask) { out.set(source); length=source.length }
+      else for(const {face,begin,end} of spans) if(mask[face]) {
+        for(let i=begin;i<end;i++)out[length++]=source[i]
+      }
+      index.clearUpdateRanges()
+      if(length) { index.addUpdateRange(0,length); index.needsUpdate=true }
+      mesh.geometry.setDrawRange(0,length)
+      // Do not change bounds or mesh.visible; other rendering layers (AO
+      // temporarily masking liquids) own visibility and sparse draw ranges
+      // also work in wireframe.
+    }
+  }
+
   return {
     root,
+    setWorldFaceMask,
     bounds,
     sampleLight,
     setLightingProfile,
+    setMovingBrushVisible(index,visible) {
+      for (const {mesh} of movingMeshes.get(index)??[]) mesh.visible=visible
+    },
     setMovingBrushPose(index, position, m) {
       const entries=movingMeshes.get(index)
       if (!entries) return
