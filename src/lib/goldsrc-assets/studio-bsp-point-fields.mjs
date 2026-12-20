@@ -21,6 +21,27 @@ export function pointEditableFields(entity,definition) {
   }
   return fields;
 }
+export const BSP_POINT_BATCH_LIMIT=32;
+
+export function pointBatchFields(entities,classname,definition) {
+  const members=[];
+  let count=0;
+  if(definition?.kind==='point' && classname) for(const row of entities) {
+    if(row.classname!==classname)continue;
+    count++;
+    if(count<=BSP_POINT_BATCH_LIMIT)members.push(row);
+  }
+  if(count<2 || count>BSP_POINT_BATCH_LIMIT)return {count,fields:[]};
+  const rows=members.map(row=>new Map(pointEditableFields(row,definition).map(field=>[field.key,field])));
+  const fields=[];
+  for(const [key,field] of rows[0]) {
+    const candidates=rows.map(row=>row.get(key));
+    if(candidates.some(other=>other?.type!==field.type))continue;
+    fields.push({...field,mixed:candidates.some(other=>other.value!==field.value)});
+  }
+  return {count,fields};
+}
+
 export function normalizePointField(field,value) {
   if(typeof value!=='string' || value.length>1024 || /["\x00-\x1f\x7f]|[^\x20-\xff]/.test(value))
     throw Error('Use up to 1,024 single-line Latin-1 characters without quotes.');

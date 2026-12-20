@@ -1,7 +1,25 @@
 <script setup>
 import { computed,ref,watch } from 'vue';
-const props=defineProps({fields:{type:Array,required:true},links:{type:Object,required:true},editing:Boolean});
-const emit=defineEmits(['edit','apply','inspect']);
+import { BSP_POINT_BATCH_LIMIT } from '../lib/goldsrc-assets/studio-bsp-point-fields.mjs';
+const props=defineProps({
+  fields:{type:Array,required:true},links:{type:Object,required:true},editing:Boolean,
+  className:{type:String,required:true},batch:{type:Object,required:true},resources:{type:Object,required:true},
+});
+const emit=defineEmits(['edit','apply','apply-class','inspect']);
+const batchKey=ref(''),batchValue=ref(''),batchTouched=ref(false);
+const batchField=computed(()=>props.batch.fields.find(field=>field.key===batchKey.value));
+watch(()=>props.batch, batch=>{
+  if(!batch.fields.some(field=>field.key===batchKey.value))batchKey.value=batch.fields[0]?.key??'';
+},{immediate:true});
+watch(batchField, field=>{
+  batchValue.value=field?.mixed?(field.type==='choices'?null:''):field?.value??'';
+  batchTouched.value=false;
+},{immediate:true});
+const resourceLabels={
+  present:'In opened map package',stock:'Listed in stock catalog',ambiguous:'Ambiguous paths in opened map package',
+  absent:'Not found in scanned sources',unscanned:'Not checked: no eligible source index',
+  unavailable:'Not checked: stock index unavailable',invalid:'Invalid or unsupported game path',
+};
 const key=ref(''), value=ref('');
 const selected=computed(()=>props.fields.find(field=>field.key===key.value));
 watch(()=>props.fields,fields=>{
@@ -33,6 +51,41 @@ const groups=computed(()=>[['Outgoing target',props.links.outgoing],['Incoming r
       <p>Changes are saved in the BSP copy. Runtime effects and dependencies are not simulated here.</p>
       <p v-if="selected?.key==='_light'">This edits the light entity value only; baked BSP lighting is not recomputed.</p>
     </div>
+    <details v-if="batch.count>1">
+      <summary>Edit exact class · {{ batch.count }} {{ className }}</summary>
+      <p>Applies to the whole exact class, regardless of Outliner filter. Other classes are untouched.</p>
+      <p v-if="batch.count>BSP_POINT_BATCH_LIMIT">Class edit is limited to {{ BSP_POINT_BATCH_LIMIT }} entities. Edit entities individually.</p>
+      <p v-else-if="!batch.fields.length">No existing editable property is shared by all {{ batch.count }} entities.</p>
+      <button v-else-if="!editing" type="button" @click="emit('edit')">Enable exact-class edit</button>
+      <div v-else-if="batchField" class="point-fields">
+        <label>Shared FGD property
+          <select v-model="batchKey" aria-label="Shared FGD property">
+            <option v-for="field in batch.fields" :key="field.key" :value="field.key">{{ field.label }} · {{ field.key }}</option>
+          </select>
+        </label>
+        <p v-if="batchField.mixed">Current values differ. Applying replaces them all.</p>
+        <label>New exact-class value
+          <select v-if="batchField.type==='choices'" v-model="batchValue" aria-label="New exact-class value" @change="batchTouched=true">
+            <option v-if="batchField.mixed" disabled :value="null">Choose a new value</option>
+            <option v-for="option in batchField.options" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+          <input v-else v-model="batchValue" aria-label="New exact-class value" maxlength="1024" spellcheck="false" @input="batchTouched=true" />
+        </label>
+        <button type="button" :disabled="!batchTouched||(!batchField.mixed&&batchValue===batchField.value)"
+          @click="emit('apply-class',batchKey,batchValue,batch.count)">Apply to all {{ batch.count }} {{ className }}</button>
+        <p v-if="batchField.key==='_light'">This does not recompute baked BSP lighting.</p>
+      </div>
+    </details>
+    <details v-if="resources.total">
+      <summary>Literal file references · {{ resources.total }}</summary>
+      <p>Checks existing indexes only. The game installation and runtime dependencies are not scanned.</p>
+      <ul>
+        <li v-for="(row,index) in resources.rows" :key="index">
+          <p>{{ row.key }}: <code>{{ row.path ?? row.value }}</code> · {{ resourceLabels[row.status] }}</p>
+        </li>
+      </ul>
+      <p v-if="resources.total>resources.rows.length">Showing {{ resources.rows.length }} of {{ resources.total }} references.</p>
+    </details>
     <details v-if="links.outgoing.name||links.incoming.name" open>
       <summary>Literal BSP target links</summary>
       <template v-for="[title,group] in groups" :key="title">
