@@ -24,6 +24,7 @@ const GoldSrcOverviewEditor = defineAsyncComponent(() => import('./GoldSrcOvervi
 
 
 import { isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts';
+import { GAME_FOLDER_FILE_LIMIT, indexGameFolder } from '../lib/goldsrc-assets/studio-game-folder.mjs';
 
 const categories = [
   ['models','Models','.mdl','Preview a model, compare skins and scrub its animations.'],
@@ -38,19 +39,26 @@ const categories = [
 const active = ref('models'), tabs = ref(null), dropping = ref(false);
 const drawer = ref(false), drawerButton = ref(null), drawerSearch = ref(null), drawerQuery = ref('');
 const localAssets = shallowRef([]);
+const gameFolderInput = ref(null), gameFolder = shallowRef(null), gameFolderNotice = ref('');
+const drawerSource = ref('recent'), resourceKind = ref('all'), showSidecars = ref(false);
+const gameFolderCount = computed(() => gameFolder.value?.entries.filter(entry => !entry.possibleSidecar).length ?? 0);
+const drawerEntries = computed(() => drawerSource.value === 'folder' ? gameFolder.value?.entries ?? [] : localAssets.value);
+
 // Each row retains the browser File object captured at import. Metadata is
 // presentation only: distinct files can have identical name, size and mtime.
 const drawerFileIds = new WeakMap();
 let nextDrawerFileId = 0;
 const duplicateDrawerPaths = computed(() => {
   const counts = new Map();
-  for (const entry of localAssets.value) counts.set(entry.path, (counts.get(entry.path) ?? 0) + 1);
+  for (const entry of drawerEntries.value) counts.set(entry.path, (counts.get(entry.path) ?? 0) + 1);
   return new Set([...counts].filter(([, count]) => count > 1).map(([path]) => path));
 });
 
 const drawerRows = computed(() => {
   const filter = drawerQuery.value.trim().toLowerCase();
-  return localAssets.value.filter(entry => !filter || entry.path.toLowerCase().includes(filter));
+  return drawerEntries.value.filter(entry => (!filter || entry.path.toLowerCase().includes(filter))
+    && (drawerSource.value !== 'folder' || ((resourceKind.value === 'all' || resourceKind.value === entry.category)
+      && (!entry.possibleSidecar || showSidecars.value))));
 });
 const categoriesById = new Map(categories.map(item => [item[0],item]));
 const current = computed(() => categories.find(([key]) => key === active.value) ?? categories[0]);
@@ -137,6 +145,38 @@ function classify(file) {
   return null;
 }
 const drawerLimit = 4096;
+function drawerFileId(file) {
+  if (!drawerFileIds.has(file)) drawerFileIds.set(file, ++nextDrawerFileId);
+  return drawerFileIds.get(file);
+}
+function pickGameFolder(event) {
+  const input = event.target;
+  const files = input.files;
+  if (!files?.length) return; // Closing the chooser keeps the previous catalog.
+  const catalog = indexGameFolder(files);
+  input.value = '';
+  if (!catalog.entries.length) {
+    gameFolderNotice.value = (catalog.name ? 'No supported non-empty models, sounds or sprites were found in this folder.'
+      : 'The browser did not provide folder paths. Use Open assets to pick individual files.')
+      + (catalog.truncated ? ' Checked only the first ' + GAME_FOLDER_FILE_LIMIT.toLocaleString('en') + ' files.' : '');
+    return;
+  }
+  gameFolder.value = { ...catalog, entries: catalog.entries.map(entry => ({ ...entry, id: drawerFileId(entry.file) })) };
+  drawerSource.value = 'folder';
+  resourceKind.value = 'all';
+  showSidecars.value = false;
+  drawerQuery.value = '';
+  gameFolderNotice.value = catalog.truncated ? 'Checked the first ' + GAME_FOLDER_FILE_LIMIT.toLocaleString('en') + ' files. Choose a smaller folder to find more.' : '';
+  void nextTick(() => drawerSearch.value?.focus({ preventScroll: true }));
+}
+function forgetGameFolder() {
+  gameFolder.value = null;
+  gameFolderNotice.value = '';
+  drawerSource.value = 'recent';
+  drawerQuery.value = '';
+  void nextTick(() => drawerSearch.value?.focus({ preventScroll: true }));
+}
+
 function remember(files) {
   const incoming = [], siblings = new Map();
   for (const file of files ?? []) {
@@ -148,10 +188,12 @@ function remember(files) {
       if (!siblings.has(parent)) siblings.set(parent,[]);
       siblings.get(parent).push(file);
     }
-    if (!drawerFileIds.has(file)) drawerFileIds.set(file, ++nextDrawerFileId);
-    incoming.push({ id:drawerFileIds.get(file), path, category, file, modelSiblings:siblings.get(parent) });
+    incoming.push({ id:drawerFileId(file), path, category, file, modelSiblings:siblings.get(parent) });
     if (incoming.length >= drawerLimit) break;
   }
+  rememberDrawerEntries(incoming);
+}
+function rememberDrawerEntries(incoming) {
   if (!incoming.length) return;
   const deduplicated = new Map();
   for (const entry of [...incoming, ...localAssets.value]) {
@@ -162,7 +204,7 @@ function remember(files) {
 }
 function trackFileInput(event) {
   const target = event.target;
-  if (target instanceof HTMLInputElement && target.type === 'file') remember(target.files);
+  if (target instanceof HTMLInputElement && target.type === 'file' && target !== gameFolderInput.value) remember(target.files);
 }
 function setDrawer(open, focus = false) {
   drawer.value = open;
@@ -183,14 +225,24 @@ function shellKeys(event) {
 }
 function openDocumentTarget(entry) {
   if (entry.category === 'models' && models.value?.hasOpenLocalFile?.(entry.file)) return 'models';
+  if (entry.category === 'audio' && audio.value?.hasOpenLocalFile?.(entry.file)) return 'audio';
   if (entry.category !== 'maps') return null;
   if (mapWorkshop.value?.hasOpenLocalFile?.(entry.file)) return 'workshop';
   if (maps.value?.hasOpenLocalFile?.(entry.file)) return 'inspect';
   return null;
 }
 function openDrawerAsset(entry) {
-  setDrawer(false,true);
+  const fromGameFolder = drawerSource.value === 'folder';
   const target = openDocumentTarget(entry);
+  if (fromGameFolder && entry.category === 'audio' && !target && audio.value?.hasAudioDraft?.()
+      && !window.confirm('Replace this edited audio? Download a GoldSrc WAV first to keep its changes.')) return;
+  if (fromGameFolder) rememberDrawerEntries([entry]);
+  setDrawer(false,true);
+  if (target === 'audio') {
+    select('audio');
+    status.value = '';
+    return;
+  }
   if (target === 'models' && models.value?.activateOpenLocalFile?.(entry.file)) {
     select('models');
     status.value = '';
@@ -205,6 +257,13 @@ function openDrawerAsset(entry) {
   if (entry.modelSiblings) {
     select('models');
     void models.value?.openFolderAsset(entry.file,entry.modelSiblings);
+  } else if (fromGameFolder && entry.category === 'sprites') {
+    previewSprite(entry.file);
+    status.value = '';
+  } else if (fromGameFolder && entry.category === 'audio') {
+    select('audio');
+    status.value = '';
+    void audio.value?.openFiles([entry.file]);
   } else void routeFiles([entry.file]);
 }
 async function routeFiles(files) {
@@ -345,17 +404,38 @@ onBeforeUnmount(() => {
           <label><span>Find or reopen a local asset</span><input ref="drawerSearch" v-model="drawerQuery" type="search" placeholder="Search local assets" /></label>
           <button type="button" class="asset-drawer-icon" aria-label="Close Content Drawer" @click="setDrawer(false,true)"><GoldSrcStudioIcon name="close" /></button>
         </div>
-        <p v-if="!localAssets.length" class="asset-drawer-empty">Open or drop assets to add them to this session. Nothing is uploaded.</p>
+        <div class="asset-folder-toolbar">
+          <button type="button" class="asset-drawer-icon" @click="gameFolderInput.click()"><GoldSrcStudioIcon name="folder" /> Add game folder</button>
+          <input ref="gameFolderInput" type="file" webkitdirectory multiple hidden aria-label="Choose a local game folder" @change="pickGameFolder" />
+          <label v-if="gameFolder">Source
+            <select v-model="drawerSource" aria-label="Content source">
+              <option value="recent">Recent imports</option><option value="folder">Game folder</option>
+            </select>
+          </label>
+          <label v-if="drawerSource === 'folder'">Resource type
+            <select v-model="resourceKind" aria-label="Resource type">
+              <option value="all">All resources</option><option value="models">Models</option>
+              <option value="audio">Sounds</option><option value="sprites">Sprites</option>
+            </select>
+          </label>
+          <button v-if="gameFolder" type="button" class="asset-drawer-icon" @click="forgetGameFolder">Forget folder</button>
+        </div>
+        <p v-if="drawerSource === 'folder'" class="asset-drawer-empty">{{ gameFolder.name || 'Game folder' }} · {{ gameFolderCount.toLocaleString('en') }} resources · Files open one at a time</p>
+        <p v-if="gameFolderNotice" class="asset-drawer-empty" role="status">{{ gameFolderNotice }}</p>
+        <label v-if="drawerSource === 'folder' && ['all','models'].includes(resourceKind) && gameFolderCount < gameFolder.entries.length" class="asset-folder-sidecars">
+          <input type="checkbox" v-model="showSidecars" /> Show possible model sidecars
+        </label>
+        <p v-if="drawerSource === 'recent' && !localAssets.length" class="asset-drawer-empty">Open or drop assets, or add a game folder to browse models, sounds and sprites. Nothing is uploaded.</p>
         <p v-else-if="!drawerRows.length" class="asset-drawer-empty">No local assets match this search.</p>
         <ul v-else class="asset-drawer-items">
           <li v-for="entry in drawerRows.slice(0,120)" :key="entry.id">
             <button type="button" :title="entry.path" @click="openDrawerAsset(entry)">
               <GoldSrcStudioIcon :name="entry.category" /><span>{{ entry.path }}</span>
-              <small>{{ categoriesById.get(entry.category)?.[1] }}<template v-if="duplicateDrawerPaths.has(entry.path)"> · Import {{ entry.id }}</template><template v-if="openDocumentTarget(entry)"> · Open document</template></small>
+              <small>{{ entry.category === 'audio' && drawerSource === 'folder' ? 'Sounds' : categoriesById.get(entry.category)?.[1] }}<template v-if="entry.possibleSidecar"> · Possible model sidecar</template><template v-if="duplicateDrawerPaths.has(entry.path)"> · Import {{ entry.id }}</template><template v-if="openDocumentTarget(entry)"> · Open document</template></small>
             </button>
           </li>
         </ul>
-        <p v-if="drawerRows.length>120" class="asset-drawer-empty">Showing 120 of {{ drawerRows.length }} results. Narrow the search to find other imports.</p>
+        <p v-if="drawerRows.length>120" class="asset-drawer-empty">Showing 120 of {{ drawerRows.length }} results. Narrow the search to find other files.</p>
       </section>
       <button ref="drawerButton" type="button" class="asset-drawer-toggle" aria-controls="asset-content-drawer" :aria-expanded="drawer" title="Content Drawer (Ctrl+Space)" @click="setDrawer(!drawer,true)">
         <GoldSrcStudioIcon name="folder" /><span>Content Drawer</span><kbd aria-hidden="true">Ctrl Space</kbd>
@@ -405,6 +485,10 @@ onBeforeUnmount(() => {
 .asset-drawer-toggle kbd { border:1px solid var(--studio-line); border-radius:.24rem; padding:.15rem .24rem; font-family:var(--sl-font-mono); }
 .asset-content-drawer { position:absolute; inset:auto .36rem calc(100% + .26rem); min-width:0; max-height:min(53vh,25rem); overflow:auto; overscroll-behavior:contain; box-shadow:0 .45rem 1.5rem #0005; padding:.6rem; background:var(--studio-rail); border:1px solid var(--studio-line); border-radius:.52rem; }
 .asset-drawer-heading { display:flex; gap:.6rem; align-items:flex-end; justify-content:space-between; margin-block-end:.65rem; }
+.asset-folder-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .55rem; margin-block-end:.45rem; }
+.asset-folder-toolbar label,.asset-folder-sidecars { display:inline-flex; align-items:center; flex-wrap:wrap; gap:.35rem; font-size:.75rem; }
+.asset-folder-toolbar select { background:var(--studio-main); border:1px solid var(--studio-line); border-radius:.3rem; padding:.25rem .4rem; color:inherit; font:inherit; }
+.asset-folder-sidecars { margin-block:.3rem; }
 .asset-drawer-heading label { display:grid; gap:.3rem; font-size:.78rem; width:min(30rem,100%); min-width:0; }
 .asset-drawer-heading input { margin:0; padding:.36rem .46rem; min-width:0; font:inherit; color:inherit; border:1px solid var(--studio-line); border-radius:.36rem; background:var(--studio-main); }
 .asset-drawer-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(13rem,100%),1fr)); gap:.37rem; list-style:none; margin:0; padding:0; }
