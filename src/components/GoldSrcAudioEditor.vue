@@ -62,6 +62,7 @@ const pending = new Map();
 let readGeneration = 0;
 let jobGeneration = 0;
 let cache = null;
+let originalSelection = '';
 let audioContext = null;
 let activePreview = null;
 let finishedSelection = false;
@@ -152,12 +153,12 @@ async function decodeAudio(bytes) {
   }
 }
 
-async function installTrack({ audio, name, generation }) {
+async function installTrack({ audio, name, generation, localFile = null }) {
   const peaks = await registerAudio(audio, generation);
   if (generation !== readGeneration || unmounted) return false;
   const seconds = audio.channels[0].length / audio.sampleRate;
   stop();
-  track.value = { audio, duration: seconds, name, generation };
+  track.value = { audio, duration: seconds, name, generation, localFile };
   peakPairs.value = peaks;
   trimStart.value = 0;
   trimEnd.value = seconds;
@@ -168,6 +169,7 @@ async function installTrack({ audio, name, generation }) {
   loopStart.value = 0;
   loop.value = false;
   cache = null;
+  originalSelection = JSON.stringify(selection.value);
   status.value = '';
   drawWaveform();
   return true;
@@ -198,7 +200,7 @@ async function openFiles(files) {
       sampleRate: decoded.sampleRate,
       channels: Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i)),
     };
-    return await installTrack({ audio, name: file.name, generation });
+    return await installTrack({ audio, name: file.name, generation, localFile: file });
   } catch (reason) {
     if (generation === readGeneration && !unmounted) error.value = reason?.message ?? String(reason);
     return false;
@@ -206,7 +208,13 @@ async function openFiles(files) {
     if (job === jobGeneration) busy.value = '';
   }
 }
-defineExpose({ openFiles });
+function hasOpenLocalFile(file) {
+  return !!file && !busy.value && track.value?.localFile === file;
+}
+function hasAudioDraft() {
+  return !!track.value && originalSelection !== JSON.stringify(selection.value);
+}
+defineExpose({ openFiles, hasOpenLocalFile, hasAudioDraft });
 
 function selectAudio(event) {
   void openFiles(event.target.files);
