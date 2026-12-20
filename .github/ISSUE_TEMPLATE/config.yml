@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Contribution language
+    url: https://hlds-run.github.io/docs/contributing/#language
+    about: Write all issue titles and descriptions in English.
   - name: Project roadmap
     url: https://github.com/hlds-run/docs/issues/3
     about: Check planned work and dependencies before proposing a feature.

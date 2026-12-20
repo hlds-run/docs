@@ -1,4 +1,4 @@
-<!-- Thanks for contributing to HLDS.run Docs! See CONTRIBUTING.md for help. -->
+<!-- Thanks for contributing to HLDS.run Docs! Use English for the title and description. See CONTRIBUTING.md for help. -->
 
 ## What changed and why?
 
