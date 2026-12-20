@@ -2,6 +2,10 @@ name: Bug report
 description: Report a reproducible site or tooling problem.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the issue title and description in English. If you quote untranslated output, explain it in English.
   - type: textarea
     id: page_url_or_command
     attributes:

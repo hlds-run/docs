@@ -4,7 +4,7 @@
 
 Read the issue, its dependencies, and the affected source before editing. Use the [roadmap](https://github.com/hlds-run/docs/issues/3) to check how the task fits into the project. Keep each pull request small and focused on one issue's acceptance criteria. Leave unrelated refactors and later milestones for separate changes.
 
-Write repository content, branch names, commits, and pull requests in English. Follow the [contribution guidelines](CONTRIBUTING.md) for commit messages. Before submitting, run `npm run build` locally and any existing checks relevant to the change. Report the commands, results, and any checks you could not run. Use `Closes #<number>` in the PR once the acceptance criteria are met.
+Write repository content, branch names, commit messages, and the titles and descriptions of GitHub issues and pull requests in English. Follow the [contribution guidelines](CONTRIBUTING.md) for commit messages. Before submitting, run `npm run build` locally and any existing checks relevant to the change. Report the commands, results, and any checks you could not run. Use `Closes #<number>` in the PR once the acceptance criteria are met.
 
 ## Writing documentation
 

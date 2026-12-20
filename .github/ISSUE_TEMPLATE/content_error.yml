@@ -6,6 +6,7 @@ body:
     attributes:
       value: |
         Thanks for helping improve the docs. You don't need to know the fix to report a problem.
+        Write the issue title and description in English. If you quote untranslated source text, explain it in English.
   - type: input
     id: page
     attributes:

@@ -63,9 +63,13 @@ BREAKING CHANGE: `title` is now `siteTitle`.
 
 ## Language
 
-Everything stored in this repository is in English: commit messages, branch
-names, code, identifiers, comments, documentation, issues, and pull requests.
-Do not add content written in other languages.
+Use English for first-party code, identifiers, comments, documentation, branch
+names, commit messages, and GitHub issue and pull request titles and descriptions.
+
+Before submitting an issue or pull request, check that its title and explanation
+are in English. You can quote an untranslated error, log, or upstream identifier
+when needed to reproduce a problem; explain it in English instead of altering
+the original evidence.
 
 ## Development
 
