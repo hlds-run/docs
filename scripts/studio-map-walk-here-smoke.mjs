@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const browser=await chromium.launch({
+  executablePath:process.env.MODEL_VIEWER_CHROMIUM || undefined,
+  args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']
+});
+const url=process.env.MODEL_VIEWER_URL;
+assert(url,'Specify MODEL_VIEWER_URL for the built Asset Studio');
+try {
+  const page=await browser.newPage({viewport:{width:1300,height:940}});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(String(error)));
+  await page.goto(url);
+  await page.getByRole('tab',{name:/^Maps/}).click();
+  await page.getByRole('button',{name:'Try a layout sample'}).click();
+  const map=page.getByRole('region',{name:'Map 3D viewport',exact:true});
+  const surface=map.locator('[data-map-ready="true"]');
+  await surface.waitFor();
+  const canvas=map.getByLabel('Interactive GoldSrc map');
+  const coords=map.getByLabel('Camera position in GoldSrc units');
+  const position=async()=>[...(await coords.innerText()).matchAll(/[XYZ] (-?[\d.]+)/g)].map(entry=>Number(entry[1]));
+  const navigation=()=>surface.getAttribute('data-map-navigation');
+  const walk=map.getByRole('button',{name:'Walk',exact:true});
+  const here=map.getByRole('button',{name:'Walk here',exact:true});
+  await walk.click();
+  const spawn=await position();
+  assert.equal(await navigation(),'walk');
+  await canvas.press('KeyN');
+  assert.equal(await navigation(),'fly');
+  await canvas.focus();
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(140);
+  await page.keyboard.up('KeyD');
+  await page.keyboard.down('KeyE');
+  await page.waitForTimeout(220);
+  await page.keyboard.up('KeyE');
+  const local=await position();
+  assert.ok(Math.hypot(local[0]-spawn[0],local[1]-spawn[1])>5);
+  assert.ok(local[2]-spawn[2]>10);
+  await here.click();
+  assert.equal(await navigation(),'walk');
+  const resumed=await position();
+  assert.deepEqual(resumed.slice(0,2),local.slice(0,2),'Walk here preserves X/Y instead of returning to spawn');
+  assert.ok(Math.abs(resumed[2]-local[2])<8,'only the normal physics fall may move Z');
+  await canvas.press('KeyN');
+  assert.equal(await navigation(),'fly');
+  await walk.click();
+  assert.deepEqual(await position(),spawn,'ordinary Walk still starts at the same authored spawn');
+  await canvas.press('KeyN');
+  await page.keyboard.down('KeyQ');
+  await page.waitForTimeout(235);
+  await page.keyboard.up('KeyQ');
+  const blocked=await position();
+  await canvas.press('KeyN');
+  await map.getByText('No room to stand here.',{exact:false}).waitFor();
+  assert.deepEqual(await position(),blocked,'invalid position is not moved');
+  assert.equal(await navigation(),'fly');
+  assert.deepEqual(errors,[]);
+  console.log('Walk here preserves the current air/ground origin, binds N both ways, and rejects solid without moving the editor camera.');
+} finally { await browser.close(); }

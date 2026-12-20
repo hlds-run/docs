@@ -12,7 +12,7 @@ import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
 import { createBspPointMarkerLayer, type BspPointMarker, type BspPointSpriteSelection } from './bsp-point-markers.ts'
 import { createBspStaticActorLayer, type BspActorAssetReader, type BspStaticActor } from './bsp-static-actors.ts'
-import { createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
+import { bspWalkOriginAtEye, createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
 import type { Skybox } from '../../vendor/cs-viewer/render/skybox.ts'
 import { MAP_SKY_MASK, loadMapStockSky, mapSkyHasLocal, mapSkyName, type BspLocalSky } from './map-stock-sky.ts'
 import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
@@ -986,6 +986,25 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     schedule()
   }
 
+  function walkHere(): 'ready' | 'blocked' | 'unavailable' {
+    if (navigation !== 'fly' || lost || !prepared?.collision || !prepared.stats.walkAvailable) return 'unavailable'
+    const eye = threeToQuake(camera.position.x,camera.position.y,camera.position.z)
+    const origin = bspWalkOriginAtEye(prepared.collision,eye)
+    if (!origin) return 'blocked'
+
+    // No floor trace, entry impulse, lookAt() or spawn cycle. The first
+    // normal PM step takes over from this exact eye pose at zero velocity.
+    releaseKeys()
+    resetTouch()
+    prepared.travel?.resituate()
+    walker = createBspWalker(prepared.collision,origin)
+    navigation = 'walk'
+    spawnIndex = -1
+    positionChanged()
+    schedule()
+    return 'ready'
+  }
+
   function setNavigation(value: BspNavigation): boolean {
     if (value === navigation) return true
     if (value === 'walk' && !prepared?.stats.walkAvailable) return false
@@ -1129,6 +1148,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     unlockDoorAudio,
     setDoorSoundReader:doorAudio.setReader,
     setDoorSoundsEnabled:doorAudio.setEnabled,
+    walkHere,
     scaleOrbit, panOrbit,
     setFov(value:number) {
       if(!Number.isFinite(value))return

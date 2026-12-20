@@ -35,6 +35,7 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const stats = shallowRef<BspViewportStats | null>(null)
 const mode = ref<BspViewMode>('textured')
 const navigation = ref<BspNavigation>('fly')
+const walkHereNotice = ref('')
 const perspectiveFov=ref(63)
 const orbitTouches=new Map<number,{x:number;y:number}>()
 const coords = ref<[number, number, number]>([0, 0, 0])
@@ -150,8 +151,8 @@ function resetAppearance(): void {
 const instructions = computed(() => navigation.value === 'orbit'
   ? 'Drag to orbit. Shift-drag or use two fingers to pan. Scroll or pinch to zoom. WASD pans and Q/E zooms.'
   : navigation.value === 'walk'
-  ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch. Press E to use a nearby door or button.'
-  : 'Drag to look. Focus the view: WASD to fly, Q/E to change height, Shift for speed. Fly ignores collision.')
+  ? 'Drag to look. Focus the view: WASD to run, Shift to walk, Space to jump, C to crouch, N to fly. Press E to use a nearby door or button.'
+  : 'Drag to look. Focus the view: WASD to fly, Q/E to change height, Shift for speed, N to walk here. Fly ignores collision.')
 function changeDisplay(next: typeof display.value): void {
   display.value = next
   detailsOpen.value = false
@@ -181,7 +182,8 @@ const contextGroups = computed(() => [
     { id: 'spawn', label: 'Player spawn', icon: 'spawn', disabled: !stats.value?.spawnCount || navigation.value==='orbit' },
     { id: 'fly', label: 'Fly', role: 'menuitemradio' as const, checked: navigation.value === 'fly' },
     { id: 'orbit', label: 'Orthographic Orbit', role: 'menuitemradio' as const, checked: navigation.value === 'orbit' },
-    { id: 'walk', label: 'Walk', role: 'menuitemradio' as const, checked: navigation.value === 'walk', disabled: !stats.value?.walkAvailable },
+    { id: 'walk-here', label: 'Walk here (N)', disabled: navigation.value !== 'fly' || !stats.value?.walkAvailable },
+    { id: 'walk', label: 'Walk from spawn', role: 'menuitemradio' as const, checked: navigation.value === 'walk', disabled: !stats.value?.walkAvailable },
   ] },
   { id: 'render', label: 'Render mode', items: modes.map(([id, label]) => ({
     id, label, role: 'menuitemradio' as const, checked: mode.value === id,
@@ -199,6 +201,7 @@ function selectContext(id: string): void {
   if (!contextEnabled()) return
   if (id === 'home') home()
   else if (id === 'spawn') spawn()
+  else if (id === 'walk-here') resumeWalkHere()
   else if (id === 'fly' || id === 'walk' || id === 'orbit') chooseNavigation(id)
   else if (id === 'textured' || id === 'solid' || id === 'wireframe') choose(id)
   else if (id === 'world-vis') bakedWorldVisibility.value = !bakedWorldVisibility.value
@@ -232,6 +235,7 @@ async function load(): Promise<void> {
   renderedBytes = null
   actorInput = null
   shownStaticActors.value = []
+  walkHereNotice.value = ''
   waiting.value = true
   error.value = ''
   stats.value = null
@@ -296,9 +300,27 @@ function chooseNavigation(next: BspNavigation): void {
   resetKeys()
   if (!viewport.setNavigation(next)) return
   orbitTouches.clear()
+  walkHereNotice.value = ''
   navigation.value = next
   if(next==='walk')viewport.unlockDoorAudio()
   selectedSpawn.value = -1
+  if (!matchMedia('(any-pointer:coarse)').matches) canvas.value?.focus({ preventScroll: true })
+}
+function resumeWalkHere(): void {
+  if (!viewport || waiting.value || contextLost.value || error.value) return
+  const result = viewport.walkHere()
+  if (result !== 'ready') {
+    walkHereNotice.value = result === 'blocked'
+      ? 'No room to stand here. Move away from the floor or wall and try again.'
+      : 'Walking is unavailable for this map.'
+    return
+  }
+  pressed.clear()
+  orbitTouches.clear()
+  selectedSpawn.value = -1
+  walkHereNotice.value = ''
+  navigation.value = 'walk'
+  viewport.unlockDoorAudio()
   if (!matchMedia('(any-pointer:coarse)').matches) canvas.value?.focus({ preventScroll: true })
 }
 function home(): void {
@@ -322,7 +344,15 @@ function resetWindowInput(): void {
 }
 function keyDown(event: KeyboardEvent): void {
   contextGesture.key(event)
-  if (event.ctrlKey || event.altKey || event.metaKey) return
+  if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
+  if (event.code === 'KeyN' && !event.shiftKey && navigation.value !== 'orbit') {
+    event.preventDefault()
+    if (!event.repeat) {
+      if (navigation.value === 'fly') resumeWalkHere()
+      else chooseNavigation('fly')
+    }
+    return
+  }
   if (event.code === 'Home') {
     event.preventDefault()
     home()
@@ -475,6 +505,8 @@ onBeforeUnmount(() => {
         <button type="button" class="bsp-view-button" :aria-pressed="navigation === 'fly'" :disabled="!stats" @click="chooseNavigation('fly')">Fly</button>
         <button type="button" class="bsp-view-button" :aria-pressed="navigation === 'walk'" :disabled="!stats?.walkAvailable"
           :title="stats && !stats.walkAvailable ? 'Walk needs standing and crouching hulls and a safe spawn.' : 'Walk from a player spawn'" @click="chooseNavigation('walk')">Walk</button>
+        <button v-if="navigation==='fly'" type="button" class="bsp-view-button" :disabled="!stats?.walkAvailable"
+          title="Start walking at the current position (N)" aria-keyshortcuts="N" @click="resumeWalkHere">Walk here</button>
         <button type="button" class="bsp-view-button" aria-label="Orthographic Orbit" title="Orthographic Orbit" :aria-pressed="navigation === 'orbit'" :disabled="!stats" @click="chooseNavigation('orbit')">Orbit</button>
       </div>
       <div class="bsp-editor-actions" :data-display="display">
@@ -498,6 +530,7 @@ onBeforeUnmount(() => {
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
+      <p v-if="walkHereNotice" class="bsp-walk-notice" role="status">{{ walkHereNotice }}</p>
       <GoldSrcBspSpawnLegend v-if="showSpawnLegend && stats" :id="spawnLegendId" :counts="stats.spawnTeams" overlay class="bsp-view-spawn-legend"
         :class="{'bsp-view-spawn-legend--below':selectedEntity && located}" />
       <div v-if="hoveredMarker && !waiting && !contextLost" class="bsp-marker-tip" role="tooltip"
@@ -595,6 +628,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.bsp-walk-notice{position:absolute;z-index:5;inset:auto .6rem max(1rem,env(safe-area-inset-bottom)) ;margin:0 auto;width:max-content;max-width:calc(100% - 1.2rem);padding:.35rem .55rem;border-radius:.35rem;background:#101b28ed;color:#eff8ff;font-size:.82rem;pointer-events:none}
 .bsp-modes,.bsp-navigation,.bsp-editor-actions{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .bsp-3d-surface{
   --bsp-gear-size:2.75rem;
