@@ -19,7 +19,7 @@ try {
     await page.route(/raw\.githubusercontent\.com/,route=>route.fulfill({status:404}));
     await page.goto(source);
     await page.getByRole('tab',{name:/^Maps/}).click();
-    await page.locator('#asset-panel-maps input[accept=".bsp"]').first().setInputFiles({name:'nuke-door-proof.bsp',mimeType:'application/octet-stream',buffer:bytes});
+    await page.locator('#asset-panel-maps').getByLabel('Map files',{exact:true}).first().setInputFiles({name:'nuke-door-proof.bsp',mimeType:'application/octet-stream',buffer:bytes});
     const surface=page.locator('[data-map-ready="true"]');
     await surface.waitFor({timeout:60000});
     const view=page.getByLabel('Interactive GoldSrc map');

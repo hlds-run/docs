@@ -58,14 +58,14 @@ try {
  }
  {
   const {page,requests}=await open();
-  await page.locator('input[accept=".bsp"]').setInputFiles(fixture(stock,'renamed.bsp'));
+  await page.getByLabel('Map files',{exact:true}).setInputFiles(fixture(stock,'renamed.bsp'));
   await page.getByText('1 texture supplied by the stock subset.',{exact:false}).waitFor();
   assert.deepEqual(requests,['manifest.json','maps/de_smoke.wad'],'digest match can recognize renamed maps, with no BSP re-download');
   await page.close();
  }
  {
   const {page,requests}=await open();
-  await page.locator('input[accept=".bsp"]').setInputFiles(fixture(custom,'de_smoke.bsp'));
+  await page.getByLabel('Map files',{exact:true}).setInputFiles(fixture(custom,'de_smoke.bsp'));
   await page.getByText('1 missing',{exact:false}).first().waitFor();
   await page.waitForTimeout(100);
   assert.deepEqual(requests,['manifest.json'],'same-name, same-size custom map must not fetch stock WADs');
@@ -82,7 +82,7 @@ try {
  }
  {
   const {page,requests}=await open();
-  await page.locator('input[accept=".bsp"]').setInputFiles(fixture(withStockDependency,'custom.bsp'));
+  await page.getByLabel('Map files',{exact:true}).setInputFiles(fixture(withStockDependency,'custom.bsp'));
   await page.getByText('Standard WADs supplied 1 texture.',{exact:true}).waitFor();
   assert.equal(await page.getByRole('region',{name:'Missing map dependencies'}).count(),0);
   assert.deepEqual(requests,['manifest.json','wads/stock.wad'],'custom BSP can use an explicitly listed stock archive but not the stock map subset');

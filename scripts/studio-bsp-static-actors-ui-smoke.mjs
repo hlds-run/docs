@@ -36,13 +36,13 @@ try {
  await page.goto(url);
  await page.getByRole('tab',{name:/^Maps/}).click();
  assert.ok(seen.every(key=>key==='manifest.json'),'opening Maps does not download actors');
- await page.locator('input[accept=".bsp"]').first().setInputFiles({name:'actors-smoke.bsp',mimeType:'application/octet-stream',buffer:mapWithActors(actors)});
+ await page.getByLabel('Map files',{exact:true}).first().setInputFiles({name:'actors-smoke.bsp',mimeType:'application/octet-stream',buffer:mapWithActors(actors)});
  const status=page.locator('[data-map-static-actors]');
  await status.filter({hasText:'2 static entity models rendered'}).waitFor();
  assert.deepEqual(seen.filter(key=>key.endsWith('.mdl')).sort(),[...paths].sort());
  // A map change must load actors into the new 3D scene, not leave a
  // pre-flush actor request attached to the outgoing map's viewport.
- await page.locator('input[accept=".bsp"]').first().setInputFiles({
+ await page.getByLabel('Map files',{exact:true}).first().setInputFiles({
   name:'actors-second.bsp',mimeType:'application/octet-stream',
   buffer:mapWithActors([{...actors[0],origin:'64 0 32'}]),
  });

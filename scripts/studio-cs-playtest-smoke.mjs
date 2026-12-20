@@ -17,7 +17,7 @@ try{
   await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>[],configurable:true}));
   await page.goto(url);
   await page.getByRole('tab',{name:/^Maps/}).click();
-  await page.locator('input[accept=".bsp"]').first().setInputFiles(mapFile);
+  await page.getByLabel('Map files',{exact:true}).first().setInputFiles(mapFile);
   const launch=page.getByRole('button',{name:'Play in CS',exact:true});
   await page.getByRole('heading',{name:basename(mapFile),exact:true}).waitFor();
   await launch.click();

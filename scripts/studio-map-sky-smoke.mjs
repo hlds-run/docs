@@ -36,7 +36,7 @@ try {
   await page.goto(url);
   await page.getByRole('tab',{name:/^Maps/}).click();
   assert.ok(requests.every(path=>path==='manifest.json'),'opening Maps alone must not download sky');
-  await page.locator('input[accept=".bsp"]').first().setInputFiles({name:'sky-smoke.bsp',mimeType:'application/octet-stream',buffer:bsp});
+  await page.getByLabel('Map files',{exact:true}).first().setInputFiles({name:'sky-smoke.bsp',mimeType:'application/octet-stream',buffer:bsp});
   await page.getByRole('button',{name:'Map viewport settings',exact:true}).click();
   await page.locator('[data-map-sky-status][data-state="loaded"]').filter({hasText:'test_sky'}).waitFor();
   assert.deepEqual(requests.filter(path=>path.endsWith('.tga')).sort(),expected);

@@ -63,7 +63,7 @@ try {
       await outliner.getByRole('searchbox',{name:'Class filter'}).fill('studio_batch_sample');
       await outliner.locator('button[data-entity-index="'+first.index+'"]').click();
     }
-    await panel.locator('input[accept=".bsp"]').setInputFiles({name:'batch.bsp',mimeType:'application/octet-stream',buffer:bytes});
+    await panel.getByLabel('Map files',{exact:true}).setInputFiles({name:'batch.bsp',mimeType:'application/octet-stream',buffer:bytes});
     await select();
     await panel.getByText('Literal file references · 2',{exact:true}).click();
     await panel.getByText('Not checked: no eligible source index',{exact:false}).first().waitFor();

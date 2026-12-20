@@ -7,7 +7,7 @@ import { parseValve220Map, VALVE220_LIMITS, writeValve220Map } from '../lib/gold
 import { createDemoStudioWad } from '../lib/goldsrc-assets/studio-wad.mjs';
 import example from '../../scripts/fixtures/map-workshop/workshop-yard.map?raw';
 
-const name=ref(''), picker=ref(null), loading=ref(false), error=ref(''), notice=ref('');
+const name=ref(''), loading=ref(false), error=ref(''), notice=ref('');
 const source=shallowRef(null), preview=shallowRef(null), originalBytes=shallowRef(null), currentBytes=shallowRef(null);
 const changeCount=ref(0);
 const undo=shallowRef([]), redo=shallowRef([]);
@@ -87,7 +87,6 @@ async function openFiles(files){
   }catch(reason){if(request===generation)error.value=reason?.message??String(reason);}
   finally{if(request===generation)loading.value=false;}
 }
-function pick(event){void openFiles(event.target.files);event.target.value='';}
 function tryExample(){
   if(!allowReplace())return;
   generation++;loading.value=false;encoding.value='auto';
@@ -176,8 +175,6 @@ defineExpose({openFiles});
 <template>
   <section class="workshop" aria-label="Map Workshop editor">
     <div class="workshop-toolbar">
-      <button type="button" class="workshop-primary" :disabled="loading" @click="picker.click()">Open MAP source</button>
-      <input ref="picker" hidden type="file" accept=".map" aria-label="MAP source file" @change="pick" />
       <button type="button" :disabled="loading" @click="tryExample">Try the Workshop Yard source</button>
       <label>Source encoding
         <select v-model="encoding" aria-label="Source encoding">
@@ -191,7 +188,7 @@ defineExpose({openFiles});
     <p v-if="error" role="alert" class="workshop-warning">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <GoldSrcStudioEmpty v-if="!preview" icon="maps" format="VALVE 220 / MAP SOURCE" title="Open editable map source">
-      Inspect entities, brush faces and texture names, then export an edited copy. Use Inspect BSP to view compiled maps.
+      Use the folder button to open a MAP source. Inspect entities, brush faces and textures, then export an edited copy.
     </GoldSrcStudioEmpty>
     <template v-else>
       <header class="workshop-filebar">

@@ -41,7 +41,7 @@ try {
     await page.goto(url);
     await page.getByRole('tab',{name:/^Maps/}).click();
     const panel=page.getByRole('tabpanel',{name:/^Maps/});
-    await panel.locator('input[accept=".bsp"]').setInputFiles({name:'point-fields.bsp',mimeType:'application/octet-stream',buffer:bytes});
+    await panel.getByLabel('Map files',{exact:true}).setInputFiles({name:'point-fields.bsp',mimeType:'application/octet-stream',buffer:bytes});
     const outliner=panel.getByRole(width<500?'tabpanel':'region',{name:'Outliner',exact:true});
     const filter=outliner.getByRole('searchbox',{name:'Class filter'});
     await filter.fill('light');

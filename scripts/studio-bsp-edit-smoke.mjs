@@ -21,7 +21,7 @@ try {
     await page.goto(url);
     await page.getByRole('tab',{name:/^Maps/}).click();
     const panel=page.getByRole('tabpanel',{name:/^Maps/});
-    const picker=panel.locator('input[accept=".bsp"]');
+    const picker=panel.getByLabel('Map files',{exact:true});
     await picker.setInputFiles({name:'spawn-edit-fixture.bsp',mimeType:'application/octet-stream',buffer:bytes});
     await panel.getByRole('button',{name:'Edit player spawns',exact:true}).click();
     const outliner=panel.getByRole(width<500?'tabpanel':'region',{name:'Outliner',exact:true});

@@ -35,7 +35,7 @@ try {
   await page.goto(url);
   await page.getByRole('tab',{name:/^Maps/}).click();
   const panel=page.getByRole('tabpanel',{name:/^Maps/});
-  await panel.locator('input[accept=".bsp"]').setInputFiles({
+  await panel.getByLabel('Map files',{exact:true}).setInputFiles({
     name:'bomb-zone-fixture.bsp',mimeType:'application/octet-stream',buffer:fixture(),
   });
   const canvas=panel.getByLabel('Interactive GoldSrc map');
@@ -75,7 +75,7 @@ try {
   // renderer's parseBsp format, not the independent parseStudioBsp inspector.
   const stockDir=process.env.GOLDSRC_STOCK_BSP_DIR;
   if (stockDir) for (const map of ['de_train','de_dust2']) {
-    await panel.locator('input[accept=".bsp"]').setInputFiles(join(stockDir,map+'.bsp'));
+    await panel.getByLabel('Map files',{exact:true}).setInputFiles(join(stockDir,map+'.bsp'));
     await panel.getByRole('heading',{name:map+'.bsp',exact:true}).waitFor();
     await status.waitFor({state:'attached'});
     assert.equal(await status.getAttribute('data-bomb-zone-count'),'2');
