@@ -6,6 +6,7 @@ const MAX_Y = 768
 const MAX_PIXELS = 720_000
 // Independent of MAP_SKY_MASK (bit 0).
 const MAP_AO_CUTOUT_MASK = 2
+type MapAoCamera = THREE.PerspectiveCamera | THREE.OrthographicCamera
 const isMasked = (material: THREE.Material) => (material as THREE.ShaderMaterial).uniforms?.masked?.value === true
 
 /** Keep post-processing cost bounded independently of the visible canvas/DPR. */
@@ -21,7 +22,7 @@ export function mapAoResolution(width: number, height: number): [number, number]
  * The final multiply pass preserves the displayed profile's colors and main
  * depth buffer, and does not add light emitters or change BSP lighting data.
  */
-export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: MapAoCamera) {
   if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float'))
     throw new Error('Ambient occlusion is unavailable on this device.')
   if (!renderer.getContext().getContextAttributes()?.stencil)
@@ -55,7 +56,7 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
 
   return {
     /** Use the real alpha test and depth ordering, at the display resolution. */
-    drawBase() {
+    drawBase(activeCamera: MapAoCamera = camera) {
       const restore = new Map<THREE.Material, [number, number, THREE.Material['stencilZPass']]>()
       scene.traverseVisible(object => {
         if (!(object instanceof THREE.Mesh) || object.userData.mapBackground) return
@@ -72,7 +73,7 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
           material.stencilZPass = THREE.ReplaceStencilOp
         }
       })
-      try { renderer.render(scene, camera) }
+      try { renderer.render(scene, activeCamera) }
       finally {
         for (const [material, [ref, mask, zPass]] of restore) {
           material.stencilWrite = false
@@ -83,20 +84,28 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
       }
     },
     /** Runs after the main scene and before viewport overlays (no canvas clear). */
-    apply() {
+    apply(activeCamera: MapAoCamera = camera) {
       if (disposed) return
       renderer.getDrawingBufferSize(size)
       if (!size.x || !size.y) return
       const [width, height] = mapAoResolution(size.x, size.y)
+      pass.camera = activeCamera
       if (width !== pass.width || height !== pass.height) pass.setSize(width, height)
+      const perspective = activeCamera instanceof THREE.PerspectiveCamera ? 1 : 0
+      // SSAOPass defaults to perspective regardless of the passed camera.
+      // Its built-in orthographic reconstruction uses linear depth directly.
+      if (pass.ssaoMaterial.defines.PERSPECTIVE_CAMERA !== perspective) {
+        pass.ssaoMaterial.defines.PERSPECTIVE_CAMERA = perspective
+        pass.ssaoMaterial.needsUpdate = true
+      }
       const uniforms = pass.ssaoMaterial.uniforms
-      uniforms.cameraNear.value = camera.near
-      uniforms.cameraFar.value = camera.far
-      uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix)
-      uniforms.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse)
+      uniforms.cameraNear.value = activeCamera.near
+      uniforms.cameraFar.value = activeCamera.far
+      uniforms.cameraProjectionMatrix.value.copy(activeCamera.projectionMatrix)
+      uniforms.cameraInverseProjectionMatrix.value.copy(activeCamera.projectionMatrixInverse)
       // Three's SSAO shader expresses these biases in normalized *linear*
       // depth. Convert our GoldSrc world distances as the map far plane varies.
-      const distance = Math.max(1, camera.far - camera.near)
+      const distance = Math.max(1, activeCamera.far - activeCamera.near)
       pass.minDistance = 1.25 / distance
       pass.maxDistance = 44 / distance
       const previousOverride = scene.overrideMaterial

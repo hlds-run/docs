@@ -648,11 +648,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       }
       prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, canSeeSky && !sky)
       prepared?.built.setLiquidTime(performance.now() / 1000)
-      if (ambient && navigation !== 'orbit' && mode !== 'wireframe') {
+      if (ambient && mode !== 'wireframe') {
         try {
-          ambient.drawBase()
+          ambient.drawBase(camera)
           prepared?.built.setLiquidsVisible(false)
-          try { ambient.apply() }
+          try { ambient.apply(camera) }
           finally { prepared?.built.setLiquidsVisible(true) }
         } catch {
           ambient.dispose()

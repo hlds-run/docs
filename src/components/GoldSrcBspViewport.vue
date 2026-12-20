@@ -192,7 +192,7 @@ const contextGroups = computed(() => [
     { id: 'starts', label: 'Show spawn directions', role: 'menuitemcheckbox' as const, checked: spawnArrows.value },
     { id: 'bomb-zones', label: 'Show bomb-site zones', role: 'menuitemcheckbox' as const, checked: showBombZones.value, disabled: !bombZoneCount.value },
     { id: 'point-icons', label: 'Show entity icons', role: 'menuitemcheckbox' as const, checked: pointIcons.value },
-    { id: 'ao', label: 'Ambient occlusion', role: 'menuitemcheckbox' as const, checked: ambientOcclusion.value, disabled: navigation.value==='orbit' || mode.value==='wireframe' || ambientWorking.value },
+    { id: 'ao', label: 'Ambient occlusion', role: 'menuitemcheckbox' as const, checked: ambientOcclusion.value, disabled: mode.value==='wireframe' || ambientWorking.value },
   ] },
 ])
 function selectContext(id: string): void {
@@ -549,7 +549,7 @@ onBeforeUnmount(() => {
           <label class="bsp-tuning"><span>Gamma</span><input v-model.number="gamma" type="range" min="0.60" max="2.20" step="0.05" /><output>{{ gamma.toFixed(2) }}</output></label>
           <label class="bsp-tuning"><span>Brightness</span><input v-model.number="brightness" type="range" min="0.55" max="1.75" step="0.05" /><output>{{ brightness.toFixed(2) }}×</output></label>
           <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
-          <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="navigation==='orbit' || mode==='wireframe' || ambientWorking || !stats"
+          <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="mode==='wireframe' || ambientWorking || !stats"
             @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
           <label class="bsp-layer"><input v-model="captureMarkers" type="checkbox" /> Include overlays in PNG</label>
           <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
