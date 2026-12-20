@@ -325,6 +325,14 @@ function clipped(v,n) {
   return add(v,n,-dot(v,n)).map(x=>Math.abs(x)<0.1?0:x)
 }
 
+/** Convert an editor camera eye into a standing hull center without
+ * searching or snapping to a floor. A clear air/water position is valid. */
+export function bspWalkOriginAtEye(collision, eye) {
+  if(!collision || !validPoint(eye)) return null
+  const origin=deltaZ(eye,-STAND_EYE)
+  return validPoint(origin)&&!collision.isSolid(origin,false) ? origin : null
+}
+
 export function createBspWalker(collision, spawn, options={}) {
   const settings={...BSP_WALK_DEFAULTS,...options}
   let origin=spawn.slice(), velocity=[0,0,0], grounded=true, crouched=false, eyeOffset=STAND_EYE
