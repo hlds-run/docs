@@ -85,6 +85,24 @@ function syncStaticActors(): void {
   })
 }
 const ambientOcclusion = ref(false)
+const depthOfField = ref(false)
+const focusOffset = ref(0), focusRange = ref(48), focusStrength = ref(10)
+const focusPicking = ref(false), focusMessage = ref('')
+const depthAvailable = computed(() => navigation.value === 'orbit' && mode.value !== 'wireframe' && !!stats.value)
+let focusPointer: { id: number; x: number; y: number } | null = null
+function armFocus() {
+  focusPicking.value = !focusPicking.value
+  focusMessage.value = focusPicking.value ? 'Click or tap a map surface to focus. Escape cancels.' : ''
+  if (focusPicking.value) {
+    detailsOpen.value = false
+    canvas.value?.focus({ preventScroll: true })
+  }
+}
+watch([depthOfField, focusOffset, focusRange, focusStrength], () =>
+  viewport?.setDepthOfField(depthOfField.value, focusOffset.value, focusRange.value, focusStrength.value))
+watch(depthAvailable, available => {
+  if (!available) { focusPicking.value = false; focusPointer = null; focusMessage.value = '' }
+})
 const ambientWorking = ref(false)
 const captureMarkers = ref(false)
 const exportNotice = ref('')
@@ -140,6 +158,12 @@ function applyAppearance(): void {
   viewport?.setAppearance(gamma.value, brightness.value, textureSmoothing.value, lighting.value, lightingProfile.value)
 }
 function resetAppearance(): void {
+  depthOfField.value = false
+  focusOffset.value = 0
+  focusRange.value = 48
+  focusStrength.value = 10
+  focusPicking.value = false
+  focusMessage.value = ''
   gamma.value = defaultLighting.gamma
   brightness.value = defaultLighting.brightness
   textureSmoothing.value = defaultLighting.smooth
@@ -345,6 +369,13 @@ function resetWindowInput(): void {
   if (id !== undefined && canvas.value?.hasPointerCapture(id)) canvas.value.releasePointerCapture(id)
 }
 function keyDown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && focusPicking.value) {
+    event.preventDefault()
+    focusPicking.value = false
+    focusPointer = null
+    focusMessage.value = ''
+    return
+  }
   contextGesture.key(event)
   if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
   if (event.code === 'KeyN' && !event.shiftKey && navigation.value !== 'orbit') {
@@ -387,6 +418,14 @@ function lockedLook(event: MouseEvent): void {
   if (document.pointerLockElement === canvas.value) viewport?.look(event.movementX, event.movementY)
 }
 function startLook(event: PointerEvent): void {
+  if (focusPicking.value && depthAvailable.value && event.button === 0) {
+    event.preventDefault()
+    if (event.isPrimary) {
+      focusPointer = { id: event.pointerId, x: event.clientX, y: event.clientY }
+      ;(event.currentTarget as HTMLCanvasElement).setPointerCapture?.(event.pointerId)
+    }
+    return
+  }
   if (props.placeSpawn && event.button===0) {
     event.preventDefault()
     emit('place-spawn',viewport?.pickSpawnFloor(event.clientX,event.clientY)??null)
@@ -440,6 +479,19 @@ function leaveMap(event: PointerEvent): void {
   contextGesture.cancel(event)
 }
 function endLook(event: PointerEvent): void {
+  if (focusPointer?.id === event.pointerId) {
+    const start = focusPointer
+    focusPointer = null
+    if (event.type === 'pointerup' && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 6) {
+      const offset = viewport?.pickFocus(event.clientX, event.clientY)
+      if (offset != null) {
+        focusOffset.value = Math.max(-65536, Math.min(65536, offset))
+        focusPicking.value = false
+        focusMessage.value = 'Focus set.'
+      } else focusMessage.value = 'No map surface here. Choose another point, or press Escape.'
+    }
+    return
+  }
   orbitTouches.delete(event.pointerId)
   if (event.type === 'pointerup') contextGesture.up(event)
   else contextGesture.cancel(event)
@@ -525,11 +577,12 @@ onBeforeUnmount(() => {
     </template>
     <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null" :data-world-visibility="stats ? worldVisibility.mode : null"
       :data-world-leaf="stats ? worldVisibility.leaf : null" :data-world-visible-faces="stats ? worldVisibility.visibleFaces : null">
-      <canvas ref="canvas" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="showSpawnLegend ? instructionId+' '+spawnLegendId : instructionId"
+      <canvas ref="canvas" :class="{ 'bsp-focus-pick': focusPicking }" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="showSpawnLegend ? instructionId+' '+spawnLegendId : instructionId"
         @mousemove="lockedLook" @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
         @lostpointercapture="endLook" @pointerleave="leaveMap" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
+      <span class="bsp-focus-status" v-if="focusMessage" role="status">{{ focusMessage }}</span>
       <GoldSrcMapTouchControls v-if="navigation!=='orbit'" :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
         :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoorUseTargets"
         @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.unlockDoorAudio(); viewport?.useDoor()" />
@@ -593,6 +646,15 @@ onBeforeUnmount(() => {
           <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
           <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="mode==='wireframe' || ambientWorking || !stats"
             @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
+          <template v-if="depthAvailable">
+            <label class="bsp-layer"><input v-model="depthOfField" type="checkbox" /> Depth of field</label>
+            <template v-if="depthOfField">
+              <button type="button" class="bsp-view-button" @click="armFocus">Pick focus on map</button>
+              <label class="bsp-tuning"><span>Focus offset (units)</span><input v-model.number="focusOffset" type="number" min="-65536" max="65536" step="1" /></label>
+              <label class="bsp-tuning"><span>Sharp range</span><input v-model.number="focusRange" type="range" min="1" max="512" step="1" /><output>{{ focusRange }}</output></label>
+              <label class="bsp-tuning"><span>Blur strength</span><input v-model.number="focusStrength" type="range" min="0" max="18" step="1" /><output>{{ focusStrength }}</output></label>
+            </template>
+          </template>
           <label class="bsp-layer"><input v-model="captureMarkers" type="checkbox" /> Include overlays in PNG</label>
           <button type="button" class="bsp-view-button" @click="resetAppearance">Reset appearance</button>
           <p>Classic follows a compatible static renderer. Gamma is a viewport adjustment, not the game client’s gamma command. No changes are written to the BSP or WAD files.</p>
@@ -655,6 +717,8 @@ onBeforeUnmount(() => {
 .bsp-marker-tip{position:absolute;z-index:8;pointer-events:none;max-width:min(14rem,50%);background:#101b28f7;color:#f2f7fc;padding:.35rem .55rem;border:1px solid #53677e;border-radius:.35rem;font-size:.8rem;overflow-wrap:anywhere;line-height:1.25}
 .bsp-marker-tip span{display:block;color:#cad9e9;font-size:.75rem}
 .bsp-selected{position:absolute;inset:.6rem auto auto .6rem;max-width:calc(100% - 1.2rem);display:flex;align-items:center;gap:.45rem;background:#101b28ec;color:#f2f7fc;padding:.25rem .4rem;border-radius:.32rem;font-size:.8rem;overflow-wrap:anywhere}
+.bsp-3d-surface canvas.bsp-focus-pick{cursor:crosshair}
+.bsp-focus-status{position:absolute;inset:auto .6rem 3.4rem;pointer-events:none;color:white;text-shadow:0 1px 3px black;text-align:center}
 .bsp-view-spawn-legend{position:absolute;inset:.6rem auto auto var(--bsp-settings-left);max-width:calc(100% - 1.2rem)}
 .bsp-view-spawn-legend--below{top:3.25rem}
 .bsp-overlay{position:absolute;inset:auto 1rem 1rem;padding:.45rem .7rem;border-radius:.35rem;background:#1a2938;color:#edf6fb}
@@ -672,7 +736,9 @@ onBeforeUnmount(() => {
     max-width:calc(100% - var(--bsp-gear-size) - 1.65rem);
   }
   .bsp-selected{inset:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + .35rem) auto auto .6rem}
-  .bsp-view-spawn-legend{top:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + .35rem)}
+  .bsp-3d-surface canvas.bsp-focus-pick{cursor:crosshair}
+.bsp-focus-status{position:absolute;inset:auto .6rem 3.4rem;pointer-events:none;color:white;text-shadow:0 1px 3px black;text-align:center}
+.bsp-view-spawn-legend{top:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + .35rem)}
   .bsp-view-spawn-legend--below{top:calc(var(--bsp-gear-top) + var(--bsp-gear-size) + 2.85rem)}
 }
 :global([data-viewport-play="true"]) .bsp-inview-settings{display:none}

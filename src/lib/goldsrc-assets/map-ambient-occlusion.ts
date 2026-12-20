@@ -84,7 +84,7 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
       }
     },
     /** Runs after the main scene and before viewport overlays (no canvas clear). */
-    apply(activeCamera: MapAoCamera = camera) {
+    apply(activeCamera: MapAoCamera = camera, target: THREE.WebGLRenderTarget | null = null) {
       if (disposed) return
       renderer.getDrawingBufferSize(size)
       if (!size.x || !size.y) return
@@ -124,7 +124,8 @@ export function createMapAmbientOcclusion(renderer: THREE.WebGLRenderer, scene: 
             object.visible = false
           }
         })
-        pass.render(renderer, pass.ssaoRenderTarget, pass.ssaoRenderTarget)
+        pass.renderToScreen = target === null
+        pass.render(renderer, pass.ssaoRenderTarget, target ?? pass.ssaoRenderTarget)
       } finally {
         for (const object of hidden) object.visible = true
         hidden.length = 0
