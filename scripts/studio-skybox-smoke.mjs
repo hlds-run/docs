@@ -22,7 +22,42 @@ try {
   const file=encodeSkyTga(new Uint8ClampedArray(128*128*4).fill(255),128)
   const bundle=SKY_FACES.map(([side])=>({name:'moon'+side+'.tga',mimeType:'image/x-tga',buffer:Buffer.from(file)}))
   await editor.locator('input[multiple]').setInputFiles(bundle)
-  await editor.getByRole('img',{name:'Front face preview'}).waitFor()
+  await editor.locator('canvas[aria-label="Front face preview"]').waitFor()
+  const net=editor.getByRole('group',{name:'Skybox cube net'})
+  const positions=await net.evaluate(el=>Object.fromEntries([...el.querySelectorAll('[data-side]')].map(tile=>{
+    const b=tile.getBoundingClientRect();return [tile.dataset.side,[b.x,b.y,b.width,b.height]]
+  })))
+  assert.deepEqual(['rt','ft','lf','bk'].map(side=>positions[side][1]),Array(4).fill(positions.ft[1]))
+  assert.ok(positions.up[1]<positions.ft[1] && positions.dn[1]>positions.ft[1])
+  assert.equal(positions.up[0],positions.ft[0]);assert.equal(positions.dn[0],positions.ft[0])
+  assert.ok(positions.rt[0]<positions.ft[0] && positions.ft[0]<positions.lf[0] && positions.lf[0]<positions.bk[0])
+  await net.getByRole('button',{name:'Select Up face'}).click()
+  assert.equal(await net.getByRole('button',{name:'Select Up face'}).getAttribute('aria-pressed'),'true')
+  await editor.getByRole('button',{name:'Replace Up face'}).waitFor()
+  await net.getByRole('button',{name:'Select Front face'}).press('Enter')
+  const stockDir=process.env.STUDIO_STOCK_DES_DIR
+  const size=256
+  const legacy=Buffer.alloc(18+size*size*4)
+  legacy[2]=2; legacy.writeUInt16LE(size,12); legacy.writeUInt16LE(size,14); legacy[16]=32; legacy[17]=8
+  for(let i=18;i<legacy.length;i+=4) { legacy[i]=192; legacy[i+1]=160; legacy[i+2]=92 }
+  const des=await Promise.all(SKY_FACES.map(async ([side])=>({name:'des'+side+'.tga',mimeType:'image/x-tga',
+    buffer:stockDir ? await readFile(path.join(stockDir,'des'+side+'.tga')) : legacy})))
+  await editor.getByRole('button',{name:'Clear images'}).click()
+  await editor.locator('input[multiple]').setInputFiles(des)
+  await editor.getByText('Loaded 6 named faces.').waitFor()
+  await page.waitForFunction(()=>[...document.querySelectorAll('canvas[aria-label$="face preview"]')].length===6 &&
+    [...document.querySelectorAll('canvas[aria-label$="face preview"]')].every(canvas=>{
+      const rgba=canvas.getContext('2d').getImageData(0,0,1,1).data
+      return rgba[3]===255 && (rgba[0]+rgba[1]+rgba[2])>0
+    }),{},{timeout:10000})
+  const skyDownload=page.waitForEvent('download')
+  await editor.getByRole('button',{name:'Download skybox ZIP'}).click()
+  const desZip=new Uint8Array(await readFile(await (await skyDownload).path()))
+  const expected=des.map(face=>({name:face.name.replace('des','custom_sky'),source:encodeSkyTga(decodeSkyTga(face.buffer).pixels,size)}))
+  assert.deepEqual(desZip,createStudioSourceZip(expected),'Stock-style zero-alpha TGA must stay in color in the ZIP.')
+  await editor.getByRole('button',{name:'Clear images'}).click()
+  await editor.locator('input[multiple]').setInputFiles(bundle)
+  await editor.getByText('Loaded 6 named faces.').waitFor()
   await editor.getByLabel('Sky name').fill('moon')
   await editor.getByLabel('Face size').selectOption('128')
   await editor.getByRole('button',{name:'Rotate Front 90° clockwise'}).click()

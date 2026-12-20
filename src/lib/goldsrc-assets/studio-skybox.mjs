@@ -58,6 +58,7 @@ export function decodeSkyTga(bytes) {
   const alphaBits = bytes[17]&15
   const pixels = new Uint8ClampedArray(4*width*height)
   let at = 18+bytes[0], pixel = 0
+  let anyAlpha = false, anyColor = false
   while (pixel < width*height) {
     if (at >= bytes.length) throw Error('Truncated TGA image.')
     const packet = bytes[2] === 10 ? bytes[at++] : 0
@@ -69,8 +70,16 @@ export function decodeSkyTga(bytes) {
       const from = at + (repeated ? 0 : i*stride)
       pixels[dst]=bytes[from+2]; pixels[dst+1]=bytes[from+1]; pixels[dst+2]=bytes[from]
       pixels[dst+3]=stride===4 && alphaBits ? bytes[from+3] : 255
+      anyAlpha ||= pixels[dst+3] !== 0
+      anyColor ||= (pixels[dst] | pixels[dst+1] | pixels[dst+2]) !== 0
     }
     at += stride*(repeated?1:count)
+  }
+  // Original GoldSrc skies such as Dust2's des use 32-bit TGA with an
+  // all-zero alpha channel even though the RGB faces are opaque in game.
+  // Keep meaningful per-pixel alpha and other formats unchanged.
+  if (!anyAlpha && anyColor) {
+    for(let i=3;i<pixels.length;i+=4) pixels[i]=255
   }
   return { width, height, pixels }
 }
