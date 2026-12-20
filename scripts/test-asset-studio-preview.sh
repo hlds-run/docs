@@ -50,6 +50,7 @@ if [[ -f "${STUDIO_STOCK_BSP_DIR:-/missing-stock-bsp}/de_nuke.bsp" ]]; then
   node scripts/studio-bsp-door-browser-smoke.mjs
 fi
 node scripts/studio-workspace-dock-smoke.mjs
+node scripts/studio-bsp-outliner-scroll-smoke.mjs
 node scripts/studio-stock-maps-smoke.mjs
 node scripts/studio-map-touch-and-capture-smoke.mjs
 node scripts/studio-map-orbit-smoke.mjs
