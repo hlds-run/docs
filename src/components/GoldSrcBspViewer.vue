@@ -1,4 +1,5 @@
 <script setup>
+import { isDoorSoundPath } from '../lib/goldsrc-assets/studio-bsp-door-sounds.mjs';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
 import GoldSrcBspViewport from './GoldSrcBspViewport.vue';
@@ -252,6 +253,15 @@ const readActorAsset = computed(() => {
     const stockPath=BSP_ACTOR_MODELS.has(path) ||
       (parent!==path && BSP_ACTOR_MODELS.has(parent) && !local?.has(parent));
     return stockPath && manifest ? readStockAsset(manifest,path,signal) : Promise.resolve(null);
+  };
+});
+const readDoorSound = computed(() => {
+  const local=packageResources.value, manifest=stockManifest.value;
+  if(!local && !manifest)return undefined;
+  return (path,signal)=>{
+    if(!isDoorSoundPath(path))return Promise.resolve(null);
+    if(local?.has(path))return local.read(path,signal);
+    return manifest ? readStockAsset(manifest,path,signal) : Promise.resolve(null);
   };
 });
 const fgdMapMarkers = computed(() => {
@@ -702,7 +712,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
+        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :read-door-sound="readDoorSound" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">

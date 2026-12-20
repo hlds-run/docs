@@ -16,7 +16,7 @@ import type { BspActorAssetReader, BspStaticActor } from '../lib/goldsrc-assets/
 import { BSP_SPAWN_STYLES, bspSpawnTeam } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs'
 
 type InspectorEntity = { index?: number; classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader }>()
+const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; focusRequest?: number; pointMarkers?: readonly (BspPointMarker & { entityIndex?: number })[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader; readDoorSound?:BspActorAssetReader }>()
 const emit = defineEmits<{ textures: [stats: BspViewportStats | null] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
@@ -59,6 +59,13 @@ const bombZones = ref({brush:0,legacy:0})
 const bombZoneCount = computed(()=>bombZones.value.brush+bombZones.value.legacy)
 const hoveredMarker = shallowRef<{ classname:string; label?:string | null; x:number; y:number } | null>(null)
 const staticActorsEnabled=ref(true)
+const doorSoundsEnabled=ref(true)
+try { doorSoundsEnabled.value=localStorage.getItem('goldsrc-map-door-sounds')!=='off' } catch { /* Optional preference. */ }
+function toggleDoorSounds():void {
+  viewport?.setDoorSoundsEnabled(doorSoundsEnabled.value)
+  if(doorSoundsEnabled.value)viewport?.unlockDoorAudio()
+  try { localStorage.setItem('goldsrc-map-door-sounds',doorSoundsEnabled.value?'on':'off') } catch { /* Optional preference. */ }
+}
 const actorAnimation=ref(typeof matchMedia==='function' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
 const shownStaticActors=shallowRef<readonly number[]>([])
 let renderedBytes: Uint8Array | null = null
@@ -251,6 +258,8 @@ async function load(): Promise<void> {
       }
     }
     viewport.setStockSky(stockSky.value)
+    viewport.setDoorSoundReader(props.readDoorSound)
+    viewport.setDoorSoundsEnabled(doorSoundsEnabled.value)
     const result = await viewport.load(bytes, props.filename, props.wads, controller.signal, props.stockWad, props.localSky)
     if (disposed || controller.signal.aborted) return
     renderedBytes = bytes
@@ -288,6 +297,7 @@ function chooseNavigation(next: BspNavigation): void {
   if (!viewport.setNavigation(next)) return
   orbitTouches.clear()
   navigation.value = next
+  if(next==='walk')viewport.unlockDoorAudio()
   selectedSpawn.value = -1
   if (!matchMedia('(any-pointer:coarse)').matches) canvas.value?.focus({ preventScroll: true })
 }
@@ -324,7 +334,7 @@ function keyDown(event: KeyboardEvent): void {
   }
   if (navigation.value==='walk' && event.code==='KeyE') {
     event.preventDefault()
-    if (!event.repeat&&!contextLost.value) viewport?.useDoor()
+    if (!event.repeat&&!contextLost.value) { viewport?.unlockDoorAudio(); viewport?.useDoor() }
     return
   }
   const move = keymap.get(event.code)
@@ -431,6 +441,7 @@ watch(showBombZones,visible=>viewport?.setBombZones(visible))
 watch([pointIcons,()=>props.pointMarkers,()=>props.markerSprites],syncMarkers)
 watch([staticActorsEnabled,()=>props.staticActors,()=>props.readActorAsset],syncStaticActors)
 watch(actorAnimation,enabled=>viewport?.setActorAnimation(enabled))
+watch(()=>props.readDoorSound,value=>viewport?.setDoorSoundReader(value))
 watch([gamma,brightness,textureSmoothing,lighting,lightingProfile],applyAppearance)
 watch(flySpeed,value=>{
   viewport?.setFlySpeed(value)
@@ -481,7 +492,7 @@ onBeforeUnmount(() => {
       </canvas>
       <GoldSrcMapTouchControls v-if="navigation!=='orbit'" :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
         :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoors"
-        @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.useDoor()" />
+        @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.unlockDoorAudio(); viewport?.useDoor()" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
       <span :id="instructionId" class="sr-only">{{ instructions }} Right-click or press Shift+F10 for viewport settings.</span>
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
@@ -561,6 +572,7 @@ onBeforeUnmount(() => {
         <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
         <fieldset class="bsp-appearance">
           <legend>Navigation</legend>
+          <label v-if="stats?.hasDoorSounds && readDoorSound" class="bsp-layer"><input v-model="doorSoundsEnabled" type="checkbox" @change="toggleDoorSounds" /> Door sounds in Walk</label>
           <label class="bsp-layer"><input v-model="toggleTouchCrouch" type="checkbox" /> Tap to toggle crouch on touch screens</label>
           <label class="bsp-tuning bsp-speed"><span>Fly speed</span><input v-model.number="flySpeed" type="range" min="40" max="1200" step="10" /><output>{{ flySpeed }} u/s</output></label>
           <button type="button" class="bsp-view-button" @click="flySpeed=defaultFlySpeed">Reset fly speed</button>

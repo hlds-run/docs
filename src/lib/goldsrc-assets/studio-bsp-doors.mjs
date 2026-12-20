@@ -1,6 +1,8 @@
+import {doorSoundPaths} from './studio-bsp-door-sounds.mjs'
 // Initial local preview of GoldSrc brush doors and nearby activators.
 // Behavior reference: ReGameDLL 781a68ae dlls/doors.cpp, triggers.cpp and
 // subs.cpp; ReHLDS 3.15.0.896 pmovetst.cpp (no GameDLL or map code executed).
+const SILENT_WATER=0x80000000
 const START_OPEN=1, BACKWARDS=2, PASSABLE=8, ONE_WAY=16, TOGGLE=32, ROLL_AXIS=64, PITCH_AXIS=128, USE_ONLY=256
 const deg=Math.PI/180
 const zero=[0,0,0]
@@ -35,6 +37,7 @@ export const inverseStudioDoorPoint=({matrix:m,position},p)=>{
 export function createStudioBspDoors(bytes,entities){
   const models=new Map(), targets=new Map(), triggers=[], buttons=[]
   let time=0
+  const soundEvents=[]
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
   if(view.byteLength<124||view.getInt32(0,true)!==30) return null
   const start=view.getInt32(116,true), size=view.getInt32(120,true), count=size/64
@@ -78,7 +81,7 @@ export function createStudioBspDoors(bytes,entities){
       wait:bounded(number(e.wait,3),-1,300), flags,
       target:name(e.targetname),master:name(e.master),
       solid:!(flags&PASSABLE)&&!(type==='func_door'&&number(e.skin)!==0),
-      state:'closed',progress:0,openedAt:Infinity,sign:1,
+      state:'closed',progress:0,openedAt:Infinity,sign:1, sounds:flags&SILENT_WATER ? {move:null,stop:null}:doorSoundPaths(e),
       pose:{matrix:matrix(fromAngle),position:from}
     })
     models.set(d.index,d)
@@ -121,12 +124,19 @@ export function createStudioBspDoors(bytes,entities){
     if(y>hy)return Math.abs(y)>Math.abs(x)?(y>0?1:-1):(x<0?1:-1)
     return y>0?1:-1
   }
+  function setState(d,state){
+    const moving=s=>s==='opening'||s==='closing'
+    const wasMoving=moving(d.state), isMoving=moving(state)
+    d.state=state
+    if (wasMoving===isMoving || !d.sounds.move&&!d.sounds.stop || soundEvents.length>=1024) return
+    soundEvents.push({index:d.index, phase:isMoving?'move':'stop', path:d.sounds[isMoving?'move':'stop']})
+  }
   function activate(d,player){
     if(d.master)return
     if(d.state==='closed'){
       d.sign=openSign(d,player)
-      d.state='opening'
-    }else if(d.state==='open'&&(d.flags&TOGGLE)) d.state='closing'
+      setState(d,'opening')
+    }else if(d.state==='open'&&(d.flags&TOGGLE)) setState(d,'closing')
   }
   function route(target,player){
     for(const d of targets.get(target)??[]) activate(d,player)
@@ -175,7 +185,7 @@ export function createStudioBspDoors(bytes,entities){
     touchedLast=new Set(contacts??[])
     let changed=false
     for(const d of models.values()){
-      if(d.state==='open'&&time>=d.openedAt)d.state='closing'
+      if(d.state==='open'&&time>=d.openedAt)setState(d,'closing')
       if(d.state!=='opening'&&d.state!=='closing')continue
       const was=d.progress, oldPose=d.pose, opening=d.state==='opening'
       d.progress=bounded(was+(opening?1:-1)*(d.distance>1e-8?dt*d.speed/d.distance:1),0,1)
@@ -188,20 +198,20 @@ export function createStudioBspDoors(bytes,entities){
         // Stop an opening door instead of crushing the camera. Closing doors
         // reverse upon contact; real pushers also move/inflict damage on actors.
         if(!opening){
-          d.state='opening'
+          setState(d,'opening')
           for(const other of targets.get(d.target)??[])
-            if(other.state==='closing') other.state='opening'
+            if(other.state==='closing') setState(other,'opening')
         }
         continue
       }
       changed ||= d.progress!==was
       if(d.progress===1){
-        d.state='open'
+        setState(d,'open')
         d.openedAt=d.wait<0||d.flags&TOGGLE?Infinity:time+d.wait
-      }else if(d.progress===0) d.state='closed'
+      }else if(d.progress===0) setState(d,'closed')
     }
     return changed
   }
   function active(){return pending.length>0||[...models.values()].some(d=>d.state==='opening'||d.state==='closing'||d.state==='open'&&d.openedAt<Infinity)}
-  return {models,triggers,use,advance,active,pose:index=>models.get(index)?.pose}
+  return {models,triggers,use,advance,active,takeSoundEvents:()=>soundEvents.splice(0),pose:index=>models.get(index)?.pose}
 }

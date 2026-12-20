@@ -16,7 +16,8 @@ import type { Skybox } from '../../vendor/cs-viewer/render/skybox.ts'
 import { MAP_SKY_MASK, loadMapStockSky, mapSkyHasLocal, mapSkyName, type BspLocalSky } from './map-stock-sky.ts'
 import { createBspMovementEnvironment } from './studio-bsp-movement-env.mjs'
 import { createStudioWorldPvs } from './studio-bsp-pvs.mjs'
-import { createStudioBspDoors } from './studio-bsp-doors.mjs'
+import { createBspDoorAudio } from './bsp-door-audio.ts'
+import { createStudioBspDoors, rotateStudioDoorVector } from './studio-bsp-doors.mjs'
 import { createStudioBspTravel } from './studio-bsp-travel.mjs'
 
 export type BspViewMode = 'textured' | 'solid' | 'wireframe'
@@ -25,6 +26,7 @@ export type BspMove = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down'
 export type BspStockWadSource = (path: string, signal: AbortSignal) => Promise<Uint8Array | null>
 export interface BspViewportStats {
   hasDoors: boolean
+  hasDoorSounds: boolean
   meshes: number
   triangles: number
   embedded: number
@@ -228,6 +230,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   }
   const stats: BspViewportStats = {
     hasDoors: !!doors,
+    hasDoorSounds: Boolean(doors && [...doors.models.values()].some(d=>d.sounds.move || d.sounds.stop)),
     meshes: meshes.length, triangles: 0, embedded: 0, external: 0, stock: 0, stockWadStatus, missing: [], spawnCount: spawns.length,
     spawnTeams,counterStrike,
     worldVisibilityAvailable: !!pvs,
@@ -513,6 +516,18 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     return !!(touchX || touchY || touchJump || touchCrouch || touchFlyVelocity.lengthSq() > .001)
   }
 
+  const doorAudio=createBspDoorAudio()
+  function doorAudioPosition(index:number): number[] | null {
+    const door=prepared?.doors?.models.get(index)
+    if(!door)return null
+    const center=rotateStudioDoorVector(door.pose.matrix,door.min.map((x:number,i:number)=>(x+door.max[i])/2))
+    const [x,y,z]=door.pose.position.map((x:number,i:number)=>x+center[i])
+    return [x,z,-y]
+  }
+  function unlockDoorAudio():void {
+    if(navigation!=='walk'||document.hidden||!prepared?.stats.hasDoorSounds)return
+    doorAudio.unlock([...prepared.doors!.models.values()].flatMap(d=>[d.sounds.move,d.sounds.stop]))
+  }
   function tickWalk(dt: number): void {
     if (!walker || !prepared) return
     camera.getWorldDirection(direction)
@@ -544,6 +559,12 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       return
     }
     camera.position.copy(renderPosition)
+    doorAudio.spatial(camera.position.toArray(),direction.toArray())
+    const soundEvents=prepared.doors?.takeSoundEvents()??[]
+    if(!document.hidden && canvas.clientWidth && canvas.clientHeight && actorOnScreen) {
+      for(const event of soundEvents)doorAudio.event(event,()=>doorAudioPosition(event.index))
+      doorAudio.update(doorAudioPosition)
+    }
     const teleportedView=walker.takeTeleportView()
     if(teleportedView)camera.lookAt(lookAt.copy(renderPosition).add(anglesToForward(teleportedView[0],teleportedView[1])))
   }
@@ -974,6 +995,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     if (value === 'walk' && !prepared?.stats.walkAvailable) return false
     releaseKeys()
     navigation = value
+    if(value!=='walk')doorAudio.silence()
     resetTouch()
     walker = null
     if (value === 'orbit' && !orbitFitted) { resize(); fitOrbit() }
@@ -1024,6 +1046,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   function contextLost(event: Event): void {
     event.preventDefault()
     lost = true
+    doorAudio.silence()
     cancelActorTimer()
     staticActors.suspendAnimation()
     releaseKeys()
@@ -1039,6 +1062,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   }
   function visibilityChanged(): void {
     if (document.hidden) {
+      doorAudio.silence()
       releaseKeys()
       cancelActorTimer()
       staticActors.suspendAnimation()
@@ -1049,7 +1073,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     ? new IntersectionObserver(([entry])=>{
       actorOnScreen=Boolean(entry?.isIntersecting)
       if(actorOnScreen)schedule()
-      else { cancelActorTimer(); staticActors.suspendAnimation() }
+      else { doorAudio.silence(); cancelActorTimer(); staticActors.suspendAnimation() }
     })
     : null
   actorObserver?.observe(canvas)
@@ -1062,6 +1086,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   return {
     async load(bytes: Uint8Array, filename: string, wads: readonly File[], signal: AbortSignal, stockWad?: BspStockWadSource, selectedSky?:BspLocalSky): Promise<BspViewportStats> {
       clearSky()
+      if(previousBytes!==bytes)doorAudio.resetMap()
       const next = await prepareMap(bytes, filename, wads, signal, stockWad, previousBytes===bytes?prepared?.doors:undefined, previousBytes===bytes?prepared?.travel:undefined)
       if (disposed || signal.aborted) {
         next.built.dispose()
@@ -1105,6 +1130,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       void updateSky()
     },
     setNavigation,
+    unlockDoorAudio,
+    setDoorSoundReader:doorAudio.setReader,
+    setDoorSoundsEnabled:doorAudio.setEnabled,
     scaleOrbit, panOrbit,
     setFov(value:number) {
       if(!Number.isFinite(value))return
@@ -1172,6 +1200,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     releaseKeys,
     dispose(): void {
       disposed = true
+      doorAudio.dispose()
       cancelActorTimer()
       clearSky()
       activeMapSignal = undefined
