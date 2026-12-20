@@ -1,9 +1,11 @@
+import { intersectBrush } from './map-workshop-geometry.mjs'
+
 // Valve 220 source, not a BSP decompiler or a compiler. The byte-backed CST
 // owns the original input; gaps between node spans include all trivia.
 export const VALVE220_LIMITS = Object.freeze({
   bytes: 8 * 1024 * 1024, tokens: 775_000, tokenBytes: 4095,
   entities: 8192, brushes: 8192, faces: 32_768, facesPerBrush: 256,
-  propertiesPerEntity: 512, edits: 4096,
+  propertiesPerEntity: 512, edits: 4096, geometryEdits: 16, geometryFaces: 256,
 })
 
 const L = VALVE220_LIMITS
@@ -108,13 +110,13 @@ export function parseValve220Map(input,{encoding='auto'}={}) {
     const t=take('atom',`Expected numeric ${name}`)
     const value=Number(t.value)
     if(!scalar.test(t.value)||!Number.isFinite(value)||Math.abs(value)>1e8)fail(t.start,`Invalid numeric ${name}`)
-    return value
+    return {value,span:span(t.start,t.end)}
   }
   function vector(open,close,n,name){
     const a=take(open)
-    const value=Object.freeze(Array.from({length:n},()=>num(name)))
+    const parts=Array.from({length:n},()=>num(name))
     const b=take(close)
-    return {value,span:span(a.start,b.end)}
+    return {value:Object.freeze(parts.map(p=>p.value)),componentSpans:Object.freeze(parts.map(p=>p.span)),span:span(a.start,b.end)}
   }
   function face(){
     const at=peek().start
@@ -128,8 +130,9 @@ export function parseValve220Map(input,{encoding='auto'}={}) {
     if(!material.value||/[\u0000-\u0020\u007f]/u.test(material.value))fail(material.start,'Invalid brush material')
     const uAxis=vector('[',']',4,'texture U axis').value,vAxis=vector('[',']',4,'texture V axis').value
     // Rotation is retained even though GoldSrc takes the axes from the file.
-    const rotation=num('texture rotation'), sx=num('texture U scale'),sy=num('texture V scale')
-    return Object.freeze({points,pointSpans:Object.freeze(pts.map(p=>p.span)),material:material.value,
+    const rotation=num('texture rotation').value, sx=num('texture U scale').value,sy=num('texture V scale').value
+    return Object.freeze({points,pointSpans:Object.freeze(pts.map(p=>p.span)),
+      pointNumberSpans:Object.freeze(pts.map(p=>p.componentSpans)),material:material.value,
       materialSpan:span(material.start,material.end),materialQuoted:material.kind==='quoted',
       uAxis,vAxis,rotation,scale:Object.freeze([sx,sy]),span:span(at,offset)})
   }
@@ -200,11 +203,49 @@ function valueBytes(doc,value){
   return bytes
 }
 
+const checkMipName=name=>{
+  if(typeof name!=='string'||!mipName.test(name))throw new TypeError('Expected a GoldSrc WAD texture name (up to 15 bytes)')
+}
+function validTuple(tuple,length){
+  return Array.isArray(tuple)&&tuple.length===length&&Array.from(tuple).every(x=>Number.isFinite(x)&&Math.abs(x)<=1e8)
+}
+const encodedNumber=value=>encoder.encode(String(value))
+function sourceBrush(brush,eol){
+  const faces=brush.faces.map(face=>{
+    checkMipName(face.material)
+    if(!validTuple(face.uAxis,4)||!validTuple(face.vAxis,4)||!validTuple(face.scale,2)||
+      !Number.isFinite(face.rotation)||Math.abs(face.rotation)>1e8)throw new TypeError('Invalid Valve 220 texture projection')
+    const pts=face.points.map(point=>`( ${point.join(' ')} )`).join(' ')
+    return `${pts} ${face.material} [ ${face.uAxis.join(' ')} ] [ ${face.vAxis.join(' ')} ] ${face.rotation} ${face.scale.join(' ')}`
+  })
+  return ['{',...faces,'}'].join(eol)
+}
+function appendLocation(bytes,entity){
+  const close=entity.span[1]-1
+  let start=close
+  while(start>entity.span[0]&&(bytes[start-1]===9||bytes[start-1]===32))start--
+  const afterNewline=bytes[start-1]===10||bytes[start-1]===13
+  // Leave the closing brace's existing indentation in place. Inline closes
+  // keep their spaces, with one new line inserted before the new block.
+  const at=afterNewline?start:close
+  let line=at-1
+  while(line>=entity.span[0]&&bytes[line]!==10&&bytes[line]!==13)line--
+  if(line<entity.span[0])line=bytes.findIndex(b=>b===10||b===13)
+  const eol=(bytes[line]===10&&bytes[line-1]===13)||(bytes[line]===13&&bytes[line+1]===10)
+    ? '\r\n':bytes[line]===13?'\r':'\n'
+  return {at,eol,prefix:afterNewline?'':eol}
+}
+
 /**
  * Export the original bytes or change specific indexed nodes. Property edits
  * address individual occurrences so duplicate keys are never collapsed.
  * Edits: {kind:'property',entity,property,value} or
- *        {kind:'material',entity,brush,face,material}.
+ *        {kind:'material',entity,brush,face,material},
+ *        {kind:'brush-points',entity,brush,points:[facePoints,...]},
+ *        {kind:'append-brush',entity,brush:newBrush}.
+ * For a moved/resized brush, only changed source coordinate numbers are
+ * replaced (no UV or trivia changes). Added brushes are canonical Valve 220.
+ * Appending is supported on worldspawn or an existing brush entity.
  * Offsets are deliberately not accepted as edit input.
  */
 export function writeValve220Map(doc,edits=[]) {
@@ -213,7 +254,22 @@ export function writeValve220Map(doc,edits=[]) {
   if(!Array.isArray(edits)||edits.length>L.edits)throw new RangeError('Too many MAP edits')
   const patches=[]
   const seen=new Set()
-  let size=bytes.length
+  const brushEdits=new Set(), appends=new Map()
+  let size=bytes.length,geometryEdits=0,geometryFaces=0
+  function patch(target,data){
+    const [start,end]=target
+    if(seen.has(start))throw new TypeError('A MAP node cannot be edited twice in one export')
+    seen.add(start)
+    if(same(data,bytes.subarray(start,end)))return
+    size+=data.length-end+start
+    patches.push({start,end,data})
+  }
+  function checkGeometry(faces) {
+    if(!Array.isArray(faces)||faces.length<4||faces.length>64)throw new RangeError('Invalid MAP geometry face count')
+    geometryFaces+=faces.length
+    if(++geometryEdits>L.geometryEdits||geometryFaces>L.geometryFaces)throw new RangeError('Too many MAP geometry edits')
+    intersectBrush({faces:Array.from(faces)})
+  }
   for(const edit of edits){
     const entity=index(doc.entities,edit.entity)
     let target,data
@@ -226,18 +282,35 @@ export function writeValve220Map(doc,edits=[]) {
     }else if(edit.kind==='material'){
       const face=index(index(entity.brushes,edit.brush).faces,edit.face)
       const name=edit.material
-      if(typeof name!=='string'||!mipName.test(name))
-        throw new TypeError('Expected a GoldSrc WAD texture name (up to 15 bytes)')
+      checkMipName(name)
       target=face.materialSpan
       data=encoder.encode(face.materialQuoted?`"${name}"`:name)
+    }else if(edit.kind==='brush-points'){
+      const brush=index(entity.brushes,edit.brush)
+      if(brushEdits.has(brush))throw new TypeError('A MAP brush cannot be edited twice in one export')
+      brushEdits.add(brush)
+      const points=edit.points
+      if(!Array.isArray(points)||points.length!==brush.faces.length)throw new TypeError('Face count must match the source brush')
+      checkGeometry(Array.from(points,facePoints=>({points:facePoints})))
+      brush.faces.forEach((face,i)=>{
+        for(let j=0;j<3;j++)for(let k=0;k<3;k++){
+          const value=points[i][j][k]
+          if(value!==face.points[j][k])patch(face.pointNumberSpans[j][k],encodedNumber(value))
+        }
+      })
+      continue
+    }else if(edit.kind==='append-brush'){
+      if(edit.entity!==0&&!entity.brushes.length)throw new TypeError('Cannot append a brush to a point entity')
+      checkGeometry(edit.brush?.faces)
+      if(!appends.has(entity))appends.set(entity,{...appendLocation(bytes,entity),blocks:[]})
+      const location=appends.get(entity)
+      location.blocks.push(sourceBrush(edit.brush,location.eol))
+      continue
     }else throw new TypeError('Unknown MAP edit kind')
-    const [start,end]=target
-    if(seen.has(start))throw new TypeError('A MAP node cannot be edited twice in one export')
-    seen.add(start)
-    if(same(data,bytes.subarray(start,end)))continue
-    size+=data.length-end+start
-    patches.push({start,end,data})
+    patch(target,data)
   }
+  for(const {at,prefix,eol,blocks} of appends.values())
+    patch([at,at],encoder.encode(prefix+blocks.join(eol)+eol))
   if(size>L.bytes)throw new RangeError('Edited MAP exceeds the output size limit')
   if(!patches.length)return bytes.slice()
   patches.sort((a,b)=>a.start-b.start)
@@ -251,5 +324,8 @@ export function writeValve220Map(doc,edits=[]) {
     src=p.end
   }
   result.set(bytes.subarray(src),dst)
+  // New structural tokens may cross aggregate parser limits. Never emit a
+  // partially applicable addition or a document this importer cannot reopen.
+  if(appends.size)parseValve220Map(result,{encoding:doc.encoding})
   return result
 }
