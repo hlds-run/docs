@@ -163,7 +163,20 @@ function revealTexture(id,index) {
 }
 watch(archives,list=>emit('catalog',list.map(item=>({ id:item.id,name:item.name,
   entries:item.archive.entries.filter(e=>e.previewable && (e.kind==='miptex' || e.kind==='decal')).map(e=>({name:e.name,index:e.index,kind:e.kind})) }))));
-defineExpose({ openFiles, revealTexture });
+function captureBrowseLocation() {
+  if (!activeArchive.value || !entry.value) return null;
+  return { archiveId: activeId.value, entryIndex: entryIndex.value, level: level.value, alphaMode: alphaMode.value };
+}
+function restoreBrowseLocation(location) {
+  const match = archives.value.find(item => item.id === location.archiveId);
+  if (!match?.archive.entries[location.entryIndex]) return false;
+  activeId.value = location.archiveId;
+  entryIndex.value = location.entryIndex;
+  level.value = location.level;
+  alphaMode.value = location.alphaMode;
+  return true;
+}
+defineExpose({ openFiles, revealTexture, captureBrowseLocation, restoreBrowseLocation });
 
 function selectFiles(event) {
   void openFiles(event.target.files);

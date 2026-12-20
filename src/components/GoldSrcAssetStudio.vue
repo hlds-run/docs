@@ -110,7 +110,8 @@ function workspaceLocation() {
     : null;
   const label = modes[section]?.find(([id]) => id === mode)?.[1] ?? categoriesById.get(section)?.[1];
   const control = document.activeElement;
-  return { section, mode, label, y: window.scrollY, control };
+  const source = section === 'textures' && mode === 'view' ? textures.value?.captureBrowseLocation() : null;
+  return { section, mode, label, y: window.scrollY, control, source };
 }
 function followHandoff(change) {
   const from = workspaceLocation();
@@ -127,10 +128,12 @@ function returnFromHandoff() {
   if (from.section === 'maps') selectMapTool(from.mode);
   if (from.section === 'sprites') spriteMode.value = from.mode;
   if (from.section === 'textures') showWadAuthor.value = from.mode === 'create';
+  const restored = !from.source || textures.value?.restoreBrowseLocation(from.source);
+  if (!restored) status.value = 'The source WAD is no longer open.';
   select(from.section, false, true);
   void nextTick(() => {
     window.scrollTo({ top: from.y, behavior: 'instant' });
-    if (from.control instanceof HTMLElement && from.control !== document.body && from.control.isConnected && from.control.getClientRects().length) {
+    if (restored && from.control instanceof HTMLElement && from.control !== document.body && from.control.isConnected && from.control.getClientRects().length) {
       from.control.focus({ preventScroll: true });
     } else revealActiveTab(true);
   });

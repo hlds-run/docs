@@ -31,6 +31,7 @@ fi
 export MODEL_VIEWER_URL="$url"
 if [[ "${MODEL_VIEWER_CHROMIUM:-}" == 1 ]]; then unset MODEL_VIEWER_CHROMIUM; fi
 node scripts/model-viewer-smoke.mjs
+node scripts/studio-wad-handoff-smoke.mjs
 node scripts/studio-fullscreen-smoke.mjs
 node scripts/studio-mobile-map-fullscreen-smoke.mjs
 node scripts/studio-map-play-fullscreen-smoke.mjs
