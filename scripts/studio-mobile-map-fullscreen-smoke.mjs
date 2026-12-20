@@ -42,7 +42,10 @@ try {
       const view=page.viewportSize();
       assert(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=view.width+1&&bounds.y+bounds.height<=view.height+1,
         'Settings panel must stay in the visible browser viewport.');
-      assert.deepEqual(await canvas.boundingBox(),area,'Opening settings must not resize the canvas.');
+      const after=await canvas.boundingBox();
+      // Clicking an inline control may scroll the page on short screens;
+      // compare scene dimensions, not a document scroll offset.
+      assert.deepEqual([after.width,after.height],[area.width,area.height],'Opening settings must not resize the canvas.');
       const speed=settings.getByRole('slider',{name:'Fly speed',exact:true});
       await speed.scrollIntoViewIfNeeded();
       assert(await settings.evaluate(e=>e.scrollTop>0),'Settings scroll internally to Navigation on a small surface.');
