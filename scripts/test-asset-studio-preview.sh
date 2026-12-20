@@ -44,6 +44,7 @@ real_fgd="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Toolkit/GameDe
 if [[ -f "$real_fgd" ]]; then export REGAMEDLL_FGD_LOCAL="${REGAMEDLL_FGD_LOCAL:-$real_fgd}"; fi
 BSP_TEST_SHARED_PICKER=1 node scripts/bsp-viewport-smoke.mjs
 node scripts/studio-bsp-bomb-zone-smoke.mjs
+node scripts/studio-bomb-outline-distance-smoke.mjs
 node scripts/studio-bsp-spawn-teams-smoke.mjs
 node scripts/studio-water-wave-gl-smoke.mjs
 if [[ -f "${STUDIO_STOCK_BSP_DIR:-/missing-stock-bsp}/de_nuke.bsp" ]]; then
