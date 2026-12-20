@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -61,7 +62,7 @@ func TestTarDoesNotFollowLinks(t *testing.T) {
 		}
 		return nil
 	})
-	if err != nil || r.skipped != 1 {
+	if err != nil || r.skipped != 1 || !reflect.DeepEqual(r.skippedEntries, []skippedEntry{{"mod/maps/alias.bsp", "non-regular"}}) {
 		t.Fatalf("%v %v", r, err)
 	}
 }
@@ -93,5 +94,64 @@ func TestKnownArchives(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestArchiveSkipDetailsAreNormalizedAndClassified(t *testing.T) {
+	var b bytes.Buffer
+	w := zip.NewWriter(&b)
+	for _, entry := range []struct {
+		name, data string
+		mode       os.FileMode
+	}{
+		{"./maps/", "", os.ModeDir | 0755},
+		{"./sound/", "", os.ModeDir | 0755},
+		{"./sound/ambience/", "", os.ModeDir | 0755},
+		{"./maps/tir_pigeon.bsp", "BSP", 0644},
+		{"./buy this.txt", "ignored payload", 0644},
+		{"./__MACOSX/._fake.bsp", "Finder", 0644},
+		{"./.DS_Store", "Finder", 0644},
+		{"./alias.bsp", "../../outside.bsp", os.ModeSymlink | 0777},
+		{"./empty.bsp", "", 0644},
+	} {
+		h := &zip.FileHeader{Name: entry.name}
+		h.SetMode(entry.mode)
+		record, err := w.CreateHeader(h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := record.Write([]byte(entry.data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var extracted []string
+	r, err := unpack(b.Bytes(), func(path string, data []byte) error {
+		extracted = append(extracted, path+":"+string(data))
+		return nil
+	})
+	want := []skippedEntry{
+		{"maps", "directory"}, {"sound", "directory"}, {"sound/ambience", "directory"},
+		{"buy this.txt", "unsupported-type"}, {"__MACOSX/._fake.bsp", "metadata"}, {".DS_Store", "metadata"},
+		{"alias.bsp", "non-regular"}, {"empty.bsp", "empty"},
+	}
+	if err != nil || r.skipped != len(want) || !reflect.DeepEqual(r.skippedEntries, want) ||
+		!reflect.DeepEqual(extracted, []string{"maps/tir_pigeon.bsp:BSP"}) {
+		t.Fatalf("%#v %v %v", r, extracted, err)
+	}
+}
+
+func TestArchiveSkipReportLimitsPreserveCount(t *testing.T) {
+	for _, path := range []string{"notes.txt", strings.Repeat("x", maxSkipPathBytes/100)} {
+		s := scan{}
+		for range 600 {
+			s.skip(path, "unsupported-type")
+		}
+		if s.skipped != 600 || len(s.skippedEntries) > maxSkipDetails || s.skippedPathBytes > maxSkipPathBytes ||
+			!s.skipDetailCapped || len(s.skippedEntries) == 0 {
+			t.Fatalf("unexpected limits: total %d rows %d bytes %d", s.skipped, len(s.skippedEntries), s.skippedPathBytes)
+		}
 	}
 }
