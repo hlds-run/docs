@@ -160,8 +160,27 @@ try {
       await page.getByRole('button',{name:'TILE_GRAY'}).waitFor();
       await page.getByRole('tab',{name:/^Maps/}).click();
       await page.getByText(/^Texture dependencies/).click();
-      await page.getByRole('button',{name:'Preview in fixture-cross-tool.wad'}).click();
-      assert.equal(await page.getByRole('tab',{name:/^WAD textures/}).getAttribute('aria-selected'),'true');
+      const previewTexture=page.getByRole('button',{name:'Preview in fixture-cross-tool.wad'});
+      await previewTexture.focus();
+      await previewTexture.press('Enter');
+      await page.getByRole('tab',{name:/^WAD textures/,selected:true}).waitFor();
+      const backToMap=page.getByRole('button',{name:'Back to Inspect BSP',exact:true});
+      await backToMap.waitFor();
+      assert.equal(await backToMap.evaluate(el=>document.activeElement===el),true);
+      await page.getByRole('button',{name:'Copy to new pack',exact:true}).click();
+      await page.getByRole('tab',{name:'Create WAD',selected:true}).waitFor();
+      await page.getByRole('button',{name:'Back to Browse WAD',exact:true}).click();
+      await page.getByRole('tab',{name:'Browse WAD',selected:true}).waitFor();
+      await page.getByRole('button',{name:'Copy to new pack',exact:true}).waitFor();
+      await backToMap.click();
+      await page.getByRole('tab',{name:'Orthographic outline',selected:true}).waitFor();
+      await previewTexture.waitFor();
+      assert.equal(await previewTexture.evaluate(el=>document.activeElement===el),true);
+      await backToMap.waitFor({state:'hidden'});
+      await previewTexture.click();
+      await backToMap.waitFor();
+      await page.getByRole('tab',{name:/^Maps/}).click();
+      await backToMap.waitFor({state:'hidden'});
     }
     if (await page.getByRole('tab',{name:/^Demos/}).count()) {
       const demo=Buffer.alloc(553);

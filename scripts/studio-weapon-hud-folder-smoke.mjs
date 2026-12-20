@@ -108,7 +108,12 @@ try {
     await editor.getByRole('button',{name:'Open in SPR viewer'}).click();
     assert.equal(await page.getByRole('tab',{name:'View SPR',exact:true}).getAttribute('aria-selected'),'true');
     await page.getByText('reticle.spr',{exact:true}).first().waitFor();
-    await page.getByRole('tab',{name:'Weapon HUD',exact:true}).click();
+    await page.getByRole('button',{name:'Back to Weapon HUD',exact:true}).click();
+    await page.getByRole('tab',{name:'Weapon HUD',exact:true,selected:true}).waitFor();
+    assert.equal(await editor.getByLabel('Filter sprites').inputValue(),'reticle.spr');
+    await lists.selectOption({label:labels[1]});
+    await waitName('weapon_aaa');
+    assert.equal(await editor.getByLabel('Width',{exact:true}).inputValue(),'9','the HUD draft survives the preview round trip');
     assert(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'folder controls fit the available viewport');
     assert.deepEqual(faults,[]);
     await page.close();
