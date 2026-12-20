@@ -261,7 +261,7 @@ export function createBspStaticActorLayer(onChange:(actorIds:readonly number[])=
     animationsEnabled=enabled
     lastVisible=0
   }
-  function advance(now:number,camera:THREE.PerspectiveCamera):boolean {
+  function advance(now:number,camera:THREE.Camera):boolean {
     if(!animationsEnabled || !group.visible || !group.children.length){lastVisible=0;return false}
     if(!Number.isFinite(now))return false
     if(now-tick<animationInterval && lastVisible)return true

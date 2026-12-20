@@ -208,16 +208,17 @@ export function createBspPointMarkerLayer(onChange: () => void) {
     }
   }
 
-  function update(camera: THREE.PerspectiveCamera, viewportHeight: number, visible?: (point:readonly number[])=>boolean): void {
+  function update(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera, viewportHeight: number, visible?: (point:readonly number[])=>boolean): void {
     if (!aspects.size) return
-    const projection = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.max(100, viewportHeight)
+    const orthographic=camera instanceof THREE.OrthographicCamera
+    const projection = (orthographic ? (camera.top-camera.bottom)/camera.zoom : 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / Math.max(100, viewportHeight)
     if(lastVisibility!==visible) {
       lastVisibility=visible
       for(const [object,row] of rowsByObject)object.visible=!visible || visible(row.origin)
     }
     for (const [object, aspect] of aspects) {
       if(!object.visible)continue
-      const distance = Math.max(8, object.position.distanceTo(camera.position))
+      const distance = orthographic ? 1 : Math.max(8, object.position.distanceTo(camera.position))
       const size = THREE.MathUtils.clamp(distance * projection * 24, 0.5, 96)
       object.scale.set(size * Math.min(aspect, 1), size / Math.max(aspect, 1), 1)
     }
