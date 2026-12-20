@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, r
 import GoldSrcModelViewer from './GoldSrcModelViewer.vue';
 import GoldSrcSpriteAuthor from './GoldSrcSpriteAuthor.vue';
 import GoldSrcWadAuthor from './GoldSrcWadAuthor.vue';
+import GoldSrcWeaponHudEditor from './GoldSrcWeaponHudEditor.vue';
 import GoldSrcSpriteViewer from './GoldSrcSpriteViewer.vue';
 import GoldSrcWadViewer from './GoldSrcWadViewer.vue';
 import GoldSrcAudioEditor from './GoldSrcAudioEditor.vue';
@@ -24,7 +25,7 @@ import { isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-pack
 const categories = [
   ['models','Models','.mdl','Preview a model, compare skins and scrub its animations.'],
   ['maps','Maps','.bsp · .wad','Fly through a map in 3D or inspect its orthographic plan.'],
-  ['sprites','Sprites','.spr','Inspect animated sprites or build one from image frames.'],
+  ['sprites','Sprites','.spr','Inspect animated sprites, build them from images or edit a weapon HUD list.'],
   ['textures','WAD textures','.wad','Browse texture packs, extract a mip or build a WAD.'],
   ['audio','Audio','.wav export','Trim, loop and convert sound to GoldSrc-compatible WAV.'],
   ['demos','Demos','.dem','Read demo records or replay a supported CS 1.6 match.'],
@@ -41,7 +42,7 @@ const drawerRows = computed(() => {
 const categoriesById = new Map(categories.map(item => [item[0],item]));
 const current = computed(() => categories.find(([key]) => key === active.value) ?? categories[0]);
 const modes = {
-  sprites:[['view','View SPR'],['create','Create SPR']],
+  sprites:[['view','View SPR'],['create','Create SPR'],['weapon-hud','Weapon HUD']],
   textures:[['view','Browse WAD'],['create','Create WAD']],
   maps:[['inspect','Inspect BSP'],['skybox','Skybox editor'],['overview','Overview editor']],
   demos:[['inspect','Inspect records'],['replay','3D replay (CS 1.6)']],
@@ -58,7 +59,7 @@ function selectMapTool(tool) {
   mapTool.value=tool;
 }
 
-const spriteAuthor = ref(null), wadAuthor = ref(null), showSpriteAuthor = ref(false), showWadAuthor = ref(false);
+const weaponHud = ref(null), spriteAuthor = ref(null), wadAuthor = ref(null), spriteMode = ref('view'), showWadAuthor = ref(false);
 function revealActiveTab(focus = false) {
   const button = tabs.value?.querySelector('[aria-selected="true"]');
   if (focus) button?.focus({ preventScroll:true });
@@ -104,7 +105,7 @@ function drop(event) {
 function classify(file) {
   const ext = file.name.split('.').at(-1).toLowerCase();
   if (ext === 'mdl') return 'models';
-  if (ext === 'spr') return 'sprites';
+  if (ext === 'spr' || /^weapon_[a-z0-9_-]+\.txt$/i.test(file.name)) return 'sprites';
   if (ext === 'dem') return 'demos';
   if (ext === 'bsp' || isMapArchive(file.name)) return 'maps';
   if (ext === 'pak') return 'archives';
@@ -177,13 +178,14 @@ async function routeFiles(files) {
     showReplay.value=false;
   }
   if (groups.textures.length) showWadAuthor.value = false;
-  if (groups.sprites.length) showSpriteAuthor.value = false;
+  const openHud = groups.sprites.some(file => /\.txt$/i.test(file.name)) || (active.value === 'sprites' && spriteMode.value === 'weapon-hud');
+  if (groups.sprites.length) spriteMode.value = openHud ? 'weapon-hud' : 'view';
   const mapWads = groups.textures.filter(file => /\.wad$/i.test(file.name));
   const targets = new Set(found);
   if (mapWads.length) targets.add('maps');
   await Promise.all([...targets].map(async key => {
     const files = key === 'maps' ? [...groups.maps, ...mapWads] : groups[key];
-    try { await refs[key].value?.openFiles(files); }
+    try { await (key === 'sprites' && openHud ? weaponHud : refs[key]).value?.openFiles(files); }
     catch (error) { status.value = error?.message ?? String(error); }
   }));
   if (unrecognized.length) status.value = 'Skipped unsupported files: ' + unrecognized.slice(0, 8).join(', ');
@@ -192,7 +194,7 @@ async function routeFiles(files) {
 function viewTexture(entry) { if(textures.value?.revealTexture(entry.id,entry.index)) { showWadAuthor.value = false; select('textures'); } }
 function previewSprite(file) {
   void sprites.value?.openFiles([file]);
-  showSpriteAuthor.value = false;
+  spriteMode.value = 'view';
   select('sprites');
 }
 function addWadTexture({archive,index,palette}) {
@@ -226,7 +228,7 @@ onBeforeUnmount(() => {
       <div class="asset-command-actions">
         <span class="asset-local" title="Files stay on this device"><GoldSrcStudioIcon name="local" /> <span>Local only</span></span>
         <button type="button" class="asset-open" @click="fileInput.click()"><GoldSrcStudioIcon name="folder" /> Open assets</button>
-        <input ref="fileInput" type="file" :accept="'.mdl,.spr,.wad,.bsp,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*,'+MAP_ARCHIVE_ACCEPT" hidden multiple @change="onPick" />
+        <input ref="fileInput" type="file" :accept="'.mdl,.spr,.txt,.wad,.bsp,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*,'+MAP_ARCHIVE_ACCEPT" hidden multiple @change="onPick" />
       </div>
     </div>
     <div ref="tabs" role="tablist" aria-label="Asset formats" aria-orientation="horizontal" class="asset-tabs wb-tab-bar">
@@ -241,9 +243,10 @@ onBeforeUnmount(() => {
         <p v-if="status" role="status" class="asset-status">{{ status }}</p>
         <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :active="active==='models'" /></div>
         <div v-show="active==='sprites'" id="asset-panel-sprites" role="tabpanel" aria-labelledby="asset-tab-sprites">
-          <GoldSrcStudioTabs :items="modes.sprites" :model-value="showSpriteAuthor?'create':'view'" label="Sprite workspace" prefix="studio-sprites" @update:model-value="showSpriteAuthor=$event==='create'" />
-          <div v-show="!showSpriteAuthor" id="studio-sprites-panel-view" role="tabpanel" aria-labelledby="studio-sprites-tab-view"><GoldSrcSpriteViewer ref="sprites" :active="active==='sprites' && !showSpriteAuthor" /></div>
-          <div v-show="showSpriteAuthor" id="studio-sprites-panel-create" role="tabpanel" aria-labelledby="studio-sprites-tab-create"><GoldSrcSpriteAuthor ref="spriteAuthor" allow-preview @preview="previewSprite" /></div>
+          <GoldSrcStudioTabs :items="modes.sprites" :model-value="spriteMode" label="Sprite workspace" prefix="studio-sprites" @update:model-value="spriteMode=$event" />
+          <div v-show="spriteMode==='view'" id="studio-sprites-panel-view" role="tabpanel" aria-labelledby="studio-sprites-tab-view"><GoldSrcSpriteViewer ref="sprites" :active="active==='sprites' && spriteMode==='view'" /></div>
+          <div v-show="spriteMode==='create'" id="studio-sprites-panel-create" role="tabpanel" aria-labelledby="studio-sprites-tab-create"><GoldSrcSpriteAuthor ref="spriteAuthor" allow-preview @preview="previewSprite" /></div>
+          <div v-show="spriteMode==='weapon-hud'" id="studio-sprites-panel-weapon-hud" role="tabpanel" aria-labelledby="studio-sprites-tab-weapon-hud"><GoldSrcWeaponHudEditor ref="weaponHud" /></div>
         </div>
         <div v-show="active==='textures'" id="asset-panel-textures" role="tabpanel" aria-labelledby="asset-tab-textures">
           <GoldSrcStudioTabs :items="modes.textures" :model-value="showWadAuthor?'create':'view'" label="WAD workspace" prefix="studio-wad" @update:model-value="showWadAuthor=$event==='create'" />
