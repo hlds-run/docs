@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
 import sharp from 'sharp'
+import {createStudioBspDemo} from '../src/lib/goldsrc-assets/studio-bsp.mjs'
 const url=process.env.MODEL_VIEWER_URL
 assert(url)
 const browser=await chromium.launch({executablePath:process.env.MODEL_VIEWER_CHROMIUM || undefined,
@@ -148,10 +149,17 @@ try {
    assert.equal(await fov.inputValue(),'45','Perspective FOV persists independently of orbit')
    await gear.click()
   }
-  if(!phone)await orbit.click()
+  // Workshop Yard has only spawn entities; use the authored light fixture for picking.
+  await page.getByLabel('Map files',{exact:true}).setInputFiles({
+   name:'marker-pick.bsp',mimeType:'application/octet-stream',buffer:Buffer.from(createStudioBspDemo())
+  })
+  await page.getByRole('heading',{name:'marker-pick.bsp',exact:true}).waitFor()
+  await surface.waitFor()
+  if(await surface.getAttribute('data-map-navigation')!=='orbit')await orbit.click()
   const inspector=page.getByRole('complementary',{name:'Map inspector'})
   const selectRow=async index=>{
-   if(phone)await inspector.getByRole('tab',{name:'Outliner',exact:true}).click()
+   const outliner=inspector.getByRole('tab',{name:'Outliner',exact:true})
+   if(await outliner.isVisible())await outliner.click()
    await inspector.locator(`[data-entity-index="${index}"]`).click()
   }
   await selectRow(4)
