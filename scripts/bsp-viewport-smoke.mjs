@@ -122,6 +122,9 @@ try {
   // Hide only that independently tested overlay before classifying material pixels.
   await mapSettings.click();
   await appearance.getByRole('checkbox',{name:'Show entity icons',exact:true}).uncheck();
+  // The legacy color classifier below is calibrated to neutral gamma.
+  // The actual default and Reset behavior (2.0) were asserted above.
+  await appearance.getByRole('slider',{name:'Gamma',exact:true}).fill('1');
   await mapSettings.click();
   const wadWarning=mapPanel.getByRole('region',{name:'Missing map dependencies'});
   await wadWarning.getByText('tiles.wad',{exact:true}).waitFor();
