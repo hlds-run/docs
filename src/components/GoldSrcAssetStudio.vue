@@ -37,13 +37,16 @@ const categories = [
   ['video','Video','local files','Review a video, save a frame or export timestamped notes.'],
 ];
 const active = ref('models'), tabs = ref(null), dropping = ref(false);
-const drawer = ref(false), drawerButton = ref(null), drawerSearch = ref(null), drawerQuery = ref('');
+const drawer = ref(false), drawerButton = ref(null), libraryButton = ref(null), drawerSearch = ref(null), drawerQuery = ref('');
 const drawerAssetError = ref('');
+let drawerLauncher = null;
 const localAssets = shallowRef([]);
 const gameFolderInput = ref(null), gameFolder = shallowRef(null), gameFolderNotice = ref('');
 const drawerSource = ref('recent'), resourceKind = ref('all'), showSidecars = ref(false);
 const gameFolderCount = computed(() => gameFolder.value?.entries.filter(entry => !entry.possibleSidecar).length ?? 0);
-const drawerEntries = computed(() => drawerSource.value === 'folder' ? gameFolder.value?.entries ?? [] : localAssets.value);
+const openDrawerDocuments = computed(() => localAssets.value.filter(entry => openDocumentTarget(entry)));
+const drawerEntries = computed(() => drawerSource.value === 'folder' ? gameFolder.value?.entries ?? []
+  : drawerSource.value === 'documents' ? openDrawerDocuments.value : localAssets.value);
 
 // Each row retains the browser File object captured at import. Metadata is
 // presentation only: distinct files can have identical name, size and mtime.
@@ -245,11 +248,27 @@ function trackFileInput(event) {
   const target = event.target;
   if (target instanceof HTMLInputElement && target.type === 'file' && target !== gameFolderInput.value) remember(target.files);
 }
-function setDrawer(open, focus = false) {
+function setDrawer(open, focus = false, launcher = null) {
   drawer.value = open;
-  if (open) drawerAssetError.value = '';
+  if (open) {
+    drawerLauncher = launcher ?? drawerButton.value;
+    drawerAssetError.value = '';
+  }
   if (!focus) return;
-  void nextTick(() => (open ? drawerSearch.value : drawerButton.value)?.focus({ preventScroll:true }));
+  const target = open ? drawerSearch.value : drawerLauncher ?? drawerButton.value;
+  void nextTick(() => {
+    const control = target?.isConnected ? target : open ? drawerSearch.value : drawerButton.value;
+    control?.focus({ preventScroll:true });
+  });
+}
+function toggleLibrary() {
+  if (drawer.value && drawerLauncher === libraryButton.value) {
+    setDrawer(false,true);
+    return;
+  }
+  drawerSource.value = openDrawerDocuments.value.length ? 'documents' : gameFolder.value ? 'folder' : 'recent';
+  drawerQuery.value = '';
+  setDrawer(true,true,libraryButton.value);
 }
 function shellKeys(event) {
   if (event.defaultPrevented) return;
@@ -408,6 +427,10 @@ onBeforeUnmount(() => {
       </div>
       <div class="asset-command-actions">
         <span class="asset-local" title="Files stay on this device"><GoldSrcStudioIcon name="local" /> <span>Local only</span></span>
+        <button ref="libraryButton" type="button" class="asset-library"
+          aria-controls="asset-content-drawer" :aria-expanded="drawer" @click="toggleLibrary">
+          <GoldSrcStudioIcon name="archives" /> Library
+        </button>
         <button type="button" class="asset-open" @click="fileInput.click()"><GoldSrcStudioIcon name="folder" /> Open assets</button>
         <input ref="fileInput" type="file" :accept="'.mdl,.spr,.txt,.wad,.bsp,.map,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*,'+MAP_ARCHIVE_ACCEPT" hidden multiple @change="onPick" />
       </div>
@@ -477,9 +500,10 @@ onBeforeUnmount(() => {
         <div class="asset-folder-toolbar">
           <button type="button" class="asset-drawer-icon" @click="gameFolderInput.click()"><GoldSrcStudioIcon name="folder" /> Add game folder</button>
           <input ref="gameFolderInput" type="file" webkitdirectory multiple hidden aria-label="Choose a local game folder" @change="pickGameFolder" />
-          <label v-if="gameFolder">Source
+          <label>Source
             <select v-model="drawerSource" aria-label="Content source">
-              <option value="recent">Recent imports</option><option value="folder">Game folder</option>
+              <option value="documents">Open documents ({{ openDrawerDocuments.length }})</option>
+              <option value="recent">Recent imports</option><option v-if="gameFolder" value="folder">Game folder</option>
             </select>
           </label>
           <label v-if="drawerSource === 'folder'">Resource type
@@ -497,6 +521,7 @@ onBeforeUnmount(() => {
           <input type="checkbox" v-model="showSidecars" /> Show possible model sidecars
         </label>
         <p v-if="drawerSource === 'recent' && !localAssets.length" class="asset-drawer-empty">Open or drop assets, or add a game folder to browse models, sounds and sprites. Nothing is uploaded.</p>
+        <p v-else-if="drawerSource === 'documents' && !openDrawerDocuments.length" class="asset-drawer-empty">No open map, model or audio document in this tab. Choose Recent imports to browse other files.</p>
         <p v-else-if="!drawerRows.length" class="asset-drawer-empty">No local assets match this search.</p>
         <ul v-else class="asset-drawer-items">
           <li v-for="entry in drawerRows.slice(0,120)" :key="entry.id">
@@ -537,9 +562,11 @@ onBeforeUnmount(() => {
 .asset-brand-mark svg { inline-size:1.15rem; }
 .asset-local { color:var(--studio-muted); font-size:.72rem; white-space:nowrap; gap:.28rem; }
 .asset-local svg { inline-size:.86rem; }
-.asset-open { display:inline-flex; align-items:center; gap:.38rem; min-height:2.55rem; border-radius:.45rem; border:1px solid var(--sl-color-accent); color:var(--sl-color-accent-high); background:var(--sl-color-accent-low); padding:.32rem .62rem; font:650 .83rem/1.2 var(--sl-font); white-space:nowrap; cursor:pointer; }
-.asset-open svg { inline-size:1rem; }
-.asset-open:hover { border-color:var(--sl-color-text-accent); }
+.asset-library,.asset-open { display:inline-flex; align-items:center; gap:.38rem; min-height:2.55rem; border-radius:.45rem; border:1px solid var(--sl-color-accent); color:var(--sl-color-accent-high); background:var(--sl-color-accent-low); padding:.32rem .62rem; font:650 .83rem/1.2 var(--sl-font); white-space:nowrap; cursor:pointer; }
+.asset-library { background:var(--studio-main); border-color:var(--studio-line); color:inherit; }
+.asset-library[aria-expanded=true] { border-color:var(--sl-color-text-accent); }
+.asset-library svg,.asset-open svg { inline-size:1rem; }
+.asset-library:hover,.asset-open:hover { border-color:var(--sl-color-text-accent); }
 
 .asset-tabs { overflow-x:auto; min-width:0; align-items:stretch; scrollbar-width:thin; overscroll-behavior-inline:contain; }
 .asset-tabs :deep(.wb-tab) { display:inline-flex; flex:none; align-items:center; gap:.4rem; min-block-size:2.35rem; padding:.32rem .67rem; white-space:nowrap; }
@@ -574,12 +601,14 @@ onBeforeUnmount(() => {
 .asset-drawer-items span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .asset-drawer-items small,.asset-drawer-empty { color:var(--studio-muted); font-size:.72rem; }
 .asset-drawer-empty { margin:.35rem 0; }
-.asset-open:focus-visible,.asset-drawer-toggle:focus-visible,.asset-drawer-icon:focus-visible,.asset-drawer-items button:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:-2px; }
+.asset-library:focus-visible,.asset-open:focus-visible,.asset-drawer-toggle:focus-visible,.asset-drawer-icon:focus-visible,.asset-drawer-items button:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:-2px; }
 @media (max-width:42rem) {
   .asset-command { padding-inline:.48rem; }
   .asset-body { padding:.34rem .35rem .45rem; }
   .asset-tabs :deep(.wb-tab) { min-block-size:2.65rem; padding:.36rem .55rem; }
-  .asset-local span,.asset-drawer-toggle kbd { display:none; }
+  .asset-local,.asset-drawer-toggle kbd { display:none; }
+  .asset-command-actions { gap:.28rem; }
+  .asset-library,.asset-open { min-height:2.75rem; padding-inline:.42rem; }
   .asset-drawer-toggle,.asset-drawer-icon { min-height:2.55rem; }
 }
 </style>
