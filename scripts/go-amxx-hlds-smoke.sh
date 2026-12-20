@@ -63,7 +63,7 @@ grep -Eq '^[[:space:]]*gamedll_linux[[:space:]]+"addons/metamod/metamod_i386.so"
 
 plugins="$mod/addons/amxmodx/plugins"
 config="$mod/addons/amxmodx/configs"
-printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\ngo_numeric_prefix.amxx\ngo_extended_float.amxx\ngo_inverse_trig.amxx\ngo_config_lifecycle.amxx\ngo_vector_lengths.amxx\ngo_vector_basis.amxx\ngo_player_origin.amxx\n' > "$config/plugins.ini"
+printf 'go_welcome.amxx\npawn_control.amxx\ngo_lifecycle.amxx\ngo_assets.amxx\npawn_assets_after.amxx\ngo_state.amxx\ngo_order.amxx\ngo_division.amxx\ngo_departure.amxx\ngo_array.amxx\ngo_getters.amxx\ngo_sessions.amxx\ngo_scan.amxx\ngo_convar.amxx\ngo_dynamic_shift.amxx\ngo_tasks.amxx\ngo_scratch.amxx\ngo_fixed_sizes.amxx\ngo_array_range.amxx\ngo_array_literals.amxx\ngo_array_values.amxx\ngo_standard_for.amxx\ngo_iota.amxx\ngo_parallel.amxx\ngo_inferred.amxx\ngo_short.amxx\ngo_repeat.amxx\ngo_runtime_text.amxx\ngo_string_locals.amxx\ngo_string_compare.amxx\ngo_string_concat.amxx\ngo_string_index.amxx\ngo_string_helpers.amxx\ngo_generated_api.amxx\ngo_generated_strings.amxx\ngo_string_slices.amxx\ngo_generated_player.amxx\ngo_generated_mixed.amxx\ngo_generated_text.amxx\ngo_string_forwards.amxx\ngo_capability_lookups.amxx\ngo_float_cells.amxx\ngo_network_stats.amxx\ngo_rotation_next.amxx\ngo_rotation_wrap.amxx\ngo_rotation_absent.amxx\ngo_rotation_none.amxx\ngo_formatted_text.amxx\ngo_player_roster.amxx\ngo_float_math.amxx\ngo_enum_selectors.amxx\ngo_cvar_handles.amxx\ngo_cvar_values.amxx\ngo_cvar_bounds.amxx\ngo_text_inspection.amxx\ngo_numeric_prefix.amxx\ngo_extended_float.amxx\ngo_inverse_trig.amxx\ngo_config_lifecycle.amxx\ngo_vector_lengths.amxx\ngo_vector_basis.amxx\ngo_player_origin.amxx\ngo_byte_classification.amxx\n' > "$config/plugins.ini"
 # Only the loopback server and two in-engine fake clients; no external game clients.
 mkdir -p "$HOME/.steam/sdk32"
 # Use the updated 32-bit SteamCMD runtime as one set; do not mix it
@@ -498,6 +498,14 @@ import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
 const { source } = goAmxxExamples.find(({ id }) => id === 'generated-float32-math');
 await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX offset: ', 'GO-HLDS-FLOAT-MATH: '))).file);
 FLOAT_MATH_JS
+
+node --input-type=module - "$plugins/go_byte_classification.amxx" <<'BYTE_CLASSIFICATION_JS'
+import { writeFile } from 'node:fs/promises';
+import { compileGoToAmxx } from './src/lib/go-amxx-compiler.mjs';
+import { goAmxxExamples } from './src/lib/go-amxx-examples.mjs';
+const { source } = goAmxxExamples.find(({ id }) => id === 'generated-byte-classification');
+await writeFile(process.argv[2], (await compileGoToAmxx(source.replace('AMXX byte classes: ', 'GO-HLDS-BYTE-CLASSES: '))).file);
+BYTE_CLASSIFICATION_JS
 
 node --input-type=module - "$plugins/go_player_origin.amxx" <<'PLAYER_ORIGIN_JS'
 import { writeFile } from 'node:fs/promises';
@@ -1060,6 +1068,9 @@ public plugin_cfg() {
     server_print("PAWN-HLDS-NUMERIC-PREFIX: invalid %d at %d", unparsed, consumed);
 
     new inspectionText[] = {207, 128, ':', 'r', 'e', 'a', 'd', 'y', 0};
+    new byteMask = isdigit('7') && isalpha('A') && is_char_lower('z') && isspace(' ') && is_char_upper('A') && isalnum('z');
+    if (isalpha(0xCF)) byteMask = -1;
+    server_print("PAWN-HLDS-BYTE-CLASSES: %d %d", byteMask, is_char_mb(0xCF));
     server_print("PAWN-HLDS-TEXT-INSPECT: text: %d %d %d %d", strlen(inspectionText), get_char_bytes(inspectionText),
         strfind(inspectionText, "ready", false, 0), strfind(inspectionText, "ready", false, 4));
     new order = strcmp("alpha", "beta", false) < 0 ? -1 : 0;
@@ -1727,6 +1738,10 @@ assert.deepEqual(playerOrigins('GO').map(line => line.split(' ')[0]), ['1', '2',
 assert(playerOrigins('GO').every(line => /^\d+ -?\d+ -?\d+ -?\d+$/.test(line)), 'three integer coordinates');
 assert.deepEqual(playerOrigins('GO'), playerOrigins('PAWN'));
 console.log('PASS: Go and Pawn read identical integer origins for each player slot.');
+const byteClasses = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-BYTE-CLASSES: ')).map(line => line.split(': ')[1]);
+assert.deepEqual(byteClasses('GO'), ['1 2', '1 2']);
+assert.deepEqual(byteClasses('GO'), byteClasses('PAWN'));
+console.log('PASS: Go and Pawn agree on ASCII classes and UTF-8 byte width.');
 const offset = tag => rows.split(/\r?\n/).filter(line => line.startsWith(tag + '-HLDS-FLOAT-MATH: ')).map(line => line.split(': ')[1]);
 assert.deepEqual(offset('GO'), offset('PAWN'));
 assert.equal(offset('GO').length, 2);
