@@ -1,0 +1,267 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import GoldSrcStudioEmpty from './GoldSrcStudioEmpty.vue';
+import GoldSrcBspEntityList from './GoldSrcBspEntityList.vue';
+import { parseValve220Map, VALVE220_LIMITS, writeValve220Map } from '../lib/goldsrc-assets/studio-map-valve220.mjs';
+import { createDemoStudioWad } from '../lib/goldsrc-assets/studio-wad.mjs';
+import example from '../../scripts/fixtures/map-workshop/workshop-yard.map?raw';
+
+const name=ref(''), picker=ref(null), loading=ref(false), error=ref(''), notice=ref('');
+const source=shallowRef(null), preview=shallowRef(null), edits=shallowRef(new Map());
+const undo=shallowRef([]), redo=shallowRef([]);
+const query=ref(''), selected=ref(0), propertyIndex=ref(-1), brushIndex=ref(-1), faceIndex=ref(-1);
+const fieldText=ref(''), vector=ref(['','','']), material=ref('');
+const encoding=ref('auto'), sampleActive=ref(false);
+const countId='map-source-count-'+useId();
+let generation=0;
+
+function property(entity,key){return [...entity.properties].reverse().find(item=>item.key===key)?.value??'';}
+function vec(value){
+  const words=value.trim().split(/\s+/);
+  return words.length===3&&words.every(word=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(word)&&Number.isFinite(Number(word)))?words:null;
+}
+const rows=computed(()=>preview.value?.entities.map((entity,index)=>({
+  index,classname:property(entity,'classname')||'(unnamed entity)',origin:vec(property(entity,'origin'))?.map(Number)??null,
+  brushCount:entity.brushes.length,
+}))??[]);
+const filtered=computed(()=>{
+  const q=query.value.trim().toLowerCase();
+  return q?rows.value.filter(row=>row.classname.toLowerCase().includes(q)||String(row.index).includes(q)):rows.value;
+});
+const totals=computed(()=>(preview.value?.entities??[]).reduce((out,entity)=>{
+  out.brushes+=entity.brushes.length;for(const brush of entity.brushes)out.faces+=brush.faces.length;
+  return out;
+},{brushes:0,faces:0}));
+const entity=computed(()=>preview.value?.entities[selected.value]);
+const fields=computed(()=>entity.value?.properties.map((row,index)=>({...row,index}))
+  .filter(row=>!['classname','mapversion'].includes(row.key.toLowerCase()))??[]);
+const field=computed(()=>fields.value.find(row=>row.index===propertyIndex.value));
+const vectorLabels=computed(()=>field.value&&['origin','angles'].includes(field.value.key.toLowerCase())&&vec(field.value.value)
+  ? (field.value.key.toLowerCase()==='angles'?['Pitch','Yaw','Roll']:['X','Y','Z']) : null);
+const scalarNumber=computed(()=>field.value?.key.toLowerCase()==='angle'&&Number.isFinite(Number(field.value.value)));
+const brush=computed(()=>entity.value?.brushes[brushIndex.value]);
+const face=computed(()=>brush.value?.faces[faceIndex.value]);
+const edited=computed(()=>edits.value.size>0);
+
+function selectEntity(index){
+  selected.value=index;
+  propertyIndex.value=fields.value.find(item=>item.key.toLowerCase()==='origin')?.index??fields.value[0]?.index??-1;
+  brushIndex.value=entity.value?.brushes.length?0:-1;
+  faceIndex.value=brush.value?.faces.length?0:-1;
+}
+watch(brushIndex,()=>{faceIndex.value=brush.value?.faces.length?0:-1;});
+watch(field,row=>{
+  fieldText.value=row?.value??'';
+  vector.value=row?vec(row.value)??['','','']:['','',''];
+},{immediate:true});
+watch(face,row=>{material.value=row?.material??'';},{immediate:true});
+
+function install(bytes,filename,isSample=false){
+  const parsed=parseValve220Map(bytes,{encoding:encoding.value});
+  source.value=preview.value=parsed;name.value=filename;sampleActive.value=isSample;
+  edits.value=new Map();undo.value=[];redo.value=[];query.value='';error.value='';notice.value='';
+  selectEntity(0);
+}
+function allowReplace(){return !edited.value||window.confirm('Replace this edited draft? Download a MAP copy first to keep its changes.');}
+async function openFiles(files){
+  const maps=Array.from(files??[]).filter(file=>/\.map$/i.test(file.name));
+  if(maps.length!==1){error.value='Choose one Valve 220 .map file.';return;}
+  if(maps[0].size>VALVE220_LIMITS.bytes){error.value='Choose a MAP file no larger than 8 MiB.';return;}
+  if(!allowReplace())return;
+  const request=++generation;
+  loading.value=true;error.value='';notice.value='';
+  try{
+    const bytes=new Uint8Array(await maps[0].arrayBuffer());
+    if(request===generation)install(bytes,maps[0].name);
+  }catch(reason){if(request===generation)error.value=reason?.message??String(reason);}
+  finally{if(request===generation)loading.value=false;}
+}
+function pick(event){void openFiles(event.target.files);event.target.value='';}
+function tryExample(){
+  if(!allowReplace())return;
+  generation++;loading.value=false;encoding.value='auto';
+  try{install(new TextEncoder().encode(example),'workshop-yard.map',true);}
+  catch(reason){error.value=reason?.message??String(reason);}
+}
+function renderEdits(next){
+  const bytes=writeValve220Map(source.value,[...next.values()]);
+  preview.value=parseValve220Map(bytes,{encoding:source.value.encoding});
+  edits.value=next;
+}
+function adoptEdits(next,message){
+  const before=edits.value;
+  renderEdits(next);
+  undo.value=[...undo.value,before].slice(-16);
+  redo.value=[];error.value='';notice.value=message;
+}
+function setEdit(key,edit,value,original,current){
+  try{
+    if(value===current)return;
+    const next=new Map(edits.value);
+    if(value===original)next.delete(key);else next.set(key,edit);
+    adoptEdits(next,'Changed the local MAP draft.');
+  }catch(reason){error.value=reason?.message??String(reason);}
+}
+function applyField(){
+  if(!field.value)return;
+  let value=String(fieldText.value);
+  if(vectorLabels.value){
+    const checked=vec(vector.value.join(' '));
+    if(!checked||!checked.every((item,i)=>String(vector.value[i]).trim().length&&Math.abs(Number(item))<=1048576)){
+      error.value='Enter three finite coordinates or angles within ±1,048,576.';return;
+    }
+    value=checked.join(' ');
+  }else if(scalarNumber.value&&(!value.trim()||!Number.isFinite(Number(value))||Math.abs(Number(value))>360000)){
+    error.value='Enter a finite angle within ±360,000 degrees.';return;
+  }
+  const i=selected.value,j=propertyIndex.value;
+  setEdit('p:'+i+':'+j,{kind:'property',entity:i,property:j,value},value,source.value.entities[i].properties[j].value,field.value.value);
+}
+function applyMaterial(){
+  if(!face.value)return;
+  const i=selected.value,j=brushIndex.value,k=faceIndex.value;
+  setEdit('m:'+i+':'+j+':'+k,{kind:'material',entity:i,brush:j,face:k,material:material.value},
+    material.value,source.value.entities[i].brushes[j].faces[k].material,face.value.material);
+}
+function history(reverse){
+  const from=reverse?redo:undo,to=reverse?undo:redo;
+  if(!from.value.length)return;
+  const before=edits.value;
+  try{
+    renderEdits(from.value.at(-1));to.value=[...to.value,before].slice(-16);from.value=from.value.slice(0,-1);
+    notice.value=reverse?'Redid the MAP edit.':'Undid the MAP edit.';error.value='';
+  }catch(reason){error.value=reason?.message??String(reason);}
+}
+function reset(){
+  if(!edited.value)return;
+  try{adoptEdits(new Map(),'Restored the original MAP bytes. You can undo this reset.');}
+  catch(reason){error.value=reason?.message??String(reason);}
+}
+function save(bytes,filename){
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+  const anchor=Object.assign(document.createElement('a'),{href:url,download:filename});anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function download(){
+  try{
+    const stem=name.value.replace(/\.map$/i,'').replace(/[^a-z0-9._-]/gi,'_').slice(0,80)||'workshop';
+    save(writeValve220Map(source.value,[...edits.value.values()]),stem+(edited.value?'_edited':'_copy')+'.map');
+  }catch(reason){error.value=reason?.message??String(reason);}
+}
+onBeforeUnmount(()=>{generation++;});
+defineExpose({openFiles});
+</script>
+
+<template>
+  <section class="workshop" aria-label="Map Workshop editor">
+    <div class="workshop-toolbar">
+      <button type="button" class="workshop-primary" :disabled="loading" @click="picker.click()">Open MAP source</button>
+      <input ref="picker" hidden type="file" accept=".map" aria-label="MAP source file" @change="pick" />
+      <button type="button" :disabled="loading" @click="tryExample">Try the Workshop Yard source</button>
+      <label>Source encoding
+        <select v-model="encoding" aria-label="Source encoding">
+          <option value="auto">Auto</option><option value="utf-8">UTF-8</option>
+          <option value="windows-1252">Windows-1252</option><option value="windows-1251">Windows-1251</option>
+        </select>
+      </label>
+    </div>
+    <p class="workshop-muted">Valve 220 MAP source only, up to 8 MiB. The Workshop does not compile BSPs or open files named in a map. Your original stays untouched.</p>
+    <p v-if="loading" role="status">Reading MAP source…</p>
+    <p v-if="error" role="alert" class="workshop-warning">{{ error }}</p>
+    <p v-if="notice" role="status">{{ notice }}</p>
+    <GoldSrcStudioEmpty v-if="!preview" icon="maps" format="VALVE 220 / MAP SOURCE" title="Open editable map source">
+      Inspect entities, brush faces and texture names, then export an edited copy. Use Inspect BSP to view compiled maps.
+    </GoldSrcStudioEmpty>
+    <template v-else>
+      <header class="workshop-filebar">
+        <h4>{{ name }}</h4>
+        <span>{{ preview.entities.length }} entities · {{ totals.brushes }} brushes · {{ totals.faces }} faces · {{ preview.encoding }}</span>
+        <span v-if="edited" class="workshop-badge">Local draft · {{ edits.size }} changed field(s)</span>
+      </header>
+      <div class="workshop-toolbar">
+        <button type="button" :disabled="!undo.length" @click="history(false)">Undo MAP edit</button>
+        <button type="button" :disabled="!redo.length" @click="history(true)">Redo MAP edit</button>
+        <button type="button" :disabled="!edited" @click="reset">Reset to original</button>
+        <button type="button" class="workshop-primary" @click="download">Download MAP copy</button>
+        <button v-if="sampleActive" type="button" @click="save(createDemoStudioWad(),'workshop-demo.wad')">Download sample WAD</button>
+      </div>
+      <div class="workshop-grid">
+        <section class="workshop-pane" aria-label="Workshop Outliner">
+          <h4>Outliner</h4>
+          <label>Find an entity<input v-model="query" type="search" aria-label="Find an entity" /></label>
+          <GoldSrcBspEntityList :entities="filtered" :selection="selected" :count-id="countId" @select="selectEntity">
+            <template #description="{entity:entry}"><small>{{ entry.brushCount }} brush(es)</small></template>
+          </GoldSrcBspEntityList>
+          <p :id="countId" class="workshop-muted">{{ filtered.length }} entities shown</p>
+        </section>
+        <section v-if="entity" class="workshop-pane" aria-label="Workshop Inspector">
+          <h4>#{{ selected }} {{ rows[selected].classname }}</h4>
+          <p class="workshop-muted">Existing entity properties</p>
+          <label v-if="fields.length">Property
+            <select v-model="propertyIndex" aria-label="MAP property">
+              <option v-for="row in fields" :key="row.index" :value="row.index">{{ row.key }} · #{{ row.index + 1 }}</option>
+            </select>
+          </label>
+          <div v-if="field">
+            <div v-if="vectorLabels" class="workshop-vector">
+              <label v-for="(label,i) in vectorLabels" :key="label">{{ label }}
+                <input v-model="vector[i]" type="number" step="any" :aria-label="'MAP '+label" />
+              </label>
+            </div>
+            <label v-else>Value<input v-model="fieldText" :type="scalarNumber?'number':'text'" step="any" maxlength="4095" aria-label="MAP property value" /></label>
+            <button type="button" @click="applyField">Apply property edit</button>
+          </div>
+          <p v-else class="workshop-muted">No editable property on this entity.</p>
+          <div v-if="entity.brushes.length" class="workshop-brush">
+            <label>Brush
+              <select v-model="brushIndex" aria-label="MAP brush">
+                <option v-for="(candidate,i) in entity.brushes" :key="i" :value="i">#{{ i + 1 }} · {{ candidate.faces.length }} faces</option>
+              </select>
+            </label>
+            <label>Face
+              <select v-model="faceIndex" aria-label="MAP face">
+                <option v-for="(candidate,i) in brush?.faces ?? []" :key="i" :value="i">#{{ i + 1 }} · {{ candidate.material }}</option>
+              </select>
+            </label>
+            <div v-if="face">
+              <label>Texture name<input v-model="material" aria-label="MAP texture name" maxlength="15" spellcheck="false" /></label>
+              <button type="button" @click="applyMaterial">Apply face texture</button>
+              <details>
+                <summary>Face geometry (read-only)</summary>
+                <dl>
+                  <dt>Plane points</dt><dd>{{ face.points.map(point=>point.join(' ')).join(' · ') }}</dd>
+                  <dt>Texture U / V</dt><dd>{{ face.uAxis.join(' ') }} / {{ face.vAxis.join(' ') }}</dd>
+                  <dt>Rotation / scale</dt><dd>{{ face.rotation }}° / {{ face.scale.join(' ') }}</dd>
+                </dl>
+              </details>
+            </div>
+          </div>
+        </section>
+      </div>
+    </template>
+  </section>
+</template>
+<style scoped>
+.workshop { display:grid; gap:.65rem; min-width:0; }
+.workshop p,.workshop h4 { margin:0; overflow-wrap:anywhere; }
+.workshop-toolbar,.workshop-filebar { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .65rem; }
+.workshop-filebar h4,.workshop-pane h4 { font-size:.9rem; }
+.workshop-filebar span,.workshop-muted { color:var(--sl-color-gray-3); font-size:.8rem; }
+.workshop-badge { border:1px solid var(--sl-color-accent); padding:.12rem .38rem; border-radius:.3rem; }
+.workshop-warning { color:#e6ab55; }
+.workshop-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:.65rem; }
+.workshop-pane { display:grid; align-content:start; gap:.4rem; min-width:0; padding:.6rem; border:1px solid var(--sl-color-gray-5); border-radius:.45rem; background:var(--sl-color-bg-sidebar); }
+.workshop-pane label { display:grid; min-width:0; gap:.22rem; }
+.workshop-pane label+button,.workshop-vector+button,.workshop-brush details { margin-top:.4rem; }
+.workshop-vector { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; }
+.workshop-brush { display:grid; gap:.35rem; border-top:1px solid var(--sl-color-gray-5); padding-top:.45rem; }
+.workshop select,.workshop input:not([type=file]) { min-width:0; max-width:100%; box-sizing:border-box; color:inherit; background:var(--sl-color-bg); padding:.32rem .42rem; border:1px solid var(--sl-color-gray-4); border-radius:.32rem; font:inherit; }
+.workshop-pane select,.workshop-pane input { width:100%; }
+.workshop button { cursor:pointer; padding:.36rem .62rem; min-height:2.4rem; color:inherit; border:1px solid var(--sl-color-gray-4); background:var(--sl-color-bg-nav); border-radius:.4rem; font:600 .82rem var(--sl-font); }
+.workshop button.workshop-primary { color:var(--sl-color-accent-high); background:var(--sl-color-accent-low); border-color:var(--sl-color-accent); }
+.workshop button:disabled { opacity:.55; cursor:not-allowed; }
+.workshop button:focus-visible { outline:2px solid var(--sl-color-text-accent); outline-offset:2px; }
+.workshop dt,.workshop dd { font-size:.75rem; overflow-wrap:anywhere; }
+.workshop dd { margin:0 0 .28rem; }
+@media (max-width:680px) { .workshop-grid { grid-template-columns:minmax(0,1fr); } }
+</style>
