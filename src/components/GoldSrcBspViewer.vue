@@ -23,6 +23,8 @@ const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('')
 const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
 const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref(''),stockStatus=ref('idle');
 const archiveInput=ref(null),packageIndex=shallowRef(null),activePackage=shallowRef(null),packageResources=shallowRef(null),packageMap=ref('');
+const sourcesExpanded=ref(true), sourcesToggle=ref(null), mapHeader=ref(null), sourcesPanel=ref(null);
+const sourcesId='studio-map-sources-'+useId();
 const packageChoice=ref(''),packageStatus=ref(''),packageSound=ref(''),packageSprite=ref(''),packageReading=ref(false);
 const renderWads=computed(()=>{
   const merged=new Map(wads.value.map(wad=>[wad.name.toLowerCase(),wad]));
@@ -67,7 +69,7 @@ async function openPackage(file) {
     const state={name:file.name,catalog,skipped:archive.skipped};
     if(catalog.maps.length===1)await openPackagedBsp(state,catalog.maps[0],request);
     else {
-      packageIndex.value=state;packageChoice.value='';packageStatus.value='Choose a map from this package. The current view stays open until selection.';
+      sourcesExpanded.value=true;packageIndex.value=state;packageChoice.value='';packageStatus.value='Choose a map from this package. The current view stays open until selection.';
     }
   }catch(reason){if(!request.signal.aborted)error.value=reason?.message??String(reason);}
   finally{if(!request.signal.aborted){working.value=false;packageReading.value=false;}}
@@ -354,8 +356,17 @@ function chooseOutlineContext(id) {
 watch([view,()=>props.active,map],()=>outlineMenu.value?.close());
 function resetView() { zoom.value=1;pan.value=[0,0]; }
 function accept(parsed,name,bytes,stockStem='',exportName=name) {
+  const compact = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches;
+  const returnFocus = compact && sourcesPanel.value?.contains(document.activeElement);
+  if(compact) sourcesExpanded.value=false;
   currentStock.value=stockStem;
-  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();void nextTick(redraw);
+  pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';entityPage.value=0;materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();
+  void nextTick(()=>{
+    redraw();
+    if(!compact || !props.active || map.value!==parsed)return;
+    mapHeader.value?.scrollIntoView({block:'start'});
+    if(returnFocus) sourcesToggle.value?.focus({preventScroll:true});
+  });
 }
 function addWads(files) {
   if (!files.length) return;
@@ -507,6 +518,12 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
     <input type="file" accept=".bsp" hidden ref="fileInput" @change="pick" />
     <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
     <input type="file" :accept="MAP_ARCHIVE_ACCEPT" hidden ref="archiveInput" @change="pick" />
+    <div v-if="map" ref="mapHeader" class="bsp-filebar bsp-current-map">
+      <h3>{{ filename }}</h3>
+      <button ref="sourcesToggle" type="button" class="bsp-source-toggle" :aria-controls="sourcesId"
+        :aria-expanded="sourcesExpanded" @click="sourcesExpanded=!sourcesExpanded">Map sources</button>
+    </div>
+    <div :id="sourcesId" ref="sourcesPanel" class="bsp-map-sources" :data-compact-closed="map && !sourcesExpanded">
     <GoldSrcStudioEmpty v-if="!map" icon="maps" format="GOLDSRC BSP / VERSION 30" title="Explore a GoldSrc map">
       Select a BSP or try the sample. You can add matching WAD files before or after opening the map.
       <template #actions>
@@ -517,7 +534,6 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       </template>
     </GoldSrcStudioEmpty>
     <div v-else class="bsp-filebar">
-      <h3>{{ filename }}</h3>
       <div class="actions">
         <button type="button" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
         <button type="button" @click="archiveInput.click()" :disabled="working">Open map archive</button>
@@ -572,6 +588,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
           :disabled="working" @click="openMapExample(example.id)"><strong>{{ example.label }}</strong><small>{{ example.info }}</small></button>
       </div>
     </details>
+    </div>
     <p v-if="currentStock" class="sub">
       <strong>Stock CS 1.6:</strong> {{ currentStock }}.
       <template v-if="textureStats?.stock"> {{ textureStats.stock }} texture{{ textureStats.stock === 1 ? '' : 's' }} supplied by the stock subset. Local WADs take precedence.</template>
@@ -760,6 +777,14 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-fgd-control { margin-block:.45rem; }
 .bsp-friendly { display:block; min-width:0; color:var(--sl-color-gray-2); overflow-wrap:anywhere; }
 .bsp-entity-list .bsp-friendly { flex:0 0 100%; }
+.bsp-current-map{scroll-margin-block-start:calc(var(--sl-nav-height, 3.5rem) + .75rem); margin-block-end:.34rem}
+.bsp-current-map h3{min-width:0;overflow-wrap:anywhere}
+.bsp-source-toggle{display:none}
+@media (max-width:700px){
+  .bsp-current-map{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+  .bsp-source-toggle{display:inline-flex;align-items:center;flex-shrink:0;min-block-size:44px}
+  .bsp-map-sources[data-compact-closed="true"]{display:none}
+}
 .bsp-map-examples{margin-block:.35rem .58rem}
 .bsp-examples-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.35rem;margin-top:.4rem}
 .bsp-examples-list button{display:grid;justify-items:start;gap:.22rem;padding:.38rem .5rem;text-align:start}
