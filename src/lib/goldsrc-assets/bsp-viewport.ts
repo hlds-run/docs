@@ -5,7 +5,7 @@ import { fillExternalMapTextures } from '../../vendor/cs-viewer/local-assets/map
 import { LocalAssetSource, type AssetSource } from '../../vendor/cs-viewer/local-assets/source.ts'
 import { anglesToForward, PLAYER_VIEW_HEIGHT, quakeToVector, threeToQuake } from '../../vendor/cs-viewer/render/coords.ts'
 import { isBspPlayerSpawn } from './studio-bsp.mjs'
-import { bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studio-bsp-entity.mjs'
+import { bspBombZoneOutlines, bspLegacyBombSiteCircles, bspSpawnArrowLines, locateBspEntity, readBspSpawnAngles } from './studio-bsp-entity.mjs'
 import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
 import { createBspPointMarkerLayer, type BspPointMarker, type BspPointSpriteSelection } from './bsp-point-markers.ts'
@@ -190,7 +190,7 @@ async function prepareMap(bytes: Uint8Array, name: string, wads: readonly File[]
   try { environment = createBspMovementEnvironment(bytes) }
   catch { /* The unexpanded point hull is optional, even in Fly. */ }
   try {
-    collision = parseBspWalkCollision(bytes)
+    collision = parseBspWalkCollision(bytes,bsp.entities)
     if (environment) Object.assign(collision,environment)
     for (const spawn of spawns.slice(0, 256)) {
       const floor = collision.spawnPoint(spawn.origin)
@@ -232,7 +232,22 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   const entityScene = new THREE.Scene()
   const entityGroup = new THREE.Group()
   const spawnGroup = new THREE.Group()
-  entityScene.add(entityGroup, spawnGroup)
+  const bombGroup = new THREE.Group()
+  const bombVisible = new THREE.LineBasicMaterial({ color:0xff9f3a, depthWrite:false })
+  const bombOccluded = new THREE.LineDashedMaterial({
+    color:0xff9f3a, opacity:0.36, transparent:true, depthTest:false, depthWrite:false,
+    dashSize:7, gapSize:6,
+  })
+  const bombLegacyMaterial = new THREE.LineDashedMaterial({
+    color:0xff9f3a, opacity:0.60, transparent:true, depthTest:true, depthWrite:false,
+    dashSize:14, gapSize:7,
+  })
+  let bombLegacyGeometry: THREE.BufferGeometry | null = null
+  let bombLegacyCount = 0
+  let bombGeometry: THREE.BufferGeometry | null = null
+  let bombCount = 0
+  const picker = new THREE.Raycaster()
+  entityScene.add(entityGroup, spawnGroup, bombGroup)
   const spawnVisible = new THREE.LineBasicMaterial({ color:0x70dfd7, depthWrite:false })
   const spawnOccluded = new THREE.LineBasicMaterial({
     color:0x70dfd7, opacity:0.19, transparent:true, depthTest:false, depthWrite:false
@@ -484,7 +499,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       pointMarkers.group.visible = markerVisibility
     }
     if (!includeMarkers) return
-    if (entityGeometry || spawnGroup.children.length) {
+    if (entityGeometry || spawnGroup.children.length || (bombGroup.visible && (bombGeometry || bombLegacyGeometry))) {
       if (entityGeometry && entityLocation?.kind === 'point') {
         // Keep point marks identifiable when inspecting from different scales.
         entityGroup.quaternion.copy(camera.quaternion)
@@ -594,6 +609,60 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     ghost.renderOrder = 0
     bright.renderOrder = 1
     entityGroup.add(ghost, bright)
+  }
+
+  function rebuildBombZones(): void {
+    bombGroup.clear()
+    bombGeometry?.dispose()
+    bombLegacyGeometry?.dispose()
+    bombLegacyGeometry = null
+    bombLegacyCount=0
+    bombGeometry = null
+    bombCount = 0
+    if (!prepared) return
+    function edges(segments: number[]) {
+      const points = new Float32Array(segments.length)
+      for (let i=0;i<points.length;i+=3) {
+        points[i]=segments[i]; points[i+1]=segments[i+2]; points[i+2]=-segments[i+1]
+      }
+      return new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(points,3))
+    }
+    const legacy = bspLegacyBombSiteCircles(prepared.bsp)
+    bombLegacyCount = legacy.count
+    if (legacy.count) {
+      bombLegacyGeometry=edges(legacy.segments)
+      const circles=new THREE.LineSegments(bombLegacyGeometry,bombLegacyMaterial)
+      circles.computeLineDistances()
+      circles.renderOrder=-2
+      bombGroup.add(circles)
+    }
+    const {count,segments} = bspBombZoneOutlines(prepared.bsp, prepared.bytes)
+    if (!count) return
+    bombCount = count
+    bombGeometry = edges(segments)
+    const ghost=new THREE.LineSegments(bombGeometry,bombOccluded)
+    ghost.computeLineDistances()
+    const outline=new THREE.LineSegments(bombGeometry,bombVisible)
+    ghost.renderOrder=-2
+    outline.renderOrder=-1
+    bombGroup.add(ghost,outline)
+  }
+
+  function pickMarker(clientX: number, clientY: number): BspPointMarker | null {
+    if (!prepared || lost || disposed) return null
+    const rect=canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return null
+    const x=(clientX-rect.left)/rect.width
+    const y=(clientY-rect.top)/rect.height
+    if (x<0 || x>1 || y<0 || y>1) return null
+    camera.updateMatrixWorld(true)
+    picker.setFromCamera({x:x*2-1,y:1-y*2},camera)
+    const start=threeToQuake(camera.position.x,camera.position.y,camera.position.z)
+    return pointMarkers.pick(picker,point=>{
+      const hit=prepared?.tracePoint?.(start,threeToQuake(point.x,point.y,point.z))
+      // Outside the hull (far overview), let markers remain inspectable.
+      return !hit || hit.stuck || hit.fraction>=0.997
+    })
   }
 
   function selectEntity(value: BspEntityRef | null): BspEntityLocation | null {
@@ -821,6 +890,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         prepared.built.dispose()
       }
       prepared = next
+      if (previousBytes !== bytes) rebuildBombZones()
       localSky = selectedSky
       activeMapSignal = signal
       next.built.setSkyOverlay(skyOverlay)
@@ -856,6 +926,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     resetTouch,
     selectEntity,
     setSpawnArrows,
+    pickMarker,
+    bombZoneCounts: () => ({brush:bombCount,legacy:bombLegacyCount}),
+    setBombZones(value: boolean) { bombGroup.visible=value; schedule() },
     setStaticActors(rows: readonly BspStaticActor[], read: BspActorAssetReader | undefined,
       onChange: (ids: readonly number[]) => void) {
       onStaticActorsChanged = onChange
@@ -914,6 +987,10 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       entityLocation = null
       setEntityGeometry(null)
       clearSpawnArrows()
+      rebuildBombZones()
+      bombLegacyMaterial.dispose()
+      bombVisible.dispose()
+      bombOccluded.dispose()
       onStaticActorsChanged = undefined
       staticActors.dispose()
       pointMarkers.dispose()

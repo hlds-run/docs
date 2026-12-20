@@ -1,11 +1,12 @@
-// Static GoldSrc BSP v30 world collision. Format/size references:
+// Static GoldSrc BSP v30 world and brush collision. Format/behavior references:
 // Valve HLSDK utils/common/bspfile.h + pm_shared/pm_shared.c; ReHLDS 3.15.0.896
-// public/rehlds/bspfile.h + engine/model.cpp (human and duck hull assignments).
+// public/rehlds/bspfile.h + engine/model.cpp and pmovetst.cpp (hulls and local offsets).
 // The dry-world movement below follows the stock ReGameDLL ground/air path; see provenance and limits below.
 const SOLID = -2
 const MAX_CLIPNODES = 32768
 const MAX_PLANES = 32768
 const MAX_DEPTH = 256
+const MAX_STATIC_BRUSHES = 1024
 const TRACE_BUDGET = 8192
 const SKIN = 0.03125
 const STAND_EYE = 28
@@ -19,7 +20,23 @@ const deltaZ = (p,dz) => [p[0],p[1],p[2]+dz]
 const validPoint = p => p?.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) <= 1e8)
 const bad = reason => new Error('BSP walk: '+reason)
 
-export function parseBspWalkCollision(bytes) {
+// Initial solidity, from ReGameDLL bmodels.cpp and func_break.cpp. A
+// trigger-only breakable is still solid; triggers themselves aren't solids.
+function isStaticSolidBrush(classname, flags) {
+  switch (classname) {
+    case 'func_wall':
+    case 'func_breakable':
+      return true
+    case 'func_wall_toggle':
+      return !(flags & (1 | 8)) // start off / ReGameDLL not solid
+    case 'func_conveyor':
+      return !(flags & 2) // not solid; conveyor motion is not simulated
+    default:
+      return false
+  }
+}
+
+export function parseBspWalkCollision(bytes, entities=[]) {
   const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
   const i32 = p => view.getInt32(p,true)
   const i16 = p => view.getInt16(p,true)
@@ -52,12 +69,15 @@ export function parseBspWalkCollision(bytes) {
   function depth(idx,level) {
     if (idx<0) return 0
     if (level>MAX_DEPTH || visiting[idx]) throw bad('cyclic or overly deep clipnode graph')
-    if (depths[idx]) return depths[idx]
+    if (depths[idx]) {
+      if (level+depths[idx]-1>MAX_DEPTH) throw bad('overly deep clipnode graph')
+      return depths[idx]
+    }
     visiting[idx]=1
     const node=nodes[idx]
     const result=1+Math.max(depth(node.front,level+1),depth(node.back,level+1))
     visiting[idx]=0
-    if (result>MAX_DEPTH) throw bad('overly deep clipnode graph')
+    if (level+result-1>MAX_DEPTH) throw bad('overly deep clipnode graph')
     return depths[idx]=result
   }
   for (const root of [stand,duck]) {
@@ -65,8 +85,41 @@ export function parseBspWalkCollision(bytes) {
     depth(root,1)
   }
 
-  function contents(p,crouched) {
-    let index=crouched?duck:stand
+  const brushes=[]
+  for (const entity of entities) {
+    if (brushes.length>=MAX_STATIC_BRUSHES) break
+    // The renderer passes flat key/value records; the inspector preserves
+    // an ordered array (including duplicate keys) in `fields`.
+    if (!entity||typeof entity!=='object') continue
+    const fields=new Map()
+    for (const pair of Array.isArray(entity.fields)?entity.fields:Object.entries(entity)) {
+      if (Array.isArray(pair)&&typeof pair[0]==='string'&&typeof pair[1]==='string')
+        fields.set(pair[0].toLowerCase(),pair[1])
+    }
+    const classname=(fields.get('classname')??(typeof entity.classname==='string'?entity.classname:'')).toLowerCase()
+    if (!isStaticSolidBrush(classname,Number(fields.get('spawnflags'))||0)) continue
+    const match=/^\*([1-9]\d{0,3})$/.exec(fields.get('model')?.trim()??'')
+    const model=match?Number(match[1]):-1
+    if (model<1||model>=ml.count) continue
+    const origin=fields.has('origin')?fields.get('origin').trim().split(/\s+/).map(Number):[0,0,0]
+    if (!validPoint(origin)) continue
+    // Walls and conveyors reset angles on spawn. Breakables retain pitch and
+    // roll; skip these unusual rotating hulls rather than guessing a transform.
+    const angles=fields.get('angles')?.trim().split(/\s+/).map(Number)??[0,0,0]
+    if (classname==='func_breakable'&&(!validPoint(angles)||angles[0]||angles[2])) continue
+    const at=ml.start+64*model
+    const min=[f32(at),f32(at+4),f32(at+8)],max=[f32(at+12),f32(at+16),f32(at+20)]
+    const brushStand=i32(at+40),brushDuck=i32(at+48)
+    if (!validPoint(min)||!validPoint(max)||min.some((n,k)=>n>=max[k])||
+        [brushStand,brushDuck].some(root=>root<0||root>=nodes.length)) continue
+    // Keep an invalid optional submodel from disabling the world hull. Reset
+    // visitation marks after a rejected graph; depths only cache valid paths.
+    try { depth(brushStand,1);depth(brushDuck,1) }
+    catch { visiting.fill(0);continue }
+    brushes.push({min:add(min,origin),max:add(max,origin),origin,stand:brushStand,duck:brushDuck})
+  }
+
+  function contents(p,index) {
     while(index>=0) {
       const {plane,front,back}=nodes[index]
       index=dot(plane.n,p)>=plane.d?front:back
@@ -74,11 +127,11 @@ export function parseBspWalkCollision(bytes) {
     return index
   }
 
-  function trace(start,end,crouched=false) {
-    if (!validPoint(start) || !validPoint(end) || contents(start,crouched)===SOLID)
+  function traceHull(start,end,root) {
+    if (contents(start,root)===SOLID)
       return {point:start.slice(),fraction:0,normal:null,stuck:true}
     const dir=sub(end,start)
-    const stack=[{idx:crouched?duck:stand,lo:0,hi:1,normal:null}]
+    const stack=[{idx:root,lo:0,hi:1,normal:null}]
     let first=null,budget=TRACE_BUDGET
     while(stack.length && --budget) {
       const {idx,lo,hi,normal}=stack.pop()
@@ -100,15 +153,38 @@ export function parseBspWalkCollision(bytes) {
     }
     if (!budget || (first && !first.normal))
       return {point:start.slice(),fraction:0,normal:null,stuck:true}
-    if (!first) return contents(end,crouched)===SOLID
+    if (!first) return contents(end,root)===SOLID
       ? {point:start.slice(),fraction:0,normal:null,stuck:true}
       : {point:end.slice(),fraction:1,normal:null,stuck:false}
     const denom=Math.abs(dot(first.normal,dir))
     const fraction=Math.max(0,first.lo-(denom>0?SKIN/denom:0))
     const point=add(start,dir,fraction)
     // An earlier shallow plane may be crossed by backing off along the ray.
-    if (contents(point,crouched)===SOLID) return {point:start.slice(),fraction:0,normal:first.normal,stuck:false}
+    if (contents(point,root)===SOLID) return {point:start.slice(),fraction:0,normal:first.normal,stuck:false}
     return {point,fraction,normal:first.normal,stuck:false}
+  }
+
+  function nearBrush(brush,a,b,crouched) {
+    // BSP model bounds plus compiled player hull extents and link allowance.
+    const margin=[17,17,crouched?19:37]
+    return margin.every((m,k)=>Math.max(a[k],b[k])>=brush.min[k]-m&&Math.min(a[k],b[k])<=brush.max[k]+m)
+  }
+  function isSolid(p,crouched=false) {
+    if (!validPoint(p)||contents(p,crouched?duck:stand)===SOLID) return true
+    return brushes.some(brush=>nearBrush(brush,p,p,crouched)&&
+      contents(sub(p,brush.origin),crouched?brush.duck:brush.stand)===SOLID)
+  }
+  function trace(start,end,crouched=false) {
+    if (!validPoint(start)||!validPoint(end)) return {point:start.slice(),fraction:0,normal:null,stuck:true}
+    let best=traceHull(start,end,crouched?duck:stand)
+    if (best.stuck) return best
+    for (const brush of brushes) {
+      if (!nearBrush(brush,start,best.point,crouched)) continue
+      const hit=traceHull(sub(start,brush.origin),sub(end,brush.origin),crouched?brush.duck:brush.stand)
+      if (hit.stuck||hit.fraction<best.fraction) best={...hit,point:add(hit.point,brush.origin)}
+      if (best.stuck) break
+    }
+    return best
   }
 
   // Entity origins can be a little below the expanded floor (compiler or spawn placement).
@@ -117,13 +193,13 @@ export function parseBspWalkCollision(bytes) {
     if(!validPoint(origin)) return null
     for(const rise of [0,1,2,4,8,12,18,24,36,48]) {
       const p=deltaZ(origin,rise+0.0625)
-      if(contents(p,false)===SOLID) continue
+      if(isSolid(p)) continue
       const floor=trace(p,deltaZ(p,-96))
       if (floor.normal?.[2]>=0.7) return floor.point
     }
     return null
   }
-  return {trace,spawnPoint,isSolid:(p,crouched=false)=>!validPoint(p)||contents(p,crouched)===SOLID}
+  return {trace,spawnPoint,isSolid}
 }
 
 // Behavior reference (not a copy): ReGameDLL_CS, MIT, 781a68ae1c6fb652cf4fbc894970b4fb4dde19f9,

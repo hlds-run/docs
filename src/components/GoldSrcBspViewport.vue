@@ -45,15 +45,23 @@ const stockSky = ref(true)
 const skyStatus = shallowRef<MapSkyStatus>(null)
 const spawnArrows = ref(true)
 const pointIcons = ref(true)
+const showBombZones = ref(true)
+const bombZones = ref({brush:0,legacy:0})
+const bombZoneCount = computed(()=>bombZones.value.brush+bombZones.value.legacy)
+const hoveredMarker = shallowRef<{ classname:string; label?:string | null; x:number; y:number } | null>(null)
 const staticActorsEnabled=ref(true)
 const shownStaticActors=shallowRef<readonly number[]>([])
+let renderedBytes: Uint8Array | null = null
 let actorInput: {rows: readonly BspStaticActor[]; read: BspActorAssetReader | undefined; bytes:Uint8Array} | null = null
 function syncStaticActors(): void {
-  if (!stats.value || !viewport) return
+  // Props can switch before the post-flush map loader has replaced the old scene.
+  if (!stats.value || !viewport || renderedBytes !== props.bytes) return
   const rows = staticActorsEnabled.value ? props.staticActors ?? [] : []
   if (actorInput?.rows === rows && actorInput?.read === props.readActorAsset && actorInput?.bytes === props.bytes) return
-  actorInput={rows,read:props.readActorAsset,bytes:props.bytes}
+  const input={rows,read:props.readActorAsset,bytes:props.bytes}
+  actorInput=input
   void viewport.setStaticActors(rows,props.readActorAsset,ids=>{
+    if (actorInput !== input) return
     shownStaticActors.value=ids
     syncMarkers()
   })
@@ -95,6 +103,7 @@ function setTouchAxis(x: number,y: number): void { viewport?.setTouchAxis(x,y) }
 function setTouchAction(name: 'jump' | 'crouch',pressed: boolean): void { viewport?.setTouchAction(name,pressed) }
 function resetTouch(): void { viewport?.resetTouch() }
 function syncMarkers(): void {
+  hoveredMarker.value = null
   if (!stats.value || !viewport) return
   const modelIds=new Set(shownStaticActors.value)
   const rows=pointIcons.value ? (props.pointMarkers ?? []).filter(row=>row.entityIndex===undefined || !modelIds.has(row.entityIndex)) : []
@@ -157,6 +166,7 @@ const contextGroups = computed(() => [
   { id: 'layers', label: 'Layers', items: [
     { id: 'sky', label: 'Show sky surfaces', role: 'menuitemcheckbox' as const, checked: skyOverlay.value },
     { id: 'starts', label: 'Show spawn directions', role: 'menuitemcheckbox' as const, checked: spawnArrows.value },
+    { id: 'bomb-zones', label: 'Show bomb-site zones', role: 'menuitemcheckbox' as const, checked: showBombZones.value, disabled: !bombZoneCount.value },
     { id: 'point-icons', label: 'Show entity icons', role: 'menuitemcheckbox' as const, checked: pointIcons.value },
     { id: 'ao', label: 'Ambient occlusion', role: 'menuitemcheckbox' as const, checked: ambientOcclusion.value, disabled: mode.value==='wireframe' || ambientWorking.value },
   ] },
@@ -169,6 +179,7 @@ function selectContext(id: string): void {
   else if (id === 'textured' || id === 'solid' || id === 'wireframe') choose(id)
   else if (id === 'sky') skyOverlay.value = !skyOverlay.value
   else if (id === 'starts') spawnArrows.value = !spawnArrows.value
+  else if (id === 'bomb-zones') showBombZones.value = !showBombZones.value
   else if (id === 'point-icons') pointIcons.value = !pointIcons.value
   else if (id === 'capture') void saveMapPng()
   else if (id === 'ao') void switchAmbient(!ambientOcclusion.value)
@@ -192,16 +203,20 @@ async function load(): Promise<void> {
   open?.abort()
   const controller = new AbortController()
   open = controller
+  const bytes = props.bytes
+  renderedBytes = null
+  actorInput = null
+  shownStaticActors.value = []
   waiting.value = true
   error.value = ''
   stats.value = null
   emit('textures', null)
-  if (lastBytes !== props.bytes) {
+  if (lastBytes !== bytes) {
     selectedSpawn.value = -1
     navigation.value = 'fly'
     viewport?.setNavigation('fly')
   }
-  lastBytes = props.bytes
+  lastBytes = bytes
   try {
     if (!viewport) {
       const { createBspViewport } = await import('../lib/goldsrc-assets/bsp-viewport.ts')
@@ -217,9 +232,12 @@ async function load(): Promise<void> {
       }
     }
     viewport.setStockSky(stockSky.value)
-    const result = await viewport.load(props.bytes, props.filename, props.wads, controller.signal, props.stockWad, props.localSky)
+    const result = await viewport.load(bytes, props.filename, props.wads, controller.signal, props.stockWad, props.localSky)
     if (disposed || controller.signal.aborted) return
+    renderedBytes = bytes
     stats.value = result
+    bombZones.value = viewport.bombZoneCounts()
+    viewport.setBombZones(showBombZones.value)
     emit('textures', result)
     viewport.setMode(mode.value)
     viewport.setSkyOverlay(skyOverlay.value)
@@ -295,6 +313,7 @@ function keyUp(event: KeyboardEvent): void {
   if (move && ![...pressed].some(code => keymap.get(code) === move)) viewport?.setMove(move, false)
 }
 function startLook(event: PointerEvent): void {
+  hoveredMarker.value = null
   contextGesture.down(event)
   if (event.button !== 0 || pointer || (!event.isPrimary && event.pointerType !== 'touch')) return
   const target = event.currentTarget as HTMLCanvasElement
@@ -304,10 +323,21 @@ function startLook(event: PointerEvent): void {
 }
 function changeLook(event: PointerEvent): void {
   contextGesture.move(event)
-  if (pointer?.id !== event.pointerId) return
+  if (pointer?.id !== event.pointerId) {
+    if (event.pointerType !== 'mouse' || event.buttons || !contextEnabled() || !pointIcons.value) return
+    const marker=viewport?.pickMarker(event.clientX,event.clientY)
+    if (!marker) { hoveredMarker.value=null; return }
+    const rect=(event.currentTarget as HTMLCanvasElement).getBoundingClientRect()
+    hoveredMarker.value={classname:marker.classname,label:marker.label,x:event.clientX-rect.left,y:event.clientY-rect.top}
+    return
+  }
   viewport?.look(event.clientX - pointer.x, event.clientY - pointer.y)
   pointer.x = event.clientX
   pointer.y = event.clientY
+}
+function leaveMap(event: PointerEvent): void {
+  hoveredMarker.value = null
+  contextGesture.cancel(event)
 }
 function endLook(event: PointerEvent): void {
   if (event.type === 'pointerup') contextGesture.up(event)
@@ -332,6 +362,7 @@ onMounted(() => {
 watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
 watch(stockSky,enabled=>viewport?.setStockSky(enabled))
 watch(spawnArrows,visible=>viewport?.setSpawnArrows(visible))
+watch(showBombZones,visible=>viewport?.setBombZones(visible))
 watch([pointIcons,()=>props.pointMarkers,()=>props.markerSprites],syncMarkers)
 watch([staticActorsEnabled,()=>props.staticActors,()=>props.readActorAsset],syncStaticActors)
 watch([gamma,brightness,textureSmoothing,lighting,lightingProfile],applyAppearance)
@@ -377,7 +408,7 @@ onBeforeUnmount(() => {
     <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null">
       <canvas ref="canvas" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="instructionId"
         @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
-        @lostpointercapture="endLook" @pointerleave="contextGesture.cancel" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
+        @lostpointercapture="endLook" @pointerleave="leaveMap" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
       <GoldSrcMapTouchControls :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
@@ -387,6 +418,12 @@ onBeforeUnmount(() => {
       <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
+      <div v-if="hoveredMarker && !waiting && !contextLost" class="bsp-marker-tip" role="tooltip"
+        :style="{left:'clamp(.4rem, '+(hoveredMarker.x+12)+'px, 100% - min(15rem, 55%))', top:'min('+(hoveredMarker.y+14)+'px, 100% - 3.2rem)'}">
+        <strong>{{ hoveredMarker.classname }}</strong><span v-if="hoveredMarker.label">{{ hoveredMarker.label }}</span>
+      </div>
+      <output v-if="stats && bombZoneCount" class="sr-only" aria-label="Bomb-site zones"
+        :data-bomb-zone-count="bombZones.brush" :data-legacy-zone-count="bombZones.legacy" :data-bomb-zones-visible="showBombZones">{{ bombZones.brush }} brush zones · {{ bombZones.legacy }} legacy ranges</output>
       <div v-if="stats && selectedEntity && located" class="bsp-selected" role="status">
         <span>{{ selectedEntity.classname }} · {{ located.kind === 'brush' ? 'Brush' : 'Point' }}</span>
         <button type="button" class="bsp-view-button" :disabled="navigation === 'walk'" @click="viewport?.focusEntity()">Frame entity</button>
@@ -438,6 +475,7 @@ onBeforeUnmount(() => {
               <label class="bsp-layer"><input v-model="spawnArrows" type="checkbox" /> Show spawn directions</label>
               <label v-if="staticActors?.length" class="bsp-layer"><input v-model="staticActorsEnabled" type="checkbox" /> Static entity models</label>
               <p v-if="staticActors?.length" class="bsp-textures">{{ shownStaticActors.length }} of {{ staticActors.length }} static entity previews. No NPC simulation.</p>
+              <label v-if="bombZoneCount" class="bsp-layer"><input v-model="showBombZones" type="checkbox" /> Show bomb-site zones ({{ bombZoneCount }})</label>
               <label class="bsp-layer"><input v-model="pointIcons" type="checkbox" /> Show entity icons</label>
               <fieldset class="bsp-appearance">
                 <legend>Navigation</legend>
@@ -468,6 +506,8 @@ onBeforeUnmount(() => {
 .bsp-3d-surface canvas{display:block;width:100%;height:clamp(16rem,54vh,37rem);touch-action:none;cursor:grab}
 .bsp-3d-surface canvas:active{cursor:grabbing}
 .bsp-3d-surface canvas:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:-3px}
+.bsp-marker-tip{position:absolute;z-index:8;pointer-events:none;max-width:min(14rem,50%);background:#101b28f7;color:#f2f7fc;padding:.35rem .55rem;border:1px solid #53677e;border-radius:.35rem;font-size:.8rem;overflow-wrap:anywhere;line-height:1.25}
+.bsp-marker-tip span{display:block;color:#cad9e9;font-size:.75rem}
 .bsp-selected{position:absolute;inset:.6rem auto auto .6rem;max-width:calc(100% - 1.2rem);display:flex;align-items:center;gap:.45rem;background:#101b28ec;color:#f2f7fc;padding:.25rem .4rem;border-radius:.32rem;font-size:.8rem;overflow-wrap:anywhere}
 .bsp-overlay{position:absolute;inset:auto 1rem 1rem;padding:.45rem .7rem;border-radius:.35rem;background:#1a2938;color:#edf6fb}
 .bsp-coordinates{position:absolute;bottom:.6rem;right:.7rem;max-width:calc(100% - 1.4rem);padding:.25rem .55rem;border-radius:.34rem;background:#101b28e8;color:#f2f7fc;font-family:var(--sl-font-mono,monospace);font-size:.76rem;overflow-wrap:anywhere;pointer-events:none}

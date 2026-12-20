@@ -1,3 +1,4 @@
+import { LIQUID_VERTEX_UV, subdivideLiquidFace } from './liquid-warp.mjs'
 import * as THREE from 'three'
 import { bspFaceNeedsWindingFlip } from './parser.ts'
 import { LightmapAtlas } from './lightmapAtlas.ts'
@@ -44,10 +45,13 @@ const shade = (texel: number): number =>
  */
 const WORLD_VERTEX_SHADER = /* glsl */ `
   attribute vec2 lightmapUv;
+  uniform bool liquid;
+  uniform float liquidTime;
+  ${LIQUID_VERTEX_UV}
   varying vec2 vUv;
   varying vec2 vLightmapUv;
   void main() {
-    vUv = uv;
+    vUv = liquid ? classicLiquidUv(uv, liquidTime) : uv;
     vLightmapUv = lightmapUv;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
@@ -63,21 +67,11 @@ const WORLD_FRAGMENT_SHADER = /* glsl */ `
   uniform bool masked;
   uniform bool liquid;
   uniform bool brushUnlit;
-  uniform float liquidTime;
   uniform float opacity;
-  uniform vec2 textureSize;
   varying vec2 vUv;
   varying vec2 vLightmapUv;
   void main() {
-    // Legacy turbulent textures cross-warp their two coordinates. WaveHeight
-    // controls geometry in GoldSrc, not this UV motion (Aztec uses zero).
-    vec2 uv = vUv;
-    if (liquid) {
-      vec2 texels = uv * textureSize;
-      vec2 phase = texels.yx * 0.125 + vec2(liquidTime);
-      uv += 8.0 * sin(phase) / textureSize;
-    }
-    vec4 albedo = texture2D(diffuseMap, uv);
+    vec4 albedo = texture2D(diffuseMap, vUv);
     if (masked && albedo.a < 0.5) discard;
     vec3 light = texture2D(lightmap, vLightmapUv).rgb * overbright;
     vec3 displayed = lightingView == 2 ? light : (lightingView == 1 || liquid || brushUnlit ? albedo.rgb : albedo.rgb * light);
@@ -216,6 +210,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
 
   let skippedLightmaps = 0
   let individuallySortedFaces = 0
+  let liquidTileBudget = 32_768
 
   for (let modelIndex = 0; modelIndex < bsp.models.length; modelIndex++) {
     if (invisibleBrushModels.has(modelIndex)) continue
@@ -310,27 +305,37 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
         geometryByTexture.set(key, group)
       }
 
-      const baseIndex = group.positions.length / 3
-      for (let i = 0; i < points.length; i++) {
-        const point = points[i]
-        const [x, y, z] = quakeToThree(point[0] + offset[0], point[1] + offset[1], point[2] + offset[2])
-        group.positions.push(x, y, z)
-        group.uvs.push(us[i] / texture.width, vs[i] / texture.height)
+      const polygons = liquid && liquidTileBudget > 1
+        ? subdivideLiquidFace(points, Math.min(2048, liquidTileBudget)) : [points]
+      liquidTileBudget -= polygons.length - 1
+      for (const polygon of polygons) {
+        const baseIndex = group.positions.length / 3
+        for (let i = 0; i < polygon.length; i++) {
+          const point = polygon[i]
+          const [x, y, z] = quakeToThree(point[0] + offset[0], point[1] + offset[1], point[2] + offset[2])
+          group.positions.push(x, y, z)
+          if (liquid) {
+            // Legacy turbulent projection excludes the authored texture shift
+            // and repeats over a fixed 64-unit tile, not the source image size.
+            group.uvs.push(point[0] * texInfo.s[0] + point[1] * texInfo.s[1] + point[2] * texInfo.s[2],
+              point[0] * texInfo.t[0] + point[1] * texInfo.t[1] + point[2] * texInfo.t[2])
+          } else group.uvs.push(us[i] / texture.width, vs[i] / texture.height)
 
-        if (rect) {
-          // Sample at lumel centres inside the packed block.
-          const lu = us[i] / LUMEL_SIZE - minU + 0.5
-          const lv = vs[i] / LUMEL_SIZE - minV + 0.5
-          group.lightmapUvs.push((rect.x + lu) / atlas.size, (rect.y + lv) / atlas.size)
-        } else {
-          group.lightmapUvs.push(unlitU, unlitV)
+          if (rect && !liquid) {
+            // Sample at lumel centres inside the packed block.
+            const lu = us[i] / LUMEL_SIZE - minU + 0.5
+            const lv = vs[i] / LUMEL_SIZE - minV + 0.5
+            group.lightmapUvs.push((rect.x + lu) / atlas.size, (rect.y + lv) / atlas.size)
+          } else {
+            group.lightmapUvs.push(unlitU, unlitV)
+          }
         }
-      }
 
-      // BSP faces are convex, so a triangle fan is always valid.
-      for (let i = 1; i < points.length - 1; i++) {
-        const flip = translucent && bspFaceNeedsWindingFlip(points[0],points[i],points[i+1],face.visibleNormal)
-        group.indices.push(baseIndex, baseIndex + (flip ? i + 1 : i), baseIndex + (flip ? i : i + 1))
+        // BSP faces are convex, so a triangle fan is always valid.
+        for (let i = 1; i < polygon.length - 1; i++) {
+          const flip = translucent && bspFaceNeedsWindingFlip(polygon[0],polygon[i],polygon[i+1],face.visibleNormal)
+          group.indices.push(baseIndex, baseIndex + (flip ? i + 1 : i), baseIndex + (flip ? i : i + 1))
+        }
       }
     }
   }
@@ -393,8 +398,7 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
         liquid: { value: liquid },
         brushUnlit: { value: brushBlend !== null },
         liquidTime: { value: 0 },
-        opacity: { value: opacity },
-        textureSize: { value: new THREE.Vector2(texture.width, texture.height) }
+        opacity: { value: opacity }
       },
       vertexShader: WORLD_VERTEX_SHADER,
       fragmentShader: WORLD_FRAGMENT_SHADER,

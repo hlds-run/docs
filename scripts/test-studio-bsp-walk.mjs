@@ -1,13 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
 import {BSP_WALK_DEFAULTS,createBspWalker,parseBspWalkCollision} from '../src/lib/goldsrc-assets/studio-bsp-walk.mjs'
 
 const floor=[[-256,-256,-16],[256,256,0]], wall=[[64,-32,0],[80,32,104]]
 const lowCeiling=[[32,-64,48],[128,64,96]], stairs=[[32,-128,0],[80,128,12]]
-function bsp(boxes) {
+function bsp(boxes,brushes=[]) {
   const planes=[], nodes=[]
-  function hull(halfHeight) {
+  function hull(boxes,halfHeight) {
     let next=-1
     for(const [lo,hi] of boxes) {
       let inside=-2
@@ -23,11 +24,11 @@ function bsp(boxes) {
     }
     return next
   }
-  const stand=hull(36),duck=hull(18)
+  const models=[boxes,...brushes].map(boxes=>({stand:hull(boxes,36),duck:hull(boxes,18),bounds:boxes[0].flat()}))
   const p=124,c=p+20*planes.length,m=c+8*nodes.length
-  const buffer=new Uint8Array(m+64), view=new DataView(buffer.buffer)
+  const buffer=new Uint8Array(m+64*models.length), view=new DataView(buffer.buffer)
   view.setInt32(0,30,true)
-  for(const [l,start,size] of [[1,p,c-p],[9,c,m-c],[14,m,64]]) {
+  for(const [l,start,size] of [[1,p,c-p],[9,c,m-c],[14,m,64*models.length]]) {
     view.setInt32(4+8*l,start,true); view.setInt32(8+8*l,size,true)
   }
   planes.forEach((plane,i) => {
@@ -37,10 +38,61 @@ function bsp(boxes) {
   nodes.forEach(([plane,front,back],i)=>{
     view.setInt32(c+i*8,plane,true); view.setInt16(c+i*8+4,front,true); view.setInt16(c+i*8+6,back,true)
   })
-  view.setInt32(m+40,stand,true); view.setInt32(m+48,duck,true)
+  models.forEach(({stand,duck,bounds},i)=>{
+    const at=m+i*64
+    bounds.forEach((value,k)=>view.setFloat32(at+4*k,value,true))
+    view.setInt32(at+40,stand,true); view.setInt32(at+48,duck,true)
+  })
   return buffer
 }
 const duration=(walker,input,s)=>{for(let i=0;i<Math.round(s*120);i++)walker.tick(input,1/120)}
+test('solid brush models join the world sweep with translated stand and duck hulls',()=>{
+  const bytes=bsp([floor],[[[[0,-16,48],[20,16,96]]]])
+  const brush=(classname,spawnflags='0')=>({classname,fields:[['model','*1'],['origin','64 0 0'],['spawnflags',spawnflags]]})
+  const feet=18.03125, start=[0,0,36.03125], end=[140,0,36.03125]
+  for(const ent of [brush('func_breakable','1'),brush('func_wall'),brush('func_wall_toggle'),brush('func_conveyor','1')]){
+    const col=parseBspWalkCollision(bytes,[ent])
+    assert.ok(Math.abs(col.trace(start,end).point[0]-47.96875)<1e-8,ent.classname)
+    assert.ok(col.isSolid([70,0,start[2]]))
+    assert.ok(!col.isSolid([70,0,feet],true))
+    assert.equal(col.trace([0,0,feet],[140,0,feet],true).fraction,1)
+  }
+  const rendererEntity={classname:'func_breakable',model:'*1',origin:'64 0 0',spawnflags:'1'}
+  assert.ok(Math.abs(parseBspWalkCollision(bytes,[rendererEntity]).trace(start,end).point[0]-47.96875)<1e-8)
+  const nullable=[null,{classname:17,model:'*1'},{classname:'func_wall',model:null},{classname:'func_wall',fields:[null]}]
+  assert.equal(parseBspWalkCollision(bytes,nullable).trace(start,end).fraction,1)
+  for(const ent of [brush('func_bomb_target'),brush('trigger_multiple'),brush('func_illusionary'),brush('func_wall_toggle','1'),brush('func_conveyor','2')]){
+    assert.equal(parseBspWalkCollision(bytes,[ent]).trace(start,end).fraction,1,ent.classname)
+  }
+  const cyclic=bytes.slice(),v=new DataView(cyclic.buffer)
+  const model=v.getInt32(4+14*8,true)+64, nodes=v.getInt32(4+9*8,true)
+  const root=v.getInt32(model+40,true)
+  v.setInt16(nodes+8*root+4,root,true)
+  const fallback=parseBspWalkCollision(cyclic,[brush('func_breakable')])
+  assert.equal(fallback.trace(start,end).fraction,1,'bad submodel does not disable walk')
+  assert.ok(fallback.spawnPoint([0,0,36]),'world remains solid')
+})
+
+// Optional data-only regression against the approved stock asset catalog.
+// No game BSP or other Valve data is included in the repository.
+const stockDir=process.env.STUDIO_STOCK_BSP_DIR
+test('stock train and Dust2 crates block the player without making a bombsite solid',{skip:!stockDir},async()=>{
+  const {parseBsp}=await import('../src/vendor/cs-viewer/bsp/parser.ts')
+  const cases=[
+    ['de_train.bsp',[70,-1277,-236],[200,-1277,-236],0,123.96875,[70,-1230,-236],[200,-1230,-236]],
+    ['de_dust2.bsp',[1232,2580,134],[1232,2500,134],1,2560.03125,[1150,2600,134],[1150,2340,134]]
+  ]
+  for(const [name,start,end,axis,stop,gapStart,gapEnd] of cases){
+    const bytes=readFileSync(join(stockDir,name)),{entities}=parseBsp(bytes)
+    assert.equal(parseBspWalkCollision(bytes).trace(start,end).fraction,1,'world alone misses '+name)
+    const collision=parseBspWalkCollision(bytes,entities)
+    const hit=collision.trace(start,end)
+    assert.equal(hit.stuck,false,name)
+    assert.ok(Math.abs(hit.point[axis]-stop)<1e-8,name)
+    assert.ok(collision.isSolid(end),name)
+    assert.equal(collision.trace(gapStart,gapEnd).fraction,1,'zone remains passable '+name)
+  }
+})
 test('sweep finds thin wall and lands on the actual compiled floor',()=>{
   const col=parseBspWalkCollision(bsp([floor,wall]))
   const start=col.spawnPoint([0,0,32])
