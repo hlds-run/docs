@@ -11,11 +11,17 @@ oldHidden.computeLineDistances();
 const oldSolid=new THREE.LineSegments(oldGeom,new THREE.LineBasicMaterial({color:0xff9f3a,depthWrite:false}));
 const patchScene=new THREE.Scene();patchScene.add(...outline.objects);
 const oldScene=new THREE.Scene();oldScene.add(oldSolid,oldHidden);
+const occluders=[oldScene,patchScene].map(scene=>{
+ const panel=new THREE.Mesh(new THREE.PlaneGeometry(250,110),new THREE.MeshBasicMaterial({color:0}));
+ panel.position.z=5; panel.renderOrder=-3; scene.add(panel);
+ return panel;
+});
 const camera=new THREE.PerspectiveCamera(54,1,1,4000);
 window.measureBomb=(distance,width,height,ratio,part='both')=>{
  renderer.setPixelRatio(ratio);renderer.setSize(width,height);
  camera.aspect=width/height;camera.updateProjectionMatrix();camera.position.set(0,0,distance);camera.lookAt(0,0,0);
  const [farGhost,farVisible,nearGhost,nearVisible]=outline.objects;
+ for(const panel of occluders)panel.visible=part==='occluded';
  for(const object of [farGhost,nearGhost,oldHidden])object.visible=part!=='solid';
  for(const object of [farVisible,nearVisible,oldSolid])object.visible=part!=='dash';
  renderer.render(oldScene,camera);const before=renderer.domElement.toDataURL();
