@@ -45,29 +45,89 @@ try {
 
   const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const mobileMap=await open(phone);
-  await mobileMap.getByRole('button',{name:'Walk',exact:true}).tap();
   const touch=mobileMap.getByRole('group',{name:'Touch movement controls',exact:true});
   await touch.waitFor();
   const canvas=mobileMap.getByLabel('Interactive GoldSrc map');
-  await touch.getByRole('button',{name:'Jump',exact:true}).scrollIntoViewIfNeeded();
-  const rect=await canvas.boundingBox(), stick=await touch.getByRole('group',{name:'Movement joystick'}).boundingBox();
-  assert(rect&&stick);
   const coordinate=mobileMap.getByLabel('Camera position in GoldSrc units');
-  const atStart=await coordinate.innerText();
-  const scrollY=await phone.evaluate(()=>window.scrollY);
   const client=await phone.context().newCDPSession(phone);
-  const left={id:1,x:stick.x+stick.width/2,y:stick.y+stick.height*.2};
-  const right={id:2,x:rect.x+rect.width*.76,y:rect.y+Math.max(46,Math.min(rect.height*.3,210))};
-  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[left]});
-  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[left,right]});
-  await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[left,{...right,x:right.x-30}]});
-  await phone.waitForFunction(start=>document.querySelector('.bsp-coordinates')?.innerText.trim()!==start.trim(),atStart);
-  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  assert.equal(await phone.evaluate(()=>window.scrollY),scrollY,'Walk gestures must not scroll the page.');
-  await phone.setViewportSize({width:568,height:320});
-  for (const name of ['Jump','Toggle crouch']) {
-    const box=await touch.getByRole('button',{name,exact:true}).boundingBox();
-    assert(box && box.width>=44 && box.height>=44,'Landscape touch targets stay at least 44 px.');
+  const position=async()=>[...(await coordinate.innerText()).matchAll(/[XYZ] (-?[\d.]+)/g)].map(m=>Number(m[1]));
+  const altitude=async()=> (await position())[2];
+  async function finger(locator,id) {
+    await locator.scrollIntoViewIfNeeded();
+    const box=await locator.boundingBox();
+    assert(box);
+    return { id,x:box.x+box.width/2,y:box.y+box.height/2 };
   }
-  console.log('Map screenshots, optional AO and two-thumb Walk passed.');
+  async function useTouch(type,...touchPoints) {
+    await client.send('Input.dispatchTouchEvent',{type,touchPoints});
+  }
+  const up=await finger(touch.getByRole('button',{name:'Fly up',exact:true}),3);
+  const beforeUp=await altitude();
+  // Record the first visible motion rather than sampling after an arbitrary
+  // wall-clock delay: SwiftShader and physical phones render at different rates.
+  await phone.evaluate(()=>{
+    const output=document.querySelector('.bsp-coordinates');
+    window.studioFlyFirstAltitude=null;
+    const observer=new MutationObserver(()=>{
+      const altitude=Number(output.textContent.match(/Z (-?[\d.]+)/)?.[1]);
+      if (Number.isFinite(altitude)) {
+        window.studioFlyFirstAltitude=altitude;
+        observer.disconnect();
+      }
+    });
+    observer.observe(output,{subtree:true,characterData:true,childList:true});
+  });
+  await useTouch('touchStart',up);
+  await phone.waitForFunction(begin=>Number(document.querySelector('.bsp-coordinates')?.textContent.match(/Z (-?[\d.]+)/)?.[1])>begin+10,beforeUp);
+  const firstRise=(await phone.evaluate(()=>window.studioFlyFirstAltitude))-beforeUp;
+  assert(firstRise>0 && firstRise<6,`First mobile Fly step should ease in; got ${firstRise} units`);
+  await useTouch('touchEnd');
+  await phone.waitForTimeout(600);
+  const coastEnd=await altitude();
+  await phone.waitForTimeout(200);
+  assert.equal(await altitude(),coastEnd,'Fly settles after the control is released.');
+  const down=await finger(touch.getByRole('button',{name:'Fly down',exact:true}),4);
+  await useTouch('touchStart',down);
+  await phone.waitForFunction(begin=>Number(document.querySelector('.bsp-coordinates')?.textContent.match(/Z (-?[\d.]+)/)?.[1])<begin-8,coastEnd);
+  await useTouch('touchCancel');
+  await phone.waitForTimeout(600);
+  const cancelled=await altitude();
+  await phone.waitForTimeout(200);
+  assert.equal(await altitude(),cancelled,'Fly settles after pointer cancellation.');
+
+  async function twoThumbs(mode) {
+    const rect=await canvas.boundingBox(),stick=await touch.getByRole('group',{name:'Movement joystick'}).boundingBox();
+    assert(rect&&stick);
+    const atStart=await coordinate.innerText();
+    const scrollY=await phone.evaluate(()=>window.scrollY);
+    const left={id:1,x:stick.x+stick.width/2,y:stick.y+stick.height*.2};
+    const right={id:2,x:rect.x+rect.width*.76,y:rect.y+Math.max(46,Math.min(rect.height*.3,210))};
+    await useTouch('touchStart',left);
+    await useTouch('touchStart',left,right);
+    await useTouch('touchMove',left,{...right,x:right.x-30});
+    await phone.waitForFunction(start=>document.querySelector('.bsp-coordinates')?.innerText.trim()!==start.trim(),atStart);
+    await useTouch('touchEnd');
+    assert.equal(await phone.evaluate(()=>window.scrollY),scrollY,`${mode} gestures must not scroll the page.`);
+  }
+  const rendering=mobileMap.getByRole('combobox',{name:'Map render mode',exact:true});
+  for (const mode of ['textured','solid','wireframe']) {
+    await rendering.selectOption(mode);
+    await touch.getByRole('group',{name:'Movement joystick'}).scrollIntoViewIfNeeded();
+    await twoThumbs(`Fly / ${mode}`);
+  }
+  // Give Chromium a separate pointer sequence after the multi-touch drag.
+  const walk=mobileMap.getByRole('button',{name:'Walk',exact:true});
+  await walk.click();
+  await walk.and(mobileMap.locator('[aria-pressed="true"]')).waitFor();
+  await touch.getByRole('button',{name:'Jump',exact:true}).scrollIntoViewIfNeeded();
+  await twoThumbs('Walk');
+  await phone.setViewportSize({width:568,height:320});
+  for (const [mode,actions] of [['Walk',['Jump','Toggle crouch']],['Fly',['Fly up','Fly down']]]) {
+    await mobileMap.getByRole('button',{name:mode,exact:true}).click();
+    for (const name of actions) {
+      const box=await touch.getByRole('button',{name,exact:true}).boundingBox();
+      assert(box && box.width>=44 && box.height>=44,'Landscape touch targets stay at least 44 px.');
+    }
+  }
+  console.log('Map screenshots, optional AO and two-thumb Fly/Walk passed.');
 } finally { await browser.close(); }

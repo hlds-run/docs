@@ -174,11 +174,6 @@ function selectContext(id: string): void {
   else if (id === 'ao') void switchAmbient(!ambientOcclusion.value)
 }
 const modes = [['textured', 'Textured'], ['solid', 'Solid'], ['wireframe', 'Wireframe']] as const
-const pad: readonly (readonly [BspMove, string, string])[] = [
-  ['left', 'Left', 'Move left'], ['forward', 'Forward', 'Move forward'],
-  ['back', 'Back', 'Move backward'], ['right', 'Right', 'Move right'],
-  ['down', 'Down', 'Move down'], ['up', 'Up', 'Move up'],
-]
 const keymap = new Map<string, BspMove>([
   ['KeyW', 'forward'], ['ArrowUp', 'forward'], ['KeyS', 'back'], ['ArrowDown', 'back'],
   ['KeyA', 'left'], ['ArrowLeft', 'left'], ['KeyD', 'right'], ['ArrowRight', 'right'],
@@ -253,23 +248,7 @@ function chooseNavigation(next: BspNavigation): void {
   if (!viewport.setNavigation(next)) return
   navigation.value = next
   selectedSpawn.value = -1
-  canvas.value?.focus({ preventScroll: true })
-}
-const buttonName = (id: BspMove, label: string) => navigation.value !== 'walk' ? label : id === 'up' ? 'Jump' : id === 'down' ? 'Crouch' : label
-const touchHeld = new Map<number, BspMove>()
-function touchStart(event: PointerEvent, move: BspMove): void {
-  if (!stats.value || event.button !== 0) return
-  event.preventDefault()
-  touchHeld.set(event.pointerId, move)
-  ;(event.currentTarget as HTMLButtonElement).setPointerCapture?.(event.pointerId)
-  viewport?.step(move, 0.3)
-  viewport?.setMove(move, true)
-}
-function touchStop(event: PointerEvent): void {
-  const move = touchHeld.get(event.pointerId)
-  if (!move) return
-  touchHeld.delete(event.pointerId)
-  if (![...touchHeld.values()].includes(move)) viewport?.setMove(move, false)
+  if (!matchMedia('(any-pointer:coarse)').matches) canvas.value?.focus({ preventScroll: true })
 }
 function home(): void {
   selectedSpawn.value = -1
@@ -280,8 +259,14 @@ function spawn(): void {
 }
 function resetKeys(): void {
   pressed.clear()
-  touchHeld.clear()
   viewport?.releaseKeys()
+}
+function resetWindowInput(): void {
+  resetKeys()
+  resetTouch()
+  const id = pointer?.id
+  pointer = null
+  if (id !== undefined && canvas.value?.hasPointerCapture(id)) canvas.value.releasePointerCapture(id)
 }
 function keyDown(event: KeyboardEvent): void {
   contextGesture.key(event)
@@ -313,7 +298,7 @@ function startLook(event: PointerEvent): void {
   contextGesture.down(event)
   if (event.button !== 0 || pointer || (!event.isPrimary && event.pointerType !== 'touch')) return
   const target = event.currentTarget as HTMLCanvasElement
-  target.focus({ preventScroll: true })
+  if (event.pointerType !== 'touch') target.focus({ preventScroll: true })
   pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }
   target.setPointerCapture?.(event.pointerId)
 }
@@ -341,7 +326,7 @@ onMounted(() => {
     if (saved>=40 && saved<=1200) flySpeed.value=saved
   } catch { /* local preferences may be unavailable */ }
   window.addEventListener('keyup', keyUp)
-  window.addEventListener('blur', resetKeys)
+  window.addEventListener('blur', resetWindowInput)
   void load()
 })
 watch(skyOverlay,visible=>viewport?.setSkyOverlay(visible))
@@ -360,14 +345,14 @@ onBeforeUnmount(() => {
   disposed = true
   open?.abort()
   window.removeEventListener('keyup', keyUp)
-  window.removeEventListener('blur', resetKeys)
+  window.removeEventListener('blur', resetWindowInput)
   viewport?.dispose()
   viewport = null
 })
 </script>
 
 <template>
-  <GoldSrcViewportShell label="Map 3D viewport" @display-change="changeDisplay">
+  <GoldSrcViewportShell label="Map 3D viewport" mobile-immersive @display-change="changeDisplay">
     <template #toolbar>
       <div class="bsp-modes" role="group" aria-label="Map render mode">
         <button v-for="[id, label] in modes" :key="id" type="button" class="bsp-view-button"
@@ -383,17 +368,19 @@ onBeforeUnmount(() => {
         <button type="button" class="bsp-view-button" :aria-pressed="navigation === 'walk'" :disabled="!stats?.walkAvailable"
           :title="stats && !stats.walkAvailable ? 'Walk needs standing and crouching hulls and a safe spawn.' : 'Walk from a player spawn'" @click="chooseNavigation('walk')">Walk</button>
       </div>
+      <div class="bsp-editor-actions" :data-display="display">
       <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :disabled="!stats || contextLost" @click="saveMapPng" />
       <GoldSrcStudioIconButton icon="fit" :label="navigation === 'fly' ? 'Fit 3D map' : 'Restart walk'" :disabled="!stats" @click="home" />
       <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount" @click="spawn" />
+      </div>
     </template>
-    <div class="bsp-3d-surface" data-viewport-surface :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null">
+    <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null">
       <canvas ref="canvas" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="instructionId"
         @pointerdown="startLook" @pointermove="changeLook" @pointerup="endLook" @pointercancel="endLook"
         @lostpointercapture="endLook" @pointerleave="contextGesture.cancel" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
-      <GoldSrcMapTouchControls v-if="navigation==='walk'" :disabled="!stats || waiting || contextLost"
+      <GoldSrcMapTouchControls :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
         :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
       <span :id="instructionId" class="sr-only">{{ instructions }} Right-click or press Shift+F10 for viewport settings.</span>
@@ -414,12 +401,6 @@ onBeforeUnmount(() => {
     <template #footer>
       <div class="bsp-view-footer" :class="{ 'bsp-docked':display!=='inline' }">
         <div class="bsp-movement-dock">
-          <div v-if="navigation==='fly'" class="bsp-controls" role="group" aria-label="Map movement">
-            <button v-for="[id, arrow, label] in pad" :key="id" type="button" class="bsp-view-button"
-              :aria-label="buttonName(id, label)" :disabled="!stats || contextLost" @pointerdown="touchStart($event, id)"
-              @pointerup="touchStop" @pointercancel="touchStop" @lostpointercapture="touchStop"
-              @click="event => { if (event.detail === 0) viewport?.step(id) }">{{ buttonName(id, arrow) }}</button>
-          </div>
           <div class="bsp-info-toggle">
             <span v-if="display!=='inline' && stats?.missing.length" class="bsp-missing-count">{{ stats.missing.length }} missing</span>
             <GoldSrcViewportPopover v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
@@ -482,7 +463,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.bsp-modes,.bsp-navigation{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.bsp-modes,.bsp-navigation,.bsp-editor-actions{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .bsp-3d-surface{position:relative;min-width:0;background:#121c27}
 .bsp-3d-surface canvas{display:block;width:100%;height:clamp(16rem,54vh,37rem);touch-action:none;cursor:grab}
 .bsp-3d-surface canvas:active{cursor:grabbing}
@@ -496,9 +477,7 @@ onBeforeUnmount(() => {
 .bsp-view-button{font:inherit;font-size:.81rem;min-height:2rem;color:var(--sl-color-text);background:var(--sl-color-bg-nav);border:1px solid var(--sl-color-gray-5);padding:.32rem .55rem;border-radius:.35rem}
 .bsp-view-button:not(:disabled){cursor:pointer}.bsp-view-button[aria-pressed=true]{border-color:var(--sl-color-accent);color:var(--sl-color-text-accent)}
 .bsp-view-button:focus-visible{outline:2px solid var(--sl-color-text-accent);outline-offset:2px}
-.bsp-controls{display:none;align-items:center;gap:.22rem}
-.bsp-controls .bsp-view-button{min-width:0;min-height:2.4rem;touch-action:none;user-select:none;font-size:.73rem;padding-inline:.32rem}
-@media (any-pointer:coarse){.bsp-controls{display:flex;flex-wrap:wrap}.bsp-3d-surface[data-map-navigation="walk"] .bsp-coordinates{inset:.55rem .65rem auto auto}}
+@media (any-pointer:coarse){.bsp-3d-surface .bsp-coordinates{inset:.55rem .65rem auto auto}}
 .bsp-compact-mode{display:none;font-size:.73rem}
 .bsp-compact-mode select{background:var(--sl-color-bg);color:var(--sl-color-text);border:1px solid var(--sl-color-gray-5);border-radius:.35rem;font:inherit;padding:.27rem;min-height:2.35rem}
 @media (max-width:42rem){
@@ -522,4 +501,12 @@ onBeforeUnmount(() => {
 .bsp-info-toggle{margin-inline-start:auto;display:flex;align-items:center;gap:.34rem;flex:none}
 .bsp-missing-count{font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:23rem){.bsp-missing-count{display:none}}
+@media (max-width:700px), (max-height:480px) and (any-pointer:coarse) {
+  .bsp-view-footer.bsp-docked { border:0; }
+  .bsp-view-footer.bsp-docked .bsp-info-toggle { margin-inline:auto; }
+  .bsp-editor-actions[data-display]:not([data-display="inline"]) { display:none; }
+  .bsp-3d-surface[data-map-display]:not([data-map-display="inline"]) .bsp-coordinates {
+    inset:3.3rem .6rem auto auto; top:calc(3.3rem + env(safe-area-inset-top,0px));
+  }
+}
 </style>

@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-const props = defineProps({ label: { type: String, required: true }, active: { type: Boolean, default: true } });
+const props = defineProps({ label: { type: String, required: true }, active: { type: Boolean, default: true }, mobileImmersive: { type: Boolean, default: false } });
 const emit = defineEmits(['display-change']);
 const shell = ref(null);
 const toggle = ref(null);
@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="shell" class="studio-viewport" :aria-label="label"
     :role="mode === 'expanded' ? 'dialog' : 'region'" :aria-modal="mode === 'expanded' ? true : undefined"
-    :data-viewport-display="mode" :data-viewport-layer="useTopLayer ? 'top' : 'css'" :popover="useTopLayer ? 'manual' : null">
+    :data-viewport-display="mode" :data-mobile-immersive="mobileImmersive" :data-viewport-layer="useTopLayer ? 'top' : 'css'" :popover="useTopLayer ? 'manual' : null">
     <div class="studio-viewport__bar">
       <strong class="studio-viewport__title">{{ label }}</strong>
       <div class="studio-viewport__tools"><slot name="toolbar" /></div>
@@ -153,5 +153,33 @@ onBeforeUnmount(() => {
 @media (max-height: 28rem) and (orientation: landscape) {
   .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__title,
   .studio-viewport:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__expand span { display:none; }
+}
+
+/* On touch-sized map screens the controls float over the scene. The shell
+   still uses native Fullscreen when the browser allows it, otherwise 100dvh. */
+@media (max-width:700px), (max-height:480px) and (any-pointer:coarse) {
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) {
+    position:fixed; inset:0;
+  }
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__stage {
+    position:absolute; inset:0;
+  }
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__bar {
+    position:absolute; z-index:20; inset:0 0 auto; pointer-events:none; flex-wrap:nowrap;
+    padding-inline:max(.35rem,env(safe-area-inset-left,0px)) max(.35rem,env(safe-area-inset-right,0px));
+  }
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__title,
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__expand span { display:none; }
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__expand {
+    pointer-events:auto; min-width:44px; min-height:44px; justify-content:center;
+  }
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__tools :deep(button),
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__tools :deep(select) { pointer-events:auto; }
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__footer {
+    position:absolute; z-index:21; inset:auto 0 0; pointer-events:none;
+    padding-inline:max(0px,env(safe-area-inset-left,0px)) max(0px,env(safe-area-inset-right,0px));
+  }
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__footer :deep(button),
+  .studio-viewport[data-mobile-immersive="true"]:is(:fullscreen,[data-viewport-display="expanded"]) .studio-viewport__footer :deep(.studio-dock-pop-body) { pointer-events:auto; }
 }
 </style>
