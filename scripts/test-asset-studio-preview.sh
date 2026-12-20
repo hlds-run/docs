@@ -35,6 +35,7 @@ node scripts/studio-fullscreen-smoke.mjs
 node scripts/studio-mobile-map-fullscreen-smoke.mjs
 node scripts/studio-map-play-fullscreen-smoke.mjs
 node scripts/studio-audio-smoke.mjs
+node scripts/studio-audio-draft-smoke.mjs
 node scripts/studio-weapon-hud-smoke.mjs
 node scripts/studio-weapon-hud-folder-smoke.mjs
 node scripts/studio-model-workbench-smoke.mjs
