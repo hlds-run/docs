@@ -17,6 +17,7 @@ import { readBspSpawnAngles } from '../lib/goldsrc-assets/studio-bsp-entity.mjs'
 import { BSP_SPAWN_STYLES, bspSpawnSymbol, bspSpawnTeam, isCounterStrikeBsp } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs';
 import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
 import { BSP_ACTOR_MODELS, collectBspStaticActors } from '../lib/goldsrc-assets/bsp-static-actors.ts';
+import { bspArmouryPickup } from '../lib/goldsrc-assets/studio-bsp-armoury.mjs';
 import { safePointSpritePath } from '../lib/goldsrc-assets/bsp-point-markers.ts';
 import { indexMapArchive, isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts';
 import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrcFgdMarkerSprite, parseGoldSrcFgd, REGAMEDLL_FGD_URL } from '../lib/goldsrc-assets/studio-fgd.mjs';
@@ -277,7 +278,8 @@ const fgdMapMarkers = computed(() => {
     const sprite=(model && /^env_(?:sprite|glow)$/i.test(entity.classname) && safePointSpritePath(model)) || goldSrcFgdMarkerSprite(entity, definition);
     const targetName=entity.fields.find(([key])=>key.toLowerCase()==='targetname')?.[1]?.trim();
     const side=bspSpawnTeam(entity.classname,counterStrikeMap.value);
-    const description=targetName || (entity.classname.toLowerCase()==='info_bomb_target' ? 'Legacy bomb-site center · radius 256 units' : definition?.description?.trim());
+    const pickup=bspArmouryPickup(entity);
+    const description=pickup ? pickup.label+' · quantity '+pickup.count : targetName || (entity.classname.toLowerCase()==='info_bomb_target' ? 'Legacy bomb-site center · radius 256 units' : definition?.description?.trim());
     const label=side!=='neutral'?BSP_SPAWN_STYLES[side].label+(targetName?' · '+targetName:''):description;
     rows.push({ entityIndex: entity.index, origin: entity.origin, classname: entity.classname, ...(label ? { label:label.slice(0,100) } : {}),
       ...(side!=='neutral'?{spawnTeam:side}:sprite?{sprite}:{}) });
@@ -345,6 +347,7 @@ const materials=computed(()=>map.value?.materials.filter(m=>materialFilter.value
 const shownMaterials=computed(()=>materials.value.slice(materialPage.value*pageSize,(materialPage.value+1)*pageSize));
 const selected=computed(()=>map.value?.entities[selection.value]??null);
 const selectedDefinition = computed(() => selected.value ? definitionFor(selected.value.classname) : null);
+const selectedPickup = computed(() => bspArmouryPickup(selected.value));
 const worldMessage=computed(()=>map.value?.entities.find(e=>e.classname.toLowerCase()==='worldspawn')?.fields.find(([k])=>k==='message')?.[1]??'');
 const textureStats=shallowRef(null);
 const unopenedWads=computed(()=>map.value?.wadFiles.filter(name=>!renderWads.value.some(wad=>wad.name.toLowerCase()===name.toLowerCase()))??[]);
@@ -759,6 +762,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
             <div class="bsp-dock-scroll">
               <div v-if="selected" class="props">
                 <h5>#{{ selected.index }} {{ selected.classname }}</h5>
+                <p v-if="selectedPickup" class="sub">{{ selectedPickup.label }} · quantity {{ selectedPickup.count }} · <code>{{ selectedPickup.model }}</code></p>
                 <p v-if="selectedDefinition?.description" class="sub">{{ selectedDefinition.description }}</p>
                 <div class="actions">
                   <button v-if="canLocate(selected)" type="button" @click="showEntity3D">Show in 3D</button>

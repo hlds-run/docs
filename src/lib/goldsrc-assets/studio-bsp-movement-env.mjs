@@ -102,7 +102,10 @@ export function createBspMovementEnvironment(buffer, bsp) {
   }
   function guard(nodes) {
     const depths=new Uint16Array(nodes.length), visiting=new Uint8Array(nodes.length)
-    return root=>checkRoot(nodes,root,depths,visiting)
+    return root=>{
+      try{return checkRoot(nodes,root,depths,visiting)}
+      catch(error){visiting.fill(0);throw error}
+    }
   }
   const checkRender=guard(renderNodes), checkClip=guard(clipNodes)
   const world=i(mo.start+36)
@@ -162,6 +165,20 @@ export function createBspMovementEnvironment(buffer, bsp) {
   function tracePoint(start,end) {
     return traceHullPoint(world,start,end)
   }
+  const pointModelHeads=new Map()
+  function traceModelPoint(index,start,end) {
+    if(!Number.isInteger(index)||index<1||index>=mo.count)return null
+    let root=pointModelHeads.get(index)
+    if(root===undefined){
+      root=i(mo.start+index*64+36)
+      try{
+        if(root<0||root>=nd.count)root=null
+        else checkRender(root)
+      }catch{root=null}
+      pointModelHeads.set(index,root)
+    }
+    return root===null?null:traceHullPoint(root,start,end)
+  }
   function traceLadderPlane(root,start,end) {
     if(inHull(renderNodes,root,start)!==EMPTY) return null
     return traceHullPoint(root,start,end).normal
@@ -203,5 +220,5 @@ export function createBspMovementEnvironment(buffer, bsp) {
     }
     return null
   }
-  return {pointContents,tracePoint,sampleWater,ladderAt,ladderCount:ladders.length,skippedLadders}
+  return {pointContents,tracePoint,traceModelPoint,sampleWater,ladderAt,ladderCount:ladders.length,skippedLadders}
 }
