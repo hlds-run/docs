@@ -1,4 +1,5 @@
 import { BSP_MAX_BYTES,isBspPlayerSpawn } from './studio-bsp.mjs';
+import { normalizePointField,pointEditableFields } from './studio-bsp-point-fields.mjs';
 
 export const BSP_ENTITY_EDIT_MAX=8*1024*1024;
 const HEADER=4+15*8;
@@ -112,6 +113,26 @@ export function changeBspSpawn(raw,action) {
   }
   readRows(next);
   return {raw:next,selection};
+}
+export function changeBspPointFields(raw,index,definition,updates) {
+  const row=readRows(raw)[index];
+  if(!row||!Array.isArray(updates)||!updates.length||updates.length>64)fail('invalid point-property edit');
+  const current=new Map(pointEditableFields({index,classname:row.classname,fields:row.pairs.map(([k,v])=>[k.value,v.value])},definition)
+    .map(field=>[field.key,field]));
+  const replacements=[],touched=new Set();
+  for(const [key,value] of updates) {
+    const descriptor=current.get(key);
+    if(!descriptor||touched.has(key))fail('select an existing editable FGD property');
+    touched.add(key);
+    if(value===descriptor.value)continue;
+    const next=normalizePointField(descriptor,value);
+    const [,token]=row.pairs.find(([field])=>field.value===key);
+    replacements.push([token.start,token.end,'"'+next+'"']);
+  }
+  replacements.sort((a,b)=>b[0]-a[0]);
+  for(const [start,end,value] of replacements)raw=splice(raw,start,end,value);
+  readRows(raw);
+  return {raw,selection:index};
 }
 export function writeEditedBspEntities(original,raw) {
   const [offset,length]=bounds(original);

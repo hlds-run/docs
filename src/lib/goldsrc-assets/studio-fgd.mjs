@@ -104,16 +104,21 @@ export function parseGoldSrcFgd(text) {
       let name = data();
       if (name === null) { i++; continue; }
       // Some FGD dialects additionally define input/output fields.
-      if (['input','output'].includes(lower(name)) && !at('(') && tokens[i]?.kind !== 'symbol') name = data();
+      let io = null;
+      if (['input','output'].includes(lower(name)) && !at('(') && tokens[i]?.kind !== 'symbol') {
+        io = lower(name);
+        name = data();
+      }
       if (!at('(')) continue;
       const type = lower(parens()[0] ?? '');
-      if (lower(tokens[i]?.value) === 'readonly') i++;
+      const readOnly = lower(tokens[i]?.value) === 'readonly';
+      if (readOnly) i++;
       const [displayName = name, defaultValue = null, description = ''] = attributes();
       const items = take('=') ? options() : [];
       const id = lower(name);
       const previous = result.get(id);
       const alternateTypes = previous ? [...new Set([previous.type, ...previous.alternateTypes])].filter(item => item !== type) : [];
-      result.set(id, { name, type, displayName, defaultValue, description, options: items, alternateTypes });
+      result.set(id, { name, type, displayName, defaultValue, description, options: items, alternateTypes, readOnly, io });
     }
     take(']');
     return result;
