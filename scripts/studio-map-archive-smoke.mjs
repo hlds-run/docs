@@ -45,7 +45,7 @@ try {
   });
   await page.goto(url);
   await page.getByRole('tab',{name:/^Maps/}).click();
-  const [dialog]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Open map archive',exact:true}).click()]);
+  const [dialog]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Open map files',exact:true}).click()]);
   await dialog.setFiles({name:'two-maps.zip',mimeType:'application/zip',buffer:Buffer.from(zip)});
   const picker=page.getByLabel('Map in archive',{exact:true});
   await picker.waitFor();

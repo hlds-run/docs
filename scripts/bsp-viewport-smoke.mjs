@@ -114,7 +114,7 @@ try {
   await mapPanel.getByRole('button',{name:'Show in 3D'}).click();
   await canvas.focus();
   assert(await mapPanel.getByRole('button',{name:'Frame entity'}).isEnabled());
-  await mapPanel.locator('input[accept=".bsp"]').setInputFiles(sample);
+  await mapPanel.getByLabel('Map files',{exact:true}).setInputFiles(sample);
   await mapPanel.getByRole('heading',{name:sample.name,exact:true}).waitFor();
   await mapPanel.locator('.bsp-textures').filter({ hasText:/204 triangles.*1 embedded.*0 from WAD.*1 missing/s }).waitFor();
   await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
@@ -210,7 +210,7 @@ try {
   if (process.env.HLDS_STUDIO_BSP_FIXTURE) {
     const clear = mapPanel.getByRole('button', { name:'Clear map WADs' });
     if (await clear.isVisible()) await clear.click();
-    await mapPanel.locator('input[accept=".bsp"]').setInputFiles(process.env.HLDS_STUDIO_BSP_FIXTURE);
+    await mapPanel.getByLabel('Map files',{exact:true}).setInputFiles(process.env.HLDS_STUDIO_BSP_FIXTURE);
     await mapPanel.getByRole('heading',{name:basename(process.env.HLDS_STUDIO_BSP_FIXTURE),exact:true}).waitFor();
     // Clearing the previous map's WADs may redraw its placeholder before
     // the real file finishes reading. Wait for the newly selected map.
@@ -235,7 +235,7 @@ try {
   }
   if (process.env.STOCK_DUST2_BSP && process.env.STOCK_DUST2_WADS) {
     await mapPanel.getByRole('button',{name:'Clear map WADs'}).click();
-    await mapPanel.locator('input[accept=".bsp"]').setInputFiles(process.env.STOCK_DUST2_BSP);
+    await mapPanel.getByLabel('Map files',{exact:true}).setInputFiles(process.env.STOCK_DUST2_BSP);
     await mapPanel.getByRole('heading',{name:'de_dust2.bsp',exact:true}).waitFor();
     await wadWarning.getByText('halflife.wad',{exact:true}).waitFor();
     await mapPanel.locator('input[accept=".wad"]').setInputFiles(process.env.STOCK_DUST2_WADS.split(':'));

@@ -42,7 +42,7 @@ try {
     });
     await page.goto(process.env.MODEL_VIEWER_URL);
     await page.getByRole('tab',{name:/^Maps/}).click();
-    await page.locator('#asset-panel-maps input[accept=".bsp"]').first().setInputFiles({name:'cs_assault.bsp',mimeType:'application/octet-stream',buffer:bytes});
+    await page.locator('#asset-panel-maps').getByLabel('Map files',{exact:true}).first().setInputFiles({name:'cs_assault.bsp',mimeType:'application/octet-stream',buffer:bytes});
     await page.locator('[data-map-ready="true"]').waitFor({timeout:15000});
     assert.deepEqual(requested,[],'No audio before the Walk gesture');
     const view=page.getByLabel('Interactive GoldSrc map');

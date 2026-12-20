@@ -72,7 +72,7 @@ try {
     await editor.getByRole('heading',{name:'uploaded-fixture.map',exact:true}).waitFor();
     assert.equal(await page.getByRole('tab',{name:'Map Workshop',exact:true}).getAttribute('aria-selected'),'true');
     assert.deepEqual((await download('Download MAP copy')).bytes,changed.bytes);
-    await editor.getByLabel('MAP source file',{exact:true}).setInputFiles({name:'broken.map',mimeType:'text/plain',buffer:Buffer.from('not Valve 220')});
+    await page.getByLabel('Map files',{exact:true}).setInputFiles({name:'broken.map',mimeType:'text/plain',buffer:Buffer.from('not Valve 220')});
     await editor.getByRole('alert').waitFor();
     await editor.getByRole('heading',{name:'uploaded-fixture.map',exact:true}).waitFor();
     assert(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'Workshop must fit a phone');

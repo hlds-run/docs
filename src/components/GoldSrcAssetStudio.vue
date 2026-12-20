@@ -15,6 +15,7 @@ import GoldSrcBspViewer from './GoldSrcBspViewer.vue';
 import GoldSrcDemoViewer from './GoldSrcDemoViewer.vue';
 import GoldSrcReplay from './GoldSrcReplay.vue';
 import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
+import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import WorkbenchTab from './workbench/WorkbenchTab.vue';
 import './workbench/workbench.css';
@@ -53,7 +54,8 @@ const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref
 const refs = { models, sprites, textures, audio, archives, video, maps, demos };
 const fileInput = ref(null), status = ref(''), wadCatalog = ref([]);
 const replay = ref(null), showReplay=ref(false);
-const mapWorkshop = ref(null);
+const mapWorkshop = ref(null), mapFileInput = ref(null);
+const mapFileAccept = '.bsp,.map,' + MAP_ARCHIVE_ACCEPT;
 const mapTool = ref('inspect'), mapToolsSeen = ref({workshop:false,skybox:false,overview:false});
 const currentOverviewMap = computed(() => maps.value?.getOverviewSource?.() ?? null);
 function selectMapTool(tool) {
@@ -278,7 +280,13 @@ onBeforeUnmount(() => {
         </div>
         <div v-show="active==='audio'" id="asset-panel-audio" role="tabpanel" aria-labelledby="asset-tab-audio"><GoldSrcAudioEditor ref="audio" /></div>
         <div v-show="active==='maps'" id="asset-panel-maps" role="tabpanel" aria-labelledby="asset-tab-maps">
-          <GoldSrcStudioTabs :items="modes.maps" :model-value="mapTool" label="Map workspace" prefix="studio-map-tool" @update:model-value="selectMapTool" />
+          <div class="map-workspace-toolbar">
+            <GoldSrcStudioIconButton v-if="mapTool==='inspect' || mapTool==='workshop'" icon="folder" label="Open map files"
+              title="Open a BSP, MAP source or map archive" accent @click="mapFileInput?.click()" />
+            <input ref="mapFileInput" type="file" hidden multiple :accept="mapFileAccept" aria-label="Map files" @change="onPick" />
+            <GoldSrcStudioTabs class="map-workspace-modes" :items="modes.maps" :model-value="mapTool" label="Map workspace"
+              prefix="studio-map-tool" @update:model-value="selectMapTool" />
+          </div>
           <div v-show="mapTool==='inspect'" id="studio-map-tool-panel-inspect" role="tabpanel" aria-labelledby="studio-map-tool-tab-inspect">
             <GoldSrcBspViewer ref="maps" :active="active==='maps' && mapTool==='inspect'" :wad-catalog="wadCatalog" @view-texture="viewTexture" @open-package-asset="file => routeFiles([file])" />
           </div>
@@ -328,6 +336,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.map-workspace-toolbar { display:flex; align-items:center; gap:.65rem; margin-block-end:.85rem; }
+.map-workspace-modes { flex:1; min-inline-size:0; margin:0; }
+
 .asset-shell {
   --studio-line:var(--sl-color-gray-5); --studio-rail:var(--sl-color-bg-nav);
   --studio-main:var(--sl-color-bg); --studio-muted:var(--sl-color-gray-2);

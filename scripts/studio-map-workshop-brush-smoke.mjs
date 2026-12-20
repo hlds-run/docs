@@ -82,7 +82,7 @@ try {
     await editor.getByRole('button',{name:'Redo MAP edit',exact:true}).click();
     assert.deepEqual((await readExport()).bytes,materialEdit.bytes);
     page.once('dialog',dialog=>dialog.accept());
-    await editor.getByLabel('MAP source file',{exact:true}).setInputFiles({name:'geometry-edited.map',mimeType:'application/octet-stream',buffer:materialEdit.bytes});
+    await page.getByLabel('Map files',{exact:true}).setInputFiles({name:'geometry-edited.map',mimeType:'application/octet-stream',buffer:materialEdit.bytes});
     await editor.getByRole('heading',{name:'geometry-edited.map',exact:true}).waitFor();
     await wireButton(index).focus();await wireButton(index).press('Enter');
     assert.equal(await editor.getByLabel('MAP texture name',{exact:true}).inputValue(),'signal_tiles');

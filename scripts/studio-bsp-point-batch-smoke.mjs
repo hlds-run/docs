@@ -63,7 +63,7 @@ try {
       await outliner.getByRole('searchbox',{name:'Class filter'}).fill('studio_batch_sample');
       await outliner.locator('button[data-entity-index="'+first.index+'"]').click();
     }
-    await panel.locator('input[accept=".bsp"]').setInputFiles({name:'batch.bsp',mimeType:'application/octet-stream',buffer:bytes});
+    await panel.getByLabel('Map files',{exact:true}).setInputFiles({name:'batch.bsp',mimeType:'application/octet-stream',buffer:bytes});
     await select();
     await panel.getByText('Literal file references · 2',{exact:true}).click();
     await panel.getByText('Not checked: no eligible source index',{exact:false}).first().waitFor();
@@ -88,7 +88,7 @@ try {
     assert.equal(await panel.getByLabel('New exact-class value',{exact:true}).inputValue(),'');
     await panel.getByRole('button',{name:'Redo map edit',exact:true}).click();
     assert.deepEqual((await snapshot()).slice(-3),before.slice(-3));
-    await panel.locator('input[accept^=".zip"]').setInputFiles({name:'batch.zip',mimeType:'application/zip',buffer:archive});
+    await panel.getByLabel('Map files',{exact:true}).setInputFiles({name:'batch.zip',mimeType:'application/zip',buffer:archive});
     await panel.locator('[aria-label="Map archive contents"]').waitFor({state:'attached'});
     await select();
     await panel.getByText('Literal file references · 2',{exact:true}).click();

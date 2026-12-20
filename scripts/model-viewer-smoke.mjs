@@ -141,7 +141,7 @@ try {
 
     if (await page.getByRole('tab',{name:/^Maps/}).count()) {
       await page.getByRole('tab',{name:/^Maps/}).click();
-      await page.locator('#asset-panel-maps input[accept=".bsp"]').setInputFiles({
+      await page.locator('#asset-panel-maps').getByLabel('Map files',{exact:true}).setInputFiles({
         name:'map-layout-dependencies.bsp',mimeType:'application/octet-stream',
         buffer:Buffer.from(createStudioBspDemo({embeddedTrim:true}))
       });

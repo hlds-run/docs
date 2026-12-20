@@ -36,7 +36,7 @@ try {
     await page.goto(url);
     await page.getByRole('tab',{name:/^Maps/}).click();
     const panel=page.getByRole('tabpanel',{name:/^Maps/});
-    await panel.locator('input[accept=".bsp"]').setInputFiles({name:'outliner-fixture.bsp',mimeType:'application/octet-stream',buffer:bytes});
+    await panel.getByLabel('Map files',{exact:true}).setInputFiles({name:'outliner-fixture.bsp',mimeType:'application/octet-stream',buffer:bytes});
     const outliner=panel.getByRole(width<500?'tabpanel':'region',{name:'Outliner',exact:true});
     const list=outliner.getByRole('list',{name:'Map entities'});
     await outliner.getByRole('status').filter({hasText:entities.length+' matches'}).waitFor();

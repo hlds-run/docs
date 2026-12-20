@@ -24,7 +24,7 @@ import { identifyStockMap, loadStockManifest, readStockAsset } from '../lib/gold
 import { BSP_ACTOR_MODELS, collectBspStaticActors } from '../lib/goldsrc-assets/bsp-static-actors.ts';
 import { bspArmouryPickup } from '../lib/goldsrc-assets/studio-bsp-armoury.mjs';
 import { safePointSpritePath } from '../lib/goldsrc-assets/bsp-point-markers.ts';
-import { indexMapArchive, isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts';
+import { indexMapArchive, isMapArchive } from '../lib/goldsrc-assets/map-package-resources.ts';
 import { decodeGoldSrcFgd, fetchPinnedReGameDllFgd, GOLD_SRC_FGD_LIMITS, goldSrcFgdMarkerSprite, parseGoldSrcFgd, REGAMEDLL_FGD_URL } from '../lib/goldsrc-assets/studio-fgd.mjs';
 
 // Production stays off unless the approved, exact runtime is staged with the site.
@@ -38,7 +38,7 @@ function closePlaytest(){
 }
 const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
 const emit=defineEmits(['view-texture','open-package-asset']);
-const fileInput=ref(null),canvas=ref(null),map=shallowRef(null),filename=ref('');
+const canvas=ref(null),map=shallowRef(null),filename=ref('');
 const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
 const spawnEditing=ref(false), spawnDraft=shallowRef(null), spawnOriginal=shallowRef(null), spawnError=ref('');
 const spawnUndo=shallowRef([]), spawnRedo=shallowRef([]), spawnPlace=ref(false);
@@ -60,7 +60,7 @@ const outlineSpawnTeams=computed(()=>{
   return counts;
 });
 const stockManifest=shallowRef(null),stockSelection=ref(''),currentStock=ref(''),stockStatus=ref('idle');
-const archiveInput=ref(null),packageIndex=shallowRef(null),activePackage=shallowRef(null),packageResources=shallowRef(null),packageMap=ref('');
+const packageIndex=shallowRef(null),activePackage=shallowRef(null),packageResources=shallowRef(null),packageMap=ref('');
 const sourcesExpanded=ref(true), sourcesToggle=ref(null), mapHeader=ref(null), sourcesPanel=ref(null);
 const sourcesId='studio-map-sources-'+useId();
 const archiveSkipReason={
@@ -732,9 +732,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 
 <template>
   <section class="bsp-panel" aria-label="GoldSrc BSP map inspector">
-    <input type="file" accept=".bsp" hidden ref="fileInput" @change="pick" />
     <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
-    <input type="file" :accept="MAP_ARCHIVE_ACCEPT" hidden ref="archiveInput" @change="pick" />
     <div v-if="map" ref="mapHeader" class="bsp-filebar bsp-current-map">
       <h3>{{ filename }}</h3>
       <button v-if="playtestMapValid" ref="playtestButton" type="button" class="bsp-playtest-button"
@@ -746,18 +744,14 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       :map-resources="playtestResources" @close="closePlaytest" />
     <div :id="sourcesId" ref="sourcesPanel" class="bsp-map-sources" :data-compact-closed="map && !sourcesExpanded">
     <GoldSrcStudioEmpty v-if="!map" icon="maps" format="GOLDSRC BSP / VERSION 30" title="Explore a GoldSrc map">
-      Select a BSP or try the sample. You can add matching WAD files before or after opening the map.
+      Use the folder button to open a BSP or map archive, or try the sample. Matching WAD files can be added before or after opening the map.
       <template #actions>
-        <button type="button" class="primary" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
-        <button type="button" @click="archiveInput.click()" :disabled="working">Open map archive</button>
         <button type="button" @click="wadInput.click()">Open WAD textures</button>
         <button type="button" class="bsp-subtle" @click="sample">Try a layout sample</button>
       </template>
     </GoldSrcStudioEmpty>
     <div v-else class="bsp-filebar">
       <div class="actions">
-        <button type="button" @click="fileInput.click()" :disabled="working">Open a BSP map</button>
-        <button type="button" @click="archiveInput.click()" :disabled="working">Open map archive</button>
         <button type="button" @click="wadInput.click()">Open WAD textures</button>
       </div>
     </div>

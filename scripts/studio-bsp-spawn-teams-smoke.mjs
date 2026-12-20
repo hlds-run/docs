@@ -30,7 +30,7 @@ try{
     await page.goto(url)
     await page.getByRole('tab',{name:/^Maps/}).click()
     const maps=page.getByRole('tabpanel',{name:/^Maps/})
-    const input=maps.locator('input[accept=".bsp"]')
+    const input=maps.getByLabel('Map files',{exact:true})
     async function open(name){
       await input.setInputFiles({name,mimeType:'application/octet-stream',buffer:file})
       await maps.locator('[data-map-ready="true"]').waitFor()
