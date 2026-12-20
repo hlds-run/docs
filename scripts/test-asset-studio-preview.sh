@@ -35,6 +35,7 @@ node scripts/studio-fullscreen-smoke.mjs
 node scripts/studio-mobile-map-fullscreen-smoke.mjs
 node scripts/studio-map-play-fullscreen-smoke.mjs
 node scripts/studio-audio-smoke.mjs
+node scripts/studio-weapon-hud-smoke.mjs
 node scripts/studio-model-workbench-smoke.mjs
 node scripts/studio-viewer-context-smoke.mjs
 real_bsp="$root/sdk/regamedll/5.30.0.814/upstream/regamedll/extra/Test Maps/regamedll_test_map_v8.bsp"
