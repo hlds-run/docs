@@ -20,7 +20,11 @@ func main() {
 		if err != nil {
 			return map[string]any{"error": err.Error()}
 		}
-		return map[string]any{"format": report.format, "skipped": report.skipped}
+		details := make([]any, len(report.skippedEntries))
+		for i, entry := range report.skippedEntries {
+			details[i] = map[string]any{"path": entry.path, "reason": entry.reason}
+		}
+		return map[string]any{"format": report.format, "skipped": report.skipped, "skippedEntries": details}
 	})
 	js.Global().Set("studioUnpackMapArchive", run)
 	select {}

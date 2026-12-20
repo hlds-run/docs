@@ -10,7 +10,28 @@ const map=createStudioBspDemo({embeddedTrim:true});
 const wad=Buffer.from(createDemoStudioWad());
 const directory=wad.readInt32LE(8), mip=wad.readInt32LE(directory);
 for(const at of [mip,directory+16]) { wad.fill(0,at,at+16); wad.write('TILE_GRAY',at); }
-const zip=createStudioSourceZip([{name:'alpha.bsp',source:map},{name:'beta.bsp',source:map},{name:'tiles.wad',source:wad}]);
+// Our source export writer emits flat regular files; promote two placeholder
+// names to genuine ZIP directory records and one to a zero-length member.
+const zip=createStudioSourceZip([
+  {name:'alpha.bsp',source:map},{name:'beta.bsp',source:map},{name:'tiles.wad',source:wad},
+  {name:'maps_',source:'_'},{name:'sound_',source:'_'},
+  {name:'Readme.txt',source:'Map notes'},{name:'_xagent.bsp',source:'resource fork'},{name:'empty.bsp',source:'_'},
+]);
+const zipView=new DataView(zip.buffer);
+for(let at=zipView.getUint32(zip.length-6,true);at<zip.length-22;){
+  const n=zipView.getUint16(at+28,true), name=at+46, local=zipView.getUint32(at+42,true);
+  const label=new TextDecoder().decode(zip.subarray(name,name+n));
+  if(label==='_xagent.bsp'){
+    zip.set([46,95],name);zip.set([46,95],local+30);
+  }
+  if(label==='maps_'||label==='sound_'){
+    zip[name+n-1]=47;zip[local+30+n-1]=47;
+  }
+  if(label==='maps_'||label==='sound_'||label==='empty.bsp'){
+    for(const field of [at+16,at+20,at+24,local+14,local+18,local+22])zipView.setUint32(field,0,true);
+  }
+  at=name+n+zipView.getUint16(at+30,true)+zipView.getUint16(at+32,true);
+}
 const browser=await chromium.launch({executablePath:process.env.MODEL_VIEWER_CHROMIUM || undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:390,height:844}});
 const requests=[], errors=[];
@@ -28,6 +49,17 @@ try {
   await dialog.setFiles({name:'two-maps.zip',mimeType:'application/zip',buffer:Buffer.from(zip)});
   const picker=page.getByLabel('Map in archive',{exact:true});
   await picker.waitFor();
+  const skipped=page.getByText('Skipped archive entries (5)',{exact:true});
+  await skipped.press('Enter');
+  const list=page.getByRole('region',{name:'Map archive contents'}).locator('.bsp-archive-skipped__list');
+  await list.waitFor({state:'visible'});
+  assert.deepEqual((await list.getByRole('listitem').allTextContents()).map(text=>text.trim()),[
+    'maps/ · Directory','sound/ · Directory','Readme.txt · Unsupported file type',
+    '._agent.bsp · Package metadata','empty.bsp · Empty file',
+  ]);
+  assert.equal(await picker.locator('option').count(),3,'Skipped entries never become available maps');
+  await skipped.press('Enter');
+  await list.waitFor({state:'hidden'});
   assert.equal(await page.getByRole('heading',{name:'alpha.bsp',exact:true}).count(),0,'multiple maps require an explicit choice');
   const opt=picker.locator('option').filter({hasText:'beta.bsp'});
   await picker.selectOption(await opt.getAttribute('value'));
@@ -53,5 +85,5 @@ try {
   await page.getByRole('heading',{name:'alpha.bsp',exact:true}).waitFor();
   await picker.waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
-  console.log('PASS ZIP archive chooses the requested map and applies its WAD locally; mobile sources collapse, reopen and switch maps.');
+  console.log('PASS ZIP archive chooses the requested map and applies its WAD locally; exact skipped reasons are accessible; mobile sources collapse, reopen and switch maps.');
 } finally { await browser.close(); }
