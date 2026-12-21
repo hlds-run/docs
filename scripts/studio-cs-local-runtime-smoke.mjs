@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {PINNED_CS_RUNTIME} from '../src/lib/goldsrc-assets/studio-cs-playtest-runtime.mjs';
+import {createStudioWorkshopMap} from '../src/lib/goldsrc-assets/studio-bsp-workshop.mjs';
 
 const url=process.env.MODEL_VIEWER_URL;
 assert(url,'Specify MODEL_VIEWER_URL for the built Asset Studio');
@@ -61,4 +62,32 @@ try {
   assert.deepEqual(hosted,[]);
   assert.deepEqual(errors,[]);
   console.log('Default local Play in CS rejects a fake folder before an iframe or hosted requests; Escape preserves the sample and Walk controls.');
+  await page.close();
+  for(const [width,filename] of [[1440,'2000$.bsp'],[390,'Workshop Yard.bsp']]){
+    const viewer=await browser.newPage({viewport:{width,height:900},hasTouch:width<500});
+    await viewer.goto(url);
+    await viewer.getByRole('tab',{name:/^Maps/}).click();
+    const panel=viewer.getByRole('tabpanel',{name:/^Maps/});
+    const picker=panel.getByLabel('Map files',{exact:true});
+    const mapBytes=Buffer.from(createStudioWorkshopMap());
+    const open=async name=>{
+      await picker.setInputFiles({name,mimeType:'application/octet-stream',buffer:mapBytes});
+      await panel.getByRole('heading',{name,exact:true}).waitFor();
+    };
+    const unavailable=panel.getByRole('status').filter({hasText:'Play in CS unavailable.'});
+    const play=panel.getByRole('button',{name:'Play in CS',exact:true});
+    await open(filename);
+    await unavailable.waitFor();
+    assert.match(await unavailable.innerText(),/You can still use Walk below\./);
+    assert.equal(await play.count(),0);
+    const viewport=panel.getByRole('region',{name:'Map 3D viewport',exact:true});
+    await viewport.getByRole('button',{name:'Walk',exact:true}).click();
+    await viewport.locator('[data-map-navigation="walk"][data-map-ready="true"]').waitFor();
+    await panel.getByRole('heading',{name:filename,exact:true}).waitFor();
+    await open('tir_pigeon.bsp');
+    await play.waitFor();
+    await unavailable.waitFor({state:'hidden'});
+    await viewer.close();
+  }
+  console.log('Unsafe BSP names explain why Play in CS is unavailable and keep Walk usable at desktop and mobile widths.');
 } finally { await browser.close(); }
