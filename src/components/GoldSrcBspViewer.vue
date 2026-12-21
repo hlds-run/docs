@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import { isDoorSoundPath } from '../lib/goldsrc-assets/studio-bsp-door-sounds.mjs';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
@@ -219,6 +220,7 @@ async function openStockMap() {
   if (!entry || !props.active) return;
   const request = beginMapLoad();
   try {
+    mapLoadLabel.value = 'Loading stock map: '+stem+'…';
     const bytes = await readStockAsset(manifest, entry.bsp, request.signal);
     if (request.signal.aborted) return;
     if (!bytes) throw Error('The selected stock BSP is unavailable.');
@@ -238,9 +240,11 @@ function beginMapLoad() {
   error.value = '';
   packageReading.value = false;
   working.value = true;
+  mapLoadLabel.value = 'Reading map…';
   return mapRequest;
 }
 
+const mapLoadLabel=ref('Reading map…');
 const working=ref(false),error=ref(''),plane=ref('XY'),zoom=ref(1),pan=ref([0,0]),showSpawns=ref(true);
 const viewportAnchor=ref(null),entityFocus=ref(0);
 const workspace = ref(null), workspaceWidth = ref(0), dockHeight = ref(0);
@@ -895,7 +899,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
         </select>
       </label>
       <button v-if="stockChoices.length" type="button" :disabled="!stockSelection || working" @click="openStockMap">Open stock map</button>
-      <span v-else-if="stockStatus==='loading'" class="sub" role="status">Loading the stock map list…</span>
+      <GoldSrcStudioProgress v-else-if="stockStatus==='loading'" label="Loading the stock map list…" />
       <template v-else-if="stockStatus==='unavailable'">
         <span class="sub">Stock files are unavailable. Local maps still work.</span>
         <button type="button" @click="ensureStockManifest">Retry stock map list</button>
@@ -932,12 +936,12 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <p>Look next to the game’s <code>maps</code> folder, in the mod directory (for example <code>cstrike/</code> or <code>valve/</code>), or in the map’s original download.</p>
       <button type="button" @click="wadInput.click()">Add missing WADs</button>
     </section>
-    <div v-if="packageReading" class="actions"><span role="status">Reading archive…</span><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><p v-else-if="working" role="status">Reading map…</p><p v-if="error" role="alert">{{ error }}</p>
+    <div v-if="packageReading" class="actions"><GoldSrcStudioProgress label="Reading archive…" /><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><GoldSrcStudioProgress v-else-if="working" :label="mapLoadLabel" /><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
       <details class="bsp-fgd-control">
         <summary>Entity definitions (FGD)</summary>
         <p v-if="localFgd" class="sub">Using local file <strong>{{ localFgd.filename }}</strong>.</p>
-        <p v-else-if="fgdLoading" class="sub" role="status">Loading ReGameDLL entity definitions…</p>
+        <GoldSrcStudioProgress v-else-if="fgdLoading" label="Loading ReGameDLL entity definitions…" />
         <p v-else-if="upstreamFgd" class="sub">Using <a :href="REGAMEDLL_FGD_URL" target="_blank" rel="noopener noreferrer">ReGameDLL definitions</a>.</p>
         <p v-else-if="upstreamFgdUnavailable" class="sub">Upstream definitions aren’t available. Raw map fields still work; open a local FGD to add labels.</p>
         <p class="sub">The default FGD is fetched from GitHub. Map and game files stay local. FGD includes are ignored.</p>

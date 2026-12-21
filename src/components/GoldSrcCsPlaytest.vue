@@ -1,5 +1,8 @@
 <script setup>
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import gameFilesCode from '../lib/goldsrc-assets/studio-cs-game-files.mjs?raw';
+import { collectCsGameAssets } from '../lib/goldsrc-assets/studio-cs-game-files.mjs';
 import frameCode from '../lib/goldsrc-assets/studio-cs-playtest-frame.mjs?raw';
 import { readPinnedCsRuntime, readLocalCsRuntime, hasLocalCsRuntime, copyLocalCsRuntime } from '../lib/goldsrc-assets/studio-cs-playtest-runtime.mjs';
 
@@ -9,7 +12,7 @@ const props=defineProps({
 });
 const emit=defineEmits(['close']);
 const dialog=ref(null), chooser=ref(null), runtimeChooser=ref(null), mount=ref(null);
-const state=ref('idle'), status=ref(''), error=ref('');
+const state=ref('idle'), status=ref(''), error=ref(''), progress=ref(null);
 const setupGuide=import.meta.env.BASE_URL.replace(/\/$/,'')+'/tools/goldsrc-asset-studio/#local-cs-playtest';
 const hostedRuntime=import.meta.env.PUBLIC_STUDIO_CS_LOCAL_RUNTIME==='true';
 const runtimeReady=ref(hostedRuntime||hasLocalCsRuntime());
@@ -23,15 +26,25 @@ function clearSession(){
 }
 function close(){ clearSession();emit('close'); }
 function fail(text){ clearSession();state.value='failed';error.value=text; }
+function watchdog(serial){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    if(serial===generation)fail('Playtest stopped responding. Last step: '+status.value);
+  },60000);
+}
 async function openGameFolder(event){
   const files=[...(event.target.files??[])];
-  if(!files.length)return;
-  clearSession();error.value='';state.value='loading';
-  status.value='Checking the local playtest runtime…';
+  if(!files.length){fail('No game files were selected. Choose the folder containing valve/ and cstrike/.');return;}
+  clearSession();error.value='';state.value='loading';progress.value=null;
+  status.value='Checking the selected game folder…';
   const serial=generation;
   abort=new AbortController();
   try{
-    if(files.length>16000)throw new Error('Choose a smaller game folder containing valve and cstrike.');
+    await nextTick();
+    if(serial!==generation)return;
+    const assets=collectCsGameAssets(files);
+    status.value='Checking the local playtest runtime…';
+    watchdog(serial);
     const root=new URL(import.meta.env.BASE_URL,location.origin);
     const binary=copyLocalCsRuntime()??(hostedRuntime?await readPinnedCsRuntime(new URL('studio-cs-runtime/',root),abort.signal):null);
     if(!binary)throw new Error('Choose the pinned runtime before the game folder.');
@@ -48,23 +61,29 @@ async function openGameFolder(event){
       if(data?.kind==='exit')close();
       else if(data?.kind==='playing'){
         state.value='playing';clearTimeout(timer);
-      }else if(data?.kind==='status'&&typeof data.text==='string')status.value=data.text.slice(0,180);
+      }else if(data?.kind==='status'&&typeof data.text==='string'){
+        const text=data.text.slice(0,180);
+        if(state.value==='loading' && text!==status.value)watchdog(serial);
+        status.value=text;
+        progress.value=Number.isFinite(data.progress)?Math.max(0,Math.min(100,data.progress)):null;
+      }
       else if(data?.kind==='error'&&typeof data.text==='string')fail(data.text.slice(0,400));
     };
+    bridge.onmessageerror=()=>{if(serial===generation)fail('Could not read the isolated game session status.');};
     frame.addEventListener('load',()=>{
       if(serial!==generation)return;
       try{
-        frame.contentWindow.postMessage({kind:'playtest',binary,files,map,overrides:props.mapResources.map(item=>({path:item.path,file:item.file}))},'*',[channel.port2,...Object.values(binary)]);
+        frame.contentWindow.postMessage({kind:'playtest',binary,assets,map,overrides:props.mapResources.map(item=>({path:item.path,file:item.file}))},'*',[channel.port2,...Object.values(binary)]);
       }catch{fail('Could not start the isolated game session.');}
     },{once:true});
     const policy="default-src 'none'; script-src 'nonce-"+nonce+"' 'unsafe-eval' blob:; connect-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'";
     frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="'+policy+'"><body style="margin:0;background:#000;color:white;display:flex;flex-direction:column;height:100dvh;font:14px system-ui">'
       +'<div style="padding:.4rem"><button id="capture">Capture mouse</button> <button id="return">Back to editor</button></div>'
       +'<canvas id="canvas" tabindex="0" style="display:block;width:100%;height:auto;max-height:calc(100dvh - 2.4rem);object-fit:contain;flex:1;min-height:0" width="960" height="600"></canvas>'
-      +'<script type="module" nonce="'+nonce+'">'+frameCode.replaceAll('</script','<\\/script')+'<'+'/script>';
-    status.value='Starting the selected map in Counter-Strike…';
+      +'<script type="module" nonce="'+nonce+'">'+(gameFilesCode+'\n'+frameCode).replaceAll('</script','<\\/script')+'<'+'/script>';
+    status.value='Opening the isolated game session…';
     mount.value.replaceChildren(frame);
-    timer=setTimeout(()=>fail('The local game did not reach a playable round. The editor is still available.'),60000);
+    watchdog(serial);
   }catch(reason){
     if(serial===generation)fail(reason instanceof Error?reason.message:'Unable to start the local playtest.');
   }
@@ -72,13 +91,14 @@ async function openGameFolder(event){
 async function openRuntimeFolder(event){
   const files=[...(event.target.files??[])];
   if(!files.length)return;
-  clearSession();state.value='loading';error.value='';
+  clearSession();state.value='loading';error.value='';progress.value=null;
   status.value='Checking the pinned runtime files…';
   const serial=generation;
   abort=new AbortController();
   try{
     await readLocalCsRuntime(files,abort.signal,(checked,total)=>{
       status.value='Checking the pinned runtime files… '+checked+'/'+total;
+      progress.value=100*checked/total;
     });
     if(serial!==generation)return;
     runtimeReady.value=true;
@@ -106,7 +126,7 @@ onBeforeUnmount(clearSession);
       <button type="button" autofocus @click="close">Exit to editor</button>
     </header>
     <div v-if="state==='idle'||state==='failed'" class="cs-playtest__setup">
-      <p>Run the selected map in a local Counter-Strike session, separate from the preview. Choose your existing game folder with <code>valve/</code> and <code>cstrike/</code>. No files are uploaded.</p>
+      <p>Run the selected map in a local Counter-Strike session, separate from the preview. Choose your CS 1.6 installation folder with <code>valve/</code> and <code>cstrike/</code>. A dedicated-server-only folder may not include the client assets. No files are uploaded.</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <div v-if="!runtimeReady">
         <p>First choose the local folder containing the seven files from the pinned runtime build. This site does not distribute the runtime in local mode. <a :href="setupGuide" target="_blank" rel="noopener noreferrer">Setup and build instructions</a>.</p>
@@ -118,7 +138,9 @@ onBeforeUnmount(clearSession);
       <button type="button" data-cs-game-folder @click="selectFolder">Choose game folder</button>
       </template>
     </div>
-    <p v-if="state==='loading'" class="cs-playtest__setup" role="status">{{ status }}</p>
+    <div v-if="state==='loading'" class="cs-playtest__setup">
+      <GoldSrcStudioProgress :label="status" :value="progress ?? undefined" />
+    </div>
     <div ref="mount" class="cs-playtest__frame" :class="{ 'cs-playtest__frame--loading':state!=='playing' }" />
   </dialog>
 </template>
