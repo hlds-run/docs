@@ -84,6 +84,7 @@ const renderWads=computed(()=>{
   return [...merged.values()];
 });
 function openCsPlaytest(){
+  if(!playtestMapValid.value)return;
   // Give the native runtime a snapshot of the draft, without replacing the
   // original map bytes, writing user files, or requiring an export/re-import.
   try {
@@ -838,6 +839,10 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
         @click="openCsPlaytest">Play in CS</button>
       <button ref="sourcesToggle" type="button" class="bsp-source-toggle" :aria-controls="sourcesId"
         :aria-expanded="sourcesExpanded" @click="sourcesExpanded=!sourcesExpanded">Map sources</button>
+      <p v-if="!playtestMapValid" class="bsp-playtest-name-hint" role="status">
+        <strong>Play in CS unavailable.</strong> The BSP name must start with a letter, digit, or underscore
+        and use at most 63 letters (A–Z), digits, underscores, or hyphens before .bsp. You can still use Walk below.
+      </p>
     </div>
     <GoldSrcCsPlaytest v-if="playtestOpen && playtestBytes" :map-name="playtestMapName" :map-bytes="playtestBytes"
       :map-resources="playtestResources" @close="closePlaytest" />
@@ -1141,6 +1146,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-local-draft{color:var(--sl-color-text-accent);background:var(--sl-color-accent-low);border-radius:.25rem;padding:.1rem .35rem;font-size:.73rem;line-height:1.2;white-space:nowrap}
 .bsp-source-toggle{display:none}
 .bsp-playtest-button{min-block-size:44px;white-space:nowrap;margin-inline-start:auto}
+.bsp-playtest-name-hint{flex:1 0 100%;min-inline-size:0;margin:0;color:var(--sl-color-gray-2);font-size:.77rem;line-height:1.45}
 @media (max-width:700px){
   .bsp-current-map{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
   .bsp-source-toggle{display:inline-flex;align-items:center;flex-shrink:0;min-block-size:44px}
