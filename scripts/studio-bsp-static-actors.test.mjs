@@ -138,3 +138,58 @@ test('cyclers play a flagged authored idle without an ACT_IDLE code, but not ano
   check('idle',0,false);
   check('charge',1,false);
 });
+
+test('stock hostage gaze starts at zero degrees and stays centered during pose updates',async()=>{
+  const [{createStudioDemo},{parseStudioModel,sampleStudioPose},{PerspectiveCamera}]=await Promise.all([
+    import('../src/lib/model-viewer/studio-demo.mjs'),
+    import('../src/lib/model-viewer/studio-model.mjs'),import('three'),
+  ]);
+  const bytes=createStudioDemo().slice();
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const controllers=view.getInt32(152,true);
+  // Reuse the demo controller table, but give its first slot the stock head setup.
+  const bone=view.getInt32(controllers,true);
+  const boneOffset=view.getInt32(144,true)+bone*112;
+  bytes.fill(0,boneOffset,boneOffset+32);
+  bytes.set(new TextEncoder().encode('Bip02 Head'),boneOffset);
+  for(let axis=0;axis<6;axis++) if(view.getInt32(boneOffset+40+axis*4,true)===0)
+    view.setInt32(boneOffset+40+axis*4,-1,true);
+  view.setInt32(boneOffset+56,0,true);
+  view.setInt32(controllers+4,8,true);
+  view.setFloat32(controllers+8,-60,true);
+  view.setFloat32(controllers+12,60,true);
+  view.setInt32(controllers+16,0,true);
+  view.setInt32(controllers+20,0,true);
+  const model=parseStudioModel(bytes);
+  const mapping=(classname,index)=>({index,classname,origin:[index*24,0,0],fields:[
+    ['sequence','0'],['angle','90'],['model','models/hostage.mdl'],
+  ]});
+  const rows=collectBspStaticActors([mapping('hostage_entity',1),mapping('cycler',2)]);
+  const layer=createBspStaticActorLayer(()=>{});
+  const camera=new PerspectiveCamera(65,1,.25,4000);
+  camera.position.set(45,28,125);camera.lookAt(0,20,0);
+  try{
+    await layer.setRows(rows,async()=>bytes);
+    const [hostage,cycler]=layer.group.children;
+    assert(hostage&&cycler);
+    assert.deepEqual(hostage.quaternion.toArray(),cycler.quaternion.toArray(),'Map-authored body yaw is intact');
+    const capture=actor=>actor.children.flatMap(mesh=>[...mesh.geometry.getAttribute('position').array]);
+    assert.notDeepEqual(capture(hostage),capture(cycler),'Cycler retains the same model’s authored rest pose');
+    function expected(frame,controllers){
+      const pose=sampleStudioPose(model,{sequence:0,frame,controllers});
+      return model.bodyParts.flatMap(part=>part.models[0].meshes.flatMap(mesh=>{
+        return Array.from({length:mesh.positions.length},(_,i)=>{
+          const j=i-i%3, o=mesh.vertexBones[j/3]*16;
+          const [x,y,z]=mesh.positions.subarray(j,j+3), a=[0,2,1][i%3];
+          return Math.fround((i%3===2?-1:1)*(pose[o+a]*x+pose[o+a+4]*y+pose[o+a+8]*z+pose[o+a+12]));
+        });
+      }));
+    }
+    assert.deepEqual(capture(hostage),expected(0,[.5]));
+    assert.deepEqual(capture(cycler),expected(0,[]));
+    assert(layer.advance(100,camera));
+    assert(layer.advance(150,camera));
+    assert.deepEqual(capture(hostage),expected(model.sequences[0].fps*.05,[.5]));
+    assert.deepEqual(capture(cycler),expected(model.sequences[0].fps*.05,[]));
+  }finally{layer.dispose()}
+});
