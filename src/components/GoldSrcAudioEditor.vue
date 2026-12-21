@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
@@ -738,7 +739,8 @@ onBeforeUnmount(() => {
       <button class="audio-primary" type="button" :disabled="!canConvert" @click="download">Download GoldSrc WAV</button>
       <span>{{ sampleRate.toLocaleString('en') }} Hz · {{ bitDepth }}-bit mono<span v-if="loop"> · Loop cue</span></span>
     </div>
-    <p v-if="importStatus || busy || status" class="audio-status" role="status">{{ importStatus || busy || status }}</p>
+    <GoldSrcStudioProgress v-if="importStatus || busy" :label="importStatus || busy" />
+    <p v-else-if="status" class="audio-status" role="status">{{ status }}</p>
     <p v-if="error" class="audio-error" role="alert">{{ error }}</p>
 
     <details v-if="track" class="audio-options">

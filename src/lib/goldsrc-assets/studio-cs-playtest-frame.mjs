@@ -11,7 +11,7 @@ let runtime;
 let bridge;
 let xash;
 let locked=false;
-const report=text=>bridge.postMessage({kind:'status',text});
+const report=(text,progress)=>bridge.postMessage({kind:'status',text,progress});
 const paths=Object.keys(files).filter(path=>path!=='xash.wasm');
 const canvas=document.querySelector('#canvas');
 let signedIn=false, enteredServer=false, playerSpawned=false;
@@ -26,28 +26,13 @@ const output=log=>{
   enteredServer ||= line.includes('(game_playerjoin)');
   playerSpawned ||= line.includes('(game_playerspawn)');
 };
-const allowed=/\.(bsp|wad|mdl|spr|wav|mp3|ogg|tga|bmp|png|dds|pal|res|txt|lst|kv|nav|dat|sc)$/i;
-function assetPath(file) {
-  const clean=file.webkitRelativePath.split('/');
-  const i=clean.findIndex(c=>c.toLowerCase()==='valve'||c.toLowerCase()==='cstrike');
-  if(i<0) return null;
-  const target=clean.slice(i).join('/');
-  if(!clean.slice(i).every(c=>/^[a-zA-Z0-9._ +!{}&()\[\]#-]{1,120}$/.test(c)&&c!=='.'&&c!=='..'))return null;
-  const lowered=target.toLowerCase();
-  if (lowered.endsWith('.sc') && !/^(valve|cstrike)\/events\//.test(lowered)) return null;
-  return allowed.test(lowered)&&file.size<=128*1024*1024 ? lowered : null;
-}
-async function start(gameFiles, selectedFile, overrides) {
+async function start(gameAssets, selectedFile, overrides) {
   const match=selectedFile && /^([a-z0-9_][a-z0-9_-]{0,62})\.bsp$/i.exec(selectedFile.name);
   if(!match || selectedFile.size<124 || selectedFile.size>128*1024*1024 || new DataView(await selectedFile.slice(0,4).arrayBuffer()).getInt32(0,true)!==30)
     throw new Error('The active map is not a named GoldSrc BSP v30 map.');
   const map=match[1].toLowerCase();
   const mapPath='cstrike/maps/'+map+'.bsp';
-  const chosen=new Map();
-  for(const file of gameFiles){
-    const path=assetPath(file);
-    if(path&&!path.endsWith('.bsp')&&!chosen.has(path))chosen.set(path,file);
-  }
+  const chosen=unpackCsGameAssets(gameAssets);
   for(const asset of overrides??[]){
     if(!asset||!(asset.file instanceof File)||typeof asset.path!=='string')continue;
     const target=asset.path.toLowerCase();
@@ -56,25 +41,26 @@ async function start(gameFiles, selectedFile, overrides) {
     if(asset.file.size>0&&asset.file.size<=32*1024*1024)chosen.set('cstrike/'+target,asset.file);
   }
   chosen.set(mapPath,selectedFile);
-  if(![...chosen.keys()].some(path=>path.startsWith('valve/'))||![...chosen.keys()].some(path=>path.startsWith('cstrike/models/')))throw new Error('Choose a root containing valve/ and cstrike/ with the selected map.');
-  const totalBytes=[...chosen.values()].reduce((n,file)=>n+file.size,0);
-  if(chosen.size>12000||totalBytes>550*1024*1024)throw new Error('Choose a smaller game folder (up to 12,000 assets and 550 MiB).');
+  const totalBytes=assertCsGameAssetSet(chosen);
   report('Starting Xash…');
   module=await xash({canvas,arguments:['-ref','webgl2','-windowed','-game','cstrike','-nosound','-nojoy','-noip','-nomaster','+maxplayers','2','+sv_lan','1'],dynamicLibraries:paths,
-    locateFile:path=>files[path]?runtime(files[path]):path, print:output, printErr:output, onAbort:output});
+    locateFile:path=>files[path]?runtime(files[path]):path, print:output, printErr:output,
+    onAbort:reason=>bridge.postMessage({kind:'error',text:'The local engine stopped: '+String(reason).slice(0,320)})});
   const fs=module.FS;
   fs.mkdirTree('/rodir/valve');
   fs.mkdirTree('/rodir/cstrike');
   fs.mkdirTree('/rwdir');
   let stagedBytes=0, nextStatus=0;
+  report('Preparing local game files… 0%',0);
   for(const [path,file] of chosen) {
     fs.mkdirTree('/rodir/'+path.slice(0,path.lastIndexOf('/')));
     fs.writeFile('/rodir/'+path,new Uint8Array(await file.arrayBuffer()),{canOwn:true});
     stagedBytes+=file.size;
     const now=performance.now();
-    if(now>=nextStatus){
+    if(now>=nextStatus || stagedBytes===totalBytes){
       nextStatus=now+180;
-      report('Preparing local game files… '+Math.floor(100*stagedBytes/totalBytes)+'%');
+      const percent=Math.floor(100*stagedBytes/totalBytes);
+      report('Preparing local game files… '+percent+'%',percent);
     }
   }
   fs.writeFile('/rodir/cstrike/liblist.gam','game "Counter-Strike"\nversion "1.6"\ngamedll "dlls/cs.dll"\ngamedll_linux "dlls/cs.so"\ntype "multiplayer_only"\n');
@@ -134,12 +120,13 @@ document.addEventListener('pointerlockchange',()=>{
 window.addEventListener('message', async function boot(event){
   if(event.source!==window.parent || event.data?.kind!=='playtest' || !event.ports[0] || bridge)return;
   bridge=event.ports[0];
-  const {binary,files,map,overrides}=event.data;
+  const {binary,assets,map,overrides}=event.data;
   try {
     if(!binary||Object.keys(binary).length!==EDITOR_CSP_FILES.size||[...EDITOR_CSP_FILES].some(name=>!(binary[name] instanceof ArrayBuffer)))throw new Error('Invalid runtime package.');
     const urls=Object.fromEntries(Object.entries(binary).map(([name,bytes])=>[name,URL.createObjectURL(new Blob([bytes],{type:name.endsWith('.mjs')||name.endsWith('.js')?'text/javascript':name.endsWith('.wasm')?'application/wasm':'application/octet-stream'}))]));
     runtime=path=>urls[path];
+    report('Loading the local engine…');
     xash=(await import(runtime('xash.js'))).default;
-    await start(files,map,overrides);
+    await start(assets,map,overrides);
   } catch(error){bridge.postMessage({kind:'error',text:String(error).slice(0,400)});output(error.stack??error);}
 });

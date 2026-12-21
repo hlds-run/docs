@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { collectDroppedModels, droppedModelDirectory, MODEL_FOLDER_LIMITS, modelFilePath, safeModelFolderPath } from '../lib/goldsrc-assets/studio-model-folder.mjs';
 import { parseStudioModel, sampleStudioPose, studioTextureRgba } from '../lib/model-viewer/studio-model.mjs';
@@ -1151,9 +1152,9 @@ onBeforeUnmount(() => {
           <strong>{{ example.label }}</strong><small>{{ example.hint }}</small>
         </button>
       </div>
-      <p v-if="exampleBusy" role="status">Loading this model and its companion files…</p>
     </details>
-    <p v-if="busy || model" class="mv-status" :class="{ 'mv-quiet':!busy && /^Opened \d+ models?\.$/.test(status) }" role="status">{{ busy ? 'Reading model files…' : status }}</p>
+    <GoldSrcStudioProgress v-if="busy || exampleBusy" :label="exampleBusy ? 'Loading this model and its companion files…' : 'Reading model files…'" />
+    <p v-else-if="model" class="mv-status" :class="{ 'mv-quiet':/^Opened \d+ models?\.$/.test(status) }" role="status">{{ status }}</p>
     <p v-if="error" class="mv-error" role="alert">{{ error }}</p>
     <details v-if="folderIndex" open class="mv-folder">
       <summary ref="folderToggle"><GoldSrcStudioIcon name="folder" /> {{ folderIndex.name }} <span>· {{ folderIndex.entries.length }} MDL files</span></summary>

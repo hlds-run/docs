@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { computed, ref, shallowRef, watch } from 'vue';
 import {
@@ -239,7 +240,8 @@ function downloadPreview() {
       <span v-if="paletteName" class="wad-soft">Palette: {{ paletteName }}</span>
       <button v-if="paletteName" type="button" @click="palette = null; paletteName = ''">Remove palette</button>
     </div>
-    <p class="wad-soft" role="status">{{ opening ? 'Reading local WAD files…' : status }}</p>
+    <GoldSrcStudioProgress v-if="opening" label="Reading local WAD files…" />
+    <p v-else class="wad-soft" role="status">{{ status }}</p>
     <p v-if="error" class="wad-error" role="alert">{{ error }}</p>
 
     <template v-if="activeArchive">

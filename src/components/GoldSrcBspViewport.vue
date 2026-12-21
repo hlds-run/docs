@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import GoldSrcViewportShell from './GoldSrcViewportShell.vue'
 import GoldSrcMapTouchControls from './GoldSrcMapTouchControls.vue'
@@ -623,7 +624,7 @@ onBeforeUnmount(() => {
         @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.unlockDoorAudio(); viewport?.useDoor()" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
       <span :id="instructionId" class="sr-only">{{ instructions }} <template v-if="navigation !== 'walk'">Click or tap an entity icon to inspect it. </template>Right-click or press Shift+F10 for viewport settings.</span>
-      <p v-if="waiting" class="bsp-overlay" role="status">Preparing map geometry and textures…</p>
+      <div v-if="waiting" class="bsp-overlay"><GoldSrcStudioProgress label="Preparing map geometry and textures…" /></div>
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
       <p v-if="walkHereNotice" class="bsp-walk-notice" role="status">{{ walkHereNotice }}</p>

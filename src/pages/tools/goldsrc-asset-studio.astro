@@ -9,7 +9,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   description: 'Inspect GoldSrc models and fly through BSP maps in 3D. Work with sprites, texture archives, audio, demos, and video locally in your browser.',
   template: 'splash',
 }}>
-  <div class="asset-studio-page not-content"><GoldSrcAssetStudio client:only="vue" /></div>
+  <div class="asset-studio-page not-content"><GoldSrcAssetStudio client:only="vue">
+    <div slot="fallback" class="asset-studio-start">
+      <span role="status">Loading Asset Studio…</span>
+      <progress aria-label="Loading Asset Studio"></progress>
+    </div>
+  </GoldSrcAssetStudio></div>
   <noscript>Enable JavaScript to inspect models in this browser.</noscript>
   <section id="local-cs-playtest" class="asset-studio-guide">
     <h2>Local Counter-Strike playtest</h2>
@@ -51,6 +56,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   @media(max-width:42rem) {
     :global(.main-pane:has(.asset-studio-page) .docs-breadcrumbs) { display:none; }
   }
+  .asset-studio-start { display:grid; gap:.3rem; padding:.75rem; }
+  .asset-studio-start progress { inline-size:min(100%,26rem); block-size:.55rem; accent-color:var(--sl-color-text-accent); }
   .asset-studio-guide { max-inline-size:55rem; margin-block:1.15rem; }
   .asset-studio-guide > summary { cursor:pointer; font-weight:650; color:var(--sl-color-text-accent); }
 </style>

@@ -1,4 +1,5 @@
 <script setup>
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
@@ -287,7 +288,8 @@ defineExpose({ openFiles });
       <input ref="picker" hidden type="file" accept=".spr" @change="handlePicker" />
       <span class="sprite-muted">Local files · no upload</span>
     </div>
-    <p class="sprite-status" role="status">{{ busy ? 'Reading sprite…' : filename || 'Open a GoldSrc IDSP v2 sprite.' }}</p>
+    <GoldSrcStudioProgress v-if="busy" label="Reading sprite…" />
+    <p v-else class="sprite-status" role="status">{{ filename || 'Open a GoldSrc IDSP v2 sprite.' }}</p>
     <p v-if="error" class="sprite-error" role="alert">{{ error }}</p>
 
     <div class="sprite-layout">
