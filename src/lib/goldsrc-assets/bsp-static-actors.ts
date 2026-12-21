@@ -77,7 +77,7 @@ export function collectBspStaticActors(entities:readonly Entity[],hasLocal:(path
 
 type Model = ReturnType<typeof parseStudioModel>
 type GeometryEntry = { geometry:THREE.BufferGeometry; material:THREE.MeshBasicMaterial; colorMap:THREE.DataTexture; source:Model['bodyParts'][number]['models'][number]['meshes'][number] }
-type Animation = { model:Model; sequence:number; fps:number; end:number; loop:boolean; epoch:number; frame:number }
+type Animation = { model:Model; controllers:number[]; sequence:number; fps:number; end:number; loop:boolean; epoch:number; frame:number }
 type Blueprint = { entries:GeometryEntry[]; vertices:number; boundsRadius?:number; animation?:Animation }
 function deform(entry:GeometryEntry, pose:Float32Array): void {
   const {source,geometry}=entry
@@ -136,7 +136,19 @@ function poseIndex(model:Model, actor:BspStaticActor): number {
   return model.sequences.findIndex((sequence:Model['sequences'][number])=>sequence.available)
 }
 
-function authoredAnimation(model:Model,actor:BspStaticActor,sequence:number):Animation | undefined {
+// Both stock hostage models have a -60..60 head yaw channel whose
+// authored rest byte is zero (the end of the range, not zero degrees).
+function hostageGazeControllers(model:Model,actor:BspStaticActor):number[] {
+  if(actor.classname!=='hostage_entity' ||
+    (actor.model!=='models/hostage.mdl' && actor.model!=='models/scientist.mdl'))return []
+  const head=model.boneControllers.find((c:Model['boneControllers'][number])=>c.index===0 &&
+    c.type===8 && /\bhead$/i.test(model.bones[c.bone]?.name??''))
+  return head && Number.isFinite(head.start) && Number.isFinite(head.end) &&
+    Math.min(head.start,head.end)<0 && Math.max(head.start,head.end)>0
+    ? [-head.start/(head.end-head.start)] : []
+}
+
+function authoredAnimation(model:Model,actor:BspStaticActor,sequence:number,controllers:number[]):Animation | undefined {
   const clip=model.sequences[sequence]
   const rate=actor.rate??1
   if (!clip?.available || clip.frames<2 || !(clip.fps>0 && clip.fps<=120) || !(rate>0 && rate<=4)) return
@@ -144,13 +156,14 @@ function authoredAnimation(model:Model,actor:BspStaticActor,sequence:number):Ani
   // Do not play an arbitrary unmarked fallback like a death/movement clip.
   // Explicit map sequence numbers remain authoritative, including one-shots.
   if(actor.sequence===null && !loopingIdle(clip,actor.classname))return
-  return {model,sequence,fps:clip.fps*rate,end:clip.frames-1,loop,epoch:-1,frame:0}
+  return {model,controllers,sequence,fps:clip.fps*rate,end:clip.frames-1,loop,epoch:-1,frame:0}
 }
 export function buildBspActorBlueprint(model:Model,actor:BspStaticActor,vertexBudget=maxVertices,animate=true):Blueprint {
   const skin=model.skinFamilies[actor.skin]??model.skinFamilies[0]??[]
   const seq=poseIndex(model,actor)
-  const animation=animate ? authoredAnimation(model,actor,seq) : undefined
-  const pose=sampleStudioPose(model,{sequence:Math.max(seq,0),frame:0})
+  const controllers=hostageGazeControllers(model,actor)
+  const animation=animate ? authoredAnimation(model,actor,seq,controllers) : undefined
+  const pose=sampleStudioPose(model,{sequence:Math.max(seq,0),frame:0,controllers})
   const entries:GeometryEntry[]=[]
   const textures=new Map<number,ReturnType<typeof appearance>>()
   let vertices=0, boundsRadius=1
@@ -316,7 +329,7 @@ export function createBspStaticActorLayer(onChange:(actorIds:readonly number[])=
       const raw=(elapsed-motion.epoch)*motion.fps/1000
       const frame=motion.loop?raw%motion.end:Math.min(raw,motion.end)
       if(frame!==motion.frame){
-        const pose=sampleStudioPose(motion.model,{sequence:motion.sequence,frame})
+        const pose=sampleStudioPose(motion.model,{sequence:motion.sequence,frame,controllers:motion.controllers})
         for(const entry of bp.entries)deform(entry,pose)
         motion.frame=frame
       }
@@ -405,7 +418,7 @@ export function createBspStaticActorLayer(onChange:(actorIds:readonly number[])=
       if(!model?.textures.length)continue
       const skin=row.skin>=0 && row.skin<model.skinFamilies.length ? row.skin:0
       const bodySelectors=model.bodyParts.map((part:Model['bodyParts'][number])=>Math.floor(row.body/Math.max(1,part.base))%Math.max(1,part.models.length))
-      const key=[row.model,bodySelectors.join(','),skin,poseIndex(model,row),row.sequence===null?'idle':'map',row.rate??1].join(':')
+      const key=[row.model,row.classname,bodySelectors.join(','),skin,poseIndex(model,row),row.sequence===null?'idle':'map',row.rate??1].join(':')
       try {
         let bp=cache.get(key)
         if(!bp){
