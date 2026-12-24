@@ -2,6 +2,13 @@
 // tags, which are merged by topic URL instead of being copied here.
 /** @type {Record<string, string[]>} */
 export const articleTopics = {
+  'concepts/goldsrc-native-crash-evidence': ['GoldSrc', 'Diagnostics', 'Server administration'],
+  'guides/goldsrc-collect-linux-core-dump': ['GoldSrc', 'Diagnostics', 'Server administration'],
+  'guides/goldsrc-read-gdb-backtrace': ['GoldSrc', 'Diagnostics', 'Server administration'],
+  'guides/goldsrc-debug-live-with-gdb': ['GoldSrc', 'Diagnostics', 'Server administration'],
+  'guides/goldsrc-read-linux-minidump': ['GoldSrc', 'Diagnostics', 'Server administration'],
+  'guides/goldsrc-read-windows-minidump': ['GoldSrc', 'Diagnostics', 'Server administration'],
+  'guides/goldsrc-isolate-map-change-crash': ['GoldSrc', 'Diagnostics', 'Server administration'],
   'concepts/block-wallhack': ['GoldSrc', 'Pawn', 'Plugin architecture', 'Community'],
   'guides/block-wallhack-lab': ['GoldSrc', 'Pawn', 'Engine hooks'],
   'guides/block-wallhack-staging': ['GoldSrc', 'Pawn', 'Engine hooks'],
@@ -210,6 +217,7 @@ export const articleTopics = {
 // Rate the prerequisites, not the section or the length of the article.
 export const articleDifficulty = {
   Beginner: [
+    'concepts/goldsrc-native-crash-evidence',
     'tutorials/amxx-scripting-course',
     'tutorials/amxx-pawn-language-basics',
     'concepts/amxx-pawn-reference-vs-copy',
@@ -258,6 +266,11 @@ export const articleDifficulty = {
     'concepts/goldsrc-server-plugin-layers',
   ],
   Intermediate: [
+    'guides/goldsrc-collect-linux-core-dump',
+    'guides/goldsrc-read-gdb-backtrace',
+    'guides/goldsrc-debug-live-with-gdb',
+    'guides/goldsrc-read-windows-minidump',
+    'guides/goldsrc-isolate-map-change-crash',
     'concepts/block-wallhack',
     'guides/block-wallhack-lab',
     'guides/block-wallhack-staging',
@@ -363,6 +376,7 @@ export const articleDifficulty = {
     'concepts/metamod-sdk-and-module-choices',
   ],
   Advanced: [
+    'guides/goldsrc-read-linux-minidump',
     'concepts/hedgehog-fog-custom-event-dispatch',
     'concepts/hedgehog-fog-modding-kit-state-scope',
     'concepts/hedgehog-fog-player-effect-lifetime',

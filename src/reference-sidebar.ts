@@ -72,6 +72,14 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-measure-server-frame-stability', 'Measure frame stability'],
       ['goldsrc-compare-client-traffic', 'Compare client traffic'],
     ],
+    'Native crash diagnostics': [
+      ['goldsrc-collect-linux-core-dump', 'Collect a Linux core dump'],
+      ['goldsrc-read-gdb-backtrace', 'Read a Linux core in GDB'],
+      ['goldsrc-debug-live-with-gdb', 'Reproduce with GDB'],
+      ['goldsrc-read-linux-minidump', 'Read Linux minidumps'],
+      ['goldsrc-read-windows-minidump', 'Read Windows dumps in WinDbg'],
+      ['goldsrc-isolate-map-change-crash', 'Isolate map-change crashes'],
+    ],
     'Server diagnostics': [
       ['rehlds-check-steam-server-visibility', 'Check Steam server visibility'],
     ],
@@ -121,6 +129,7 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
     ],
     'Start here': [
       ['goldsrc-server-plugin-layers', 'GoldSrc server layers'],
+      ['goldsrc-native-crash-evidence', 'What a crash dump can tell you'],
       ['goldsrc-server-scripting-history', 'History of GoldSrc scripting'],
       ['goldsrc-engine-updater-history', 'Why Engine Updater existed'],
       ['amxx-glossary', 'AMX Mod X glossary'],
