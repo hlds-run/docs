@@ -43,6 +43,19 @@ These how-to guides solve specific problems in a plugin you are already building
 
 ## Server diagnostics
 
+### Native crash diagnostics
+
+Start with [what a crash dump can tell you](../concepts/goldsrc-native-crash-evidence/) to choose the right workflow.
+
+- [Collect a Linux core dump](./goldsrc-collect-linux-core-dump/).
+- [Read a Linux core in GDB](./goldsrc-read-gdb-backtrace/).
+- [Reproduce a native failure under GDB](./goldsrc-debug-live-with-gdb/).
+- [Inspect a Linux minidump](./goldsrc-read-linux-minidump/).
+- [Collect and read a Windows minidump with WinDbg](./goldsrc-read-windows-minidump/).
+- [Isolate a map-change crash](./goldsrc-isolate-map-change-crash/).
+
+### Server visibility
+
 - [Check whether Steam can find your ReHLDS server](./rehlds-check-steam-server-visibility/) with a direct A2S query and a Steam Web API lookup.
 
 ## Engine and Game DLL calls from Pawn
