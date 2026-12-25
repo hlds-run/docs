@@ -15,11 +15,11 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${port}/scripts/studio-map-sky-depth.fixture.html`)
-  await page.waitForFunction(() => window.result?.dof?.PerspectiveCamera, undefined, { timeout: 5000 }).catch(error => {
+  await page.waitForFunction(() => window.result?.colors?.["PerspectiveCamera gamma 2"], undefined, { timeout: 5000 }).catch(error => {
     throw new Error(errors.join('\n') || error.message)
   })
   const red = [255, 0, 0, 255]
-  const { dof, ...sky } = await page.evaluate(() => window.result)
+  const { dof, colors, ...sky } = await page.evaluate(() => window.result)
   assert.deepEqual(sky, {
     native: [red, [0, 255, 0, 255]],
     fallback: [red, [48, 75, 96, 255]],
@@ -45,7 +45,16 @@ try {
     assert.deepEqual(bothBlurred.slice(0,20), clear.slice(0,20), view + ' distant wall interior retains its color')
     assert.ok(bothBlurred.slice(44).every(pixel => pixel[0] === 0), view + ' edge blur does not extend outside its radius')
   }
+  for (const [view, { direct, focused, defocused }] of Object.entries(colors)) {
+    assert.ok(direct.every(pixel => pixel.slice(0,3).every(value => value > 20 && value < 245)), view + ' real midtones')
+    for (const [name, frame] of Object.entries({ focused, defocused })) {
+      assert.ok(frame.every((pixel, index) => pixel.every((value, channel) =>
+        Math.abs(value - direct[index][channel]) <= 1)),
+        view + ' ' + name + ' preserves display colors: ' + JSON.stringify({ direct, frame }))
+    }
+  }
   assert.deepEqual(errors, [])
+  console.log('PASS BSP and standard material midtones retain gamma-correct brightness with depth of field.')
   console.log('PASS perspective and orthographic depth of field blur distant sky silhouettes while preserving focused geometry.')
   console.log('PASS opaque wall stays visible behind sky mask with native/fallback sky; adjacent unobstructed sky still renders.')
 } finally {
