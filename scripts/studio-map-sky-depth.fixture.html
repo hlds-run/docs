@@ -84,6 +84,42 @@ for (const view of [camera, perspective]) {
   const backgroundDisabled = scan()
   window.result.dof[view.type] = { clear, blurred, bothBlurred, backgroundDisabled }
 }
+// A real BSP shader emits the GoldSrc display profile, unlike Three's
+// standard material. Test middle tones, not merely saturated primaries.
+const colorScene = new THREE.Scene()
+const colorBsp = buildMapScene({
+  vertices: Float32Array.of(-1,0,-1, 1,0,-1, 1,0,1, -1,0,1),
+  edges: Uint16Array.of(0,1, 1,2, 2,3, 3,0),
+  surfEdges: Int32Array.of(0,1,2,3),
+  faces: [{ firstEdge: 0, edgeCount: 4, texInfo: 0, styles: [255,255,255,255], lightmapOffset: -1, visibleNormal: [0,-1,0] }],
+  models: [{ origin: [0,0,0], firstFace: 0, faceCount: 1 }],
+  texInfo: [{ textureIndex: 0, s: [1,0,0], t: [0,0,1], sShift: 0, tShift: 0, flags: 0 }],
+  textures: [{ name: 'midtone', width: 1, height: 1, pixels: Uint8Array.of(64,112,160,255) }],
+  lighting: new Uint8Array(),
+  entities: [],
+})
+colorScene.add(colorBsp.root)
+const standard = new THREE.Mesh(new THREE.PlaneGeometry(1,2), new THREE.MeshBasicMaterial({ color:0x4070a0 }))
+standard.position.set(.5,0,.1)
+colorScene.add(standard)
+colorBsp.setLightingView('unlit')
+window.result.colors = {}
+for (const view of [camera, perspective]) {
+  const draw = () => renderer.render(colorScene, view)
+  for (const gamma of [1,2]) {
+    colorBsp.setDisplayGamma(gamma)
+    draw()
+    const direct = [sample(16),sample(48)]
+    dof.render(view, 4, 1, 12, false, draw, true)
+    const focused = [sample(16),sample(48)]
+    dof.render(view, 1, 1, 12, false, draw, true)
+    const defocused = [sample(16),sample(48)]
+    window.result.colors[view.type + ' gamma ' + gamma] = { direct, focused, defocused }
+  }
+}
+colorBsp.dispose()
+standard.material.dispose()
+standard.geometry.dispose()
 dof.dispose()
 pattern.dispose()
 built.dispose()

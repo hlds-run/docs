@@ -88,7 +88,12 @@ const WORLD_FRAGMENT_SHADER = /* glsl */ `
     vec3 light = texture2D(lightmap, vLightmapUv).rgb * overbright;
     vec3 displayed = lightingView == 2 ? light : (lightingView == 1 || liquid || brushUnlit ? albedo.rgb : albedo.rgb * light);
     vec3 shaded = clamp(displayed * brightness, 0.0, 1.0);
-    gl_FragColor = vec4(pow(shaded, vec3(1.0 / displayGamma)), opacity);
+    // GoldSrc lighting and Gamma produce display-encoded RGB. Convert to
+    // linear before Three selects the output transform: direct rendering
+    // returns the same display values, while the DoF target receives the correct
+    // linear light instead of encoding already display-encoded colors twice.
+    gl_FragColor = sRGBTransferEOTF(vec4(pow(shaded, vec3(1.0 / displayGamma)), opacity));
+    #include <colorspace_fragment>
   }
 `
 
@@ -481,8 +486,8 @@ export function buildMapScene(bsp: Bsp, options: { skyOverlay?: boolean; lightin
       diffuse.magFilter = THREE.LinearFilter
       diffuse.generateMipmaps = true
       diffuse.anisotropy = 4
-      // ShaderMaterial writes display values directly; an sRGB internal format
-      // here would decode albedo on sampling without a matching output encode.
+      // The GoldSrc lighting profile operates on raw display-encoded texels.
+      // Decode only the final shaded value, after applying the display gamma.
       diffuse.colorSpace = THREE.NoColorSpace
       diffuse.needsUpdate = true
       diffuseTextures.set(textureIndex, diffuse)
