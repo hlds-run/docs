@@ -1,5 +1,6 @@
 <script type="module">
 import * as THREE from 'three'
+import { createMapDepthOfField } from '../src/lib/goldsrc-assets/map-depth-of-field.ts'
 import { buildMapScene } from '../src/vendor/cs-viewer/bsp/scene.ts'
 
 const scene = new THREE.Scene()
@@ -48,6 +49,43 @@ for (const mode of ['native', 'fallback', 'outside']) {
   renderer.render(scene, camera)
   window.result[mode] = [sample(16), sample(48)]
 }
+// Native sky leaves the main depth buffer at its clear value. Give the
+// sky a high-contrast pattern so the test detects actual blur, not just a
+// changed background color. The foreground wall must not bleed into it.
+const pixels = new Uint8Array(64 * 4)
+for (let x = 0; x < 64; x++) {
+  pixels.set(x % 8 < 4 ? [0,255,0,255] : [0,0,255,255], x * 4)
+}
+const pattern = new THREE.DataTexture(pixels, 64, 1)
+pattern.colorSpace = THREE.SRGBColorSpace
+pattern.needsUpdate = true
+native.material.color.set(0xffffff)
+native.material.map = pattern
+native.material.needsUpdate = true
+native.visible = true
+built.setSkyMask(1)
+const dof = createMapDepthOfField(renderer)
+const perspective = new THREE.PerspectiveCamera(2 * Math.atan(1 / 5) * 180 / Math.PI, 1, 0.1, 20)
+perspective.position.copy(camera.position)
+function scan() {
+  return Array.from({ length: 64 }, (_, x) => sample(x))
+}
+window.result.dof = {}
+for (const view of [camera, perspective]) {
+  const draw = () => renderer.render(scene, view)
+  dof.render(view, 5, 1, 0, false, draw, true)
+  const clear = scan()
+  dof.render(view, 5, 1, 12, false, draw, true)
+  const blurred = scan()
+  // Also defocus the wall itself: no sky color may bleed across its edge.
+  dof.render(view, 1, 1, 12, false, draw, true)
+  const bothBlurred = scan()
+  dof.render(view, 5, 1, 12, false, draw, false)
+  const backgroundDisabled = scan()
+  window.result.dof[view.type] = { clear, blurred, bothBlurred, backgroundDisabled }
+}
+dof.dispose()
+pattern.dispose()
 built.dispose()
 for (const mesh of [wall,native]) { mesh.material.dispose(); mesh.geometry.dispose() }
 renderer.dispose()

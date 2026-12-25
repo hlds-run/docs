@@ -19,7 +19,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
     uniforms: {
       image: { value: target.texture }, depthMap: { value: depth },
       pixel: { value: new THREE.Vector2() }, planes: { value: new THREE.Vector2() },
-      perspective: { value: false }, wireframe: { value: false },
+      perspective: { value: false }, wireframe: { value: false }, blurBackground: { value: false },
       focus: { value: 0 }, range: { value: 1 }, strength: { value: 0 },
     },
     vertexShader: `
@@ -30,7 +30,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
       uniform sampler2D image, depthMap;
       uniform vec2 pixel, planes;
       uniform float focus, range, strength;
-      uniform bool perspective, wireframe;
+      uniform bool perspective, wireframe, blurBackground;
       varying vec2 uvOut;
       float distanceAt(float depth) {
         if (!perspective) return mix(planes.x, planes.y, depth);
@@ -39,18 +39,28 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
       void main() {
         float depth = texture2D(depthMap, uvOut).r;
         vec4 color = texture2D(image, uvOut);
-        float radius = strength * smoothstep(range, 3.0 * range, abs(distanceAt(depth) - focus));
-        if (depth < 0.999999 && radius > 0.01) {
+        // The skybox deliberately does not write depth. Clear depth represents
+        // the infinitely distant background, not the camera's finite far plane.
+        bool background = depth >= 1.0;
+        float radius = background ? (blurBackground ? strength : 0.0) :
+          strength * smoothstep(range, 3.0 * range, abs(distanceAt(depth) - focus));
+        if (radius > 0.01) {
           vec4 sum = color;
           float weight = 1.0;
+          vec2 targetSize = vec2(textureSize(depthMap, 0));
           ${offsets.map(offset => `{
             vec2 tap = uvOut + pixel * radius * ${offset};
-            float tapDepth = texture2D(depthMap, tap).r;
-            // Keep the map silhouette crisp and avoid flooding distant geometry
-            // with color from a different, closer surface.
-            float w = wireframe ? 1.0 : step(tapDepth, 0.999999) *
+            // Color and depth must come from the same texel. Bilinear color
+            // sampling across a depth edge would leak foreground into the sky.
+            ivec2 coord = ivec2(clamp(floor(tap * targetSize), vec2(0.0), targetSize - 1.0));
+            float tapDepth = texelFetch(depthMap, coord, 0).r;
+            // Blur sky against sky, never foreground geometry. Conversely,
+            // keep sky out of opaque geometry to preserve the map silhouette.
+            bool tapBackground = tapDepth >= 1.0;
+            float w = background ? (tapBackground ? 1.0 : 0.0) :
+              wireframe ? 1.0 : tapBackground ? 0.0 :
               smoothstep(-max(range, 4.0), 0.0, distanceAt(tapDepth) - distanceAt(depth));
-            sum += texture2D(image, tap) * w;
+            sum += texelFetch(image, coord, 0) * w;
             weight += w;
           }`).join('\n')}
           color = sum / weight;
@@ -70,7 +80,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
   const camera = new THREE.Camera()
   return {
     render(view: THREE.OrthographicCamera | THREE.PerspectiveCamera, focus: number, range: number, strength: number, wireframe: boolean,
-      draw: (target: THREE.WebGLRenderTarget) => void) {
+      draw: (target: THREE.WebGLRenderTarget) => void, blurBackground: boolean) {
       renderer.getDrawingBufferSize(size)
       const scale = Math.min(1, 1600 / Math.max(1, size.x, size.y),
         Math.sqrt(1_440_000 / Math.max(1, size.x * size.y)))
@@ -80,6 +90,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
       material.uniforms.planes.value.set(view.near, view.far)
       material.uniforms.perspective.value = view instanceof THREE.PerspectiveCamera
       material.uniforms.wireframe.value = wireframe
+      material.uniforms.blurBackground.value = blurBackground
       material.uniforms.focus.value = THREE.MathUtils.clamp(focus, view.near, view.far)
       material.uniforms.range.value = range
       material.uniforms.strength.value = strength
