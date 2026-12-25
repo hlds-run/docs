@@ -36,14 +36,16 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
         if (!perspective) return mix(planes.x, planes.y, depth);
         return (planes.x * planes.y) / mix(planes.y, planes.x, depth);
       }
+      // Clear depth is an infinitely distant sky, not a finite far plane.
+      float blurRadiusAt(float depth) {
+        if (depth >= 1.0) return blurBackground ? strength : 0.0;
+        return strength * smoothstep(range, 3.0 * range, abs(distanceAt(depth) - focus));
+      }
       void main() {
         float depth = texture2D(depthMap, uvOut).r;
         vec4 color = texture2D(image, uvOut);
-        // The skybox deliberately does not write depth. Clear depth represents
-        // the infinitely distant background, not the camera's finite far plane.
         bool background = depth >= 1.0;
-        float radius = background ? (blurBackground ? strength : 0.0) :
-          strength * smoothstep(range, 3.0 * range, abs(distanceAt(depth) - focus));
+        float radius = blurRadiusAt(depth);
         if (radius > 0.01) {
           vec4 sum = color;
           float weight = 1.0;
@@ -54,12 +56,19 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
             // sampling across a depth edge would leak foreground into the sky.
             ivec2 coord = ivec2(clamp(floor(tap * targetSize), vec2(0.0), targetSize - 1.0));
             float tapDepth = texelFetch(depthMap, coord, 0).r;
-            // Blur sky against sky, never foreground geometry. Conversely,
-            // keep sky out of opaque geometry to preserve the map silhouette.
+            // Reject cross-depth samples by default to protect sharp objects.
             bool tapBackground = tapDepth >= 1.0;
             float w = background ? (tapBackground ? 1.0 : 0.0) :
               wireframe ? 1.0 : tapBackground ? 0.0 :
               smoothstep(-max(range, 4.0), 0.0, distanceAt(tapDepth) - distanceAt(depth));
+            // An out-of-focus silhouette is part of the blur, too. Admit a
+            // rejected sample in proportion to its own circle of confusion:
+            // two fully defocused surfaces mix across their shared edge, but
+            // a focused foreground never leaks into the blurred background.
+            if (w < 1.0) {
+              float tapRadius = blurRadiusAt(tapDepth);
+              w = max(w, smoothstep(0.0, max(radius, 1.0), tapRadius));
+            }
             sum += texelFetch(image, coord, 0) * w;
             weight += w;
           }`).join('\n')}

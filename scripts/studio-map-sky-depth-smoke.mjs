@@ -31,13 +31,22 @@ try {
     assert.ok(blurred.slice(40,56).every(pixel => pixel[1] > 0 && pixel[2] > 0),
       view + ' sky at clear depth is blurred')
     assert.deepEqual(backgroundDisabled.slice(32), clear.slice(32), view + ' skips background blur when sky is not visible')
-    for (const frame of [blurred, bothBlurred]) {
-      assert.deepEqual(frame.slice(0,32), clear.slice(0,32), view + ' foreground does not acquire sky colors')
-      assert.ok(frame.slice(32).every(pixel => pixel[0] === 0), view + ' sky does not acquire foreground colors')
-    }
+    assert.deepEqual(blurred.slice(0,32), clear.slice(0,32), view + ' focused geometry stays sharp')
+    assert.ok(blurred.slice(32).every(pixel => pixel[0] === 0), view + ' focused geometry does not bleed into sky')
+    // At a near focus distance, both the distant wall and sky are defocused.
+    // Their edge must become a gradual transition in both directions.
+    const transition = bothBlurred.slice(20,44).map(pixel => pixel[0])
+    assert.ok(transition.filter(value => value > 0 && value < 255).length >= 6,
+      view + ' distant silhouette has a multi-pixel blur transition')
+    assert.ok(bothBlurred[31][0] < 255 && bothBlurred[32][0] > 0,
+      view + ' blur crosses both sides of the distant sky boundary')
+    assert.ok(transition.every((value, index) => !index || value <= transition[index - 1] + 1),
+      view + ' edge transition is monotonic rather than a hard contour or a halo')
+    assert.deepEqual(bothBlurred.slice(0,20), clear.slice(0,20), view + ' distant wall interior retains its color')
+    assert.ok(bothBlurred.slice(44).every(pixel => pixel[0] === 0), view + ' edge blur does not extend outside its radius')
   }
   assert.deepEqual(errors, [])
-  console.log('PASS perspective and orthographic depth of field blur the sky without crossing its foreground silhouette.')
+  console.log('PASS perspective and orthographic depth of field blur distant sky silhouettes while preserving focused geometry.')
   console.log('PASS opaque wall stays visible behind sky mask with native/fallback sky; adjacent unobstructed sky still renders.')
 } finally {
   await browser?.close()
