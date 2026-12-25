@@ -694,7 +694,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
           depthOfField ??= createMapDepthOfField(renderer)
           camera.updateMatrixWorld(true)
           const focus = depthSettings.offset + (camera === orbitCamera ? viewDepth(camera, orbitTarget) : 0)
-          depthOfField.render(camera, focus, depthSettings.range, depthSettings.strength, mode === 'wireframe', draw)
+          depthOfField.render(camera, focus, depthSettings.range, depthSettings.strength, mode === 'wireframe', draw, Boolean(sky?.mesh.visible))
         } catch {
           depthOfField?.dispose()
           depthOfField = null
