@@ -1,34 +1,14 @@
 ---
-export function getStaticPaths() {
-  const redirects = [
-    ['tutorials', 'block-wallhack-lab', 'guides/block-wallhack-lab'],
-    ['concepts', 'block-wallhack-components', 'concepts/block-wallhack-architecture'],
-    ['concepts', 'block-wallhack-contributors', 'concepts/block-wallhack-history'],
-    ['concepts', 'block-wallhack-diagnostics', 'guides/block-wallhack-staging'],
-    ['concepts', 'block-wallhack-evidence', 'concepts/block-wallhack-history'],
-    ['concepts', 'block-wallhack-evolution', 'concepts/block-wallhack-history'],
-    ['concepts', 'block-wallhack-test-matrix', 'guides/block-wallhack-staging'],
-    ['concepts', 'block-wallhack-versions', 'concepts/block-wallhack-history'],
-    ['guides', 'block-wallhack-compatibility', 'guides/block-wallhack-staging'],
-    ['guides', 'block-wallhack-config-rollout', 'guides/block-wallhack-staging'],
-    ['guides', 'block-wallhack-incident-report', 'guides/block-wallhack-staging'],
-    ['guides', 'block-wallhack-latency-test', 'guides/block-wallhack-staging'],
-    ['guides', 'block-wallhack-version-notifier', 'guides/block-wallhack-staging'],
-    ['tutorials', 'block-wallhack-debug-trace', 'guides/block-wallhack-lab'],
-    ['tutorials', 'block-wallhack-slot-cache', 'guides/block-wallhack-lab'],
-    ['tutorials', 'block-wallhack-sound-lab', 'guides/block-wallhack-lab'],
-    ['tutorials', 'block-wallhack-visibility-grid', 'guides/block-wallhack-lab'],
-    ['reference', 'block-wallhack-versions', 'concepts/block-wallhack-history'],
-    ['reference', 'block-wallhack-components', 'concepts/block-wallhack-architecture'],
-    ['reference', 'block-wallhack-test-matrix', 'guides/block-wallhack-staging'],
-    ['reference', 'block-wallhack-diagnostics', 'guides/block-wallhack-staging'],
-    ['reference', 'block-wallhack-evidence', 'concepts/block-wallhack-history'],
-  ];
+import { blockWallhackRedirects } from '../../lib/block-wallhack-redirects.mjs';
 
-  return redirects.map(([section, slug, destination]) => ({
-    params: { blockWallhackSection: section, blockWallhackLegacy: slug },
-    props: { destination },
-  }));
+export function getStaticPaths() {
+  return Object.entries(blockWallhackRedirects).map(([previous, destination]) => {
+    const [section, slug] = previous.split('/');
+    return {
+      params: { blockWallhackSection: section, blockWallhackLegacy: slug },
+      props: { destination },
+    };
+  });
 }
 
 const { destination } = Astro.props;
