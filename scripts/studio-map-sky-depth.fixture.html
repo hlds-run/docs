@@ -51,7 +51,7 @@ for (const mode of ['native', 'fallback', 'outside']) {
 }
 // Native sky leaves the main depth buffer at its clear value. Give the
 // sky a high-contrast pattern so the test detects actual blur, not just a
-// changed background color. The foreground wall must not bleed into it.
+// changed background color. Focused geometry must not bleed into it.
 const pixels = new Uint8Array(64 * 4)
 for (let x = 0; x < 64; x++) {
   pixels.set(x % 8 < 4 ? [0,255,0,255] : [0,0,255,255], x * 4)
@@ -77,7 +77,7 @@ for (const view of [camera, perspective]) {
   const clear = scan()
   dof.render(view, 5, 1, 12, false, draw, true)
   const blurred = scan()
-  // Also defocus the wall itself: no sky color may bleed across its edge.
+  // With a near focus distance both the distant BSP wall and sky should blur across their shared edge.
   dof.render(view, 1, 1, 12, false, draw, true)
   const bothBlurred = scan()
   dof.render(view, 5, 1, 12, false, draw, false)
