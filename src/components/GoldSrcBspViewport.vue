@@ -10,7 +10,7 @@ import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, WorldVisibility, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
-import { neutralPhotoGrade, photoPresets, photoAspects, photoCrop, type PhotoGrade } from '../lib/goldsrc-assets/map-photo-settings.ts'
+import { neutralPhotoGrade, photoPresets, photoAspects, photoCrop, blendPhotoGrade, readPhotoLooks, type SavedPhotoLook, type PhotoGrade } from '../lib/goldsrc-assets/map-photo-settings.ts'
 import { safeMapPngName } from '../lib/goldsrc-assets/map-preview-export.ts'
 import type { BspPointMarker, BspPointSpriteSelection } from '../lib/goldsrc-assets/bsp-point-markers.ts'
 import type { BspLocalSky } from '../lib/goldsrc-assets/map-stock-sky.ts'
@@ -34,6 +34,7 @@ function syncSelection(): void {
   }
 }
 const canvas = ref<HTMLCanvasElement | null>(null)
+const viewportShell=ref<InstanceType<typeof GoldSrcViewportShell>|null>(null)
 const stats = shallowRef<BspViewportStats | null>(null)
 const mode = ref<BspViewMode>('textured')
 const navigation = ref<BspNavigation>('fly')
@@ -117,7 +118,48 @@ const captureMarkers = ref(false)
 const photoMode=ref(false), photoPanel=ref(false), photoClean=ref(true), photoGrid=ref(true), photoFreeze=ref(true)
 const photoRoll=ref(0), photoAspect=ref('Viewport'), photoScale=ref(1)
 const photoGrade=ref<PhotoGrade>({...neutralPhotoGrade})
-const photoPreset=ref('Neutral')
+const photoPreset=ref('Neutral'), photoIntensity=ref(100), photoTab=ref<'camera'|'looks'|'export'>('looks')
+const photoTabs=[['camera','Camera'],['looks','Looks'],['export','Export']] as const
+const savedLooks=ref<SavedPhotoLook[]>([]), lookName=ref(''), lookNotice=ref('')
+const lookStorage='hlds.studio.map-photo-looks.v1'
+try { savedLooks.value=readPhotoLooks(localStorage.getItem(lookStorage)) } catch { /* Optional local storage. */ }
+const lookSwatches:Record<string,string>={
+  Neutral:'#9ba6ad',Cinematic:'#517c84',Golden:'#d2a15f',Noir:'#555962',Vintage:'#b99878',
+  'Cool Steel':'#7088ad',Sepia:'#ba9066','Soft Matte':'#c3b9ab',Vivid:'#69a477','Dark Drama':'#303e59',Bleach:'#aaa99d',
+}
+const lensPresets=[['Wide',90],['Standard',63],['Detail',35],['Tele',25]] as const
+function saveUserLook() {
+  const name=lookName.value.trim()
+  if(!name||name.length>32){lookNotice.value='Enter a name (1–32 characters).';return}
+  if(Object.hasOwn(photoPresets,name)||name==='Custom'||savedLooks.value.some(look=>look.name===name)){lookNotice.value='Choose a unique name.';return}
+  if(savedLooks.value.length>=16){lookNotice.value='Remove a saved look before adding another.';return}
+  savedLooks.value=[...savedLooks.value,{name,grade:{...photoGrade.value}}]
+  photoPreset.value='saved:'+name;photoIntensity.value=100
+  lookName.value='';persistLooks()
+}
+function persistLooks() {
+  try { localStorage.setItem(lookStorage,JSON.stringify(savedLooks.value));lookNotice.value='Saved on this device.' }
+  catch { lookNotice.value='Available for this session; browser storage is unavailable.' }
+}
+function deleteUserLook() {
+  if(!photoPreset.value.startsWith('saved:'))return
+  savedLooks.value=savedLooks.value.filter(look=>'saved:'+look.name!==photoPreset.value)
+  photoPreset.value='Custom';persistLooks()
+}
+function selectedPhotoGrade():PhotoGrade|null {
+  return photoPreset.value.startsWith('saved:') ? savedLooks.value.find(look=>'saved:'+look.name===photoPreset.value)?.grade??null
+    : photoPresets[photoPreset.value]??null
+}
+function updatePhotoIntensity() {
+  const grade=selectedPhotoGrade()
+  if(grade)photoGrade.value=blendPhotoGrade(grade,photoIntensity.value/100)
+}
+function focusStyle(style:'deep'|'soft'|'miniature') {
+  depthOfField.value=style!=='deep'
+  if(style==='soft'){focusRange.value=64;focusStrength.value=6}
+  if(style==='miniature'){focusRange.value=24;focusStrength.value=15}
+}
+
 const photoCanvasSize=ref({width:1,height:1})
 const photoFrame=computed(()=>{
   const {width,height}=photoCanvasSize.value
@@ -140,8 +182,8 @@ function togglePhoto() {
   hoveredMarker.value=null
 }
 function applyPhotoPreset(name:string) {
-  photoPreset.value=name
-  photoGrade.value={...(photoPresets[name]??neutralPhotoGrade)}
+  photoPreset.value=name;photoIntensity.value=100;lookNotice.value=''
+  updatePhotoIntensity()
 }
 function resetPhoto() {
   applyPhotoPreset('Neutral')
@@ -443,6 +485,18 @@ function keyDown(event: KeyboardEvent): void {
   }
   contextGesture.key(event)
   if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
+  // Only the focused map canvas handles these keys; text fields, browser
+  // shortcuts and Walk's existing WASD/E/N bindings remain untouched.
+  if (!event.shiftKey && contextEnabled() && (event.code==='KeyP' || (photoMode.value && ['KeyH','KeyG','KeyF','KeyK'].includes(event.code)))) {
+    event.preventDefault()
+    if(event.repeat)return
+    if(event.code==='KeyP')togglePhoto()
+    else if(event.code==='KeyH')photoPanel.value=!photoPanel.value
+    else if(event.code==='KeyG')photoGrid.value=!photoGrid.value
+    else if(event.code==='KeyF'){depthOfField.value=true;photoPanel.value=false;armFocus()}
+    else if(event.code==='KeyK')void saveMapPng()
+    return
+  }
   if (event.code === 'KeyN' && !event.shiftKey && navigation.value !== 'orbit') {
     event.preventDefault()
     if (!event.repeat) {
@@ -634,7 +688,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GoldSrcViewportShell label="Map 3D viewport" mobile-immersive :play-target="stats && !waiting && !contextLost ? canvas : null" @display-change="changeDisplay">
+  <GoldSrcViewportShell ref="viewportShell" label="Map 3D viewport" mobile-immersive :play-target="stats && !waiting && !contextLost ? canvas : null" @display-change="changeDisplay">
     <template #toolbar>
       <div class="bsp-modes" role="group" aria-label="Map render mode">
         <button v-for="[id, label] in modes" :key="id" type="button" class="bsp-view-button"
@@ -654,8 +708,8 @@ onBeforeUnmount(() => {
         <button type="button" class="bsp-view-button" aria-label="Orthographic Orbit" title="Orthographic Orbit" :aria-pressed="navigation === 'orbit'" :disabled="!stats" @click="chooseNavigation('orbit')">Orbit</button>
       </div>
       <div class="bsp-editor-actions" :data-display="display">
-      <GoldSrcStudioIconButton icon="photo" label="Photo Mode" :aria-pressed="photoMode" :accent="photoMode" :disabled="!stats || contextLost" @click="togglePhoto" />
-      <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :disabled="!stats || contextLost || ambientWorking" @click="saveMapPng" />
+      <GoldSrcStudioIconButton icon="photo" label="Photo Mode" aria-keyshortcuts="P" :aria-pressed="photoMode" :accent="photoMode" :disabled="!stats || contextLost" @click="togglePhoto" />
+      <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :aria-keyshortcuts="photoMode ? 'K' : undefined" :disabled="!stats || contextLost || ambientWorking" @click="saveMapPng" />
       <GoldSrcStudioIconButton icon="fit" :label="navigation === 'walk' ? 'Restart walk' : 'Fit 3D map'" :disabled="!stats" @click="home" />
       <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount || navigation==='orbit'" @click="spawn" />
       </div>
@@ -676,7 +730,7 @@ onBeforeUnmount(() => {
         :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoorUseTargets"
         @axis="setTouchAxis" @action="setTouchAction" @reset="resetTouch" @use="viewport?.unlockDoorAudio(); viewport?.useDoor()" />
       <GoldSrcViewerContextMenu ref="contextMenu" label="Map 3D viewport settings" :groups="contextGroups" @select="selectContext" />
-      <span :id="instructionId" class="sr-only">{{ instructions }} <template v-if="navigation !== 'walk'">Click or tap an entity icon to inspect it. </template>Right-click or press Shift+F10 for viewport settings.</span>
+      <span :id="instructionId" class="sr-only">{{ instructions }} <template v-if="navigation !== 'walk'">Click or tap an entity icon to inspect it. </template>Right-click or press Shift+F10 for viewport settings. Press P for Photo Mode. <template v-if="photoMode">H toggles photo controls; G toggles guides; F picks focus; K captures the photo.</template></span>
       <div v-if="waiting" class="bsp-overlay"><GoldSrcStudioProgress label="Preparing map geometry and textures…" /></div>
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
@@ -702,8 +756,12 @@ onBeforeUnmount(() => {
         X {{ coords[0] }} · Y {{ coords[1] }} · Z {{ coords[2] }}
         <template v-if="selectedSpawn >= 0"> · Spawn {{ selectedSpawn + 1 }}/{{ stats.spawnCount }}</template>
       </output>
-      <GoldSrcViewportPopover v-if="photoMode" class="bsp-inview-settings bsp-photo-popover" v-model:open="photoPanel" icon="photo" label="Photo controls">
-        <fieldset class="bsp-appearance">
+      <GoldSrcViewportPopover v-if="photoMode" class="bsp-inview-settings bsp-photo-popover" v-model:open="photoPanel" icon="sliders" label="Photo controls">
+        <div class="bsp-photo-tabs" role="group" aria-label="Photo sections">
+          <button v-for="[id,label] in photoTabs" :key="id" class="bsp-view-button" type="button" :aria-pressed="photoTab===id" @click="photoTab=id">{{label}}</button>
+        </div>
+        <div class="bsp-photo-scroll">
+        <fieldset v-if="photoTab==='camera'" class="bsp-appearance">
           <legend>Composition</legend>
           <label class="bsp-lighting">Frame
             <select v-model="photoAspect" aria-label="Photo aspect ratio"><option v-for="(_,name) in photoAspects" :key="name">{{name}}</option></select>
@@ -712,31 +770,61 @@ onBeforeUnmount(() => {
           <label class="bsp-layer"><input v-model="photoGrid" type="checkbox" /> Rule of thirds</label>
           <label class="bsp-layer"><input v-model="photoClean" type="checkbox" /> Hide editor overlays</label>
           <label class="bsp-layer"><input v-model="photoFreeze" type="checkbox" /> Pause water and model animation</label>
+          <div class="bsp-photo-label">Lens</div>
+          <div v-if="navigation!=='orbit'" class="bsp-photo-choices" role="group" aria-label="Lens presets">
+            <button v-for="[name,degrees] in lensPresets" :key="name" type="button" class="bsp-view-button" :aria-pressed="perspectiveFov===degrees" @click="perspectiveFov=degrees">{{name}} <small>{{degrees}}°</small></button>
+          </div>
+          <div v-else class="bsp-photo-choices" role="group" aria-label="Orbit zoom">
+            <button type="button" class="bsp-view-button" @click="viewport?.scaleOrbit(1.25)">Zoom out</button>
+            <button type="button" class="bsp-view-button" @click="viewport?.scaleOrbit(.8)">Zoom in</button>
+            <button type="button" class="bsp-view-button" @click="home">Fit</button>
+          </div>
+          <div class="bsp-photo-label">Focus</div>
+          <div class="bsp-photo-choices" role="group" aria-label="Focus presets">
+            <button type="button" class="bsp-view-button" @click="focusStyle('deep')">Deep focus</button>
+            <button type="button" class="bsp-view-button" @click="focusStyle('soft')">Soft background</button>
+            <button type="button" class="bsp-view-button" @click="focusStyle('miniature')">Miniature</button>
+          </div>
+          <button type="button" class="bsp-view-button" @click="depthOfField=true;photoPanel=false;armFocus()">Pick focus (F)</button>
           <button type="button" class="bsp-view-button" @click="photoPanel=false;detailsOpen=true">Lens, focus and lighting</button>
         </fieldset>
-        <fieldset class="bsp-appearance">
+        <fieldset v-if="photoTab==='looks'" class="bsp-appearance">
           <legend>Color grade</legend>
-          <label class="bsp-lighting">Look
-            <select :value="photoPreset" aria-label="Photo look" @change="applyPhotoPreset(($event.target as HTMLSelectElement).value)">
-              <option v-if="photoPreset==='Custom'">Custom</option><option v-for="(_,name) in photoPresets" :key="name">{{name}}</option>
-            </select>
-          </label>
+          <div class="bsp-photo-looks" role="group" aria-label="Photo looks">
+            <button v-for="(_,name) in photoPresets" :key="name" type="button" class="bsp-photo-look" :aria-pressed="photoPreset===name" @click="applyPhotoPreset(name)">
+              <span class="bsp-look-swatch" :style="{background: 'linear-gradient(135deg,#19202a,'+lookSwatches[name]+',#e6d5bd)'}" aria-hidden="true"></span><span>{{name}}</span>
+            </button>
+            <button v-for="look in savedLooks" :key="'saved:'+look.name" type="button" class="bsp-photo-look" :aria-pressed="photoPreset==='saved:'+look.name" @click="applyPhotoPreset('saved:'+look.name)">
+              <span class="bsp-look-swatch" aria-hidden="true"></span><span>{{look.name}}</span>
+            </button>
+          </div>
+          <label v-if="photoPreset!=='Custom'" class="bsp-tuning bsp-photo-slider"><span>Look intensity</span><input v-model.number="photoIntensity" type="range" min="0" max="100" step="1" @input="updatePhotoIntensity" /><output>{{photoIntensity}}%</output></label>
           <label v-for="[key,label,min,max,step] in photoSliders" :key="key" class="bsp-tuning bsp-photo-slider">
             <span>{{label}}</span><input v-model.number="photoGrade[key]" type="range" :min="min" :max="max" :step="step" @input="photoPreset='Custom'" /><output>{{photoGrade[key].toFixed(2)}}</output>
           </label>
+          <div class="bsp-photo-save-look">
+            <input v-model="lookName" maxlength="32" aria-label="Custom look name" placeholder="Name your look" @keydown.enter.prevent="saveUserLook" />
+            <button type="button" class="bsp-view-button" @click="saveUserLook">Save look</button>
+            <button v-if="photoPreset.startsWith('saved:')" type="button" class="bsp-view-button" @click="deleteUserLook">Remove saved look</button>
+          </div>
+          <p v-if="lookNotice" role="status">{{lookNotice}}</p>
         </fieldset>
-        <fieldset class="bsp-appearance">
+        <fieldset v-if="photoTab==='export'" class="bsp-appearance">
           <legend>Export</legend>
           <label class="bsp-lighting">Resolution
             <select v-model.number="photoScale" aria-label="Photo resolution"><option :value="1">Viewport</option><option :value="2">2× resolution</option><option :value="3">3× (up to 8 MP)</option></select>
           </label>
           <p>PNG includes the selected crop and effects, without guides. Large captures are capped to the browser GPU limit and 8 MP.</p>
-          <div class="bsp-navigation">
-            <button type="button" class="bsp-view-button" :disabled="ambientWorking || !stats || contextLost" @click="saveMapPng">Capture photo</button>
-            <button type="button" class="bsp-view-button" @click="resetPhoto">Reset photo</button>
-            <button type="button" class="bsp-view-button" @click="togglePhoto">Exit Photo Mode</button>
-          </div>
+          <p class="bsp-photo-shortcuts">On a keyboard, focus the map: <kbd>P</kbd> photo mode · <kbd>H</kbd> controls · <kbd>G</kbd> grid · <kbd>F</kbd> focus · <kbd>K</kbd> capture.</p>
         </fieldset>
+        </div>
+        <div class="bsp-photo-footer">
+          <button type="button" class="bsp-view-button bsp-photo-shutter" :disabled="ambientWorking || !stats || contextLost" @click="saveMapPng">Capture photo</button>
+          <button type="button" class="bsp-view-button" aria-label="Reset photo" @click="resetPhoto">Reset</button>
+          <button v-if="display==='inline'" type="button" class="bsp-view-button bsp-photo-fullscreen" aria-label="Full screen photo" @click="viewportShell?.toggleFullscreen()">Full screen</button>
+          <button v-else type="button" class="bsp-view-button" aria-label="Compose without photo controls" @click="photoPanel=false">Compose</button>
+          <button type="button" class="bsp-view-button" aria-label="Exit Photo Mode" @click="togglePhoto">Exit</button>
+        </div>
       </GoldSrcViewportPopover>
       <GoldSrcViewportPopover class="bsp-inview-settings" v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
         <fieldset class="bsp-appearance">
@@ -883,6 +971,32 @@ onBeforeUnmount(() => {
 .bsp-photo-frame{position:absolute;box-sizing:border-box;border:1px solid #fff9;box-shadow:0 0 0 9999px #0008}
 .bsp-photo-grid{background-image:linear-gradient(to right,transparent calc(33.333% - .5px),#fff8 calc(33.333% - .5px),#fff8 calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#fff8 calc(66.667% - .5px),#fff8 calc(66.667% + .5px),transparent calc(66.667% + .5px)),linear-gradient(to bottom,transparent calc(33.333% - .5px),#fff8 calc(33.333% - .5px),#fff8 calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#fff8 calc(66.667% - .5px),#fff8 calc(66.667% + .5px),transparent calc(66.667% + .5px))}
 .bsp-photo-popover :deep(.studio-dock-pop-toggle){right:calc(var(--bsp-gear-edge) + var(--bsp-gear-size) + .4rem)}
+.bsp-photo-popover :deep(.studio-dock-pop-body){display:flex;flex-direction:column;overflow:hidden}
+.bsp-photo-popover :deep(.studio-dock-pop-body)>strong{flex:none}
+.bsp-photo-scroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;padding:0 .15rem;scrollbar-width:thin}
+.bsp-photo-tabs,.bsp-photo-footer{display:flex;gap:.3rem;flex:none;background:var(--sl-color-bg-nav)}
+.bsp-photo-tabs{padding:.3rem 0}.bsp-photo-footer{padding:.45rem 0 0;flex-wrap:wrap}
+.bsp-photo-tabs button{flex:1}
+.bsp-photo-footer button{flex:1;white-space:nowrap}
+.bsp-photo-footer .bsp-photo-shutter{border-color:var(--sl-color-accent);background:var(--sl-color-accent-low);color:var(--sl-color-text-accent)}
+.bsp-photo-looks,.bsp-photo-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:.35rem 0}
+.bsp-photo-look{display:flex;flex-direction:column;align-items:stretch;gap:.18rem;min-width:0;padding:.24rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;background:var(--sl-color-bg);color:var(--sl-color-text);font:inherit;font-size:.73rem;cursor:pointer;overflow-wrap:anywhere}
+.bsp-photo-look[aria-pressed=true]{border-color:var(--sl-color-accent);box-shadow:0 0 0 1px var(--sl-color-accent);color:var(--sl-color-text-accent)}
+.bsp-look-swatch{display:block;height:1.45rem;border-radius:.2rem;background:linear-gradient(135deg,#26394a,#8493a3,#d6c6b5)}
+.bsp-photo-label{font-size:.8rem;color:var(--sl-color-gray-2);margin-top:.4rem}
+.bsp-photo-choices small{display:block;font-size:.65rem;opacity:.8}
+.bsp-photo-save-look{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.4rem}
+.bsp-photo-save-look input{min-width:0;flex:1 1 7rem;padding:.35rem;border-radius:.3rem;border:1px solid var(--sl-color-gray-5);background:var(--sl-color-bg);color:var(--sl-color-text)}
+.bsp-photo-shortcuts{font-size:.75rem}
+@media(any-pointer:coarse){
+  .bsp-photo-look,.bsp-photo-tabs button,.bsp-photo-footer button,.bsp-photo-choices button{min-height:44px}
+  .bsp-photo-look{font-size:.8rem}.bsp-photo-shortcuts{display:none}
+  .bsp-photo-footer .bsp-photo-shutter{flex-basis:100%}
+  .bsp-3d-surface[data-map-display]:not([data-map-display="inline"]) .bsp-photo-popover :deep(.studio-dock-pop-body){
+    inset:auto var(--bsp-gear-edge) var(--bsp-settings-bottom) auto;
+    max-block-size:min(48dvh,calc(100% - var(--bsp-settings-bottom) - 3.2rem));
+  }
+}
 .bsp-photo-slider{grid-template-columns:6.2rem minmax(0,1fr) 3rem}
 .bsp-capture-toast{position:absolute;z-index:7;inset:auto auto max(.5rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);padding:.35rem .65rem;margin:0;border-radius:.4rem;background:#101b28ec;color:#f2f7fc;pointer-events:none}
 @media (any-pointer:coarse){.bsp-capture-toast{bottom:calc(4.5rem + env(safe-area-inset-bottom,0px))}}

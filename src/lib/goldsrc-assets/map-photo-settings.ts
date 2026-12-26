@@ -6,6 +6,12 @@ export const photoPresets: Record<string, PhotoGrade> = {
   Golden: { exposure:.12, contrast:1.08, saturation:1.12, warmth:.25, tint:0, vignette:.18, grain:0 },
   Noir: { exposure:0, contrast:1.24, saturation:0, warmth:0, tint:0, vignette:.45, grain:.12 },
   Vintage: { exposure:.04, contrast:.84, saturation:.72, warmth:.18, tint:.08, vignette:.30, grain:.15 },
+  'Cool Steel': { exposure:-.12, contrast:1.16, saturation:.64, warmth:-.35, tint:-.04, vignette:.23, grain:.03 },
+  'Sepia': { exposure:.08, contrast:.94, saturation:0, warmth:.5, tint:.10, vignette:.30, grain:.10 },
+  'Soft Matte': { exposure:.18, contrast:.74, saturation:.83, warmth:.08, tint:.05, vignette:.1, grain:.05 },
+  'Vivid': { exposure:.06, contrast:1.16, saturation:1.38, warmth:.04, tint:0, vignette:.08, grain:0 },
+  'Dark Drama': { exposure:-.48, contrast:1.26, saturation:.86, warmth:-.14, tint:0, vignette:.56, grain:.06 },
+  'Bleach': { exposure:.24, contrast:1.36, saturation:.28, warmth:.04, tint:-.02, vignette:.10, grain:.12 },
 }
 export const photoAspects: Record<string, number> = { Viewport:0, '16:9':16/9, '21:9':21/9, '4:3':4/3, '3:2':3/2, '1:1':1, '4:5':4/5, '9:16':9/16 }
 export function photoCrop(width:number, height:number, aspect:number) {
@@ -17,4 +23,33 @@ export function photoCrop(width:number, height:number, aspect:number) {
 }
 export function photoGradeActive(grade:PhotoGrade):boolean {
   return (Object.keys(neutralPhotoGrade) as (keyof PhotoGrade)[]).some(key=>grade[key]!==neutralPhotoGrade[key])
+}
+
+/** Blend from the unmodified frame; 0% is exactly neutral. */
+export function blendPhotoGrade(grade:PhotoGrade,amount:number):PhotoGrade {
+  const t=Number.isFinite(amount)?Math.min(1,Math.max(0,amount)):1
+  const result={...neutralPhotoGrade}
+  for(const key of Object.keys(result) as (keyof PhotoGrade)[])result[key]=neutralPhotoGrade[key]+(grade[key]-neutralPhotoGrade[key])*t
+  return result
+}
+const gradeLimits:Record<keyof PhotoGrade,[number,number]>={exposure:[-2,2],contrast:[.5,1.5],saturation:[0,2],warmth:[-1,1],tint:[-1,1],vignette:[0,.85],grain:[0,1]}
+export type SavedPhotoLook={name:string;grade:PhotoGrade}
+/** Recover only bounded known grade fields from optional browser storage. */
+export function readPhotoLooks(value:string|null):SavedPhotoLook[] {
+  try {
+    const rows=JSON.parse(value??'[]')
+    if(!Array.isArray(rows))return []
+    const result:SavedPhotoLook[]=[]
+    for(const row of rows.slice(0,16)){
+      if(!row || typeof row.name!=='string' || !row.name.trim() || row.name.length>32 ||
+        !row.grade || typeof row.grade!=='object' || result.some(item=>item.name===row.name))continue
+      const grade={...neutralPhotoGrade}
+      if(!(Object.keys(grade) as (keyof PhotoGrade)[]).every(key=>{
+        const v=row.grade[key];if(typeof v!=='number'||!Number.isFinite(v))return false
+        const [min,max]=gradeLimits[key];grade[key]=Math.max(min,Math.min(max,v));return true
+      }))continue
+      result.push({name:row.name,grade})
+    }
+    return result
+  } catch{return []}
 }
