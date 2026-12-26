@@ -73,6 +73,7 @@ async function toggleFullscreen() {
   }
   toggle.value?.focus({ preventScroll: true });
 }
+defineExpose({ toggleFullscreen });
 function clearPlay() {
   playRun++;
   playing.value = false;
