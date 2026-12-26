@@ -8,6 +8,7 @@ import GoldSrcViewportPopover from './GoldSrcViewportPopover.vue'
 import GoldSrcBspSpawnLegend from './GoldSrcBspSpawnLegend.vue'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
+import type { MapAntialias } from '../lib/goldsrc-assets/map-antialias.ts'
 import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, WorldVisibility, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
 import { neutralPhotoGrade, photoPresets, photoAspects, photoCrop, blendPhotoGrade, readPhotoLooks, type SavedPhotoLook, type PhotoGrade } from '../lib/goldsrc-assets/map-photo-settings.ts'
@@ -242,6 +243,8 @@ const lightingProfile = ref<'reference' | 'studio'>('reference')
 const gamma = ref(defaultLighting.gamma)
 const brightness = ref(defaultLighting.brightness)
 const textureSmoothing = ref(defaultLighting.smooth)
+const antialias=ref<MapAntialias>('auto')
+watch(antialias,value=>viewport?.setAntialias(value))
 const lighting = ref<'baked' | 'unlit' | 'lightmap'>('baked')
 function applyAppearance(): void {
   viewport?.setAppearance(gamma.value, brightness.value, textureSmoothing.value, lighting.value, lightingProfile.value)
@@ -257,6 +260,7 @@ function resetAppearance(): void {
   gamma.value = defaultLighting.gamma
   brightness.value = defaultLighting.brightness
   textureSmoothing.value = defaultLighting.smooth
+  antialias.value='auto'
   lighting.value = 'baked'
   lightingProfile.value = 'reference'
   void switchAmbient(false)
@@ -408,6 +412,7 @@ async function load(): Promise<void> {
     viewport.setFlySpeed(flySpeed.value)
     viewport.setFov(perspectiveFov.value)
     applyAppearance()
+    viewport.setAntialias(antialias.value)
     syncPhoto()
     viewport.setActorAnimation(actorAnimation.value)
     syncStaticActors()
@@ -857,6 +862,14 @@ onBeforeUnmount(() => {
           <label class="bsp-tuning"><span>Gamma</span><input v-model.number="gamma" type="range" min="0.60" max="2.20" step="0.05" /><output>{{ gamma.toFixed(2) }}</output></label>
           <label class="bsp-tuning"><span>Brightness</span><input v-model.number="brightness" type="range" min="0.55" max="1.75" step="0.05" /><output>{{ brightness.toFixed(2) }}×</output></label>
           <label class="bsp-layer"><input v-model="textureSmoothing" type="checkbox" /> Smooth textures</label>
+          <label class="bsp-lighting">Edge smoothing
+            <select v-model="antialias" aria-label="Edge smoothing">
+              <option value="auto">Auto (recommended)</option>
+              <option value="fxaa">FXAA (all shaded views)</option>
+              <option value="native">Native MSAA only</option>
+            </select>
+          </label>
+          <p>Auto preserves hardware antialiasing and smooths edges after depth of field. FXAA also smooths shaded views without depth of field; wireframe remains precise.</p>
           <label class="bsp-layer"><input type="checkbox" :checked="ambientOcclusion" :disabled="mode==='wireframe' || ambientWorking || !stats"
             @change="switchAmbient(($event.target as HTMLInputElement).checked)" /> Ambient occlusion</label>
           <template v-if="depthAvailable">

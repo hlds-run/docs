@@ -19,6 +19,12 @@ Use common game-photography conventions rather than copying the appearance of a 
 
 Keyboard shortcuts are scoped to the focused map canvas: P toggles Photo Mode, H toggles photo controls, G toggles guides, F picks focus, and K captures. Modifier shortcuts and existing movement keys are unaffected. Touch users have equivalent visible actions.
 
+## Edge quality
+
+Auto Edge smoothing uses hardware MSAA in the ordinary viewport and a final FXAA pass for single-sample depth-of-field output or when hardware antialiasing is unavailable. The FXAA option applies the pass to all shaded views; Native MSAA only skips the extra pass. Wireframe and editor outlines remain unfiltered. FXAA precedes photo grading and grain, and both the live viewport and PNG use the same path. The depth-of-field color/depth target retains viewport or export resolution within the 8 MP and 4096-pixel limits, so sharp geometry is not needlessly downsampled.
+
+Antialiasing smooths rasterized edges, not the original BSP polygon shape or texture detail.
+
 ## Limits and follow-up
 
 GoldSrc's BSP lightmaps are baked. The initial workflow uses non-destructive image grading rather than claiming to change the map's real time of day or weather. The full-screen photo path is distinct from pointer-locked Play. Further useful effects to evaluate independently are a variable vignette radius, lens distortion, chromatic aberration, selective bloom and saved camera viewpoints. Additional effects must preserve the neutral render, support mobile budgets, and match PNG export.
