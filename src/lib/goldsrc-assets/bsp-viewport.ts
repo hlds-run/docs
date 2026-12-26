@@ -1,3 +1,4 @@
+import { createMapAntialias, type MapAntialias } from './map-antialias.ts'
 import { createMapDepthOfField } from './map-depth-of-field.ts'
 import { createBombOutline, createBombOutlineMaterials } from './map-bomb-lines.ts'
 import * as THREE from 'three'
@@ -313,6 +314,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let photoProcessor: ReturnType<typeof createPhotoGrade> | null = null
   let photo = { enabled:false, clean:true, roll:0, aspect:0, grade:neutralPhotoGrade, freeze:false }
   let photoTime=0
+  let edgePass: ReturnType<typeof createMapAntialias> | null = null
+  let antialias:MapAntialias = 'auto'
   let depthOfField: ReturnType<typeof createMapDepthOfField> | null = null
   let depthSettings = { enabled: false, offset: 0, range: 48, strength: 10 }
   const focusPoint = new THREE.Vector3()
@@ -719,6 +722,17 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
           draw(null)
         }
       } else draw(null)
+      // Hardware MSAA only covers the default framebuffer, not the DoF
+      // color/depth target. Smooth the final world silhouette before editor
+      // outlines and before photo grain, preserving their intended sharpness.
+      const postprocess = depthSettings.enabled && depthSettings.strength > 0
+      const nativeAA = renderer.getContext().getContextAttributes()?.antialias === true
+      const smooth = mode !== 'wireframe' && (antialias === 'fxaa' ||
+        (antialias === 'auto' && (postprocess || !nativeAA)))
+      if (smooth) {
+        edgePass ??= createMapAntialias(renderer)
+        edgePass.render()
+      } else if(edgePass) { edgePass.dispose(); edgePass=null }
     } finally {
       pointMarkers.group.visible = markerVisibility
     }
@@ -1272,6 +1286,10 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       schedule()
     },
     setAmbientOcclusion,
+    setAntialias(value:MapAntialias) {
+      antialias=value
+      schedule()
+    },
     setPhotoMode(settings:typeof photo) {
       if(settings.enabled && settings.freeze && (!photo.enabled || !photo.freeze)) photoTime=performance.now()/1000
       photo={...settings,grade:{...settings.grade},roll:THREE.MathUtils.clamp(settings.roll,-180,180)}
@@ -1354,6 +1372,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       disposed = true
       depthOfField?.dispose()
       photoProcessor?.dispose()
+      edgePass?.dispose()
       doorAudio.dispose()
       cancelActorTimer()
       clearSky()

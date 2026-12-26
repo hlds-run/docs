@@ -1,0 +1,39 @@
+<script type="module">
+import * as THREE from 'three'
+import {createMapDepthOfField} from '../src/lib/goldsrc-assets/map-depth-of-field.ts'
+import {createMapAntialias} from '../src/lib/goldsrc-assets/map-antialias.ts'
+
+const renderer=new THREE.WebGLRenderer({antialias:false,stencil:true})
+const gl=renderer.getContext()
+const scene=new THREE.Scene()
+scene.background=new THREE.Color(0x101010)
+const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,10)
+camera.position.z=3
+const geometry=new THREE.BufferGeometry()
+geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,.43,0],3))
+const triangle=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0xe6e6e6}))
+scene.add(triangle)
+const dof=createMapDepthOfField(renderer), aa=createMapAntialias(renderer)
+function frame(w,h) {
+  renderer.setSize(w,h)
+  let targetSize
+  dof.render(camera,3,1,10,false,target=>{
+    targetSize=[target.width,target.height]
+    renderer.render(scene,camera)
+  },false)
+  const read=()=>{const p=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,p);return p}
+  const before=read()
+  aa.render()
+  const after=read()
+  let blendedBefore=0,blendedAfter=0,changed=0
+  for(let i=0;i<before.length;i+=4){
+    if(before[i]>20&&before[i]<225)blendedBefore++
+    if(after[i]>20&&after[i]<225)blendedAfter++
+    if(before[i]!==after[i])changed++
+  }
+  const sample=(p,x,y)=>Array.from(p.subarray((y*w+x)*4,(y*w+x)*4+4))
+  return {targetSize,blendedBefore,blendedAfter,changed,interior:[sample(before,10,10),sample(after,10,10)],exterior:[sample(before,w-10,h-10),sample(after,w-10,h-10)]}
+}
+window.result={small:frame(640,384),large:frame(2048,1365)}
+aa.dispose();dof.dispose();geometry.dispose();triangle.material.dispose();renderer.dispose()
+</script>

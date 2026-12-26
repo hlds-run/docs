@@ -91,8 +91,12 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
     render(view: THREE.OrthographicCamera | THREE.PerspectiveCamera, focus: number, range: number, strength: number, wireframe: boolean,
       draw: (target: THREE.WebGLRenderTarget) => void, blurBackground: boolean) {
       renderer.getDrawingBufferSize(size)
-      const scale = Math.min(1, 1600 / Math.max(1, size.x, size.y),
-        Math.sqrt(1_440_000 / Math.max(1, size.x * size.y)))
+      // Focused details must not be rasterized at a lower resolution than the
+      // output. The viewport/export already cap their drawing buffers at 8 MP.
+      // Keep a defensive cap for direct callers and GPU allocation limits.
+      const limit = Math.min(4096, renderer.capabilities.maxTextureSize)
+      const scale = Math.min(1, limit / Math.max(1, size.x, size.y),
+        Math.sqrt(8_000_000 / Math.max(1, size.x * size.y)))
       const w = Math.max(1, Math.floor(size.x * scale)), h = Math.max(1, Math.floor(size.y * scale))
       if (target.width !== w || target.height !== h) target.setSize(w, h)
       material.uniforms.pixel.value.set(1 / Math.max(1, size.x), 1 / Math.max(1, size.y))
