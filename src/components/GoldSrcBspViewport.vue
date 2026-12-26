@@ -10,6 +10,7 @@ import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, WorldVisibility, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
+import { neutralPhotoGrade, photoPresets, photoAspects, photoCrop, type PhotoGrade } from '../lib/goldsrc-assets/map-photo-settings.ts'
 import { safeMapPngName } from '../lib/goldsrc-assets/map-preview-export.ts'
 import type { BspPointMarker, BspPointSpriteSelection } from '../lib/goldsrc-assets/bsp-point-markers.ts'
 import type { BspLocalSky } from '../lib/goldsrc-assets/map-stock-sky.ts'
@@ -113,6 +114,44 @@ watch(depthAvailable, available => {
 })
 const ambientWorking = ref(false)
 const captureMarkers = ref(false)
+const photoMode=ref(false), photoPanel=ref(false), photoClean=ref(true), photoGrid=ref(true), photoFreeze=ref(true)
+const photoRoll=ref(0), photoAspect=ref('Viewport'), photoScale=ref(1)
+const photoGrade=ref<PhotoGrade>({...neutralPhotoGrade})
+const photoPreset=ref('Neutral')
+const photoCanvasSize=ref({width:1,height:1})
+const photoFrame=computed(()=>{
+  const {width,height}=photoCanvasSize.value
+  const crop=photoCrop(width,height,photoAspects[photoAspect.value]??0)
+  return {left:100*crop.x/width+'%',top:100*crop.y/height+'%',width:100*crop.width/width+'%',height:100*crop.height/height+'%'}
+})
+const photoSliders = [
+  ['exposure','Exposure (EV)',-2,2,.05], ['contrast','Contrast',.5,1.5,.05],
+  ['saturation','Saturation',0,2,.05], ['warmth','Warmth',-1,1,.05], ['tint','Tint',-1,1,.05],
+  ['vignette','Vignette',0,.85,.05], ['grain','Film grain',0,1,.05],
+] as const
+function syncPhoto() {
+  viewport?.setPhotoMode({enabled:photoMode.value,clean:photoClean.value,freeze:photoFreeze.value,roll:photoRoll.value,aspect:photoAspects[photoAspect.value]??0,grade:photoGrade.value})
+}
+function togglePhoto() {
+  if(!stats.value||contextLost.value)return
+  photoMode.value=!photoMode.value
+  photoPanel.value=photoMode.value
+  detailsOpen.value=false
+  hoveredMarker.value=null
+}
+function applyPhotoPreset(name:string) {
+  photoPreset.value=name
+  photoGrade.value={...(photoPresets[name]??neutralPhotoGrade)}
+}
+function resetPhoto() {
+  applyPhotoPreset('Neutral')
+  photoRoll.value=0;photoAspect.value='Viewport';photoScale.value=1
+  photoClean.value=true;photoGrid.value=true;photoFreeze.value=true
+}
+watch([photoMode,photoClean,photoFreeze,photoRoll,photoAspect,photoGrade],syncPhoto,{deep:true})
+watch(photoPanel,open=>{if(open)detailsOpen.value=false})
+watch(detailsOpen,open=>{if(open)photoPanel.value=false})
+let photoObserver:ResizeObserver|null=null
 const exportNotice = ref('')
 async function switchAmbient(enabled: boolean): Promise<void> {
   const view = viewport
@@ -131,7 +170,7 @@ async function saveMapPng(): Promise<void> {
   const filename = safeMapPngName(props.filename)
   exportNotice.value = ''
   try {
-    const blob = await view.captureMapPng({includeMarkers:captureMarkers.value})
+    const blob = await view.captureMapPng({includeMarkers:photoMode.value ? !photoClean.value : captureMarkers.value,scale:photoMode.value ? photoScale.value : 1})
     const link=document.createElement('a')
     const url=URL.createObjectURL(blob)
     link.href=url
@@ -211,6 +250,7 @@ const contextGesture = createViewerContextGesture((event: MouseEvent | KeyboardE
 }, contextEnabled)
 const contextGroups = computed(() => [
   { id: 'camera', label: 'Camera', items: [
+    { id: 'photo', label: 'Photo Mode', icon: 'photo', role:'menuitemcheckbox' as const,checked:photoMode.value },
     { id: 'home', label: navigation.value === 'walk' ? 'Restart walk' : 'Fit 3D map', icon: 'fit' },
     { id: 'capture', label: 'Save map PNG', icon: 'capture' },
     { id: 'spawn', label: 'Player spawn', icon: 'spawn', disabled: !stats.value?.spawnCount || navigation.value==='orbit' },
@@ -233,7 +273,8 @@ const contextGroups = computed(() => [
 ])
 function selectContext(id: string): void {
   if (!contextEnabled()) return
-  if (id === 'home') home()
+  if (id === 'photo') togglePhoto()
+  else if (id === 'home') home()
   else if (id === 'spawn') spawn()
   else if (id === 'walk-here') resumeWalkHere()
   else if (id === 'fly' || id === 'walk' || id === 'orbit') chooseNavigation(id)
@@ -256,7 +297,7 @@ const pressed = new Set<string>()
 let pointer: { id: number; x: number; y: number } | null = null
 let markerTap: { id: number; x: number; y: number; distance: number } | null = null
 const canInspectMarker = () => contextEnabled() && pointIcons.value && !props.placeSpawn
-  && !focusPicking.value && navigation.value !== 'walk' && display.value === 'inline'
+  && !focusPicking.value && !(photoMode.value && photoClean.value) && navigation.value !== 'walk' && display.value === 'inline'
   && document.pointerLockElement !== canvas.value
 function trackMarkerTap(event: PointerEvent): void {
   if (markerTap?.id !== event.pointerId) return
@@ -325,6 +366,7 @@ async function load(): Promise<void> {
     viewport.setFlySpeed(flySpeed.value)
     viewport.setFov(perspectiveFov.value)
     applyAppearance()
+    syncPhoto()
     viewport.setActorAnimation(actorAnimation.value)
     syncStaticActors()
     syncMarkers()
@@ -552,6 +594,12 @@ onMounted(() => {
     const saved=Number(window.localStorage.getItem(speedStorage))
     if (saved>=40 && saved<=1200) flySpeed.value=saved
   } catch { /* local preferences may be unavailable */ }
+  if(canvas.value){
+    photoObserver=new ResizeObserver(()=>{
+      if(canvas.value)photoCanvasSize.value={width:Math.max(1,canvas.value.clientWidth),height:Math.max(1,canvas.value.clientHeight)}
+    })
+    photoObserver.observe(canvas.value)
+  }
   window.addEventListener('keyup', keyUp)
   window.addEventListener('blur', resetWindowInput)
   void load()
@@ -576,6 +624,7 @@ watch(() => [props.selectedEntity, props.focusRequest],syncSelection,{ flush: 'p
 watch(() => [props.bytes, props.wads, props.stockWad, props.localSky], () => { void load() }, { flush: 'post' })
 onBeforeUnmount(() => {
   disposed = true
+  photoObserver?.disconnect()
   open?.abort()
   window.removeEventListener('keyup', keyUp)
   window.removeEventListener('blur', resetWindowInput)
@@ -605,12 +654,13 @@ onBeforeUnmount(() => {
         <button type="button" class="bsp-view-button" aria-label="Orthographic Orbit" title="Orthographic Orbit" :aria-pressed="navigation === 'orbit'" :disabled="!stats" @click="chooseNavigation('orbit')">Orbit</button>
       </div>
       <div class="bsp-editor-actions" :data-display="display">
+      <GoldSrcStudioIconButton icon="photo" label="Photo Mode" :aria-pressed="photoMode" :accent="photoMode" :disabled="!stats || contextLost" @click="togglePhoto" />
       <GoldSrcStudioIconButton icon="capture" label="Save map PNG" :disabled="!stats || contextLost || ambientWorking" @click="saveMapPng" />
       <GoldSrcStudioIconButton icon="fit" :label="navigation === 'walk' ? 'Restart walk' : 'Fit 3D map'" :disabled="!stats" @click="home" />
       <GoldSrcStudioIconButton icon="spawn" label="Player spawn" :disabled="!stats?.spawnCount || navigation==='orbit'" @click="spawn" />
       </div>
     </template>
-    <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null"
+    <div class="bsp-3d-surface" data-viewport-surface :data-map-display="display" :data-map-mode="mode" :data-map-navigation="navigation" :data-map-ready="stats !== null" :data-photo-mode="photoMode" :data-photo-clean="photoMode && photoClean"
       :data-map-ambient-state="ambientWorking ? 'loading' : ambientOcclusion ? 'enabled' : 'off'" :data-world-visibility="stats ? worldVisibility.mode : null"
       :data-world-leaf="stats ? worldVisibility.leaf : null" :data-world-visible-faces="stats ? worldVisibility.visibleFaces : null">
       <canvas ref="canvas" :class="{ 'bsp-focus-pick': focusPicking, 'bsp-marker-hover': hoveredMarker && canInspectMarker() }" tabindex="0" :aria-haspopup="contextEnabled() ? 'menu' : undefined" aria-label="Interactive GoldSrc map" :aria-describedby="showSpawnLegend ? instructionId+' '+spawnLegendId : instructionId"
@@ -618,6 +668,9 @@ onBeforeUnmount(() => {
         @lostpointercapture="endLook" @pointerleave="leaveMap" @contextmenu="contextGesture.native" @keydown="keyDown" @blur="resetKeys" @wheel="dolly">
         Map geometry and entities are also available in the orthographic outline.
       </canvas>
+      <div v-if="photoMode" class="bsp-photo-composition" aria-hidden="true">
+        <div class="bsp-photo-frame" :style="photoFrame" :class="{'bsp-photo-grid':photoGrid}"></div>
+      </div>
       <span class="bsp-focus-status" v-if="focusMessage" role="status">{{ focusMessage }}</span>
       <GoldSrcMapTouchControls v-if="navigation!=='orbit'" :navigation="navigation" :disabled="!stats || waiting || !!error || contextLost"
         :crouch-mode="toggleTouchCrouch ? 'toggle' : 'hold'" :show-use="!!stats?.hasDoorUseTargets"
@@ -628,7 +681,7 @@ onBeforeUnmount(() => {
       <p v-else-if="error" class="bsp-overlay" role="alert">{{ error }}</p>
       <p v-else-if="contextLost" class="bsp-overlay" role="status">The browser paused 3D rendering. Try the orthographic outline if it does not recover.</p>
       <p v-if="walkHereNotice" class="bsp-walk-notice" role="status">{{ walkHereNotice }}</p>
-      <GoldSrcBspSpawnLegend v-if="showSpawnLegend && stats" :id="spawnLegendId" :counts="stats.spawnTeams" overlay class="bsp-view-spawn-legend"
+      <GoldSrcBspSpawnLegend v-if="showSpawnLegend && stats && !(photoMode && photoClean)" :id="spawnLegendId" :counts="stats.spawnTeams" overlay class="bsp-view-spawn-legend"
         :class="{'bsp-view-spawn-legend--below':selectedEntity && located}" />
       <p v-if="placeSpawn" class="bsp-place-indicator" role="status">Click a walkable floor from inside the map to move the spawn.</p>
       <div v-if="hoveredMarker && !waiting && !contextLost" class="bsp-marker-tip" role="tooltip"
@@ -637,7 +690,7 @@ onBeforeUnmount(() => {
       </div>
       <output v-if="stats && bombZoneCount" class="sr-only" aria-label="Bomb-site zones"
         :data-bomb-zone-count="bombZones.brush" :data-legacy-zone-count="bombZones.legacy" :data-bomb-zones-visible="showBombZones">{{ bombZones.brush }} brush zones · {{ bombZones.legacy }} legacy ranges</output>
-      <div v-if="stats && selectedEntity && located" class="bsp-selected" role="status">
+      <div v-if="stats && selectedEntity && located && !(photoMode && photoClean)" class="bsp-selected" role="status">
         <span>{{ selectedEntity.classname }} · {{ located.kind === 'brush' ? 'Brush' : 'Point' }}
           <template v-if="selectedTeam!=='neutral'"> · {{ BSP_SPAWN_STYLES[selectedTeam].short }}</template>
         </span>
@@ -645,10 +698,46 @@ onBeforeUnmount(() => {
       </div>
       <output v-if="shownStaticActors.length" class="sr-only" aria-label="Rendered static entities" data-map-static-actors
         :data-actor-indices="shownStaticActors.join(',')">{{ shownStaticActors.length }} static entity models rendered</output>
-      <output v-if="stats"  class="bsp-coordinates" aria-label="Camera position in GoldSrc units" aria-live="off">
+      <output v-if="stats && !(photoMode && photoClean)"  class="bsp-coordinates" aria-label="Camera position in GoldSrc units" aria-live="off">
         X {{ coords[0] }} · Y {{ coords[1] }} · Z {{ coords[2] }}
         <template v-if="selectedSpawn >= 0"> · Spawn {{ selectedSpawn + 1 }}/{{ stats.spawnCount }}</template>
       </output>
+      <GoldSrcViewportPopover v-if="photoMode" class="bsp-inview-settings bsp-photo-popover" v-model:open="photoPanel" icon="photo" label="Photo controls">
+        <fieldset class="bsp-appearance">
+          <legend>Composition</legend>
+          <label class="bsp-lighting">Frame
+            <select v-model="photoAspect" aria-label="Photo aspect ratio"><option v-for="(_,name) in photoAspects" :key="name">{{name}}</option></select>
+          </label>
+          <label class="bsp-tuning"><span>Camera roll</span><input v-model.number="photoRoll" type="range" min="-180" max="180" step="1" /><output>{{photoRoll}}°</output></label>
+          <label class="bsp-layer"><input v-model="photoGrid" type="checkbox" /> Rule of thirds</label>
+          <label class="bsp-layer"><input v-model="photoClean" type="checkbox" /> Hide editor overlays</label>
+          <label class="bsp-layer"><input v-model="photoFreeze" type="checkbox" /> Pause water and model animation</label>
+          <button type="button" class="bsp-view-button" @click="photoPanel=false;detailsOpen=true">Lens, focus and lighting</button>
+        </fieldset>
+        <fieldset class="bsp-appearance">
+          <legend>Color grade</legend>
+          <label class="bsp-lighting">Look
+            <select :value="photoPreset" aria-label="Photo look" @change="applyPhotoPreset(($event.target as HTMLSelectElement).value)">
+              <option v-if="photoPreset==='Custom'">Custom</option><option v-for="(_,name) in photoPresets" :key="name">{{name}}</option>
+            </select>
+          </label>
+          <label v-for="[key,label,min,max,step] in photoSliders" :key="key" class="bsp-tuning bsp-photo-slider">
+            <span>{{label}}</span><input v-model.number="photoGrade[key]" type="range" :min="min" :max="max" :step="step" @input="photoPreset='Custom'" /><output>{{photoGrade[key].toFixed(2)}}</output>
+          </label>
+        </fieldset>
+        <fieldset class="bsp-appearance">
+          <legend>Export</legend>
+          <label class="bsp-lighting">Resolution
+            <select v-model.number="photoScale" aria-label="Photo resolution"><option :value="1">Viewport</option><option :value="2">2× resolution</option><option :value="3">3× (up to 8 MP)</option></select>
+          </label>
+          <p>PNG includes the selected crop and effects, without guides. Large captures are capped to the browser GPU limit and 8 MP.</p>
+          <div class="bsp-navigation">
+            <button type="button" class="bsp-view-button" :disabled="ambientWorking || !stats || contextLost" @click="saveMapPng">Capture photo</button>
+            <button type="button" class="bsp-view-button" @click="resetPhoto">Reset photo</button>
+            <button type="button" class="bsp-view-button" @click="togglePhoto">Exit Photo Mode</button>
+          </div>
+        </fieldset>
+      </GoldSrcViewportPopover>
       <GoldSrcViewportPopover class="bsp-inview-settings" v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
         <fieldset class="bsp-appearance">
           <legend>Camera</legend>
@@ -790,6 +879,11 @@ onBeforeUnmount(() => {
   inline-size:min(24rem,calc(100% - var(--bsp-gear-edge) - var(--bsp-settings-left)));
   max-block-size:min(29rem,calc(100% - var(--bsp-gear-top) - var(--bsp-gear-size) - .55rem - var(--bsp-settings-bottom)));
 }
+.bsp-photo-composition{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.bsp-photo-frame{position:absolute;box-sizing:border-box;border:1px solid #fff9;box-shadow:0 0 0 9999px #0008}
+.bsp-photo-grid{background-image:linear-gradient(to right,transparent calc(33.333% - .5px),#fff8 calc(33.333% - .5px),#fff8 calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#fff8 calc(66.667% - .5px),#fff8 calc(66.667% + .5px),transparent calc(66.667% + .5px)),linear-gradient(to bottom,transparent calc(33.333% - .5px),#fff8 calc(33.333% - .5px),#fff8 calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#fff8 calc(66.667% - .5px),#fff8 calc(66.667% + .5px),transparent calc(66.667% + .5px))}
+.bsp-photo-popover :deep(.studio-dock-pop-toggle){right:calc(var(--bsp-gear-edge) + var(--bsp-gear-size) + .4rem)}
+.bsp-photo-slider{grid-template-columns:6.2rem minmax(0,1fr) 3rem}
 .bsp-capture-toast{position:absolute;z-index:7;inset:auto auto max(.5rem,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);padding:.35rem .65rem;margin:0;border-radius:.4rem;background:#101b28ec;color:#f2f7fc;pointer-events:none}
 @media (any-pointer:coarse){.bsp-capture-toast{bottom:calc(4.5rem + env(safe-area-inset-bottom,0px))}}
 .bsp-compact-mode{display:none;font-size:.73rem}

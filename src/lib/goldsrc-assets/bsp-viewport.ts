@@ -11,6 +11,8 @@ import { bspBombZoneOutlines, bspLegacyBombSiteCircles, bspSpawnArrowLines, loca
 import { BSP_SPAWN_STYLES, bspSpawnTeam, bspSpawnTeamLines, isCounterStrikeBsp } from './studio-bsp-spawn-teams.mjs'
 import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
+import { createPhotoGrade } from './map-photo.ts'
+import { neutralPhotoGrade, photoCrop, photoGradeActive } from './map-photo-settings.ts'
 import { createBspPointMarkerLayer, type BspPointMarker, type BspPointSpriteSelection } from './bsp-point-markers.ts'
 import { createBspStaticActorLayer, type BspActorAssetReader, type BspStaticActor } from './bsp-static-actors.ts'
 import { bspWalkOriginAtEye, createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
@@ -307,6 +309,10 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   const orbitAngles = new THREE.Spherical()
   let orbitHeight = 96
   let orbitFitted = false
+  const photoOrientation=new THREE.Quaternion()
+  let photoProcessor: ReturnType<typeof createPhotoGrade> | null = null
+  let photo = { enabled:false, clean:true, roll:0, aspect:0, grade:neutralPhotoGrade, freeze:false }
+  let photoTime=0
   let depthOfField: ReturnType<typeof createMapDepthOfField> | null = null
   let depthSettings = { enabled: false, offset: 0, range: 48, strength: 10 }
   const focusPoint = new THREE.Vector3()
@@ -323,7 +329,11 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     if (x < 0 || x > 1 || y < 0 || y > 1) return null
     const view = activeCamera()
     view.updateMatrixWorld(true)
+    const q=view.quaternion.clone()
+    if(photo.enabled && photo.roll)view.rotateZ(THREE.MathUtils.degToRad(photo.roll))
+    view.updateMatrixWorld(true)
     picker.setFromCamera({ x: x * 2 - 1, y: 1 - y * 2 }, view)
+    view.quaternion.copy(q);view.updateMatrixWorld(true)
     const hit = picker.intersectObject(prepared.built.root, true).find(({ object, point }) => {
       const distance = viewDepth(view, point)
       return object.visible && distance >= view.near && distance <= view.far
@@ -616,26 +626,33 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       lastFrame = now
     } else lastFrame = 0
     positionChanged()
-    const actorMotion=actorOnScreen && staticActors.advance(now,activeCamera())
-    renderMapFrame(true)
+    const actorMotion=(!photo.enabled || !photo.freeze) && actorOnScreen && staticActors.advance(now,activeCamera())
+    renderMapFrame(!photo.enabled || !photo.clean)
     const walkingInput = touchX || touchY || touchJumpQueued ||
       moves.has('forward') || moves.has('back') || moves.has('left') || moves.has('right')
     if ((walker ? walker.active || walkingInput || prepared.doors?.active() : moves.size || touchFlyActive()) ||
-        (mode === 'textured' && prepared.built.hasLiquids)) schedule()
+        (mode === 'textured' && prepared.built.hasLiquids && (!photo.enabled || !photo.freeze))) schedule()
     else {
       lastFrame=0
       if(actorMotion)actorTimer=window.setTimeout(schedule,26)
     }
   }
 
-  function renderMapFrame(includeMarkers: boolean): void {
+  function renderMapFrame(includeMarkers: boolean, resolutionScale=1): void {
     // GoldSrc positive roll tips its right vector down; Three's local Z
     // rotation has the opposite sign. Keep the movement camera unmodified.
-    const roll = camera.rotation.z
-    if (walker && !reducedMotion.matches)
-      camera.rotation.z = roll - THREE.MathUtils.degToRad(walker.landingRoll)
-    try { renderMapFrameWithCamera(includeMarkers) }
-    finally { camera.rotation.z = roll }
+    const view=activeCamera()
+    const orientation=photoOrientation.copy(view.quaternion)
+    try {
+      if (walker && view===camera && !reducedMotion.matches)
+        camera.rotation.z -= THREE.MathUtils.degToRad(walker.landingRoll)
+      if (photo.enabled && photo.roll) view.rotateZ(THREE.MathUtils.degToRad(photo.roll))
+      renderMapFrameWithCamera(includeMarkers,resolutionScale)
+      if (photo.enabled && photoGradeActive(photo.grade)) {
+        photoProcessor ??= createPhotoGrade(renderer)
+        photoProcessor.render(photo.grade,photo.aspect)
+      }
+    } finally { view.quaternion.copy(orientation);view.updateMatrixWorld(true) }
   }
 
   function updateWorldVisibility(point:QuakePoint|null):void {
@@ -653,7 +670,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       {mode,leaf:next.leaf,visibleFaces:next.visibleFaces,worldFaces:next.worldFaces} : {mode})
   }
 
-  function renderMapFrameWithCamera(includeMarkers: boolean): void {
+  function renderMapFrameWithCamera(includeMarkers: boolean, resolutionScale:number): void {
     const camera=activeCamera()
     const markerVisibility = pointMarkers.group.visible
     if (!includeMarkers) pointMarkers.group.visible = false
@@ -674,7 +691,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         sky.mesh.visible = canSeeSky
       }
       prepared?.built.setSkyMask(sky?.mesh.visible ? MAP_SKY_MASK : null, canSeeSky && !sky)
-      prepared?.built.setLiquidTime(performance.now() / 1000)
+      prepared?.built.setLiquidTime(photo.enabled && photo.freeze ? photoTime : performance.now() / 1000)
       const draw = (target: THREE.WebGLRenderTarget | null) => {
         if (ambient && mode !== 'wireframe') {
           try {
@@ -694,7 +711,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
           depthOfField ??= createMapDepthOfField(renderer)
           camera.updateMatrixWorld(true)
           const focus = depthSettings.offset + (camera === orbitCamera ? viewDepth(camera, orbitTarget) : 0)
-          depthOfField.render(camera, focus, depthSettings.range, depthSettings.strength, mode === 'wireframe', draw, Boolean(sky?.mesh.visible))
+          depthOfField.render(camera, focus, depthSettings.range, depthSettings.strength*resolutionScale, mode === 'wireframe', draw, Boolean(sky?.mesh.visible))
         } catch {
           depthOfField?.dispose()
           depthOfField = null
@@ -740,10 +757,35 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     }
   }
 
-  function captureMapPng({ includeMarkers = false } = {}): Promise<Blob> {
+  function captureMapPng({ includeMarkers = false, scale = 1 } = {}): Promise<Blob> {
     if (!prepared || lost || disposed || !canvas.clientWidth || !canvas.clientHeight)
       return Promise.reject(new Error('Open a visible 3D map to save a PNG.'))
     resize()
+    if (photo.enabled && (photo.aspect>0 || scale>1)) {
+      // Render at real higher resolution, not an upscaled screenshot. The
+      // camera keeps the same projection; the crop matches composition guides.
+      const density=renderer.getPixelRatio()
+      const width=canvas.clientWidth,height=canvas.clientHeight
+      const gl=renderer.getContext()
+      const limit=Math.min(4096,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE))
+      const nextDensity=Math.min(density*Math.max(1,Math.min(3,scale)),limit/width,limit/height,Math.sqrt(8_000_000/(width*height)))
+      const output=document.createElement('canvas')
+      try {
+        renderer.setPixelRatio(nextDensity)
+        renderer.setSize(width,height,false)
+        renderMapFrame(includeMarkers,nextDensity/density)
+        const crop=photoCrop(canvas.width,canvas.height,photo.aspect)
+        output.width=crop.width;output.height=crop.height
+        const context=output.getContext('2d')
+        if(!context)throw new Error('Photo export needs a 2D canvas.')
+        context.drawImage(canvas,crop.x,crop.y,crop.width,crop.height,0,0,crop.width,crop.height)
+        return captureRenderedMapPng(output,()=>{})
+      } finally {
+        renderer.setPixelRatio(density)
+        renderer.setSize(width,height,false)
+        schedule()
+      }
+    }
     return captureRenderedMapPng(canvas, () => {
       try { renderMapFrame(includeMarkers) }
       finally { schedule() }
@@ -1230,6 +1272,12 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       schedule()
     },
     setAmbientOcclusion,
+    setPhotoMode(settings:typeof photo) {
+      if(settings.enabled && settings.freeze && (!photo.enabled || !photo.freeze)) photoTime=performance.now()/1000
+      photo={...settings,grade:{...settings.grade},roll:THREE.MathUtils.clamp(settings.roll,-180,180)}
+      if(!photo.enabled || !photoGradeActive(photo.grade)){photoProcessor?.dispose();photoProcessor=null}
+      schedule()
+    },
     setDepthOfField(enabled: boolean, offset: number, range: number, strength: number) {
       depthSettings = {
         enabled,
@@ -1305,6 +1353,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     dispose(): void {
       disposed = true
       depthOfField?.dispose()
+      photoProcessor?.dispose()
       doorAudio.dispose()
       cancelActorTimer()
       clearSky()

@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {chromium} from 'playwright'
+import sharp from 'sharp'
+
+const url=process.env.MODEL_VIEWER_URL
+assert(url)
+const browser=await chromium.launch({executablePath:process.env.MODEL_VIEWER_CHROMIUM || undefined,
+  args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+try {
+  for(const width of [1280,390]){
+    const page=await browser.newPage({viewport:{width,height:830},hasTouch:width<500,isMobile:width<500})
+    const errors=[]
+    page.on('pageerror',err=>errors.push(err.message))
+    page.on('console',message=>{if(message.type()==='error' && /shader|framebuffer|WebGL/i.test(message.text()))errors.push(message.text())})
+    await page.route(/raw\.githubusercontent\.com/,route=>route.fulfill({status:404}))
+    await page.goto(url)
+    await page.getByRole('tab',{name:/^Maps/}).click()
+    await page.getByRole('button',{name:'Try a layout sample'}).click()
+    const map=page.getByRole('region',{name:'Map 3D viewport',exact:true})
+    const surface=map.locator('[data-map-ready="true"]')
+    await surface.waitFor()
+    await map.getByRole('button',{name:'Orthographic Orbit',exact:true}).click()
+    const capture=map.getByRole('button',{name:'Save map PNG',exact:true})
+    const photo=map.getByRole('button',{name:'Photo Mode',exact:true})
+    const save=async()=>{
+      const pending=page.waitForEvent('download')
+      await capture.click()
+      const download=await pending
+      assert.equal(await download.failure(),null)
+      return sharp(await readFile(await download.path())).raw().toBuffer({resolveWithObject:true})
+    }
+    const original=await save()
+    await photo.click()
+    assert.equal(await photo.getAttribute('aria-pressed'),'true')
+    assert.equal(await surface.getAttribute('data-photo-clean'),'true')
+    const neutral=await save()
+    assert.deepEqual(neutral,original,'Neutral Photo Mode keeps clean capture unchanged')
+    const look=map.getByRole('combobox',{name:'Photo look'})
+    await look.selectOption('Noir')
+    const noir=await save()
+    assert.ok(!noir.data.equals(original.data))
+    for(let i=0;i<noir.data.length;i+=noir.info.channels){
+      assert.ok(Math.abs(noir.data[i]-noir.data[i+1])<=1 && Math.abs(noir.data[i+1]-noir.data[i+2])<=1,'Noir must be grayscale')
+    }
+    await look.selectOption('Neutral')
+    assert.deepEqual(await save(),original)
+    const roll=map.getByRole('slider',{name:'Camera roll'})
+    await roll.fill('35')
+    assert.ok(!(await save()).data.equals(original.data),'Camera roll changes the render')
+    await roll.fill('0')
+    const aspect=map.getByRole('combobox',{name:'Photo aspect ratio'})
+    await aspect.selectOption('1:1')
+    const cropped=await save()
+    assert.equal(cropped.info.width,cropped.info.height)
+    assert.ok(cropped.info.width<=original.info.width && cropped.info.height<=original.info.height)
+    await map.getByRole('combobox',{name:'Photo resolution'}).selectOption('2')
+    const large=await save()
+    assert.equal(large.info.width,large.info.height)
+    assert.ok(large.info.width>cropped.info.width,'Export draws more pixels rather than just cropping')
+    await map.getByRole('button',{name:'Reset photo',exact:true}).click()
+    assert.deepEqual(await save(),original)
+    await map.getByRole('checkbox',{name:'Rule of thirds'}).uncheck()
+    assert.deepEqual(await save(),original,'Composition guides never enter the PNG')
+    await map.getByRole('button',{name:'Reset photo',exact:true}).click()
+    await look.selectOption('Cinematic')
+    await map.getByRole('button',{name:'Lens, focus and lighting'}).click()
+    await map.getByRole('checkbox',{name:'Depth of field'}).check()
+    await map.getByRole('spinbutton',{name:'Focus offset (units)'}).fill('10000')
+    await map.getByRole('checkbox',{name:'Ambient occlusion'}).check()
+    await map.locator('[data-map-ambient-state="enabled"]').waitFor()
+    await map.getByRole('button',{name:'Map viewport settings'}).click()
+    const cinematic=await save()
+    assert.ok(!cinematic.data.equals(original.data),'Photo grade combines with AO and DoF')
+    await map.getByRole('button',{name:'Photo controls'}).click()
+    await map.getByRole('combobox',{name:'Photo resolution'}).selectOption('2')
+    const cinematicLarge=await save()
+    assert.ok(cinematicLarge.info.width>cinematic.info.width && cinematicLarge.info.height>cinematic.info.height)
+    assert.ok(cinematicLarge.data.some(value=>value>0),'AO and DoF do not blank the high-resolution photo')
+    await map.getByRole('button',{name:'Map viewport settings'}).click()
+    await map.getByRole('button',{name:'Reset appearance'}).click()
+    await map.getByRole('button',{name:'Map viewport settings'}).click()
+    await map.getByRole('button',{name:'Photo controls'}).click()
+    await map.getByRole('button',{name:'Reset photo',exact:true}).click()
+    for(const mode of ['Fly','Walk']){
+      await map.getByRole('button',{name:mode,exact:true}).click()
+      await surface.and(map.locator('[data-map-navigation="'+mode.toLowerCase()+'"]')).waitFor()
+      const clear=await save()
+      await look.selectOption('Noir')
+      const graded=await save()
+      assert.ok(!graded.data.equals(clear.data),mode+' also uses photo color grading')
+      await look.selectOption('Neutral')
+    }
+    await map.getByRole('button',{name:'Orthographic Orbit',exact:true}).click()
+    await photo.click()
+    assert.equal(await photo.getAttribute('aria-pressed'),'false')
+    assert.ok((await save()).data.length>0)
+    assert.deepEqual(errors,[])
+    console.log('PASS photo controls, neutral parity, Noir, roll, crop, high resolution and exit at '+width+'px.')
+    await page.close()
+  }
+} finally { await browser.close() }
