@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-labelledby="title description">
+  <title id="title">Change one bodygroup without changing the others</title>
+  <desc id="description">Three groups with bases 1, 2 and 6 encode body 9 as 1 plus 2 plus 6. Changing head from index 1 to 2 increases only its contribution from 2 to 4, producing body 11.</desc>
+  <rect x="1" y="1" width="758" height="418" rx="18" fill="#121c28" stroke="#334557"/>
+  <g font-family="system-ui, sans-serif" fill="#eaf3fa">
+    <text x="34" y="39" font-size="21" font-weight="700">One integer, three independent choices</text>
+    <text x="34" y="65" font-size="14" fill="#aabed0">Example model · mixed-radix encoding · zero-based option indices</text>
+    <g font-size="14" font-weight="650">
+      <text x="204" y="105" text-anchor="middle" fill="#97d7b1">TORSO · 2 OPTIONS</text>
+      <text x="394" y="105" text-anchor="middle" fill="#f3c57c">HEAD · 3 OPTIONS</text>
+      <text x="584" y="105" text-anchor="middle" fill="#9fc6fb">BACKPACK · 2 OPTIONS</text>
+    </g>
+    <g fill="#aabed0" font-size="13" text-anchor="middle">
+      <text x="204" y="128">base 1</text><text x="394" y="128">base 2</text><text x="584" y="128">base 6</text>
+    </g>
+    <g stroke-width="1.5">
+      <rect x="126" y="145" width="156" height="76" rx="9" fill="#223b34" stroke="#527c69"/>
+      <rect x="316" y="145" width="156" height="76" rx="9" fill="#463722" stroke="#a58044"/>
+      <rect x="506" y="145" width="156" height="76" rx="9" fill="#24394f" stroke="#52769e"/>
+      <rect x="126" y="270" width="156" height="76" rx="9" fill="#223b34" stroke="#527c69"/>
+      <rect x="316" y="270" width="156" height="76" rx="9" fill="#463722" stroke="#f3c57c" stroke-width="2.5"/>
+      <rect x="506" y="270" width="156" height="76" rx="9" fill="#24394f" stroke="#52769e"/>
+    </g>
+    <g text-anchor="middle" font-size="19" font-weight="650">
+      <text x="204" y="175">Index 1</text><text x="394" y="175">Index 1</text><text x="584" y="175">Index 1</text>
+      <text x="204" y="300">Index 1</text><text x="394" y="300" fill="#f3c57c">Index 2</text><text x="584" y="300">Index 1</text>
+    </g>
+    <g text-anchor="middle" font-size="15" fill="#d0dfeb">
+      <text x="204" y="202">1 × 1 = 1</text><text x="394" y="202">1 × 2 = 2</text><text x="584" y="202">1 × 6 = 6</text>
+      <text x="204" y="327">1 × 1 = 1</text><text x="394" y="327">2 × 2 = 4</text><text x="584" y="327">1 × 6 = 6</text>
+      <text x="299" y="189" font-size="22">+</text><text x="489" y="189" font-size="22">+</text>
+      <text x="299" y="314" font-size="22">+</text><text x="489" y="314" font-size="22">+</text>
+    </g>
+    <g font-size="13" fill="#aabed0">
+      <text x="34" y="166">BEFORE</text><text x="34" y="190" font-size="23" font-weight="700" fill="#eaf3fa">9</text>
+      <text x="34" y="291">AFTER</text><text x="34" y="315" font-size="23" font-weight="700" fill="#eaf3fa">11</text>
+    </g>
+    <g stroke-width="2" fill="none">
+      <path d="M204 224v42M584 224v42" stroke="#678295" stroke-dasharray="4 4"/>
+      <path d="M394 223v38m-5-7 5 7 5-7" stroke="#f3c57c" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g font-size="13" text-anchor="middle">
+      <text x="204" y="250" fill="#97d7b1">unchanged</text><text x="449" y="249" fill="#f3c57c">+2</text><text x="584" y="250" fill="#9fc6fb">unchanged</text>
+      <text x="380" y="385" font-size="17" font-weight="650" fill="#d0dfeb">9 − 2 + 4 = 11 · replace only the chosen digit</text>
+    </g>
+  </g>
+</svg>
