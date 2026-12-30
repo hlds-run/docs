@@ -99,7 +99,7 @@ try {
       await pause.waitFor();
 
       await models.click();
-      await page.getByRole('button',{name:'Library',exact:true}).click();
+      await page.getByRole('button',{name:width<900?'Files':'Library',exact:true}).click();
       await page.getByRole('region',{name:'Local Content Browser'})
         .getByRole('button',{name:/first-draft\.wav.*Open document.*Edited locally/}).click();
       await expectDraft();

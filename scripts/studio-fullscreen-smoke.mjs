@@ -68,12 +68,12 @@ try {
     await page.goto(url);
     if(width===320){
       const command=page.locator('.asset-command');
-      const library=command.getByRole('button',{name:'Library',exact:true});
+      const library=page.getByRole('navigation',{name:'Studio mobile workflow'}).getByRole('button',{name:'Files',exact:true});
       const open=command.getByRole('button',{name:'Open assets',exact:true});
       await library.waitFor();
       const bounds=await Promise.all([command.boundingBox(),library.boundingBox(),open.boundingBox()]);
       const [bar,lib,importButton]=bounds;
-      assert(bar && lib && importButton && lib.x>=bar.x && importButton.x+importButton.width<=bar.x+bar.width+1,
+      assert(bar && lib && importButton && lib.x>=0 && lib.x+lib.width<=width+1 && importButton.x+importButton.width<=bar.x+bar.width+1,
         'Both labeled commands must fit at 320px.');
       await library.tap();
       const drawer=page.getByRole('region',{name:'Local Content Browser'});

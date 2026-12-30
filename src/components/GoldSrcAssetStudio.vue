@@ -77,9 +77,9 @@ const stages=computed(()=>workflow.map(([id,label,icon])=>{
   return {id,label,icon,disabled:!supported,reason:!supported?'Not available for this asset.':'',command:cmd};
 }));
 const activeStage=computed(()=>drawer.value?'library':currentDocument.value?.stage??stageChoice.value);
-function runStage(id){
+function runStage(id,event){
   const stage=stages.value.find(x=>x.id===id);if(!stage||stage.disabled)return;
-  if(id==='library'){setDrawer(!drawer.value,true);return}
+  if(id==='library'){toggleLibrary(event);return}
   if(id==='inspect'){
     stageChoice.value='inspect';
     if(active.value==='maps'){selectMapTool('inspect');void nextTick(()=>maps.value?.studioInspect?.())}
@@ -380,14 +380,15 @@ function setDrawer(open, focus = false, launcher = null) {
     control?.focus({ preventScroll:true });
   });
 }
-function toggleLibrary() {
-  if (drawer.value && drawerLauncher === libraryButton.value) {
+function toggleLibrary(event) {
+  const launcher=event?.currentTarget??libraryButton.value;
+  if (drawer.value && drawerLauncher === launcher) {
     setDrawer(false,true);
     return;
   }
   drawerSource.value = openDrawerDocuments.value.length ? 'documents' : gameFolder.value ? 'folder' : 'recent';
   drawerQuery.value = '';
-  setDrawer(true,true,libraryButton.value);
+  setDrawer(true,true,launcher);
 }
 function globalPaletteKey(event){
   if(guideOnly||event.isComposing||event.altKey||!(event.ctrlKey||event.metaKey)||event.code!=='KeyK')return;
@@ -644,13 +645,13 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <nav class="studio-workflow" aria-label="Studio workflow">
-      <button v-for="stage in stages" :key="stage.id" type="button" :aria-pressed="activeStage===stage.id" :disabled="stage.disabled" :title="stage.reason||stage.label" @click="runStage(stage.id)"><GoldSrcStudioIcon :name="stage.icon" /><span>{{stage.label}}</span></button>
+      <button v-for="stage in stages" :key="stage.id" type="button" :aria-pressed="activeStage===stage.id" :disabled="stage.disabled" :title="stage.reason||stage.label" :aria-label="stage.id==='library'?'Library workspace':stage.label" @click="runStage(stage.id,$event)"><GoldSrcStudioIcon :name="stage.icon" /><span>{{stage.label}}</span></button>
       <span class="studio-workflow-gap"></span>
       <button type="button" :aria-pressed="inspectorVisible" aria-label="Inspector" @click="toggleInspector"><GoldSrcStudioIcon name="panel" /><span>Inspector</span></button>
       <button type="button" aria-label="Workspace actions" @click="openActions"><GoldSrcStudioIcon name="more" /><span>Actions</span></button>
     </nav>
     <nav class="studio-mobile-nav" aria-label="Studio mobile workflow">
-      <button type="button" :aria-pressed="drawer" @click="setDrawer(!drawer,true)"><GoldSrcStudioIcon name="folder"/>Files</button>
+      <button type="button" :aria-pressed="drawer" aria-label="Files" @click="toggleLibrary"><GoldSrcStudioIcon name="folder"/>Files</button>
       <button type="button" @click="openPalette('View')"><GoldSrcStudioIcon name="eye"/>View</button>
       <button type="button" :aria-pressed="inspectorVisible" @click="toggleInspector"><GoldSrcStudioIcon name="panel"/>Inspector</button>
       <button type="button" @click="openActions"><GoldSrcStudioIcon name="more"/>Actions</button>
