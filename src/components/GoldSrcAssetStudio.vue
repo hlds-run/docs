@@ -407,12 +407,17 @@ function toggleLibrary(event) {
 function globalPaletteKey(event){
   if(guideOnly||event.isComposing||event.altKey||!(event.ctrlKey||event.metaKey)||event.code!=='KeyK')return;
   event.preventDefault();event.stopImmediatePropagation();
+  // A native modal owns interaction until it closes. Do not stack the
+  // command palette over another dialog, even through the capture shortcut.
+  const modal=document.querySelector('dialog:modal');
+  if(modal && modal!==palette.value)return;
   if(palette.value?.open)closePalette();else openPalette();
 }
 function shellKeys(event) {
-  if (event.defaultPrevented) return;
+  // Leave native Escape/cancel and focus handling to the active dialog.
+  // Shell actions must not change the workspace behind that modal.
+  if (event.defaultPrevented || document.querySelector('dialog:modal')) return;
   if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){fallbackContext(event);return;}
-  if(event.key==='Escape' && palette.value?.open){event.preventDefault();closePalette();return}
   const editable=event.target?.closest?.('input,textarea,select,[contenteditable="true"]');
   if(!editable && (event.metaKey||event.ctrlKey)&&event.code==='KeyK'&&!event.altKey){event.preventDefault();openPalette();return}
   if(!editable&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&event.code==='KeyZ'&&event.shiftKey){event.preventDefault();toggleCanvasOnly();return}

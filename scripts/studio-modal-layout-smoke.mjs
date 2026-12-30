@@ -84,10 +84,33 @@ try{
     await settings.waitFor({state:'hidden'});
     assert(await settingsButton.evaluate(el=>document.activeElement===el),'Escape restores focus from viewport settings, including a teleported dock');
     const launch=map.getByRole('button',{name:'Play in CS',exact:true});
+    const drawer=page.locator('.asset-drawer-toggle');
+    if(!touch)await drawer.click();
     await launch.click();
     const playtest=page.getByRole('dialog',{name:'Play in Counter-Strike'});
     const playtestBox=await centered(playtest,w,h,'Playtest');
     if(!touch)assert(playtestBox.height<400&&playtestBox.width<=710,'Playtest setup uses a compact dialog instead of an empty game viewport');
+    if(!touch){
+      for(const shortcut of ['Control+K','Meta+K','Control+Space','Shift+Z']){
+        await page.keyboard.press(shortcut);
+        assert.equal(await page.locator('dialog:modal').count(),1,'Modal owns '+shortcut);
+        assert.equal(await playtest.evaluate(el=>el.matches(':modal')),true,'Playtest remains the active modal');
+        assert.equal(await drawer.getAttribute('aria-expanded'),'true','Background drawer remains open');
+      }
+      await page.keyboard.press('Escape');
+      await playtest.waitFor({state:'hidden'});
+      assert.equal(await drawer.getAttribute('aria-expanded'),'true','Escape closes only the active modal');
+      assert(await launch.evaluate(el=>document.activeElement===el),'Escape restores focus to Play in CS');
+      await page.keyboard.press('Control+K');
+      await palette.waitFor();
+      await page.keyboard.press('Control+K');
+      await palette.waitFor({state:'hidden'});
+      assert(await launch.evaluate(el=>document.activeElement===el),'Palette shortcut restores prior focus');
+      await page.keyboard.press('Escape');
+      assert.equal(await drawer.getAttribute('aria-expanded'),'false','Shell Escape resumes after closing the modal');
+      await launch.click();
+      await centered(playtest,w,h,'Playtest reopened');
+    }
     const close=playtest.getByRole('button',{name:'Exit to editor'});
     inside(await close.boundingBox(),w,h,'Playtest exit');
     const choose=playtest.getByRole('button',{name:'Choose runtime folder'});
