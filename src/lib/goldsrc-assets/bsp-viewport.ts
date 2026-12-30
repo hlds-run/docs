@@ -312,7 +312,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let orbitFitted = false
   const photoOrientation=new THREE.Quaternion()
   let photoProcessor: ReturnType<typeof createPhotoGrade> | null = null
-  let photo = { enabled:false, clean:true, roll:0, aspect:0, fisheye:0, grade:neutralPhotoGrade, freeze:false }
+  let photo = { enabled:false, clean:true, roll:0, aspect:0, fisheye:0, chromatic:0, glow:0, grade:neutralPhotoGrade, freeze:false }
   let photoTime=0
   let edgePass: ReturnType<typeof createMapAntialias> | null = null
   let antialias:MapAntialias = 'auto'
@@ -664,9 +664,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         camera.rotation.z -= THREE.MathUtils.degToRad(walker.landingRoll)
       if (photo.enabled && photo.roll) view.rotateZ(THREE.MathUtils.degToRad(photo.roll))
       renderMapFrameWithCamera(includeMarkers,resolutionScale)
-      if (photo.enabled && (photo.fisheye>0 || photoGradeActive(photo.grade))) {
+      if (photo.enabled && (photo.fisheye>0 || photo.chromatic>0 || photo.glow>0 || photoGradeActive(photo.grade))) {
         photoProcessor ??= createPhotoGrade(renderer)
-        photoProcessor.render(photo.grade,photo.aspect,photo.fisheye)
+        photoProcessor.render(photo.grade,photo.aspect,photo.fisheye,photo.chromatic,photo.glow)
       }
     } finally { view.quaternion.copy(orientation);view.updateMatrixWorld(true) }
   }
@@ -1303,8 +1303,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     },
     setPhotoMode(settings:typeof photo) {
       if(settings.enabled && settings.freeze && (!photo.enabled || !photo.freeze)) photoTime=performance.now()/1000
-      photo={...settings,grade:{...settings.grade},fisheye:clampFisheye(settings.fisheye),roll:THREE.MathUtils.clamp(settings.roll,-180,180)}
-      if(!photo.enabled || !(photo.fisheye>0 || photoGradeActive(photo.grade))){photoProcessor?.dispose();photoProcessor=null}
+      photo={...settings,grade:{...settings.grade},fisheye:clampFisheye(settings.fisheye),chromatic:clampFisheye(settings.chromatic),glow:clampFisheye(settings.glow),roll:THREE.MathUtils.clamp(settings.roll,-180,180)}
+      if(!photo.enabled || !(photo.fisheye>0 || photo.chromatic>0 || photo.glow>0 || photoGradeActive(photo.grade))){photoProcessor?.dispose();photoProcessor=null}
       schedule()
     },
     setDepthOfField(enabled: boolean, offset: number, range: number, strength: number) {
