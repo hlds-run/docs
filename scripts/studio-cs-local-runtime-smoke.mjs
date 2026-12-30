@@ -31,10 +31,16 @@ try {
   const dialog=page.getByRole('dialog',{name:'Play in Counter-Strike'});
   const chooser=dialog.getByLabel('Pinned Counter-Strike runtime folder');
   const help=dialog.getByRole('link',{name:/Setup and build instructions/});
-  assert.equal(await help.getAttribute('href'),new URL('.',url).pathname+'#local-cs-playtest');
-  const guide=page.locator('#local-cs-playtest');
+  const guideHref=await help.getAttribute('href');
+  assert.equal(guideHref,new URL('.',url).pathname+'?guide=1#local-cs-playtest');
+  const guidePage=await browser.newPage();
+  await guidePage.goto(new URL(guideHref,url).href);
+  const guide=guidePage.locator('#local-cs-playtest');
+  await guide.waitFor({state:'visible'});
   assert.match(await guide.innerText(),/Linux x86-64/);
   assert.match(await guide.locator('#local-cs-playtest-ru').innerText(),/return without saving/);
+  assert.equal(await guidePage.locator('.studio-redesign').count(),0,'The guide opens without the workbench covering its content.');
+  await guidePage.close();
   assert.equal(await dialog.getByLabel('Counter-Strike game folder').count(),0);
   // Seven deterministic fake files. No native picker, external files, or
   // executable engine data are needed to exercise the built user flow.
@@ -79,13 +85,15 @@ try {
     await open(filename);
     await unavailable.waitFor();
     assert.match(await unavailable.innerText(),/You can still use Walk below\./);
-    assert.equal(await play.count(),0);
+    assert.equal(await play.count(),1,'The workbench retains the action position.');
+    assert(await play.isDisabled(),'Invalid map names cannot launch Play in CS.');
     const viewport=panel.getByRole('region',{name:'Map 3D viewport',exact:true});
     await viewport.getByRole('button',{name:'Walk',exact:true}).click();
     await viewport.locator('[data-map-navigation="walk"][data-map-ready="true"]').waitFor();
     await panel.getByRole('heading',{name:filename,exact:true}).waitFor();
     await open('tir_pigeon.bsp');
     await play.waitFor();
+    assert(await play.isEnabled());
     await unavailable.waitFor({state:'hidden'});
     await viewer.close();
   }
