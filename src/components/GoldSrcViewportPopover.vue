@@ -5,6 +5,7 @@ import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
 const props = defineProps({label:{type:String,required:true},icon:{type:String,default:'sliders'},open:Boolean,dockTarget:String});
 const emit = defineEmits(['update:open']);
 const anchor = ref(null);
+const panel = ref(null);
 function dismiss(event) {
   if (!props.open) return;
   event.preventDefault();
@@ -13,7 +14,7 @@ function dismiss(event) {
   anchor.value?.focus({preventScroll:true});
 }
 watch(() => props.open, (open, wasOpen) => {
-  if (wasOpen && !open && anchor.value?.parentElement?.contains(document.activeElement)) {
+  if (wasOpen && !open && (anchor.value?.parentElement?.contains(document.activeElement) || panel.value?.contains(document.activeElement))) {
     anchor.value.focus({preventScroll:true});
   }
 }, {flush:'pre'});
@@ -24,7 +25,7 @@ watch(() => props.open, (open, wasOpen) => {
     <button ref="anchor" type="button" class="studio-dock-pop-toggle" :title="label" :aria-label="label"
       :aria-expanded="open" @click="emit('update:open',!open)"><GoldSrcStudioIcon :name="icon" /></button>
     <Teleport defer :to="dockTarget || 'body'" :disabled="!dockTarget">
-    <div v-if="open" class="studio-dock-pop-body" :class="{'studio-dock-pop-body--docked':!!dockTarget}" role="region" :aria-label="label">
+    <div v-if="open" ref="panel" class="studio-dock-pop-body" :class="{'studio-dock-pop-body--docked':!!dockTarget}" role="region" :aria-label="label" @keydown.esc="dismiss">
       <strong>{{ label }}</strong>
       <slot />
     </div>

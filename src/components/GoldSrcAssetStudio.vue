@@ -116,10 +116,15 @@ const commandList=computed(()=>[
   {id:'help-files',label:'Toggle Content Drawer',group:'Help',icon:'folder',shortcut:'Ctrl+Space',run:()=>setDrawer(!drawer.value,true)},
 ]);
 const filteredCommands=computed(()=>searchStudioCommands(commandList.value.filter(c=>!paletteGroup.value||c.group===paletteGroup.value||paletteGroup.value==='Edit'&&c.stage==='edit'||paletteGroup.value==='Export'&&(c.stage==='export'||c.group==='Export')),commandQuery.value));
-watch([commandQuery,paletteGroup],()=>commandIndex.value=Math.max(0,filteredCommands.value.findIndex(c=>!c.disabled)));
+function resetPaletteSelection(){
+  commandIndex.value=Math.max(0,filteredCommands.value.findIndex(c=>!c.disabled));
+  void nextTick(()=>{const list=palette.value?.querySelector('.studio-palette-list');if(list)list.scrollTop=0});
+}
+watch([commandQuery,paletteGroup],resetPaletteSelection);
 function openPalette(group=''){
   paletteOpener=document.activeElement;commandQuery.value='';paletteGroup.value=group;
   if(!palette.value?.open)palette.value?.showModal();
+  resetPaletteSelection();
   void nextTick(()=>paletteInput.value?.focus({preventScroll:true}));
 }
 function closePalette(){palette.value?.close();paletteOpener?.isConnected&&paletteOpener.focus({preventScroll:true})}
@@ -127,6 +132,8 @@ function runPalette(command){if(command.disabled)return;closePalette();executeSt
 function paletteKeys(e){
   if(e.key==='Escape'){e.preventDefault();closePalette();return}
   if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+  // Tab-focused buttons retain their native Enter activation, including Close.
+  if(e.key==='Enter'&&e.target instanceof HTMLButtonElement)return;
   e.preventDefault();
   const items=filteredCommands.value;
   if(e.key==='Enter'){const item=items[commandIndex.value]&&!items[commandIndex.value].disabled?items[commandIndex.value]:items.find(c=>!c.disabled);if(item)runPalette(item);return}

@@ -146,12 +146,12 @@ onBeforeUnmount(clearSession);
 </template>
 
 <style scoped>
-.cs-playtest{width:min(70rem,96vw);max-width:96vw;height:min(50rem,94dvh);max-height:94dvh;padding:0;border:1px solid var(--sl-color-gray-5);border-radius:.7rem;background:var(--sl-color-bg-nav);color:var(--sl-color-text);overflow:hidden}
+.cs-playtest{width:min(70rem,calc(100vw - 24px));max-width:calc(100vw - 24px);height:min(50rem,calc(100dvh - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--sl-color-gray-5);border-radius:.7rem;background:var(--sl-color-bg-nav);color:var(--sl-color-text);overflow:hidden}
 .cs-playtest[open]{display:flex;flex-direction:column}.cs-playtest::backdrop{background:#000c}
-.cs-playtest header{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.65rem .85rem}
+.cs-playtest header{display:flex;flex:none;justify-content:space-between;align-items:center;gap:.7rem;padding:.65rem .85rem;min-width:0}.cs-playtest header>div{min-width:0;overflow-wrap:anywhere}.cs-playtest header>button{flex:none}
 .cs-playtest header span{margin-inline-start:.5rem;font-size:.85em;color:var(--sl-color-gray-2)}
 .cs-playtest button{padding:.37rem .65rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;color:var(--sl-color-text);background:var(--sl-color-bg);font:inherit;cursor:pointer}
-.cs-playtest__setup{padding:.5rem .85rem;max-width:48rem}
+.cs-playtest__setup{padding:.5rem .85rem;max-width:48rem;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 .cs-playtest__frame{flex:1;min-height:0}.cs-playtest__frame--loading{opacity:0;pointer-events:none}
 .cs-playtest__frame :deep(iframe){display:block;width:100%;height:100%;border:0}
 </style>
