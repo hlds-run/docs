@@ -13,7 +13,7 @@ import { BSP_SPAWN_STYLES, bspSpawnTeam, bspSpawnTeamLines, isCounterStrikeBsp }
 import type { MapAmbientOcclusion } from './map-ambient-occlusion.ts'
 import { captureRenderedMapPng } from './map-preview-export.ts'
 import { createPhotoGrade } from './map-photo.ts'
-import { neutralPhotoGrade, photoCrop, photoGradeActive } from './map-photo-settings.ts'
+import { neutralPhotoGrade, photoCrop, photoGradeActive, clampFisheye, photoLensUv } from './map-photo-settings.ts'
 import { createBspPointMarkerLayer, type BspPointMarker, type BspPointSpriteSelection } from './bsp-point-markers.ts'
 import { createBspStaticActorLayer, type BspActorAssetReader, type BspStaticActor } from './bsp-static-actors.ts'
 import { bspWalkOriginAtEye, createBspWalker, parseBspWalkCollision } from './studio-bsp-walk.mjs'
@@ -312,7 +312,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let orbitFitted = false
   const photoOrientation=new THREE.Quaternion()
   let photoProcessor: ReturnType<typeof createPhotoGrade> | null = null
-  let photo = { enabled:false, clean:true, roll:0, aspect:0, grade:neutralPhotoGrade, freeze:false }
+  let photo = { enabled:false, clean:true, roll:0, aspect:0, fisheye:0, grade:neutralPhotoGrade, freeze:false }
   let photoTime=0
   let edgePass: ReturnType<typeof createMapAntialias> | null = null
   let antialias:MapAntialias = 'auto'
@@ -324,6 +324,24 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     return -focusPoint.copy(point).applyMatrix4(view.matrixWorldInverse).z
   }
 
+  // The lens affects only the final image. Invert its lookup before casting
+  // a focus or editor ray so the visible pixel and underlying world agree.
+  function setPhotoPickRay(x:number,y:number,view:THREE.PerspectiveCamera|THREE.OrthographicCamera) {
+    if(photo.enabled && photo.fisheye>0)
+      [x,y]=photoLensUv(x,y,canvas.width,canvas.height,photo.fisheye)
+    view.updateMatrixWorld(true)
+    if(!photo.enabled || !photo.roll){
+      picker.setFromCamera({x:x*2-1,y:1-y*2},view)
+      return
+    }
+    const q=view.quaternion.clone()
+    try {
+      view.rotateZ(THREE.MathUtils.degToRad(photo.roll))
+      view.updateMatrixWorld(true)
+      picker.setFromCamera({x:x*2-1,y:1-y*2},view)
+    } finally {view.quaternion.copy(q);view.updateMatrixWorld(true)}
+  }
+
   function pickFocus(clientX: number, clientY: number): number | null {
     if (!prepared || lost || disposed) return null
     const rect = canvas.getBoundingClientRect()
@@ -331,12 +349,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const x = (clientX - rect.left) / rect.width, y = (clientY - rect.top) / rect.height
     if (x < 0 || x > 1 || y < 0 || y > 1) return null
     const view = activeCamera()
-    view.updateMatrixWorld(true)
-    const q=view.quaternion.clone()
-    if(photo.enabled && photo.roll)view.rotateZ(THREE.MathUtils.degToRad(photo.roll))
-    view.updateMatrixWorld(true)
-    picker.setFromCamera({ x: x * 2 - 1, y: 1 - y * 2 }, view)
-    view.quaternion.copy(q);view.updateMatrixWorld(true)
+    setPhotoPickRay(x,y,view)
     const hit = picker.intersectObject(prepared.built.root, true).find(({ object, point }) => {
       const distance = viewDepth(view, point)
       return object.visible && distance >= view.near && distance <= view.far
@@ -651,9 +664,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
         camera.rotation.z -= THREE.MathUtils.degToRad(walker.landingRoll)
       if (photo.enabled && photo.roll) view.rotateZ(THREE.MathUtils.degToRad(photo.roll))
       renderMapFrameWithCamera(includeMarkers,resolutionScale)
-      if (photo.enabled && photoGradeActive(photo.grade)) {
+      if (photo.enabled && (photo.fisheye>0 || photoGradeActive(photo.grade))) {
         photoProcessor ??= createPhotoGrade(renderer)
-        photoProcessor.render(photo.grade,photo.aspect)
+        photoProcessor.render(photo.grade,photo.aspect,photo.fisheye)
       }
     } finally { view.quaternion.copy(orientation);view.updateMatrixWorld(true) }
   }
@@ -923,8 +936,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const y=(clientY-rect.top)/rect.height
     if (x<0 || x>1 || y<0 || y>1) return null
     const camera=activeCamera()
-    camera.updateMatrixWorld(true)
-    picker.setFromCamera({x:x*2-1,y:1-y*2},camera)
+    setPhotoPickRay(x,y,camera)
     const {origin}=picker.ray
     const start=threeToQuake(origin.x,origin.y,origin.z)
     return pointMarkers.pick(picker,point=>{
@@ -1047,8 +1059,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     const x=(clientX-rect.left)/rect.width,y=(clientY-rect.top)/rect.height
     if (x<0 || x>1 || y<0 || y>1) return null
     const camera=activeCamera()
-    camera.updateMatrixWorld(true)
-    picker.setFromCamera({x:x*2-1,y:1-y*2},camera)
+    setPhotoPickRay(x,y,camera)
     const {origin,direction}=picker.ray, end=origin.clone().addScaledVector(direction,65536)
     const start=threeToQuake(origin.x,origin.y,origin.z), stop=threeToQuake(end.x,end.y,end.z)
     const hit=prepared.tracePoint(start,stop)
@@ -1292,8 +1303,8 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
     },
     setPhotoMode(settings:typeof photo) {
       if(settings.enabled && settings.freeze && (!photo.enabled || !photo.freeze)) photoTime=performance.now()/1000
-      photo={...settings,grade:{...settings.grade},roll:THREE.MathUtils.clamp(settings.roll,-180,180)}
-      if(!photo.enabled || !photoGradeActive(photo.grade)){photoProcessor?.dispose();photoProcessor=null}
+      photo={...settings,grade:{...settings.grade},fisheye:clampFisheye(settings.fisheye),roll:THREE.MathUtils.clamp(settings.roll,-180,180)}
+      if(!photo.enabled || !(photo.fisheye>0 || photoGradeActive(photo.grade))){photoProcessor?.dispose();photoProcessor=null}
       schedule()
     },
     setDepthOfField(enabled: boolean, offset: number, range: number, strength: number) {
