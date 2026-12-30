@@ -23,7 +23,7 @@ import { createStudioDemo } from '../lib/model-viewer/studio-demo.mjs';
 import { loadStockManifest, readStockAsset } from '../lib/goldsrc-assets/studio-stock-assets.ts';
 import { createModelViewport } from '../lib/model-viewer/render-viewport.mjs';
 
-const props = defineProps({ active: { type: Boolean, default: true } });
+const props = defineProps({ active: { type: Boolean, default: true }, studioInspector: {type:Boolean,default:true} });
 const canvas = ref(null);
 const contextMenu = ref(null);
 const picker = ref(null);
@@ -751,7 +751,22 @@ function handleInput(event, companionsOnly = false) {
   void openFiles(event.target.files, companionsOnly);
   event.target.value = '';
 }
-defineExpose({ openFiles, openFolderAsset, openDroppedFolder, getOpenDocumentStatus, activateOpenLocalFile });
+function studioDocument(){return model.value?{name:filename.value,file:activeDoc.value?.localFile??activeDoc.value?.folderEntry?.file,stage:editorOpen.value?'edit':'inspect'}:null}
+function closeStudioDocument(file){const index=documents.value.findIndex(doc=>doc.localFile===file||doc.folderEntry?.file===file);if(index>=0)closeModel(index,true)}
+function studioInspect(){if(editDetails.value)editDetails.value.open=false}
+function openStudioMenu(event){if(!model.value||!contextMenu.value)return false;const el=event.currentTarget;if(!(el instanceof HTMLElement))return false;const box=el.getBoundingClientRect();contextMenu.value.openAt(box.left,box.top,el);return true}
+function studioCommands(){if(!model.value)return [];return [
+  {id:'model:fit',label:'Fit model',group:'View',disabled:effectiveMode.value==='uv',run:()=>applyPreset('fit')},
+  ...surfaceModes.map(({id,label})=>({id:'model:'+id,label,group:'Surface',disabled:surfaceDisabled(id),run:()=>selectSurface(id)})),
+  ...Object.entries(labels).filter(([id])=>id!=='orthographic').map(([id,label])=>({id:'model:overlay:'+id,label,group:'Overlays',checked:settings[id],disabled:effectiveMode.value==='uv',run:()=>{settings[id]=!settings[id]}})),
+  {id:'model:edit',label:'Edit model',group:'Edit',stage:'edit',run:async()=>{switchInspector('details');await nextTick();if(editDetails.value)editDetails.value.open=true}},
+  {id:'model:measure',label:'Measure model',group:'View',disabled:effectiveMode.value==='uv',run:toggleMeasurement},
+  {id:'model:png',label:'Export model screenshot',group:'Export',stage:'export',run:screenshot},
+  {id:'model:texture',label:'Export texture PNG',group:'Export',stage:'export',disabled:!hasTextures.value,run:exportTexture},
+  {id:'model:source',label:'Export SMD sources',group:'Export',stage:'export',disabled:!hasGeometry.value||!!missingTexture.value,run:()=>exportSourceBundle(false)},
+  {id:'model:gif',label:'Export animation GIF',group:'Export',stage:'export',disabled:!canPlay.value||effectiveMode.value==='uv',run:exportGif},
+]}
+defineExpose({ openFiles, openFolderAsset, openDroppedFolder, getOpenDocumentStatus, activateOpenLocalFile,studioDocument,studioCommands,closeStudioDocument,studioInspect,openStudioMenu });
 function handleDrop(event) {
   dragging.value = false;
   const directory=droppedModelDirectory(event.dataTransfer);
@@ -1194,7 +1209,7 @@ onBeforeUnmount(() => {
           @click="closeModel(index, true)"><GoldSrcStudioIcon name="close" /></button>
       </div>
     </div>
-    <div v-show="model" id="studio-model-current" ref="layoutBox" class="mv-layout wb-kit" :class="{ 'mv-layout-wide':sideBySide }"
+    <div v-show="model" id="studio-model-current" ref="layoutBox" class="mv-layout wb-kit" :data-studio-inspector="props.studioInspector" :class="{ 'mv-layout-wide':sideBySide }"
       :style="{ '--mv-inspector-width': inspectorWidth + 'px' }"
       :role="documents.length ? 'tabpanel' : undefined"
       :aria-labelledby="activeDoc ? 'studio-model-tab-' + activeDoc.id : undefined">

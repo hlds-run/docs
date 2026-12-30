@@ -23,7 +23,7 @@ try {
     await map.locator('[data-map-ready="true"]').waitFor();
     const canvas=map.getByLabel('Interactive GoldSrc map',{exact:true});
     const gear=map.getByRole('button',{name:'Map viewport settings',exact:true});
-    const settings=map.getByRole('region',{name:'Map viewport settings',exact:true});
+    const settings=page.getByRole('region',{name:'Map viewport settings',exact:true});
     const contains=(a,b)=>a.x<=b.x+1&&a.y<=b.y+1&&a.x+a.width>=b.x+b.width-1&&a.y+a.height>=b.y+b.height-1;
     const disjoint=(a,b)=>a.x+a.width<=b.x || b.x+b.width<=a.x || a.y+a.height<=b.y || b.y+b.height<=a.y;
     async function checkGear() {
@@ -38,9 +38,12 @@ try {
       await press(gear);
       await settings.waitFor();
       const bounds=await settings.boundingBox();
-      assert(contains(await canvas.boundingBox(),bounds),'Settings panel must stay inside the canvas. '+JSON.stringify({area:await canvas.boundingBox(),bounds}));
+      const docked=await settings.evaluate(e=>e.classList.contains('studio-dock-pop-body--docked'));
+      if(docked)assert(disjoint(await canvas.boundingBox(),bounds),'Docked desktop settings must not cover the canvas.');
+      else assert(contains(await canvas.boundingBox(),bounds),'Settings panel must stay inside the canvas. '+JSON.stringify({area:await canvas.boundingBox(),bounds}));
       const view=page.viewportSize();
-      assert(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=view.width+1&&bounds.y+bounds.height<=view.height+1,
+      const visibleBounds=docked?await settings.locator('..').boundingBox():bounds;
+      assert(visibleBounds.x>=0&&visibleBounds.y>=0&&visibleBounds.x+visibleBounds.width<=view.width+1&&visibleBounds.y+visibleBounds.height<=view.height+1,
         'Settings panel must stay in the visible browser viewport.');
       const after=await canvas.boundingBox();
       // Clicking an inline control may scroll the page on short screens;
@@ -48,7 +51,7 @@ try {
       assert.deepEqual([after.width,after.height],[area.width,area.height],'Opening settings must not resize the canvas.');
       const speed=settings.getByRole('slider',{name:'Fly speed',exact:true});
       await speed.scrollIntoViewIfNeeded();
-      assert(await settings.evaluate(e=>e.scrollTop>0),'Settings scroll internally to Navigation on a small surface.');
+      assert(await settings.evaluate(e=>e.scrollTop>0||e.parentElement.scrollTop>0),'Settings scroll internally to Navigation on a small surface.');
       await press(settings.getByRole('button',{name:'Reset fly speed',exact:true}));
       await press(gear);
       await settings.waitFor({state:'hidden'});

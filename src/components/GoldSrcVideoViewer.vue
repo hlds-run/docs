@@ -1,4 +1,5 @@
 <script setup>
+import { fromContextGroups } from "../lib/goldsrc-assets/studio-command-registry.mjs";
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
@@ -22,7 +23,10 @@ async function openFiles(files) {
   if (player.value) player.value.playbackRate = Number(speed.value);
   return true;
 }
-defineExpose({openFiles});
+function studioDocument(){return url.value?{name:label.value}:null}
+function studioCommands(){if(!(url.value))return [];return [...fromContextGroups(menuGroups.value,selectViewerOption,'goldsrcvideoviewer').map(command=>({...command,stage:/export|download|save frame/i.test(command.label)?'export':undefined})),{id:'video:markers',label:'Export video markers',group:'Export',stage:'export',run:downloadMarkers}]}
+function openStudioMenu(event){if(!(url.value)||!viewerMenu.value)return false;void viewerMenu.value.openEvent(event);return true}
+defineExpose({openFiles,studioDocument,studioCommands,openStudioMenu});
 function onPick(event) { void openFiles(event.target.files); event.target.value=''; }
 function updateMetadata() {
   const video=player.value;

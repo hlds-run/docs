@@ -210,6 +210,9 @@ async function save() {
   } catch(problem) {error.value=problem.message;}
   finally {busy.value=false;}
 }
+function studioDocument(){return {name:(mapName.value||'Map')+' (Overview)',stage:'edit'}}
+function studioCommands(){return [{id:'GoldSrcOverviewEditor:export',label:'Download overview ZIP',group:'Export',stage:'export',disabled:!!(!visibleSource.value||!!validation.value.error||busy.value),run:save}]}
+defineExpose({studioDocument,studioCommands})
 </script>
 
 <template>

@@ -26,7 +26,7 @@ try {
   });
   await page.goto(url);
   const formats=page.getByRole('tablist',{name:'Asset formats'});
-  assert.equal(await formats.getAttribute('aria-orientation'),'horizontal');
+  assert.equal(await formats.getAttribute('aria-orientation'),'vertical');
   const drawerButton=page.getByRole('button',{name:'Content Drawer',exact:true});
   await drawerButton.click();
   const drawer=page.getByRole('region',{name:'Local Content Browser'});

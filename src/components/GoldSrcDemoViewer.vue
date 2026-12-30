@@ -1,4 +1,5 @@
 <script setup>
+import { fromContextGroups } from "../lib/goldsrc-assets/studio-command-registry.mjs";
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs';
@@ -176,7 +177,10 @@ watch(record, async (next) => {
 }, { immediate: true });
 
 onBeforeUnmount(() => { loader?.abort(); details?.abort(); });
-defineExpose({ openFiles });
+function studioDocument(){return demo.value?{name:demo.value.name}:null}
+function studioCommands(){if(!(demo.value))return [];return [...fromContextGroups(timelineGroups.value,chooseTimelineContext,'goldsrcdemoviewer').map(command=>({...command,stage:/export|download|save frame/i.test(command.label)?'export':undefined})),]}
+function openStudioMenu(event){if(!(demo.value)||!timelineMenu.value)return false;void timelineMenu.value.openEvent(event);return true}
+defineExpose({openFiles,studioDocument,studioCommands,openStudioMenu});
 </script>
 
 <template>

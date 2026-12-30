@@ -173,7 +173,9 @@ function addWadEntry(archive, index, palette) {
     return true;
   } catch (reason) { error.value = reason.message; return false; }
 }
-defineExpose({ addWadEntry, importPngFiles });
+function studioDocument(){return {name:packName.value+'.wad',stage:'edit'}}
+function studioCommands(){return [{id:'GoldSrcWadAuthor:export',label:'Download WAD',group:'Export',stage:'export',disabled:!!(!entries.value.length),run:download}]}
+defineExpose({ addWadEntry, importPngFiles ,studioDocument,studioCommands});
 
 async function pickArchive(event) {
   const file = event.target.files?.[0];

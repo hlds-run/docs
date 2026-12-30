@@ -41,7 +41,7 @@ function closePlaytest(){
   playtestBytes.value=null;
   void nextTick(()=>playtestButton.value?.focus({preventScroll:true}));
 }
-const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true}});
+const props=defineProps({wadCatalog:{type:Array,default:()=>[]},active:{type:Boolean,default:true},studioDock:Boolean,inspectorVisible:{type:Boolean,default:true}});
 const emit=defineEmits(['view-texture','open-package-asset']);
 const canvas=ref(null),map=shallowRef(null),filename=ref('');
 const mapBytes=shallowRef(null),mapExportName=ref(''),wadInput=ref(null),wads=shallowRef([]),wadError=ref(''),view=ref('3d');
@@ -247,12 +247,29 @@ function beginMapLoad() {
 
 const mapLoadLabel=ref('Reading map…');
 const working=ref(false),error=ref(''),plane=ref('XY'),zoom=ref(1),pan=ref([0,0]),showSpawns=ref(true);
-const viewportAnchor=ref(null),entityFocus=ref(0);
+const viewportAnchor=ref(null),entityFocus=ref(0),viewportComponent=ref(null),viewportPanel=ref('');
 const workspace = ref(null), workspaceWidth = ref(0), dockHeight = ref(0);
 const inspector = ref(null), detailsHeading = ref(null);
 const inspectorSize = ref(300), outlinerSize = ref(230);
 const mobilePane = ref('outliner'), inspectorId = 'studio-map-inspector-' + useId();
 const sideBySide = computed(() => workspaceWidth.value >= 815);
+const tripleDock=computed(()=>props.studioDock&&workspaceWidth.value>=1040);
+const outlinerDockId=inspectorId+'-left-dock',viewportDockId=inspectorId+'-viewport-dock';
+const dockOptions=computed(()=>props.studioDock&&sideBySide.value&&props.inspectorVisible ? '#'+viewportDockId:undefined);
+function studioDocument(){return map.value?{name:filename.value,file:currentLocalFile.value,stage:viewportComponent.value?.isPhoto?.()?'photo':spawnEditing.value?'edit':'inspect'}:null}
+function studioInspect(){view.value='3d';viewportComponent.value?.studioInspect?.()}
+function studioCommands(){return [
+  {id:'map:edit',label:'Edit player spawns',group:'Edit',stage:'edit',icon:'edit',disabled:!map.value,run:beginSpawnEdit},
+  {id:'map:playtest',label:'Play in CS',group:'Playtest',stage:'playtest',icon:'play',disabled:!playtestMapValid.value,run:openCsPlaytest},
+  {id:'map:save',label:'Download edited BSP',group:'Export',stage:'export',icon:'export',disabled:!draftChanged.value,run:exportEditedBsp},
+  {id:'map:sources',label:'Map sources',group:'File',icon:'folder',disabled:!map.value,run:()=>sourcesExpanded.value=!sourcesExpanded.value},
+  {id:'map:wad',label:'Open WAD textures',group:'File',icon:'textures',run:()=>wadInput.value?.click()},
+  {id:'map:3d',label:'3D viewport',group:'View',icon:'models',disabled:!map.value,run:()=>view.value='3d'},
+  {id:'map:outline',label:'Orthographic outline',group:'View',icon:'maps',disabled:!map.value,run:()=>view.value='outline'},
+  ...(viewportComponent.value?.studioCommands?.()??[]),
+]}
+function openStudioMenu(event){return view.value==='3d'?viewportComponent.value?.openStudioMenu?.(event):!!(map.value&&outlineMenu.value&&(outlineMenu.value.openEvent(event),true))}
+
 const inspectorMax = computed(() => Math.min(440, Math.floor(workspaceWidth.value * .44)));
 const inspectorWidth = computed(() => Math.max(244, Math.min(inspectorSize.value, inspectorMax.value)));
 const outlinerMax = computed(() => Math.max(150, dockHeight.value - 148));
@@ -616,7 +633,7 @@ function accept(parsed,name,bytes,stockStem='',exportName=name,localFile=null) {
   currentLocalFile.value=localFile;
   const compact = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches;
   const returnFocus = compact && sourcesPanel.value?.contains(document.activeElement);
-  if(compact) sourcesExpanded.value=false;
+  if(compact || props.studioDock) sourcesExpanded.value=false;
   currentStock.value=stockStem;
   resetSpawnEditor();pathCache=null;textureStats.value=null;map.value=parsed;mapBytes.value=bytes;filename.value=name;mapExportName.value=exportName;view.value='3d';entityFilter.value='';materialPage.value=0;materialFilter.value='all';selection.value=-1;plane.value='XY';mobilePane.value='outliner';resetView();
   void nextTick(()=>{
@@ -676,7 +693,7 @@ function getOverviewSource(){return map.value ? {map:map.value,name:mapExportNam
 function getOpenDocumentStatus(file) {
   return hasOpenLocalFile(file) ? (draftChanged.value ? 'edited' : 'open') : null;
 }
-defineExpose({openFiles,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile,getOverviewSource,materializeBspForPlaytest});
+defineExpose({openFiles,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile,getOverviewSource,materializeBspForPlaytest,studioDocument,studioCommands,openStudioMenu,studioInspect});
 function sample() {
   beginMapLoad();working.value=false;
   try {
@@ -828,14 +845,14 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 </script>
 
 <template>
-  <section class="bsp-panel" aria-label="GoldSrc BSP map inspector">
+  <section class="bsp-panel" :data-studio-dock="studioDock" :data-map-loaded="!!map" :data-inspector-visible="inspectorVisible" aria-label="GoldSrc BSP map inspector">
     <input type="file" accept=".wad" hidden multiple ref="wadInput" @change="pick" />
     <div v-if="map" ref="mapHeader" class="bsp-filebar bsp-current-map">
       <div class="bsp-current-title">
         <h3>{{ filename }}</h3>
         <span v-if="draftChanged" class="bsp-local-draft">Edited locally</span>
       </div>
-      <button v-if="playtestMapValid" ref="playtestButton" type="button" class="bsp-playtest-button"
+      <button ref="playtestButton" type="button" class="bsp-playtest-button" :disabled="!playtestMapValid" :title="!playtestMapValid?'Map name is not supported for Play in CS.':'Play in CS'"
         @click="openCsPlaytest">Play in CS</button>
       <button ref="sourcesToggle" type="button" class="bsp-source-toggle" :aria-controls="sourcesId"
         :aria-expanded="sourcesExpanded" @click="sourcesExpanded=!sourcesExpanded">Map sources</button>
@@ -943,27 +960,6 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
     </section>
     <div v-if="packageReading" class="actions"><GoldSrcStudioProgress label="Reading archive…" /><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><GoldSrcStudioProgress v-else-if="working" :label="mapLoadLabel" /><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
-      <details class="bsp-fgd-control">
-        <summary>Entity definitions (FGD)</summary>
-        <p v-if="localFgd" class="sub">Using local file <strong>{{ localFgd.filename }}</strong>.</p>
-        <GoldSrcStudioProgress v-else-if="fgdLoading" label="Loading ReGameDLL entity definitions…" />
-        <p v-else-if="upstreamFgd" class="sub">Using <a :href="REGAMEDLL_FGD_URL" target="_blank" rel="noopener noreferrer">ReGameDLL definitions</a>.</p>
-        <p v-else-if="upstreamFgdUnavailable" class="sub">Upstream definitions aren’t available. Raw map fields still work; open a local FGD to add labels.</p>
-        <p class="sub">The default FGD is fetched from GitHub. Map and game files stay local. FGD includes are ignored.</p>
-        <input ref="fgdPicker" type="file" accept=".fgd" hidden @change="openLocalFgd" />
-        <div class="actions">
-          <button type="button" @click="fgdPicker?.click()">Open local FGD</button>
-          <button v-if="localFgd" type="button" @click="useDefaultFgd">Use default definitions</button>
-          <input ref="markerPicker" type="file" accept=".spr" multiple hidden @change="importMarkerSprites" />
-          <input ref="markerFolderPicker" type="file" webkitdirectory multiple hidden @change="importMarkerSprites" />
-          <button type="button" @click="markerPicker?.click()">Open marker sprites</button>
-          <button type="button" @click="markerFolderPicker?.click()">Open sprite folder</button>
-          <button v-if="markerSprites.length" type="button" @click="markerSprites=[];markerFilesNotice=''">Clear marker sprites</button>
-        </div>
-        <p v-if="markerSprites.length || markerFilesNotice" class="sub">{{ markerSprites.length }} local sprite files available. {{ markerFilesNotice }}</p>
-        <p v-if="fgdError" role="alert">{{ fgdError }}</p>
-        <ul v-if="fgd?.warnings.length" class="sub"><li v-for="warning in fgd.warnings" :key="warning">{{ warning }}</li></ul>
-      </details>
       <div class="bsp-spawn-edit-toolbar actions" aria-label="Spawn editor controls">
         <button v-if="!spawnEditing" type="button" @click="beginSpawnEdit">Edit player spawns</button>
         <template v-else>
@@ -980,13 +976,14 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       </div>
       <p v-if="spawnEditing" class="sub">Select a spawn or FGD-defined point entity in the Outliner. The original BSP, geometry and lighting are unchanged.</p>
       <p v-if="spawnError" role="alert">{{ spawnError }}</p>
-      <div ref="workspace" class="bsp-workspace" :class="{ 'bsp-workspace--docked': sideBySide }"
+      <div ref="workspace" class="bsp-workspace" :class="{ 'bsp-workspace--docked': sideBySide, 'bsp-workspace--triple':tripleDock, 'bsp-workspace--no-inspector':sideBySide&&studioDock&&!inspectorVisible }"
         :style="{ '--map-inspector-width': inspectorWidth + 'px', '--map-outliner-height': outlinerHeight + 'px' }">
+        <div v-if="studioDock" :id="outlinerDockId" v-show="tripleDock" class="bsp-left-dock"></div>
         <div class="bsp-main-view">
       <GoldSrcStudioTabs v-model="view" :items="[['3d','3D viewport'],['outline','Orthographic outline']]"
         label="Map view" prefix="studio-map" />
       <div v-show="view==='3d'" ref="viewportAnchor" id="studio-map-panel-3d" role="tabpanel" aria-labelledby="studio-map-tab-3d">
-        <GoldSrcBspViewport v-if="view==='3d' && active" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :read-door-sound="readDoorSound" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" :draft-spawns="draftChanged ? effectiveSpawns : null" :place-spawn="spawnPlace" @place-spawn="acceptSpawnPlacement" @inspect-entity="inspectEntity($event, false)" @textures="textureStats=$event" />
+        <GoldSrcBspViewport ref="viewportComponent" :active="active && view==='3d'" :inspector-target="dockOptions" @panel-change="viewportPanel=$event" :bytes="mapBytes" :filename="filename" :wads="renderWads" :local-sky="packageResources" :stock-wad="readMapStockWad" :static-actors="staticActors" :read-actor-asset="readActorAsset" :read-door-sound="readDoorSound" :point-markers="fgdMapMarkers" :marker-sprites="renderMarkerSprites" :selected-entity="selected" :focus-request="entityFocus" :draft-spawns="draftChanged ? effectiveSpawns : null" :place-spawn="spawnPlace" @place-spawn="acceptSpawnPlacement" @inspect-entity="inspectEntity($event, false)" @textures="textureStats=$event" />
 
       </div>
       <div v-show="view==='outline'" id="studio-map-panel-outline" role="tabpanel" aria-labelledby="studio-map-tab-outline">
@@ -1003,12 +1000,13 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <p class="sub">Drag to pan or pinch to zoom. Right-click or press Shift+F10 for view settings. Focus the view to zoom with the wheel or +/−; arrow keys pan and Home fits. Select an entity in the Outliner to mark its origin.</p>
       </div>
         </div>
-        <WorkbenchSplitter v-if="sideBySide" :model-value="inspectorWidth" :min="244" :max="inspectorMax"
+        <WorkbenchSplitter v-if="sideBySide && (!studioDock||inspectorVisible)" :model-value="inspectorWidth" :min="244" :max="inspectorMax"
           :default-size="300" orientation="vertical" anchor="end" label="Resize map inspector" :controls="inspectorId"
           @update:model-value="inspectorSize=$event" />
-        <aside :id="inspectorId" ref="inspector" class="bsp-inspector" aria-label="Map inspector">
+        <aside :id="inspectorId" ref="inspector" v-show="tripleDock || !sideBySide || !studioDock || inspectorVisible" class="bsp-inspector" aria-label="Map inspector">
           <GoldSrcStudioTabs v-if="!sideBySide" v-model="mobilePane" :items="[['outliner','Outliner'],['details','Details']]"
             label="Map inspector panes" :prefix="inspectorId" />
+
           <section v-show="sideBySide || mobilePane === 'outliner'" :id="inspectorId + '-panel-outliner'" class="bsp-inspector-pane bsp-outliner"
             :role="sideBySide ? 'region' : 'tabpanel'" :aria-labelledby="sideBySide ? inspectorId + '-outliner-heading' : inspectorId + '-tab-outliner'">
             <header class="bsp-dock-heading">
@@ -1025,10 +1023,18 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
               <span :id="inspectorId + '-entity-count'" class="sub" role="status">{{ entities.length }} {{ entities.length === 1 ? 'match' : 'matches' }}</span>
             </footer>
           </section>
-          <WorkbenchSplitter v-if="sideBySide" :model-value="outlinerHeight" :min="150" :max="outlinerMax"
+          <WorkbenchSplitter v-if="sideBySide && !tripleDock" :model-value="outlinerHeight" :min="150" :max="outlinerMax"
             :default-size="230" orientation="horizontal" label="Resize map outliner" :controls="inspectorId + '-panel-outliner'"
             @update:model-value="outlinerSize=$event" />
-          <section v-show="sideBySide || mobilePane === 'details'" :id="inspectorId + '-panel-details'" class="bsp-inspector-pane bsp-properties"
+          <div v-if="studioDock && sideBySide" class="bsp-inspector-head">
+            <strong>Inspector</strong><div class="bsp-inspector-actions">
+              <button type="button" :aria-pressed="!viewportPanel" @click="viewportComponent?.openInspector('entity')">Entity</button>
+              <button type="button" :aria-pressed="viewportPanel==='view'" @click="viewportComponent?.openInspector('view')">View</button>
+              <button type="button" :aria-pressed="viewportPanel==='photo'" @click="viewportComponent?.openInspector('photo')">Photo</button>
+            </div>
+          </div>
+          <div :id="viewportDockId" v-show="!!viewportPanel && sideBySide" class="bsp-viewport-dock"></div>
+          <section v-show="(sideBySide && !viewportPanel) || (!sideBySide && mobilePane === 'details')" :id="inspectorId + '-panel-details'" class="bsp-inspector-pane bsp-properties"
             :role="sideBySide ? 'region' : 'tabpanel'" :aria-labelledby="sideBySide ? inspectorId + '-details-heading' : inspectorId + '-tab-details'">
             <header class="bsp-dock-heading"><h4 :id="inspectorId + '-details-heading'" ref="detailsHeading" tabindex="-1">Details</h4></header>
             <div class="bsp-dock-scroll">
@@ -1078,6 +1084,27 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
           </section>
         </aside>
       </div>
+      <details class="bsp-fgd-control">
+        <summary>Entity definitions (FGD)</summary>
+        <p v-if="localFgd" class="sub">Using local file <strong>{{ localFgd.filename }}</strong>.</p>
+        <GoldSrcStudioProgress v-else-if="fgdLoading" label="Loading ReGameDLL entity definitions…" />
+        <p v-else-if="upstreamFgd" class="sub">Using <a :href="REGAMEDLL_FGD_URL" target="_blank" rel="noopener noreferrer">ReGameDLL definitions</a>.</p>
+        <p v-else-if="upstreamFgdUnavailable" class="sub">Upstream definitions aren’t available. Raw map fields still work; open a local FGD to add labels.</p>
+        <p class="sub">The default FGD is fetched from GitHub. Map and game files stay local. FGD includes are ignored.</p>
+        <input ref="fgdPicker" type="file" accept=".fgd" hidden @change="openLocalFgd" />
+        <div class="actions">
+          <button type="button" @click="fgdPicker?.click()">Open local FGD</button>
+          <button v-if="localFgd" type="button" @click="useDefaultFgd">Use default definitions</button>
+          <input ref="markerPicker" type="file" accept=".spr" multiple hidden @change="importMarkerSprites" />
+          <input ref="markerFolderPicker" type="file" webkitdirectory multiple hidden @change="importMarkerSprites" />
+          <button type="button" @click="markerPicker?.click()">Open marker sprites</button>
+          <button type="button" @click="markerFolderPicker?.click()">Open sprite folder</button>
+          <button v-if="markerSprites.length" type="button" @click="markerSprites=[];markerFilesNotice=''">Clear marker sprites</button>
+        </div>
+        <p v-if="markerSprites.length || markerFilesNotice" class="sub">{{ markerSprites.length }} local sprite files available. {{ markerFilesNotice }}</p>
+        <p v-if="fgdError" role="alert">{{ fgdError }}</p>
+        <ul v-if="fgd?.warnings.length" class="sub"><li v-for="warning in fgd.warnings" :key="warning">{{ warning }}</li></ul>
+      </details>
       <details>
         <summary>Geometry and entity classes</summary>
         <p v-if="worldMessage" class="sub">{{ worldMessage }}</p>

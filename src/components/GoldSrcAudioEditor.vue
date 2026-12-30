@@ -1,4 +1,5 @@
 <script setup>
+import { fromContextGroups } from "../lib/goldsrc-assets/studio-command-registry.mjs";
 import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
@@ -10,7 +11,7 @@ import {
 
 const fileInput = ref(null);
 const canvas = ref(null);
-const waveform = ref(null);
+const waveform = ref(null), audioOptions = ref(null);
 const playhead = ref(0);
 const dragging = ref(null);
 const waveformWidth = ref(0);
@@ -231,7 +232,10 @@ function activateOpenLocalFile(file) {
   return hasOpenLocalFile(file) && keepCurrentTrack();
 }
 function getImportError() { return error.value; }
-defineExpose({ openFiles, getOpenDocumentStatus, activateOpenLocalFile, getImportError });
+function studioDocument(){return track.value?{name:track.value.name,file:track.value.localFile}:null}
+function studioCommands(){if(!(track.value))return [];return [...fromContextGroups(waveformActions.value,selectWaveformAction,'goldsrcaudioeditor').map(command=>({...command,stage:/export|download|save frame/i.test(command.label)?'export':undefined})),{id:'audio:download',label:'Download GoldSrc WAV',group:'Export',stage:'export',disabled:!canConvert.value,run:download},{id:'audio:edit',label:'Audio conversion settings',group:'Edit',stage:'edit',run:()=>{if(audioOptions.value){audioOptions.value.open=true;audioOptions.value.scrollIntoView({block:'nearest'})}}}]}
+function openStudioMenu(event){if(!(track.value)||!waveformMenu.value)return false;void waveformMenu.value.openEvent(event);return true}
+defineExpose({openFiles, getOpenDocumentStatus, activateOpenLocalFile, getImportError,studioDocument,studioCommands,openStudioMenu});
 
 function selectAudio(event) {
   void openFiles(event.target.files);
@@ -743,7 +747,7 @@ onBeforeUnmount(() => {
     <p v-else-if="status" class="audio-status" role="status">{{ status }}</p>
     <p v-if="error" class="audio-error" role="alert">{{ error }}</p>
 
-    <details v-if="track" class="audio-options">
+    <details v-if="track" ref="audioOptions" class="audio-options">
       <summary>Audio &amp; export settings</summary>
       <div class="audio-settings">
         <fieldset>

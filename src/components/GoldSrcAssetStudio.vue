@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { droppedModelDirectory, modelFilePath } from '../lib/goldsrc-assets/studio-model-folder.mjs';
 import GoldSrcModelViewer from './GoldSrcModelViewer.vue';
 import GoldSrcSpriteAuthor from './GoldSrcSpriteAuthor.vue';
@@ -19,6 +19,9 @@ import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import WorkbenchTab from './workbench/WorkbenchTab.vue';
 import './workbench/workbench.css';
+import './goldsrc-studio-shell.css';
+import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
+import { executeStudioCommand, searchStudioCommands } from '../lib/goldsrc-assets/studio-command-registry.mjs';
 const GoldSrcSkyboxEditor = defineAsyncComponent(() => import('./GoldSrcSkyboxEditor.vue'));
 const GoldSrcOverviewEditor = defineAsyncComponent(() => import('./GoldSrcOverviewEditor.vue'));
 
@@ -37,7 +40,109 @@ const categories = [
   ['archives','Archives','.pak','Browse an archive and open individual files in the right tool.'],
   ['video','Video','local files','Review a video, save a frame or export timestamped notes.'],
 ];
-const active = ref('models'), tabs = ref(null), dropping = ref(false);
+const active = ref('models'), tabs = ref(null), dropping = ref(false), shell=ref(null), body=ref(null);
+const compact=ref(false), canvasOnly=ref(false), desktopInspector=ref(true), mobileInspector=ref(false);
+const guideOnly=new URLSearchParams(location.search).get('guide')==='1'||location.hash.startsWith('#local-cs-playtest');
+const themePreference=ref('auto'), systemDark=ref(matchMedia('(prefers-color-scheme: dark)').matches);
+const studioTheme=computed(()=>themePreference.value==='auto'?(systemDark.value?'dark':'light'):themePreference.value);
+const themeMedia=matchMedia('(prefers-color-scheme: dark)');
+function syncTheme(e){systemDark.value=e.matches}
+function setStudioTheme(value){themePreference.value=value;try{localStorage.setItem('hlds.studio.theme.v2',value)}catch{}}
+
+const inspectorVisible=computed(()=>compact.value?mobileInspector.value:desktopInspector.value);
+const studioMenu=ref(null), palette=ref(null), paletteInput=ref(null), commandQuery=ref(''), paletteGroup=ref(''), commandIndex=ref(0);
+let paletteOpener=null;
+const stageChoice=ref('inspect');
+const workflow=[
+  ['library','Library','folder'],['inspect','Inspect','eye'],['edit','Edit','edit'],['photo','Photo','capture'],['playtest','Playtest','play'],['export','Export','export'],
+];
+function syncScreen(){compact.value=window.innerWidth<900||((window.matchMedia('(pointer:coarse)').matches)&&window.innerWidth<1100)}
+function toggleInspector(){if(compact.value)mobileInspector.value=!mobileInspector.value;else desktopInspector.value=!desktopInspector.value}
+function resetLayout(){canvasOnly.value=false;desktopInspector.value=true;mobileInspector.value=false;setDrawer(false)}
+function toggleCanvasOnly(){canvasOnly.value=!canvasOnly.value;if(canvasOnly.value)setDrawer(false)}
+function showHelp(){openPalette('Help')}
+const guideUrl=import.meta.env.BASE_URL.replace(/\/$/,'')+'/tools/goldsrc-asset-studio/?guide=1';
+const editor=computed(()=>active.value==='maps' && mapTool.value==='workshop'?mapWorkshop.value:
+  active.value==='maps'?(mapTool.value==='inspect'?maps.value:mapTool.value==='skybox'?skybox.value:overview.value):
+  active.value==='sprites'&&spriteMode.value==='weapon-hud'?weaponHud.value:
+  active.value==='sprites'&&spriteMode.value==='create'?spriteAuthor.value:
+  active.value==='textures'&&showWadAuthor.value?wadAuthor.value:
+  active.value==='demos'&&showReplay.value?replay.value:refs[active.value]?.value);
+const currentDocument=computed(()=>editor.value?.studioDocument?.()??null);
+const activeDocumentLabel=computed(()=>currentDocument.value?.name||current.value[1]);
+const editorCommands=computed(()=>editor.value?.studioCommands?.()??[]);
+const stages=computed(()=>workflow.map(([id,label,icon])=>{
+  const cmd=editorCommands.value.find(c=>c.stage===id&&!c.disabled);
+  const supported=id==='library'||id==='inspect'||id==='edit'&&['sprites','textures','maps'].includes(active.value)||!!cmd;
+  return {id,label,icon,disabled:!supported,reason:!supported?'Not available for this asset.':'',command:cmd};
+}));
+const activeStage=computed(()=>drawer.value?'library':currentDocument.value?.stage??stageChoice.value);
+function runStage(id){
+  const stage=stages.value.find(x=>x.id===id);if(!stage||stage.disabled)return;
+  if(id==='library'){setDrawer(!drawer.value,true);return}
+  if(id==='inspect'){
+    stageChoice.value='inspect';
+    if(active.value==='maps'){selectMapTool('inspect');void nextTick(()=>maps.value?.studioInspect?.())}
+    else if(active.value==='sprites')spriteMode.value='view';
+    else if(active.value==='textures')showWadAuthor.value=false;
+    else if(active.value==='demos')showReplay.value=false;
+    else editor.value?.studioInspect?.();
+    return;
+  }
+  if(id==='edit'){
+    stageChoice.value='edit';
+    if(active.value==='maps'&&mapTool.value==='inspect'&&!currentDocument.value){selectMapTool('workshop');return}
+    if(active.value==='sprites'){spriteMode.value='create';return}
+    if(active.value==='textures'){showWadAuthor.value=true;return}
+  }
+  if(id==='export'){openPalette('Export');return}
+  if(stage.command){if(id==='edit'||id==='photo'){desktopInspector.value=true;mobileInspector.value=true}executeStudioCommand(stage.command);}
+  stageChoice.value=id;
+}
+const commandList=computed(()=>[
+  {id:'open',label:'Open assets',group:'File',icon:'folder',run:()=>fileInput.value?.click()},
+  {id:'game-folder',label:'Add game folder',group:'File',icon:'folder',run:()=>{setDrawer(true);gameFolderInput.value?.click()}},
+  {id:'library',label:'Content Drawer',group:'View',icon:'folder',shortcut:'Ctrl+Space',run:()=>setDrawer(!drawer.value,true)},
+  {id:'inspector',label:'Inspector',group:'View',icon:'panel',run:toggleInspector},
+  {id:'canvas',label:'Canvas focus',group:'View',icon:'fullscreen',run:toggleCanvasOnly},
+  {id:'layout',label:'Reset layout',group:'View',icon:'restart',run:resetLayout},
+  ...['auto','light','dark'].map(theme=>({id:'theme-'+theme,label:'Theme: '+theme[0].toUpperCase()+theme.slice(1),group:'View',icon:'settings',run:()=>setStudioTheme(theme)})),
+  ...categories.map(([id,label,ext])=>({id:'asset-'+id,label:'Open '+label,group:'Workspaces',icon:id,keywords:ext,run:()=>select(id)})),
+  ...editorCommands.value,
+  {id:'guide',label:'Studio guide',group:'Help',icon:'info',run:()=>window.open(guideUrl,'_blank','noopener')},
+  {id:'help-palette',label:'Find a command',group:'Help',icon:'search',shortcut:'Ctrl / Cmd+K',run:()=>openPalette()},
+  {id:'help-focus',label:'Toggle canvas focus',group:'Help',icon:'fullscreen',shortcut:'Shift+Z',run:toggleCanvasOnly},
+  {id:'help-files',label:'Toggle Content Drawer',group:'Help',icon:'folder',shortcut:'Ctrl+Space',run:()=>setDrawer(!drawer.value,true)},
+]);
+const filteredCommands=computed(()=>searchStudioCommands(commandList.value.filter(c=>!paletteGroup.value||c.group===paletteGroup.value||paletteGroup.value==='Edit'&&c.stage==='edit'||paletteGroup.value==='Export'&&(c.stage==='export'||c.group==='Export')),commandQuery.value));
+watch([commandQuery,paletteGroup],()=>commandIndex.value=Math.max(0,filteredCommands.value.findIndex(c=>!c.disabled)));
+function openPalette(group=''){
+  paletteOpener=document.activeElement;commandQuery.value='';paletteGroup.value=group;
+  if(!palette.value?.open)palette.value?.showModal();
+  void nextTick(()=>paletteInput.value?.focus({preventScroll:true}));
+}
+function closePalette(){palette.value?.close();paletteOpener?.isConnected&&paletteOpener.focus({preventScroll:true})}
+function runPalette(command){if(command.disabled)return;closePalette();executeStudioCommand(command)}
+function paletteKeys(e){
+  if(e.key==='Escape'){e.preventDefault();closePalette();return}
+  if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+  e.preventDefault();
+  const items=filteredCommands.value;
+  if(e.key==='Enter'){const item=items[commandIndex.value]&&!items[commandIndex.value].disabled?items[commandIndex.value]:items.find(c=>!c.disabled);if(item)runPalette(item);return}
+  if(!items.length)return;
+  for(let i=1;i<=items.length;i++){
+    const n=(commandIndex.value+(e.key==='ArrowDown'?i:-i)+items.length)%items.length;
+    if(!items[n].disabled){commandIndex.value=n;break}
+  }
+  void nextTick(()=>palette.value?.querySelector('[data-command-index="'+commandIndex.value+'"]')?.scrollIntoView({block:'nearest'}))
+}
+const menuGroups=computed(()=>[...new Set(commandList.value.filter(c=>c.group!=='Workspaces').map(c=>c.group))].map(group=>({id:group,label:group,items:commandList.value.filter(c=>c.group===group).map(c=>({id:c.id,label:c.label,icon:c.icon,disabled:c.disabled,reason:c.reason}))})));
+function openActions(event){
+  if(editor.value?.openStudioMenu?.(event))return;
+  void studioMenu.value?.openEvent(event)
+}
+function selectMenuCommand(id){executeStudioCommand(commandList.value.find(c=>c.id===id))}
+
 const drawer = ref(false), drawerButton = ref(null), libraryButton = ref(null), drawerSearch = ref(null), drawerQuery = ref('');
 const drawerAssetError = ref('');
 let drawerLauncher = null;
@@ -46,6 +151,12 @@ const gameFolderInput = ref(null), gameFolder = shallowRef(null), gameFolderNoti
 const drawerSource = ref('recent'), resourceKind = ref('all'), showSidecars = ref(false);
 const gameFolderCount = computed(() => gameFolder.value?.entries.filter(entry => !entry.possibleSidecar).length ?? 0);
 const openDrawerDocuments = computed(() => localAssets.value.filter(entry => documentSession.describe(entry)));
+const studioTabs=computed(()=>openDrawerDocuments.value.map(entry=>({...entry,status:documentSession.describe(entry)?.status})));
+function isActiveTab(entry){return active.value===entry.category && currentDocument.value?.file===entry.file}
+function activateDocument(entry){void openDrawerAsset(entry)}
+function closeDocument(entry){const ref=refs[entry.category]?.value;ref?.closeStudioDocument?.(entry.file)}
+function canCloseDocument(entry){return !!refs[entry.category]?.value?.closeStudioDocument}
+
 const drawerEntries = computed(() => drawerSource.value === 'folder' ? gameFolder.value?.entries ?? []
   : drawerSource.value === 'documents' ? openDrawerDocuments.value : localAssets.value);
 
@@ -80,7 +191,7 @@ const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref
 const refs = { models, sprites, textures, audio, archives, video, maps, demos };
 const fileInput = ref(null), status = ref(''), wadCatalog = ref([]);
 const replay = ref(null), showReplay=ref(false);
-const mapWorkshop = ref(null), mapFileInput = ref(null);
+const mapWorkshop = ref(null), skybox=ref(null), overview=ref(null), mapFileInput = ref(null);
 const mapFileAccept = '.bsp,.map,' + MAP_ARCHIVE_ACCEPT;
 const mapTool = ref('inspect'), mapToolsSeen = ref({workshop:false,skybox:false,overview:false});
 const currentOverviewMap = computed(() => maps.value?.getOverviewSource?.() ?? null);
@@ -111,7 +222,7 @@ function workspaceLocation() {
   const label = modes[section]?.find(([id]) => id === mode)?.[1] ?? categoriesById.get(section)?.[1];
   const control = document.activeElement;
   const source = section === 'textures' && mode === 'view' ? textures.value?.captureBrowseLocation() : null;
-  return { section, mode, label, y: window.scrollY, control, source };
+  return { section, mode, label, y: body.value?.scrollTop??0, control, source };
 }
 function followHandoff(change) {
   const from = workspaceLocation();
@@ -132,7 +243,7 @@ function returnFromHandoff() {
   if (!restored) status.value = 'The source WAD is no longer open.';
   select(from.section, false, true);
   void nextTick(() => {
-    window.scrollTo({ top: from.y, behavior: 'instant' });
+    body.value?.scrollTo({ top: from.y, behavior: 'instant' });
     if (restored && from.control instanceof HTMLElement && from.control !== document.body && from.control.isConnected && from.control.getClientRects().length) {
       from.control.focus({ preventScroll: true });
     } else revealActiveTab(true);
@@ -140,6 +251,7 @@ function returnFromHandoff() {
 }
 function select(name, focus = false, preserveHandoffs = false) {
   if (!preserveHandoffs) handoffs.value = [];
+  if(active.value!==name){stageChoice.value='inspect';mobileInspector.value=false;canvasOnly.value=false;}
   active.value = name;
   history.replaceState(history.state, '', '#' + name);
   void nextTick(() => revealActiveTab(focus));
@@ -152,7 +264,7 @@ function updateFromHash() {
   void nextTick(revealActiveTab);
 }
 function navigateTabs(event,index) {
-  const keys = ['ArrowLeft','ArrowRight'];
+  const keys = compact.value?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
   let next = event.key === 'Home' ? 0 : event.key === 'End' ? categories.length-1
     : event.key === keys[0] ? (index - 1 + categories.length) % categories.length
     : event.key === keys[1] ? (index + 1) % categories.length : -1;
@@ -277,8 +389,17 @@ function toggleLibrary() {
   drawerQuery.value = '';
   setDrawer(true,true,libraryButton.value);
 }
+function globalPaletteKey(event){
+  if(guideOnly||event.isComposing||event.altKey||!(event.ctrlKey||event.metaKey)||event.code!=='KeyK')return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(palette.value?.open)closePalette();else openPalette();
+}
 function shellKeys(event) {
   if (event.defaultPrevented) return;
+  if(event.key==='Escape' && palette.value?.open){event.preventDefault();closePalette();return}
+  const editable=event.target?.closest?.('input,textarea,select,[contenteditable="true"]');
+  if(!editable && (event.metaKey||event.ctrlKey)&&event.code==='KeyK'&&!event.altKey){event.preventDefault();openPalette();return}
+  if(!editable&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&event.code==='KeyZ'&&event.shiftKey){event.preventDefault();toggleCanvasOnly();return}
   if (event.key === 'Escape' && drawer.value) {
     event.preventDefault();
     setDrawer(false,true);
@@ -411,50 +532,75 @@ function onPick(event) {
   void routeFiles(event.target.files);
   event.target.value = '';
 }
-function revealActiveTabOnResize() { revealActiveTab(); }
+function revealActiveTabOnResize() { syncScreen(); revealActiveTab(); }
 onMounted(() => {
-  updateFromHash();
+  try{const saved=localStorage.getItem('hlds.studio.theme.v2');if(['auto','light','dark'].includes(saved))themePreference.value=saved;}catch{}
+  themeMedia.addEventListener('change',syncTheme);
+  document.addEventListener('keydown',globalPaletteKey,true);
+  syncScreen();updateFromHash();
   window.addEventListener('hashchange', updateFromHash);
   window.addEventListener('resize', revealActiveTabOnResize);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('resize', revealActiveTabOnResize);
+  themeMedia.removeEventListener('change',syncTheme);
+  document.removeEventListener('keydown',globalPaletteKey,true);
   window.removeEventListener('hashchange', updateFromHash);
 });
 </script>
 
 <template>
-  <div class="asset-shell wb-kit not-content" :class="{ 'is-dropping':dropping }"
+  <Teleport to="body">
+  <div v-if="!guideOnly" ref="shell" :data-studio-theme="studioTheme" class="asset-shell wb-kit not-content studio-redesign" :class="{ 'is-dropping':dropping }" :data-compact="compact" :data-canvas-only="canvasOnly" :data-inspector-open="inspectorVisible" :data-library-open="drawer"
     @dragover="dragOver" @dragleave="dragLeave" @drop="drop" @change.capture="trackFileInput" @keydown="shellKeys">
     <div class="asset-command asset-drop">
       <div class="asset-brand">
         <span class="asset-brand-mark"><GoldSrcStudioIcon name="models" /></span>
-        <div><strong>Asset Studio</strong><span>GoldSrc workspace</span></div>
+        <div><strong>GoldSrc <em>Studio</em></strong><span>HLDS.RUN</span></div>
       </div>
+      <nav class="studio-global-menu" aria-label="Studio menu">
+        <button v-for="name in ['File','Edit','View','Help']" :key="name" type="button" @click="openPalette(name)">{{name}}</button>
+      </nav>
+      <button class="studio-command-search" type="button" aria-label="Search commands" @click="openPalette()"><GoldSrcStudioIcon name="search" /><span>Search commands…</span><kbd>Ctrl / ⌘ K</kbd></button>
       <div class="asset-command-actions">
         <span class="asset-local" title="Files stay on this device"><GoldSrcStudioIcon name="local" /> <span>Local only</span></span>
         <button ref="libraryButton" type="button" class="asset-library"
           aria-controls="asset-content-drawer" :aria-expanded="drawer" @click="toggleLibrary">
           <GoldSrcStudioIcon name="archives" /> Library
         </button>
-        <button type="button" class="asset-open" @click="fileInput.click()"><GoldSrcStudioIcon name="folder" /> Open assets</button>
+        <button type="button" class="asset-open" aria-label="Open assets" @click="fileInput.click()"><GoldSrcStudioIcon name="folder" /><span>Open assets</span></button>
+        <button class="studio-icon-control" type="button" aria-label="Help and shortcuts" title="Help and shortcuts" @click="showHelp"><GoldSrcStudioIcon name="info" /></button>
+        <select class="studio-theme" aria-label="Studio theme" :value="themePreference" @change="setStudioTheme($event.target.value)"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
+        <button class="studio-icon-control" type="button" aria-label="Layout settings" title="Layout settings" @click="openPalette('View')"><GoldSrcStudioIcon name="settings" /></button>
         <input ref="fileInput" type="file" :accept="'.mdl,.spr,.txt,.wad,.bsp,.map,.dem,.pak,.pal,.lmp,.wav,.mp3,.ogg,.flac,.opus,.mkv,.mov,audio/*,video/*,'+MAP_ARCHIVE_ACCEPT" hidden multiple @change="onPick" />
       </div>
     </div>
-    <div ref="tabs" role="tablist" aria-label="Asset formats" aria-orientation="horizontal" class="asset-tabs wb-tab-bar">
+    <div class="studio-document-bar" aria-label="Open document bar">
+      <div class="studio-document-tabs">
+        <div v-for="entry in studioTabs" :key="entry.id" class="studio-document" :data-active="isActiveTab(entry)">
+          <button type="button" :title="entry.path" :aria-current="isActiveTab(entry)?'page':undefined" @click="activateDocument(entry)"><GoldSrcStudioIcon :name="entry.category" /><span>{{entry.path.split('/').at(-1)}}</span><small v-if="entry.status==='edited'" title="Edited locally">●</small></button>
+          <button v-if="canCloseDocument(entry)" type="button" class="studio-doc-close" :aria-label="'Close document '+entry.path" @click="closeDocument(entry)"><GoldSrcStudioIcon name="close" /></button>
+        </div>
+        <div v-if="!studioTabs.some(isActiveTab)" class="studio-document" data-active="true"><button type="button" :title="activeDocumentLabel"><GoldSrcStudioIcon :name="active" /><span>{{activeDocumentLabel}}</span></button></div>
+        <button class="studio-icon-control studio-doc-add" aria-label="Open another asset" title="Open another asset" type="button" @click="fileInput.click()"><GoldSrcStudioIcon name="plus" /></button>
+      </div>
+      <button type="button" class="studio-layout-btn" :aria-pressed="canvasOnly" title="Canvas focus (Shift+Z)" @click="toggleCanvasOnly"><GoldSrcStudioIcon name="fullscreen" /><span>Canvas</span></button>
+      <button class="studio-icon-control" type="button" aria-label="Actions" title="Actions" @click="openActions"><GoldSrcStudioIcon name="more" /></button>
+    </div>
+    <div class="asset-workbench">
+      <div ref="tabs" role="tablist" aria-label="Asset formats"  :aria-orientation="compact?'horizontal':'vertical'" class="asset-tabs wb-tab-bar">
       <WorkbenchTab v-for="([key,label,ext],i) in categories" :id="'asset-tab-' + key" :key="key" :title="label + ' · ' + ext"
         :selected="active===key" :controls="'asset-panel-' + key" @click="select(key)" @keydown="navigateTabs($event,i)">
         <GoldSrcStudioIcon :name="key" /><span>{{ label }}</span>
       </WorkbenchTab>
     </div>
-    <div class="asset-workbench">
-      <div class="asset-body">
+      <div class="asset-body" ref="body">
         <h2 class="sr-only">{{ current[1] }}</h2>
         <button v-if="backTarget" ref="backButton" class="asset-workspace-back" type="button" @click="returnFromHandoff">
           <GoldSrcStudioIcon name="chevron" /> Back to {{ backTarget.label }}
         </button>
         <p v-if="status" role="status" class="asset-status">{{ status }}</p>
-        <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :active="active==='models'" @folder-indexed="remember" /></div>
+        <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :studio-inspector="inspectorVisible && !canvasOnly" :active="active==='models'" @folder-indexed="remember" /></div>
         <div v-show="active==='sprites'" id="asset-panel-sprites" role="tabpanel" aria-labelledby="asset-tab-sprites">
           <GoldSrcStudioTabs :items="modes.sprites" :model-value="spriteMode" label="Sprite workspace" prefix="studio-sprites" @update:model-value="spriteMode=$event" />
           <div v-show="spriteMode==='view'" id="studio-sprites-panel-view" role="tabpanel" aria-labelledby="studio-sprites-tab-view"><GoldSrcSpriteViewer ref="sprites" :active="active==='sprites' && spriteMode==='view'" /></div>
@@ -476,16 +622,16 @@ onBeforeUnmount(() => {
               prefix="studio-map-tool" @update:model-value="selectMapTool" />
           </div>
           <div v-show="mapTool==='inspect'" id="studio-map-tool-panel-inspect" role="tabpanel" aria-labelledby="studio-map-tool-tab-inspect">
-            <GoldSrcBspViewer ref="maps" :active="active==='maps' && mapTool==='inspect'" :wad-catalog="wadCatalog" @view-texture="viewTexture" @open-package-asset="file => routeFiles([file])" />
+            <GoldSrcBspViewer ref="maps" studio-dock :inspector-visible="inspectorVisible && !canvasOnly" :active="active==='maps' && mapTool==='inspect'" :wad-catalog="wadCatalog" @view-texture="viewTexture" @open-package-asset="file => routeFiles([file])" />
           </div>
           <div v-show="mapTool==='workshop'" id="studio-map-tool-panel-workshop" role="tabpanel" aria-labelledby="studio-map-tool-tab-workshop">
             <GoldSrcMapWorkshop v-if="mapToolsSeen.workshop" ref="mapWorkshop" />
           </div>
           <div v-show="mapTool==='skybox'" id="studio-map-tool-panel-skybox" role="tabpanel" aria-labelledby="studio-map-tool-tab-skybox">
-            <GoldSrcSkyboxEditor v-if="mapToolsSeen.skybox" />
+            <GoldSrcSkyboxEditor ref="skybox" v-if="mapToolsSeen.skybox" />
           </div>
           <div v-show="mapTool==='overview'" id="studio-map-tool-panel-overview" role="tabpanel" aria-labelledby="studio-map-tool-tab-overview">
-            <GoldSrcOverviewEditor v-if="mapToolsSeen.overview" :active="active==='maps' && mapTool==='overview'" :current-bsp="currentOverviewMap" />
+            <GoldSrcOverviewEditor ref="overview" v-if="mapToolsSeen.overview" :active="active==='maps' && mapTool==='overview'" :current-bsp="currentOverviewMap" />
           </div>
         </div>
         <div v-show="active==='archives'" id="asset-panel-archives" role="tabpanel" aria-labelledby="asset-tab-archives"><GoldSrcPakViewer ref="archives" @open-assets="routeFiles" /></div>
@@ -497,6 +643,18 @@ onBeforeUnmount(() => {
         <div v-show="active==='video'" id="asset-panel-video" role="tabpanel" aria-labelledby="asset-tab-video"><GoldSrcVideoViewer ref="video" :active="active==='video'" /></div>
       </div>
     </div>
+    <nav class="studio-workflow" aria-label="Studio workflow">
+      <button v-for="stage in stages" :key="stage.id" type="button" :aria-pressed="activeStage===stage.id" :disabled="stage.disabled" :title="stage.reason||stage.label" @click="runStage(stage.id)"><GoldSrcStudioIcon :name="stage.icon" /><span>{{stage.label}}</span></button>
+      <span class="studio-workflow-gap"></span>
+      <button type="button" :aria-pressed="inspectorVisible" aria-label="Inspector" @click="toggleInspector"><GoldSrcStudioIcon name="panel" /><span>Inspector</span></button>
+      <button type="button" aria-label="Workspace actions" @click="openActions"><GoldSrcStudioIcon name="more" /><span>Actions</span></button>
+    </nav>
+    <nav class="studio-mobile-nav" aria-label="Studio mobile workflow">
+      <button type="button" :aria-pressed="drawer" @click="setDrawer(!drawer,true)"><GoldSrcStudioIcon name="folder"/>Files</button>
+      <button type="button" @click="openPalette('View')"><GoldSrcStudioIcon name="eye"/>View</button>
+      <button type="button" :aria-pressed="inspectorVisible" @click="toggleInspector"><GoldSrcStudioIcon name="panel"/>Inspector</button>
+      <button type="button" @click="openActions"><GoldSrcStudioIcon name="more"/>Actions</button>
+    </nav>
     <footer class="asset-status-bar">
       <section v-show="drawer" id="asset-content-drawer" class="asset-content-drawer" aria-label="Local Content Browser">
         <div class="asset-drawer-heading">
@@ -543,8 +701,21 @@ onBeforeUnmount(() => {
         <GoldSrcStudioIcon name="folder" /><span>Content Drawer</span><kbd aria-hidden="true">Ctrl Space</kbd>
       </button>
       <span class="asset-status-hint">{{ localAssets.length }} local asset{{ localAssets.length===1 ? '' : 's' }}</span>
+      <span class="studio-ready"><i></i> Ready · {{current[1]}}</span><button type="button" class="studio-shortcut-link" @click="showHelp"><GoldSrcStudioIcon name="keyboard" /> Shortcuts</button>
     </footer>
+    <GoldSrcViewerContextMenu ref="studioMenu" label="Studio actions" :groups="menuGroups" @select="selectMenuCommand" />
+    <dialog ref="palette" class="studio-palette" aria-label="Studio command palette" @cancel.prevent="closePalette" @keydown="paletteKeys">
+      <div class="studio-palette-input"><GoldSrcStudioIcon name="search" /><input ref="paletteInput" v-model="commandQuery" type="search" aria-label="Find a command" :placeholder="paletteGroup ? 'Search '+paletteGroup.toLowerCase()+' commands…' : 'Search commands…'" /><button class="studio-icon-control" type="button" aria-label="Close command palette" @click="closePalette"><GoldSrcStudioIcon name="close" /></button></div>
+      <div class="studio-palette-list">
+        <p v-if="!filteredCommands.length">No commands match.</p>
+        <button v-for="(command,i) in filteredCommands" :key="command.id" type="button" :data-command-index="i" :data-selected="commandIndex===i" :disabled="command.disabled" :title="command.reason" @pointermove="commandIndex=i" @click="runPalette(command)">
+          <GoldSrcStudioIcon :name="command.icon||'chevron'" /><span>{{ command.label }}<small>{{command.disabled?command.reason:command.group}}</small></span><kbd v-if="command.shortcut">{{command.shortcut}}</kbd>
+        </button>
+      </div>
+      <footer>↑ ↓ Navigate · Enter to run · Esc to close</footer>
+    </dialog>
   </div>
+  </Teleport>
 </template>
 
 <style scoped>

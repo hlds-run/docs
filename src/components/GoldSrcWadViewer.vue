@@ -1,4 +1,5 @@
 <script setup>
+import { fromContextGroups } from "../lib/goldsrc-assets/studio-command-registry.mjs";
 import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import { computed, ref, shallowRef, watch } from 'vue';
@@ -177,7 +178,10 @@ function restoreBrowseLocation(location) {
   alphaMode.value = location.alphaMode;
   return true;
 }
-defineExpose({ openFiles, revealTexture, captureBrowseLocation, restoreBrowseLocation });
+function studioDocument(){return activeArchive.value?{name:activeArchive.value.name}:null}
+function studioCommands(){if(!(activeArchive.value))return [];return [...fromContextGroups(menuGroups.value,selectViewerOption,'goldsrcwadviewer').map(command=>({...command,stage:/export|download|save frame/i.test(command.label)?'export':undefined})),]}
+function openStudioMenu(event){if(!(activeArchive.value)||!viewerMenu.value)return false;void viewerMenu.value.openEvent(event);return true}
+defineExpose({openFiles, revealTexture, captureBrowseLocation, restoreBrowseLocation,studioDocument,studioCommands,openStudioMenu});
 
 function selectFiles(event) {
   void openFiles(event.target.files);
