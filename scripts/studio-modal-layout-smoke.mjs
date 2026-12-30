@@ -86,13 +86,25 @@ try{
     const launch=map.getByRole('button',{name:'Play in CS',exact:true});
     await launch.click();
     const playtest=page.getByRole('dialog',{name:'Play in Counter-Strike'});
-    await centered(playtest,w,h,'Playtest');
+    const playtestBox=await centered(playtest,w,h,'Playtest');
+    if(!touch)assert(playtestBox.height<400&&playtestBox.width<=710,'Playtest setup uses a compact dialog instead of an empty game viewport');
     const close=playtest.getByRole('button',{name:'Exit to editor'});
     inside(await close.boundingBox(),w,h,'Playtest exit');
     const choose=playtest.getByRole('button',{name:'Choose runtime folder'});
     await choose.scrollIntoViewIfNeeded();
     inside(await choose.boundingBox(),w,h,'Runtime folder chooser');
     inside(await close.boundingBox(),w,h,'Playtest exit after scrolling');
+    // A blank iframe exercises only the actual modal's layout transition.
+    // The pinned local CS runtime is deliberately not distributed by Studio.
+    if(!touch){
+      const mount=playtest.locator('.cs-playtest__frame');
+      await mount.evaluate(el=>el.append(document.createElement('iframe')));
+      const expanded=await centered(playtest,w,h,'Playtest frame');
+      assert(expanded.width>playtestBox.width&&expanded.height>playtestBox.height,'Mounted game frame expands the modal');
+      await mount.evaluate(el=>el.replaceChildren());
+      const collapsed=await centered(playtest,w,h,'Playtest returned to setup');
+      assert(Math.abs(collapsed.height-playtestBox.height)<=2,'Unmounting the game frame restores the compact setup');
+    }
     await close.click();
     await playtest.waitFor({state:'hidden'});
     assert(await launch.evaluate(el=>document.activeElement===el),'Playtest restores focus to launch button');
