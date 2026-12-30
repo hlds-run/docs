@@ -53,3 +53,17 @@ export function readPhotoLooks(value:string|null):SavedPhotoLook[] {
     return result
   } catch{return []}
 }
+
+/** Radial barrel distortion in image space. A normalized inverse lookup keeps
+ * the corners in bounds, avoiding blank edges at every aspect ratio. */
+export function clampFisheye(value:number):number {
+  return Number.isFinite(value) ? Math.min(1,Math.max(0,value)) : 0
+}
+export function photoLensUv(x:number,y:number,width:number,height:number,strength:number):[number,number] {
+  const k=1.5*clampFisheye(strength)
+  if(!k)return [x,y]
+  const dx=x-.5,dy=y-.5
+  const radiusSquared=4*(dx*dx*width*width+dy*dy*height*height)/(width*width+height*height)
+  const scale=(1+k*radiusSquared)/(1+k)
+  return [.5+dx*scale,.5+dy*scale]
+}

@@ -117,7 +117,7 @@ watch(depthAvailable, available => {
 const ambientWorking = ref(false)
 const captureMarkers = ref(false)
 const photoMode=ref(false), photoPanel=ref(false), photoClean=ref(true), photoGrid=ref(true), photoFreeze=ref(true)
-const photoRoll=ref(0), photoAspect=ref('Viewport'), photoScale=ref(1)
+const photoRoll=ref(0), photoFisheye=ref(0), photoAspect=ref('Viewport'), photoScale=ref(1)
 const photoGrade=ref<PhotoGrade>({...neutralPhotoGrade})
 const photoPreset=ref('Neutral'), photoIntensity=ref(100), photoTab=ref<'camera'|'looks'|'export'>('looks')
 const photoTabs=[['camera','Camera'],['looks','Looks'],['export','Export']] as const
@@ -173,7 +173,7 @@ const photoSliders = [
   ['vignette','Vignette',0,.85,.05], ['grain','Film grain',0,1,.05],
 ] as const
 function syncPhoto() {
-  viewport?.setPhotoMode({enabled:photoMode.value,clean:photoClean.value,freeze:photoFreeze.value,roll:photoRoll.value,aspect:photoAspects[photoAspect.value]??0,grade:photoGrade.value})
+  viewport?.setPhotoMode({enabled:photoMode.value,clean:photoClean.value,freeze:photoFreeze.value,roll:photoRoll.value,fisheye:photoFisheye.value/100,aspect:photoAspects[photoAspect.value]??0,grade:photoGrade.value})
 }
 function togglePhoto() {
   if(!stats.value||contextLost.value)return
@@ -188,10 +188,10 @@ function applyPhotoPreset(name:string) {
 }
 function resetPhoto() {
   applyPhotoPreset('Neutral')
-  photoRoll.value=0;photoAspect.value='Viewport';photoScale.value=1
+  photoRoll.value=0;photoFisheye.value=0;photoAspect.value='Viewport';photoScale.value=1
   photoClean.value=true;photoGrid.value=true;photoFreeze.value=true
 }
-watch([photoMode,photoClean,photoFreeze,photoRoll,photoAspect,photoGrade],syncPhoto,{deep:true})
+watch([photoMode,photoClean,photoFreeze,photoRoll,photoFisheye,photoAspect,photoGrade],syncPhoto,{deep:true})
 watch(photoPanel,open=>{if(open)detailsOpen.value=false})
 watch(detailsOpen,open=>{if(open)photoPanel.value=false})
 let photoObserver:ResizeObserver|null=null
@@ -784,6 +784,7 @@ onBeforeUnmount(() => {
             <button type="button" class="bsp-view-button" @click="viewport?.scaleOrbit(.8)">Zoom in</button>
             <button type="button" class="bsp-view-button" @click="home">Fit</button>
           </div>
+          <label class="bsp-tuning bsp-photo-slider" title="Curves the image like a fisheye lens; 0% keeps straight lines."><span>Fisheye</span><input v-model.number="photoFisheye" type="range" min="0" max="100" step="1" /><output>{{photoFisheye}}%</output></label>
           <div class="bsp-photo-label">Focus</div>
           <div class="bsp-photo-choices" role="group" aria-label="Focus presets">
             <button type="button" class="bsp-view-button" @click="focusStyle('deep')">Deep focus</button>
