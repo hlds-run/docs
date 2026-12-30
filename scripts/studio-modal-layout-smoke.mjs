@@ -92,6 +92,9 @@ try{
     if(!touch)assert(playtestBox.height<400&&playtestBox.width<=710,'Playtest setup uses a compact dialog instead of an empty game viewport');
     if(!touch){
       for(const shortcut of ['Control+K','Meta+K','Control+Space','Shift+Z']){
+        // Space on the autofocus Exit button is a native button activation,
+        // not a shell shortcut. Check the drawer shortcut from a link.
+        if(shortcut==='Control+Space')await playtest.getByRole('link',{name:'Setup and build instructions'}).focus();
         await page.keyboard.press(shortcut);
         assert.equal(await page.locator('dialog:modal').count(),1,'Modal owns '+shortcut);
         assert.equal(await playtest.evaluate(el=>el.matches(':modal')),true,'Playtest remains the active modal');
