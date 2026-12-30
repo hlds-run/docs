@@ -9,6 +9,7 @@ interface Item {
   checked?: boolean
   disabled?: boolean
   icon?: string
+  reason?: string
 }
 interface Group { id: string; label: string; items: readonly Item[] }
 const props = defineProps<{ label: string; groups: readonly Group[] }>()
@@ -30,7 +31,7 @@ function close(restore = false): void {
 }
 async function openEvent(event: MouseEvent | KeyboardEvent): Promise<void> {
   const trigger = event.currentTarget
-  if (!(trigger instanceof HTMLElement) || !props.groups.some(group => group.items.some(item => !item.disabled))) return
+  if (!(trigger instanceof HTMLElement) || !props.groups.some(group => group.items.length)) return
   if (event instanceof KeyboardEvent && !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) return
   event.preventDefault()
   event.stopPropagation()
@@ -42,7 +43,7 @@ async function openEvent(event: MouseEvent | KeyboardEvent): Promise<void> {
   const fullscreen = document.fullscreenElement
   const expanded = trigger.closest<HTMLElement>('[data-viewport-display="expanded"]')
   opener = trigger
-  target.value = fullscreen instanceof HTMLElement && fullscreen.contains(trigger) ? fullscreen : expanded ?? document.body
+  target.value = fullscreen instanceof HTMLElement && fullscreen.contains(trigger) ? fullscreen : expanded ?? trigger.closest<HTMLElement>('.studio-redesign') ?? document.body
   point.value = { x, y }
   await nextTick()
   if (token !== generation || !menu.value) return
@@ -111,7 +112,7 @@ defineExpose({ openEvent, close })
           <span class="studio-viewer-context__label" aria-hidden="true">{{ group.label }}</span>
           <button v-for="item in group.items" :key="item.id" type="button" tabindex="-1"
             :role="item.role ?? 'menuitem'" :aria-checked="item.role ? (item.checked ?? false) : undefined"
-            :disabled="item.disabled" @click="choose(item)">
+            :disabled="item.disabled" :title="item.disabled ? item.reason || 'Not available in this context.' : undefined" @click="choose(item)" >
             <GoldSrcStudioIcon v-if="item.icon" :name="item.icon" />
             <span v-else class="studio-viewer-context__mark" aria-hidden="true">{{ item.role === 'menuitemradio' ? (item.checked ? '●' : '○') : item.checked ? '✓' : '' }}</span>
             <span>{{ item.label }}</span>

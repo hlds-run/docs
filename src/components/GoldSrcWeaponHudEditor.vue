@@ -305,7 +305,9 @@ watch(() => [activeFolderId.value,activeSprite.value,...refsInFolder.value.value
   } finally { if (generation===spriteRead) spriteBusy.value=false; }
 },{flush:'post'});
 onBeforeUnmount(() => { request++;folderRead++;spriteRead++; });
-defineExpose({ openFiles });
+function studioDocument(){return {name:name.value+'.txt',stage:'edit'}}
+function studioCommands(){return [{id:'GoldSrcWeaponHudEditor:export',label:'Download weapon TXT',group:'Export',stage:'export',disabled:!!(!canExport.value||busy.value||folderBusy.value||spriteBusy.value),run:download}]}
+defineExpose({ openFiles ,studioDocument,studioCommands});
 </script>
 
 <template>

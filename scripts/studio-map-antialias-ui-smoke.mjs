@@ -15,7 +15,7 @@ try {
   await page.goto(url)
   await page.getByRole('tab',{name:/^Maps/}).click()
   await page.getByRole('button',{name:'Try a layout sample'}).click()
-  const map=page.getByRole('region',{name:'Map 3D viewport',exact:true})
+  const map=page.getByRole('tabpanel',{name:/^Maps/})
   await map.locator('[data-map-ready="true"]').waitFor()
   await map.getByRole('button',{name:'Orthographic Orbit'}).click()
   const gear=map.getByRole('button',{name:'Map viewport settings',exact:true})

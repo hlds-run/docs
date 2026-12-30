@@ -81,6 +81,7 @@ try {
    await page.getByRole('checkbox',{name:'Static entity models',exact:true}).check();
    await toggle.click();
    modelFetches.length=0;
+   await page.getByRole('button',{name:'Map sources',exact:true}).click();
    await chooser.selectOption(name);
    await page.getByRole('button',{name:'Open stock map',exact:true}).click();
    await page.waitForFunction(ids=>document.querySelector('[data-map-static-actors]')?.getAttribute('data-actor-indices')===ids,ids);

@@ -138,6 +138,9 @@ function download() {
   } catch (reason) { error.value = reason?.message ?? String(reason) }
 }
 onBeforeUnmount(() => { revision++; canvases.clear() })
+function studioDocument(){return {name:name.value+' (Skybox)',stage:'edit'}}
+function studioCommands(){return [{id:'GoldSrcSkyboxEditor:export',label:'Download skybox ZIP',group:'Export',stage:'export',disabled:!!(!ready.value||busy.value),run:download}]}
+defineExpose({studioDocument,studioCommands})
 </script>
 
 <template>

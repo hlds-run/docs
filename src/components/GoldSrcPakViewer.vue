@@ -1,4 +1,5 @@
 <script setup>
+import { fromContextGroups } from "../lib/goldsrc-assets/studio-command-registry.mjs";
 import {computed,ref,shallowRef} from 'vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import {readStudioPak,modelCompanionsInPak} from '../lib/goldsrc-assets/studio-pak.mjs';
@@ -33,7 +34,10 @@ async function openFiles(files) {
   } catch (reason) { if (token===generation) error.value = reason?.message ?? String(reason); }
   finally { if (token===generation) working.value = false; }
 }
-defineExpose({openFiles});
+function studioDocument(){return archive.value?{name:filename.value}:null}
+function studioCommands(){if(!(active.value))return [];return [...fromContextGroups(entryActions.value,chooseEntryAction,'goldsrcpakviewer').map(command=>({...command,stage:/export|download|save frame/i.test(command.label)?'export':undefined})),]}
+function openStudioMenu(event){if(!(active.value)||!entryMenu.value)return false;void entryMenu.value.openEvent(event);return true}
+defineExpose({openFiles,studioDocument,studioCommands,openStudioMenu});
 function change(event) { void openFiles(event.target.files); event.target.value = ''; }
 async function openInStudio() {
   const parsed = archive.value;

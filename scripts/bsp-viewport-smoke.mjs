@@ -183,11 +183,16 @@ try {
   assert(noCheckerboard(resolved) && resolved.green > 100 && !resolved.png.equals(missing.png));
   await mapPanel.getByRole('button', { name:'Clear map WADs' }).click();
   await mapPanel.getByText(/Checkerboard marks unavailable textures: TILE_GRAY/).waitFor();
+  const retainedPosition=await coords(page);
+  await canvas.evaluate(el=>el.dataset.retainedCanvas='true');
   await mapPanel.getByRole('tab', { name:'Orthographic outline' }).click();
   await mapPanel.getByRole('img', { name:/Map wire outline/ }).waitFor();
-  assert.equal(await canvas.count(), 0, 'Switching to the outline unmounts the WebGL canvas.');
+  await canvas.waitFor({state:'hidden'});
+  assert.equal(await canvas.evaluate(el=>el.clientWidth),0,'Hidden canvas must not render.');
   await mapPanel.getByRole('tab', { name:'3D viewport' }).click();
   await surface.waitFor();
+  assert.equal(await canvas.getAttribute('data-retained-canvas'),'true','Switching views retains the existing canvas.');
+  assert.equal(await coords(page),retainedPosition,'Switching views retains the camera position.');
 
   const pane = mapPanel.getByRole('region',{name:'Map 3D viewport'});
   const normalCanvas = await canvas.boundingBox();

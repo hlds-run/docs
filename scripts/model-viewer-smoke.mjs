@@ -20,13 +20,13 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(url);
   const formats=page.getByRole('tablist',{name:'Asset formats'});
-  assert.equal(await formats.getAttribute('aria-orientation'),'horizontal');
+  assert.equal(await formats.getAttribute('aria-orientation'),'vertical');
   assert.equal(await formats.getByRole('tab').count(),8);
   assert(await page.getByText('Open a GoldSrc model',{exact:true}).isVisible());
   assert.equal(await page.getByRole('region',{name:'Model 3D viewport'}).count(),0);
-  await formats.getByRole('tab',{name:/^Models/}).press('ArrowRight');
+  await formats.getByRole('tab',{name:/^Models/}).press('ArrowDown');
   assert.equal(await formats.getByRole('tab',{name:/^Maps/}).getAttribute('aria-selected'),'true');
-  await formats.getByRole('tab',{name:/^Maps/}).press('ArrowLeft');
+  await formats.getByRole('tab',{name:/^Maps/}).press('ArrowUp');
   assert.equal(await formats.getByRole('tab',{name:/^Models/}).getAttribute('aria-selected'),'true');
   await page.getByRole('button', { name: 'Try the sample model' }).click();
   await page.locator('.mv-filename').getByText('studio-survey-robot.mdl').waitFor();
@@ -191,7 +191,7 @@ try {
       assert.equal(await page.getByRole('tab',{name:/^Demos/}).getAttribute('aria-selected'),'true');
       if(await page.getByRole('tab',{name:'3D replay (CS 1.6)'}).count()) {
         await page.getByRole('tab',{name:'3D replay (CS 1.6)'}).click();
-        await page.getByText('studio-smoke.dem',{exact:true}).filter({visible:true}).waitFor();
+        await page.getByRole('tabpanel',{name:'3D replay (CS 1.6)'}).getByText('studio-smoke.dem',{exact:true}).waitFor();
         await page.getByRole('checkbox',{name:/Download matching stock game files/}).uncheck();
         assert(await page.getByRole('button',{name:'Open 3D replay'}).isDisabled());
         await page.getByRole('tab',{name:'Inspect records'}).click();

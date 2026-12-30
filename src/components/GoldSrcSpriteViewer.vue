@@ -1,4 +1,5 @@
 <script setup>
+import { fromContextGroups } from "../lib/goldsrc-assets/studio-command-registry.mjs";
 import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
@@ -277,7 +278,10 @@ watch(() => props.active, value => {
   else draw();
 }, { flush: 'post' });
 onBeforeUnmount(() => { pause(); loadId++; });
-defineExpose({ openFiles });
+function studioDocument(){return asset.value?{name:filename.value}:null}
+function studioCommands(){if(!(asset.value))return [];return [...fromContextGroups(menuGroups.value,selectViewerOption,'goldsrcspriteviewer').map(command=>({...command,stage:/export|download|save frame/i.test(command.label)?'export':undefined})),]}
+function openStudioMenu(event){if(!(asset.value)||!viewerMenu.value)return false;void viewerMenu.value.openEvent(event);return true}
+defineExpose({openFiles,studioDocument,studioCommands,openStudioMenu});
 </script>
 
 <template>

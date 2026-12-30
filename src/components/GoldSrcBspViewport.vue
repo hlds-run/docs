@@ -7,6 +7,7 @@ import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue'
 import GoldSrcViewportPopover from './GoldSrcViewportPopover.vue'
 import GoldSrcBspSpawnLegend from './GoldSrcBspSpawnLegend.vue'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
+import { fromContextGroups } from '../lib/goldsrc-assets/studio-command-registry.mjs'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 import type { MapAntialias } from '../lib/goldsrc-assets/map-antialias.ts'
 import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, WorldVisibility, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
@@ -19,8 +20,8 @@ import type { BspActorAssetReader, BspStaticActor } from '../lib/goldsrc-assets/
 import { BSP_SPAWN_STYLES, bspSpawnTeam } from '../lib/goldsrc-assets/studio-bsp-spawn-teams.mjs'
 
 type InspectorEntity = { index?: number; classname: string; origin: number[] | null; fields: readonly (readonly string[])[] }
-const props = defineProps<{ bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; draftSpawns?: readonly InspectorEntity[] | null; placeSpawn?: boolean; focusRequest?: number; pointMarkers?: readonly BspPointMarker[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader; readDoorSound?:BspActorAssetReader }>()
-const emit = defineEmits<{ textures: [stats: BspViewportStats | null]; 'place-spawn': [point:[number,number,number] | null]; 'inspect-entity': [index: number] }>()
+const props = defineProps<{ active?: boolean; inspectorTarget?: string; bytes: Uint8Array; filename: string; wads: readonly File[]; stockWad?: BspStockWadSource; selectedEntity?: InspectorEntity | null; draftSpawns?: readonly InspectorEntity[] | null; placeSpawn?: boolean; focusRequest?: number; pointMarkers?: readonly BspPointMarker[]; markerSprites?: readonly BspPointSpriteSelection[]; localSky?:BspLocalSky; staticActors?: readonly BspStaticActor[]; readActorAsset?: BspActorAssetReader; readDoorSound?:BspActorAssetReader }>()
+const emit = defineEmits<{ textures: [stats: BspViewportStats | null]; 'place-spawn': [point:[number,number,number] | null]; 'inspect-entity': [index: number]; 'panel-change': [kind: string] }>()
 const located = shallowRef<ReturnType<ReturnType<typeof createBspViewport>['selectEntity']>>(null)
 let appliedFocus = 0
 function syncSelection(): void {
@@ -372,6 +373,26 @@ const contextGroups = computed(() => [
     { id: 'ao', label: 'Ambient occlusion', role: 'menuitemcheckbox' as const, checked: ambientOcclusion.value, disabled: mode.value==='wireframe' || ambientWorking.value },
   ] },
 ])
+const dockedPanel=computed(()=>props.inspectorTarget&&display.value==='inline' ? (photoMode.value&&photoPanel.value?'photo':detailsOpen.value?'view':'') : '')
+watch(dockedPanel,kind=>emit('panel-change',kind||''))
+function openInspector(kind:string){
+  if(kind==='photo'){
+    if(!photoMode.value)togglePhoto()
+    else photoPanel.value=true
+  }else if(kind==='view'){detailsOpen.value=true;photoPanel.value=false}
+  else {detailsOpen.value=false;photoPanel.value=false}
+}
+function studioCommands(){
+  const commands=fromContextGroups(contextGroups.value,selectContext,'map-view')
+  return [...commands.map(c=>c.id==='map-view:photo'?{...c,stage:'photo',shortcut:'P',run:()=>openInspector('photo')}:c.id==='map-view:capture'?{...c,stage:'export',group:'Export',shortcut:'K'}:c),
+    {id:'map-view:settings',label:'Map viewport settings',group:'View',icon:'settings',run:()=>openInspector('view')},
+    {id:'map-view:fullscreen',label:'Full screen',group:'View',icon:'fullscreen',run:()=>viewportShell.value?.toggleFullscreen()},
+  ]
+}
+function openStudioMenu(event:MouseEvent){if(!contextEnabled())return false;void contextMenu.value?.openEvent(event);return true}
+function studioInspect(){if(photoMode.value)togglePhoto();openInspector('entity')}
+defineExpose({studioCommands,openStudioMenu,openInspector,studioInspect,isPhoto:()=>photoMode.value})
+watch(()=>props.active,active=>{if(active===false){resetWindowInput();contextMenu.value?.close()}})
 function selectContext(id: string): void {
   if (!contextEnabled()) return
   if (id === 'photo') togglePhoto()
@@ -741,7 +762,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GoldSrcViewportShell ref="viewportShell" label="Map 3D viewport" mobile-immersive :play-target="stats && !waiting && !contextLost ? canvas : null" @display-change="changeDisplay">
+  <GoldSrcViewportShell ref="viewportShell" :active="props.active!==false" label="Map 3D viewport" mobile-immersive :play-target="stats && !waiting && !contextLost ? canvas : null" @display-change="changeDisplay">
     <template #toolbar>
       <div class="bsp-modes" role="group" aria-label="Map render mode">
         <button v-for="[id, label] in modes" :key="id" type="button" class="bsp-view-button"
@@ -810,11 +831,11 @@ onBeforeUnmount(() => {
         X {{ coords[0] }} · Y {{ coords[1] }} · Z {{ coords[2] }}
         <template v-if="selectedSpawn >= 0"> · Spawn {{ selectedSpawn + 1 }}/{{ stats.spawnCount }}</template>
       </output>
-      <GoldSrcViewportPopover v-if="photoMode" class="bsp-inview-settings bsp-photo-popover" v-model:open="photoPanel" icon="sliders" label="Photo controls">
+      <GoldSrcViewportPopover v-if="photoMode" class="bsp-inview-settings bsp-photo-popover" v-model:open="photoPanel" :dock-target="display==='inline'?props.inspectorTarget:undefined" icon="sliders" label="Photo controls" >
         <div class="bsp-photo-tabs" role="group" aria-label="Photo sections">
           <button v-for="[id,label] in photoTabs" :key="id" class="bsp-view-button" type="button" :aria-pressed="photoTab===id" @click="photoTab=id">{{label}}</button>
         </div>
-        <div class="bsp-photo-scroll">
+        <div class="bsp-photo-scroll" @keydown="photoKeyDown">
         <label class="bsp-layer bsp-photo-compare" title="Compare with the lens and color effects bypassed. Frame, roll, lighting and depth of field are unchanged."><input v-model="photoEffects" type="checkbox" aria-keyshortcuts="V" /> Lens &amp; color effects (V)</label>
         <fieldset v-if="photoTab==='camera'" class="bsp-appearance">
           <legend>Composition</legend>
@@ -891,7 +912,7 @@ onBeforeUnmount(() => {
           <button type="button" class="bsp-view-button" aria-label="Exit Photo Mode" @click="togglePhoto">Exit</button>
         </div>
       </GoldSrcViewportPopover>
-      <GoldSrcViewportPopover class="bsp-inview-settings" v-model:open="detailsOpen" icon="settings" label="Map viewport settings">
+      <GoldSrcViewportPopover class="bsp-inview-settings" v-model:open="detailsOpen" :dock-target="display==='inline'?props.inspectorTarget:undefined" icon="settings" label="Map viewport settings" >
         <fieldset class="bsp-appearance">
           <legend>Camera</legend>
           <label v-if="navigation!=='orbit'" class="bsp-tuning"><span>Field of view</span>

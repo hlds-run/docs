@@ -183,7 +183,8 @@ function openFiles(files: FileList | ArrayLike<File> | readonly File[] | null): 
   return acceptSelection(asFiles(files))
 }
 
-defineExpose({ openFiles, setDemo })
+function studioDocument(){return demo.value?{name:demo.value.name}:null}
+defineExpose({ openFiles, setDemo, studioDocument })
 
 function onDemoPick(event: Event): void {
   const input = event.target as HTMLInputElement

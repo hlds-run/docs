@@ -177,7 +177,9 @@ onBeforeUnmount(()=>{generation++;});
 function getOpenDocumentStatus(file) {
   return hasOpenLocalFile(file) ? (edited.value ? 'edited' : 'open') : null;
 }
-defineExpose({openFiles,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile});
+function studioDocument(){return source.value?{name:name.value,file:currentLocalFile.value,stage:'edit'}:null}
+function studioCommands(){return [{id:'GoldSrcMapWorkshop:export',label:'Download MAP copy',group:'Export',stage:'export',disabled:!!(!currentBytes.value),run:download}]}
+defineExpose({openFiles,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile,studioDocument,studioCommands});
 </script>
 
 <template>

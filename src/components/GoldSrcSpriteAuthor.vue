@@ -261,7 +261,9 @@ onBeforeUnmount(() => {
   cancelBuild();
   for (const frame of frames.value) URL.revokeObjectURL(frame.url);
 });
-defineExpose({ openFiles });
+function studioDocument(){return {name:filename.value,stage:'edit'}}
+function studioCommands(){return [{id:'GoldSrcSpriteAuthor:export',label:'Download SPR',group:'Export',stage:'export',disabled:!!(!result.value),run:download}]}
+defineExpose({ openFiles ,studioDocument,studioCommands});
 </script>
 
 <template>

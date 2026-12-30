@@ -43,7 +43,7 @@ try {
       const picker=studio.locator('input[type=file]').first();
       const drawer=page.getByRole('region',{name:'Local Content Browser'});
       const drawerToggle=page.getByRole('button',{name:/^Content Drawer/});
-      const library=page.getByRole('button',{name:'Library',exact:true});
+      const library=page.getByRole('button',{name:width<900?'Files':'Library',exact:true});
       const audio=page.getByRole('tab',{name:/^Audio/});
       const readCount=name=>page.evaluate(file=>window.fileReads[file]??0,name);
       const mapName='collision.map';

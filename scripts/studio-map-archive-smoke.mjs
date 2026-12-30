@@ -74,8 +74,8 @@ try {
   await picker.waitFor({state:'hidden'});
   assert.ok(await sources.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'map and its source toggle must be easy to reach after opening');
   await page.setViewportSize({width:1100,height:840});
-  await picker.waitFor({state:'visible'});
-  await sources.waitFor({state:'hidden'});
+  await picker.waitFor({state:'hidden'});
+  await sources.waitFor({state:'visible'});
   await page.setViewportSize({width:390,height:844});
   await sources.click();
   assert.equal(await sources.getAttribute('aria-expanded'),'true');

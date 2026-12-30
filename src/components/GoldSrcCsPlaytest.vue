@@ -13,7 +13,7 @@ const props=defineProps({
 const emit=defineEmits(['close']);
 const dialog=ref(null), chooser=ref(null), runtimeChooser=ref(null), mount=ref(null);
 const state=ref('idle'), status=ref(''), error=ref(''), progress=ref(null);
-const setupGuide=import.meta.env.BASE_URL.replace(/\/$/,'')+'/tools/goldsrc-asset-studio/#local-cs-playtest';
+const setupGuide=import.meta.env.BASE_URL.replace(/\/$/,'')+'/tools/goldsrc-asset-studio/?guide=1#local-cs-playtest';
 const hostedRuntime=import.meta.env.PUBLIC_STUDIO_CS_LOCAL_RUNTIME==='true';
 const runtimeReady=ref(hostedRuntime||hasLocalCsRuntime());
 let generation=0, abort, bridge, timer;
