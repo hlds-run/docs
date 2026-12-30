@@ -754,7 +754,7 @@ function handleInput(event, companionsOnly = false) {
 function studioDocument(){return model.value?{name:filename.value,file:activeDoc.value?.localFile??activeDoc.value?.folderEntry?.file,stage:editorOpen.value?'edit':'inspect'}:null}
 function closeStudioDocument(file){const index=documents.value.findIndex(doc=>doc.localFile===file||doc.folderEntry?.file===file);if(index>=0)closeModel(index,true)}
 function studioInspect(){if(editDetails.value)editDetails.value.open=false}
-function openStudioMenu(event){if(!model.value||!contextMenu.value)return false;const el=event.currentTarget;if(!(el instanceof HTMLElement))return false;const box=el.getBoundingClientRect();contextMenu.value.openAt(box.left,box.top,el);return true}
+function openStudioMenu(event){if(!model.value||!contextMenu.value)return false;const el=event.currentTarget;if(!(el instanceof HTMLElement))return false;const anchor=event.target instanceof HTMLElement?event.target:el;const box=anchor.getBoundingClientRect();event.preventDefault();event.stopPropagation();contextMenu.value.openAt(event.type==='contextmenu'?event.clientX:box.left,event.type==='contextmenu'?event.clientY:box.top,anchor);return true}
 function studioCommands(){if(!model.value)return [];return [
   {id:'model:fit',label:'Fit model',group:'View',disabled:effectiveMode.value==='uv',run:()=>applyPreset('fit')},
   ...surfaceModes.map(({id,label})=>({id:'model:'+id,label,group:'Surface',disabled:surfaceDisabled(id),run:()=>selectSurface(id)})),

@@ -53,6 +53,7 @@ const inspectorVisible=computed(()=>compact.value?mobileInspector.value:desktopI
 const studioMenu=ref(null), palette=ref(null), paletteInput=ref(null), commandQuery=ref(''), paletteGroup=ref(''), commandIndex=ref(0);
 let paletteOpener=null;
 const stageChoice=ref('inspect');
+const workspaceScroll=new Map();
 const workflow=[
   ['library','Library','folder'],['inspect','Inspect','eye'],['edit','Edit','edit'],['photo','Photo','capture'],['playtest','Playtest','play'],['export','Export','export'],
 ];
@@ -140,6 +141,11 @@ const menuGroups=computed(()=>[...new Set(commandList.value.filter(c=>c.group!==
 function openActions(event){
   if(editor.value?.openStudioMenu?.(event))return;
   void studioMenu.value?.openEvent(event)
+}
+function fallbackContext(event){
+  if(event.defaultPrevented||event.target?.closest?.('input,textarea,select,a,[contenteditable="true"],[role="menu"],dialog'))return;
+  if(event.type==='keydown' && !(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')))return;
+  openActions(event);
 }
 function selectMenuCommand(id){executeStudioCommand(commandList.value.find(c=>c.id===id))}
 
@@ -251,10 +257,11 @@ function returnFromHandoff() {
 }
 function select(name, focus = false, preserveHandoffs = false) {
   if (!preserveHandoffs) handoffs.value = [];
-  if(active.value!==name){stageChoice.value='inspect';mobileInspector.value=false;canvasOnly.value=false;}
+  const changing=active.value!==name;
+  if(changing){workspaceScroll.set(active.value,body.value?.scrollTop??0);stageChoice.value='inspect';mobileInspector.value=false;canvasOnly.value=false;}
   active.value = name;
   history.replaceState(history.state, '', '#' + name);
-  void nextTick(() => revealActiveTab(focus));
+  void nextTick(() => {if(changing)body.value?.scrollTo({top:workspaceScroll.get(name)??0,behavior:'instant'});revealActiveTab(focus)});
 }
 function updateFromHash() {
   handoffs.value = [];
@@ -397,6 +404,7 @@ function globalPaletteKey(event){
 }
 function shellKeys(event) {
   if (event.defaultPrevented) return;
+  if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){fallbackContext(event);return;}
   if(event.key==='Escape' && palette.value?.open){event.preventDefault();closePalette();return}
   const editable=event.target?.closest?.('input,textarea,select,[contenteditable="true"]');
   if(!editable && (event.metaKey||event.ctrlKey)&&event.code==='KeyK'&&!event.altKey){event.preventDefault();openPalette();return}
@@ -553,7 +561,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
   <div v-if="!guideOnly" ref="shell" :data-studio-theme="studioTheme" class="asset-shell wb-kit not-content studio-redesign" :class="{ 'is-dropping':dropping }" :data-compact="compact" :data-canvas-only="canvasOnly" :data-inspector-open="inspectorVisible" :data-library-open="drawer"
-    @dragover="dragOver" @dragleave="dragLeave" @drop="drop" @change.capture="trackFileInput" @keydown="shellKeys">
+    @dragover="dragOver" @dragleave="dragLeave" @drop="drop" @change.capture="trackFileInput" @keydown="shellKeys" @contextmenu="fallbackContext">
     <div class="asset-command asset-drop">
       <div class="asset-brand">
         <span class="asset-brand-mark"><GoldSrcStudioIcon name="models" /></span>
