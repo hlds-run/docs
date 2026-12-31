@@ -1,10 +1,6 @@
 import * as THREE from 'three'
 
-const offsets = Array.from({ length: 16 }, (_, index) => {
-  const angle = index * 2.39996323
-  const radius = Math.sqrt((index + 1) / 16)
-  return `vec2(${(Math.cos(angle) * radius).toFixed(6)}, ${(Math.sin(angle) * radius).toFixed(6)})`
-})
+import { bokehOffsets, maxBokehTaps, type MapBokehShape } from './map-bokeh.ts'
 
 /** Circle of confusion in screen pixels, with an in-focus distance band. */
 export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
@@ -14,6 +10,8 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
     stencilBuffer: true, colorSpace: THREE.SRGBColorSpace, depthTexture: depth, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
   })
   const size = new THREE.Vector2()
+  const taps=Array.from({length:maxBokehTaps},()=>new THREE.Vector2())
+  let previousShape:MapBokehShape|null=null
   const material = new THREE.ShaderMaterial({
     depthTest: true, depthFunc: THREE.AlwaysDepth, depthWrite: true, toneMapped: false,
     uniforms: {
@@ -21,6 +19,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
       pixel: { value: new THREE.Vector2() }, planes: { value: new THREE.Vector2() },
       perspective: { value: false }, wireframe: { value: false }, blurBackground: { value: false },
       focus: { value: 0 }, range: { value: 1 }, strength: { value: 0 },
+      apertureTaps: {value:taps}, apertureCount: {value:0},
     },
     vertexShader: `
       varying vec2 uvOut;
@@ -30,6 +29,8 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
       uniform sampler2D image, depthMap;
       uniform vec2 pixel, planes;
       uniform float focus, range, strength;
+      uniform vec2 apertureTaps[${maxBokehTaps}];
+      uniform int apertureCount;
       uniform bool perspective, wireframe, blurBackground;
       varying vec2 uvOut;
       float distanceAt(float depth) {
@@ -50,8 +51,9 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
           vec4 sum = color;
           float weight = 1.0;
           vec2 targetSize = vec2(textureSize(depthMap, 0));
-          ${offsets.map(offset => `{
-            vec2 tap = uvOut + pixel * radius * ${offset};
+          for (int i=0; i<${maxBokehTaps}; i++) {
+            if (i>=apertureCount) break;
+            vec2 tap = uvOut + pixel * radius * apertureTaps[i];
             // Color and depth must come from the same texel. Bilinear color
             // sampling across a depth edge would leak foreground into the sky.
             ivec2 coord = ivec2(clamp(floor(tap * targetSize), vec2(0.0), targetSize - 1.0));
@@ -71,7 +73,7 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
             }
             sum += texelFetch(image, coord, 0) * w;
             weight += w;
-          }`).join('\n')}
+          }
           color = sum / weight;
         }
         // Preserve the main depth ordering for subsequent editor overlays.
@@ -89,7 +91,13 @@ export function createMapDepthOfField(renderer: THREE.WebGLRenderer) {
   const camera = new THREE.Camera()
   return {
     render(view: THREE.OrthographicCamera | THREE.PerspectiveCamera, focus: number, range: number, strength: number, wireframe: boolean,
-      draw: (target: THREE.WebGLRenderTarget) => void, blurBackground: boolean) {
+      draw: (target: THREE.WebGLRenderTarget) => void, blurBackground: boolean, shape:MapBokehShape='round') {
+      if(shape!==previousShape){
+        const offsets=bokehOffsets(shape)
+        offsets.forEach(([x,y],i)=>taps[i].set(x,y))
+        material.uniforms.apertureCount.value=offsets.length
+        previousShape=shape
+      }
       renderer.getDrawingBufferSize(size)
       // Focused details must not be rasterized at a lower resolution than the
       // output. The viewport/export already cap their drawing buffers at 8 MP.

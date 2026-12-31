@@ -1,5 +1,6 @@
 import { createMapAntialias, type MapAntialias } from './map-antialias.ts'
 import { createMapDepthOfField } from './map-depth-of-field.ts'
+import type { MapBokehShape } from './map-bokeh.ts'
 import { createBombOutline, createBombOutlineMaterials } from './map-bomb-lines.ts'
 import * as THREE from 'three'
 import { parseBsp, type Bsp } from '../../vendor/cs-viewer/bsp/parser.ts'
@@ -317,7 +318,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
   let edgePass: ReturnType<typeof createMapAntialias> | null = null
   let antialias:MapAntialias = 'auto'
   let depthOfField: ReturnType<typeof createMapDepthOfField> | null = null
-  let depthSettings = { enabled: false, offset: 0, range: 48, strength: 10 }
+  let depthSettings = { enabled: false, offset: 0, range: 48, strength: 10, shape:'round' as MapBokehShape }
   const focusPoint = new THREE.Vector3()
 
   function viewDepth(view: THREE.Camera, point: THREE.Vector3) {
@@ -727,7 +728,7 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
           depthOfField ??= createMapDepthOfField(renderer)
           camera.updateMatrixWorld(true)
           const focus = depthSettings.offset + (camera === orbitCamera ? viewDepth(camera, orbitTarget) : 0)
-          depthOfField.render(camera, focus, depthSettings.range, depthSettings.strength*resolutionScale, mode === 'wireframe', draw, Boolean(sky?.mesh.visible))
+          depthOfField.render(camera, focus, depthSettings.range, depthSettings.strength*resolutionScale, mode === 'wireframe', draw, Boolean(sky?.mesh.visible), depthSettings.shape)
         } catch {
           depthOfField?.dispose()
           depthOfField = null
@@ -1307,9 +1308,9 @@ export function createBspViewport(canvas: HTMLCanvasElement, callbacks: Viewport
       if(!photo.enabled || !(photo.fisheye>0 || photo.chromatic>0 || photo.glow>0 || photoGradeActive(photo.grade))){photoProcessor?.dispose();photoProcessor=null}
       schedule()
     },
-    setDepthOfField(enabled: boolean, offset: number, range: number, strength: number) {
+    setDepthOfField(enabled: boolean, offset: number, range: number, strength: number, shape:MapBokehShape='round') {
       depthSettings = {
-        enabled,
+        enabled, shape,
         offset: Number.isFinite(offset) ? THREE.MathUtils.clamp(offset, -65536, 65536) : 0,
         range: Number.isFinite(range) ? THREE.MathUtils.clamp(range, 1, 4096) : 48,
         strength: Number.isFinite(strength) ? THREE.MathUtils.clamp(strength, 0, 18) : 10,

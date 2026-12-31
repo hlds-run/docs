@@ -9,6 +9,7 @@ import GoldSrcBspSpawnLegend from './GoldSrcBspSpawnLegend.vue'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { fromContextGroups } from '../lib/goldsrc-assets/studio-command-registry.mjs'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
+import { mapBokehShapes, type MapBokehShape } from '../lib/goldsrc-assets/map-bokeh.ts'
 import type { MapAntialias } from '../lib/goldsrc-assets/map-antialias.ts'
 import type { BspMove, MapSkyStatus, BspNavigation, BspStockWadSource, BspViewMode, BspViewportStats, WorldVisibility, createBspViewport } from '../lib/goldsrc-assets/bsp-viewport.ts'
 
@@ -91,6 +92,7 @@ function syncStaticActors(): void {
 }
 const ambientOcclusion = ref(false)
 const depthOfField = ref(false)
+const bokehShape=ref<MapBokehShape>('round')
 const focusOffset = ref(0), focusDistance = ref(256), focusRange = ref(48), focusStrength = ref(10)
 const focusPicking = ref(false), focusMessage = ref('')
 const depthAvailable = computed(() => !!stats.value)
@@ -110,8 +112,10 @@ function armFocus() {
     canvas.value?.focus({ preventScroll: true })
   }
 }
-watch([depthOfField, focusValue, focusRange, focusStrength], () =>
-  viewport?.setDepthOfField(depthOfField.value, focusValue.value, focusRange.value, focusStrength.value))
+function syncDepthOfField(){
+  viewport?.setDepthOfField(depthOfField.value, focusValue.value, focusRange.value, focusStrength.value, bokehShape.value)
+}
+watch([depthOfField, focusValue, focusRange, focusStrength,bokehShape],syncDepthOfField)
 watch(depthAvailable, available => {
   if (!available) { focusPicking.value = false; focusPointer = null; focusMessage.value = '' }
 })
@@ -193,6 +197,7 @@ function resetPhoto() {
   applyPhotoPreset('Neutral')
   photoRoll.value=0;photoFisheye.value=0;photoChromatic.value=0;photoGlow.value=0;photoEffects.value=true;photoCenter.value=false;photoAspect.value='Viewport';photoScale.value=1
   photoClean.value=true;photoGrid.value=true;photoFreeze.value=true
+  bokehShape.value='round'
 }
 watch([photoMode,photoClean,photoFreeze,photoRoll,photoFisheye,photoChromatic,photoGlow,photoEffects,photoAspect,photoGrade],syncPhoto,{deep:true})
 watch(photoPanel,open=>{if(open)detailsOpen.value=false})
@@ -311,6 +316,7 @@ function resetAppearance(): void {
   focusDistance.value = 256
   focusRange.value = 48
   focusStrength.value = 10
+  bokehShape.value='round'
   focusPicking.value = false
   focusMessage.value = ''
   gamma.value = defaultLighting.gamma
@@ -490,6 +496,7 @@ async function load(): Promise<void> {
     applyAppearance()
     viewport.setAntialias(antialias.value)
     syncPhoto()
+    syncDepthOfField()
     viewport.setActorAnimation(actorAnimation.value)
     syncStaticActors()
     syncMarkers()
@@ -866,6 +873,11 @@ onBeforeUnmount(() => {
             <button type="button" class="bsp-view-button" @click="focusStyle('soft')">Soft background</button>
             <button type="button" class="bsp-view-button" @click="focusStyle('miniature')">Miniature</button>
           </div>
+          <label class="bsp-lighting" title="Shape of the out-of-focus aperture. Bright blurred details take this shape.">Bokeh shape
+            <select v-model="bokehShape" aria-label="Bokeh shape" @change="depthOfField=true">
+              <option v-for="[value,name] in mapBokehShapes" :key="value" :value="value">{{name}}</option>
+            </select>
+          </label>
           <button type="button" class="bsp-view-button" @click="depthOfField=true;photoPanel=false;armFocus()">Pick focus (F)</button>
           <button type="button" class="bsp-view-button" @click="photoPanel=false;detailsOpen=true">Lens, focus and lighting</button>
         </fieldset>
@@ -956,6 +968,11 @@ onBeforeUnmount(() => {
           <template v-if="depthAvailable">
             <label class="bsp-layer"><input v-model="depthOfField" type="checkbox" /> Depth of field</label>
             <template v-if="depthOfField">
+              <label class="bsp-lighting" title="Shape of the out-of-focus aperture. Bright blurred details take this shape.">Bokeh shape
+                <select v-model="bokehShape" aria-label="Bokeh shape">
+                  <option v-for="[value,name] in mapBokehShapes" :key="value" :value="value">{{name}}</option>
+                </select>
+              </label>
               <button type="button" class="bsp-view-button" @click="armFocus">Pick focus on map</button>
               <label class="bsp-tuning"><span>{{ navigation === 'orbit' ? 'Focus offset (units)' : 'Focus distance (units)' }}</span><input v-model.number="focusValue" type="number" :min="navigation === 'orbit' ? -65536 : 1" max="65536" step="1" /></label>
               <label class="bsp-tuning"><span>Sharp range</span><input v-model.number="focusRange" type="range" min="1" max="512" step="1" /><output>{{ focusRange }}</output></label>

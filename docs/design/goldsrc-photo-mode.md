@@ -19,6 +19,10 @@ Use common game-photography conventions rather than copying the appearance of a 
 
 Keyboard shortcuts are scoped to the focused map canvas: P toggles Photo Mode, H toggles photo controls, G toggles guides, F picks focus, and K captures. Modifier shortcuts and existing movement keys are unaffected. Touch users have equivalent visible actions.
 
+## Aperture shape
+
+Camera → Focus → Bokeh shape (also in viewport DOF settings) offers Round, Triangle, Square, Hexagon, Star and Heart. These are bounded, screen-space aperture kernels: the selected shape changes defocused highlights, not the in-focus image or baked maps. Round keeps the existing 16-tap blur; other apertures sample their geometry with a deterministic grid and a fixed maximum of 128 taps in the same depth-aware pass. Point-like highlights at very large blur radii are an approximation, not a physical lens simulation. PNG uses the same kernel and resolution scaling as the viewport.
+
 ## Edge quality
 
 Auto Edge smoothing uses hardware MSAA in the ordinary viewport and a final FXAA pass for single-sample depth-of-field output or when hardware antialiasing is unavailable. The FXAA option applies the pass to all shaded views; Native MSAA only skips the extra pass. Wireframe and editor outlines remain unfiltered. FXAA precedes photo grading and grain, and both the live viewport and PNG use the same path. The depth-of-field color/depth target retains viewport or export resolution within the 8 MP and 4096-pixel limits, so sharp geometry is not needlessly downsampled.
