@@ -15,11 +15,11 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${port}/scripts/studio-map-sky-depth.fixture.html`)
-  await page.waitForFunction(() => window.result?.colors?.["PerspectiveCamera gamma 2"], undefined, { timeout: 5000 }).catch(error => {
+  await page.waitForFunction(() => window.result?.bokeh?.heart, undefined, { timeout: 5000 }).catch(error => {
     throw new Error(errors.join('\n') || error.message)
   })
   const red = [255, 0, 0, 255]
-  const { dof, colors, ...sky } = await page.evaluate(() => window.result)
+  const { dof, colors, bokeh, ...sky } = await page.evaluate(() => window.result)
   assert.deepEqual(sky, {
     native: [red, [0, 255, 0, 255]],
     fallback: [red, [48, 75, 96, 255]],
@@ -53,6 +53,21 @@ try {
         view + ' ' + name + ' preserves display colors: ' + JSON.stringify({ direct, frame }))
     }
   }
+  assert.equal(Object.keys(bokeh).length,6)
+  for(const [shape,{focused,blurred}] of Object.entries(bokeh)){
+    assert.deepEqual(focused,bokeh.round.focused,shape+' leaves in-focus light identical')
+    assert.notDeepEqual(blurred,focused,shape+' expands the defocused highlight')
+    assert.ok(blurred.filter(n=>n>0).length>100,shape+' produces a multi-pixel blur')
+  }
+  for(const shape of Object.keys(bokeh).filter(s=>s!=='round')){
+    assert.notDeepEqual(bokeh[shape].blurred,bokeh.round.blurred,shape+' changes the aperture kernel')
+  }
+  // Projected heart has a notch above its center and a tapered lower tip.
+  // Readback rows are bottom-up (WebGL coordinates).
+  const lit=(shape,x,y)=>bokeh[shape].blurred[y*64+x]>0
+  assert.ok(lit('heart',24,39)&&lit('heart',39,39),'Heart retains both upper lobes')
+  assert.ok(!lit('heart',18,20)&&!lit('heart',45,20),'Heart tapers below')
+  assert.ok(!lit('square',32,49)&&lit('star',32,45),'Star has an upward point unlike the square')
   assert.deepEqual(errors, [])
   console.log('PASS BSP and standard material midtones retain gamma-correct brightness with depth of field.')
   console.log('PASS perspective and orthographic depth of field blur distant sky silhouettes while preserving focused geometry.')

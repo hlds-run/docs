@@ -117,6 +117,27 @@ for (const view of [camera, perspective]) {
     window.result.colors[view.type + ' gamma ' + gamma] = { direct, focused, defocused }
   }
 }
+// An isolated bright detail expands into the selected aperture, not merely
+// a tint or a different radius. Include a focused pass to guard sharp pixels.
+const lights=new THREE.Scene()
+const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({color:0x000000}))
+const highlight=new THREE.Mesh(new THREE.PlaneGeometry(.12,.12),new THREE.MeshBasicMaterial({color:0xffffff}))
+highlight.position.z=.001
+lights.add(backdrop,highlight)
+const readFrame=()=>{
+  const rgba=new Uint8Array(64*64*4)
+  gl.readPixels(0,0,64,64,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+  return Array.from({length:64*64},(_,i)=>rgba[i*4])
+}
+window.result.bokeh={}
+for(const shape of ['round','triangle','square','hexagon','star','heart']){
+  const draw=()=>renderer.render(lights,camera)
+  dof.render(camera,4,1,18,false,draw,false,shape)
+  const focused=readFrame()
+  dof.render(camera,1,1,18,false,draw,false,shape)
+  window.result.bokeh[shape]={focused,blurred:readFrame()}
+}
+for(const light of [backdrop,highlight]){light.geometry.dispose();light.material.dispose()}
 colorBsp.dispose()
 standard.material.dispose()
 standard.geometry.dispose()
