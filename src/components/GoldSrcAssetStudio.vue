@@ -504,7 +504,7 @@ async function routeFiles(files) {
   await nextTick();
   status.value = '';
   if (groups.demos.length) {
-    replay.value?.openFiles([...groups.demos,...compiledMaps,...groups.textures,...groups.models,...groups.audio]);
+    await replay.value?.openFiles([...groups.demos,...compiledMaps,...groups.textures,...groups.models,...groups.audio]);
     showReplay.value=false;
   }
   if (groups.textures.length) showWadAuthor.value = false;

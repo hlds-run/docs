@@ -78,6 +78,76 @@ const archiveSkipReason={
   empty:'Empty file',
 };
 const packageChoice=ref(''),packageStatus=ref(''),packageSound=ref(''),packageSprite=ref(''),packageReading=ref(false);
+const resolverGame=ref('cstrike'), resolverQuery=ref(''), resolverReading=ref(false), resolverNotice=ref(''), resolverReceipt=shallowRef(null), resolverInput=ref(null);
+const resolverGames=[['cstrike','Counter-Strike 1.6'],['valve','Half-Life'],['czero','Condition Zero']];
+const resolverMapName=computed(()=>mapExportName.value?.toLowerCase().replace(/\.bsp$/,'')??'');
+const validResolverName=name=>/^[a-z0-9_-]{1,63}$/i.test(name);
+function beginResolverSearch(){
+  sourcesExpanded.value=true;
+  if(map.value&&validResolverName(resolverMapName.value))resolverQuery.value=resolverMapName.value;
+  void nextTick(()=>resolverInput.value?.focus({preventScroll:true}));
+}
+function cancelResolver(){
+  if(!resolverReading.value)return;
+  mapRequest?.abort();resolverReading.value=false;working.value=false;resolverNotice.value='Map search cancelled.';
+}
+async function findOnlineMap(resourcesOnly=false){
+  const stem=resourcesOnly?resolverMapName.value:resolverQuery.value.trim().toLowerCase().replace(/\.bsp$/,'');
+  if(!validResolverName(stem)){resolverNotice.value='Enter the exact GoldSrc map name (for example de_rats).';return;}
+  const original=resourcesOnly?mapBytes.value:null;
+  const request=beginMapLoad();resolverReading.value=true;
+  resolverNotice.value='';mapLoadLabel.value='Checking local and stock files…';
+  try{
+    const manifest=resolverGame.value==='cstrike'?await ensureStockManifest():null;
+    if(request.signal.aborted)return;
+    // Never download a community copy in place of a local map or a stock map.
+    if(!resourcesOnly&&map.value&&resolverMapName.value===stem){
+      resolverNotice.value='This map is already open. Use Find matching resources to complete its assets.';return;
+    }
+    if(!resourcesOnly&&manifest&&Object.hasOwn(manifest.maps,stem)){
+      stockSelection.value=stem;resolverReading.value=false;await openStockMap();return;
+    }
+    const {resolveStudioMap,goldsrcMapCrc}=await import('../lib/goldsrc-assets/studio-asset-resolver.ts');
+    const availablePaths=[...Object.keys(manifest?.files??{}),...wads.value.map(wad=>'wads/'+wad.name.toLowerCase()),...(resourcesOnly?[...(packageResources.value?.playtestEntries()??[]).map(entry=>entry.path),...(packageResources.value?.wads??[]).map(wad=>'wads/'+wad.name.toLowerCase())]:[])];
+    const expectedCrc=original?goldsrcMapCrc(original,resolverGame.value):undefined;
+    const resolved=await resolveStudioMap({game:resolverGame.value,map:stem,expectedCrc,availablePaths,signal:request.signal,onProgress:progress=>{
+      if(!request.signal.aborted)mapLoadLabel.value=progress.detail||'Finding map assets…';
+    }});
+    if(request.signal.aborted)return;
+    if(!resolved){resolverNotice.value='No matching downloadable package found. The source may not permit browser downloads. Open the original BSP or archive locally.';return;}
+    const {result,catalog,entry}=resolved;
+    const state={name:stem+' · Online package',catalog,skipped:0,skippedEntries:[]};
+    if(resourcesOnly){
+      // Do not reopen or replace the BSP (including local entity edits).
+      if(!original||mapBytes.value!==original||result.verification!=='matched')throw Error('The downloaded geometry does not match the open map.');
+      const remoteResources=catalog.resources(entry,map.value.wadFiles);
+      packageResources.value=mergePackageResources(packageResources.value,remoteResources);
+      packageIndex.value=state;activePackage.value=state;packageMap.value=entry.path;packageChoice.value=entry.path;
+      packageSound.value='';packageSprite.value='';packageStatus.value='';
+    }else{
+      await openPackagedBsp(state,entry,request);
+      if(activePackage.value!==state)return;
+    }
+    resolverReceipt.value={source:result.source,verification:result.verification,crc:result.crc,missing:result.missing,warnings:result.warnings,fromCache:!!result.fromCache};
+    resolverNotice.value='';
+  }catch(reason){if(!request.signal.aborted)resolverNotice.value=reason?.message??String(reason);}
+  finally{if(!request.signal.aborted){working.value=false;resolverReading.value=false;}}
+}
+// Prefer every already selected resource, including an explicitly ambiguous
+// local path. Existing local WADs are kept above the online package.
+function mergePackageResources(local,remote){
+  if(!local)return remote;
+  const merge=(a,b,key)=>[...new Map([...b,...a].map(entry=>[key(entry),entry])).values()];
+  const playtestEntries=()=>merge(local.playtestEntries(),remote.playtestEntries().filter(entry=>!local.has(entry.path)),entry=>entry.path);
+  return {wads:merge(local.wads,remote.wads.filter(wad=>!local.wadClaimed(wad.name)),wad=>wad.name.toLowerCase()),
+    sounds:merge(local.sounds,remote.sounds.filter(entry=>!local.has(entry.path)),entry=>entry.path),
+    sprites:merge(local.sprites,remote.sprites.filter(entry=>!local.has(entry.path)),entry=>entry.path),
+    models:playtestEntries().filter(entry=>entry.path.startsWith('models/')).length,
+    sky:playtestEntries().filter(entry=>entry.path.startsWith('gfx/env/')).length,
+    has:path=>local.has(path)||remote.has(path),read:(path,signal)=>local.has(path)?local.read(path,signal):remote.read(path,signal),
+    status:path=>local.has(path)?local.status(path):remote.status(path),playtestEntries,
+    wadClaimed:name=>local.wadClaimed(name)||remote.wadClaimed(name)};
+}
 const renderWads=computed(()=>{
   const merged=new Map(wads.value.map(wad=>[wad.name.toLowerCase(),wad]));
   for(const wad of packageResources.value?.wads??[])if(!merged.has(wad.name.toLowerCase()))merged.set(wad.name.toLowerCase(),wad);
@@ -105,6 +175,7 @@ const renderMarkerSprites=computed(()=>{
     .map(entry=>({file:entry.file,path:entry.path}))];
 });
 function clearPackage() {
+  resolverReceipt.value=null;resolverNotice.value='';
   packageIndex.value=null;activePackage.value=null;packageResources.value=null;packageMap.value='';packageChoice.value='';
   packageStatus.value='';packageSound.value='';packageSprite.value='';
 }
@@ -120,6 +191,7 @@ async function openPackagedBsp(state,entry,request){
   const parsed=parseStudioBsp(bytes);
   const resources=state.catalog.resources(entry,parsed.wadFiles);
   if(!allowBspReplacement())return;
+  resolverReceipt.value=null;resolverNotice.value='';
   packageIndex.value=state;activePackage.value=state;packageResources.value=resources;packageMap.value=entry.path;packageChoice.value=entry.path;
   packageSound.value='';packageSprite.value='';
   packageStatus.value='';
@@ -240,6 +312,7 @@ function beginMapLoad() {
   mapRequest = new AbortController();
   error.value = '';
   packageReading.value = false;
+  resolverReading.value = false;
   working.value = true;
   mapLoadLabel.value = 'Reading map…';
   return mapRequest;
@@ -263,6 +336,7 @@ function studioCommands(){return [
   {id:'map:playtest',label:'Play in CS',group:'Playtest',stage:'playtest',icon:'play',disabled:!playtestMapValid.value,run:openCsPlaytest},
   {id:'map:save',label:'Download edited BSP',group:'Export',stage:'export',icon:'export',disabled:!draftChanged.value,run:exportEditedBsp},
   {id:'map:sources',label:'Map sources',group:'File',icon:'folder',disabled:!map.value,run:()=>sourcesExpanded.value=!sourcesExpanded.value},
+  {id:'map:resolver',label:'Find map online',group:'File',icon:'search',run:beginResolverSearch},
   {id:'map:wad',label:'Open WAD textures',group:'File',icon:'textures',run:()=>wadInput.value?.click()},
   {id:'map:3d',label:'3D viewport',group:'View',icon:'models',disabled:!map.value,run:()=>view.value='3d'},
   {id:'map:outline',label:'Orthographic outline',group:'View',icon:'maps',disabled:!map.value,run:()=>view.value='outline'},
@@ -851,6 +925,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <div class="bsp-current-title">
         <h3>{{ filename }}</h3>
         <span v-if="draftChanged" class="bsp-local-draft">Edited locally</span>
+        <span v-if="resolverReceipt" class="bsp-local-draft" data-resolver-result>Online assets · {{ resolverReceipt.verification==='matched'?'Geometry CRC matched':'Map revision unverified' }}</span>
       </div>
       <button ref="playtestButton" type="button" class="bsp-playtest-button" :disabled="!playtestMapValid" :title="!playtestMapValid?'Map name is not supported for Play in CS.':'Play in CS'"
         @click="openCsPlaytest">Play in CS</button>
@@ -927,6 +1002,25 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
         <button type="button" @click="ensureStockManifest">Retry stock map list</button>
       </template>
     </div>
+    <section v-if="active" class="bsp-map-package bsp-online-resolver" aria-label="Online map resolver">
+      <form class="actions" @submit.prevent="findOnlineMap(false)">
+        <label>Game <select v-model="resolverGame" aria-label="Map resolver game" :disabled="working"><option v-for="[id,label] in resolverGames" :key="id" :value="id">{{ label }}</option></select></label>
+        <label>Map name <input ref="resolverInput" v-model="resolverQuery" aria-label="Online map name" placeholder="de_rats" maxlength="67" autocomplete="off" :disabled="working" /></label>
+        <button type="submit" :disabled="working||!resolverQuery.trim()">Find map online</button>
+      </form>
+      <p class="sub">Search public map packages by exact name. Files are downloaded directly to this browser, checked and kept local. No DEM or local file is uploaded.</p>
+      <button v-if="map && !currentStock && validResolverName(resolverMapName)" type="button" :disabled="working" @click="findOnlineMap(true)">Find matching resources</button>
+      <div v-if="resolverReading" class="actions"><GoldSrcStudioProgress :label="mapLoadLabel"/><button type="button" @click="cancelResolver">Cancel map search</button></div>
+      <p v-if="resolverNotice" class="sub" role="status">{{ resolverNotice }} <a :href="'https://gamebanana.com/games/'+({cstrike:4254,valve:34,czero:4660}[resolverGame])" target="_blank" rel="noopener noreferrer">Browse source downloads</a>.</p>
+      <div v-if="resolverReceipt" class="sub" aria-label="Online asset receipt">
+        <p><strong>{{ resolverReceipt.verification==='matched'?'Geometry CRC matched':'Exact map revision not verified' }}</strong> · CRC {{ resolverReceipt.crc }}<template v-if="resolverReceipt.fromCache"> · Cached locally</template> · <a :href="resolverReceipt.source.url" target="_blank" rel="noopener noreferrer">{{ resolverReceipt.source.provider }} source</a><template v-if="resolverReceipt.source.archiveUrl"> · <a :href="resolverReceipt.source.archiveUrl" target="_blank" rel="noopener noreferrer">Original download</a></template></p>
+        <p>Map and asset rights remain with their creators. Redistribution rights are not verified; Studio only loads the original files locally.</p>
+        <p v-if="resolverReceipt.missing.length">{{ resolverReceipt.missing.length }} declared assets not found in the package or selected catalog.</p>
+        <p v-else>No missing declared assets identified. Dynamic resources can still be absent.</p>
+        <details v-if="resolverReceipt.missing.length"><summary>Missing declared resources</summary><ul><li v-for="path in resolverReceipt.missing.slice(0,100)" :key="path"><code>{{ path }}</code></li></ul></details>
+        <p v-for="warning in resolverReceipt.warnings" :key="warning">{{ warning }}</p>
+      </div>
+    </section>
     <details v-if="active" class="bsp-map-examples">
       <summary>Map examples</summary>
       <div class="bsp-examples-list">
@@ -958,7 +1052,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <p>Look next to the game’s <code>maps</code> folder, in the mod directory (for example <code>cstrike/</code> or <code>valve/</code>), or in the map’s original download.</p>
       <button type="button" @click="wadInput.click()">Add missing WADs</button>
     </section>
-    <div v-if="packageReading" class="actions"><GoldSrcStudioProgress label="Reading archive…" /><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><GoldSrcStudioProgress v-else-if="working" :label="mapLoadLabel" /><p v-if="error" role="alert">{{ error }}</p>
+    <div v-if="packageReading" class="actions"><GoldSrcStudioProgress label="Reading archive…" /><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><GoldSrcStudioProgress v-else-if="working && !resolverReading" :label="mapLoadLabel" /><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
       <div class="bsp-spawn-edit-toolbar actions" aria-label="Spawn editor controls">
         <button v-if="!spawnEditing" type="button" @click="beginSpawnEdit">Edit player spawns</button>
@@ -1136,7 +1230,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
 .bsp-wad-notice{margin:.5rem 0 .75rem;padding:.65rem .75rem;border:1px solid #d88a36;border-inline-start:4px solid #d88a36;border-radius:.42rem;background:color-mix(in srgb,#cf7821 12%,var(--sl-color-bg));font-size:.84rem;overflow-wrap:anywhere}
 .bsp-archive-skipped__list{margin:.35rem 0;padding-inline-start:1.15rem;max-block-size:16rem;overflow:auto}
 .bsp-archive-skipped__list code{white-space:normal;overflow-wrap:anywhere;user-select:text}
-.bsp-map-package{margin-block:.45rem;padding:.45rem .6rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;overflow-wrap:anywhere}.bsp-stock-control{margin-block:.45rem .6rem}.bsp-wad-names code{white-space:nowrap}.bsp-wad-notice button{min-height:2.4rem}
+.bsp-map-package{margin-block:.45rem;padding:.45rem .6rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;overflow-wrap:anywhere}.bsp-stock-control{margin-block:.45rem .6rem}.bsp-online-resolver label{display:flex;flex-direction:column;min-width:0}.bsp-online-resolver input{max-width:100%;min-width:0;padding:.45rem;border:1px solid var(--sl-color-gray-5);border-radius:.35rem;background:var(--sl-color-bg);color:var(--sl-color-text)}.bsp-online-resolver .actions{align-items:flex-end;flex-wrap:wrap}.bsp-online-resolver button{min-height:2.4rem}.bsp-wad-names code{white-space:nowrap}.bsp-wad-notice button{min-height:2.4rem}
 .bsp-filebar{margin-block-end:.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}.bsp-filebar h3{margin:0;font:650 .83rem/1.3 var(--sl-font-mono)}.bsp-panel button.bsp-subtle{background:transparent;border-color:transparent;color:var(--sl-color-text-accent)}
 .bsp-panel details{border-top:1px solid var(--sl-color-gray-5);padding:.5rem 0}.bsp-panel summary{cursor:pointer;font-weight:600}.rows,.classes{list-style:none;padding:0;max-height:18rem;overflow:auto;overflow-wrap:anywhere}.rows li{margin:.12rem 0}.classes{columns:2}.props dl{display:grid;grid-template-columns:minmax(5rem,1fr) 3fr;gap:.28rem .55rem;max-height:18rem;overflow:auto}.props dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.props dt{font-weight:600;overflow-wrap:anywhere}
 
