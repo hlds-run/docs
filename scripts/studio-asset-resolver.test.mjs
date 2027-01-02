@@ -66,3 +66,13 @@ test('zero HLTV container CRC is recovered from matching parsed serverinfo',asyn
  assert.equal(readStartupMapCrc(demo('de_mirage',0xf2bc7121)),2603219986);
  assert.equal(readStartupMapCrc(demo('de_tuscan',0xf2bc7121,'de_mirage')),0);
 });
+
+test('map prefetch overlaps demo work and renderer reuses its one request',async()=>{
+ let finish, started;const began=new Promise(resolve=>started=resolve);
+ const {source,receipts}=session({options:{resolve:async()=>{started();return new Promise(resolve=>finish=resolve)}}});
+ source.prefetchMap();await began;
+ const map=source.read(mapPath);source.prefetchMap();
+ assert.equal(receipts.length,0);
+ finish({result});assert.deepEqual(await map,bsp);
+ assert.deepEqual(await source.read(mapPath),bsp);assert.equal(receipts.length,1);
+});

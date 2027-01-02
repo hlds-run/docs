@@ -15,14 +15,15 @@ type Options={
 /** The viewer requests the map first, then its actual game-relative paths.
  * Do not change the renderer or replace a selected local map (even ambiguous).
  * Only a missing/mismatched stock map can trigger a community resolution. */
-export function createReplayResolverSource(local: LocalAssetSource, primary:AssetSource, options:Options):AssetSource {
+export function createReplayResolverSource(local: LocalAssetSource, primary:AssetSource, options:Options):AssetSource & {prefetchMap():void} {
   const mapPath='maps/'+options.map.toLowerCase().replace(/\.bsp$/,'')+'.bsp'
   let online:OnlineReplayReceipt|null=null;
   let resolution:Promise<OnlineReplayReceipt|null>|null=null;
   const commonStock=new Set(options.stock?.paths??[]);
   function localKey(key:string){return key===mapPath.replace(/\.bsp$/,'.wad')?'wads/'+key.slice(5):key}
   function canonical(key:string){return localKey(key).replace(/^env\//,'gfx/env/')}
-  const requestMap=async()=>{
+  let mapRequest:Promise<Uint8Array|null>|null=null;
+  const loadMap=async()=>{
     const result=await primary.read(mapPath);
     options.signal.throwIfAborted();
     if(local.hasSelection(mapPath))return result;
@@ -35,7 +36,11 @@ export function createReplayResolverSource(local: LocalAssetSource, primary:Asse
     if(online){options.onResolved?.(online);return online.files.get(mapPath)??null;}
     return null;
   };
+  const requestMap=()=>mapRequest??=loadMap();
   return {
+    // Start independently of the DEM decoder, but retain the same promise for
+    // the renderer. The read still enforces local priority and checksum.
+    prefetchMap(){void requestMap().catch(()=>{});},
     preferIndexedWads:true,
     wadPaths:()=>[...new Set([...(primary.wadPaths?.()??[]),...Array.from(online?.files.keys()??[]).filter(path=>path.startsWith('wads/'))])],
     async read(path){
