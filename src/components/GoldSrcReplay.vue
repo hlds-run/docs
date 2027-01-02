@@ -297,6 +297,8 @@ async function openReplay(): Promise<void> {
       ? createReplayStockSource(local, stockApi,
         controller.signal, mode => { if (!disposed && request === version) assetMode.value = mode })
       : local
+    let mapProgress='',decodeProgress='Decoding demo';
+    const updateProgress=()=>{if(!disposed&&request===version)status.value=[decodeProgress,mapProgress].filter(Boolean).join(' · ')};
     if(allowCommunity.value){
       const {readHeader}=await import('../vendor/cs-viewer/demo/container.ts');
       const {readStartupMapCrc}=await import('../vendor/cs-viewer/demo/map-crc.ts');
@@ -308,9 +310,11 @@ async function openReplay(): Promise<void> {
       const {resolveStudioMap}=await import('../lib/goldsrc-assets/studio-asset-resolver.ts');
       const stock=stockApi&&game==='cstrike'?await stockApi.loadStockManifest(controller.signal).catch(()=>null):null;
       controller.signal.throwIfAborted();
-      assets=createReplayResolverSource(local,assets,{game,map:header.mapName.toLowerCase().replace(/\.bsp$/,''),expectedCrc:mapCrc,signal:controller.signal,
-        resolve:resolveStudioMap,onProgress:p=>{if(!disposed&&request===version)status.value=p.detail},onResolved:receipt=>{if(!disposed&&request===version)onlineReceipt.value=receipt},
+      const resolver=createReplayResolverSource(local,assets,{game,map:header.mapName.toLowerCase().replace(/\.bsp$/,''),expectedCrc:mapCrc,signal:controller.signal,
+        resolve:resolveStudioMap,onProgress:p=>{mapProgress=p.detail;updateProgress()},onResolved:receipt=>{if(!disposed&&request===version){onlineReceipt.value=receipt;mapProgress='Map package ready';updateProgress()}},
         ...(stock&&stockApi?{stock:{paths:Object.keys(stock.files),read:path=>stockApi.readStockAsset(stock,path,controller.signal)}}:{})});
+      assets=resolver;
+      resolver.prefetchMap();
     }
     await nextTick()
     if (disposed || request !== version || !stage.value) return
@@ -323,7 +327,7 @@ async function openReplay(): Promise<void> {
     viewer = current
     current.setActive(props.active)
     current.on('progress', message => {
-      if (!disposed && request === version) status.value = message.stage
+      decodeProgress=message.stage;updateProgress()
     })
     const result = await current.load(recording)
     if (disposed || request !== version) return
