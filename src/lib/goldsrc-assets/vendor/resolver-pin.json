@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/hlds-run/replay-lab",
-  "revision": "6533f491dab8f29533aac7393744212ae792aa56",
+  "revision": "3e7183769c043722a067e03c8adfd909c85002f0",
   "path": "src/browser/assets/goldsrc-asset-resolver.js",
-  "sha256": "c48e28a8986e26496a1a0416f7a2dc016e7c4ba8259a73dd3585bf10a92e3a78"
+  "sha256": "22aa3c2b0d2c98627c61909f7a302713f9602ced501420da744dfdf8f955fd9e"
 }

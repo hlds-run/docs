@@ -88,6 +88,19 @@ async function boundedResponse(url,{fetchImpl,signal,max=MAX_ARCHIVE,allowFinal}
 function safeGb(url){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname==='gamebanana.com'||u.hostname==='files.gamebanana.com'||/^filecache\d+\.gamebanana\.com$/.test(u.hostname));}catch{return false;}}
 const GB='https://gamebanana.com/apiv11/';
 const archiveName=/\.(?:zip|rar|7z|tar|gz|bz2)$/i;
+// Public CDN endpoints verified against the provider download and the original
+// demo geometry. The generic download redirects through a host without CORS;
+// a known public CDN object avoids that extra hop, with a pinned archive hash.
+// If a CDN shard disappears or the bytes change, normal provider search resumes.
+const verifiedPackages={
+  de_tuscan:{crc:4256015598,mod:85281,file:'de_tuscan_3.zip',size:4366316,sha256:'b79cfe6d8aa0e755e1c4326c86587432bffe2515e661d9c02c77efe760b116ac',cdn:'https://filecache39.gamebanana.com/mods/de_tuscan_3.zip'},
+  de_mirage:{crc:2603219986,mod:84487,file:'de_mirage.7z',size:3043983,sha256:'9f855d922a1c240d684f526c3f40dbf7b2259409dad41816c6faa8d12cadf332',cdn:'https://filecache39.gamebanana.com/mods/de_mirage.7z'},
+};
+async function sha256(bytes){
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
 export async function resolveMapAssets({game='cstrike',map,expectedCrc,requiredPaths=[],availablePaths=[],extractArchive,signal,onProgress=()=>{},fetchImpl=fetch}={}){
   game=String(game).toLowerCase();map=String(map||'').toLowerCase();
   if(!MAP.test(map)||!GAME.test(game))throw Error('Invalid map or game name');
@@ -101,6 +114,21 @@ export async function resolveMapAssets({game='cstrike',map,expectedCrc,requiredP
   const get=(url,max,allowFinal=safeGb)=>boundedResponse(url,{fetchImpl,signal,max,allowFinal});
   const json=async url=>JSON.parse(new TextDecoder().decode(await get(url,2*MiB)));
   const warnings=[];
+  const pinned=game==='cstrike'&&Object.hasOwn(verifiedPackages,map)?verifiedPackages[map]:null;
+  if(pinned&&(!checked||(expectedCrc>>>0)===pinned.crc)&&typeof extractArchive==='function'){
+    try{
+      progress('download','Downloading verified '+map+' package');
+      const bytes=await get(pinned.cdn,MAX_ARCHIVE);
+      if(bytes.length!==pinned.size||await sha256(bytes)!==pinned.sha256)throw Error('Verified archive checksum mismatch');
+      progress('extract','Extracting map assets');
+      const entries=await extractArchive(bytes,pinned.file,{signal});
+      signal?.throwIfAborted();
+      progress('verify','Checking BSP geometry');
+      const result=resolveMapPackage(entries,{...options,source:{provider:'GameBanana',url:'https://gamebanana.com/mods/'+pinned.mod,archiveUrl:pinned.cdn}});
+      if(result&&result.crc===pinned.crc)return finish(result);
+      warnings.push('Verified package BSP does not match');
+    }catch(e){if(signal?.aborted)throw e;warnings.push(String(e.message||e));}
+  }
   progress('search','Searching GameBanana for '+map);
   if((gameIds[game]||checked)&&typeof extractArchive==='function'){
     try{
