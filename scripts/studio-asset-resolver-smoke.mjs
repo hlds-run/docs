@@ -50,7 +50,7 @@ try {
     await page.getByRole('tab',{name:'3D replay (CS 1.6)',exact:true}).click();
     const replay=page.getByRole('region',{name:'GoldSrc 3D demo replay'});
     const dem=Buffer.alloc(544);dem.write('HLDEMO');dem.writeUInt32LE(5,8);dem.writeUInt32LE(48,12);dem.write('de_resolver',16);dem.write('cstrike',276);
-    await replay.locator('input[accept=".dem"]').setInputFiles({name:'fixture.dem',mimeType:'application/octet-stream',buffer:dem});
+    await replay.locator('input[accept^=".dem,"]').setInputFiles({name:'fixture.dem',mimeType:'application/octet-stream',buffer:dem});
     await replay.getByRole('checkbox',{name:/Download matching stock game files/}).uncheck();
     await replay.getByRole('checkbox',{name:/Find missing maps in public map archives/}).uncheck();
     assert(await replay.getByRole('button',{name:'Open 3D replay',exact:true}).isDisabled());

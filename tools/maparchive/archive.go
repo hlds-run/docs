@@ -3,6 +3,7 @@ package main
 import (
 	"archive/tar"
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"compress/bzip2"
 	"compress/gzip"
@@ -18,7 +19,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/bodgit/sevenzip"
+	"github.com/klauspost/compress/zstd"
 	"github.com/nwaples/rardecode/v2"
+	"github.com/ulikunitz/xz"
 	"github.com/ulikunitz/xz/lzma"
 )
 
@@ -26,6 +29,10 @@ const (
 	maxArchive       = 128 << 20
 	maxOutput        = 192 << 20
 	maxScanned       = 512 << 20
+	maxDemoArchive   = 256 << 20
+	maxDemoFile      = 256 << 20
+	maxDemoOutput    = 384 << 20
+	maxDemoScanned   = 768 << 20
 	maxDictionary    = 32 << 20
 	maxEntries       = 8192
 	maxOutputEntries = 3072
@@ -48,7 +55,7 @@ func init() {
 	}
 	// Header compression invokes the same registrations, before it can allocate a dictionary.
 	sevenzip.RegisterDecompressor([]byte{3, 1, 1}, func(props []byte, n uint64, sources []io.ReadCloser) (io.ReadCloser, error) {
-		if len(props) != 5 || len(sources) != 1 || n > maxScanned {
+		if len(props) != 5 || len(sources) != 1 || n > maxDemoScanned {
 			return nil, errors.New("Invalid 7z LZMA stream.")
 		}
 		dict := binary.LittleEndian.Uint32(props[1:])
@@ -65,7 +72,7 @@ func init() {
 		return readCloser{r, sources[0]}, nil
 	})
 	sevenzip.RegisterDecompressor([]byte{0x21}, func(props []byte, n uint64, sources []io.ReadCloser) (io.ReadCloser, error) {
-		if len(props) != 1 || len(sources) != 1 || n > maxScanned || props[0] > 40 {
+		if len(props) != 1 || len(sources) != 1 || n > maxDemoScanned || props[0] > 40 {
 			return nil, errors.New("Invalid 7z LZMA2 stream.")
 		}
 		p := uint64(props[0])
@@ -93,7 +100,20 @@ type result struct {
 	skipped        int
 	skippedEntries []skippedEntry
 }
+type progress struct {
+	phase        string
+	bytes, total int64
+	members      int
+}
+type options struct {
+	demo     bool
+	filename string
+	progress func(progress)
+}
 type scan struct {
+	opts                                   options
+	outputLimit, scannedLimit              int64
+	readBytes, progressTotal, lastProgress int64
 	result
 	count, returned  int
 	skippedPathBytes int
@@ -168,15 +188,21 @@ func (s *scan) skip(name, reason string) {
 
 func (s *scan) admit(raw string, size int64, directory, regular bool) (member, error) {
 	s.count++
-	if s.count > maxEntries || size < 0 || size > maxScanned-s.scanned {
+	if s.count > maxEntries || size < 0 || size > s.scannedLimit-s.scanned {
 		return member{}, errors.New("The archive exceeds its entry count or expanded scanning limit.")
 	}
 	s.scanned += size
+	if s.opts.progress != nil && s.readBytes == 0 && (s.count == 1 || s.count%32 == 0) {
+		s.opts.progress(progress{"scan", s.scanned, 0, s.count})
+	}
 	name, err := normalize(raw)
 	if err != nil {
 		return member{}, err
 	}
 	cap := fileCap(name)
+	if s.opts.demo && strings.EqualFold(path.Ext(name), ".dem") {
+		cap = maxDemoFile
+	}
 	var reason string
 	switch {
 	case directory:
@@ -195,7 +221,7 @@ func (s *scan) admit(raw string, size int64, directory, regular bool) (member, e
 		s.skip(name, reason)
 		return member{}, nil
 	}
-	if size > cap || size > maxOutput-s.output || s.returned >= maxOutputEntries {
+	if size > cap || size > s.outputLimit-s.output || s.returned >= maxOutputEntries {
 		return member{}, errors.New("The archive exceeds the supported game-file count or extraction size.")
 	}
 	key := strings.ToLower(name)
@@ -208,11 +234,25 @@ func (s *scan) admit(raw string, size int64, directory, regular bool) (member, e
 	return member{name, size}, nil
 }
 
+func (s *scan) reportExtract(force bool) {
+	if s.opts.progress != nil && (force || s.readBytes-s.lastProgress >= 1<<20) {
+		s.lastProgress = s.readBytes
+		s.opts.progress(progress{"extract", s.readBytes, s.progressTotal, s.returned})
+	}
+}
 func (s *scan) read(m member, r io.Reader, expectedCRC ...uint32) error {
 	data := make([]byte, m.size)
-	if _, err := io.ReadFull(r, data); err != nil {
-		return fmt.Errorf("Archive entry is truncated: %w", err)
+	for at := 0; at < len(data); {
+		end := min(at+256*1024, len(data))
+		n, err := io.ReadFull(r, data[at:end])
+		s.readBytes += int64(n)
+		s.reportExtract(false)
+		at += n
+		if err != nil {
+			return fmt.Errorf("Archive entry is truncated: %w", err)
+		}
 	}
+	s.reportExtract(true)
 	var more [1]byte
 	n, err := io.ReadFull(r, more[:])
 	if n != 0 || !errors.Is(err, io.EOF) {
@@ -228,9 +268,18 @@ func (s *scan) read(m member, r io.Reader, expectedCRC ...uint32) error {
 }
 
 func unpack(src []byte, emit func(string, []byte) error) (result, error) {
-	s := scan{seen: make(map[string]bool), emit: emit}
-	if len(src) < 4 || len(src) > maxArchive {
-		return result{}, errors.New("Choose an archive up to 128 MiB.")
+	return unpackWithOptions(src, emit, options{})
+}
+func unpackWithOptions(src []byte, emit func(string, []byte) error, opts options) (result, error) {
+	limit := maxArchive
+	s := scan{seen: make(map[string]bool), emit: emit, opts: opts, outputLimit: maxOutput, scannedLimit: maxScanned}
+	if opts.demo {
+		limit = maxDemoArchive
+		s.outputLimit = maxDemoOutput
+		s.scannedLimit = maxDemoScanned
+	}
+	if len(src) < 4 || len(src) > limit {
+		return result{}, fmt.Errorf("Choose an archive up to %d MiB.", limit>>20)
 	}
 	input := bytes.NewReader(src)
 	switch {
@@ -248,7 +297,7 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 			if f.Flags&1 != 0 {
 				return s.result, encrypted
 			}
-			if f.UncompressedSize64 > maxScanned || f.CompressedSize64 > uint64(len(src)) {
+			if f.UncompressedSize64 > uint64(s.scannedLimit) || f.CompressedSize64 > uint64(len(src)) {
 				return s.result, errors.New("Invalid or oversized ZIP member.")
 			}
 			m, err := s.admit(f.Name, int64(f.UncompressedSize64), f.Mode().IsDir(), f.Mode().IsRegular())
@@ -262,6 +311,8 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 				}{m, f})
 			}
 		}
+		s.progressTotal = s.output
+		s.reportExtract(true)
 		for _, asset := range selected {
 			r, err := asset.f.Open()
 			if err != nil {
@@ -287,7 +338,7 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 			f *sevenzip.File
 		}, 0)
 		for _, f := range r.File {
-			if f.UncompressedSize > maxScanned {
+			if f.UncompressedSize > uint64(s.scannedLimit) {
 				return s.result, errors.New("Oversized 7z member.")
 			}
 			m, err := s.admit(f.Name, int64(f.UncompressedSize), f.Mode().IsDir(), f.Mode().IsRegular())
@@ -301,6 +352,8 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 				}{m, f})
 			}
 		}
+		s.progressTotal = s.output
+		s.reportExtract(true)
 		for _, asset := range selected {
 			r, err := asset.f.Open()
 			if err != nil {
@@ -361,17 +414,36 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 			return s.result, err
 		}
 		defer gz.Close()
-		if err := s.tar(gz); err != nil {
+		if err := s.compressed(gz, "GZIP", gz.Name); err != nil {
 			return s.result, err
 		}
 	case bytes.HasPrefix(src, []byte("BZh")):
 		s.format = "TAR.BZ2"
-		if err := s.tar(bzip2.NewReader(input)); err != nil {
+		if err := s.compressed(bzip2.NewReader(input), "BZIP2", ""); err != nil {
+			return s.result, err
+		}
+	case bytes.HasPrefix(src, []byte{0xfd, '7', 'z', 'X', 'Z', 0x00}):
+		s.format = "TAR.XZ"
+		reader, err := (xz.ReaderConfig{DictCap: maxDictionary}).NewReader(input)
+		if err != nil {
+			return s.result, err
+		}
+		if err := s.compressed(reader, "XZ", ""); err != nil {
+			return s.result, err
+		}
+	case bytes.HasPrefix(src, []byte{0x28, 0xb5, 0x2f, 0xfd}):
+		s.format = "TAR.ZST"
+		reader, err := zstd.NewReader(input, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(maxDemoScanned), zstd.WithDecoderMaxWindow(maxDictionary))
+		if err != nil {
+			return s.result, err
+		}
+		defer reader.Close()
+		if err := s.compressed(reader, "ZSTD", ""); err != nil {
 			return s.result, err
 		}
 	default:
 		if len(src) < 512 || string(src[257:262]) != "ustar" {
-			return s.result, errors.New("Unsupported archive. Choose ZIP, RAR, 7z, TAR, TAR.GZ or TAR.BZ2.")
+			return s.result, errors.New("Unsupported archive. Choose ZIP, RAR, 7z, TAR, GZIP, BZIP2, XZ or Zstandard.")
 		}
 		s.format = "TAR"
 		if err := s.tar(input); err != nil {
@@ -379,13 +451,16 @@ func unpack(src []byte, emit func(string, []byte) error) (result, error) {
 		}
 	}
 	if s.returned == 0 {
+		if opts.demo {
+			return s.result, errors.New("No supported GoldSrc recordings or assets were found in the archive.")
+		}
 		return s.result, errors.New("No supported GoldSrc map or asset files were found in the archive.")
 	}
 	return s.result, nil
 }
 
 func (s *scan) tar(input io.Reader) error {
-	limited := &io.LimitedReader{R: input, N: maxScanned + (10 << 20)}
+	limited := &io.LimitedReader{R: input, N: s.scannedLimit + (10 << 20)}
 	r := tar.NewReader(limited)
 	for {
 		head, err := r.Next()
@@ -409,4 +484,55 @@ func (s *scan) tar(input io.Reader) error {
 		return errors.New("The tar stream exceeds its expanded scanning limit.")
 	}
 	return nil
+}
+
+// gzip and bzip2 are compressors, not archives. Accept a lone recording as
+// well as TAR inside them, without trusting a header filename or stream size.
+func (s *scan) compressed(input io.Reader, format, headerName string) error {
+	r := bufio.NewReader(input)
+	prefix, _ := r.Peek(8)
+	if !s.opts.demo || !bytes.HasPrefix(prefix, []byte("HLDEMO")) {
+		return s.tar(r)
+	}
+	name := path.Base(strings.ReplaceAll(s.opts.filename, "\\", "/"))
+	name = strings.TrimSuffix(name, path.Ext(name))
+	if strings.EqualFold(path.Ext(headerName), ".dem") {
+		name = headerName
+	}
+	if !strings.EqualFold(path.Ext(name), ".dem") {
+		name += ".dem"
+	}
+	if _, err := normalize(name); err != nil {
+		return err
+	}
+	var b bytes.Buffer
+	chunk := make([]byte, 256*1024)
+	for {
+		n, err := r.Read(chunk)
+		if n > 0 {
+			if b.Len()+n > maxDemoFile {
+				return errors.New("The recording exceeds 256 MiB.")
+			}
+			b.Write(chunk[:n])
+			s.readBytes += int64(n)
+			s.reportExtract(false)
+		}
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+	}
+	m, err := s.admit(name, int64(b.Len()), false, true)
+	if err != nil {
+		return err
+	}
+	if m.name == "" {
+		return errors.New("No GoldSrc recording found.")
+	}
+	s.format = format
+	s.progressTotal = s.readBytes
+	s.reportExtract(true)
+	return s.emit(m.name, b.Bytes())
 }

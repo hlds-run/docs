@@ -115,7 +115,7 @@ try {
     await tab('demos').click();
     await page.getByRole('tab',{name:'3D replay (CS 1.6)',exact:true}).click();
     const replay=page.getByRole('region',{name:'GoldSrc 3D demo replay'});
-    await replay.locator('input[accept=".dem"]').setInputFiles(process.env.STUDIO_CONTEXT_DEMO);
+    await replay.locator('input[accept^=".dem,"]').setInputFiles(process.env.STUDIO_CONTEXT_DEMO);
     await replay.locator('input[accept^=".bsp,.wad"]').setInputFiles(process.env.STUDIO_CONTEXT_DEMO_MAP);
     await replay.getByRole('button',{name:'Open 3D replay',exact:true}).click();
     await replay.getByText(/Local replay ready/).waitFor({timeout:60_000});

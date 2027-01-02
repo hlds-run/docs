@@ -5,8 +5,8 @@ export type PackagedBsp = Entry & { root: string; stem: string }
 const ASSETS=new Set(['wad','mdl','spr','tga','wav','mp3','ogg'])
 const MAX_MAPS=64
 const MIB=1024*1024
-export const MAP_ARCHIVE_ACCEPT = '.zip,.rar,.7z,.tar,.tgz,.tar.gz,.tbz,.tbz2,.tar.bz2'
-export const isMapArchive = (name:string) => /\.(?:zip|rar|7z|tar|tgz|tbz|tbz2|tar\.gz|tar\.bz2)$/i.test(name)
+export const MAP_ARCHIVE_ACCEPT = '.zip,.rar,.7z,.tar,.tgz,.gz,.tbz,.tbz2,.bz2,.txz,.xz,.tzst,.zst'
+export const isMapArchive = (name:string) => /\.(?:zip|rar|7z|tar|tgz|gz|tbz|tbz2|bz2|txz|xz|tzst|zst)$/i.test(name)
 const within=(root:string,path:string)=>!root || path.startsWith(root+'/')
 const canonical=(path:string) => {
   const match=path.match(/^(?:models|sprites|gfx\/env|env|sound)\/(.+)$/)

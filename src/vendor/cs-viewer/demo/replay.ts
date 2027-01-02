@@ -70,6 +70,7 @@ export interface Replay {
   hostName: string
   /** Playback length in seconds. */
   duration: number
+  initialTime?: number
   players: ReplayPlayer[]
   /** Precache index -> model path. */
   models: Map<number, string>
@@ -99,6 +100,8 @@ export interface ParseProgress {
   /** 0..1 */
   fraction: number
   stage: string
+  bytes?:number
+  total?:number
 }
 
 /** Mutable per-entity accumulator used while walking the delta stream. */
@@ -394,6 +397,7 @@ export function parseReplay(bytes: Uint8Array, onProgress?: (p: ParseProgress) =
   const r = new ByteReader(bytes)
   const playback = directory.find((entry) => entry.type === 1) ?? directory[directory.length - 1]
 
+  const totalBytes=directory.reduce((sum,entry)=>sum+Math.max(0,entry.length),0);let completedBytes=0,initialTime=0,earlyFrames=0;
   for (const entry of directory) {
     let offset = entry.offset
     const end = entry.offset + entry.length
@@ -405,21 +409,23 @@ export function parseReplay(bytes: Uint8Array, onProgress?: (p: ParseProgress) =
       if (isPlayback) {
         frameTime = frame.time
         if (frame.time > duration) duration = frame.time
+        if(Number.isFinite(frame.time)&&frame.time>0&&earlyFrames<20&&(frame.type===FrameType.NetMsg||frame.type===FrameType.NetMsgStart)){initialTime=frame.time;earlyFrames++;}
       }
 
       if (frame.type === FrameType.NetMsg || frame.type === FrameType.NetMsgStart) {
         parseNetMessages(netMsgPayload(r, frame), state, sink)
       }
 
-      if (isPlayback && onProgress && ++sinceProgress >= 4096) {
+      if (onProgress && ++sinceProgress >= 4096) {
         sinceProgress = 0
-        onProgress({ fraction: (offset - entry.offset) / entry.length, stage: 'Decoding demo' })
+        const consumed=completedBytes+Math.max(0,offset-entry.offset);onProgress({fraction:totalBytes?consumed/totalBytes:0, stage:'Decoding demo',bytes:consumed,total:totalBytes})
       }
 
       const next = nextFrameOffset(r, frame)
       if (next < 0) break
       offset = next
     }
+    completedBytes+=Math.max(0,entry.length);
   }
 
   const players: ReplayPlayer[] = []
@@ -441,12 +447,13 @@ export function parseReplay(bytes: Uint8Array, onProgress?: (p: ParseProgress) =
   }
   players.sort((a, b) => a.slot - b.slot)
 
-  onProgress?.({ fraction: 1, stage: 'Ready' })
+  onProgress?.({fraction:1,stage:'Demo decoded',bytes:totalBytes,total:totalBytes})
 
   return {
     mapName: header.mapName,
     hostName,
     duration,
+    initialTime,
     players,
     models,
     kills,

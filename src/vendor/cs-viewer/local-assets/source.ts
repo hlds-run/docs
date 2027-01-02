@@ -6,7 +6,7 @@ export interface AssetSource {
 }
 
 export const MAX_ASSET_FILES = 32_000
-export const MAX_DEMO_BYTES = 128 * 1024 * 1024
+export const MAX_DEMO_BYTES = 256 * 1024 * 1024
 
 const MiB = 1024 * 1024
 const ASSET_TYPES = /\.(?:bsp|wad|mdl|tga|bmp|wav|mp3|ogg)$/i

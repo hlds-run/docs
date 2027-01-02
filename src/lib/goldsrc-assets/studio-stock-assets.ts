@@ -86,7 +86,8 @@ export function parseStockManifest(raw: unknown): StockManifest {
   return Object.freeze({ version: 1, maps: Object.freeze(maps), wads: Object.freeze(wads), files: Object.freeze(files) })
 }
 
-async function download(fetcher: typeof fetch, url: string, maximum: number, cache: RequestCache, signal?: AbortSignal, expected?: number, mode: RequestMode = 'same-origin'): Promise<Uint8Array | null> {
+type StockProgress=(progress:{bytes:number;total:number})=>void
+async function download(fetcher: typeof fetch, url: string, maximum: number, cache: RequestCache, signal?: AbortSignal, expected?: number, mode: RequestMode = 'same-origin',onProgress?:StockProgress): Promise<Uint8Array | null> {
   aborted(signal)
   const controller = new AbortController()
   const cancel = () => controller.abort(signal?.reason)
@@ -100,7 +101,10 @@ async function download(fetcher: typeof fetch, url: string, maximum: number, cac
     reader = response.body.getReader()
     const chunks: Uint8Array[] = []
     const exact = expected === undefined ? null : new Uint8Array(expected)
-    let size = 0
+    let size = 0,lastProgress=0
+    const encoding=response.headers.get('content-encoding'),length=Number(response.headers.get('content-length'));
+    const total=expected??((!encoding||encoding==='identity')&&Number.isFinite(length)&&length>0?length:0);
+    onProgress?.({bytes:0,total})
     while (true) {
       const result = await reader.read()
       if (result.done) break
@@ -109,9 +113,11 @@ async function download(fetcher: typeof fetch, url: string, maximum: number, cac
       if (size > maximum) throw Error('The stock asset exceeds its declared size.')
       if (exact) exact.set(result.value,offset)
       else chunks.push(result.value)
+      const now=performance.now();if(now-lastProgress>=100){lastProgress=now;onProgress?.({bytes:size,total})}
     }
     aborted(signal)
     if (!size || (expected !== undefined && size !== expected)) throw Error('The stock asset size does not match the catalog.')
+    onProgress?.({bytes:size,total})
     if (exact) return exact
     const bytes = new Uint8Array(size)
     let offset = 0
@@ -133,24 +139,24 @@ export function createStockAssetClient(root: string, fetcher: typeof fetch = glo
   const mode = remote ? 'cors' : 'same-origin'
   let catalog: StockManifest | null = null
   return {
-    async load(signal?: AbortSignal): Promise<StockManifest | null> {
+    async load(signal?: AbortSignal,onProgress?:StockProgress): Promise<StockManifest | null> {
       aborted(signal)
       if (catalog) return catalog
-      const data = await download(fetcher,root + 'manifest.json',MAX_MANIFEST_BYTES,'default',signal,undefined,mode)
+      const data = await download(fetcher,root + 'manifest.json',MAX_MANIFEST_BYTES,'default',signal,undefined,mode,onProgress)
       if (!data) return null
       const parsed = parseStockManifest(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)))
       aborted(signal)
       catalog = parsed
       return parsed
     },
-    async read(manifest: StockManifest, path: string, signal?: AbortSignal, revision?: string): Promise<Uint8Array | null> {
+    async read(manifest: StockManifest, path: string, signal?: AbortSignal, revision?: string,onProgress?:StockProgress): Promise<Uint8Array | null> {
       const key = stockAssetPath(path)
       if (!key || !Object.hasOwn(manifest.files,key)) return null
       const expected = manifest.files[key].bytes
       if (!Number.isSafeInteger(expected) || expected < 1 || expected > FILE_CAPS[key.slice(key.lastIndexOf('.') + 1)])
         throw Error('The stock asset has an invalid size.')
       const encoded = key.split('/').map(encodeURIComponent).join('/')
-      return download(fetcher,root + encoded + (revision && CAPTURE_SHA256.test(revision) ? '?v=' + revision : ''),expected,'force-cache',signal,expected,mode)
+      return download(fetcher,root + encoded + (revision && CAPTURE_SHA256.test(revision) ? '?v=' + revision : ''),expected,'force-cache',signal,expected,mode,onProgress)
     },
   }
 }

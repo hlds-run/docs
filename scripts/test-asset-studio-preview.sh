@@ -85,6 +85,7 @@ node scripts/studio-map-antialias-smoke.mjs
 node scripts/studio-map-antialias-ui-smoke.mjs
 node scripts/studio-map-archive-smoke.mjs
 node scripts/studio-asset-resolver-smoke.mjs
+node scripts/studio-demo-archive-smoke.mjs
 node scripts/studio-bsp-static-actors-ui-smoke.mjs
 node scripts/studio-water-render-smoke.mjs
 node scripts/studio-skybox-smoke.mjs
