@@ -136,7 +136,7 @@ export interface EntityUpdate {
  * about is still *parsed* (so the stream stays in sync) but not reported.
  */
 export interface MessageSink {
-  onServerInfo?(info: { maxPlayers: number; mapFileName: string; hostName: string }): void
+  onServerInfo?(info: { maxPlayers: number; mapFileName: string; hostName: string; gameDir: string; protocol: number; mapCrc: number }): void
   onTime?(time: number): void
   onResource?(type: number, index: number, name: string): void
   onUserInfo?(slot: number, rawInfo: string): void
@@ -467,21 +467,34 @@ function readServerMessage(r: ByteReader, type: number, state: ParserState, sink
 
 // --- individual message bodies -------------------------------------------
 
+// GoldSrc protocol 48 uses COM_Munge3 with (-1 - player number) & 255.
+function unmungeMapCrc(value: number, player: number): number {
+  const seq = (-1 - player) & 255
+  const table = [0x20, 0x07, 0x13, 0x61]
+  const mixed = (value ^ seq) >>> 0
+  let swapped = 0
+  for (let j = 0; j < 4; j++) {
+    const byte = ((mixed >>> (8 * j)) & 255) ^ (0xa5 | (j << j) | j | table[j]!)
+    swapped = (swapped << 8) | byte
+  }
+  return (swapped ^ ~seq) >>> 0
+}
+
 function readServerInfo(r: ByteReader, state: ParserState, sink: MessageSink): void {
-  r.i32() // protocol
+  const protocol = r.i32()
   r.i32() // spawn count
-  r.i32() // map CRC
+  const mungedCrc = r.u32()
   r.skip(16) // client dll hash
   const maxPlayers = r.u8()
-  r.u8() // this client's player index
+  const player = r.u8() // this client's player index
   r.u8() // deathmatch flag
-  r.str() // game dir
+  const gameDir = r.str()
   const hostName = r.str()
   const mapFileName = r.str()
   r.str() // map cycle
   r.skip(1)
   state.maxPlayers = maxPlayers
-  sink.onServerInfo?.({ maxPlayers, mapFileName, hostName })
+  sink.onServerInfo?.({ maxPlayers, mapFileName, hostName, gameDir, protocol, mapCrc: protocol === 48 ? unmungeMapCrc(mungedCrc, player) : 0 })
 }
 
 function readSound(r: ByteReader, sink: MessageSink): void {

@@ -299,13 +299,16 @@ async function openReplay(): Promise<void> {
       : local
     if(allowCommunity.value){
       const {readHeader}=await import('../vendor/cs-viewer/demo/container.ts');
-      const header=readHeader(new Uint8Array(await recording.slice(0,544).arrayBuffer()));
+      const {readStartupMapCrc}=await import('../vendor/cs-viewer/demo/map-crc.ts');
+      const startup=new Uint8Array(await recording.slice(0,4*1024*1024).arrayBuffer());
+      const header=readHeader(startup);
+      const mapCrc=readStartupMapCrc(startup);
       const game=header.gameDir.toLowerCase();
       const {createReplayResolverSource}=await import('../lib/goldsrc-assets/replay-resolver-source.ts');
       const {resolveStudioMap}=await import('../lib/goldsrc-assets/studio-asset-resolver.ts');
       const stock=stockApi&&game==='cstrike'?await stockApi.loadStockManifest(controller.signal).catch(()=>null):null;
       controller.signal.throwIfAborted();
-      assets=createReplayResolverSource(local,assets,{game,map:header.mapName.toLowerCase().replace(/\.bsp$/,''),expectedCrc:header.mapCrc>>>0,signal:controller.signal,
+      assets=createReplayResolverSource(local,assets,{game,map:header.mapName.toLowerCase().replace(/\.bsp$/,''),expectedCrc:mapCrc,signal:controller.signal,
         resolve:resolveStudioMap,onProgress:p=>{if(!disposed&&request===version)status.value=p.detail},onResolved:receipt=>{if(!disposed&&request===version)onlineReceipt.value=receipt},
         ...(stock&&stockApi?{stock:{paths:Object.keys(stock.files),read:path=>stockApi.readStockAsset(stock,path,controller.signal)}}:{})});
     }
