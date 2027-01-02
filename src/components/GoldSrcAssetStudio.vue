@@ -16,6 +16,8 @@ import GoldSrcDemoViewer from './GoldSrcDemoViewer.vue';
 import GoldSrcReplay from './GoldSrcReplay.vue';
 import GoldSrcStudioIcon from './GoldSrcStudioIcon.vue';
 import GoldSrcStudioIconButton from './GoldSrcStudioIconButton.vue';
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
+import {createOperationProgress} from '../lib/goldsrc-assets/studio-operation-progress.mjs';
 import GoldSrcStudioTabs from './GoldSrcStudioTabs.vue';
 import WorkbenchTab from './workbench/WorkbenchTab.vue';
 import './workbench/workbench.css';
@@ -203,6 +205,49 @@ const modes = {
 const models = ref(null), sprites = ref(null), textures = ref(null), audio = ref(null), archives = ref(null), video = ref(null), maps = ref(null), demos = ref(null);
 const refs = { models, sprites, textures, audio, archives, video, maps, demos };
 const fileInput = ref(null), status = ref(''), wadCatalog = ref([]);
+const archiveProgress=shallowRef(null), archiveChoice=ref(''), archiveSelection=shallowRef(null);
+let archiveTask=null;
+function cancelArchiveImport(){archiveTask?.abort();archiveTask=null;archiveProgress.value=null;archiveSelection.value=null;archiveChoice.value='';}
+async function openArchiveRecording(state,path){
+  const entry=state?.archive.entries.find(item=>item.path===path&&/\.dem$/i.test(item.file.name));
+  if(!entry)return;
+  archiveSelection.value=null;archiveChoice.value='';
+  const assets=state.archive.entries.filter(item=>!/\.dem$/i.test(item.file.name)).map(item=>item.file);
+  const selected=[entry.file,...state.others.filter(file=>!/\.dem$/i.test(file.name)),...assets];
+  remember([entry.file]);
+  select('demos');showReplay.value=state.origin==='replay';await nextTick();
+  await replay.value?.openFiles(selected);
+  status.value=`Opened ${entry.file.name} from ${state.name}`;
+  void demos.value?.openFiles([entry.file]);
+}
+async function openArchiveImport(files,origin='auto'){
+  cancelArchiveImport();const archives=files.filter(file=>isMapArchive(file.name));
+  if(archives.length!==1){status.value='Open one archive at a time.';return;}
+  const file=archives[0],others=files.filter(item=>item!==file),controller=new AbortController();archiveTask=controller;
+  const measure=createOperationProgress();archiveProgress.value={label:'Opening '+file.name,value:undefined};status.value='';
+  try{
+    const {readMapArchive}=await import('../lib/goldsrc-assets/read-map-archive.ts');
+    const archive=await readMapArchive(file,{signal:controller.signal,mode:'demo',onProgress:event=>{if(archiveTask===controller)archiveProgress.value=measure(event);}});
+    if(controller.signal.aborted)return;
+    const recordings=archive.entries.filter(entry=>/\.dem$/i.test(entry.file.name));
+    if(recordings.length){
+      const state={archive,others,origin,name:file.name,recordings};
+      if(recordings.length===1){await openArchiveRecording(state,recordings[0].path);}else{
+        archiveSelection.value=state;archiveChoice.value=recordings[0].path;status.value='';
+      }
+    }else if(origin==='replay'){
+      // Explicit resource package for the selected DEM stays in replay.
+      await replay.value?.openFiles([...others,...archive.files]);
+      status.value=`Opened ${archive.files.length} game files from ${file.name}.`;
+    }else{
+      // Preserve the bounded map archive workflow and skip reports (no loose-file routing).
+      if(file.size>128*1024*1024||archive.files.reduce((sum,item)=>sum+item.size,0)>192*1024*1024)throw Error('Map archives may contain up to 128 MiB compressed and 192 MiB extracted assets.');
+      remember([file]);selectMapTool('inspect');select('maps');await nextTick();
+      await maps.value?.openArchiveResult(file,archive);
+    }
+  }catch(error){if(!controller.signal.aborted)status.value=error?.message??String(error);}
+  finally{if(archiveTask===controller){archiveTask=null;archiveProgress.value=null;}}
+}
 const replay = ref(null), showReplay=ref(false);
 const mapWorkshop = ref(null), skybox=ref(null), overview=ref(null), mapFileInput = ref(null);
 const mapFileAccept = '.bsp,.map,' + MAP_ARCHIVE_ACCEPT;
@@ -474,7 +519,10 @@ async function openDrawerAsset(entry) {
     status.value = '';
   } else void routeFiles([entry.file]);
 }
-async function routeFiles(files) {
+async function routeFiles(files,origin='auto') {
+  const incoming=Array.from(files??[]);
+  if(origin!=='maps'&&incoming.some(file=>isMapArchive(file.name)))return openArchiveImport(incoming,origin);
+  cancelArchiveImport();files=incoming;
   const groups = { models:[], sprites:[], textures:[], audio:[], archives:[], video:[], maps:[], demos:[] }, unrecognized = [];
   remember(files);
   for (const file of files ?? []) {
@@ -550,7 +598,7 @@ function addWadTexture({archive,index,palette}) {
   });
 }
 function onPick(event) {
-  void routeFiles(event.target.files);
+  void routeFiles(event.target.files,event.target===mapFileInput.value?'maps':'auto');
   event.target.value = '';
 }
 function revealActiveTabOnResize() { syncScreen(); revealActiveTab(); }
@@ -563,6 +611,7 @@ onMounted(() => {
   window.addEventListener('resize', revealActiveTabOnResize);
 });
 onBeforeUnmount(() => {
+  cancelArchiveImport();
   window.removeEventListener('resize', revealActiveTabOnResize);
   themeMedia.removeEventListener('change',syncTheme);
   document.removeEventListener('keydown',globalPaletteKey,true);
@@ -621,6 +670,8 @@ onBeforeUnmount(() => {
           <GoldSrcStudioIcon name="chevron" /> Back to {{ backTarget.label }}
         </button>
         <p v-if="status" role="status" class="asset-status">{{ status }}</p>
+        <section v-if="archiveProgress" class="studio-archive-choice" aria-label="Archive import"><GoldSrcStudioProgress :label="archiveProgress.label" :value="archiveProgress.value"/><button type="button" @click="cancelArchiveImport">Cancel archive import</button></section>
+        <section v-if="archiveSelection" class="studio-archive-choice" aria-label="Choose archived recording"><label>Recording in {{ archiveSelection.name }} <select v-model="archiveChoice" aria-label="Recording in archive"><option v-for="entry in archiveSelection.recordings" :key="entry.path" :value="entry.path">{{ entry.path }}</option></select></label><div><button type="button" @click="openArchiveRecording(archiveSelection,archiveChoice)">Open recording</button><button type="button" @click="cancelArchiveImport">Cancel</button></div></section>
         <div v-show="active==='models'" id="asset-panel-models" role="tabpanel" aria-labelledby="asset-tab-models"><GoldSrcModelViewer ref="models" :studio-inspector="inspectorVisible && !canvasOnly" :active="active==='models'" @folder-indexed="remember" /></div>
         <div v-show="active==='sprites'" id="asset-panel-sprites" role="tabpanel" aria-labelledby="asset-tab-sprites">
           <GoldSrcStudioTabs :items="modes.sprites" :model-value="spriteMode" label="Sprite workspace" prefix="studio-sprites" @update:model-value="spriteMode=$event" />
@@ -658,8 +709,8 @@ onBeforeUnmount(() => {
         <div v-show="active==='archives'" id="asset-panel-archives" role="tabpanel" aria-labelledby="asset-tab-archives"><GoldSrcPakViewer ref="archives" @open-assets="routeFiles" /></div>
         <div v-show="active==='demos'" id="asset-panel-demos" role="tabpanel" aria-labelledby="asset-tab-demos">
           <GoldSrcStudioTabs :items="modes.demos" :model-value="showReplay?'replay':'inspect'" label="Demo workspace" prefix="studio-demo" @update:model-value="showReplay=$event==='replay'" />
-          <div v-show="!showReplay" id="studio-demo-panel-inspect" role="tabpanel" aria-labelledby="studio-demo-tab-inspect"><GoldSrcDemoViewer ref="demos" @opened="replay?.setDemo($event)" /></div>
-          <div v-show="showReplay" id="studio-demo-panel-replay" role="tabpanel" aria-labelledby="studio-demo-tab-replay"><GoldSrcReplay ref="replay" :active="active==='demos' && showReplay" /></div>
+          <div v-show="!showReplay" id="studio-demo-panel-inspect" role="tabpanel" aria-labelledby="studio-demo-tab-inspect"><GoldSrcDemoViewer ref="demos" @opened="replay?.setDemo($event)" @open-archive="files=>routeFiles(files,'inspect')" /></div>
+          <div v-show="showReplay" id="studio-demo-panel-replay" role="tabpanel" aria-labelledby="studio-demo-tab-replay"><GoldSrcReplay ref="replay" :active="active==='demos' && showReplay" @open-archive="files=>routeFiles(files,'replay')" /></div>
         </div>
         <div v-show="active==='video'" id="asset-panel-video" role="tabpanel" aria-labelledby="asset-tab-video"><GoldSrcVideoViewer ref="video" :active="active==='video'" /></div>
       </div>
@@ -776,6 +827,7 @@ onBeforeUnmount(() => {
 .asset-workspace-back svg { inline-size:.85rem; block-size:.85rem; transform:rotate(180deg); }
 .asset-workspace-back:hover { background:var(--sl-color-accent-low); }
 .asset-workspace-back:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+.studio-archive-choice{display:grid;gap:.45rem;padding:.65rem;margin-block:.35rem;border:1px solid var(--studio-line);border-radius:.5rem;min-width:0}.studio-archive-choice label{display:grid;gap:.25rem;overflow-wrap:anywhere;min-width:0}.studio-archive-choice select{width:min(100%,32rem);min-width:0}.studio-archive-choice button{min-height:34px;margin-inline-end:.4rem;justify-self:start}
 .asset-status { margin:0 0 .45rem; padding:.4rem .58rem; color:var(--studio-muted); font-size:.78rem; border-inline-start:2px solid var(--sl-color-text-accent); background:var(--studio-rail); overflow-wrap:anywhere; }
 .asset-status-bar { position:sticky; inset-block-end:0; z-index:12; display:flex; justify-content:space-between; align-items:center; gap:.55rem; min-height:2.3rem; padding:.2rem .48rem; background:var(--studio-rail); border-block-start:1px solid var(--studio-line); border-radius:0 0 .85rem .85rem; }
 .asset-drawer-toggle,.asset-drawer-icon { display:inline-flex; gap:.4rem; align-items:center; background:var(--studio-main); border:1px solid var(--studio-line); border-radius:.35rem; color:inherit; font:600 .76rem/1.2 var(--sl-font); padding:.3rem .48rem; min-height:1.9rem; cursor:pointer; }

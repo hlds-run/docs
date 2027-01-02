@@ -24,12 +24,13 @@ export interface SerialPlayer {
 }
 
 export type WorkerResponse =
-  | { type: 'progress'; fraction: number; stage: string }
+  | { type: 'progress'; fraction: number; stage: string;bytes?:number;total?:number }
   | {
       type: 'done'
       mapName: string
       hostName: string
       duration: number
+      initialTime?:number
       players: SerialPlayer[]
       models: [number, string][]
       kills: KillEvent[]
@@ -47,7 +48,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
       const now = performance.now()
       if (now - lastPosted < 80 && progress.fraction < 1) return
       lastPosted = now
-      post({ type: 'progress', fraction: progress.fraction, stage: progress.stage })
+      post({ type: 'progress', fraction: progress.fraction, stage: progress.stage,bytes:progress.bytes,total:progress.total })
     })
 
     const players: SerialPlayer[] = replay.players.map((player) => ({
@@ -70,7 +71,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         type: 'done',
         mapName: replay.mapName,
         hostName: replay.hostName,
-        duration: replay.duration,
+        duration: replay.duration,initialTime:replay.initialTime,
         players,
         models: [...replay.models],
         kills: replay.kills,

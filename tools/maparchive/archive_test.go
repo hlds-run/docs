@@ -4,7 +4,11 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"compress/gzip"
 	"errors"
+	"github.com/klauspost/compress/zstd"
+	"github.com/ulikunitz/xz"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -153,5 +157,67 @@ func TestArchiveSkipReportLimitsPreserveCount(t *testing.T) {
 			!s.skipDetailCapped || len(s.skippedEntries) == 0 {
 			t.Fatalf("unexpected limits: total %d rows %d bytes %d", s.skipped, len(s.skippedEntries), s.skippedPathBytes)
 		}
+	}
+}
+
+func TestDemoModeAndProgress(t *testing.T) {
+	source := zipBytes(t, "match/a.dem", "match/b.dem", "match/maps/de_test.bsp")
+	var names []string
+	var events []progress
+	r, err := unpackWithOptions(source, func(n string, b []byte) error { names = append(names, n); return nil }, options{demo: true, progress: func(p progress) { events = append(events, p) }})
+	if err != nil || r.skipped != 0 || len(names) != 3 {
+		t.Fatalf("%v %v %v", r, err, names)
+	}
+	if len(events) < 2 || events[len(events)-1].bytes != events[len(events)-1].total || events[len(events)-1].total != int64(3*len("test game asset")) {
+		t.Fatalf("%+v", events)
+	}
+	names = nil
+	r, err = unpack(source, func(n string, b []byte) error { names = append(names, n); return nil })
+	if err != nil || r.skipped != 2 || len(names) != 1 || names[0] != "match/maps/de_test.bsp" {
+		t.Fatalf("legacy asset mode changed: %v %v %v", r, err, names)
+	}
+}
+func TestSingleCompressedDemo(t *testing.T) {
+	src := append([]byte("HLDEMO\x00\x00"), make([]byte, 600)...)
+	compress := []struct {
+		name, format string
+		write        func(*bytes.Buffer) (io.WriteCloser, error)
+	}{
+		{"recording.dem.gz", "GZIP", func(b *bytes.Buffer) (io.WriteCloser, error) { return gzip.NewWriter(b), nil }},
+		{"recording.dem.xz", "XZ", func(b *bytes.Buffer) (io.WriteCloser, error) { return xz.NewWriter(b) }},
+		{"recording.dem.zst", "ZSTD", func(b *bytes.Buffer) (io.WriteCloser, error) { return zstd.NewWriter(b) }},
+	}
+	for _, codec := range compress {
+		t.Run(codec.format, func(t *testing.T) {
+			var b bytes.Buffer
+			w, e := codec.write(&b)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if _, e = w.Write(src); e != nil {
+				t.Fatal(e)
+			}
+			if e = w.Close(); e != nil {
+				t.Fatal(e)
+			}
+			r, e := unpackWithOptions(b.Bytes(), func(n string, v []byte) error {
+				if n != "recording.dem" || !bytes.Equal(src, v) {
+					t.Fatalf("%s mismatch", n)
+				}
+				return nil
+			}, options{demo: true, filename: codec.name})
+			if e != nil || r.format != codec.format {
+				t.Fatalf("%v %v", r, e)
+			}
+		})
+	}
+}
+func TestLargeDemoLimit(t *testing.T) {
+	s := scan{opts: options{demo: true}, seen: make(map[string]bool), outputLimit: maxDemoOutput, scannedLimit: maxDemoScanned}
+	if _, e := s.admit("large.dem", 156<<20, false, true); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := s.admit("too-large.dem", 257<<20, false, true); e == nil {
+		t.Fatal("oversized DEM accepted")
 	}
 }

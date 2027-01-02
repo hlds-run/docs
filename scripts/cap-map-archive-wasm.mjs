@@ -1,10 +1,10 @@
 import { readFile,writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-const [input,output] = process.argv.slice(2)
+const [input,output,version] = process.argv.slice(2)
 assert.ok(input&&output,'Usage: node cap-map-archive-wasm.mjs raw.wasm bounded.wasm')
 const bytes=await readFile(input)
 assert.equal(bytes.subarray(0,8).toString('hex'),'0061736d01000000')
-const capPages=8192 // Hard linear-memory limit: 512 MiB, independent of JS watchdog.
+const capPages=version==='v2'?16384:8192 // Hard 512 MiB (v1 asset) or 1 GiB (v2 recording) limit.
 let p=8
 function uleb(){
   let n=0,factor=1

@@ -4,10 +4,11 @@ import type {resolveStudioMap} from './studio-asset-resolver.ts'
 
 export type OnlineReplayReceipt = NonNullable<Awaited<ReturnType<typeof resolveStudioMap>>>['result']
 
+type StockSource={ paths:readonly string[]; read(path:string):Promise<Uint8Array|null> };
 type Options={
   game:string; map:string; expectedCrc?:number; signal:AbortSignal;
   resolve: (options: {game:string; map:string; expectedCrc?:number; availablePaths?:string[]; signal:AbortSignal; onProgress?: (progress:{phase:string;detail:string})=>void}) => Promise<{result:OnlineReplayReceipt}|null>;
-  stock?: { paths:readonly string[]; read(path:string):Promise<Uint8Array|null> };
+  stock?: StockSource|Promise<StockSource|null>;
   onProgress?:(progress:{phase:string;detail:string})=>void;
   onResolved?:(result:OnlineReplayReceipt)=>void;
 }
@@ -19,7 +20,7 @@ export function createReplayResolverSource(local: LocalAssetSource, primary:Asse
   const mapPath='maps/'+options.map.toLowerCase().replace(/\.bsp$/,'')+'.bsp'
   let online:OnlineReplayReceipt|null=null;
   let resolution:Promise<OnlineReplayReceipt|null>|null=null;
-  const commonStock=new Set(options.stock?.paths??[]);
+  const stockTask=Promise.resolve(options.stock??null);
   function localKey(key:string){return key===mapPath.replace(/\.bsp$/,'.wad')?'wads/'+key.slice(5):key}
   function canonical(key:string){return localKey(key).replace(/^env\//,'gfx/env/')}
   let mapRequest:Promise<Uint8Array|null>|null=null;
@@ -30,7 +31,8 @@ export function createReplayResolverSource(local: LocalAssetSource, primary:Asse
     if(result){
       try{if(!options.expectedCrc||goldsrcMapCrc(result,options.game)===(options.expectedCrc>>>0))return result;}catch{/* incompatible stock BSP */}
     }
-    resolution??=options.resolve({game:options.game,map:options.map,expectedCrc:options.expectedCrc,availablePaths:[...commonStock,...local.wadPaths()],signal:options.signal,onProgress:options.onProgress}).then(value=>value?.result??null);
+    const stock=await stockTask;options.signal.throwIfAborted();
+    resolution??=options.resolve({game:options.game,map:options.map,expectedCrc:options.expectedCrc,availablePaths:[...(stock?.paths??[]),...local.wadPaths()],signal:options.signal,onProgress:options.onProgress}).then(value=>value?.result??null);
     online=await resolution;
     options.signal.throwIfAborted();
     if(online){options.onResolved?.(online);return online.files.get(mapPath)??null;}
@@ -54,11 +56,11 @@ export function createReplayResolverSource(local: LocalAssetSource, primary:Asse
       if(supplied||local.hasSelection(localKey(key)))return supplied;
       const packaged=online.files.get(canonical(key));
       if(packaged)return packaged;
-      if(!options.stock)return null;
+      const stock=await stockTask;if(!stock)return null;const commonStock=new Set(stock.paths);
       // Only already indexed first-party stock resources; never a URL from a DEM.
       const wanted=canonical(key);
       for(const candidate of [wanted,wanted.startsWith('wads/')?wanted.slice(5):wanted]){
-        if(!candidate.startsWith('maps/')&&commonStock.has(candidate))return options.stock.read(candidate);
+        if(!candidate.startsWith('maps/')&&commonStock.has(candidate))return stock.read(candidate);
       }
       return null;
     },

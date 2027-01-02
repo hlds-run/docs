@@ -4,12 +4,15 @@ import { collectDrop, type GameFile } from '../vendor/cs-viewer/local-assets/dro
 import { MAX_ASSET_FILES, MAX_DEMO_BYTES } from '../vendor/cs-viewer/local-assets/source.ts'
 import type { CameraMode, CsViewer, ReplaySummary } from '../vendor/cs-viewer/embed/index.ts'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue'
+import {createOperationProgress,meteredFetch} from '../lib/goldsrc-assets/studio-operation-progress.mjs'
 import { createReplayStockSource, type ReplayAssetMode } from '../lib/goldsrc-assets/replay-stock-source.ts'
 import type { OnlineReplayReceipt } from '../lib/goldsrc-assets/replay-resolver-source.ts'
 import { isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 
 const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
+const emit=defineEmits<{(e:'open-archive',files:File[]):void}>()
 const headingId = useId()
 const stage = ref<HTMLElement | null>(null)
 const demoPicker = ref<HTMLInputElement | null>(null)
@@ -24,6 +27,8 @@ const stageVisible = ref(false)
 const opening = ref(false)
 const picking = ref(false)
 const status = ref('')
+const decodeStage=shallowRef<{label:string;value?:number}|null>(null),mapStage=shallowRef<{label:string;value?:number}|null>(null)
+let positionFile:File|null=null,previousPosition:number|undefined
 const error = ref('')
 const count = computed(() => folder.value.length + loose.value.length)
 const allowStock = ref(true)
@@ -39,10 +44,10 @@ const assetType = /\.(?:bsp|wad|mdl|tga|bmp|wav|mp3|ogg)$/i
 const demoType = /\.dem$/i
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 let viewer: CsViewer | null = null
+let viewerRecording:File|null=null
 let replayAssetRequests: AbortController | null = null
 let version = 0
 let selectionVersion = 0
-let archiveRequests:AbortController|null=null
 let disposed = false
 const replayMenu = ref<InstanceType<typeof GoldSrcViewerContextMenu> | null>(null)
 let replayMenuEvents: AbortController | null = null
@@ -94,7 +99,7 @@ function reasonText(reason: unknown): string {
 }
 
 function asFiles(files: FileList | ArrayLike<File> | readonly File[] | null): GameFile[] {
-  return Array.from(files ?? [], file => ({ file, path: file.webkitRelativePath || file.name }))
+  return Array.from(files ?? [], file => ({ file, path: (file as File&{archivePath?:string}).archivePath || file.webkitRelativePath || file.name }))
 }
 
 function isDemo(file: File): boolean {
@@ -106,6 +111,8 @@ function validDemo(file: File): boolean {
 }
 
 function closeViewport(): void {
+  if(viewer&&ready.value&&viewerRecording){positionFile=viewerRecording;previousPosition=viewer.currentTime;}
+  decodeStage.value=null;mapStage.value=null;
   replayAssetRequests?.abort()
   replayAssetRequests = null
   assetMode.value = 'local'
@@ -116,6 +123,7 @@ function closeViewport(): void {
   version++
   const current = viewer
   viewer = null
+  viewerRecording=null
   current?.destroy()
   stageVisible.value = false
   opening.value = false
@@ -129,7 +137,6 @@ function selectionsChanged(): void {
 }
 
 function beginSelection(): number {
-  archiveRequests?.abort();archiveRequests=null;
   picking.value = false
   return ++selectionVersion
 }
@@ -138,7 +145,7 @@ function beginSelection(): number {
 function setDemo(file: File): boolean {
   beginSelection()
   if (!file || !validDemo(file)) {
-    error.value = 'Choose a non-empty GoldSrc DEM up to 128 MiB.'
+    error.value = 'Choose a non-empty GoldSrc DEM up to 256 MiB.'
     return false
   }
   if (demo.value !== file) {
@@ -164,7 +171,7 @@ function acceptSelection(files: GameFile[]): boolean {
     return false
   }
   if (selectedDemo && !validDemo(selectedDemo)) {
-    error.value = 'Choose a non-empty GoldSrc DEM up to 128 MiB.'
+    error.value = 'Choose a non-empty GoldSrc DEM up to 256 MiB.'
     return false
   }
   const combined = assets.length ? appendLoose(assets) : loose.value
@@ -180,20 +187,11 @@ function acceptSelection(files: GameFile[]): boolean {
   return true
 }
 
-/** Decode manually downloaded packages with the same bounded archive worker.
- * A failed or cancelled import leaves the existing local selections intact. */
+/** Archive decoding and multi-recording selection are owned by the shared Studio shell. */
 async function acceptWithArchives(files:GameFile[], pending:number):Promise<boolean>{
-  const packages=files.filter(entry=>isMapArchive(entry.file.name));
-  if(!packages.length)return acceptSelection(files);
-  if(packages.length!==1){error.value='Open one map archive at a time.';return false;}
-  const controller=new AbortController();archiveRequests=controller;picking.value=true;
-  try{
-    const {readMapArchive}=await import('../lib/goldsrc-assets/read-map-archive.ts');
-    const archive=await readMapArchive(packages[0].file,{signal:controller.signal});
-    if(disposed||pending!==selectionVersion||controller.signal.aborted)return false;
-    return acceptSelection([...files.filter(entry=>!isMapArchive(entry.file.name)),...archive.entries]);
-  }catch(reason){if(!disposed&&pending===selectionVersion&&!controller.signal.aborted)error.value=reasonText(reason);return false;}
-  finally{if(pending===selectionVersion){picking.value=false;archiveRequests=null;}}
+  if(pending!==selectionVersion||disposed)return false;
+  if(files.some(entry=>isMapArchive(entry.file.name))){emit('open-archive',files.map(entry=>entry.file));return true;}
+  return acceptSelection(files);
 }
 /** The surrounding Asset Studio can route its own multi-file drop here. */
 async function openFiles(files: FileList | ArrayLike<File> | readonly File[] | null): Promise<boolean> {
@@ -212,7 +210,7 @@ function onDemoPick(event: Event): void {
   const input = event.target as HTMLInputElement
   const selection = input.files?.[0]
   input.value = ''
-  if (selection) setDemo(selection)
+  if (selection&&isMapArchive(selection.name))emit('open-archive',[selection]);else if (selection) setDemo(selection)
 }
 
 function onFolderPick(event: Event): void {
@@ -263,7 +261,8 @@ function clear(): void {
   demo.value = null
   folder.value = []
   loose.value = []
-  selectionsChanged()
+  selectionsChanged();
+  positionFile=null;previousPosition=undefined;
 }
 
 function replayDuration(seconds: number): string {
@@ -283,6 +282,7 @@ async function openReplay(): Promise<void> {
   opening.value = true
   stageVisible.value = true
   status.value = 'Preparing the 3D viewer…'
+  decodeStage.value={label:'Reading demo'};mapStage.value={label:'Checking map and resources'}
   const request = version
   const controller = new AbortController()
   replayAssetRequests = controller
@@ -292,13 +292,19 @@ async function openReplay(): Promise<void> {
     if (disposed || request !== version) return
     const local = new LocalAssetSource([...folder.value, ...loose.value])
     if (!local.fileCount && !allowStock.value && !allowCommunity.value) throw Error('Select the original BSP or allow map downloads.')
-    const stockApi=allowStock.value?await import('../lib/goldsrc-assets/studio-stock-assets.ts'):null;
+    const mapMeasure=createOperationProgress(),decodeMeasure=createOperationProgress();
+    const updateMap=(label:string,value?:number)=>{if(!disposed&&request===version)mapStage.value={label,value};};
+    const reportMap=(event:{phase?:string;bytes?:number;total?:number},label?:string)=>{if(!disposed&&request===version)mapStage.value=mapMeasure(event,label);};
+    const downloadMeter=meteredFetch(event=>reportMap(event,'Downloading map resources (measured transfers)'));
+    const rawStock=allowStock.value?await import('../lib/goldsrc-assets/studio-stock-assets.ts'):null;
+    let manifestTask:ReturnType<NonNullable<typeof rawStock>['loadStockManifest']>|null=null;
+    // Share the catalog promise, so a slow network cannot delay DEM decoding.
+    const stockApi=rawStock?{...rawStock,loadStockManifest:(signal?:AbortSignal)=>manifestTask??=rawStock.loadStockManifest(signal,p=>reportMap({...p,phase:'stock-catalog'},'Downloading stock catalog')),
+      readStockAsset:(manifest:Parameters<NonNullable<typeof rawStock>['readStockAsset']>[0],path:string,signal?:AbortSignal,revision?:string)=>rawStock.readStockAsset(manifest,path,signal,revision,p=>reportMap({...p,phase:'stock-'+path},'Downloading '+path))}:null;
     let assets = stockApi
       ? createReplayStockSource(local, stockApi,
         controller.signal, mode => { if (!disposed && request === version) assetMode.value = mode })
       : local
-    let mapProgress='',decodeProgress='Decoding demo';
-    const updateProgress=()=>{if(!disposed&&request===version)status.value=[decodeProgress,mapProgress].filter(Boolean).join(' · ')};
     if(allowCommunity.value){
       const {readHeader}=await import('../vendor/cs-viewer/demo/container.ts');
       const {readStartupMapCrc}=await import('../vendor/cs-viewer/demo/map-crc.ts');
@@ -308,30 +314,38 @@ async function openReplay(): Promise<void> {
       const game=header.gameDir.toLowerCase();
       const {createReplayResolverSource}=await import('../lib/goldsrc-assets/replay-resolver-source.ts');
       const {resolveStudioMap}=await import('../lib/goldsrc-assets/studio-asset-resolver.ts');
-      const stock=stockApi&&game==='cstrike'?await stockApi.loadStockManifest(controller.signal).catch(()=>null):null;
+      const stock=stockApi&&game==='cstrike'?stockApi.loadStockManifest(controller.signal).then(manifest=>manifest?{paths:Object.keys(manifest.files),read:(path:string)=>stockApi.readStockAsset(manifest,path,controller.signal)}:null).catch(()=>null):null;
       controller.signal.throwIfAborted();
       const resolver=createReplayResolverSource(local,assets,{game,map:header.mapName.toLowerCase().replace(/\.bsp$/,''),expectedCrc:mapCrc,signal:controller.signal,
-        resolve:resolveStudioMap,onProgress:p=>{mapProgress=p.detail;updateProgress()},onResolved:receipt=>{if(!disposed&&request===version){onlineReceipt.value=receipt;mapProgress='Map package ready';updateProgress()}},
-        ...(stock&&stockApi?{stock:{paths:Object.keys(stock.files),read:path=>stockApi.readStockAsset(stock,path,controller.signal)}}:{})});
+        resolve:options=>resolveStudioMap({...options,fetchImpl:downloadMeter,onArchiveProgress:event=>reportMap(event)}),onProgress:p=>updateMap(p.detail),onResolved:receipt=>{if(!disposed&&request===version){onlineReceipt.value=receipt;updateMap('Map package ready',100)}},
+        ...(stock?{stock}:{})});
       assets=resolver;
       resolver.prefetchMap();
     }
     await nextTick()
     if (disposed || request !== version || !stage.value) return
+    const requestedTime=new URLSearchParams(location.search).get('t');
+    const explicitTime=requestedTime!==null&&requestedTime.trim()!==''&&Number.isFinite(Number(requestedTime))?Number(requestedTime):undefined;
     const current = createCsViewer(stage.value, {
       assetSource: assets,
       autoplay: false,
+      ...(positionFile===recording&&Number.isFinite(previousPosition)?{startTime:previousPosition}:explicitTime!==undefined?{startTime:explicitTime}:{}),
       keyboard: false,
       volume: 0,
     })
     viewer = current
+    viewerRecording=recording
     current.setActive(props.active)
     current.on('progress', message => {
-      decodeProgress=message.stage;updateProgress()
+      if(disposed||request!==version)return;
+      if(message.phase==='map'){decodeStage.value={label:'Demo decoded',value:100};if(!onlineReceipt.value)updateMap(message.stage);}
+      else if(message.phase==='prepare'){decodeStage.value={label:'Demo decoded',value:100};updateMap(message.stage);}
+      else decodeStage.value=decodeMeasure({phase:message.phase,bytes:message.bytes,total:message.total},message.stage);
     })
     const result = await current.load(recording)
     if (disposed || request !== version) return
     ready.value = result
+    decodeStage.value=null;mapStage.value=null;
     useReplayMenu(current)
     status.value = ''
   } catch (reason) {
@@ -352,7 +366,6 @@ watch(() => props.active, active => {
 })
 
 onBeforeUnmount(() => {
-  archiveRequests?.abort();archiveRequests=null;
   disposed = true
   beginSelection()
   closeViewport()
@@ -373,17 +386,17 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="replay-actions">
-      <button type="button" @click="demoPicker?.click()">Choose DEM</button>
+      <button type="button" @click="demoPicker?.click()">Choose DEM / archive</button>
       <button type="button" @click="directoryPicker?.click()">Choose game directory</button>
       <button type="button" @click="assetPicker?.click()">Add BSP / WAD / assets</button>
-      <input ref="demoPicker" hidden type="file" accept=".dem" @change="onDemoPick" />
+      <input ref="demoPicker" hidden type="file" :accept="'.dem,'+MAP_ARCHIVE_ACCEPT" @change="onDemoPick" />
       <input ref="directoryPicker" hidden type="file" webkitdirectory multiple @change="onFolderPick" />
       <input ref="assetPicker" hidden type="file" multiple
         :accept="'.bsp,.wad,.mdl,.tga,.bmp,.wav,.mp3,.ogg,'+MAP_ARCHIVE_ACCEPT" @change="onAssetsPick" />
     </div>
 
     <p class="replay-caption">
-      Or drop the DEM and game folder or original map archive here. Add the original BSP for custom versions of stock maps.
+      Or drop a DEM, recording archive, game directory or original map archive here. Add the original BSP for custom versions of stock maps.
       Local game files take priority. Online sources receive only the map name and game, never your DEM.
     </p>
     <label class="replay-stock-option"><input v-model="allowStock" type="checkbox" /> Download matching stock game files from HLDS.run when needed</label>
@@ -396,6 +409,7 @@ onBeforeUnmount(() => {
       <button type="button" :disabled="!demo && !count" @click="clear">Clear replay session</button>
     </div>
     <p v-if="picking || status" role="status">{{ picking ? 'Reading selected files or map archive…' : status }}</p>
+    <div v-if="opening" class="replay-load-stages" aria-label="Replay loading progress"><GoldSrcStudioProgress v-if="decodeStage" :label="decodeStage.label" :value="decodeStage.value"/><GoldSrcStudioProgress v-if="mapStage" :label="mapStage.label" :value="mapStage.value"/><button type="button" @click="closeViewport">Cancel replay loading</button></div>
     <p v-if="error" class="replay-error" role="alert">{{ error }}</p>
     <p v-if="ready" class="replay-ready" role="status" data-replay-ready>
       {{ ready.mapName }} · {{ ready.players.length }} players · {{ replayDuration(ready.duration) }} · {{ assetModeText }}
@@ -412,6 +426,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.replay-load-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.6rem;align-items:end}.replay-load-stages button{justify-self:start}
 .replay-panel {
   display: grid;
   min-width: 0;

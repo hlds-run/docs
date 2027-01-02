@@ -1,5 +1,6 @@
 <script setup>
 import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
+import {createOperationProgress,meteredFetch} from '../lib/goldsrc-assets/studio-operation-progress.mjs';
 import { isDoorSoundPath } from '../lib/goldsrc-assets/studio-bsp-door-sounds.mjs';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import MapPublicationPanel from './MapPublicationPanel.vue';
@@ -78,6 +79,7 @@ const archiveSkipReason={
   empty:'Empty file',
 };
 const packageChoice=ref(''),packageStatus=ref(''),packageSound=ref(''),packageSprite=ref(''),packageReading=ref(false);
+const resolverTransfer=shallowRef(null),packageTransfer=shallowRef(null),stockTransfer=shallowRef(null);
 const resolverGame=ref('cstrike'), resolverQuery=ref(''), resolverReading=ref(false), resolverNotice=ref(''), resolverReceipt=shallowRef(null), resolverInput=ref(null);
 const resolverGames=[['cstrike','Counter-Strike 1.6'],['valve','Half-Life'],['czero','Condition Zero']];
 const resolverMapName=computed(()=>mapExportName.value?.toLowerCase().replace(/\.bsp$/,'')??'');
@@ -95,7 +97,8 @@ async function findOnlineMap(resourcesOnly=false){
   const stem=resourcesOnly?resolverMapName.value:resolverQuery.value.trim().toLowerCase().replace(/\.bsp$/,'');
   if(!validResolverName(stem)){resolverNotice.value='Enter the exact GoldSrc map name (for example de_rats).';return;}
   const original=resourcesOnly?mapBytes.value:null;
-  const request=beginMapLoad();resolverReading.value=true;
+  const request=beginMapLoad();resolverReading.value=true;resolverTransfer.value=null;
+  const measure=createOperationProgress();
   resolverNotice.value='';mapLoadLabel.value='Checking local and stock files…';
   try{
     const manifest=resolverGame.value==='cstrike'?await ensureStockManifest():null;
@@ -110,8 +113,8 @@ async function findOnlineMap(resourcesOnly=false){
     const {resolveStudioMap,goldsrcMapCrc}=await import('../lib/goldsrc-assets/studio-asset-resolver.ts');
     const availablePaths=[...Object.keys(manifest?.files??{}),...wads.value.map(wad=>'wads/'+wad.name.toLowerCase()),...(resourcesOnly?[...(packageResources.value?.playtestEntries()??[]).map(entry=>entry.path),...(packageResources.value?.wads??[]).map(wad=>'wads/'+wad.name.toLowerCase())]:[])];
     const expectedCrc=original?goldsrcMapCrc(original,resolverGame.value):undefined;
-    const resolved=await resolveStudioMap({game:resolverGame.value,map:stem,expectedCrc,availablePaths,signal:request.signal,onProgress:progress=>{
-      if(!request.signal.aborted)mapLoadLabel.value=progress.detail||'Finding map assets…';
+    const resolved=await resolveStudioMap({game:resolverGame.value,map:stem,expectedCrc,availablePaths,signal:request.signal,fetchImpl:meteredFetch(event=>{if(!request.signal.aborted)resolverTransfer.value=measure(event,'Downloading map resources (measured transfers)');}),onArchiveProgress:event=>{if(!request.signal.aborted)resolverTransfer.value=measure(event);},onProgress:progress=>{
+      if(!request.signal.aborted){resolverTransfer.value=null;mapLoadLabel.value=progress.detail||'Finding map assets…';}
     }});
     if(request.signal.aborted)return;
     if(!resolved){resolverNotice.value='No matching downloadable package found. The source may not permit browser downloads. Open the original BSP or archive locally.';return;}
@@ -197,13 +200,14 @@ async function openPackagedBsp(state,entry,request){
   packageStatus.value='';
   accept(parsed,entry.file.name,bytes);
 }
-async function openPackage(file) {
+async function openArchiveResult(file,existingArchive=null) {
   const request=beginMapLoad();
-  packageReading.value=true;
+  packageReading.value=true;packageTransfer.value=null;
+  const measure=createOperationProgress();
   try{
     const {readMapArchive}=await import('../lib/goldsrc-assets/read-map-archive.ts');
     if(request.signal.aborted)return;
-    const archive=await readMapArchive(file,{signal:request.signal});
+    const archive=existingArchive??await readMapArchive(file,{signal:request.signal,onProgress:event=>{if(!request.signal.aborted)packageTransfer.value=measure(event);}});
     if(request.signal.aborted)return;
     const catalog=indexMapArchive(archive.entries);
     if(!catalog.maps.length)throw Error('No supported GoldSrc BSP found in this map package.');
@@ -294,7 +298,8 @@ async function openStockMap() {
   const request = beginMapLoad();
   try {
     mapLoadLabel.value = 'Loading stock map: '+stem+'…';
-    const bytes = await readStockAsset(manifest, entry.bsp, request.signal);
+    const measure=createOperationProgress();
+    const bytes = await readStockAsset(manifest, entry.bsp, request.signal,undefined,event=>{if(!request.signal.aborted)stockTransfer.value=measure({...event,phase:'stock'},'Downloading stock map: '+stem);});
     if (request.signal.aborted) return;
     if (!bytes) throw Error('The selected stock BSP is unavailable.');
     const match = await identifyStockMap(manifest, bytes, stem + '.bsp', request.signal);
@@ -314,7 +319,7 @@ function beginMapLoad() {
   packageReading.value = false;
   resolverReading.value = false;
   working.value = true;
-  mapLoadLabel.value = 'Reading map…';
+  mapLoadLabel.value = 'Reading map…';stockTransfer.value=null;
   return mapRequest;
 }
 
@@ -744,7 +749,7 @@ async function openFiles(files) {
       error.value='Open one map archive at a time.';
       return;
     }
-    await openPackage(packages[0]);
+    await openArchiveResult(packages[0]);
     return;
   }
   const incomingWads=incoming.filter(x=>/\.wad$/i.test(x.name));
@@ -767,7 +772,7 @@ function getOverviewSource(){return map.value ? {map:map.value,name:mapExportNam
 function getOpenDocumentStatus(file) {
   return hasOpenLocalFile(file) ? (draftChanged.value ? 'edited' : 'open') : null;
 }
-defineExpose({openFiles,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile,getOverviewSource,materializeBspForPlaytest,studioDocument,studioCommands,openStudioMenu,studioInspect});
+defineExpose({openFiles,openArchiveResult,getOpenDocumentStatus,activateOpenLocalFile:hasOpenLocalFile,getOverviewSource,materializeBspForPlaytest,studioDocument,studioCommands,openStudioMenu,studioInspect});
 function sample() {
   beginMapLoad();working.value=false;
   try {
@@ -1010,7 +1015,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       </form>
       <p class="sub">Search public map packages by exact name. Files are downloaded directly to this browser, checked and kept local. No DEM or local file is uploaded.</p>
       <button v-if="map && !currentStock && validResolverName(resolverMapName)" type="button" :disabled="working" @click="findOnlineMap(true)">Find matching resources</button>
-      <div v-if="resolverReading" class="actions"><GoldSrcStudioProgress :label="mapLoadLabel"/><button type="button" @click="cancelResolver">Cancel map search</button></div>
+      <div v-if="resolverReading" class="actions"><GoldSrcStudioProgress :label="resolverTransfer?.label??mapLoadLabel" :value="resolverTransfer?.value"/><button type="button" @click="cancelResolver">Cancel map search</button></div>
       <p v-if="resolverNotice" class="sub" role="status">{{ resolverNotice }} <a :href="'https://gamebanana.com/games/'+({cstrike:4254,valve:34,czero:4660}[resolverGame])" target="_blank" rel="noopener noreferrer">Browse source downloads</a>.</p>
       <div v-if="resolverReceipt" class="sub" aria-label="Online asset receipt">
         <p><strong>{{ resolverReceipt.verification==='matched'?'Geometry CRC matched':'Exact map revision not verified' }}</strong> · CRC {{ resolverReceipt.crc }}<template v-if="resolverReceipt.fromCache"> · Cached locally</template> · <a :href="resolverReceipt.source.url" target="_blank" rel="noopener noreferrer">{{ resolverReceipt.source.provider }} source</a><template v-if="resolverReceipt.source.archiveUrl"> · <a :href="resolverReceipt.source.archiveUrl" target="_blank" rel="noopener noreferrer">Original download</a></template></p>
@@ -1052,7 +1057,7 @@ onBeforeUnmount(()=>{mounted=false;if(frame)cancelAnimationFrame(frame);observer
       <p>Look next to the game’s <code>maps</code> folder, in the mod directory (for example <code>cstrike/</code> or <code>valve/</code>), or in the map’s original download.</p>
       <button type="button" @click="wadInput.click()">Add missing WADs</button>
     </section>
-    <div v-if="packageReading" class="actions"><GoldSrcStudioProgress label="Reading archive…" /><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><GoldSrcStudioProgress v-else-if="working && !resolverReading" :label="mapLoadLabel" /><p v-if="error" role="alert">{{ error }}</p>
+    <div v-if="packageReading" class="actions"><GoldSrcStudioProgress :label="packageTransfer?.label??'Reading archive…'" :value="packageTransfer?.value" /><button type="button" @click="cancelPackageRead">Cancel archive import</button></div><GoldSrcStudioProgress v-else-if="working && !resolverReading" :label="stockTransfer?.label??mapLoadLabel" :value="stockTransfer?.value" /><p v-if="error" role="alert">{{ error }}</p>
     <template v-if="map">
       <div class="bsp-spawn-edit-toolbar actions" aria-label="Spawn editor controls">
         <button v-if="!spawnEditing" type="button" @click="beginSpawnEdit">Edit player spawns</button>

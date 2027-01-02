@@ -2,6 +2,9 @@
 import { fromContextGroups } from "../lib/goldsrc-assets/studio-command-registry.mjs";
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue';
+import GoldSrcStudioProgress from './GoldSrcStudioProgress.vue';
+import {MAP_ARCHIVE_ACCEPT,isMapArchive} from '../lib/goldsrc-assets/map-package-resources.ts';
+import {createOperationProgress} from '../lib/goldsrc-assets/studio-operation-progress.mjs';
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs';
 import {
   DEM_LIMITS, DEM_TYPES, findStudioDemoRecord, inspectStudioDemo, readStudioDemoRecord, studioDemoRecord,
@@ -96,9 +99,7 @@ function chooseTimelineContext(id) {
   else if (id === 'last') changeRecord(count.value - 1);
 }
 watch([demo, selectedSection], () => timelineMenu.value?.close());
-const progressLabel = computed(() => progress.value
-  ? 'Reading local recording · ' + countText(progress.value.indexedRecords) + ' records indexed…'
-  : 'Reading local recording…');
+const progressLabel=computed(()=>progress.value?.label??'Reading local recording…');
 
 function changeSection(index) {
   selectedSection.value = Math.max(0, Math.min((demo.value?.sections.length ?? 1) - 1, index));
@@ -114,12 +115,12 @@ function jumpTime(time) {
   if (index >= 0) changeRecord(index);
 }
 
-const emit = defineEmits(['opened']);
+const emit = defineEmits(['opened','open-archive']);
 async function openFiles(files) {
   const incoming = Array.from(files ?? []);
   const file = incoming.find((item) => /\.dem$/i.test(item.name));
   if (!file) {
-    failure.value = 'Choose a local GoldSrc .dem recording. If it is archived, extract the .dem first.';
+    failure.value = 'Choose a local GoldSrc .dem recording or archive.';
     return false;
   }
   loader?.abort();
@@ -131,10 +132,11 @@ async function openFiles(files) {
   failure.value = '';
   loading.value = true;
   progress.value = null;
+  const measure=createOperationProgress();
   try {
     const next = await inspectStudioDemo(file, {
       signal: request.signal,
-      onProgress: (nextProgress) => { if (!request.signal.aborted) progress.value = nextProgress; },
+      onProgress: (nextProgress) => { if (!request.signal.aborted) progress.value = measure({phase:'index',bytes:nextProgress.offset,total:nextProgress.byteLength},'Indexing demo · '+countText(nextProgress.indexedRecords)+' records'); },
     });
     if (request.signal.aborted) return false;
     demo.value = next;
@@ -156,7 +158,7 @@ async function openFiles(files) {
 
 function onFile(event) {
   const selected = Array.from(event.target.files ?? []);
-  if (selected.length) void openFiles(selected);
+  if (selected.some(file=>isMapArchive(file.name)))emit('open-archive',selected);else if (selected.length) void openFiles(selected);
   event.target.value = '';
 }
 
@@ -191,12 +193,12 @@ defineExpose({openFiles,studioDocument,studioCommands,openStudioMenu});
         <h2 :id="id + '-title'">Demo Inspector</h2>
         <p>Inspect a local recording’s map, sections and frame metadata. Nothing is uploaded.</p>
       </div>
-      <input ref="fileInput" type="file" accept=".dem" hidden @change="onFile" />
-      <button type="button" class="dem-open" @click="fileInput?.click()">Open .dem</button>
+      <input ref="fileInput" type="file" :accept="'.dem,'+MAP_ARCHIVE_ACCEPT" hidden @change="onFile" />
+      <button type="button" class="dem-open" @click="fileInput?.click()">Open DEM / archive</button>
     </div>
 
     <p v-if="failure" class="dem-notice dem-error" role="alert">{{ failure }}</p>
-    <p v-if="loading" class="dem-notice" role="status">{{ progressLabel }}</p>
+    <div v-if="loading" class="dem-notice"><GoldSrcStudioProgress :label="progressLabel" :value="progress?.value"/><button type="button" @click="loader?.abort()">Cancel inspection</button></div>
     <div v-if="!demo && !loading && !failure" class="dem-empty">
       <strong>Choose a GoldSrc recording to inspect</strong>
       <p>Works with Half-Life, Counter-Strike 1.6 and other games that record GoldSrc demo protocol 5. Source and Source 2 demos use different formats.</p>

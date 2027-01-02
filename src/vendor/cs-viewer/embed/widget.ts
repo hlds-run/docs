@@ -23,7 +23,7 @@ export interface CsViewerOptions {
   mode?: CameraMode
   /** Player slot to follow. Defaults to the first player in the recording. */
   follow?: number
-  /** Seconds into the recording to start at. Default `0`. */
+  /** Explicit seconds into the recording; otherwise show a valid early playback sample. */
   startTime?: number
   /** Playback rate. Default `1`. */
   speed?: number
@@ -61,7 +61,7 @@ export interface ReplaySummary {
 
 export interface CsViewerEvents {
   ready: ReplaySummary
-  progress: { fraction: number; stage: string }
+  progress: { fraction: number; stage: string; phase:'read'|'decode'|'map'|'prepare';bytes?:number;total?:number }
   error: Error
   timeupdate: number
   play: void
@@ -95,6 +95,7 @@ const DEFAULTS = {
 export class CsViewer {
   readonly element: HTMLElement
   private readonly shadow: ShadowRoot
+  private readonly startExplicit:boolean
   private readonly options: Required<Omit<CsViewerOptions, 'demo' | 'follow' | 'assetSource'>> & CsViewerOptions
   private readonly viewer: Viewer
   private readonly listeners = new Map<string, Set<(payload: never) => void>>()
@@ -144,6 +145,7 @@ export class CsViewer {
 
   constructor(element: HTMLElement, options: CsViewerOptions = {}) {
     this.element = element
+    this.startExplicit=options.startTime!==undefined
     this.options = { ...DEFAULTS, ...options }
     this.rate = this.options.speed
 
@@ -191,7 +193,7 @@ export class CsViewer {
     if (this.options.assetSource && typeof source === 'string') throw Error('This viewer expects a demo selected on your device.')
     const bytes = await this.fetchDemo(source)
     this.requireActive()
-    if (!bytes.byteLength || bytes.byteLength > MAX_DEMO_BYTES) throw Error('Choose a non-empty DEM up to 128 MiB.')
+    if (!bytes.byteLength || bytes.byteLength > MAX_DEMO_BYTES) throw Error('Choose a non-empty DEM up to 256 MiB.')
     this.showError(null)
     this.setProgress(0, 'Decoding demo')
 
@@ -201,6 +203,7 @@ export class CsViewer {
       mapName: parsed.mapName,
       hostName: parsed.hostName,
       duration: parsed.duration,
+      initialTime:parsed.initialTime,
       players: parsed.players.map((player) => ({
         ...player,
         isHltvProxy: false,
@@ -214,10 +217,12 @@ export class CsViewer {
     }
 
     this.setProgress(0.75, `Loading ${this.replay.mapName}`)
+    this.emit('progress',{phase:'map',fraction:0,stage:`Loading ${this.replay.mapName}`})
     await this.viewer.loadMap(this.replay.mapName)
     this.requireActive()
 
     this.setProgress(0.95, 'Preparing players')
+    this.emit('progress',{phase:'prepare',fraction:0,stage:'Preparing 3D scene'})
     if (this.options.follow !== undefined) this.viewer.followSlot = this.options.follow
     this.viewer.setReplay(this.replay)
     this.viewer.setBrightness(this.options.brightness)
@@ -231,7 +236,12 @@ export class CsViewer {
     this.ui.sidebar.hidden = !this.options.roster
     this.ui.controls.hidden = !this.options.controls
 
-    this.time = Math.min(Math.max(this.options.startTime, 0), this.replay.duration)
+    let initial=this.replay.initialTime??0;
+    if(!this.startExplicit){
+      const player=this.replay.players.find(p=>p.slot===this.viewer.followSlot)??this.replay.players[0];
+      if(player?.track.count){const positive=player.track.times.subarray(0,player.track.count).findIndex(t=>t>0);if(positive>=0)initial=player.track.times[Math.min(positive+19,player.track.count-1)];}
+    }
+    this.time = Math.min(Math.max(this.startExplicit?this.options.startTime:initial, 0), this.replay.duration)
     this.lastTick = performance.now()
     this.syncTransport(true)
     this.replayReady = true
@@ -400,8 +410,11 @@ export class CsViewer {
       return response.arrayBuffer()
     }
     if (source instanceof Blob) {
-      if (!source.size || source.size > MAX_DEMO_BYTES) throw Error('Choose a non-empty DEM up to 128 MiB.')
-      return source.arrayBuffer()
+      if (!source.size || source.size > MAX_DEMO_BYTES) throw Error('Choose a non-empty DEM up to 256 MiB.')
+      const bytes=new Uint8Array(source.size),reader=source.stream().getReader();let at=0;
+      try{while(true){const part=await reader.read();if(part.done)break;this.requireActive();bytes.set(part.value,at);at+=part.value.byteLength;this.emit('progress',{phase:'read',fraction:at/source.size,stage:'Reading local DEM',bytes:at,total:source.size});}}
+      finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+      if(at!==source.size)throw Error('The DEM changed while reading.');return bytes.buffer
     }
     if (source instanceof Uint8Array) {
       return source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength) as ArrayBuffer
@@ -423,7 +436,7 @@ export class CsViewer {
         const message = event.data
         if (message.type === 'progress') {
           this.setProgress(message.fraction * 0.7, message.stage)
-          this.emit('progress', { fraction: message.fraction * 0.7, stage: message.stage })
+          this.emit('progress', { phase:'decode',fraction:message.fraction,stage:message.stage,bytes:message.bytes,total:message.total })
         } else if (message.type === 'done') {
           resolve(message)
         } else {
