@@ -13,6 +13,8 @@ Start with the [AMX Mod X glossary](./amxx-glossary/) if a term in the docs is u
 - [Why a sideways air strafe can add speed](./goldsrc-air-acceleration/).
 - [How Grab plugins move a target along your aim](./amxx-grab-depth-and-movement/).
 - [How third-person cameras shorten their boom near walls](./amxx-third-person-camera-collision/).
+- [Why a Studio animation frame is not a model frame number](./goldsrc-studio-animation-time/).
+- [Why Studio model bodygroups are not bit flags](./goldsrc-studio-bodygroups/).
 - [ReGameDLL_CS entity classes and what to reuse](./regamedll-entity-classes/) with a [complete factory index](./regamedll-entity-factory-index/).
 - [When to check the result of `create_entity`](./amxx-entity-creation-failure/).
 - [GoldSrc server plugin layers](./goldsrc-server-plugin-layers/)

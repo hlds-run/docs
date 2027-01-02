@@ -153,6 +153,8 @@ const articleGroups: Record<string, Record<string, [slug: string, label: string]
       ['goldsrc-call-path-into-pawn', 'From GoldSrc to Pawn'],
       ['goldsrc-addtofullpack-per-viewer', 'Per-viewer entity snapshots'],
       ['amxx-render-effects-and-state', 'Rendering fields and effects'],
+      ['goldsrc-studio-bodygroups', 'Studio model bodygroups'],
+      ['goldsrc-studio-animation-time', 'Studio animation phase and time'],
       ['goldsrc-map-resource-lists', 'Map resource lists and FastDL'],
       ['goldsrc-client-file-consistency', 'Client file consistency checks'],
       ['goldsrc-server-frame-budget', 'What blocks a frame?'],
