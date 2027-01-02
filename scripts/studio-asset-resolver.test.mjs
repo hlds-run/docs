@@ -51,3 +51,18 @@ test('vendored resolver matches the immutable recorded source checksum',()=>{
   assert.equal(pin.path,'src/browser/assets/goldsrc-asset-resolver.js');
   assert.equal(createHash('sha256').update(readFileSync(new URL('goldsrc-asset-resolver.mjs',root))).digest('hex'),pin.sha256);
 });
+
+test('zero HLTV container CRC is recovered from matching parsed serverinfo',async()=>{
+ const {readStartupMapCrc}=await import('../src/vendor/cs-viewer/demo/map-crc.ts');
+ function demo(map,munged,serverMap=map){
+  const strings=Buffer.from('cstrike\x00Fixture server\x00maps/'+serverMap+'.bsp\x00mapcycle\x00\x00');
+  const msg=Buffer.alloc(32+strings.length);msg[0]=11;msg.writeUInt32LE(48,1);msg.writeUInt32LE(1,5);msg.writeUInt32LE(munged,9);msg[29]=32;msg[30]=31;msg[31]=1;strings.copy(msg,32);
+  const bytes=Buffer.alloc(544+9+464+4+msg.length);
+  bytes.write('HLDEMO');bytes.writeInt32LE(5,8);bytes.writeInt32LE(48,12);bytes.write(map,16);bytes.write('cstrike',276);bytes.writeUInt32LE(0,536);bytes.writeUInt32LE(bytes.length,540);
+  bytes[544]=0;bytes.writeInt32LE(msg.length,544+9+464);msg.copy(bytes,544+9+464+4);
+  return new Uint8Array(bytes);
+ }
+ assert.equal(readStartupMapCrc(demo('de_tuscan',0x0ee4f547)),4256015598);
+ assert.equal(readStartupMapCrc(demo('de_mirage',0xf2bc7121)),2603219986);
+ assert.equal(readStartupMapCrc(demo('de_tuscan',0xf2bc7121,'de_mirage')),0);
+});
