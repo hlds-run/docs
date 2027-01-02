@@ -74,7 +74,7 @@
   },
   "overrides": {
     "starlight-plugin-icons": {
-      "glob": "15.0.0",
+      "glob": "15.0.14",
       "minimatch": "11.0.10"
     }
   }
