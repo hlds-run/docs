@@ -1,6 +1,6 @@
 import {readMapArchiveReport,type MapArchiveReport} from './map-archive-report.ts'
 
-export const MAP_ARCHIVE_ACCEPT = '.zip,.rar,.7z,.tar,.tgz,.gz,.tbz,.tbz2,.bz2,.txz,.xz,.tzst,.zst'
+export const MAP_ARCHIVE_ACCEPT = '.zip,.rar,.7z,.tar,.tgz,.gz,.tbz,.tbz2,.bz2,.txz,.xz,.tzst,.zst,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed,application/x-7z-compressed,application/x-tar,application/gzip,application/x-gzip,application/x-bzip2,application/x-xz,application/zstd,application/x-zstd'
 export const isMapArchive = (value: string): boolean => /\.(?:zip|rar|7z|tar|tgz|gz|tbz|tbz2|bz2|txz|xz|tzst|zst)$/i.test(value)
 export type ArchiveFile = File & { readonly archivePath: string }
 export interface ArchiveResult extends MapArchiveReport {

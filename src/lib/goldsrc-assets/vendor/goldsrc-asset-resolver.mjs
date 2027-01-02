@@ -95,6 +95,7 @@ const archiveName=/\.(?:zip|rar|7z|tar|gz|bz2)$/i;
 const verifiedPackages={
   de_tuscan:{crc:4256015598,mod:85281,file:'de_tuscan_3.zip',size:4366316,sha256:'b79cfe6d8aa0e755e1c4326c86587432bffe2515e661d9c02c77efe760b116ac',cdn:'https://filecache39.gamebanana.com/mods/de_tuscan_3.zip'},
   de_mirage:{crc:2603219986,mod:84487,file:'de_mirage.7z',size:3043983,sha256:'9f855d922a1c240d684f526c3f40dbf7b2259409dad41816c6faa8d12cadf332',cdn:'https://filecache39.gamebanana.com/mods/de_mirage.7z'},
+  kz_shrubhop_h:{crc:663371080,provider:'KZ-Rush',source:'https://kz-rush.ru/en/maps/cs16/kz_shrubhop_h',file:'kz_shrubhop_h.zip',size:3170820,sha256:'1a4c20ce38644fd8a27f416a595229f568162585e195f16b00aef3820fcbc51d',cdn:'https://hlds-run.github.io/replay-lab/map-packages/kz_shrubhop_h.zip'},
 };
 async function sha256(bytes){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
@@ -118,13 +119,13 @@ export async function resolveMapAssets({game='cstrike',map,expectedCrc,requiredP
   if(pinned&&(!checked||(expectedCrc>>>0)===pinned.crc)&&typeof extractArchive==='function'){
     try{
       progress('download','Downloading verified '+map+' package');
-      const bytes=await get(pinned.cdn,MAX_ARCHIVE);
+      const bytes=await get(pinned.cdn,MAX_ARCHIVE,pinned.provider==="KZ-Rush"?url=>url===pinned.cdn:safeGb);
       if(bytes.length!==pinned.size||await sha256(bytes)!==pinned.sha256)throw Error('Verified archive checksum mismatch');
       progress('extract','Extracting map assets');
       const entries=await extractArchive(bytes,pinned.file,{signal});
       signal?.throwIfAborted();
       progress('verify','Checking BSP geometry');
-      const result=resolveMapPackage(entries,{...options,source:{provider:'GameBanana',url:'https://gamebanana.com/mods/'+pinned.mod,archiveUrl:pinned.cdn}});
+      const result=resolveMapPackage(entries,{...options,source:{provider:pinned.provider||'GameBanana',url:pinned.source||'https://gamebanana.com/mods/'+pinned.mod,archiveUrl:pinned.cdn}});
       if(result&&result.crc===pinned.crc)return finish(result);
       warnings.push('Verified package BSP does not match');
     }catch(e){if(signal?.aborted)throw e;warnings.push(String(e.message||e));}
