@@ -113,6 +113,7 @@ function validDemo(file: File): boolean {
 function closeViewport(): void {
   if(viewer&&ready.value&&viewerRecording){positionFile=viewerRecording;previousPosition=viewer.currentTime;}
   decodeStage.value=null;mapStage.value=null;
+  status.value = ''
   replayAssetRequests?.abort()
   replayAssetRequests = null
   assetMode.value = 'local'
