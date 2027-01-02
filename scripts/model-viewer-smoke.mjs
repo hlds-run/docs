@@ -193,6 +193,8 @@ try {
         await page.getByRole('tab',{name:'3D replay (CS 1.6)'}).click();
         await page.getByRole('tabpanel',{name:'3D replay (CS 1.6)'}).getByText('studio-smoke.dem',{exact:true}).waitFor();
         await page.getByRole('checkbox',{name:/Download matching stock game files/}).uncheck();
+        assert(await page.getByRole('button',{name:'Open 3D replay'}).isEnabled(),'community map lookup can run without stock files');
+        await page.getByRole('checkbox',{name:/Find missing maps in public map archives/}).uncheck();
         assert(await page.getByRole('button',{name:'Open 3D replay'}).isDisabled());
         await page.getByRole('tab',{name:'Inspect records'}).click();
       }

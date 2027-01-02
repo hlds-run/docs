@@ -5,6 +5,8 @@ import { MAX_ASSET_FILES, MAX_DEMO_BYTES } from '../vendor/cs-viewer/local-asset
 import type { CameraMode, CsViewer, ReplaySummary } from '../vendor/cs-viewer/embed/index.ts'
 import GoldSrcViewerContextMenu from './GoldSrcViewerContextMenu.vue'
 import { createReplayStockSource, type ReplayAssetMode } from '../lib/goldsrc-assets/replay-stock-source.ts'
+import type { OnlineReplayReceipt } from '../lib/goldsrc-assets/replay-resolver-source.ts'
+import { isMapArchive, MAP_ARCHIVE_ACCEPT } from '../lib/goldsrc-assets/map-package-resources.ts'
 import { createViewerContextGesture } from '../lib/goldsrc-assets/viewer-context-gesture.mjs'
 
 const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
@@ -25,9 +27,11 @@ const status = ref('')
 const error = ref('')
 const count = computed(() => folder.value.length + loose.value.length)
 const allowStock = ref(true)
+const allowCommunity = ref(true)
+const onlineReceipt = shallowRef<OnlineReplayReceipt|null>(null)
 const assetMode = ref<ReplayAssetMode>('local')
-const canOpen = computed(() => props.active && !!demo.value && (count.value > 0 || allowStock.value) && !opening.value && !picking.value)
-const assetModeText = computed(() => ({
+const canOpen = computed(() => props.active && !!demo.value && (count.value > 0 || allowStock.value || allowCommunity.value) && !opening.value && !picking.value)
+const assetModeText = computed(() => onlineReceipt.value ? 'Online map package · '+(onlineReceipt.value.verification==='matched'?'Geometry CRC matched':'Map revision unverified') : ({
   local: 'Local replay ready', stock: 'Stock map from HLDS.run · Replay ready', mixed: 'Local map with HLDS.run stock assets · Replay ready',
 }[assetMode.value]))
 
@@ -38,6 +42,7 @@ let viewer: CsViewer | null = null
 let replayAssetRequests: AbortController | null = null
 let version = 0
 let selectionVersion = 0
+let archiveRequests:AbortController|null=null
 let disposed = false
 const replayMenu = ref<InstanceType<typeof GoldSrcViewerContextMenu> | null>(null)
 let replayMenuEvents: AbortController | null = null
@@ -104,6 +109,7 @@ function closeViewport(): void {
   replayAssetRequests?.abort()
   replayAssetRequests = null
   assetMode.value = 'local'
+  onlineReceipt.value = null
   replayMenu.value?.close()
   replayMenuEvents?.abort()
   replayMenuEvents = null
@@ -123,6 +129,7 @@ function selectionsChanged(): void {
 }
 
 function beginSelection(): number {
+  archiveRequests?.abort();archiveRequests=null;
   picking.value = false
   return ++selectionVersion
 }
@@ -173,14 +180,29 @@ function acceptSelection(files: GameFile[]): boolean {
   return true
 }
 
+/** Decode manually downloaded packages with the same bounded archive worker.
+ * A failed or cancelled import leaves the existing local selections intact. */
+async function acceptWithArchives(files:GameFile[], pending:number):Promise<boolean>{
+  const packages=files.filter(entry=>isMapArchive(entry.file.name));
+  if(!packages.length)return acceptSelection(files);
+  if(packages.length!==1){error.value='Open one map archive at a time.';return false;}
+  const controller=new AbortController();archiveRequests=controller;picking.value=true;
+  try{
+    const {readMapArchive}=await import('../lib/goldsrc-assets/read-map-archive.ts');
+    const archive=await readMapArchive(packages[0].file,{signal:controller.signal});
+    if(disposed||pending!==selectionVersion||controller.signal.aborted)return false;
+    return acceptSelection([...files.filter(entry=>!isMapArchive(entry.file.name)),...archive.entries]);
+  }catch(reason){if(!disposed&&pending===selectionVersion&&!controller.signal.aborted)error.value=reasonText(reason);return false;}
+  finally{if(pending===selectionVersion){picking.value=false;archiveRequests=null;}}
+}
 /** The surrounding Asset Studio can route its own multi-file drop here. */
-function openFiles(files: FileList | ArrayLike<File> | readonly File[] | null): boolean {
-  beginSelection()
+async function openFiles(files: FileList | ArrayLike<File> | readonly File[] | null): Promise<boolean> {
+  const pending=beginSelection()
   if (files && files.length > MAX_ASSET_FILES) {
     error.value = 'Select at most 32,000 game files.'
     return false
   }
-  return acceptSelection(asFiles(files))
+  return acceptWithArchives(asFiles(files),pending)
 }
 
 function studioDocument(){return demo.value?{name:demo.value.name}:null}
@@ -217,7 +239,7 @@ function onFolderPick(event: Event): void {
 
 function onAssetsPick(event: Event): void {
   const input = event.target as HTMLInputElement
-  if (input.files?.length) openFiles(input.files)
+  if (input.files?.length) void openFiles(input.files)
   input.value = ''
 }
 
@@ -230,7 +252,7 @@ async function onDrop(event: DragEvent): Promise<void> {
   try {
     const files = await collectDrop(transfer)
     if (disposed || pending !== selectionVersion) return
-    acceptSelection(files)
+    await acceptWithArchives(files,pending)
   } catch (reason) {
     if (!disposed && pending === selectionVersion) error.value = reasonText(reason)
   } finally { if (pending === selectionVersion) picking.value = false }
@@ -269,11 +291,24 @@ async function openReplay(): Promise<void> {
     const { createCsViewer, LocalAssetSource } = await import('../vendor/cs-viewer/embed/index.ts')
     if (disposed || request !== version) return
     const local = new LocalAssetSource([...folder.value, ...loose.value])
-    if (!local.fileCount && !allowStock.value) throw Error('Select the original BSP or allow stock downloads.')
-    const assets = allowStock.value
-      ? createReplayStockSource(local, await import('../lib/goldsrc-assets/studio-stock-assets.ts'),
+    if (!local.fileCount && !allowStock.value && !allowCommunity.value) throw Error('Select the original BSP or allow map downloads.')
+    const stockApi=allowStock.value?await import('../lib/goldsrc-assets/studio-stock-assets.ts'):null;
+    let assets = stockApi
+      ? createReplayStockSource(local, stockApi,
         controller.signal, mode => { if (!disposed && request === version) assetMode.value = mode })
       : local
+    if(allowCommunity.value){
+      const {readHeader}=await import('../vendor/cs-viewer/demo/container.ts');
+      const header=readHeader(new Uint8Array(await recording.slice(0,544).arrayBuffer()));
+      const game=header.gameDir.toLowerCase();
+      const {createReplayResolverSource}=await import('../lib/goldsrc-assets/replay-resolver-source.ts');
+      const {resolveStudioMap}=await import('../lib/goldsrc-assets/studio-asset-resolver.ts');
+      const stock=stockApi&&game==='cstrike'?await stockApi.loadStockManifest(controller.signal).catch(()=>null):null;
+      controller.signal.throwIfAborted();
+      assets=createReplayResolverSource(local,assets,{game,map:header.mapName.toLowerCase().replace(/\.bsp$/,''),expectedCrc:header.mapCrc>>>0,signal:controller.signal,
+        resolve:resolveStudioMap,onProgress:p=>{if(!disposed&&request===version)status.value=p.detail},onResolved:receipt=>{if(!disposed&&request===version)onlineReceipt.value=receipt},
+        ...(stock&&stockApi?{stock:{paths:Object.keys(stock.files),read:path=>stockApi.readStockAsset(stock,path,controller.signal)}}:{})});
+    }
     await nextTick()
     if (disposed || request !== version || !stage.value) return
     const current = createCsViewer(stage.value, {
@@ -295,7 +330,7 @@ async function openReplay(): Promise<void> {
   } catch (reason) {
     if (!disposed && request === version) {
       closeViewport()
-      error.value = reasonText(reason)
+      error.value = reasonText(reason)+(allowCommunity.value&&/Map .* not found/i.test(reasonText(reason))?' Online lookup did not find a matching browser-downloadable package. Download the original archive and add it here.':'')
       status.value = ''
     }
   } finally { if (request === version) opening.value = false }
@@ -303,13 +338,14 @@ async function openReplay(): Promise<void> {
 
 // Keep this component mounted with v-show when switching Asset Studio panels.
 // Pausing protects audio and keeps the selected File handles/transport in this tab.
-watch(allowStock, selectionsChanged)
+watch([allowStock,allowCommunity], selectionsChanged)
 watch(() => props.active, active => {
   if (!active) replayMenu.value?.close()
   viewer?.setActive(active)
 })
 
 onBeforeUnmount(() => {
+  archiveRequests?.abort();archiveRequests=null;
   disposed = true
   beginSelection()
   closeViewport()
@@ -324,7 +360,7 @@ onBeforeUnmount(() => {
     <header class="replay-heading">
       <div>
         <h2 :id="headingId">GoldSrc 3D demo replay</h2>
-        <p>Reconstruct a supported Counter-Strike 1.6 recording with an optional stock game-file fallback.</p>
+        <p>Reconstruct a supported Counter-Strike 1.6 recording with optional stock and community map packages.</p>
       </div>
       <span class="replay-chip">No file upload</span>
     </header>
@@ -336,14 +372,15 @@ onBeforeUnmount(() => {
       <input ref="demoPicker" hidden type="file" accept=".dem" @change="onDemoPick" />
       <input ref="directoryPicker" hidden type="file" webkitdirectory multiple @change="onFolderPick" />
       <input ref="assetPicker" hidden type="file" multiple
-        accept=".bsp,.wad,.mdl,.tga,.bmp,.wav,.mp3,.ogg" @change="onAssetsPick" />
+        :accept="'.bsp,.wad,.mdl,.tga,.bmp,.wav,.mp3,.ogg,'+MAP_ARCHIVE_ACCEPT" @change="onAssetsPick" />
     </div>
 
     <p class="replay-caption">
-      Or drop the DEM and game folder here. Add the original BSP for custom maps, including custom versions of stock maps.
-      Local game files take priority. Stock files load only if you open a replay with the option enabled.
+      Or drop the DEM and game folder or original map archive here. Add the original BSP for custom versions of stock maps.
+      Local game files take priority. Online sources receive only the map name and game, never your DEM.
     </p>
     <label class="replay-stock-option"><input v-model="allowStock" type="checkbox" /> Download matching stock game files from HLDS.run when needed</label>
+    <label class="replay-stock-option"><input v-model="allowCommunity" type="checkbox" /> Find missing maps in public map archives</label>
     <p class="replay-selection" data-replay-selection>
       <strong>{{ demo?.name || 'No DEM selected' }}</strong> · {{ count.toLocaleString('en') }} game files selected
     </p>
@@ -351,10 +388,11 @@ onBeforeUnmount(() => {
       <button type="button" class="replay-primary" :disabled="!canOpen" @click="openReplay">Open 3D replay</button>
       <button type="button" :disabled="!demo && !count" @click="clear">Clear replay session</button>
     </div>
-    <p v-if="picking || status" role="status">{{ picking ? 'Reading selected file paths…' : status }}</p>
+    <p v-if="picking || status" role="status">{{ picking ? 'Reading selected files or map archive…' : status }}</p>
     <p v-if="error" class="replay-error" role="alert">{{ error }}</p>
     <p v-if="ready" class="replay-ready" role="status" data-replay-ready>
       {{ ready.mapName }} · {{ ready.players.length }} players · {{ replayDuration(ready.duration) }} · {{ assetModeText }}
+      <template v-if="onlineReceipt"> · <a :href="onlineReceipt.source.url" target="_blank" rel="noopener noreferrer">{{ onlineReceipt.source.provider }} source</a> · {{ onlineReceipt.missing.length }} missing declared assets · Redistribution rights unverified</template>
     </p>
     <div ref="stage" v-show="stageVisible" class="replay-stage" data-replay-stage role="region" aria-label="3D replay viewport" />
     <GoldSrcViewerContextMenu ref="replayMenu" label="3D demo replay settings" :groups="replayGroups" @select="chooseReplayContext" />
